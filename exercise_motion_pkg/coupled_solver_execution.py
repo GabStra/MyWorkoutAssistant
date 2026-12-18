@@ -215,6 +215,14 @@ def _source_conic_worker():
     atomic_pickle(directory / "result.pkl", result)
 
 
+def _json_numpy_scalar(value):
+    """Preserve numeric evidence emitted by NumPy without hiding other errors."""
+    import numpy as np
+    if isinstance(value, np.generic):
+        return value.item()
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
 class SolverEvidence:
     def __init__(self, directory, *, checkpoint_name="checkpoint.pkl"):
         self.directory = Path(directory)
@@ -227,7 +235,7 @@ class SolverEvidence:
         with (self.directory / "phases.jsonl").open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(dict(event=event, seconds=monotonic()-self.started,
                                          monotonicSeconds=monotonic(), pid=os.getpid(),
-                                         **fields)) + "\n")
+                                         **fields), default=_json_numpy_scalar) + "\n")
             stream.flush()
 
     @contextmanager

@@ -82,7 +82,6 @@ def staged_generation_cpu_workers() -> int:
 
 SOLVER_POOL_CORES_ENV_VAR = "EXERCISE_MOTION_SOLVER_POOL_CORES"
 MINIMUM_SOLVER_POOL_WORKERS = 2
-SOLVER_POOL_LEASE_UNKNOWN_IDENTITY_MAX_AGE_SECONDS = 2 * 60 * 60
 
 
 def solver_pool_core_capacity() -> int:
@@ -117,19 +116,30 @@ class SolverPoolLease:
 
     def _live_workers(self) -> int:
         import json
-        import time
-        from .process_lock import process_identity
+        from .process_lock import process_identity, process_is_running
 
         total = 0
         for path in self.directory.glob("*.json"):
             try:
                 lease = json.loads(path.read_text(encoding="utf-8"))
-                identity = process_identity(int(lease["pid"]))
-                age = time.time() - float(lease["createdAt"])
-                alive = (identity == lease.get("identity") if identity is not None
-                         else age < SOLVER_POOL_LEASE_UNKNOWN_IDENTITY_MAX_AGE_SECONDS)
+                pid = int(lease["pid"])
+                workers = int(lease["workers"])
+                if pid <= 0 or workers < 0:
+                    continue  # Malformed metadata does not authorize removal.
+                identity = process_identity(pid)
+                owner_identity = lease.get("identity")
+                if identity is not None and owner_identity is not None:
+                    # A different start identity proves PID reuse, not ownership.
+                    alive = identity == owner_identity
+                else:
+                    # Missing /proc metadata can mean exit or denied access.
+                    # Only a confirmed nonexistent PID authorizes reclaiming it.
+                    try:
+                        alive = process_is_running(pid)
+                    except OSError:
+                        alive = True
                 if alive:
-                    total += int(lease["workers"])
+                    total += workers
                 else:
                     path.unlink(missing_ok=True)
             except (OSError, ValueError, KeyError, TypeError):

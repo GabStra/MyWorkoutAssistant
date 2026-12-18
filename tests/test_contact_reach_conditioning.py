@@ -68,3 +68,28 @@ def test_root_conditioning_preserves_path_and_uses_nonvertical_reach_gradient():
     np.testing.assert_allclose(displacement[:, 1:], 0., atol=1e-8)
     assert report["applied"]
     assert report["objectiveAfter"] < report["objectiveBefore"]
+
+
+def test_contact_leg_repair_is_independent_of_batch_composition():
+    """A repairable sample must not fail because another sample in the batch cannot be repaired."""
+    import pytest
+    import numpy as np
+    from exercise_motion_pkg import contact_interpolation as contact
+
+    thigh, shin = .4, .4
+    hip = np.zeros((2, 3))
+    pivot = np.array([[.1, -.85, 0.], [.1, -.85, 0.]])
+    ankle = np.array([[0., -.8015, 0.], [0., -.82, 0.]])  # 1.5 mm vs 20 mm over reach
+    knee = np.array([[.1, -.4, 0.]] * 2)
+    foot = ankle + [0., 0., .1]
+
+    def solve(rows):
+        return contact._solve_interpolated_contact_leg(
+            hip[rows], knee[rows], ankle[rows], ankle[rows], foot[rows], pivot[rows],
+            thigh, shin, 'left')
+
+    alone = solve([0])[1]
+    with pytest.raises(contact.ContactFootIKUnreachable) as batch:
+        solve([0, 1])
+    assert batch.value.samples.tolist() == [1]
+    np.testing.assert_allclose(alone[0], solve([0])[1][0])

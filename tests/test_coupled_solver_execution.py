@@ -2135,3 +2135,46 @@ def test_lifted_shared_height_lp_declines_when_reconstruction_is_unsafe_or_nothi
     nothing, report = execution.lifted_shared_height_lp(
         matrix, rhs, cost, bounds, options, n, np.full(matrix.shape[0], -1))
     assert nothing is None and "no shared" in report["reason"]
+
+
+def test_solver_evidence_serializes_numpy_scalar_shape_and_nested_fields(tmp_path):
+    import json
+    import numpy as np
+    from exercise_motion_pkg.coupled_trajectory_initialization import _ObservedRowStencil
+
+    stencil = _ObservedRowStencil([np.array([0], dtype=np.int32)], np.int64(1))
+    evidence = SolverEvidence(tmp_path)
+    evidence.event("sparsity", rows=stencil.shape[0], columns=stencil.shape[1],
+                   detail={"scalar": np.float32(0.5), "active": np.bool_(True)})
+    record = json.loads((tmp_path / "phases.jsonl").read_text())
+    assert record["columns"] == 1 and type(record["columns"]) is int
+    assert record["detail"] == {"scalar": 0.5, "active": True}
+    with pytest.raises(TypeError, match="not JSON serializable"):
+        evidence.event("invalid", value=object())
+
+
+def test_solver_lease_reclaims_only_proven_dead_owner_with_unknown_identity(tmp_path, monkeypatch):
+    import json
+    import os
+    from exercise_motion_pkg import process_lock
+    from exercise_motion_pkg.resource_budget import SolverPoolLease
+
+    def write(name, pid, identity, workers):
+        path = tmp_path / (name + '.json')
+        path.write_text(json.dumps({'pid': pid, 'identity': identity, 'workers': workers, 'createdAt': 1}))
+        return path
+    dead = write('dead', 10001, 123, 8)
+    inaccessible = write('inaccessible', 10002, 456, 4)
+    unknown_but_live = write('unknown_live', 10003, None, 3)
+    reused = write('reused', 10004, 12, 7)
+    current = write('current', 10005, 42, 2)
+    monkeypatch.setattr(process_lock, 'process_identity', lambda pid: {10001: None, 10002: None, 10003: 55, 10004: 13, 10005: 42}[pid])
+    def running(pid):
+        if pid == 10001: return False
+        if pid == 10002: raise PermissionError('unreadable')
+        if pid == 10003: return True
+        raise AssertionError('known identities should not need a liveness fallback')
+    monkeypatch.setattr(process_lock, 'process_is_running', running)
+    assert SolverPoolLease(0, tmp_path).live_workers() == 9
+    assert not dead.exists() and not reused.exists()
+    assert inaccessible.exists() and unknown_but_live.exists() and current.exists()

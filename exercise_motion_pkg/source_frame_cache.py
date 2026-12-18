@@ -159,7 +159,7 @@ def build_source_frame_index(
                 "-hide_banner", "-y", "-loglevel", "info",
                 "-i", str(video_path),
                 "-vf", f"scale='min({int(max_frame_width)},iw)':-2,showinfo",
-                "-vsync", "0",
+                "-fps_mode", "passthrough",
                 "-q:v", "5",
                 "-frames:v", str(decode_frame_count),
                 "-start_number", "1",

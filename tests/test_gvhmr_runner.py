@@ -95,6 +95,11 @@ def test_build_gvhmr_command_static_camera(tmp_path: Path) -> None:
     assert "gvhmr_pkl_export.py --results /output/demo/clip/hmr4d_results.pt" in joined
     assert "--output-pkl /output/clip/reconstruction_output.pkl" in joined
     assert "mwa-gvhmr-job-test" in joined
+    import os
+    if os.name != "nt":
+        assert command[command.index("--user") + 1] == f"{os.getuid()}:{os.getgid()}"
+        assert "HOME=/tmp" in command
+        assert "/tmp:rw,nosuid,nodev,size=2g" in command
 
 
 def test_read_gvhmr_phase_timing_markers(tmp_path: Path) -> None:
@@ -220,3 +225,29 @@ def test_prepare_claim_requires_exact_ready_runtime(tmp_path, monkeypatch):
     monkeypatch.setattr(prep, '_image_id', lambda _: 'id')
     assert attempt() is job
     assert attempt() is None
+
+
+def test_gvhmr_command_preserves_special_video_names(tmp_path: Path) -> None:
+    import shlex
+
+    video = tmp_path / "athlete's $(touch injected) clip.mp4"
+    command = build_gvhmr_command(
+        input_video=video,
+        output_root=tmp_path / "out",
+        export_script=Path(__file__).parent.parent / "exercise_motion_pkg" / "gvhmr_pkl_export.py",
+        docker_image="example",
+        docker_gpus="",
+        docker_shm_size="",
+        docker_container_name=None,
+        static_camera=True,
+    )
+    demo, export = command[-1].split(" && ", 1)
+    assert shlex.split(demo) == [
+        "python", "/mwa/gvhmr_inference.py", "--video", f"/input/{video.name}",
+        "--output_root", "/output/demo", "-s",
+    ]
+    assert shlex.split(export) == [
+        "python", "/mwa/gvhmr_pkl_export.py", "--results",
+        f"/output/demo/{video.stem}/hmr4d_results.pt", "--output-pkl",
+        f"/output/{video.stem}/reconstruction_output.pkl",
+    ]

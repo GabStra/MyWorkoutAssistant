@@ -1019,13 +1019,17 @@ def _pending_review_obligations(findings, results, current_draft, requirements_i
                                if item.get('definition_id') == definition_id]
             current_same_def = [item for item in current_flat if item.get('definition_id') == definition_id]
             current_item = current_same_def[0] if len(source_same_def) == len(current_same_def) == 1 else None
+            current_workout_ref = None
+            if current_item:
+                current_workout_index = next(
+                    i for i, day in enumerate(current_workouts) if current_item in day.get('exercises', []))
+                current_workout_ref = f'WORKOUT_{current_workout_index}'
             subjects.append({
                 'sourceExerciseRef': source_item.get('reference'),
                 'sourceDefinitionId': definition_id,
                 'sourceWorkoutRef': f'WORKOUT_{source_day}',
                 'currentExerciseRef': current_item.get('reference') if current_item else None,
-                'currentWorkoutRef': (f"WORKOUT_{next(i for i, day in enumerate(current_workouts)
-                    if current_item in day.get('exercises', []))}" if current_item else None),
+                'currentWorkoutRef': current_workout_ref,
                 'currentDefinitionId': current_item.get('definition_id') if current_item else None,
                 'possibleCurrentOccurrences': [{'exerciseRef': item.get('reference'),
                     'workoutRef': f'WORKOUT_{day_index}', 'definitionId': item.get('definition_id')}

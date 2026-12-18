@@ -127,7 +127,9 @@ def test_height_contact_reach_proposal_fits_release_and_wrap_without_changing_bi
     with pytest.raises(ContactFootIKUnreachable) as control:
         sample_rig(sampling, cursors, wrap=True)
     failures = [sample['frameCursor'] for sample in control.value.evidence()['samples']]
-    assert any(1. < cursor < 2. for cursor in failures)
+    # Repairability is per sample: only samples beyond the playback limit fail,
+    # interpolated neighbours within it are repaired rather than poisoned.
+    assert failures and not any(1. < cursor < 2. for cursor in failures)
     assert any(4. < cursor < 5. for cursor in failures)
     binding = json.dumps(tracks, sort_keys=True)
     proposal, report = restore_height_contact_reach(

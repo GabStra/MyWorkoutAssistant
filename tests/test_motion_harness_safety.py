@@ -232,8 +232,7 @@ def test_process_tree_termination_waits_and_aborts_later_arms(tmp_path, monkeypa
 
     process = FakeProcess()
     monkeypatch.setattr(
-        motion_speed_harness.subprocess, "run",
-        lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout="", stderr=""),
+        motion_speed_harness, "_terminate_process_tree_by_pid", lambda *args, **kwargs: 0
     )
     shutdown = motion_speed_harness._kill_process_tree(process)
     assert shutdown["confirmed"] is True

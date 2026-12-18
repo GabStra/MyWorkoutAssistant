@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import subprocess
 import time
 import uuid
@@ -14,6 +15,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from exercise_motion_pkg.docker_nvidia_passthrough import docker_gpu_args
 from exercise_motion_pkg.gpu_lock import (
     exclusive_gpu_device,
     gpu_device_uuid,
@@ -604,15 +606,23 @@ def build_gvhmr_command(
     ]
     if static_camera:
         demo_command.append("-s")
-    inner_script = (
-        f"{' '.join(demo_command)} && "
-        f"python /mwa/gvhmr_pkl_export.py --results {demo_results} --output-pkl {output_pkl}"
-    )
+    export_command = ["python", "/mwa/gvhmr_pkl_export.py", "--results", demo_results,
+                      "--output-pkl", output_pkl]
+    inner_script = f"{shlex.join(demo_command)} && {shlex.join(export_command)}"
     command = ["docker", "run", "--rm"]
+    if os.name != "nt":
+        # Bind-mounted reconstruction results must remain writable by the
+        # launching user; the image otherwise runs as root on Linux.
+        command.extend([
+            "--user", f"{os.getuid()}:{os.getgid()}",
+            "--tmpfs", "/tmp:rw,nosuid,nodev,size=2g",
+            "--env", "HOME=/tmp", "--env", "XDG_CACHE_HOME=/tmp/.cache",
+            "--env", "MPLCONFIGDIR=/tmp/matplotlib",
+        ])
     if docker_container_name:
         command.extend(["--name", docker_container_name])
     if docker_gpus:
-        command.extend(["--gpus", resolve_docker_gpu_selection(docker_gpus)])
+        command.extend(docker_gpu_args(resolve_docker_gpu_selection(docker_gpus)))
     exclusive_device = exclusive_gpu_device()
     if exclusive_device is not None:
         gpu_uuid = gpu_device_uuid(exclusive_device)

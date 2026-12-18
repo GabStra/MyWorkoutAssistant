@@ -34,12 +34,19 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = REPO_ROOT / "scripts" / "run_exercise_motion_workout_plan.ps1"
-DEFAULT_LIBRARY_JSON = Path(r"C:\Users\gabri\Downloads\my_exercise_library.json")
+DEFAULT_LIBRARY_JSON = Path(
+    os.environ.get("EXERCISE_MOTION_LIBRARY_JSON")
+    or Path.home() / "Downloads" / "my_exercise_library.json"
+)
 DEFAULT_BASE_WORKSPACE = REPO_ROOT / "build/exercise_motion/exercise-library"
 DEFAULT_SOURCE_OUTCOME_INDEX = REPO_ROOT / "build/exercise_motion/source_outcome_index.json"
 DEFAULT_SOURCE_CACHE_DIR = REPO_ROOT / "build/exercise_motion/youtube-source-cache"
 HARNESS_ROOT = REPO_ROOT / "build/exercise_motion/speed-harness"
-DEFAULT_MOTION_PYTHON = r"C:\Users\gabri\miniconda3\envs\mwa-motion-cuda\python.exe"
+DEFAULT_MOTION_PYTHON = (
+    r"C:\Users\gabri\miniconda3\envs\mwa-motion-cuda\python.exe"
+    if os.name == "nt"
+    else str(REPO_ROOT / ".venv-linux" / "bin" / "python")
+)
 GVHMR_DOCKER_IMAGE = "myworkoutassistant/gvhmr:torch2.3-cu121"
 DEFAULT_STAGED_WAVE_SIZE = 8
 DEFAULT_PREFETCH_WORKERS = 8
@@ -969,16 +976,36 @@ def run_arm(arm: str, arm_dir: Path, plan_json: Path, timeout_seconds: float,
     }
 
 
+def _terminate_process_tree_by_pid(pid: int, timeout_seconds: float) -> int:
+    """Force a process and its descendants down; 0 means the command succeeded."""
+    if os.name == "nt":
+        completed = subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(pid)],
+            capture_output=True, text=True, check=False, timeout=timeout_seconds,
+        )
+        return completed.returncode
+    import psutil
+
+    try:
+        root = psutil.Process(pid)
+        tree = root.children(recursive=True) + [root]
+    except psutil.NoSuchProcess:
+        return 0
+    for member in tree:
+        try:
+            member.kill()
+        except psutil.NoSuchProcess:
+            continue
+    psutil.wait_procs(tree, timeout=timeout_seconds)
+    return 0
+
+
 def _kill_process_tree(process: subprocess.Popen, wait_timeout_seconds: float = 30.0) -> dict:
     """Force the runner tree down and wait for its root process to exit."""
     taskkill_exit_code = None
     taskkill_error = None
     try:
-        taskkill = subprocess.run(
-            ["taskkill", "/F", "/T", "/PID", str(process.pid)],
-            capture_output=True, text=True, check=False, timeout=wait_timeout_seconds,
-        )
-        taskkill_exit_code = taskkill.returncode
+        taskkill_exit_code = _terminate_process_tree_by_pid(process.pid, wait_timeout_seconds)
     except (OSError, subprocess.TimeoutExpired) as exc:
         taskkill_error = f"{type(exc).__name__}: {exc}"
 
@@ -994,11 +1021,7 @@ def _kill_process_tree(process: subprocess.Popen, wait_timeout_seconds: float = 
     # a failed shutdown cannot silently flow into the next comparison arm.
     if not root_exited:
         try:
-            retry = subprocess.run(
-                ["taskkill", "/F", "/T", "/PID", str(process.pid)],
-                capture_output=True, text=True, check=False, timeout=wait_timeout_seconds,
-            )
-            taskkill_exit_code = retry.returncode
+            taskkill_exit_code = _terminate_process_tree_by_pid(process.pid, wait_timeout_seconds)
         except (OSError, subprocess.TimeoutExpired) as exc:
             taskkill_error = f"{type(exc).__name__}: {exc}"
         try:

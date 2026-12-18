@@ -2991,33 +2991,44 @@ def _solve_interpolated_contact_leg(hip, knee, source_ankle, ankle, foot, pivot,
         maximum = np.asarray(error.maximum, dtype=float)
         lower_deficit = minimum - distance
         upper_excess = distance - maximum
-        if (np.any(lower_deficit > 1e-8)
-                or not np.isfinite(upper_excess).all()
-                or float(np.max(upper_excess, initial=0.))
-                > PLAYBACK_CONTACT_LIMIT_METERS + 1e-12):
-            raise
         radius = ankle - pivot
         radius_length = np.linalg.norm(radius, axis=1)
         arm = hip - pivot
         arm_length = np.linalg.norm(arm, axis=1)
-        if (np.any(radius_length <= 1e-9) or np.any(arm_length <= 1e-9)
-                or not np.isfinite(radius_length).all()
-                or not np.isfinite(arm_length).all()):
-            raise
+        # Repairability is a property of each sample. A batch-wide gate would
+        # make a repairable sample's pose depend on which other cursors were
+        # queried with it (sparse derivative probes vs dense admission), so
+        # only the genuinely unrepairable samples may fail, and only they are
+        # reported.
+        unreachable = np.zeros(len(distance), dtype=bool)
+        unreachable[np.asarray(error.samples, dtype=int)] = True
+        safe_radius = np.maximum(radius_length, 1e-12)
+        safe_arm = np.maximum(arm_length, 1e-12)
+        axis_candidates = np.cross(radius / safe_radius[:, None], arm)
+        axis_length = np.linalg.norm(axis_candidates, axis=1)
+        needs_repair = unreachable & (upper_excess > 0.)
+        unrepairable = unreachable & (
+            (lower_deficit > 1e-8)
+            | ~np.isfinite(upper_excess)
+            | (upper_excess > PLAYBACK_CONTACT_LIMIT_METERS + 1e-12)
+            | (radius_length <= 1e-9) | (arm_length <= 1e-9)
+            | ~np.isfinite(radius_length) | ~np.isfinite(arm_length)
+            | (needs_repair & (axis_length <= 1e-12)))
+        if np.any(unrepairable):
+            if np.array_equal(np.flatnonzero(unrepairable), np.sort(error.samples)):
+                raise
+            raise ContactFootIKUnreachable(
+                side, np.flatnonzero(unrepairable), hip, ankle, minimum, maximum, distance
+            ) from error
         target = maximum * (1. - 1e-9)
         cosine = ((radius_length ** 2 + arm_length ** 2 - target ** 2)
-                  / (2. * radius_length * arm_length))
+                  / (2. * safe_radius * safe_arm))
         cosine = np.clip(cosine, -1., 1.)
-        current_cosine = np.sum(radius * arm, axis=1) / (radius_length * arm_length)
+        current_cosine = np.sum(radius * arm, axis=1) / (safe_radius * safe_arm)
         current_cosine = np.clip(current_cosine, -1., 1.)
         angle = np.arccos(current_cosine) - np.arccos(cosine)
-        angle = np.where(upper_excess > 0., angle, 0.)
-        unit_radius = radius / radius_length[:, None]
-        axis = np.cross(unit_radius, arm)
-        axis_length = np.linalg.norm(axis, axis=1)
-        if np.any(axis_length[angle > 0.] <= 1e-12):
-            raise
-        axis = axis / np.maximum(axis_length, 1e-12)[:, None]
+        angle = np.where(needs_repair, angle, 0.)
+        axis = axis_candidates / np.maximum(axis_length, 1e-12)[:, None]
         rotated_radius = _rotate_about_unit_axis(radius, axis, angle)
         projected = pivot + rotated_radius
         projected_foot = pivot + _rotate_about_unit_axis(foot - pivot, axis, angle)

@@ -41,6 +41,16 @@ def _renderer():
             raise MotionRuntimeError("Chromium missing; run python -m playwright install chromium")
 
 
+def _body_model():
+    # The licensed SMPL pickle contains Chumpy objects. Its older imports need
+    # the same compatibility shims used by the conversion and preview stages.
+    from .legacy_smpl_compat import ensure_legacy_smpl_runtime_compat
+    ensure_legacy_smpl_runtime_compat()
+    import chumpy
+    import smplx
+    return chumpy, smplx.create
+
+
 def _landmarks():
     import mediapipe as mp
     return mp.tasks.vision.PoseLandmarker
@@ -70,6 +80,7 @@ def check_runtime(*, scene=True, pose=True, youtube=True, bake=True, docker_imag
     if bake:
         probes.update({"playwright": _renderer, "mediapipe": _landmarks,
                        "joblib": lambda: __import__("joblib").load,
+                       "smplx": _body_model, "chumpy": _body_model,
                        "imageio-ffmpeg": lambda: __import__("imageio_ffmpeg").get_ffmpeg_exe()})
     errors = []
     versions = {}

@@ -121,7 +121,7 @@ def extract_exact_review_frames(
     command = [
         ffmpeg, "-hide_banner", "-loglevel", "info", "-copyts", "-i", str(video_path),
         "-map", "0:v:0", "-vf", "showinfo", "-an", "-sn", "-dn",
-        "-vsync", "0", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1",
+        "-fps_mode", "passthrough", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1",
     ]
     try:
         with log_path.open("wb") as error_log:
@@ -313,7 +313,7 @@ def extract_strict_decoded_exposure_frames(
             raise RuntimeError("ffmpeg required for strict exposure pixels")
         chosen = set(ordinals)
         command = [ffmpeg, "-hide_banner", "-loglevel", "info", "-copyts", "-i", str(video_path),
-               "-map", "0:v:0", "-vf", "showinfo", "-an", "-sn", "-dn", "-vsync", "0",
+               "-map", "0:v:0", "-vf", "showinfo", "-an", "-sn", "-dn", "-fps_mode", "passthrough",
                "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1"]
         with log.open("wb") as error_log:
             process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=error_log)

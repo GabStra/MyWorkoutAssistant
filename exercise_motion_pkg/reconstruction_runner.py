@@ -99,6 +99,10 @@ def wait_for_container(process, name: str, timeout_seconds: float | None) -> int
     """Check engine liveness independently of the much longer inference budget."""
     from .docker_health import DockerUnavailable, docker_probe, report_runtime_failure
     deadline = None if timeout_seconds is None else time.monotonic() + timeout_seconds
+    # docker run can spend considerable time creating a container before its
+    # name appears in docker inspect, especially while image layers are unpacked.
+    startup_deadline = time.monotonic() + 120.0
+    observed_container = False
     try:
         while True:
             remaining = 30 if deadline is None else max(0, deadline - time.monotonic())
@@ -112,11 +116,22 @@ def wait_for_container(process, name: str, timeout_seconds: float | None) -> int
                 try:
                     state = docker_probe("inspect", "--format", "{{.State.Status}}", name, timeout=5)
                     if state != "running":
+                        if (state in {"created", "restarting"} and not observed_container
+                                and time.monotonic() < startup_deadline):
+                            docker_probe("version", "--format", "{{.Server.Version}}", timeout=5)
+                            break
                         raise DockerUnavailable(f"Container {name} is {state}; inspect Docker logs.")
+                    observed_container = True
                     break
-                except DockerUnavailable:
+                except DockerUnavailable as exc:
                     if process.poll() is not None:
                         return process.returncode
+                    missing = "no such object" in str(exc).casefold() or "no such container" in str(exc).casefold()
+                    if missing and not observed_container and time.monotonic() < startup_deadline:
+                        # Still creating: bound the grace and independently check
+                        # engine health rather than silently masking a dead daemon.
+                        docker_probe("version", "--format", "{{.Server.Version}}", timeout=5)
+                        break
                     if attempt:
                         raise
                     time.sleep(1)

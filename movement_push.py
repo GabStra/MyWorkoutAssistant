@@ -253,7 +253,7 @@ def supervise(job, attempt, thread, marker):
             with (folder / f'{attempt}-push.log').open('ab') as log:
                 result = subprocess.run([sys.executable, __file__, job, attempt, '--thread', thread],
                                         stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                                        creationflags=subprocess.CREATE_NO_WINDOW)
+                                        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
             if result.returncode == 0 or jobs.read(folder / 'status.json').get('attempt') != attempt:
                 return
             if not retry:

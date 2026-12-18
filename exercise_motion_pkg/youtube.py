@@ -72,19 +72,25 @@ from exercise_motion_pkg.llama_defaults import (
     DEFAULT_LLAMA_CPP_MODEL,
     DEFAULT_LLAMA_CPP_MTP_MODEL,
     DEFAULT_LLAMA_CPP_MTMD_BATCH_MAX_TOKENS,
+    DEFAULT_LLAMA_CPP_N_CPU_MOE,
+    DEFAULT_LLAMA_CPP_OVERRIDE_TENSOR,
     DEFAULT_LLAMA_CPP_PARALLEL,
     DEFAULT_LLAMA_CPP_REASONING_BUDGET,
     DEFAULT_LLAMA_CPP_REASONING_BUDGET_MESSAGE,
     DEFAULT_LLAMA_CPP_SERVER_COMMAND,
     DEFAULT_LLAMA_CPP_SPEC_DRAFT_N_MAX,
+    DEFAULT_LLAMA_CPP_SPLIT_MODE,
+    DEFAULT_LLAMA_CPP_NGRAM_MOD_ARGS,
     DEFAULT_LLAMA_CPP_SPEC_TYPE,
     DEFAULT_LLAMA_CPP_TEMPERATURE,
+    DEFAULT_LLAMA_CPP_TENSOR_SPLIT,
     DEFAULT_LLAMA_CPP_TOP_K,
     DEFAULT_LLAMA_CPP_TOP_P,
     DEFAULT_LLAMA_CPP_UBATCH_SIZE,
     DEFAULT_TEXT_LLAMA_CPP_MMPROJ,
     DEFAULT_TEXT_LLAMA_CPP_MODEL,
     resolve_llama_cpp_mmproj_device,
+    resolve_llama_cpp_model_device,
 )
 from exercise_motion_pkg.pose_prefilter import (
     POSE_PERSON_COUNT_POLICY_VERSION,
@@ -8828,6 +8834,18 @@ def llama_cpp_server_models_match_expected(payload: dict[str, Any], expected_mod
 
 
 def _netstat_listener_pids_for_port(port: int) -> list[int]:
+    if os.name != "nt":
+        # psutil resolves the owning PID without relying on Windows netstat output.
+        try:
+            import psutil
+        except ImportError:
+            return []
+        try:
+            return sorted({c.pid for c in psutil.net_connections(kind="tcp")
+                           if c.status == psutil.CONN_LISTEN and c.laddr
+                           and c.laddr.port == port and c.pid is not None})
+        except (OSError, psutil.Error):
+            return []
     try:
         completed = subprocess.run(
             ["netstat", "-ano", "-p", "TCP"],
@@ -8963,6 +8981,34 @@ def _terminate_process_for_gpu_exclusive_phase(pid: int) -> bool:
     return True
 
 
+def _is_local_project_llama_process(
+    pid: int, *, expected_command: str | None, expected_model: str | None
+) -> bool:
+    """Only target a server started with this project's executable and model.
+
+    Linux wrappers exec the binary from a sibling bin/ directory. Require both
+    exact paths so another session's llama-server is never selected by name.
+    """
+    if not expected_command or not expected_model:
+        return False
+    try:
+        import psutil
+    except ImportError:
+        return False
+    try:
+        process = psutil.Process(pid)
+        args = process.cmdline()
+        executable = Path(process.exe()).resolve()
+        wrapper = Path(expected_command).resolve()
+        allowed = {wrapper, (wrapper.parent / "bin" / wrapper.name).resolve()}
+        model = Path(expected_model).resolve()
+        return executable in allowed and any(
+            Path(arg).resolve() == model for arg in args[1:] if not arg.startswith("-")
+        )
+    except (OSError, ValueError, psutil.Error):
+        return False
+
+
 def stop_llama_cpp_servers_for_base_url(
     base_url: str | None,
     *,
@@ -8970,12 +9016,20 @@ def stop_llama_cpp_servers_for_base_url(
     expected_model: str | None = None,
 ) -> list[int]:
     try:
-        port = int(parse_llama_cpp_base_url(base_url)["port"])
+        endpoint = parse_llama_cpp_base_url(base_url)
+        port = int(endpoint["port"])
     except (TypeError, ValueError):
+        return []
+    # Never act on a local listener for a remote server's coincidentally equal port.
+    if str(endpoint["host"]).casefold() not in {"localhost", "127.0.0.1", "::1"}:
         return []
     stopped: list[int] = []
     for pid in _netstat_listener_pids_for_port(port):
         command_line = _process_command_line_for_pid(pid)
+        if os.name != "nt" and not _is_local_project_llama_process(
+            pid, expected_command=expected_command, expected_model=expected_model
+        ):
+            continue
         if not _looks_like_llama_cpp_server_command(
             command_line,
             expected_command=expected_command,
@@ -10719,6 +10773,8 @@ class LlamaCppVisionRanker:
         elif DEFAULT_LLAMA_CPP_SPEC_TYPE:
             # No draft model configured; n-gram drafting costs neither a second model nor VRAM.
             args.extend(["--spec-type", DEFAULT_LLAMA_CPP_SPEC_TYPE])
+            if DEFAULT_LLAMA_CPP_SPEC_TYPE == "ngram-mod":
+                args.extend(DEFAULT_LLAMA_CPP_NGRAM_MOD_ARGS)
         if self.settings.llama_cpp_ctx_size is not None:
             args.extend(["--ctx-size", str(max(1, self.settings.llama_cpp_ctx_size))])
         if self.settings.llama_cpp_batch_size is not None:
@@ -10784,9 +10840,22 @@ class LlamaCppVisionRanker:
                 args.extend(["--mmproj-device", mmproj_device])
         args.append("--cont-batching" if self.settings.llama_cpp_cont_batching else "--no-cont-batching")
         if self.settings.llama_cpp_backend == "gpu":
-            # The secondary GPU's PCIe transfers slowed the resident 9B model in host benchmarks.
             gpu_layers = "all" if self.settings.llama_cpp_fit == "off" else "auto"
-            args.extend(["--gpu-layers", gpu_layers, "--split-mode", "none"])
+            model_device = resolve_llama_cpp_model_device()
+            split_mode = DEFAULT_LLAMA_CPP_SPLIT_MODE or "none"
+            args.extend(["--gpu-layers", gpu_layers, "--split-mode", split_mode])
+            if DEFAULT_LLAMA_CPP_TENSOR_SPLIT and split_mode != "none":
+                args.extend(["--tensor-split", DEFAULT_LLAMA_CPP_TENSOR_SPLIT])
+            if DEFAULT_LLAMA_CPP_N_CPU_MOE:
+                args.extend(["--n-cpu-moe", DEFAULT_LLAMA_CPP_N_CPU_MOE])
+            if DEFAULT_LLAMA_CPP_OVERRIDE_TENSOR:
+                args.extend(["-ot", DEFAULT_LLAMA_CPP_OVERRIDE_TENSOR])
+            if (
+                model_device
+                and exclusive_gpu_device() is None
+                and not os.environ.get("CUDA_VISIBLE_DEVICES")
+            ):
+                args.extend(["--device", model_device])
         else:
             args.extend(["--gpu-layers", "0"])
         args_without_mtp: list[str] | None = None

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import threading
 import time
@@ -28,9 +29,12 @@ from pathlib import Path
 from exercise_motion_pkg.bake_and_rank import BakeAndRankRequest, LazyLlamaCppVisionSession
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SERVER = r"C:\llama.cpp\current\llama-server.exe"
-MODEL = r"C:\Users\gabri\Downloads\Qwen3.5-9B-UD-Q4_K_XL.gguf"
-MMPROJ = r"C:\Users\gabri\Downloads\mmproj-BF16(6).gguf"
+from exercise_motion_pkg.llama_defaults import DEFAULT_LLAMA_CPP_SERVER_COMMAND
+
+_MODEL_DIRECTORY = Path(__file__).resolve().parents[1] / "models" / "Qwen3.5-9B-Q6_K"
+SERVER = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND") or DEFAULT_LLAMA_CPP_SERVER_COMMAND
+MODEL = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MODEL") or str(_MODEL_DIRECTORY / "Qwen3.5-9B-Q6_K.gguf")
+MMPROJ = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MMPROJ") or str(_MODEL_DIRECTORY / "mmproj-BF16.gguf")
 PORT = 8160
 BASE_URL = f"http://127.0.0.1:{PORT}"
 BENCH_ROOT = REPO_ROOT / "build/exercise_motion/wave-bench"

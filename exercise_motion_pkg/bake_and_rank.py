@@ -3349,8 +3349,10 @@ def _reuse_ranked_workspaces(candidates, request):
     if not workspace or not Path(workspace).is_dir():
         return candidates
     root = Path(workspace).resolve()
+    # Junction detection is Windows-only and was added to pathlib in Python 3.12.
+    # On older Windows versions, skip reuse rather than following an unknown junction.
     entries = [path for path in root.iterdir() if path.is_dir() and not path.is_symlink()
-               and not path.is_junction()]
+               and (os.name != "nt" or (hasattr(path, "is_junction") and not path.is_junction()))]
     resolved = []
     reserved = {c.workspace_slug for c in candidates}
     digests = {}
