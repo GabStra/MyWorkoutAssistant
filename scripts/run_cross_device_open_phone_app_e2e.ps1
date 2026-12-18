@@ -323,6 +323,37 @@ function Assert-PackageInstalled([string]$serial, [string]$deviceLabel, [string]
     }
 }
 
+function Install-WearAppAndTestApks([string]$watchSerial, [string]$buildType) {
+    $buildTypePascal = Get-BuildTypePascalCase $buildType
+    Write-Host "Building wear $buildType app + androidTest APKs..." -ForegroundColor Cyan
+    & $gradlewPath ":wearos:assemble${buildTypePascal}" ":wearos:assemble${buildTypePascal}AndroidTest" "-Pe2eTestBuildType=$buildType"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to assemble wear $buildType APKs."
+    }
+
+    $wearApk = Resolve-RepoPath "wearos/build/outputs/apk/$buildType/wearos-$buildType.apk"
+    $wearTestApk = Resolve-RepoPath "wearos/build/outputs/apk/androidTest/$buildType/wearos-$buildType-androidTest.apk"
+    if (-not (Test-Path $wearApk)) {
+        throw "Wear APK not found at $wearApk"
+    }
+    if (-not (Test-Path $wearTestApk)) {
+        throw "Wear test APK not found at $wearTestApk"
+    }
+
+    Write-Host "Installing wear APKs on $watchSerial..." -ForegroundColor Cyan
+    $wearInstall = Invoke-AdbInstall -serial $watchSerial -apkPath $wearApk
+    $wearInstall.Output | Out-Host
+    if ($wearInstall.ExitCode -ne 0) {
+        throw "Failed to install wear app APK on $watchSerial"
+    }
+
+    $wearTestInstall = Invoke-AdbInstall -serial $watchSerial -apkPath $wearTestApk
+    $wearTestInstall.Output | Out-Host
+    if ($wearTestInstall.ExitCode -ne 0) {
+        throw "Failed to install wear androidTest APK on $watchSerial"
+    }
+}
+
 function Install-MobileAppAndTestApks([string]$phoneSerial, [string]$buildType, [string]$appPackage) {
     $buildTypePascal = Get-BuildTypePascalCase $buildType
     if (-not $SkipMobileAssemble) {
@@ -497,6 +528,14 @@ try {
     Assert-PackageInstalled -serial $phoneSerial -deviceLabel "Phone" -packageName $AppPackage
     Assert-PackageInstalled -serial $phoneSerial -deviceLabel "Phone" -packageName (Get-AndroidTestPackage $AppPackage)
 
+    $wearInstallPhase = [System.Diagnostics.Stopwatch]::StartNew()
+    Install-WearAppAndTestApks -watchSerial $watchSerial -buildType $BuildType
+    $wearInstallPhase.Stop()
+    $timings["wearBuildInstallSeconds"] = [math]::Round($wearInstallPhase.Elapsed.TotalSeconds, 3)
+
+    Assert-PackageInstalled -serial $watchSerial -deviceLabel "Wear" -packageName $AppPackage
+    Assert-PackageInstalled -serial $watchSerial -deviceLabel "Wear" -packageName (Get-AndroidTestPackage $AppPackage)
+
     $observerPhase = [System.Diagnostics.Stopwatch]::StartNew()
     $observerProcess = Start-MobileInstrumentationClass `
         -phoneSerial $phoneSerial `
@@ -518,6 +557,8 @@ try {
         "-WearEmulatorSerial",
         $watchSerial,
         "-StartEmulatorIfNeeded:`$false",
+        "-SkipAssemble",
+        "-SkipInstall",
         "-TimingOutputPath",
         (Join-Path $logsDir "wear_open_phone_$timestamp.json"),
         "-BuildType",
@@ -534,7 +575,8 @@ try {
     $wearPhase.Stop()
     $timings["wearInstrumentationSeconds"] = [math]::Round($wearPhase.Elapsed.TotalSeconds, 3)
 
-    if (-not $observerProcess.WaitForExit((if ($FastTimeoutProfile) { 60_000 } else { 120_000 }))) {
+    $observerTimeoutMs = if ($FastTimeoutProfile) { 60_000 } else { 120_000 }
+    if (-not $observerProcess.WaitForExit($observerTimeoutMs)) {
         throw "Timed out waiting for the phone launch observer to finish."
     }
 
