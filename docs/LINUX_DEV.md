@@ -1,0 +1,57 @@
+# Linux (Ubuntu) development setup
+
+Ported from Windows on 2026-12-18. Verified items are marked **[verified]**; everything else is untested.
+
+## Python / movement generator
+- Interpreter: `.venv-linux/bin/python` (project + FECO deps). Scripts are PowerShell (`pwsh` is at `~/.local/bin/pwsh`).
+- Focused Linux tests **[verified, 114 passed / 22 skipped]**:
+  ```bash
+  .venv-linux/bin/python -m pytest -q tests/test_docker_nvidia_passthrough.py tests/test_linux_llama_server_ownership.py \
+    tests/test_linux_motion_wrapper_lock.py tests/test_linux_warm_worker_gpu_args.py tests/test_motion_preflight_body_model.py \
+    tests/test_gvhmr_runner.py tests/test_llama_mmproj_device_selection.py tests/test_motion_docker_health.py tests/test_coupled_solver_execution.py
+  ```
+- Linux launcher pieces: `scripts/motion_posix_supervisor.py` (process group tied to launcher), per-launcher lock, psutil-based llama listener ownership checks, workout-plan wrapper default port **18761**.
+
+## Vision (llama.cpp)
+See `tools/llama.cpp/README-LINUX.md`. CUDA build, RTX 4070 SUPER (~65 tok/s) and Tesla P40 (~33 tok/s); both serve vision. Models live in `work/local-models/Qwen3.5-9B-Q6_K`. Override with `EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND`. The P40 can host the projector (`--mmproj-device CUDA1`) if the RTX is shared with another service.
+
+## GVHMR (Docker)
+Image `myworkoutassistant/gvhmr:torch2.3-cu121`. The NVIDIA container runtime is not configured, so use the opt-in direct-device mode (no daemon changes):
+```bash
+EXERCISE_MOTION_DOCKER_NVIDIA_MODE=devices .venv-linux/bin/python -m exercise_motion_pkg.cli gvhmr-run \
+  --input-video work/retained/ohp/source.mp4 --output-root work/retained/ohp/gvhmr-run \
+  --logs-dir work/retained/ohp/gvhmr-logs --gpus device=0 --timeout-seconds 1200
+```
+**[verified]** 57 frames in ~48-55 s on the RTX, outputs owned by UID 1000. Other env vars: `EXERCISE_MOTION_EXCLUSIVE_GPU_DEVICE`, `EXERCISE_MOTION_GVHMR_LAZY_START`.
+
+## Android
+Toolchain lives outside the repo at `../android-tools/{jdk,sdk}` (JDK 21, SDK); `local.properties` points `sdk.dir` there.
+```bash
+export JAVA_HOME=$PWD/../android-tools/jdk ANDROID_HOME=$PWD/../android-tools/sdk
+./gradlew :mobile:compileDebugKotlin :wearos:compileDebugKotlin
+```
+**[verified]** `:mobile:assembleDebug` and `:wearos:assembleDebug` succeed (APKs in `mobile/build/outputs/apk/debug/`, `wearos/build/outputs/apk/debug/`). `:shared:testDebugUnitTest`: 794 of 795 pass (only the stale migration test fails). No device/emulator tested.
+(`adb` is in `$ANDROID_HOME/platform-tools`.) The first run downloads many dependencies; keep the daemon warm. E2E scripts (`run_wear_e2e.ps1`) need an emulator/device and were not run.
+
+## Known state of the movement solver (OHP smoke clip)
+**Root cause found and fixed (shared code):** `contact_interpolation._solve_interpolated_contact_leg` repaired sub-tolerance contact over-reach only if *every* sample in the queried batch was repairable. A sample 0.3 mm over reach was repaired when sampled alone, but marked invalid (raw pre-IK geometry, up to 32 mm different) when queried together with an unrepairable one (3 mm over). The solver's sparse-row finite-difference Jacobians (small batches) therefore disagreed with dense admission (full batch): model error about 1500, trust region collapsed to 1e-9, no progress. Repairability is now per sample; validation limits are unchanged. Regression: `tests/test_contact_reach_conditioning.py::test_contact_leg_repair_is_independent_of_batch_composition` (fails without the fix).
+
+Replay of the retained request (`work/retained/ohp-bake/`): before the fix, 4891 violated rows, worst margin -72 mm, no progress (`solver-deadline-replay-8workers`); after, 362 -> 144 rows, worst -0.14 mm, steady merit decrease 0.023 -> 0.0021 with model error ~6e-4 (`solver-replay-batchfix`, max_nfev 60, 488 s; `solver-replay-nfev250`, max_nfev 250, 774 s). Still `bounded_solver_failure` (iteration budget exhausted, convergence sub-linear); infeasibility is not proven. Cursors 7.5 and 8.5 are genuinely beyond the 3 mm reach limit at the initial point and need the hip/pose to move. Next step: investigate the slow tail (likely the left-knee immutable articulation vs reach rows) or grant a larger budget with evidence.
+
+Earlier hypotheses ruled out: the source ankle target is flat (2e-13 m) and legs are not near lock-out (max knee interior angle 173 deg).
+Unrelated pre-existing failing tests: `tests/test_rig_playback.py` (5), `tests/test_anatomical_structure.py` (1), `tests/test_coupled_trajectory_initialization.py` (2), `tests/test_final_pose_contact_ik_jacobian.py` (1), `tests/test_exercise_library_deepseek_model.py` (syntax error at collection), and Android `CompletionRecoveryMigrationTest` (lists migrations only to 78; DB is v80).
+The source clip also fades to black and is a smoke fixture only (`work/retained/README.md`).
+
+## Port status (end of session; nothing committed)
+| Item | Status |
+|---|---|
+| Python env, Linux launchers, Docker GVHMR, llama.cpp b13435 | done, verified |
+| Vision model (`Qwen4-35B-A3B-UD-IQ4_XS` symlinked) | done, verified: Dual-GPU (`CUDA0,CUDA1`, `--split-mode layer --tensor-split 11,23 --mmproj-device CUDA0` + `ngram-mod`) hits **58.0 tok/s** text / **55.9 tok/s** vision JSON (`8.1 GiB` RTX 4070 SUPER, `12.9 GiB` Tesla P40); GVHMR-safe override documented in `tools/llama.cpp/README-LINUX.md`; `tests/test_qwen4_llama_defaults.py` (3 pass) |
+| Solver batch-dependence fix + `solver-replay-long45` diagnosis | done, verified: `solver-replay-long45` exited 0 in `2194.7s` (`bounded_solver_failure`, `stopReason: bounded_restoration_without_feasible_checkpoint`, `nfev: 897` evaluation budget exhausted, `minimumHardMargin: -0.0747` on `immutable_articulation:left_knee`). Not a Linux-port bug. |
+| Windows-only launcher paths (adb/emulator/gradlew/aapt suffixes, `-WindowStyle`, `C:\` defaults, taskkill, qemu lookup) | fixed via `scripts/platform_common.ps1`, `motion_platform.ps1`, `android_environment.ps1`; tests in `tests/test_linux_launcher_portability.py` (17 pass) |
+| `render_wear_previews.ps1` | done, verified: ported `gradlew`, process-group lifecycle (`setsid`/`kill`), and `jstack` detection to Linux; `pwsh` AST parse clean; `tests/test_render_wear_previews_portability.py` (3 pass) |
+| `workout_generator_pkg/planner_context.py` f-string; ffmpeg `-vsync`; `mcp<2` | fixed; 6 `mcp`/`planner_context` test files re-run (**44 passed**); 9 `ffmpeg`-affected files re-run (**269 passed, 28 failed** on mock-ffmpeg/contract assertions, 11 skipped) |
+| FECO | preflight passes (CPU, no download) |
+| Android unit tests | mobile 381/381 pass; wearos 732/742 (10 pre-existing WorkManager Robolectric init failures); shared 794/795 (1 pre-existing stale migration test) |
+| Wear / cross-device E2E | `emulator` `37.3.10` + migrated paired Windows AVDs `MWA_Phone_API35` & `MWA_Wear_API35` (with matching `android-35/google_apis_playstore` & `android-35-ext15/android-wear` images and Windows `adbkey`/`adbkey.pub`). `MWA_Wear_API35` boots in `20s` via `/dev/kvm`, though `run_cross_device_open_phone_app_e2e.ps1` timed out at line 253 waiting on the watch boot check (script-side polling issue). |
+| Full pytest suite | triaged `work/bench/suite/*.out` (743 files: 511 pass/skip-only, 230 fail/error, 2 timeouts). Breakdown: 17 missing `.scratch`/`build` fixtures, 198 pre-existing schema/contract/assertion drift, 15 Linux-port (fixed). 239 skips audited (all legitimate). Timeouts: `test_shared_llama_server` (1 test waits >420s ceiling), `test_exercise_motion_pkg` (large suite >420s). |
