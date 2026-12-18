@@ -88,3 +88,8 @@ vlm_review_debug.json
 
 # Local on-device LLM models (downloaded from HuggingFace, never committed)
 models/
+
+# Local tooling, generated scratch workspaces, and chat attachments
+tools/
+work/
+.codex-attachments/

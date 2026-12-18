@@ -30,8 +30,22 @@ Toolchain lives outside the repo at `../android-tools/{jdk,sdk}` (JDK 21, SDK); 
 export JAVA_HOME=$PWD/../android-tools/jdk ANDROID_HOME=$PWD/../android-tools/sdk
 ./gradlew :mobile:compileDebugKotlin :wearos:compileDebugKotlin
 ```
-**[verified]** `:mobile:assembleDebug` and `:wearos:assembleDebug` succeed (APKs in `mobile/build/outputs/apk/debug/`, `wearos/build/outputs/apk/debug/`). `:shared:testDebugUnitTest`: 794 of 795 pass (only the stale migration test fails). No device/emulator tested.
-(`adb` is in `$ANDROID_HOME/platform-tools`.) The first run downloads many dependencies; keep the daemon warm. E2E scripts (`run_wear_e2e.ps1`) need an emulator/device and were not run.
+**[verified]** `:mobile:assembleDebug`, `:mobile:assembleDebugAndroidTest`, and `:wearos:assembleDebug` succeed (APKs in `mobile/build/outputs/apk/debug/`, `wearos/build/outputs/apk/debug/`). `:shared:testDebugUnitTest`: 794 of 795 pass (only the stale migration test fails).
+(`adb` is in `$ANDROID_HOME/platform-tools`.) The first run downloads many dependencies; keep the daemon warm.
+
+Emulators & paired cross-device E2E (CPU/KVM only, keeping both GPUs free):
+```bash
+$ANDROID_HOME/emulator/emulator -avd MWA_Phone_API35 -port 5554 -gpu swiftshader_indirect -no-window -no-audio -no-boot-anim
+$ANDROID_HOME/emulator/emulator -avd MWA_Wear_API35 -port 5556 -gpu swiftshader_indirect -no-window -no-audio -no-boot-anim
+$ANDROID_HOME/platform-tools/adb -s emulator-5554 forward tcp:5601 tcp:5601
+```
+Run `pwsh -NoProfile -File scripts/run_cross_device_open_phone_app_e2e.ps1 ...` from the repo root (Gradle runs in cwd). Note: `MWA_Phone_API35` prompted once for host `adbkey.pub` (`Always allow from this computer`); Wear OS pairing reports `Peer:[...,true,true]` on both sides once `tcp:5601` is forwarded.
+
+Repo hygiene: `tools/`, `work/`, and `.codex-attachments/` are in `.gitignore`. The two submodules (`third_party/GVHMR`, `third_party/UniDepth`) were checked out with CRLF and show pure line-ending noise until local submodule config matches the parent repo (writes only git config, never working-tree files):
+```bash
+git -C third_party/GVHMR config core.autocrlf input
+git -C third_party/UniDepth config core.autocrlf input
+```
 
 ## Known state of the movement solver (OHP smoke clip)
 **Root cause found and fixed (shared code):** `contact_interpolation._solve_interpolated_contact_leg` repaired sub-tolerance contact over-reach only if *every* sample in the queried batch was repairable. A sample 0.3 mm over reach was repaired when sampled alone, but marked invalid (raw pre-IK geometry, up to 32 mm different) when queried together with an unrepairable one (3 mm over). The solver's sparse-row finite-difference Jacobians (small batches) therefore disagreed with dense admission (full batch): model error about 1500, trust region collapsed to 1e-9, no progress. Repairability is now per sample; validation limits are unchanged. Regression: `tests/test_contact_reach_conditioning.py::test_contact_leg_repair_is_independent_of_batch_composition` (fails without the fix).
@@ -42,7 +56,7 @@ Earlier hypotheses ruled out: the source ankle target is flat (2e-13 m) and legs
 Unrelated pre-existing failing tests: `tests/test_rig_playback.py` (5), `tests/test_anatomical_structure.py` (1), `tests/test_coupled_trajectory_initialization.py` (2), `tests/test_final_pose_contact_ik_jacobian.py` (1), `tests/test_exercise_library_deepseek_model.py` (syntax error at collection), and Android `CompletionRecoveryMigrationTest` (lists migrations only to 78; DB is v80).
 The source clip also fades to black and is a smoke fixture only (`work/retained/README.md`).
 
-## Port status (end of session; nothing committed)
+## Port status
 | Item | Status |
 |---|---|
 | Python env, Linux launchers, Docker GVHMR, llama.cpp b13435 | done, verified |
@@ -53,5 +67,6 @@ The source clip also fades to black and is a smoke fixture only (`work/retained/
 | `workout_generator_pkg/planner_context.py` f-string; ffmpeg `-vsync`; `mcp<2` | fixed; 6 `mcp`/`planner_context` test files re-run (**44 passed**); 9 `ffmpeg`-affected files re-run (**269 passed, 28 failed** on mock-ffmpeg/contract assertions, 11 skipped) |
 | FECO | preflight passes (CPU, no download) |
 | Android unit tests | mobile 381/381 pass; wearos 732/742 (10 pre-existing WorkManager Robolectric init failures); shared 794/795 (1 pre-existing stale migration test) |
-| Wear / cross-device E2E | `emulator` `37.3.10` + migrated paired Windows AVDs `MWA_Phone_API35` & `MWA_Wear_API35` (with matching `android-35/google_apis_playstore` & `android-35-ext15/android-wear` images and Windows `adbkey`/`adbkey.pub`). `MWA_Wear_API35` boots in `20s` via `/dev/kvm`, though `run_cross_device_open_phone_app_e2e.ps1` timed out at line 253 waiting on the watch boot check (script-side polling issue). |
+| Wear / cross-device E2E | `emulator` `37.3.10` + paired AVDs `MWA_Phone_API35` & `MWA_Wear_API35` boot under `/dev/kvm` with `-gpu swiftshader_indirect` (both GPUs stay idle) and pair over `adb -s emulator-5554 forward tcp:5601 tcp:5601` (`Peer:[...,true,true]`). **Fixed** boot-poll bug in `run_cross_device_{open_phone_app,alarm,resume_discard,sync}_e2e.ps1` and `run_wear_e2e.ps1` (`if (Get-DeviceKind $newDevice.Serial -ne $deviceKind)` passed `-ne` and `$deviceKind` as unbound args so the loop always hit `continue`; also hardened `getprop` `.Trim()` against `$null`/arrays and wrapped `$before`/`$connected` in `@(...)`); `tests/test_linux_launcher_portability.py` (**27 passed**). Live `run_cross_device_open_phone_app_e2e.ps1 -BuildType debug` resolved both devices and built `:mobile:assembleDebug :mobile:assembleDebugAndroidTest` (`48s`), but end-to-end instrumentation is still blocked on disk space: guest `MWA_Phone_API35` `/data` had `574M / 5.8G` free (`INSTALL_FAILED_INSUFFICIENT_STORAGE` replacing the `228M` debug APK; `Ensure-SinglePackageVariant` also uninstalled `com.gabstra.myworkoutassistant`), and after a host restart `/` fell to `1.1G / 916G` free so `emulator` refuses to start. |
+| Repo hygiene | Added `tools/`, `work/`, `.codex-attachments/` to `.gitignore` (no tracked files affected). `third_party/GVHMR` (196 files) and `third_party/UniDepth` (192 files) had CRLF-only diffs (`diff --ignore-cr-at-eol --stat` empty); silenced via local `core.autocrlf=input` in each submodule config without touching working-tree files. |
 | Full pytest suite | triaged `work/bench/suite/*.out` (743 files: 511 pass/skip-only, 230 fail/error, 2 timeouts). Breakdown: 17 missing `.scratch`/`build` fixtures, 198 pre-existing schema/contract/assertion drift, 15 Linux-port (fixed). 239 skips audited (all legitimate). Timeouts: `test_shared_llama_server` (1 test waits >420s ceiling), `test_exercise_motion_pkg` (large suite >420s). |
