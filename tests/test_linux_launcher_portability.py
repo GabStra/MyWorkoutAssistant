@@ -103,3 +103,86 @@ def test_launchers_use_portable_helpers_instead_of_windows_literals():
             if re.search(r"-WindowStyle\s+Hidden|gradlew\.bat|\.\\gradlew", line) and not guarded:
                 offenders.append(f"{path.name}:{number}")
     assert offenders == []
+
+
+E2E_BOOT_SCRIPTS = [
+    "run_cross_device_open_phone_app_e2e.ps1",
+    "run_cross_device_alarm_e2e.ps1",
+    "run_cross_device_resume_discard_e2e.ps1",
+    "run_cross_device_sync_e2e.ps1",
+    "run_wear_e2e.ps1",
+]
+
+
+@pytest.mark.parametrize("name", E2E_BOOT_SCRIPTS)
+def test_e2e_boot_helpers_parse_cleanly_and_parenthesize_device_kind_check(name):
+    path = SCRIPTS / name
+    source = path.read_text(encoding="utf-8")
+    assert not re.search(r"\bif\s*\(\s*Get-DeviceKind\b[^()]*-ne\b", source)
+    errors = _run_pwsh(
+        "$tokens = $null; $errs = $null; "
+        f"[System.Management.Automation.Language.Parser]::ParseFile('{path}', [ref]$tokens, [ref]$errs) | Out-Null; "
+        "$errs.Count"
+    )
+    assert errors == "0"
+
+
+@pytest.mark.parametrize("name", E2E_BOOT_SCRIPTS)
+def test_e2e_start_emulator_wait_loop_matches_watch_and_survives_empty_getprop(name, tmp_path):
+    script_path = SCRIPTS / name
+    fake_emulator = tmp_path / "emulator"
+    fake_emulator.write_text("#!/usr/bin/env bash\n")
+    fake_adb = tmp_path / "adb"
+    fake_adb.write_text("#!/usr/bin/env bash\n")
+    start_fn = "Start-WearEmulator" if name == "run_wear_e2e.ps1" else "Start-Emulator"
+    invoke_expr = (
+        "Start-WearEmulator"
+        if name == "run_wear_e2e.ps1"
+        else "Start-Emulator -deviceKind 'watch' -forcedAvdName 'MWA_Wear_API35'"
+    )
+    # Extract only helper function ASTs so script body side effects never execute.
+    command = f"""
+$ErrorActionPreference = 'Stop'
+$tokens = $null; $errs = $null
+$ast = [System.Management.Automation.Language.Parser]::ParseFile('{script_path}', [ref]$tokens, [ref]$errs)
+if ($errs.Count -gt 0) {{ throw "Parse errors: $($errs.Count)" }}
+$wanted = @(
+    'Get-DeviceCharacteristics', 'Is-Emulator', 'Is-WearEmulator', 'Get-DeviceKind',
+    'Wait-ForEmulatorBoot', '{start_fn}'
+)
+foreach ($fn in $ast.FindAll({{ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in $wanted }}, $false)) {{
+    Invoke-Expression $fn.Extent.Text
+}}
+$adb = '{fake_adb}'
+$WearAvdName = 'MWA_Wear_API35'
+$script:poll = 0
+$script:bootPoll = 0
+function Resolve-EmulatorPath {{ return '{fake_emulator}' }}
+function Get-ExecutablePath([object]$p) {{ return [string]$p }}
+function Start-Process {{ param($FilePath, $ArgumentList) }}
+function Start-Sleep {{ param($Seconds) }}
+function Get-ConnectedDevices {{
+    $script:poll++
+    if ($script:poll -eq 1) {{ return @() }}
+    return @(
+        [PSCustomObject]@{{ Serial = 'emulator-5554'; State = 'device' }},
+        [PSCustomObject]@{{ Serial = 'emulator-5556'; State = 'device' }}
+    )
+}}
+function Handle-Adb([string[]]$arguments) {{
+    if ($arguments -contains 'ro.build.characteristics') {{
+        if ($arguments -contains 'emulator-5554') {{ return 'emulator' }}
+        if ($arguments -contains 'emulator-5556') {{ return 'emulator,nosdcard,watch' }}
+    }}
+    if ($arguments -contains 'sys.boot_completed') {{
+        $script:bootPoll++
+        if ($script:bootPoll -eq 1) {{ return $null }}
+        return '1'
+    }}
+    return ''
+}}
+function Invoke-ExternalCommand {{ param([string]$commandPath, [string[]]$arguments = @()) Handle-Adb $arguments }}
+function adb {{ Handle-Adb $args }}
+{invoke_expr}
+"""
+    assert _run_pwsh(command).splitlines()[-1] == "emulator-5556"

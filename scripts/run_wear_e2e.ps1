@@ -136,7 +136,7 @@ function Get-ConnectedDevices {
 }
 
 function Get-DeviceCharacteristics([string]$serial) {
-    return (Invoke-ExternalCommand -commandPath $adb -arguments @("-s", $serial, "shell", "getprop", "ro.build.characteristics") 2>$null).Trim()
+    return ((Invoke-ExternalCommand -commandPath $adb -arguments @("-s", $serial, "shell", "getprop", "ro.build.characteristics") 2>$null) -join "`n").Trim()
 }
 
 function Is-WearEmulator([string]$serial) {
@@ -150,7 +150,7 @@ function Is-WearEmulator([string]$serial) {
 function Wait-ForEmulatorBoot([string]$serial, [int]$timeoutSeconds = 240) {
     $deadline = (Get-Date).AddSeconds($timeoutSeconds)
     while ((Get-Date) -lt $deadline) {
-        $bootCompleted = (Invoke-ExternalCommand -commandPath $adb -arguments @("-s", $serial, "shell", "getprop", "sys.boot_completed") 2>$null).Trim()
+        $bootCompleted = ((Invoke-ExternalCommand -commandPath $adb -arguments @("-s", $serial, "shell", "getprop", "sys.boot_completed") 2>$null) -join "`n").Trim()
         if ($bootCompleted -eq "1") {
             return $true
         }
@@ -185,15 +185,15 @@ function Start-WearEmulator {
     }
 
     Write-Host "Starting emulator AVD: $avdNameToUse" -ForegroundColor Yellow
-    $before = (Get-ConnectedDevices | Where-Object { $_.Serial -like "emulator-*" }).Serial
+    $before = @((Get-ConnectedDevices | Where-Object { $_.Serial -like "emulator-*" }).Serial | Where-Object { $_ })
     Start-Process -FilePath (Get-ExecutablePath $emulatorPath) -ArgumentList @("-avd", $avdNameToUse) | Out-Null
 
     $deadline = (Get-Date).AddMinutes(5)
     while ((Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 3
-        $after = Get-ConnectedDevices | Where-Object { $_.Serial -like "emulator-*" -and $_.State -eq "device" }
-        $candidate = $after | Where-Object { $_.Serial -notin $before } | Select-Object -First 1
-        if ($candidate -and (Is-WearEmulator $candidate.Serial)) {
+        $after = @(Get-ConnectedDevices | Where-Object { $_.Serial -like "emulator-*" -and $_.State -eq "device" })
+        $candidate = $after | Where-Object { $_.Serial -notin $before -and (Is-WearEmulator $_.Serial) } | Select-Object -First 1
+        if ($candidate) {
             if (Wait-ForEmulatorBoot $candidate.Serial) {
                 return $candidate.Serial
             }

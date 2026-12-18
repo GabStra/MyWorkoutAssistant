@@ -62,7 +62,7 @@ function Get-ConnectedDevices {
 }
 
 function Get-DeviceCharacteristics([string]$serial) {
-    return (& adb -s $serial shell getprop ro.build.characteristics 2>$null).Trim()
+    return ((& adb -s $serial shell getprop ro.build.characteristics 2>$null) -join "`n").Trim()
 }
 
 function Is-Emulator([string]$serial) {
@@ -113,7 +113,7 @@ function Get-ExecutablePath([object]$commandPath) {
 function Wait-ForEmulatorBoot([string]$serial, [int]$timeoutSeconds = 420) {
     $deadline = (Get-Date).AddSeconds($timeoutSeconds)
     while ((Get-Date) -lt $deadline) {
-        $bootCompleted = (& adb -s $serial shell getprop sys.boot_completed 2>$null).Trim()
+        $bootCompleted = ((& adb -s $serial shell getprop sys.boot_completed 2>$null) -join "`n").Trim()
         if ($bootCompleted -eq "1") {
             return $true
         }
@@ -143,16 +143,15 @@ function Start-Emulator([string]$deviceKind, [string]$forcedAvdName = $null) {
     }
 
     Write-Host "Starting $deviceKind emulator AVD: $avdNameToUse" -ForegroundColor Yellow
-    $before = (Get-ConnectedDevices | Where-Object { Is-Emulator $_.Serial }).Serial
+    $before = @((Get-ConnectedDevices | Where-Object { Is-Emulator $_.Serial }).Serial | Where-Object { $_ })
     Start-Process -FilePath (Get-ExecutablePath $emulatorPath) -ArgumentList @("-avd", $avdNameToUse) | Out-Null
 
     $deadline = (Get-Date).AddMinutes(10)
     while ((Get-Date) -lt $deadline) {
         Start-Sleep -Seconds 3
-        $connected = Get-ConnectedDevices | Where-Object { $_.State -eq "device" -and (Is-Emulator $_.Serial) }
-        $newDevice = $connected | Where-Object { $_.Serial -notin $before } | Select-Object -First 1
+        $connected = @(Get-ConnectedDevices | Where-Object { $_.State -eq "device" -and (Is-Emulator $_.Serial) })
+        $newDevice = $connected | Where-Object { $_.Serial -notin $before -and (Get-DeviceKind $_.Serial) -eq $deviceKind } | Select-Object -First 1
         if (-not $newDevice) { continue }
-        if (Get-DeviceKind $newDevice.Serial -ne $deviceKind) { continue }
         if (Wait-ForEmulatorBoot $newDevice.Serial) {
             return $newDevice.Serial
         }
