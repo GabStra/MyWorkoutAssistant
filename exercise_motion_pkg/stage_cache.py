@@ -12,6 +12,8 @@ from typing import Any, Iterator
 
 _locks_guard = threading.Lock()
 _locks: dict[str, threading.RLock] = {}
+_file_id_cache_guard = threading.Lock()
+_file_id_cache: dict[str, tuple[int, int, str]] = {}
 PROCESSING_ATTEMPT_ID = uuid.uuid4().hex
 
 
@@ -24,13 +26,26 @@ def advance_processing_attempt() -> str:
 
 def file_identity(path: Path) -> dict[str, Any]:
     path = path.resolve()
+    try:
+        stat = path.stat()
+    except OSError:
+        return {"path": str(path), "exists": False}
     if not path.is_file():
         return {"path": str(path), "exists": False}
+    key = str(path)
+    stamp = (stat.st_mtime_ns, stat.st_size)
+    with _file_id_cache_guard:
+        cached = _file_id_cache.get(key)
+        if cached is not None and cached[:2] == stamp:
+            return {"path": key, "sha256": cached[2]}
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
-    return {"path": str(path), "sha256": digest.hexdigest()}
+    sha = digest.hexdigest()
+    with _file_id_cache_guard:
+        _file_id_cache[key] = (stamp[0], stamp[1], sha)
+    return {"path": key, "sha256": sha}
 
 
 def cache_key_with_components(settings: Any, inputs: list[Path]) -> tuple[str, dict[str, Any]]:
@@ -63,27 +78,46 @@ def changed_key_components(previous: dict[str, Any] | None, current: dict[str, A
     return changed
 
 
-def diagnose_stage_miss(path: Path, key: str) -> str:
-    """Why load_stage(path, key) returned nothing: one stable reason name (read-only)."""
+def load_stage_with_reason(path: Path, key: str) -> tuple[dict[str, Any] | None, str | None]:
+    """Load checkpoint once and return ``(payload, None)`` or ``(None, reason)``."""
     if not path.is_file():
-        return "checkpoint_missing"
+        return None, "checkpoint_missing"
     try:
         record = loads_reconstruction_metadata(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError):
-        return "checkpoint_unreadable"
+        return None, "checkpoint_unreadable"
     if not isinstance(record, dict) or not record.get("outputs") or not isinstance(record.get("payload"), dict):
-        return "checkpoint_malformed"
+        return None, "checkpoint_malformed"
     if record.get("key") != key:
-        return "key_changed"
+        return None, "key_changed"
+    verified_output_paths = set()
     for identity in record["outputs"]:
-        identity_path = identity.get("path") if isinstance(identity, dict) else None
+        if not isinstance(identity, dict):
+            return None, "checkpoint_malformed"
+        identity_path = identity.get("path")
         if not isinstance(identity_path, str) or not identity.get("sha256"):
-            return "checkpoint_malformed"
-        if not Path(identity_path).is_file():
-            return "output_missing"
-        if file_identity(Path(identity_path)) != identity:
-            return "output_changed"
-    return "checkpoint_paths_not_verified"
+            return None, "checkpoint_malformed"
+        output_path = Path(identity_path)
+        if not output_path.is_file():
+            return None, "output_missing"
+        if file_identity(output_path) != identity:
+            return None, "output_changed"
+        verified_output_paths.add(output_path.resolve())
+    payload = record["payload"]
+    cached_paths = payload.get("paths")
+    if cached_paths is not None:
+        if not isinstance(cached_paths, list) or not cached_paths:
+            return None, "checkpoint_paths_not_verified"
+        for cached_path in cached_paths:
+            if not isinstance(cached_path, str) or Path(cached_path).resolve() not in verified_output_paths:
+                return None, "checkpoint_paths_not_verified"
+    return payload, None
+
+
+def diagnose_stage_miss(path: Path, key: str) -> str:
+    """Why load_stage(path, key) returned nothing: one stable reason name (read-only)."""
+    payload, reason = load_stage_with_reason(path, key)
+    return reason or "checkpoint_paths_not_verified" if payload is None else "checkpoint_paths_not_verified"
 
 
 def record_key_components(path: Path, key: str, components: dict[str, Any], *, hit: bool,
@@ -117,31 +151,8 @@ def stage_lock(path: Path) -> Iterator[None]:
 
 
 def load_stage(path: Path, key: str) -> dict[str, Any] | None:
-    try:
-        record = loads_reconstruction_metadata(path.read_text(encoding="utf-8"))
-        if not isinstance(record, dict) or record.get("key") != key or not record.get("outputs") or not isinstance(record.get("payload"), dict):
-            return None
-        verified_output_paths = set()
-        for identity in record["outputs"]:
-            if not isinstance(identity, dict):
-                return None
-            identity_path = identity.get("path")
-            if not isinstance(identity_path, str) or not identity.get("sha256"):
-                return None
-            if file_identity(Path(identity_path)) != identity:
-                return None
-            verified_output_paths.add(Path(identity_path).resolve())
-        payload = record["payload"]
-        cached_paths = payload.get("paths")
-        if cached_paths is not None:
-            if not isinstance(cached_paths, list) or not cached_paths:
-                return None
-            for cached_path in cached_paths:
-                if not isinstance(cached_path, str) or Path(cached_path).resolve() not in verified_output_paths:
-                    return None
-        return payload
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return None
+    payload, _ = load_stage_with_reason(path, key)
+    return payload
 
 
 def save_stage(path: Path, key: str, payload: dict[str, Any], outputs: list[Path]) -> None:

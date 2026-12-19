@@ -202,15 +202,19 @@ GPU_COOLING_POLL_SECONDS = 2.0
 _TEMPERATURE_WARNING_SHOWN = False
 
 
-def query_gpu_temperature_c() -> float | None:
-    """Read the hottest NVIDIA GPU; model layers may span both cards."""
+def query_gpu_temperature_c(device: str | None = None) -> float | None:
+    """Read temperature for ``device`` (or hottest NVIDIA GPU when unpinned)."""
+    lane = device if device is not None else exclusive_gpu_device()
+    cmd = ["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"]
+    if lane is not None:
+        cmd.append(f"--id={lane}")
     try:
         result = subprocess.run(
-            ["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"],
+            cmd,
             capture_output=True, text=True, timeout=5.0,
         )
         if result.returncode == 0:
-            temperatures = [float(line.strip()) for line in result.stdout.splitlines()]
+            temperatures = [float(line.strip()) for line in result.stdout.splitlines() if line.strip()]
             if temperatures and all(math.isfinite(value) and value >= 0 for value in temperatures):
                 return max(temperatures)
     except (OSError, subprocess.SubprocessError, ValueError):
@@ -242,15 +246,16 @@ def wait_for_gpu_cooling(
             raise TimeoutError(f"GPU cooling wait exceeded its budget: stage={stage}")
 
     check_wait()
-    # Keep sibling processes from admitting work at 79C while another waits for 74C.
-    cooling_path = gpu_lock_path().with_suffix(".cooling.oslock")
+    # Keep sibling processes on this device lane from admitting at 79C while another waits for 74C.
+    lane = exclusive_gpu_device()
+    cooling_path = gpu_lock_path(device=lane).with_suffix(".cooling.oslock")
     with InterProcessFileLock(
         cooling_path, stage=f"gpu_cooling:{stage}",
         timeout_seconds=max(0.0, cooling_deadline - time.perf_counter()),
         stale_after_seconds=GPU_COOLING_TIMEOUT_SECONDS,
     ):
         check_wait()
-        temperature = query_gpu_temperature_c()
+        temperature = query_gpu_temperature_c(device=lane)
         check_wait()
         if temperature is None:
             if not _TEMPERATURE_WARNING_SHOWN:
@@ -267,7 +272,7 @@ def wait_for_gpu_cooling(
             check_wait()
             time.sleep(min(GPU_COOLING_POLL_SECONDS, cooling_deadline - time.perf_counter()))
             check_wait()
-            temperature = query_gpu_temperature_c()
+            temperature = query_gpu_temperature_c(device=lane)
             check_wait()
             if temperature is None:
                 raise RuntimeError(f"GPU temperature became unavailable during cooling: stage={stage}")
@@ -343,16 +348,34 @@ def small_gpu_stage_lock(stage: str, *, min_free_mib: int) -> Iterator[SmallGpuL
     if not acquired:
         raise TimeoutError(f"Candidate deadline expired waiting for small GPU stage lock: {stage}")
     try:
-        wait_for_gpu_cooling(stage)
-        free_mib = query_free_gpu_memory_mib()
-        if free_mib is None or free_mib < min_free_mib:
-            yield SmallGpuLease(granted=False, free_mib=free_mib)
-            return
-        _SMALL_OP_CONTEXT.stage = stage
-        try:
-            yield SmallGpuLease(granted=True, free_mib=free_mib)
-        finally:
-            _SMALL_OP_CONTEXT.stage = None
+        # Cross-process serialization prevents sibling wave workers from passing
+        # the free-VRAM check simultaneously and oversubscribing the shared lane.
+        lane = exclusive_gpu_device()
+        small_lock_path = gpu_lock_path(device=lane).with_suffix(".small.oslock")
+        lock_timeout = (
+            max(0.0, deadline - time.perf_counter())
+            if deadline is not None else gpu_lock_timeout_seconds()
+        )
+        with InterProcessFileLock(
+            small_lock_path,
+            stage=f"small_gpu:{stage}",
+            timeout_seconds=lock_timeout,
+            stale_after_seconds=gpu_lock_timeout_seconds(),
+        ):
+            wait_for_gpu_cooling(stage)
+            free_mib = _probe_free_gpu_memory_mib()
+            if free_mib is None or free_mib < min_free_mib:
+                granted = False
+            else:
+                granted = True
+            if granted:
+                _SMALL_OP_CONTEXT.stage = stage
+                try:
+                    yield SmallGpuLease(granted=True, free_mib=free_mib)
+                finally:
+                    _SMALL_OP_CONTEXT.stage = None
+                return
+        yield SmallGpuLease(granted=False, free_mib=free_mib)
     finally:
         _SMALL_OP_SERIALIZE.release()
 

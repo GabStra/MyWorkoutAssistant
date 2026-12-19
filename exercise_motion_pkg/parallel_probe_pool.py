@@ -15,9 +15,28 @@ from time import monotonic
 
 import numpy as np
 
+from .batched_least_squares import single_thread_numerics
 from .parallel_tail_jacobian import _receive, _send, launch_worker, overlap_enabled
 
 MINIMUM_PROBES = 16
+PARITY_ENV_VAR = 'EXERCISE_MOTION_PROBE_PARITY'
+
+
+def _parity_all_batches():
+    return os.environ.get(PARITY_ENV_VAR, '').strip().lower() in {'all', '1', 'true'}
+
+
+def _results_equal(left, right):
+    """Bit-exact equality supporting ragged tuples/lists of arrays from fused probes."""
+    if isinstance(left, tuple) and isinstance(right, tuple):
+        return len(left) == len(right) and all(_results_equal(a, b) for a, b in zip(left, right))
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(_results_equal(a, b) for a, b in zip(left, right))
+    return np.array_equal(left, right)
+
+
+def _closure_parity_key(evaluate):
+    return getattr(evaluate, '__qualname__', None) or type(evaluate).__qualname__
 
 
 def default_worker_count():
@@ -60,6 +79,9 @@ class ProbePool:
         self.stats = {'batches': 0, 'probes': 0, 'seconds': 0., 'reason': None,
                       'dumpSeconds': 0., 'blobBytes': 0, 'sendSeconds': 0., 'waitSeconds': 0.,
                       'workerLoadSeconds': 0., 'workerComputeSeconds': 0., 'paritySeconds': 0.}
+        self._parity_checked = set()
+        self._prefer_serial = set()
+        self._serial_baseline = {}
 
     def _disable(self, reason):
         self.disabled = str(reason)[:200]
@@ -81,8 +103,12 @@ class ProbePool:
         import selectors
 
         started = monotonic()
+        parity_key = _closure_parity_key(evaluate)
+        batch_key = (parity_key, len(probe_sets))
         n_workers = min(self.size, len(probe_sets))
-        chunks = [c for c in np.array_split(np.arange(len(probe_sets)), n_workers) if len(c)]
+        # Round-robin keeps mixed expensive/cheap probe batches balanced across workers.
+        chunks = [np.arange(w, len(probe_sets), n_workers) for w in range(n_workers)]
+        chunks = [c for c in chunks if len(c)]
         children = []
         sel = selectors.DefaultSelector()
         buffers = {}
@@ -102,7 +128,8 @@ class ProbePool:
                             except OSError:
                                 pass
                         computing = monotonic()
-                        values = [evaluate(*probe_sets[i]) for i in indices]
+                        with single_thread_numerics(True):
+                            values = [evaluate(*probe_sets[i]) for i in indices]
                         payload = pickle.dumps(('ok', values, monotonic() - computing), protocol=pickle.HIGHEST_PROTOCOL)
                     except BaseException as error:
                         payload = pickle.dumps(('error', repr(error), 0.), protocol=pickle.HIGHEST_PROTOCOL)
@@ -151,10 +178,24 @@ class ProbePool:
 
             self.stats['waitSeconds'] += monotonic() - waiting
             self.stats['workerComputeSeconds'] += slowest_compute
-            parity = monotonic()
-            if not np.array_equal(evaluate(*probe_sets[0]), results[0]):
-                raise RuntimeError('fork worker result differs from the serial probe')
-            self.stats['paritySeconds'] += monotonic() - parity
+            batch_no_parity = monotonic() - started
+            if _parity_all_batches() or batch_key not in self._parity_checked:
+                parity = monotonic()
+                with single_thread_numerics(True):
+                    serial_first = evaluate(*probe_sets[0])
+                parity_elapsed = monotonic() - parity
+                if not _results_equal(serial_first, results[0]):
+                    raise RuntimeError('fork worker result differs from the serial probe')
+                self.stats['paritySeconds'] += parity_elapsed
+                self._parity_checked.add(batch_key)
+                # Auto-calibrate against the measured full serial batch (call 1):
+                # skip per-batch fork whenever copy-on-write page-table duplication
+                # does not meaningfully beat serial on this host/RSS.
+                baseline = self._serial_baseline.get(batch_key)
+                if (baseline is not None
+                        and os.environ.get('EXERCISE_MOTION_PROBE_FORCE_FORK', '').strip() != '1'
+                        and batch_no_parity >= baseline * 0.90):
+                    self._prefer_serial.add(batch_key)
         finally:
             for key in list(sel.get_map().values()):
                 try:
@@ -177,6 +218,17 @@ class ProbePool:
         """Results for every probe set in order, or ``None`` to run them serially."""
         if self.disabled or len(probe_sets) < MINIMUM_PROBES:
             return None
+        batch_key = (_closure_parity_key(evaluate), len(probe_sets))
+        if batch_key in self._prefer_serial:
+            return None
+        if (batch_key not in self._serial_baseline
+                and os.environ.get('EXERCISE_MOTION_PROBE_FORCE_FORK', '').strip() != '1'):
+            # First call for this batch kind runs serially as the exact baseline
+            # for fork-vs-serial selection (no single-probe extrapolation bias).
+            started = monotonic()
+            results = [evaluate(*probes) for probes in probe_sets]
+            self._serial_baseline[batch_key] = monotonic() - started
+            return results
         if hasattr(os, 'fork'):
             try:
                 return self._evaluate_fork(evaluate, probe_sets)
@@ -215,10 +267,15 @@ class ProbePool:
             self.stats['waitSeconds'] += monotonic() - waiting
             self.stats['workerLoadSeconds'] += slowest_load
             self.stats['workerComputeSeconds'] += slowest_compute
-            parity = monotonic()
-            if not np.array_equal(evaluate(*probe_sets[0]), results[0]):
-                raise RuntimeError('worker result differs from the serial probe')
-            self.stats['paritySeconds'] += monotonic() - parity
+            parity_key = _closure_parity_key(evaluate)
+            if _parity_all_batches() or parity_key not in self._parity_checked:
+                parity = monotonic()
+                with single_thread_numerics(True):
+                    serial_first = evaluate(*probe_sets[0])
+                if not _results_equal(serial_first, results[0]):
+                    raise RuntimeError('worker result differs from the serial probe')
+                self.stats['paritySeconds'] += monotonic() - parity
+                self._parity_checked.add(parity_key)
         except Exception as error:
             self._disable(error)
             return None

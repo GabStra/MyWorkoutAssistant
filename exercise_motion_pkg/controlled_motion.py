@@ -85,8 +85,8 @@ MAIN_JACOBIAN_FAST_ENV_VAR = "EXERCISE_MOTION_MAIN_JACOBIAN_FAST"
 
 
 def main_jacobian_fast_enabled():
-    """Opt-in exact-equivalent main-solver Jacobian shortcuts; the reference path stays the default."""
-    return os.environ.get(MAIN_JACOBIAN_FAST_ENV_VAR, "0").strip() == "1"
+    """Exact-equivalent main-solver Jacobian shortcuts (default on; set =0 for reference path)."""
+    return os.environ.get(MAIN_JACOBIAN_FAST_ENV_VAR, "1").strip() == "1"
 
 
 def _record_jacobian_section(name, seconds):
@@ -251,7 +251,7 @@ def _composite_probe_jacobian(evaluate, base_rows, bases, ownership, shifts,
         directional = (probe_evaluate(*probes) - base_rows).ravel() != 0.
         supports.append(structural[j] | directional)
     colors = joint_colors(supports)
-    uncertain_columns = (np.zeros(width_total, dtype=bool)
+    uncertain_columns = (np.ones(width_total, dtype=bool)
                          if column_owner is None or column_unknown is None
                          else np.asarray(column_unknown, dtype=bool))
     metadata = {
@@ -26398,50 +26398,70 @@ def _propagate_inferred_mirrored_contact_targets(
     }
 
 
-def _native_material_subframe_axis_jacobian(
-        evaluate_rows, evaluate_axes, subframe_coordinates,
-        axis_rotation_slots, *, row_start, row_stride, axis_scale, fd_step,
+def _native_material_subframe_axes_jacobian(
+        sections, evaluate_axes, subframe_coordinates,
+        axis_rotation_slots, *, row_stride, fd_step,
         budget_check=None):
-    """Sparse d(section)/d(axes) @ d(axes)/d(subframe) block.
+    """Fused sparse d(sections)/d(axes) @ d(axes)/d(subframe) block.
 
-    ``evaluate_rows(axes)`` evaluates a material section with the subframe
-    points fixed, so only the FK-transported side axes vary. The returned
-    block maps the subframe coordinates to the section rows and is chained
-    through the Hermite sampler by the caller.
+    Evaluates ``evaluate_axes(plus)`` and ``evaluate_axes(minus)`` once per
+    coordinate column across all ``(evaluate_rows, row_start, axis_scale)``
+    sections in one ProbePool batch, eliminating redundant axis transport and
+    per-section fork overhead.
     """
     sample_count, width = subframe_coordinates.shape
     block_shape = (sample_count * row_stride, sample_count * width)
-    rows, columns, values = [], [], []
+    if not sections:
+        return csr_matrix(block_shape)
     coordinate_columns = [slot + component for slot in axis_rotation_slots
                           for component in range(3)]
+    if not coordinate_columns:
+        return csr_matrix(block_shape)
 
     def derivative_of(coordinate_column):
         plus = subframe_coordinates.copy()
         minus = subframe_coordinates.copy()
         plus[:, coordinate_column] += fd_step
         minus[:, coordinate_column] -= fd_step
-        return axis_scale * (evaluate_rows(evaluate_axes(plus))
-                             - evaluate_rows(evaluate_axes(minus))) / (2. * fd_step)
+        plus_axes = evaluate_axes(plus)
+        minus_axes = evaluate_axes(minus)
+        return tuple(
+            axis_scale * (evaluate_rows(plus_axes) - evaluate_rows(minus_axes)) / (2. * fd_step)
+            for evaluate_rows, _, axis_scale in sections
+        )
 
     derivatives = shared_pool().evaluate(
         derivative_of, [(column,) for column in coordinate_columns])
+    rows, columns, values = [], [], []
     for index, coordinate_column in enumerate(coordinate_columns):
         if derivatives is None:
             if budget_check is not None:
                 budget_check()
-            derivative = derivative_of(coordinate_column)
+            per_section = derivative_of(coordinate_column)
         else:
-            derivative = derivatives[index]
-        samples, row_columns = np.nonzero(derivative)
-        if samples.size:
-            rows.append(samples * row_stride + row_start + row_columns)
-            columns.append(samples * width + coordinate_column)
-            values.append(derivative[samples, row_columns])
+            per_section = derivatives[index]
+        for (_, row_start, _), derivative in zip(sections, per_section):
+            samples, row_columns = np.nonzero(derivative)
+            if samples.size:
+                rows.append(samples * row_stride + row_start + row_columns)
+                columns.append(samples * width + coordinate_column)
+                values.append(derivative[samples, row_columns])
     if not values:
         return csr_matrix(block_shape)
     return coo_matrix(
         (np.concatenate(values), (np.concatenate(rows), np.concatenate(columns))),
         shape=block_shape).tocsr()
+
+
+def _native_material_subframe_axis_jacobian(
+        evaluate_rows, evaluate_axes, subframe_coordinates,
+        axis_rotation_slots, *, row_start, row_stride, axis_scale, fd_step,
+        budget_check=None):
+    """Sparse d(section)/d(axes) @ d(axes)/d(subframe) block."""
+    return _native_material_subframe_axes_jacobian(
+        ((evaluate_rows, row_start, axis_scale),), evaluate_axes,
+        subframe_coordinates, axis_rotation_slots,
+        row_stride=row_stride, fd_step=fd_step, budget_check=budget_check)
 
 
 def _sum_disjoint_episode_corrections(parts):
@@ -31548,12 +31568,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     subframe_pattern = np.vstack([subframe_pattern, equipment_pattern])
     # Match subframe_point_sections: material playback follows geometry and
     # precedes alignment. It has its own rows, separate from key geometry.
-    from .contact_interpolation import native_material_playback_residuals
-    playback_native_width = native_material_playback_residuals(
-        rig.decode(sample_rig_coordinates({**playback_rig, 'coordinates': rig.initial},
-                                         subframe_cursors, wrap=cyclic)),
-        names, rig.offsets, local_geometry_evidence.get('_nativeFootMaterialTracks'),
-        subframe_cursors, wrap=cyclic, interpolation=INTERPOLATION).shape[1]
+    from .contact_interpolation import native_material_playback_active_sides
+    playback_native_width = 3 * len(native_material_playback_active_sides(
+        names, local_geometry_evidence.get('_nativeFootMaterialTracks'),
+        subframe_cursors, wrap=cyclic, interpolation=INTERPOLATION,
+        has_native_geometry=local_geometry_evidence.get('nativeFootGeometry') is not None))
     geometry_pattern_width = len(geometry_dependencies(rig, local_geometry_evidence))
     subframe_pattern = np.vstack([
         subframe_pattern, support_pattern[:geometry_pattern_width],
@@ -31979,7 +31998,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 if side_axes is not None and getattr(rig, 'material_frames', None) is not None else None)
         return heel_contacts.residual(candidate, first, last, side_axes=axes)
 
-    def keyframe_post_rows(candidate, grip_weight, contact_weight, native_side_axes=None):
+    def keyframe_post_rows(candidate, grip_weight, contact_weight, native_side_axes=None,
+                           held_policy=None):
+        policy = (held_policy if held_policy is not None
+                  else POLICY_ALIGNMENT_FIT_WEIGHT*policy_alignment_errors(
+                      candidate,names,payload.get('canonicalExecution'), fit_contact_pinned)/scale)
         return np.concatenate([
             grip_weight*equipment_rows(candidate, key_equipment)/scale,
             2000.*geometry_constraint_errors(
@@ -31991,8 +32014,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             native_key_material_hinge_rows(
                 candidate, native_side_axes, np.arange(count, dtype=float)),
             10.*alignment_constraint_errors(candidate,source_alignment,names,body_support)/scale,
-            POLICY_ALIGNMENT_FIT_WEIGHT*policy_alignment_errors(
-                candidate,names,payload.get('canonicalExecution'), fit_contact_pinned)/scale,
+            policy,
             (contact_weight * current_heel_rows(candidate, native_side_axes)).reshape(count, -1)],axis=1)
 
     def acceleration_jerk_rows(candidate):
@@ -32096,7 +32118,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     def subframe_point_sections(subframe, contact_weight, grip_weight, keyframe_points,
                                 native_side_axes=None, height_points=None,
                                 floor_points=None, floor_side_axes=None,
-                                shared_heights=None, held_height_floor=None):
+                                shared_heights=None, held_height_floor=None,
+                                held_policy=None):
         subframe_contacts = contact_weight * stance_contact_rows(
             subframe, subframe_targets, objective_subframe_pinned, subframe_planar_stance)
         if held_height_floor is not None:
@@ -32136,21 +32159,24 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 (2000. / scale) * native_material_playback_rows(
                     subframe, native_side_axes, subframe_cursors),
                 10.*alignment_constraint_errors(subframe,subframe_alignment,names,body_support)/scale,
-                POLICY_ALIGNMENT_FIT_WEIGHT*policy_alignment_errors(
-                    subframe,names,payload.get('canonicalExecution'), subframe_pinned)/scale,
+                (held_policy if held_policy is not None
+                 else POLICY_ALIGNMENT_FIT_WEIGHT*policy_alignment_errors(
+                     subframe,names,payload.get('canonicalExecution'), subframe_pinned)/scale),
                 (contact_weight * current_heel_rows(
                     subframe, native_side_axes, subframe_first, subframe_last)).reshape(subframe_count, -1)]
 
     def subframe_point_rows(subframe, contact_weight, grip_weight, keyframe_points,
                             native_side_axes=None, height_points=None,
                             floor_points=None, floor_side_axes=None,
-                            shared_heights=None, held_height_floor=None):
+                            shared_heights=None, held_height_floor=None,
+                            held_policy=None):
         return np.concatenate(
             subframe_point_sections(
                 subframe, contact_weight, grip_weight, keyframe_points,
                 native_side_axes=native_side_axes, height_points=height_points,
                 floor_points=floor_points, floor_side_axes=floor_side_axes,
-                shared_heights=shared_heights, held_height_floor=held_height_floor), axis=1)
+                shared_heights=shared_heights, held_height_floor=held_height_floor,
+                held_policy=held_policy), axis=1)
 
     def subframe_anatomy_rows(unconstrained_subframe):
         structure = fit_anatomy_structure_residuals(
@@ -32650,7 +32676,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                             width += 6
                         rows.extend([foot] * width)
                 if evidence.get('_nativeFootMirrorRequired') is True:
-                    rows.extend([None] * 6)
+                    rows.extend([_owner('left_hip', 'right_hip',
+                                        'left_ankle', 'left_foot',
+                                        'right_ankle', 'right_foot')] * 6)
             return rows
 
         def alignment_owner_rows(evidence):
@@ -32748,6 +32776,34 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         wan = base_anat.shape[1]
         w_key_total = w_key + wan
 
+        def _frame_local_point_jacobian(eval_fn, base_points, base_policy, col_start, stride):
+            n_frames, width = base_policy.shape
+            if not width:
+                return sparse_from([], [], [], (n_frames * stride, n_frames * joints * 3))
+            rows_out, cols_out, vals_out = [], [], []
+            for joint_index in range(joints):
+                for comp in range(3):
+                    check_optimizer_budget()
+                    perturbed = base_points.copy()
+                    perturbed[:, joint_index, comp] += fd_step
+                    diff = (eval_fn(perturbed) - base_policy) / fd_step
+                    hit_f, hit_c = np.nonzero(diff)
+                    if not hit_f.size:
+                        continue
+                    rows_out.append(hit_f * stride + col_start + hit_c)
+                    cols_out.append((hit_f * joints + joint_index) * 3 + comp)
+                    vals_out.append(diff[hit_f, hit_c])
+            return sparse_from(vals_out, rows_out, cols_out,
+                               (n_frames * stride, n_frames * joints * 3))
+
+        key_policy_width = int(policy_alignment_dependencies(
+            rig, payload.get('canonicalExecution')).shape[0])
+        key_heel_width = 3 * len(heel_contacts.pairs)
+        key_policy_start = w_key - key_heel_width - key_policy_width
+        held_key_policy = (post[:, w_post - key_heel_width - key_policy_width:
+                                w_post - key_heel_width]
+                           if key_policy_width else None)
+
         def keyframe_composite(points, unconstrained):
             return np.concatenate([
                 pre if points is candidate else keyframe_pre_rows(
@@ -32756,7 +32812,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 mid if points is candidate else keyframe_mid_rows(points),
                 post if points is candidate else keyframe_post_rows(
                     points, grip_weight, contact_weight,
-                    native_side_axes=key_native_side_axes),
+                    native_side_axes=key_native_side_axes,
+                    held_policy=held_key_policy),
                 base_anat if unconstrained is unconstrained_candidate else anatomy_rows(unconstrained),
             ], axis=1)
         base_key = (np.concatenate([pre, mid, post, base_anat], axis=1)
@@ -32828,9 +32885,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             for side in native_hinge_sides:
                 rows.extend([_owner(side + '_ankle', side + '_foot')] * 3)
             rows.extend(alignment_owner_rows(body_support))
-            policy_width = int(policy_alignment_dependencies(
-                rig, payload.get('canonicalExecution')).shape[0])
-            rows.extend([None] * policy_width)
+            # Decoupled from keyframe_composite via held_policy and differentiated standalone.
+            rows.extend([frozenset()] * key_policy_width)
             for ankle, toe in heel_contacts.pairs:
                 rows.extend([_owner(names[ankle], names[toe])] * 3)
             rows.extend(anatomy_owner_rows(
@@ -32851,6 +32907,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                             w_pre + wrp + w_mid + np.arange(wan)]),
             0, wp_stride, previous_sample_rows=keyframe_phase_previous, label='key',
             column_owner=key_owner, column_unknown=key_unknown)
+        if key_policy_width:
+            J_key_mixed = J_key_mixed + _frame_local_point_jacobian(
+                lambda pts: POLICY_ALIGNMENT_FIT_WEIGHT * policy_alignment_errors(
+                    pts, names, payload.get('canonicalExecution'), fit_contact_pinned) / scale,
+                candidate, held_key_policy, key_policy_start, w_key_total)
         _record_jacobian_section('keyCompositeProbe', monotonic() - key_probe_started)
         keyframe_samples = base_key.shape[0]
         sample_rows = np.arange(keyframe_samples * w_key_total).reshape(keyframe_samples, w_key_total)
@@ -32903,6 +32964,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
 
         native_key_hinge_rows = native_key_material_hinge_rows(
             candidate, key_native_side_axes, np.arange(count, dtype=float))
+        key_axis_sections = []
         if (native_key_hinge_rows.shape[1] and native_axis_rotation_slots
                 and key_native_side_axes is not None):
             # The key material hinge follows the same transported side axes the
@@ -32910,26 +32972,27 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             # d(section)/d(axis) chain explicitly.  Keyframe coordinates are the
             # sampled coordinates here, so no Hermite chain is required.
             hinge_row_start = w_pre + w_mid + grip_width + geometry_width
-            native_hinge_axis_q = _native_material_subframe_axis_jacobian(
+            key_axis_sections.append((
                 lambda axes: native_key_material_hinge_rows(
                     candidate, axes, np.arange(count, dtype=float)),
-                current_native_side_axes, coordinates, native_axis_rotation_slots,
-                row_start=hinge_row_start, row_stride=w_key_total,
-                axis_scale=1., fd_step=fd_step, budget_check=check_optimizer_budget)
-            if native_hinge_axis_q.nnz:
-                J_key_chain = J_key_chain + native_hinge_axis_q
-
-        if getattr(rig, 'material_frames', None) is not None:
-            for evaluate, start, weight in (
-                    (lambda axes: floor_support_rows(material_floor_values(candidate, np.arange(count),
-                        side_axes_override=axes)) if floor is not None
-                        else np.zeros((count, joints)), w_pre-joints-1, FLOOR_FIT_WEIGHT),
-                    (lambda axes: current_heel_rows(candidate, axes).reshape(count, -1),
-                     w_pre+w_mid+w_post-3*len(heel_contacts.pairs), contact_weight)):
-                J_key_chain += _native_material_subframe_axis_jacobian(
-                    evaluate, current_native_side_axes, coordinates, native_axis_rotation_slots,
-                    row_start=start, row_stride=w_key_total, axis_scale=weight,
-                    fd_step=fd_step, budget_check=check_optimizer_budget)
+                hinge_row_start, 1.))
+        if getattr(rig, 'material_frames', None) is not None and native_axis_rotation_slots:
+            if floor is not None:
+                key_axis_sections.append((
+                    lambda axes: floor_support_rows(material_floor_values(
+                        candidate, np.arange(count), side_axes_override=axes)),
+                    w_pre - joints - 1, FLOOR_FIT_WEIGHT))
+            if heel_contacts.pairs:
+                key_axis_sections.append((
+                    lambda axes: current_heel_rows(candidate, axes).reshape(count, -1),
+                    w_pre + w_mid + w_post - 3 * len(heel_contacts.pairs), contact_weight))
+        if key_axis_sections:
+            native_key_axis_q = _native_material_subframe_axes_jacobian(
+                key_axis_sections, current_native_side_axes, coordinates,
+                native_axis_rotation_slots, row_stride=w_key_total,
+                fd_step=fd_step, budget_check=check_optimizer_budget)
+            if native_key_axis_q.nnz:
+                J_key_chain = J_key_chain + native_key_axis_q
 
         def height_episode_coupling(rows_per_frame, joint, episode, row_offset,
                                     stride, row_frames):
@@ -33168,6 +33231,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             held_height_floor = (base_sub_points[:, _held_start:_held_split],
                                  base_sub_points[:, _held_split:_held_end])
 
+        sub_policy_start = int(sum(section_widths[:11]))
+        sub_policy_width = int(section_widths[11])
+        held_sub_policy = (base_sub_points[:, sub_policy_start:sub_policy_start + sub_policy_width]
+                           if sub_policy_width else None)
+
         def subframe_composite(points, unconstrained):
             if points is subframe:
                 point_rows = base_sub_points
@@ -33176,7 +33244,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     points, contact_weight, grip_weight,
                     candidate if final_key_points is None else final_key_points,
                     native_side_axes=subframe_native_side_axes,
-                    shared_heights=shared_heights, held_height_floor=held_height_floor)
+                    shared_heights=shared_heights, held_height_floor=held_height_floor,
+                    held_policy=held_sub_policy)
             else:
                 if contact_ik_sample is not None:
                     height_points, floor_axes = contact_ik_sample(points)
@@ -33188,7 +33257,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     native_side_axes=subframe_native_side_axes,
                     height_points=height_points, floor_points=height_points,
                     floor_side_axes=floor_axes,
-                    shared_heights=shared_heights)
+                    shared_heights=shared_heights, held_policy=held_sub_policy)
             return np.concatenate([
                 point_rows,
                 base_sub_anat if unconstrained is unconstrained_subframe else subframe_anatomy_rows(unconstrained),
@@ -33201,26 +33270,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         row_t = (J_accel_pt.shape[0] + J_jerk_pt.shape[0] + L_s
                  + J_root_acc_pt.shape[0] + J_root_jerk_pt.shape[0] + base_so.size - L_s)
         def subframe_column_owner():
-            native_tracks = local_geometry_evidence.get('_nativeFootMaterialTracks')
-            playback_sides = ([side for side in ('left', 'right')
-                               if isinstance(native_tracks.get(side), dict)]
-                              if isinstance(native_tracks, dict)
-                              and native_tracks.get('version') == 2
-                              else [])
-            articulation_width = len(specs)
-            branch_width = sum(1 for label, _, _, _, _ in ARTICULATIONS
-                               if label.endswith('_knee'))
-            source_width = int(source_foot_direction_pattern.shape[0])
-            collision_width = len(collision_specs(names))
-            grip_width = int(equipment_pattern.shape[0])
-            native_width = 3 * len(playback_sides)
-            alignment_width = len(alignment_owner_rows(body_support))
-            policy_width = int(policy_alignment_dependencies(
-                rig, payload.get('canonicalExecution')).shape[0])
-            heel_width = 3 * len(heel_contacts.pairs)
-            known = (3 * joints + joints + joints + articulation_width
-                     + branch_width + source_width + collision_width + grip_width
-                     + native_width + alignment_width + policy_width + heel_width)
+            from .contact_interpolation import native_material_playback_active_sides
+            playback_sides = native_material_playback_active_sides(
+                names, local_geometry_evidence.get('_nativeFootMaterialTracks'),
+                subframe_cursors, wrap=cyclic, interpolation=INTERPOLATION,
+                has_native_geometry=local_geometry_evidence.get('nativeFootGeometry') is not None)
             rows = []
             rows.extend(frozenset((j,)) for j in range(joints) for _ in range(3))
             rows.extend(frozenset((j,)) for j in range(joints))
@@ -33244,7 +33298,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             for side in playback_sides:
                 rows.extend([_owner(side + '_ankle', side + '_foot')] * 3)
             rows.extend(alignment_owner_rows(body_support))
-            rows.extend([None] * policy_width)
+            # Decoupled from subframe_composite via held_policy and differentiated standalone.
+            rows.extend([frozenset()] * sub_policy_width)
             for ankle, toe in heel_contacts.pairs:
                 rows.extend([_owner(names[ankle], names[toe])] * 3)
             rows.extend(anatomy_owner_rows(
@@ -33259,6 +33314,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             [(0, w_sub_pts, 0), (w_sub_pts, w_sub_total, 1)], 1,
             sub_col_offsets, count * wp_stride + row_t, w_sub_total, label='subframe',
             column_owner=sub_owner, column_unknown=sub_unknown)
+        if sub_policy_width:
+            J_sub_mixed = J_sub_mixed + _frame_local_point_jacobian(
+                lambda pts: POLICY_ALIGNMENT_FIT_WEIGHT * policy_alignment_errors(
+                    pts, names, payload.get('canonicalExecution'), subframe_pinned) / scale,
+                subframe, held_sub_policy, sub_policy_start, w_sub_total)
         _record_jacobian_section('subframeCompositeProbe', monotonic() - sub_probe_started)
         subframe_samples = base_sub.shape[0]
         sub_rows = np.arange(subframe_samples * w_sub_total).reshape(subframe_samples, w_sub_total)
@@ -33380,23 +33440,17 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             J_sub_mixed[sub_anat_rows] @ fk_sub_unc], format='csr')[
                 np.argsort(np.concatenate([sub_point_rows, sub_anat_rows]))] @ J_hermite
         native_axis_started = monotonic()
+        sub_axis_sections = []
         native_sub_rows = native_material_axis_rows(
             subframe, subframe_native_side_axes, frame_positions=subframe_cursors)
         if native_sub_rows.shape[1] and native_axis_rotation_slots:
             geometry_width = int(section_widths[8])
             native_row_start = (sum(section_widths[:8]) + geometry_width
                                 - native_sub_rows.shape[1])
-            native_axis_sub_q = _native_material_subframe_axis_jacobian(
+            sub_axis_sections.append((
                 lambda axes: native_material_axis_rows(
                     subframe, axes, frame_positions=subframe_cursors),
-                lambda coordinates_: current_native_side_axes(
-                    coordinates_, frame_positions=subframe_cursors),
-                subframe_coordinates, native_axis_rotation_slots,
-                row_start=native_row_start, row_stride=w_sub_total,
-                axis_scale=2000. / scale, fd_step=fd_step,
-                budget_check=check_optimizer_budget)
-            if native_axis_sub_q.nnz:
-                J_sub_src = J_sub_src + native_axis_sub_q @ J_hermite
+                native_row_start, 2000. / scale))
         # The v703 playback section also transports native side axes from the
         # subframe coordinates. The point probe above freezes those axes, so it
         # misses the terminal foot roll and ancestor rotation dependency that
@@ -33405,18 +33459,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             subframe, subframe_native_side_axes, subframe_cursors)
         if native_playback_rows.shape[1] and native_axis_rotation_slots:
             playback_row_start = sum(section_widths[:9])
-            native_playback_axis_sub_q = _native_material_subframe_axis_jacobian(
+            sub_axis_sections.append((
                 lambda axes: native_material_playback_rows(
                     subframe, axes, subframe_cursors),
-                lambda coordinates_: current_native_side_axes(
-                    coordinates_, frame_positions=subframe_cursors),
-                subframe_coordinates, native_axis_rotation_slots,
-                row_start=playback_row_start, row_stride=w_sub_total,
-                axis_scale=2000. / scale, fd_step=fd_step,
-                budget_check=check_optimizer_budget)
-            if native_playback_axis_sub_q.nnz:
-                J_sub_src = J_sub_src + native_playback_axis_sub_q @ J_hermite
-        if getattr(rig, 'material_frames', None) is not None:
+                playback_row_start, 2000. / scale))
+        if getattr(rig, 'material_frames', None) is not None and native_axis_rotation_slots:
             # With contact IK the production block below rebuilds the height and floor
             # sections from the post-IK pose and replaces these rows, so their pre-IK axis
             # derivative would be discarded unread.
@@ -33424,21 +33471,28 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 contact_ik_sample is not None
                 and int(section_widths[0]) <= 4*joints
                 and 5*joints <= int(section_widths[0]) + int(section_widths[1]) + int(section_widths[2]))
-            for evaluate, start, weight in (
-                    (lambda axes: floor_support_rows(material_floor_values(subframe, subframe_cursors,
-                        candidate, axes), first=subframe_first, last=subframe_last)
-                        if floor is not None
-                        else np.zeros((subframe_count, joints)), 4*joints, FLOOR_FIT_WEIGHT),
-                    (lambda axes: current_heel_rows(subframe, axes, subframe_first,
-                        subframe_last).reshape(subframe_count, -1),
-                     sum(section_widths[:12]), contact_weight)):
-                if production_replaces_floor and start == 4*joints:
-                    continue
-                J_sub_src += _native_material_subframe_axis_jacobian(
-                    evaluate, lambda q: current_native_side_axes(q, subframe_cursors),
-                    subframe_coordinates, native_axis_rotation_slots,
-                    row_start=start, row_stride=w_sub_total, axis_scale=weight,
-                    fd_step=fd_step, budget_check=check_optimizer_budget) @ J_hermite
+            if not production_replaces_floor and floor is not None:
+                sub_axis_sections.append((
+                    lambda axes: floor_support_rows(material_floor_values(
+                        subframe, subframe_cursors, candidate, axes),
+                        first=subframe_first, last=subframe_last),
+                    4 * joints, FLOOR_FIT_WEIGHT))
+            if heel_contacts.pairs:
+                sub_axis_sections.append((
+                    lambda axes: current_heel_rows(
+                        subframe, axes, subframe_first, subframe_last
+                    ).reshape(subframe_count, -1),
+                    sum(section_widths[:12]), contact_weight))
+        if sub_axis_sections:
+            native_axis_sub_q = _native_material_subframe_axes_jacobian(
+                sub_axis_sections,
+                lambda coordinates_: current_native_side_axes(
+                    coordinates_, frame_positions=subframe_cursors),
+                subframe_coordinates, native_axis_rotation_slots,
+                row_stride=w_sub_total, fd_step=fd_step,
+                budget_check=check_optimizer_budget)
+            if native_axis_sub_q.nnz:
+                J_sub_src = J_sub_src + native_axis_sub_q @ J_hermite
 
         # Rendered floor rows at subframes also depend on the endpoint
         # keyframe foot rays: the shoe side is first transported to each
@@ -33522,6 +33576,32 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             production_started = monotonic()
             production_rows, production_columns, production_values = [], [], []
 
+            # Exact kinematic sparsity: contact_ik_sample and material_axes read
+            # only root + pelvis/leg ancestors of left/right foot. Upper-body
+            # columns still remain checked by floor_support_rows (never masked),
+            # but their height/floor derivatives come directly from fk_sub.
+            coupled_columns = set(range(min(3, rig.width)))
+            if production_width == 2 * joints and int(section_widths[1]) == joints:
+                coupled_joints = set()
+                for leg_name in ('left_hip', 'right_hip', 'left_knee', 'right_knee',
+                                 'left_ankle', 'right_ankle', 'left_foot', 'right_foot'):
+                    if leg_name not in names:
+                        continue
+                    cur = names.index(leg_name)
+                    while cur >= 0 and cur not in coupled_joints:
+                        coupled_joints.add(cur)
+                        cur = int(rig.parents[cur])
+                slot_by_joint = {int(j): 3 + 3 * idx for idx, j in enumerate(rig.active)}
+                for joint_id in coupled_joints:
+                    slot = slot_by_joint.get(joint_id)
+                    if slot is not None:
+                        coupled_columns.update(range(slot, min(slot + 3, rig.width)))
+                fd_columns = sorted(coupled_columns)
+                analytic_columns = [c for c in range(rig.width) if c not in coupled_columns]
+            else:
+                fd_columns = list(range(rig.width))
+                analytic_columns = []
+
             def production_derivative(column):
                 plus = subframe_coordinates.copy()
                 minus = subframe_coordinates.copy()
@@ -33531,17 +33611,64 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         - production_height_floor_rows(minus)) / (2. * fd_step)
 
             production_batch = shared_pool().evaluate(
-                production_derivative, [(column,) for column in range(rig.width)])
-            for column in range(rig.width):
+                production_derivative, [(column,) for column in fd_columns])
+            for batch_index, column in enumerate(fd_columns):
                 if production_batch is None:
                     check_optimizer_budget()
                     derivative = production_derivative(column)
                 else:
-                    derivative = production_batch[column]
+                    derivative = production_batch[batch_index]
                 samples, columns = np.nonzero(derivative)
-                production_rows.append(samples * w_sub_total + production_start + columns)
-                production_columns.append(samples * rig.width + column)
-                production_values.append(derivative[samples, columns])
+                if samples.size:
+                    production_rows.append(samples * w_sub_total + production_start + columns)
+                    production_columns.append(samples * rig.width + column)
+                    production_values.append(derivative[samples, columns])
+            if analytic_columns:
+                height_weight = contact_weight * (
+                    np.asarray(subframe_height_pinned, dtype=float)
+                    + np.where(np.asarray(subframe_height_relative_active, dtype=bool)
+                               & (np.asarray(subframe_episode_at_sample, dtype=int) >= 0),
+                               1., 0.))
+                y_sub = np.asarray(subframe[:, :, 1], dtype=float)
+                floor_val = None if floor is None else float(floor)
+                fk_sub_y = fk_sub[1::3, :].tocsc()
+                sample_ids = np.arange(subframe_count, dtype=int)
+                for column in analytic_columns:
+                    col_indices = sample_ids * rig.width + column
+                    for sample_idx, global_col in zip(sample_ids, col_indices):
+                        start_p, end_p = fk_sub_y.indptr[global_col], fk_sub_y.indptr[global_col + 1]
+                        if start_p == end_p:
+                            continue
+                        flat_rows = fk_sub_y.indices[start_p:end_p]
+                        dys = fk_sub_y.data[start_p:end_p]
+                        joint_ids = flat_rows - sample_idx * joints
+                        valid = (joint_ids >= 0) & (joint_ids < joints)
+                        if not np.all(valid):
+                            joint_ids = joint_ids[valid]
+                            dys = dys[valid]
+                        if not joint_ids.size:
+                            continue
+                        hw = height_weight[sample_idx, joint_ids]
+                        h_deriv = hw * dys
+                        h_nz = h_deriv != 0.
+                        if np.any(h_nz):
+                            production_rows.append(
+                                sample_idx * w_sub_total + production_start + joint_ids[h_nz])
+                            production_columns.append(
+                                np.full(int(np.count_nonzero(h_nz)), global_col, dtype=int))
+                            production_values.append(h_deriv[h_nz])
+                        if floor_val is not None:
+                            y_diff = y_sub[sample_idx, joint_ids] - floor_val
+                            f_deriv = FLOOR_FIT_WEIGHT * (
+                                np.minimum(y_diff + fd_step * dys, 0.)
+                                - np.minimum(y_diff - fd_step * dys, 0.)) / (2. * fd_step)
+                            f_nz = f_deriv != 0.
+                            if np.any(f_nz):
+                                production_rows.append(
+                                    sample_idx * w_sub_total + production_start + joints + joint_ids[f_nz])
+                                production_columns.append(
+                                    np.full(int(np.count_nonzero(f_nz)), global_col, dtype=int))
+                                production_values.append(f_deriv[f_nz])
             production_jacobian = sparse_from(
                 production_values, production_rows, production_columns,
                 (subframe_count * w_sub_total, subframe_count * rig.width)) @ J_hermite
@@ -42445,12 +42572,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             report['seamVelocityMismatchMetersPerSecond'] = playback.get(
                 'seamVelocityMismatchMetersPerSecond')
             report.update(applied=True, reason='validated_controlled_motion_open_seam')
+            report['elapsedSeconds'] = monotonic() - started
             return candidate, report
         # Only the measured polish-stalled near-miss owes this owner. Reopening
         # it for every evidence termination duplicated the owner after
         # hard_polish_exhausted and similar states that already made their
         # measured attempt (v872 review finding 1).
         if stop == 'polish_stalled' and evaluate_temporal_restoration_fallback():
+            report['elapsedSeconds'] = monotonic() - started
             return candidate, report
         # The fallback may have mutated checks; map the reason from the report
         # that will actually be published rather than the stale pre-fallback set.
@@ -42470,6 +42599,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 candidate, joint_pinned=pinned, joint_targets=contact_targets,
                 stage='candidate_checks_rejected'))
         record_rejected_candidate_identity(candidate, payload, report)
+        report['elapsedSeconds'] = monotonic() - started
         return (candidate if report.get('applied') else payload), report
     # Use leftover outer budget for another full polish block when acceptance is
     # still moving, or a staged near-miss remains.

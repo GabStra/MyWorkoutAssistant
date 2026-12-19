@@ -855,10 +855,19 @@ def _sample_material_foot_geometry(payload, cursors, points, *, resolved_sides=N
                                    side_axes_override=None):
     """Resolve rendered shoe heel/toe points and side axes at rig samples."""
     if 'materialFrames' in (payload.get('fixedRig') or {}):
-        from .native_material_frames import material_axes
+        from .native_material_frames import material_axes, validate_material_frames
         from .native_foot_geometry import validated_native_foot_geometry
         rig = payload['fixedRig']
-        axes = material_axes(rig, cursors, wrap=bool((payload.get('loop') or {}).get('enabled')))
+        override_map = side_axes_override if isinstance(side_axes_override, dict) else {}
+        if (override_map.get('left') is not None
+                and override_map.get('right') is not None):
+            binding = validate_material_frames(rig)
+            if binding is None:
+                raise ValueError('materialFrames binding missing')
+            axes = {key.split('_')[0]: np.asarray(override_map[key.split('_')[0]], dtype=float).copy()
+                    for key in binding['referenceBoneSides']}
+        else:
+            axes = material_axes(rig, cursors, wrap=bool((payload.get('loop') or {}).get('enabled')))
         native = validated_native_foot_geometry(payload.get('nativeFootGeometry'))
         if native is None:
             raise ValueError('materialFrames requires native foot geometry')
@@ -1296,6 +1305,15 @@ def shoe_orientation_tracks(payload, points, *, resolved_sides=None):
     return result
 
 
+def _vec_cross(a, b):
+    """Allocation-light 3D cross product avoiding np.cross axis-normalization overhead."""
+    return np.stack((
+        a[..., 1] * b[..., 2] - a[..., 2] * b[..., 1],
+        a[..., 2] * b[..., 0] - a[..., 0] * b[..., 2],
+        a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0],
+    ), axis=-1)
+
+
 def transport_sides(sides, old_axes, new_axes, fallback):
     """Vectorized minimal bone-frame transport for sampled shoe axes."""
     sides = np.asarray(sides, dtype=float)
@@ -1303,10 +1321,10 @@ def transport_sides(sides, old_axes, new_axes, fallback):
     new_axes = np.asarray(new_axes, dtype=float)
     fallback = np.asarray(fallback, dtype=float).copy()
     cosine = np.clip(np.sum(old_axes * new_axes, axis=1), -1., 1.)
-    cross = np.cross(old_axes, new_axes)
-    cross_side = np.cross(cross, sides)
+    cross = _vec_cross(old_axes, new_axes)
+    cross_side = _vec_cross(cross, sides)
     denominator = np.maximum(1. + cosine, 1e-12)
-    transported = sides + cross_side + np.cross(cross, cross_side) / denominator[:, None]
+    transported = sides + cross_side + _vec_cross(cross, cross_side) / denominator[:, None]
     transported -= new_axes * np.sum(transported * new_axes, axis=1, keepdims=True)
     length = np.linalg.norm(transported, axis=1, keepdims=True)
     fallback -= new_axes * np.sum(fallback * new_axes, axis=1, keepdims=True)

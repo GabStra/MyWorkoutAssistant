@@ -3894,7 +3894,7 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
                                  & driver_active[first] & driver_active[last])
             unilateral &= ~exact_key | mirror_at_key
         if np.any(unilateral):
-            from .foot_geometry import transport_sides
+            from .foot_geometry import _vec_cross, transport_sides
             left_hip_i = names.index('left_hip')
             right_hip_i = names.index('right_hip')
             left_indices = [names.index(f'left_{part}') for part in ('hip', 'knee', 'ankle', 'foot')]
@@ -3910,103 +3910,199 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
             if np.any(hip_length[unilateral] <= 1e-9):
                 raise ValueError('mirrored native contact sampling requires distinct hip anchors')
             hip_axis /= np.maximum(hip_length[:, None], 1e-12)
-            for query in np.flatnonzero(unilateral):
-                normal = hip_axis[query]
-
-                def reflect(vector):
-                    return vector - 2.0 * float(np.dot(vector, normal)) * normal
-
-                driver_is_left = (driver_side == 'left' if exact_mirror_pair
-                                  else bool(left_active[query]))
-                driver_side = 'left' if driver_is_left else 'right'
-                # Coupling is not a contact correction. For an in-phase mirrored
-                # stored pair, any interpolation taper applied to only one side
-                # manufactures asymmetry; mirror at full weight, which also
-                # meets the stored keys continuously as contact fades out.
-                # Only a pair outside the mirror-pair tolerance keeps the
-                # per-query contact fade.
-                mirror_weight = (1. if exact_mirror_pair else
-                                 float(contact_weights_by_side[driver_side][query]))
+            all_unilateral = np.flatnonzero(unilateral)
+            if exact_mirror_pair:
+                groups = [(driver_side == 'left', all_unilateral)]
+            else:
+                left_mask = left_active[all_unilateral]
+                groups = []
+                if np.any(left_mask):
+                    groups.append((True, all_unilateral[left_mask]))
+                if np.any(~left_mask):
+                    groups.append((False, all_unilateral[~left_mask]))
+            empty_mask = np.zeros(len(cursors), dtype=bool)
+            for driver_is_left, q_idx in groups:
+                d_side = 'left' if driver_is_left else 'right'
+                opposite_side = 'right' if driver_is_left else 'left'
+                opposite_protected = (
+                    protected_joint_masks.get(f'{opposite_side}_ankle', empty_mask)[q_idx]
+                    | protected_joint_masks.get(f'{opposite_side}_foot', empty_mask)[q_idx])
+                q_idx = q_idx[~opposite_protected]
+                if not q_idx.size:
+                    continue
+                normals = hip_axis[q_idx]
+                weights = (np.ones(q_idx.size, dtype=float) if exact_mirror_pair
+                           else np.asarray(contact_weights_by_side[d_side][q_idx], dtype=float))
                 driver_indices = left_indices if driver_is_left else right_indices
                 opposite_indices = right_indices if driver_is_left else left_indices
-                opposite_side = 'right' if driver_is_left else 'left'
-                opposite_ankle_protected = protected_joint_masks.get(
-                    f'{opposite_side}_ankle', np.zeros(len(cursors), dtype=bool))[query]
-                opposite_foot_protected = protected_joint_masks.get(
-                    f'{opposite_side}_foot', np.zeros(len(cursors), dtype=bool))[query]
-                if opposite_ankle_protected or opposite_foot_protected:
-                    # Preserve validated contralateral supports; the canonical
-                    # validator remains responsible for any unresolved symmetry conflict.
-                    continue
-                opposite_knee_protected = protected_joint_masks.get(
-                    f'{opposite_side}_knee', np.zeros(len(cursors), dtype=bool))[query]
-                start = 2 if opposite_knee_protected else 1
-                for segment in range(start, len(driver_indices)):
+                knee_protected = protected_joint_masks.get(
+                    f'{opposite_side}_knee', empty_mask)[q_idx]
+                for segment in range(1, len(driver_indices)):
+                    seg_mask = ~knee_protected if segment == 1 else np.ones(q_idx.size, dtype=bool)
+                    sq = q_idx[seg_mask]
+                    if not sq.size:
+                        continue
+                    sn = normals[seg_mask]
+                    sw = weights[seg_mask]
                     driver_parent, driver_joint = driver_indices[segment - 1:segment + 1]
                     opposite_parent, opposite_joint = opposite_indices[segment - 1:segment + 1]
-                    original = points[query, opposite_joint] - points[query, opposite_parent]
-                    mirrored = reflect(sampled[query, driver_joint] - sampled[query, driver_parent])
-                    rotation, _ = Rotation.align_vectors(mirrored[None, :], original[None, :])
-                    # Rotate each rigid segment; Cartesian blending would shorten bones.
-                    offset = Rotation.from_rotvec(rotation.as_rotvec() * mirror_weight).apply(original)
-                    sampled[query, opposite_joint] = sampled[query, opposite_parent] + offset
+                    original = points[sq, opposite_joint] - points[sq, opposite_parent]
+                    driver_vec = sampled[sq, driver_joint] - sampled[sq, driver_parent]
+                    mirrored = driver_vec - 2.0 * np.sum(driver_vec * sn, axis=1, keepdims=True) * sn
+                    if exact_mirror_pair:
+                        orig_len = np.linalg.norm(original, axis=1, keepdims=True)
+                        mir_len = np.linalg.norm(mirrored, axis=1, keepdims=True)
+                        offset = np.where(
+                            mir_len > 1e-12,
+                            mirrored * (orig_len / np.maximum(mir_len, 1e-12)),
+                            original)
+                    else:
+                        orig_len = np.linalg.norm(original, axis=1, keepdims=True)
+                        mir_len = np.linalg.norm(mirrored, axis=1, keepdims=True)
+                        u = original / np.maximum(orig_len, 1e-12)
+                        v = mirrored / np.maximum(mir_len, 1e-12)
+                        cross = _vec_cross(u, v)
+                        sin_a = np.linalg.norm(cross, axis=1)
+                        cos_a = np.clip(np.sum(u * v, axis=1), -1., 1.)
+                        valid_axis = (sin_a > 1e-12) & (orig_len[:, 0] > 1e-12) & (mir_len[:, 0] > 1e-12)
+                        antiparallel = (~valid_axis) & (cos_a < 0.) & (orig_len[:, 0] > 1e-12) & (mir_len[:, 0] > 1e-12)
+                        theta = np.arctan2(sin_a, cos_a) * sw
+                        k = cross / np.maximum(sin_a[:, None], 1e-12)
+                        # k is orthogonal to original so the (k . original) term vanishes.
+                        offset = (original * np.cos(theta)[:, None]
+                                  + _vec_cross(k, original) * np.sin(theta)[:, None])
+                        offset = np.where(
+                            valid_axis[:, None], offset,
+                            np.where(antiparallel[:, None], offset, original))
+                        for bad in np.flatnonzero(antiparallel):
+                            rotation, _ = Rotation.align_vectors(
+                                mirrored[bad:bad + 1], original[bad:bad + 1])
+                            offset[bad] = Rotation.from_rotvec(
+                                rotation.as_rotvec() * sw[bad]).apply(original[bad])
+                    sampled[sq, opposite_joint] = sampled[sq, opposite_parent] + offset
 
-                driver_axis = sampled_side_axes.get(driver_side)
-                if driver_axis is not None:
-                    if (driver_axis.shape != (len(cursors), 3)
-                            or not np.isfinite(driver_axis[query]).all()):
+                driver_axis_all = sampled_side_axes.get(d_side)
+                if driver_axis_all is not None:
+                    if (driver_axis_all.shape != (len(cursors), 3)
+                            or not np.isfinite(driver_axis_all[q_idx]).all()):
                         raise ValueError('mirrored native contact driver side axis is unavailable')
-                    inferred_axis = -reflect(driver_axis[query])
-                    opposite_ankle = sampled[query, opposite_indices[2]]
-                    opposite_foot = sampled[query, opposite_indices[3]]
-                    forward = opposite_foot - opposite_ankle
-                    forward_length = np.linalg.norm(forward)
-                    if forward_length <= 1e-9:
+                    d_axis = driver_axis_all[q_idx]
+                    inferred_axis = -(d_axis - 2.0 * np.sum(d_axis * normals, axis=1, keepdims=True) * normals)
+                    forward = sampled[q_idx, opposite_indices[3]] - sampled[q_idx, opposite_indices[2]]
+                    forward_length = np.linalg.norm(forward, axis=1, keepdims=True)
+                    if np.any(forward_length <= 1e-9):
                         raise ValueError('mirrored native contact sampling produced a zero-length foot bone')
                     forward /= forward_length
-                    inferred_axis -= forward * float(np.dot(inferred_axis, forward))
-                    axis_length = np.linalg.norm(inferred_axis)
-                    if axis_length <= 1e-9:
+                    inferred_axis -= forward * np.sum(inferred_axis * forward, axis=1, keepdims=True)
+                    axis_length = np.linalg.norm(inferred_axis, axis=1, keepdims=True)
+                    if np.any(axis_length <= 1e-9):
                         raise ValueError('mirrored native contact side axis became collinear')
                     inferred_axis /= axis_length
-                    original_forward = (points[query, opposite_indices[3]]
-                                        - points[query, opposite_indices[2]])
-                    original_forward /= np.linalg.norm(original_forward)
-                    original_axis = original_side_axes.get(opposite_side)
-                    if original_axis is None:
-                        original_axis = -reflect(original_side_axes[driver_side][query])
+                    orig_forward = points[q_idx, opposite_indices[3]] - points[q_idx, opposite_indices[2]]
+                    orig_forward /= np.linalg.norm(orig_forward, axis=1, keepdims=True)
+                    orig_opp_all = original_side_axes.get(opposite_side)
+                    if orig_opp_all is None:
+                        od = original_side_axes[d_side][q_idx]
+                        orig_axis = -(od - 2.0 * np.sum(od * normals, axis=1, keepdims=True) * normals)
                     else:
-                        original_axis = original_axis[query]
-                    original_axis = transport_sides(
-                        original_axis[None, :], original_forward[None, :],
-                        forward[None, :], original_axis[None, :])[0]
-                    twist = np.arctan2(np.dot(forward, np.cross(original_axis, inferred_axis)),
-                                       np.dot(original_axis, inferred_axis)) * mirror_weight
-                    blended_axis = (original_axis * np.cos(twist)
-                                    + np.cross(forward, original_axis) * np.sin(twist))
+                        orig_axis = orig_opp_all[q_idx]
+                    orig_axis = transport_sides(orig_axis, orig_forward, forward, orig_axis)
+                    twist = np.arctan2(
+                        np.sum(forward * _vec_cross(orig_axis, inferred_axis), axis=1),
+                        np.sum(orig_axis * inferred_axis, axis=1)) * weights
+                    blended_axis = (orig_axis * np.cos(twist)[:, None]
+                                    + _vec_cross(forward, orig_axis) * np.sin(twist)[:, None])
                     if opposite_side not in sampled_side_axes:
-                        # The authority permits an absent opposite track. Its
-                        # side-axis array must still cover every query with
-                        # finite values for return_side_axes callers; mirrored
-                        # rows are overwritten below. Prefer the sampled
-                        # original axis and otherwise the reflected driver
-                        # original, matching this block's own fallback.
                         original_opposite = original_side_axes.get(opposite_side)
                         if original_opposite is not None:
                             sampled_side_axes[opposite_side] = np.asarray(
                                 original_opposite, dtype=float).copy()
                         else:
                             original_driver = np.asarray(
-                                original_side_axes[driver_side], dtype=float)
+                                original_side_axes[d_side], dtype=float)
                             reflected_original = original_driver.copy()
                             valid_hip = hip_length > 1e-9
                             reflected_original[valid_hip] -= 2. * np.sum(
                                 original_driver[valid_hip] * hip_axis[valid_hip],
                                 axis=1, keepdims=True) * hip_axis[valid_hip]
                             sampled_side_axes[opposite_side] = -reflected_original
-                    sampled_side_axes[opposite_side][query] = blended_axis
+                    sampled_side_axes[opposite_side][q_idx] = blended_axis
 
     return (sampled, sampled_side_axes) if return_side_axes else sampled
+
+
+def _native_side_playback_query(track, cursors, side, *, wrap=False,
+                                continuous=False, has_native_geometry=False):
+    count = len(track.get('active', ()))
+    if count <= 0:
+        return None
+    active, directions, side_axes, anchor_ids = _validated_native_side_track(
+        track, count, side)
+    normalized = np.mod(cursors, count) if wrap else np.clip(cursors, 0., count - 1.)
+    first = np.floor(normalized).astype(int)
+    last = (first + 1) % count if wrap else np.minimum(first + 1, count - 1)
+    alpha = normalized - first
+    exact_key = np.isclose(normalized, np.round(normalized), atol=1e-12, rtol=0.)
+    episode_by_frame = _native_episode_by_frame(track)
+    start_active, end_active = active[first], active[last]
+    smooth = alpha * alpha * (3. - 2. * alpha)
+    weight = np.where(start_active & end_active, 1.,
+                      np.where(start_active, 1. - smooth,
+                               np.where(end_active, smooth, 0.)))
+    same_contact = _native_interval_contact_mask(
+        start_active, end_active, first, last, episode_by_frame, anchor_ids)
+    weight[start_active & end_active & ~same_contact] = 0.
+    if np.any(weight > 0.) and not continuous:
+        envelope = 16. * alpha**2 * (1. - alpha)**2
+        weight = np.where(exact_key, weight, weight * envelope)
+    key_frames = np.rint(normalized).astype(int)
+    key_frames = key_frames % count if wrap else np.clip(key_frames, 0, count - 1)
+    key_episodes = [episode_by_frame.get(int(frame)) for frame in key_frames]
+    height_only_key = np.zeros(len(cursors), dtype=bool)
+    stationary_key = np.zeros(len(cursors), dtype=bool)
+    for key_index in np.flatnonzero(exact_key & active[key_frames]):
+        episode = key_episodes[key_index]
+        if episode is None:
+            continue
+        mode = str(episode['mode'])
+        height_only_key[key_index] = mode == 'verticalOnly'
+        stationary_key[key_index] = mode == 'stationary'
+    measured_key = height_only_key | (stationary_key & bool(has_native_geometry))
+    weight[height_only_key] = 1.
+    weight[stationary_key] = 1.
+    query = (weight > 0.) & (~exact_key | measured_key)
+    return (active, directions, side_axes, first, last, alpha, exact_key,
+            start_active, episode_by_frame, key_frames, key_episodes,
+            height_only_key, stationary_key, weight, query)
+
+
+def native_material_playback_active_sides(names, tracks, positions, *,
+                                         wrap=False, interpolation=None,
+                                         has_native_geometry=False):
+    """Return sides for which ``native_material_playback_residuals`` emits 3 columns.
+
+    Mirrors the exact mask and episode selection logic of
+    ``native_material_playback_residuals`` without computing shoe geometry so
+    sparsity patterns and Jacobian point-ownership declarations stay in lockstep.
+    """
+    if not isinstance(tracks, dict) or tracks.get('version') != 2:
+        return []
+    names = list(names)
+    cursors = np.asarray(positions, dtype=float).reshape(-1)
+    if not cursors.size:
+        return []
+    active_sides = []
+    continuous = tracks.get('projectionMode') == 'continuous'
+    for side in ('left', 'right'):
+        track = tracks.get(side)
+        if track is None or not all(name in names for name in (f'{side}_ankle', f'{side}_foot')):
+            continue
+        state = _native_side_playback_query(
+            track, cursors, side, wrap=wrap, continuous=continuous,
+            has_native_geometry=has_native_geometry)
+        if state is not None and np.any(state[-1]):
+            active_sides.append(side)
+    return active_sides
 
 
 def native_material_playback_residuals(points, names, offsets, tracks, positions, *,
@@ -4074,6 +4170,7 @@ def native_material_playback_residuals(points, names, offsets, tracks, positions
         for kind in ('Stationary', 'Height')
     }
     smooth_limiter = str(interpolation) != 'limited_quaternion_hermite_v1'
+    continuous = tracks.get('projectionMode') == 'continuous'
     for side in ('left', 'right'):
         track = tracks.get(side)
         if track is None:
@@ -4081,18 +4178,18 @@ def native_material_playback_residuals(points, names, offsets, tracks, positions
         if not all(name in names for name in
                    (f'{side}_ankle', f'{side}_foot')):
             continue
-        count = len(track.get('active', ()))
-        active, directions, side_axes, anchor_ids = _validated_native_side_track(
-            track, count, side)
+        state = _native_side_playback_query(
+            track, cursors, side, wrap=wrap, continuous=continuous,
+            has_native_geometry=native_geometry is not None)
+        if state is None:
+            continue
+        (active, directions, side_axes, first, last, alpha, exact_key,
+         start_active, episode_by_frame, key_frames, key_episodes,
+         height_only_key, stationary_key, weight, query) = state
         ankle_i, foot_i = names.index(f'{side}_ankle'), names.index(f'{side}_foot')
         bone_length = float(np.linalg.norm(offsets[foot_i]))
         if not np.isfinite(bone_length) or bone_length <= 1e-9:
             raise ValueError(f'{side} native material playback foot length is invalid')
-        normalized = np.mod(cursors, count) if wrap else np.clip(cursors, 0., count - 1.)
-        first = np.floor(normalized).astype(int)
-        last = (first + 1) % count if wrap else np.minimum(first + 1, count - 1)
-        alpha = normalized - first
-        exact_key = np.isclose(normalized, np.round(normalized), atol=1e-12, rtol=0.)
         direction = _sample_track_directions(
             directions, first, last, alpha, wrap=wrap,
             smooth_limiter=smooth_limiter)
@@ -4104,30 +4201,6 @@ def native_material_playback_residuals(points, names, offsets, tracks, positions
         if np.any((axis_length <= 1e-9) & (active[first] | active[last])):
             raise ValueError(f'{side} native material playback side axis is degenerate')
         axes /= np.maximum(axis_length[:, None], 1e-12)
-        episode_by_frame = _native_episode_by_frame(track)
-        start_active, end_active = active[first], active[last]
-        smooth = alpha * alpha * (3. - 2. * alpha)
-        weight = np.where(start_active & end_active, 1.,
-                          np.where(start_active, 1. - smooth,
-                                   np.where(end_active, smooth, 0.)))
-        same_contact = _native_interval_contact_mask(
-            start_active, end_active, first, last, episode_by_frame, anchor_ids)
-        weight[start_active & end_active & ~same_contact] = 0.
-        if np.any(weight > 0.) and tracks.get('projectionMode') != 'continuous':
-            envelope = 16. * alpha**2 * (1. - alpha)**2
-            weight = np.where(exact_key, weight, weight * envelope)
-        key_frames = np.rint(normalized).astype(int)
-        key_frames = key_frames % count if wrap else np.clip(key_frames, 0, count - 1)
-        key_episodes = [episode_by_frame.get(int(frame)) for frame in key_frames]
-        height_only_key = np.zeros(len(cursors), dtype=bool)
-        stationary_key = np.zeros(len(cursors), dtype=bool)
-        for key_index in np.flatnonzero(exact_key & active[key_frames]):
-            episode = key_episodes[key_index]
-            if episode is None:
-                continue
-            mode = str(episode['mode'])
-            height_only_key[key_index] = mode == 'verticalOnly'
-            stationary_key[key_index] = mode == 'stationary'
         key_axes = None if key_side_axes is None else np.asarray(
             (key_side_axes or {}).get(side), dtype=float)
         if key_axes is not None and (key_axes.shape != (len(cursors), 3)
@@ -4151,14 +4224,6 @@ def native_material_playback_residuals(points, names, offsets, tracks, positions
                     f'{side} native key material needs a finite foot scale') from error
             if key_geometry is None or not np.isfinite(key_scale) or key_scale <= 0.:
                 raise ValueError(f'{side} native key material needs calibrated geometry')
-        # Height-only keys are always a keyframe plane contract. A stationary
-        # keyframe XYZ anchor is measured on the calibrated actual shoe when
-        # that geometry is supplied; the playback clock keeps excluding exact
-        # keys because playback deliberately preserves them.
-        measured_key = height_only_key | (stationary_key & (key_geometry is not None))
-        weight[height_only_key] = 1.
-        weight[stationary_key] = 1.
-        query = (weight > 0.) & (~exact_key | measured_key)
         if not np.any(query):
             continue
         residual = np.zeros((len(cursors), 3), dtype=float)

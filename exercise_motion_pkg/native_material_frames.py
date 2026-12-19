@@ -74,7 +74,8 @@ def validate_material_frames(rig):
     reference = binding.get('referenceCoordinates')
     key = (id(binding), current.shape)
     cached = _VALIDATED_MATERIAL_FRAMES.get(key)
-    if (cached is not None and cached[0] is binding and cached[1] is names
+    names_tuple = tuple(names) if names is not None else None
+    if (cached is not None and cached[0] is binding and cached[1] == names_tuple
             and cached[2] is offsets and cached[3] is reference):
         return binding
     reference = np.asarray(binding.get('referenceCoordinates'), dtype=float)
@@ -126,7 +127,7 @@ def validate_material_frames(rig):
             occupied.update(frames)
     if len(_VALIDATED_MATERIAL_FRAMES) >= 8:
         _VALIDATED_MATERIAL_FRAMES.clear()
-    _VALIDATED_MATERIAL_FRAMES[key] = (binding, names, offsets, reference)
+    _VALIDATED_MATERIAL_FRAMES[key] = (binding, names_tuple, offsets, reference)
     return binding
 
 
@@ -158,8 +159,9 @@ def material_axes(rig, cursors, *, wrap=False, coordinates=None, coordinate_rate
     interp_mode = rig.get('interpolation')
     cache_key = (id(binding), positions.tobytes(), bool(wrap), bool(with_velocity), interp_mode)
     cached_ref = _CACHED_REFERENCE_LOCAL_SIDES.get(cache_key)
+    names_tuple = tuple(rig.get('jointNames')) if rig.get('jointNames') is not None else None
     if (cached_ref is not None and cached_ref[0] is binding
-            and cached_ref[1] is rig.get('jointNames')
+            and cached_ref[1] == names_tuple
             and cached_ref[2] is rig.get('offsets')
             and cached_ref[3] is binding.get('referenceCoordinates')):
         local_by_key, local_rate_by_key = cached_ref[4], cached_ref[5]
@@ -206,7 +208,7 @@ def material_axes(rig, cursors, *, wrap=False, coordinates=None, coordinate_rate
         if len(_CACHED_REFERENCE_LOCAL_SIDES) >= 32:
             _CACHED_REFERENCE_LOCAL_SIDES.clear()
         _CACHED_REFERENCE_LOCAL_SIDES[cache_key] = (
-            binding, rig.get('jointNames'), rig.get('offsets'),
+            binding, names_tuple, rig.get('offsets'),
             binding.get('referenceCoordinates'), local_by_key, local_rate_by_key,
         )
 

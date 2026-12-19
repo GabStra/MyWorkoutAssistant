@@ -42270,15 +42270,16 @@ def constrain_baked_payload_to_source_articulation(
             from .sequence_stabilization import pose_digest
 
             solver_input_pose_digest = pose_digest(working)
+            working_json = json.dumps(working, sort_keys=True, separators=(",", ":"))
             solver_input_payload_digest = hashlib.sha256(
-                json.dumps(working, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                working_json.encode("utf-8")
             ).hexdigest()
             solver_source_evidence_digest = controlled_motion_fit_source_evidence_digest(working)
             variant_identity = fit_input_variant_identity or "unlabelled-fit"
             variant_hash = hashlib.sha256(variant_identity.encode("utf-8")).hexdigest()[:6]
             fit_input_receipt = None
             if fit_input_capture_directory is not None:
-                receipt = {
+                receipt_head = {
                     "schemaVersion": 1,
                     "variantIdentity": variant_identity,
                     "solverInputPoseDigest": solver_input_pose_digest,
@@ -42286,18 +42287,15 @@ def constrain_baked_payload_to_source_articulation(
                     "sourceEvidenceDigest": solver_source_evidence_digest,
                     "fitStrategy": CONTROLLED_MOTION_STRATEGY,
                     "fitKwargs": fit_call_kwargs,
-                    "payload": working,
                     "sourcePoseReference": source_pose_reference,
                     "exerciseMotionContract": exercise_motion_contract,
                 }
                 if validation_candidate is not None:
-                    receipt['operation'] = 'validate_immutable_candidate'
-                    receipt['validationCandidatePoseDigest'] = pose_digest(validation_candidate)
-                # The receipt also owns source pose, contract and operation;
-                # changing any of them must not replace an earlier receipt.
-                receipt_bytes = json.dumps(
-                    receipt, separators=(',', ':')
-                ).encode('utf-8')
+                    receipt_head['operation'] = 'validate_immutable_candidate'
+                    receipt_head['validationCandidatePoseDigest'] = pose_digest(validation_candidate)
+                # Splice pre-encoded ``working`` so the 45-55 MB payload is serialized once.
+                head_json = json.dumps(receipt_head, separators=(',', ':'))
+                receipt_bytes = (head_json[:-1] + ',"payload":' + working_json + '}').encode('utf-8')
                 receipt_digest = hashlib.sha256(receipt_bytes).hexdigest()
                 receipt_path = fit_input_capture_directory / (
                     f"fit-{receipt_digest[:24]}.json"
@@ -42356,10 +42354,9 @@ def constrain_baked_payload_to_source_articulation(
                 repair_capture['solverInputPayloadDigest'] = solver_input_digest
                 if fit_input_receipt is None or solver_input_digest is None:
                     return None
-                candidate_digest = hashlib.sha256(
-                    json.dumps(candidate, sort_keys=True, separators=(',', ':')).encode('utf-8')
-                ).hexdigest()
-                diagnostic = {
+                candidate_json = json.dumps(candidate, sort_keys=True, separators=(',', ':'))
+                candidate_digest = hashlib.sha256(candidate_json.encode('utf-8')).hexdigest()
+                diagnostic_head = {
                     'schemaVersion': 1,
                     'kind': 'rejected_controlled_motion_fit_diagnostic',
                     'variantIdentity': variant_identity,
@@ -42368,21 +42365,23 @@ def constrain_baked_payload_to_source_articulation(
                     'candidatePayloadDigest': candidate_digest,
                     'candidatePoseDigest': pose_digest(candidate),
                     'fitReport': _jsonable(rejected_report),
-                    'candidatePayload': candidate,
                 }
                 registration = child_registrations.get(solver_input_digest)
                 if registration is not None:
                     registration_record, registration_reference = registration
                     if source_registration_matches_input(registration_record, solver_input):
-                        diagnostic['sourceRegistrationDiagnostic'] = registration_reference
+                        diagnostic_head['sourceRegistrationDiagnostic'] = registration_reference
+                # Splice pre-encoded ``candidate`` (and reuse ``working_json`` when matching)
+                # to avoid double-serializing 45-95 MB diagnostic payloads.
+                diag_parts = [json.dumps(diagnostic_head, separators=(',', ':'))[:-1],
+                              ',"candidatePayload":', candidate_json]
                 if solver_input_digest != fit_input_receipt['solverInputPayloadDigest']:
-                    diagnostic['solverInputPayload'] = solver_input
-                # One fit can reject several different proposals.  A name
-                # derived only from input and settings would overwrite the
-                # artifact behind an earlier candidate's receipt.
-                diagnostic_bytes = json.dumps(
-                    diagnostic, separators=(',', ':')
-                ).encode('utf-8')
+                    diag_parts.append(',"solverInputPayload":')
+                    diag_parts.append(
+                        working_json if solver_input is working
+                        else json.dumps(solver_input, separators=(',', ':')))
+                diag_parts.append('}')
+                diagnostic_bytes = ''.join(diag_parts).encode('utf-8')
                 diagnostic_digest = hashlib.sha256(diagnostic_bytes).hexdigest()
                 diagnostic_path = fit_input_capture_directory / (
                     f"rejected-fit-{diagnostic_digest[:24]}.json"
@@ -42401,7 +42400,7 @@ def constrain_baked_payload_to_source_articulation(
                     'path': str(diagnostic_path.resolve()),
                     'sha256': diagnostic_file_sha256,
                     'candidatePayloadDigest': candidate_digest,
-                    'candidatePoseDigest': diagnostic['candidatePoseDigest'],
+                    'candidatePoseDigest': diagnostic_head['candidatePoseDigest'],
                     'inputReceiptSha256': fit_input_receipt['sha256'],
                 }
 
@@ -42410,10 +42409,16 @@ def constrain_baked_payload_to_source_articulation(
                 digest = hashlib.sha256(encoded).hexdigest()
                 path = fit_input_capture_directory / (
                     f"source-registration-{variant_hash}-{digest[:20]}.json")
-                write_json_atomic(path, record)
+                if not path.is_file():
+                    tmp_reg = path.with_suffix(f".{os.getpid()}.tmp")
+                    tmp_reg.write_bytes(encoded)
+                    tmp_reg.replace(path)
+                    file_sha256 = digest
+                else:
+                    file_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
                 reference = {
                     "path": str(path.resolve()),
-                    "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                    "sha256": file_sha256,
                     "solverInputPayloadDigest": record["solverInputPayloadDigest"],
                     "sourceAdmissionEstablished": False,
                 }
@@ -43043,8 +43048,8 @@ def bake_preview_loops_with_playwright(
 ) -> list[BakedLoopArtifact]:
     from dataclasses import asdict
     from exercise_motion_pkg.stage_cache import (
-        cache_key_with_components, load_stage, save_stage, stage_lock, render_with_cpu_slot,
-        PROCESSING_ATTEMPT_ID, diagnose_stage_miss, record_key_components,
+        cache_key_with_components, load_stage_with_reason, save_stage, stage_lock, render_with_cpu_slot,
+        PROCESSING_ATTEMPT_ID, record_key_components,
     )
 
     checkpoint = candidate_workspace / "baked_stage_checkpoint.json"
@@ -43296,9 +43301,9 @@ def bake_preview_loops_with_playwright(
         return artifacts
 
     def load_cached_artifacts() -> list[BakedLoopArtifact] | None:
-        cached = load_stage(checkpoint, key)
+        cached, miss_reason = load_stage_with_reason(checkpoint, key)
         if cached is None:
-            bake_lookup["outcome"] = diagnose_stage_miss(checkpoint, key)
+            bake_lookup["outcome"] = miss_reason or "checkpoint_paths_not_verified"
             return None
         if cached.get("processingAttemptId", PROCESSING_ATTEMPT_ID) != PROCESSING_ATTEMPT_ID:
             bake_lookup["outcome"] = "attempt_scope_invalidated"

@@ -1408,6 +1408,32 @@ def conic_restoration_direction(current, jacobian, protected, selected, norm_row
                 diagnostics=diagnostics)
 
 
+def _cached_group_columns(coloring):
+    import hashlib
+    import tempfile
+    import numpy as np
+    from scipy.optimize._numdiff import group_columns
+
+    csr = coloring.tocsr()
+    digest = hashlib.sha256()
+    digest.update(f"{csr.shape[0]}x{csr.shape[1]}:".encode())
+    digest.update(csr.indptr.tobytes())
+    digest.update(csr.indices.tobytes())
+    cache_dir = Path(tempfile.gettempdir()) / "mwa-coloring-cache"
+    cache_path = cache_dir / f"{digest.hexdigest()[:24]}.npy"
+    if cache_path.is_file():
+        return np.load(cache_path)
+    groups = group_columns(coloring)
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        tmp = cache_path.with_suffix(f".{os.getpid()}.tmp.npy")
+        np.save(tmp, groups)
+        tmp.replace(cache_path)
+    except OSError:
+        pass
+    return groups
+
+
 def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidence,
                             protected, trial_feasible, checkpoint_value, max_nfev,
                             *, trial_guard=None, row_layout=None, norm_constraints=None,
@@ -1442,25 +1468,7 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
             raise ValueError("restoration coloring stencil column mismatch")
         coloring = sparse if coloring_stencil is None else coloring_stencil
         if coloring is not None:
-            import hashlib as _hashlib, tempfile as _tempfile
-            _csr = coloring.tocsr()
-            _h = _hashlib.sha256()
-            _h.update(f"{_csr.shape[0]}x{_csr.shape[1]}:".encode())
-            _h.update(_csr.indptr.tobytes())
-            _h.update(_csr.indices.tobytes())
-            _cache_dir = Path(_tempfile.gettempdir()) / "mwa-coloring-cache"
-            _cache_path = _cache_dir / f"{_h.hexdigest()[:24]}.npy"
-            if _cache_path.is_file():
-                groups = np.load(_cache_path)
-            else:
-                groups = group_columns(coloring)
-                try:
-                    _cache_dir.mkdir(parents=True, exist_ok=True)
-                    _tmp = _cache_path.with_suffix(f".{os.getpid()}.tmp.npy")
-                    np.save(_tmp, groups)
-                    _tmp.replace(_cache_path)
-                except OSError:
-                    pass
+            groups = _cached_group_columns(coloring)
         else:
             groups = None
     if sparse is not None:
@@ -2337,7 +2345,7 @@ def measured_least_squares(fun, initial, bounds, sparse, deadline, evidence,
     check_deadline()
     evidence.checkpoint(checkpoint_value(initial), "initial")
     with evidence.phase("coloring"):
-        groups = group_columns(sparse)
+        groups = _cached_group_columns(sparse)
     evidence.event("sparsity", rows=sparse.shape[0], columns=sparse.shape[1],
                    nonzeros=int(sparse.nnz), groups=int(groups.max()+1))
     if minimum_jacobians:
