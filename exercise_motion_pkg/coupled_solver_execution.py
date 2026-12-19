@@ -2656,7 +2656,8 @@ class SoftSolveUnaffordable(TimeoutError):
 def measured_least_squares(fun, initial, bounds, sparse, deadline, evidence,
                            *, checkpoint_value=lambda x: x, max_nfev=60,
                            profile_only=False, trial_feasible=None,
-                           parallel_residual_rows=None, minimum_jacobians=0):
+                           parallel_residual_rows=None, minimum_jacobians=0,
+                           groups=None):
     """Measure the installed SciPy path without selecting differentiation probes.
 
     SciPy calls a callable jacobian as jac(x), not jac(x, f). Its callback uses
@@ -2681,8 +2682,13 @@ def measured_least_squares(fun, initial, bounds, sparse, deadline, evidence,
         raise InitialFeasibilityRequired("initial violates hard trial contract")
     check_deadline()
     evidence.checkpoint(checkpoint_value(initial), "initial")
-    with evidence.phase("coloring"):
-        groups = _cached_group_columns(sparse)
+    if groups is None:
+        with evidence.phase("coloring"):
+            groups = _cached_group_columns(sparse)
+    else:
+        groups = np.asarray(groups)
+        if groups.shape != (sparse.shape[1],):
+            raise ValueError("provided Jacobian colouring does not match the pattern columns")
     evidence.event("sparsity", rows=sparse.shape[0], columns=sparse.shape[1],
                    nonzeros=int(sparse.nnz), groups=int(groups.max()+1))
     if minimum_jacobians:

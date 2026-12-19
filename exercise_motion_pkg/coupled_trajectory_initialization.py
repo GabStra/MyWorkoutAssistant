@@ -5606,25 +5606,48 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                 soft_deadline,
                 monotonic() + SOFT_POLISH_MAX_SHARE * max(0., soft_deadline - monotonic()))
             if soft_deadline - monotonic() >= 15.0:
+                from .coupled_solver_execution import _cached_group_columns
                 with evidence.phase("soft_sparsity_pattern"):
+                    probe_started = monotonic()
                     initial_rows = problem.joint_residual(expand(restored), subdivisions)
-                    sparse = _observed_sparsity(
-                        problem, initial, subdivisions, initial_rows.shape[1], active=active)
-                pool = _verified_parallel_joint_residual(
-                    problem, subdivisions, evidence, expand(restored))
+                    residual_seconds = monotonic() - probe_started
+                    # The representative stencil has the same colouring structure as
+                    # the full pattern; use it to price the soft solve before paying
+                    # for the full joint-residual pattern or the residual pool.
+                    _, soft_coloring = _observed_sparsity(
+                        problem, initial, subdivisions, initial_rows.shape[1], active=active,
+                        return_coloring_stencil=True, lazy_rows=True)
+                    soft_groups = _cached_group_columns(soft_coloring)
                 try:
-                    fit = measured_least_squares(
-                        residual, restored, (-bounds[active], bounds[active]),
-                        sparse, soft_deadline, evidence, checkpoint_value=expand,
-                        trial_feasible=lambda x: bool(np.all(hard_margins(x) >= 0.)),
-                        parallel_residual_rows=pool.evaluate if pool else None,
-                        minimum_jacobians=SOFT_SOLVE_MINIMUM_JACOBIANS)
+                    remaining_soft = soft_deadline - monotonic()
+                    estimated_jacobian = residual_seconds * int(soft_groups.max() + 1)
+                    if remaining_soft < SOFT_SOLVE_MINIMUM_JACOBIANS * estimated_jacobian:
+                        evidence.event("soft_solve_affordability",
+                                       estimatedJacobianSeconds=estimated_jacobian,
+                                       remainingSeconds=remaining_soft,
+                                       requiredJacobians=SOFT_SOLVE_MINIMUM_JACOBIANS)
+                        raise SoftSolveUnaffordable(
+                            f"{remaining_soft:.0f}s left, {SOFT_SOLVE_MINIMUM_JACOBIANS} "
+                            f"Jacobians need {SOFT_SOLVE_MINIMUM_JACOBIANS * estimated_jacobian:.0f}s")
+                    with evidence.phase("soft_sparsity_pattern"):
+                        sparse = _observed_sparsity(
+                            problem, initial, subdivisions, initial_rows.shape[1], active=active)
+                    pool = _verified_parallel_joint_residual(
+                        problem, subdivisions, evidence, expand(restored))
+                    try:
+                        fit = measured_least_squares(
+                            residual, restored, (-bounds[active], bounds[active]),
+                            sparse, soft_deadline, evidence, checkpoint_value=expand,
+                            trial_feasible=lambda x: bool(np.all(hard_margins(x) >= 0.)),
+                            parallel_residual_rows=pool.evaluate if pool else None,
+                            minimum_jacobians=SOFT_SOLVE_MINIMUM_JACOBIANS,
+                            groups=soft_groups)
+                    finally:
+                        if pool:
+                            pool.close()
                 except SoftSolveUnaffordable as unaffordable:
                     reason = f"hard_feasible_soft_polish_unaffordable: {unaffordable}"
                     fit = None
-                finally:
-                    if pool:
-                        pool.close()
                 # Only the checked initial point and real SciPy callback own the
                 # checkpoint, including when termination follows a rejected trial.
                 if fit is not None:
