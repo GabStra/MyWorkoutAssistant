@@ -1944,6 +1944,18 @@ def record_pending_inference_terminal_disposition(
         pass  # reuse is an optimization; failing to record it must not fail the candidate
 
 
+def inferred_support_diagnostic_bake_enabled() -> bool:
+    """Whether a pending-support inference runs the diagnostic-only controlled fit.
+
+    The diagnostic bake cannot produce a selectable movement (the candidate stays
+    pending_support_inference before review), so it is opt-in; callers that need
+    the diagnostic artifacts set EXERCISE_MOTION_INFERRED_SUPPORT_DIAGNOSTIC_BAKE=1.
+    """
+    return os.environ.get(
+        "EXERCISE_MOTION_INFERRED_SUPPORT_DIAGNOSTIC_BAKE", ""
+    ).strip().lower() in {"1", "true", "yes", "on"}
+
+
 def pending_inference_is_terminal(pending: Any) -> bool:
     """Whether a pending outcome cannot change without new evidence, policy or code.
 
@@ -31407,8 +31419,9 @@ def process_ranked_candidate(
                 "missingOwner": "regional_3d_material_contact_estimator",
                 "materialInference": inference,
             }
-            if inference["status"] == "inferred" and callable_accepts_keyword(
-                    preview_baker, "source_foot_support_evidence"):
+            if (inference["status"] == "inferred"
+                    and callable_accepts_keyword(preview_baker, "source_foot_support_evidence")
+                    and inferred_support_diagnostic_bake_enabled()):
                 checkpoint_candidate_stage("inferred_support_diagnostic_bake")
                 pending = result_payload["pendingSupportInference"]
                 pending.update(
@@ -31435,6 +31448,8 @@ def process_ranked_candidate(
                     for item in artifacts
                 )
                 pending["previewRendered"] = any(item.review_video_path.is_file() for item in artifacts)
+            elif inference["status"] == "inferred":
+                pending["diagnosticBakeSkipped"] = "disabled_by_default"
             result_payload["failures"].append(pending_support_inference_failure(
                 result_payload["pendingSupportInference"]))
             if pending_identity is not None:

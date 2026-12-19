@@ -234,14 +234,22 @@ def _discover_ready_slugs(workspace: Path, only: set[str] | None) -> list[str]:
 
 
 def _already_selected(exercise_dir: Path) -> bool:
-    manifest = exercise_dir / "selected" / "selection_manifest.json"
-    if not manifest.is_file():
-        return False
-    try:
-        data = json.loads(manifest.read_text(encoding="utf-8"))
-        return bool(data.get("selectedResults"))
-    except (OSError, json.JSONDecodeError):
-        return False
+    # _run_exercise writes and reads the manifest under bake/; older workspaces
+    # kept it under selected/.  Accept either so reuse-existing-selected can
+    # actually skip a completed exercise.
+    for manifest in (
+        exercise_dir / "selected" / "selection_manifest.json",
+        exercise_dir / "bake" / "selection_manifest.json",
+    ):
+        if not manifest.is_file():
+            continue
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if data.get("selectedResults"):
+            return True
+    return False
 
 
 _FORWARDED_LOG_MARKERS = (
