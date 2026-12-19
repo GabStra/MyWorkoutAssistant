@@ -2222,3 +2222,58 @@ def test_family_budget_rejection_teaches_the_linear_program_its_breached_rows(
     # Rows a rejected trial breached must enter the working set, so the same
     # rejected direction is not proposed again.
     assert budget_rejections(8, tmp_path / "with") < budget_rejections(0, tmp_path / "without")
+
+
+def test_restoration_tangent_concave_row_step_is_projected_before_the_next_trial(tmp_path):
+    """A protected concave row on its boundary.  The least-move step for the violated
+    rows is exactly tangent to it (gradient.step = 0), so the linear model calls it
+    feasible and the trial loses |step|^2 at every fraction.  Without the learned row
+    each relinearization proposes it again until the evaluation budget runs out; the
+    rejected trial must teach the row and the next trial must carry it."""
+    from contextlib import nullcontext
+    from exercise_motion_pkg.coupled_solver_execution import concave_row_ball, restore_feasibility
+
+    def margins(x):
+        return np.array([x[1] - .05, x[0] - .02, 1e-6 - 2.5*x[0] + x[1] - float(x @ x)])
+
+    gradient = np.array([-2.5, 1.])
+    least_move = np.array([.02, .05])
+    assert gradient @ least_move == 0. and margins(least_move)[2] < 0.
+
+    directory = tmp_path / "lane"
+    directory.mkdir()
+    restored = restore_feasibility(
+        margins, np.zeros(2), (-np.ones(2), np.ones(2)), csr_matrix(np.ones((3, 2), dtype=bool)),
+        monotonic() + 30., SolverEvidence(directory), max_nfev=40, family_width=3,
+        family_protected=True, difference_replay=nullcontext)
+    assert restored is not None and np.all(margins(restored) >= 0.)
+    events = [json.loads(line) for line in (directory / "phases.jsonl").read_text().splitlines()]
+    trials = [e for e in events if e.get("event") == "dense_direction_backtrack"]
+    # The tangent step is rejected once; the half step is already inside the learned ball.
+    assert [(e["fraction"], e["protected"]) for e in trials[:2]] == [(1., False), (.5, True)]
+    assert sum(not e["protected"] for e in trials) <= 3 and len(trials) <= 10
+
+    # The tangent ball: its centre is the gradient over twice the loss coefficient,
+    # it touches the current point, and a tangent step leaves it however small.
+    centre, radius = concave_row_ball(0., gradient, 1.25)
+    np.testing.assert_allclose(centre, [-1., .4])
+    np.testing.assert_allclose(radius, np.hypot(1., .4))
+    assert np.linalg.norm(1e-3*least_move - centre) > radius
+    # A deficit larger than the best step can recover admits no step at all.
+    assert concave_row_ball(-2., gradient, 1.25) is None
+
+
+def test_restoration_concave_loss_is_the_rows_own_only_when_the_step_moved_its_stencil():
+    """A protected row whose variables the step left at rest still reports rounding
+    below its linear model.  Fitted as curvature, that rounding implies a coefficient
+    growing without bound as steps shrink, and the ball built from it pins every
+    later step (a row exercise stalled at merit 6e-5 this way)."""
+    from exercise_motion_pkg.coupled_solver_execution import concave_loss_coefficient
+
+    step = np.array([1e-2, 1e-2, 1e-2])
+    step_squared = float(step @ step)
+    np.testing.assert_allclose(concave_loss_coefficient(1e-4, step[1:], step_squared), .75)
+    at_rest = step.copy()
+    at_rest[2] = 1e-13
+    assert concave_loss_coefficient(1e-16, at_rest[2:], step_squared) is None
+    assert concave_loss_coefficient(1e-4, np.zeros(1), 0.) is None

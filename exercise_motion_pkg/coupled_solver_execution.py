@@ -356,6 +356,18 @@ BREACH_WITNESSES_PER_FAMILY = 8
 # Row curvature measured by rejected or accepted trials describes the row, not one
 # linearization center; relinearizing at a point a fraction of a step away keeps it.
 CURVATURE_RETENTION_PER_LINEARIZATION = 1.0
+# A row that fell below its linear model is concave along the step: its loss is
+# quadratic in the step on its own stencil.  The safety factor keeps the tangent ball
+# a corrected step is pulled into inside the measured one.
+CONCAVE_LOSS_SAFETY = 1.5
+CONCAVE_PROJECTION_SWEEPS = 3
+# The loss is the row's own only if the step moved its stencil.  A stencil that
+# carried less than this share of the step did not take part in it: what the row
+# lost there is rounding, and a coefficient fitted to it grows without bound as
+# steps shrink.
+CONCAVE_MIN_STENCIL_SHARE = 1e-6
+EVALUATION_CREDIT_CEILING_FACTOR = 4
+EVALUATION_CREDIT_MIN_RELATIVE_GAIN = 0.05
 NEAR_FEASIBLE_DEFICIT = 1e-6
 LOCAL_DIRECTION_ENV_VAR = "EXERCISE_MOTION_RESTORATION_DIRECTION"
 LOCAL_DIRECTION_ELASTIC_TOLERANCE = 1e-12
@@ -1075,6 +1087,38 @@ def _protected_flip_diagnostics(flipped, current, predicted, actual, family_widt
             for r in rows]
 
 
+def concave_row_ball(margin, gradient, coefficient):
+    """Steps ``d`` with ``margin + gradient.d - coefficient*||d||^2 >= 0`` form a ball.
+
+    A row that fell below its linear model at a trial is concave along the step:
+    norm rows a tangent step leaves (loop discontinuity on its tolerance, min over
+    vertices).  Its feasible steps are the ball centred at ``gradient/(2c)``, tangent
+    to the current point, so every tangent step leaves it, however small.  Returns
+    ``(centre, radius)`` or ``None`` when the model admits no such step.
+    """
+    import numpy as np
+
+    centre = gradient/(2.*coefficient)
+    radius_squared = margin/coefficient + float(centre @ centre)
+    if not radius_squared > 0.:
+        return None
+    return centre, float(np.sqrt(radius_squared))
+
+
+def concave_loss_coefficient(error, stencil_displacement, step_squared):
+    """Quadratic loss coefficient a row carries on its stencil, or ``None``.
+
+    A row that lost ``error`` below its linear model after a step is concave along
+    it.  The coefficient is identified only when the step moved that stencil: one
+    which carried a negligible share of ``step_squared`` did not take part in the
+    step, so the loss is rounding or another row's motion, never its own curvature.
+    """
+    squared = float(stencil_displacement @ stencil_displacement)
+    if squared <= CONCAVE_MIN_STENCIL_SHARE*step_squared:
+        return None
+    return CONCAVE_LOSS_SAFETY*float(error)/squared
+
+
 def restoration_active_rows(current, protected, row_layout=None):
     """Keep sample identity, including tied witnesses on either side of zero.
 
@@ -1540,6 +1584,13 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                      worstRow=int(np.argmin(values.reshape(-1, family_width)[:, c])*family_width + c))
                 for c in over]
 
+    def budget_breach_rows(values):
+        """Mask of every sample in a family column whose entry budget ``values`` exceed."""
+        mask = np.zeros(len(values), dtype=bool)
+        for breach in family_budget_breaches(values):
+            mask[breach["column"]::family_width] = True
+        return mask
+
     def retain_family_ranked(value, margins, iteration):
         nonlocal best_family_score
         if family_width is None:
@@ -1572,12 +1623,83 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
     phase_fallback_attempted = False
     active = np.zeros(len(current), dtype=bool)
     dense_witnesses = np.zeros(len(current), dtype=bool)
+    # ``curvature`` is each row's quadratic loss coefficient on its own stencil;
+    # ``box_curvature`` serves rows with no measured derivative, whose loss can
+    # only bound the trust box.
     curvature = np.zeros(len(current))
+    box_curvature = np.zeros(len(current))
     norm_ids = None
     norm_cuts = []
     adaptive = sparse is not None and family_width is not None and norm_constraints is None
     probe_cache = {}
     probe_cache_bytes = 0
+
+    def concave_allowance(row):
+        """Deficit the acceptance rule still grants a row: its family's worst budget.
+
+        A protected row must stay nonnegative; a row of a failing family may sit
+        anywhere within the deficit its family was granted at entry.
+        """
+        if protected[row] or family_budget is None:
+            return 0.
+        return float(family_budget[0][row % family_width])
+
+    def learn_concavity(mask, error, displacement, scale):
+        """Rows that lost ``error`` below the linear model after ``displacement``.
+
+        The loss is quadratic in the step on the row's own stencil, where the step
+        moved it.  Learning is immediate: a reused linear model that fails a trial
+        must not drop what the trial taught, and the next trial of the same ladder
+        needs it.  A row whose measured derivative is zero has no stencil to move
+        along and keeps a box-scaled demand on ``scale`` (the step the loss was
+        measured at); an unsampled row has no model yet and is left to the
+        witnesses that measure it.
+        """
+        step_squared = float(displacement @ displacement)
+        for row in np.flatnonzero(mask):
+            stencil = jac[row].indices
+            coefficient = (concave_loss_coefficient(error[row], displacement[stencil], step_squared)
+                           if stencil.size else None)
+            if coefficient is not None:
+                curvature[row] = max(curvature[row], coefficient)
+            elif not stencil.size and sampled_derivatives[row] and scale > 0.:
+                box_curvature[row] = max(
+                    box_curvature[row], CONCAVE_LOSS_SAFETY*float(error[row])/scale**2)
+
+    def within_concave_rows(displacement):
+        """Pull a proposed step into every learned concave row's tangent ball.
+
+        The linear program keeps such a row tangent and cannot carry its quadratic
+        loss, so the nonlinear trial rejects the step the model called feasible.
+        Projecting the step (closed form, before any evaluation) gives it the
+        second-order margin.  Rows whose stencils share columns are swept in turn;
+        the complete nonlinear contract still judges the corrected trial.
+        """
+        rows = np.flatnonzero(active & (curvature > 0.))
+        if not rows.size:
+            return displacement
+        step = displacement.copy()
+        changed = False
+        for _ in range(CONCAVE_PROJECTION_SWEEPS):
+            moved_any = False
+            for row in rows:
+                stencil = jac[row].indices
+                if not stencil.size:
+                    continue
+                ball = concave_row_ball(
+                    current[row] + concave_allowance(int(row)), jac[row].data, curvature[row])
+                if ball is None:
+                    continue
+                centre, radius = ball
+                offset = step[stencil] - centre
+                length = float(np.linalg.norm(offset))
+                if length <= radius:
+                    continue
+                step[stencil] = centre + offset*(radius/length)
+                changed = moved_any = True
+            if not moved_any:
+                break
+        return step if changed else displacement
 
     def adaptive_probe(center, base, rows, *, extend=False):
         nonlocal probe_cache_bytes, sparse_jac_cache, special_handled_rows
@@ -1716,12 +1838,22 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
     interior_disabled, interior_applied = False, False
     best_stall_cost = float(np.minimum(current, 0.) @ np.minimum(current, 0.))
     stalled_steps = 0
-    for iteration in range(max_nfev):
+    # Evaluations are a bound on unproductive search: a step that measurably cuts the
+    # deficit returns the evaluations its backtracking ladder spent, so large problems
+    # that need many accepted steps are limited by the deadline, not by a fixed count.
+    eval_limit = max_nfev
+    eval_limit_ceiling = EVALUATION_CREDIT_CEILING_FACTOR * max_nfev
+    for iteration in range(eval_limit_ceiling):
         if np.all(current >= 0.):
             message = "hard feasible"
             break
         if monotonic() >= deadline:
             raise TimeoutError("coupled restoration deadline")
+        # One iteration per unit of allowance, exactly as a fixed count always
+        # allowed; the ladder and the trial below bound the evaluations themselves.
+        if iteration + 1 > eval_limit:
+            break
+        nfev_at_iteration_start = nfev
         if jac is None:
             probe_cache.clear()
             probe_cache_bytes = 0
@@ -1747,6 +1879,9 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                             flat_ids = flat_ids[sparse[flat_ids].getnnz(axis=1) > 0]
                         if flat_ids.size:
                             active[flat_ids] = True
+                # A learned concave row keeps a measured gradient: its tangent ball
+                # is rebuilt from it at every center.
+                active |= curvature > 0.
                 sampled_derivatives = active.copy()
                 derivative_rows = np.flatnonzero(active)
                 evidence.event("adaptive_derivative_rows", sampledRows=len(derivative_rows),
@@ -1818,6 +1953,7 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                                   dict(x=x.copy(), rows=norm_ids, vectors=norm_base,
                                        jacobian=norm_jac))
             curvature *= CURVATURE_RETENTION_PER_LINEARIZATION
+            box_curvature *= CURVATURE_RETENTION_PER_LINEARIZATION
             jacobian_center = x.copy()
             jacobian_base = current.copy() if adaptive else None
             jacobian_reuses = 0
@@ -1863,7 +1999,12 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
             hstack((-eye(n), csr_matrix((n, len(slack_rows))), -eye(n))),
         ), format="csr")
         rhs = current[selected].copy()
-        rhs -= curvature[selected]*radius**2
+        if adaptive:
+            # A concave row's quadratic loss is carried by projecting the step into
+            # its tangent ball, never as a box-scaled linear demand.
+            rhs -= box_curvature[selected]*radius**2
+        else:
+            rhs -= curvature[selected]*radius**2
         # Interior target only for deficits; never relax any hard bound.
         rhs[violated] -= 1e-8
         interior_applied = False
@@ -2013,6 +2154,9 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                            radius=radius, status=int(result.status),
                            iteration=iteration, nonlinearEvaluated=False,
                            admitted=False))
+        if adaptive:
+            step = within_concave_rows(step)
+            trial = x+step
         predicted = current+jac@step
         if norm_constraints is not None:
             model = norm_base + np.einsum("ijk,k->ij", norm_jac, step)
@@ -2084,7 +2228,25 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                 # and counters are unchanged; unconsumed suffix results are dropped.
                 speculate = (trial_batch is not None and phase_local_direction is None
                              and trial_guard is None)
-                variant_source = list(variants()) if speculate else variants()
+
+                def into_concave_rows(variant):
+                    """The variant's displacement pulled into learned tangent balls.
+
+                    A serial ladder corrects each variant as it is consumed, so a row
+                    the previous trial taught already protects the next trial;
+                    speculation materializes its list up front and corrects it once.
+                    """
+                    kind, fraction, direction, change = variant
+                    if not adaptive:
+                        return variant
+                    raw = fraction*direction
+                    displacement = within_concave_rows(raw)
+                    if displacement is raw:
+                        return variant
+                    return kind, fraction, displacement/fraction, np.asarray(jac @ displacement).ravel()
+
+                variant_source = ([into_concave_rows(variant) for variant in variants()]
+                                  if speculate else variants())
                 trial_futures, wave_end, wave_index = {}, 0, 0
 
                 def trial_rows(ordinal, proposed):
@@ -2105,15 +2267,17 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                         raise ValueError("nonfinite hard constraint margins")
                     return rows
 
-                for ordinal, (kind, fraction, direction, predicted_change) in enumerate(variant_source):
-                    if nfev + 1 >= max_nfev or monotonic() >= deadline:
+                for ordinal, variant in enumerate(variant_source):
+                    if nfev + 1 >= eval_limit or monotonic() >= deadline:
                         break
+                    kind, fraction, direction, predicted_change = (
+                        variant if speculate else into_concave_rows(variant))
                     proposed = x + fraction*direction
                     if speculate and ordinal >= wave_end:
                         width = TRIAL_WAVE_WIDTHS[min(wave_index, len(TRIAL_WAVE_WIDTHS) - 1)]
                         wave_index += 1
                         width = max(1, min(width, len(variant_source) - ordinal,
-                                           max_nfev - nfev - 1))
+                                           eval_limit - nfev - 1))
                         wave_end = ordinal + width
                         if (width >= 2 and trial_batch.enabled
                                 and deadline - monotonic() > TRIAL_SPECULATION_HEADROOM_SECONDS):
@@ -2165,15 +2329,22 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                         predicted = current + fraction*predicted_change
                         accepted_fraction = float(fraction)
                         break
-                    if np.any(witnessed & protected):
+                    breach_scope = budget_breach_rows(rows)
+                    if np.any(witnessed & (protected | breach_scope)):
                         predicted_f = current + fraction * predicted_change
                         err = np.maximum(predicted_f - rows, 0.)
                         step_norm = max(float(np.max(np.abs(fraction * direction))), 1e-12)
-                        mask = witnessed & protected & (err > 0.)
+                        # Rows of a family the entry budget freezes are as untouchable as
+                        # protected rows but are never protected (the family fails at
+                        # entry), so their curvature was never learned and every
+                        # relinearization proposed the same infeasible-by-model-error step.
+                        mask = witnessed & (protected | breach_scope) & (err > 0.)
                         if np.any(mask):
                             rejected_curvature[mask] = np.maximum(
                                 rejected_curvature[mask], 1.5 * err[mask] / step_norm**2
                             )
+                            if adaptive:
+                                learn_concavity(mask, err, fraction*direction, step_norm)
                     # Preserve the actual boundary witness of the contracted
                     # search, plus the worst sample per newly failing clean
                     # family so unsampled families enter the LP immediately.
@@ -2216,7 +2387,7 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                     dense_witnesses |= nearest_rejected
                     active |= nearest_rejected
             if candidate is None:
-                if nfev + 1 >= max_nfev:
+                if nfev + 1 >= eval_limit:
                     message = "evaluation budget"
                     break
                 if interior_applied:
@@ -2230,9 +2401,12 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                     special_handled_rows = None
                     dense_refresh_only = False
                 else:
-                    if 'rejected_curvature' in locals() and rejected_curvature.any():
-                        curvature[protected] = np.maximum(
-                            curvature[protected], rejected_curvature[protected]
+                    # Adaptive learning is immediate and stencil-based (see
+                    # ``learn_concavity``); the box-scaled merge is the other paths'.
+                    if not adaptive and 'rejected_curvature' in locals() and rejected_curvature.any():
+                        learned = rejected_curvature > 0.
+                        curvature[learned] = np.maximum(
+                            curvature[learned], rejected_curvature[learned]
                         )
                     if adaptive:
                         radius *= .25
@@ -2251,6 +2425,7 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                 break
             continue
         nfev += 1
+        evaluations_before_step = nfev_at_iteration_start
         new_witnesses = (candidate < 0.) & ~dense_witnesses
         dense_witnesses |= candidate < 0.
         trial_record = dict(value=checkpoint_value(trial).copy(), kind="unaccepted",
@@ -2272,8 +2447,11 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
             # search rows. They still run on every nonlinear trial.
             safe = bool(trial_guard(trial)) and safe
         error = np.maximum(predicted-candidate, 0.)
-        curvature[protected] = np.maximum(
-            curvature[protected], 1.5*error[protected]/radius**2)
+        if adaptive:
+            learn_concavity(protected & (error > 0.), error, trial - x, radius)
+        else:
+            curvature[protected] = np.maximum(
+                curvature[protected], 1.5*error[protected]/radius**2)
         predicted_reduction = old_merit-float(-np.minimum(predicted, 0.).sum())
         ratio = ((old_merit-new_merit)/predicted_reduction
                  if predicted_reduction > 0. else -np.inf)
@@ -2284,6 +2462,9 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                        oldMerit=old_merit, newMerit=new_merit, ratio=float(ratio),
                        maximumModelError=float(error.max()))
         if safe and new_merit < old_merit and ratio > .05:
+            if old_merit - new_merit >= EVALUATION_CREDIT_MIN_RELATIVE_GAIN * old_merit:
+                eval_limit = min(eval_limit_ceiling,
+                                 eval_limit + nfev - evaluations_before_step - 1)
             x, current = trial, candidate
             interior_disabled = False
             retain_family_ranked(x, current, iteration+1)
