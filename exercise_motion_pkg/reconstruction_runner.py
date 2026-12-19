@@ -28,6 +28,23 @@ DEFAULT_RECONSTRUCTION_DOCKER_LOCK_TIMEOUT_SECONDS = 6 * 60 * 60
 RECONSTRUCTION_WARM_WORKER_HEARTBEAT_STALE_SECONDS = 30.0
 
 
+WARM_WORKER_READY_GRACE_SECONDS = 180.0
+
+
+def warm_worker_unready_reason(session_dir: Path) -> str | None:
+    """Return why the shared warm worker cannot take a job, or None when ready."""
+    if not (session_dir / "ready.json").exists():
+        return "ready.json missing"
+    for marker in ("stop", "stopped.json"):
+        if (session_dir / marker).exists():
+            return f"{marker} present"
+    try:
+        assert_warm_worker_heartbeat(session_dir / "heartbeat.json")
+    except RuntimeError as error:
+        return str(error).split(":", 1)[0]
+    return None
+
+
 def ensure_warm_worker_ready(
     session_dir: Path,
     *,
@@ -47,14 +64,23 @@ def ensure_warm_worker_ready(
             raise TimeoutError(f"Candidate deadline expired before supervised {label} worker readiness.")
         timeout_seconds = min(timeout_seconds, remaining)
     ready_path = session_dir / "ready.json"
-    try:
-        if ready_path.exists() and not any((session_dir / name).exists() for name in ("stop", "stopped.json")):
-            assert_warm_worker_heartbeat(session_dir / "heartbeat.json")
-            return
-    except RuntimeError:
-        pass
+    unready_reason = warm_worker_unready_reason(session_dir)
+    if unready_reason is None:
+        return
     if os.environ.get(lazy_start_env_var) != "1":
-        raise RuntimeError(f"Warm {label} worker is not ready: {ready_path}")
+        # A supervisor restart (stale files removed, new container loading)
+        # is a transient infrastructure state, not a candidate verdict: wait
+        # a bounded time for readiness before reporting the owning cause.
+        grace_deadline = time.perf_counter() + min(
+            max(0.0, timeout_seconds), WARM_WORKER_READY_GRACE_SECONDS)
+        if deadline is not None:
+            grace_deadline = min(grace_deadline, deadline)
+        while unready_reason is not None and time.perf_counter() < grace_deadline:
+            time.sleep(min(1.0, max(0.0, grace_deadline - time.perf_counter())))
+            unready_reason = warm_worker_unready_reason(session_dir)
+        if unready_reason is None:
+            return
+        raise RuntimeError(f"Warm {label} worker is not ready ({unready_reason}): {ready_path}")
     request_path = session_dir / "start_requested.json"
     request_path.write_text(json.dumps({"requestedBy": os.getpid()}), encoding="utf-8")
     startup_deadline = time.perf_counter() + timeout_seconds

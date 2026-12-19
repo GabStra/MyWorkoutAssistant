@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import math
 import statistics
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 
@@ -142,6 +142,7 @@ def pin_stationary_contact_chains(
     support_plane_y: float | None = None,
     floor_threshold_ratio: float = 0.06,
     cyclic: bool = False,
+    material_contact_point: Callable[[int, str], list[float] | None] | None = None,
 ) -> dict[str, Any]:
     """Pin still-sliding or floating source-confirmed feet to their anchors.
 
@@ -152,7 +153,12 @@ def pin_stationary_contact_chains(
     shoe's derived heel point, so the ankle solves for the heel target while
     the toe keeps its freedom to rise. When ``support_plane_y`` is known,
     an anchor whose contact floats above or sinks below the plane is projected
-    onto it, mirroring the stationarity gate's floor check. Returns a
+    onto it, mirroring the stationarity gate's floor check. Intervals marked
+    ``contactPointKind == "material_toe"`` (toe-only observed foot patches) are
+    judged and pinned on the rendered shoe-toe marker that the gate evaluates,
+    resolved per frame through ``material_contact_point(frame_index, side)``;
+    the marker is a rigid function of the foot bone, so the whole foot is
+    translated and its pitch is preserved. Returns a
     per-joint report for the correction metrics; frames without a full leg
     chain are left untouched.
     """
@@ -217,6 +223,7 @@ def pin_stationary_contact_chains(
         if not isinstance(anchor, (list, tuple)) or len(anchor) != 3:
             continue
         anchor = [float(anchor[i]) for i in range(3)]
+        frame_index_by_id = {id(frame): index for index, frame in enumerate(frames)}
         interval_frames = [
             frame for frame in frames[start : end + 1]
             if isinstance(frame.get("joints"), dict)
@@ -227,10 +234,18 @@ def pin_stationary_contact_chains(
                 {"applied": False, "reason": "insufficient_samples"})
             continue
 
+        use_material_toe = (
+            interval.get("contactPointKind") == "material_toe"
+            and material_contact_point is not None
+        )
+
         def _contact_point(frame: dict[str, Any]) -> list[float] | None:
             # Heel-only contacts evaluate the derived heel point; the other
             # contact joints are payload joints at the end of the leg chain.
             joints = frame["joints"]
+            if use_material_toe:
+                marker = material_contact_point(frame_index_by_id[id(frame)], side)
+                return None if marker is None else [float(value) for value in marker]
             if joint_name.endswith("_heel"):
                 ankle, foot = joints[chain[2]], joints[chain[3]]
                 return [
@@ -242,6 +257,10 @@ def pin_stationary_contact_chains(
             return [float(point[i]) for i in range(3)]
 
         before_points = [_contact_point(frame) for frame in interval_frames]
+        if any(point is None for point in before_points):
+            report.setdefault(joint_name, []).append(
+                {"applied": False, "reason": "material_contact_point_unavailable"})
+            continue
         before_ratio = _chain_range_ratio(before_points, body_span)
         # ``verticalOnly`` means the source proved the contact rests at a
         # stable height but never resolved its horizontal position (e.g.
@@ -374,7 +393,11 @@ def pin_stationary_contact_chains(
                 )
                 for i in range(3)
             ]
-            if joint_name.endswith("_foot"):
+            if use_material_toe:
+                # The marker rides rigidly on the foot bone: translate the
+                # ankle by the marker's own correction and keep the pitch.
+                ankle_target = [ankle[i] + target[i] - contact_point[i] for i in range(3)]
+            elif joint_name.endswith("_foot"):
                 ankle_target = [target[i] - foot_offset[i] for i in range(3)]
             elif joint_name.endswith("_heel"):
                 # Place the derived heel at the target: heel = ankle -
@@ -396,6 +419,10 @@ def pin_stationary_contact_chains(
             joints[chain[3]] = new_foot
             corrected_count += 1
         after_points = [_contact_point(frame) for frame in interval_frames]
+        if any(point is None for point in after_points):
+            report.setdefault(joint_name, []).append(
+                {"applied": False, "reason": "material_contact_point_unavailable"})
+            continue
         after_ratio = _chain_range_ratio(after_points, body_span)
         after_stationarity_ratio = after_ratio
         if vertical_only:

@@ -18504,6 +18504,26 @@ def validate_source_pose_endpoints_against_contract(
     }
 
 
+def material_toe_marker_resolver(payload: dict[str, Any], frames: list[dict[str, Any]]):
+    """Resolve the rendered shoe-toe marker of ``frames`` as the stationarity gate does."""
+    names = payload.get("jointNames")
+
+    def resolve(frame_index: int, side: str) -> list[float] | None:
+        if not isinstance(names, list):
+            return None
+        try:
+            import numpy as np
+            from .foot_geometry import sample_material_foot_points
+
+            stack = np.asarray([[frame["joints"][name] for name in names] for frame in frames], dtype=float)
+            toe = sample_material_foot_points(payload, [frame_index], points=stack)[side]["toe"][0]
+            return [float(value) for value in toe]
+        except (KeyError, ValueError, TypeError, IndexError):
+            return None
+
+    return resolve
+
+
 def exact_source_pose_prefilter_settings(
     *,
     duration_seconds: float,
@@ -31039,8 +31059,30 @@ def incomplete_controlled_fit_diagnostics(baked_artifacts):
     return None
 
 
+_INFRASTRUCTURE_MESSAGE_MARKERS = (
+    "worker is not ready",
+    "worker heartbeat",
+    "worker is stopping",
+    "requires torch and smplx in the active environment",
+)
+
+
+def is_infrastructure_exception(exc: BaseException) -> bool:
+    """True for environment failures that say nothing about the candidate."""
+    if isinstance(exc, PermissionError):
+        return True
+    message = str(exc)
+    return any(marker in message for marker in _INFRASTRUCTURE_MESSAGE_MARKERS)
+
+
 def _candidate_processing_exception_metadata(exc: Exception, stage: str) -> dict[str, Any]:
     metadata: dict[str, Any] = {"exceptionType": type(exc).__name__}
+    if is_infrastructure_exception(exc):
+        # The environment failed, not the candidate: never score it as a bad
+        # source, and let the scheduler retry it once the environment is back.
+        metadata["processingRetryPolicy"] = "retry_transient"
+        metadata["failureOwner"] = "infrastructure"
+        return metadata
     if stage != "browser_bake":
         return metadata
     if isinstance(exc, ValueError):
@@ -49716,6 +49758,15 @@ def apply_source_contact_sequence_correction(
             "isObservedGroundContact": is_observed_ground_contact(
                 interval, source_support_evidence
             ),
+            # The stationarity gate judges toe-only observed patches on the
+            # rendered shoe-toe marker; pin that same point.
+            "contactPointKind": (
+                "material_toe"
+                if (interval.get("supportKind") == "observed_foot_patch"
+                    and interval.get("contactState") == "toe_only"
+                    and not source_contact_is_ankle_height_only(interval))
+                else "joint"
+            ),
         }
         for interval in interval_metrics
         if interval.get("usedForCorrection") and is_point3(interval.get("anchor"))
@@ -49756,6 +49807,7 @@ def apply_source_contact_sequence_correction(
                 joint_names=corrected_payload.get("jointNames"),
                 support_plane_y=pinning_plane_y,
                 cyclic=cyclic,
+                material_contact_point=material_toe_marker_resolver(corrected_payload, frames),
             )
 
     # The controlled fit can finish past its deadline with a folded spine;
@@ -58414,7 +58466,10 @@ def source_window_completeness_state(metrics: dict[str, Any]) -> str:
     if bool(phase.get("passed")):
         return "complete"
     reason = str(phase.get("reason") or "").lower()
-    if "unavailable" in reason or "insufficient" in reason:
+    # A gap in the sampled pose evidence says the coarse scan could not observe
+    # the phase, not that the phase is invalid; exact confirmation arbitrates.
+    if ("unavailable" in reason or "insufficient" in reason
+            or "missing_sample_coverage" in reason or "missing_exposure_pose_coverage" in reason):
         return "uncertain"
     if "one_way" in reason or "partial" in reason or bool(phase.get("finishAtExtreme")):
         return "partial"
