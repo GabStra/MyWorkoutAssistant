@@ -353,6 +353,9 @@ TRIAL_WAVE_WIDTHS = (4,)
 # NEAR_FEASIBLE_DEFICIT (100x the margin); any failure retries the original LP.
 INTERIOR_TARGET_MARGIN = 1e-8
 BREACH_WITNESSES_PER_FAMILY = 8
+# Row curvature measured by rejected or accepted trials describes the row, not one
+# linearization center; relinearizing at a point a fraction of a step away keeps it.
+CURVATURE_RETENTION_PER_LINEARIZATION = 1.0
 NEAR_FEASIBLE_DEFICIT = 1e-6
 LOCAL_DIRECTION_ENV_VAR = "EXERCISE_MOTION_RESTORATION_DIRECTION"
 LOCAL_DIRECTION_ELASTIC_TOLERANCE = 1e-12
@@ -1061,6 +1064,17 @@ def bounded_conic_restoration(initial, separate, linearize, *, identity,
     return dict(value=x, margins=current, accepted=accepted, admitted=False)
 
 
+def _protected_flip_diagnostics(flipped, current, predicted, actual, family_width, limit=6):
+    """Worst protected rows a trial broke: where they sit and how wrong the model was."""
+    import numpy as np
+
+    rows = np.flatnonzero(flipped)
+    rows = rows[np.argsort(actual[rows])[:limit]]
+    return [dict(row=int(r), column=None if family_width is None else int(r % family_width),
+                 current=float(current[r]), predicted=float(predicted[r]), actual=float(actual[r]))
+            for r in rows]
+
+
 def restoration_active_rows(current, protected, row_layout=None):
     """Keep sample identity, including tied witnesses on either side of zero.
 
@@ -1522,7 +1536,9 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
         worst, rms = family_deficits(values)
         over = np.flatnonzero((worst > family_budget[0]) | (rms > family_budget[1]))
         return [dict(column=int(c), worst=float(worst[c]), worstBudget=float(family_budget[0][c]),
-                     rms=float(rms[c]), rmsBudget=float(family_budget[1][c])) for c in over]
+                     rms=float(rms[c]), rmsBudget=float(family_budget[1][c]),
+                     worstRow=int(np.argmin(values.reshape(-1, family_width)[:, c])*family_width + c))
+                for c in over]
 
     def retain_family_ranked(value, margins, iteration):
         nonlocal best_family_score
@@ -1711,12 +1727,13 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
             probe_cache_bytes = 0
             active = restoration_active_rows(current, protected, row_layout) | dense_witnesses
             if adaptive:
-                # Sample each family's weakest exposure, tight protected knots, and exact witnesses.
+                # Sample each family's weakest exposure, every tight satisfied knot (protected or not: a
+                # full step moves an unsampled row by millimetres), and exact witnesses.
                 by_sample = current.reshape(-1, family_width)
                 weak = np.argmin(by_sample, axis=0)*family_width + np.arange(family_width)
                 active[weak] = True
                 protected_2d = protected.reshape(-1, family_width)
-                tight_mask = protected_2d & (by_sample >= 0.) & (by_sample <= 0.01)
+                tight_mask = (by_sample >= 0.) & (by_sample <= 0.01)
                 if np.any(tight_mask):
                     row_nnz = np.diff(sparse.indptr) if hasattr(sparse, "indptr") else None
                     for fam in np.flatnonzero(tight_mask.any(axis=0)):
@@ -1800,7 +1817,7 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                     atomic_pickle(evidence.directory / f"norm-linearization-{iteration}.pkl",
                                   dict(x=x.copy(), rows=norm_ids, vectors=norm_base,
                                        jacobian=norm_jac))
-            curvature.fill(0.)
+            curvature *= CURVATURE_RETENTION_PER_LINEARIZATION
             jacobian_center = x.copy()
             jacobian_base = current.copy() if adaptive else None
             jacobian_reuses = 0
@@ -2133,7 +2150,16 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                                    remainingDeficit=deficit, protected=safe,
                                    protectedRowsViolated=int(np.count_nonzero(witnessed & protected)),
                                    withinFamilyBudget=bool(family_budget_ok),
-                                   familyBudgetBreaches=family_budget_breaches(rows))
+                                   familyBudgetBreaches=family_budget_breaches(rows),
+                                   breachRowDiagnostics=[
+                                       dict(row=b["worstRow"], current=float(current[b["worstRow"]]),
+                                            predicted=float((current + fraction*predicted_change)[b["worstRow"]]),
+                                            actual=float(rows[b["worstRow"]]),
+                                            inLinearProgram=bool(active[b["worstRow"]]))
+                                       for b in family_budget_breaches(rows)],
+                                   protectedRowDiagnostics=_protected_flip_diagnostics(
+                                       witnessed & protected, current, current + fraction*predicted_change,
+                                       rows, family_width))
                     if safe and deficit < prior_deficit:
                         trial, candidate = proposed, rows
                         predicted = current + fraction*predicted_change

@@ -1760,7 +1760,9 @@ def test_partial_jacobian_cache_matches_full_recomputation(tmp_path):
         requested = np.asarray(requested)
         handled = np.intersect1d(requested, special)
         if set(requested.tolist()) <= set(special.tolist()):
-            refreshed.append(len(list(tmp_path.glob("restoration-jacobian-*.npz"))))
+            # Files are numbered by iteration; reused linearizations skip numbers.
+            refreshed.append(max(int(path.stem.rsplit("-", 1)[1])
+                                 for path in tmp_path.glob("restoration-jacobian-*.npz")))
         if not handled.size:
             return np.array([], int), None
         J = np.zeros((rows, n))
@@ -1781,7 +1783,10 @@ def test_partial_jacobian_cache_matches_full_recomputation(tmp_path):
         measured = np.abs(J).sum(axis=1) > 0
         # Every carried row stays measured (a dropped cache reads as zeros) and
         # within curvature * (reuse displacement) of a full recomputation.
-        previous = load_npz(tmp_path / f"restoration-jacobian-{k-1}.npz").toarray()
+        earlier = max(int(path.stem.rsplit("-", 1)[1])
+                      for path in tmp_path.glob("restoration-jacobian-*.npz")
+                      if int(path.stem.rsplit("-", 1)[1]) < k)
+        previous = load_npz(tmp_path / f"restoration-jacobian-{earlier}.npz").toarray()
         assert np.all(measured[np.abs(previous).sum(axis=1) > 0])
         np.testing.assert_allclose(J[measured], reference[measured], atol=.05)
         np.testing.assert_allclose(J[special], reference[special], atol=1e-12)
