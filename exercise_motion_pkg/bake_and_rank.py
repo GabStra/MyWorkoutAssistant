@@ -1964,14 +1964,15 @@ def pending_inference_is_terminal(pending: Any) -> bool:
 
 def diagnostic_fit_outcome(export_payload: Any) -> dict[str, Any]:
     """The controlled-fit result of one diagnostic bake, with whether a budget ended it."""
+    from .controlled_motion import controlled_fit_processing_incomplete
+
     fit = (export_payload or {}).get("controlledMotionFit") if isinstance(export_payload, dict) else None
     fit = fit if isinstance(fit, dict) else {}
     reason = fit.get("reason")
     return {
         "applied": bool(fit.get("applied")),
         "reason": reason,
-        "budgetLimited": bool(fit.get("supportInitializationTimedOut"))
-        or "timed_out" in str(reason or "") or "deadline" in str(reason or ""),
+        "budgetLimited": controlled_fit_processing_incomplete(fit),
     }
 
 
@@ -31515,6 +31516,7 @@ def process_ranked_candidate(
             cleaned_clip,
             source_interval_authority=source_interval_authority,
             exercise_motion_contract=preview_exercise_motion_contract,
+            source_pose=load_candidate_source_pose(candidate_workspace),
         )
         if interval_pass is not None:
             eligible, deferred = _single_cycle_pass(eligible, source_interval_authority, interval_pass)
@@ -32956,11 +32958,31 @@ def build_full_clip_eligible_loop(cleaned_clip: Any) -> EligibleLoop:
     )
 
 
+def source_pose_elbow_cycle_covers(
+    source_pose: dict[str, Any], contract: dict[str, Any] | None, start_seconds: float, end_seconds: float,
+) -> bool:
+    """Whether the source pose over [start, end] shows both bilateral elbow extremes."""
+    from exercise_motion_pkg.source_action_evidence import elbow_cycle_evidence
+
+    tolerance = 1.0 / 60.0
+    frames = [frame for frame in source_pose.get("frames") or []
+              if isinstance(frame.get("sourceTimeSec"), (int, float))
+              and start_seconds - tolerance <= frame["sourceTimeSec"] <= end_seconds + tolerance]
+    return elbow_cycle_evidence({**source_pose, "frames": frames}, contract).get("passed") is True
+
+
+def load_candidate_source_pose(candidate_workspace: Path) -> dict[str, Any] | None:
+    return load_verified_source_pose_reference(
+        candidate_workspace / "segment_detection" / "exact_source_pose_reference.json",
+        candidate_workspace / "input" / "selected_segment.mp4")
+
+
 def build_preview_detected_eligible_loops(
     cleaned_clip: Any,
     *,
     retain_full_clip: bool = False,
     exercise_motion_contract: dict[str, Any] | None = None,
+    source_pose: dict[str, Any] | None = None,
 ) -> list[EligibleLoop]:
     """Build detected cuts while retaining the complete reconstructed motion.
 
@@ -32996,6 +33018,13 @@ def build_preview_detected_eligible_loops(
             }
             if elbow_cycle_evidence(slice_pose, exercise_motion_contract).get("passed") is not True:
                 continue
+        if require_elbow_cycle and source_pose and not source_pose_elbow_cycle_covers(
+                source_pose, exercise_motion_contract,
+                float(loop.get("startTimeSec", start_frame / fps) or 0.0),
+                float(loop.get("endTimeSec", end_frame / fps) or 0.0)):
+            # The acceptance gate measures this obligation on the source pose; a cycle that
+            # only shows both elbow extremes in the reconstruction would be rejected there.
+            continue
         start_seconds = float(loop.get("startTimeSec", start_frame / fps) or 0.0)
         end_seconds = float(loop.get("endTimeSec", end_frame / fps) or 0.0)
         # _detect_preview_loops supplies frame/time bounds but no artifact
@@ -34046,6 +34075,7 @@ def build_candidate_review_eligible_loops(
     *,
     source_interval_authority: dict[str, Any],
     exercise_motion_contract: dict[str, Any] | None = None,
+    source_pose: dict[str, Any] | None = None,
 ) -> list[EligibleLoop]:
     if bool(source_interval_authority.get("authoritative")):
         if (source_interval_authority.get('sourcePairExecutionUnit') or {}).get('executionUnitComplete') is True:
@@ -34089,12 +34119,14 @@ def build_candidate_review_eligible_loops(
             reviewed_cut = source_interval_authority.get("reviewedFullCut")
             if not reviewed_cut:
                 return build_preview_detected_eligible_loops(
-                    cleaned_clip, exercise_motion_contract=exercise_motion_contract
+                    cleaned_clip, exercise_motion_contract=exercise_motion_contract,
+                    source_pose=source_pose,
                 )
             loops = build_preview_detected_eligible_loops(
                 cleaned_clip,
                 retain_full_clip=True,
                 exercise_motion_contract=exercise_motion_contract,
+                source_pose=source_pose,
             )
             # The clip duration includes the final exposure. The selected
             # cycle's interval instead ends at its last sampled key.
@@ -34114,7 +34146,7 @@ def build_candidate_review_eligible_loops(
             return loops
         return [build_full_clip_eligible_loop(cleaned_clip)]
     return build_preview_detected_eligible_loops(
-        cleaned_clip, exercise_motion_contract=exercise_motion_contract
+        cleaned_clip, exercise_motion_contract=exercise_motion_contract, source_pose=source_pose,
     )
 
 
@@ -43279,6 +43311,7 @@ def bake_inferred_support_diagnostic(
         load_motion_json(cleaned_path),
         source_interval_authority=authority,
         exercise_motion_contract=contract,
+        source_pose=load_candidate_source_pose(workspace),
     )
     kwargs = {
         "exercise_name": exercise_name,

@@ -1359,6 +1359,9 @@ def controlled_fit_processing_incomplete(report):
     """A deadline is missing processing evidence, not a failed geometry check."""
     if not isinstance(report, dict) or report.get('applied'):
         return False
+    if report.get('supportInitializationTimedOut') or report.get('reason') == 'support_initialization_timed_out':
+        # The support solve ran out of wall-clock before it could decide feasibility.
+        return True
     if report.get('termination') in EVIDENCE_TERMINATIONS:
         return False
     if (report.get('boundedRefinement') or {}).get('stopReason') in EVIDENCE_TERMINATIONS:
