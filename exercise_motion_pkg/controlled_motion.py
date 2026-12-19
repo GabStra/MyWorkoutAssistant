@@ -285,6 +285,9 @@ def _composite_probe_jacobian(evaluate, base_rows, bases, ownership, shifts,
     if batch_evaluate is not None:
         budget_check()
         pooled = batch_evaluate([tuple(probes) for probes in probe_sets()])
+    support_indices = [np.flatnonzero(s) for s in supports]
+    prev_flat = (None if previous_sample_rows is None
+                 else np.asarray(previous_sample_rows, dtype=np.int64).ravel())
     results = iter(pooled if pooled is not None
                    else (probe_evaluate(*probes) for probes in probe_sets()))
     for start, end, array_index in ownership:
@@ -294,31 +297,49 @@ def _composite_probe_jacobian(evaluate, base_rows, bases, ownership, shifts,
                     budget_check()
                     diff = ((next(results) - base_rows) / fd_step).ravel()
                     for j in group:
-                        hit = np.nonzero(np.where(supports[j], diff, 0.))[0]
+                        s_idx = support_indices[j]
+                        if not s_idx.size:
+                            continue
+                        if s_idx.size == diff.size:
+                            hit = np.flatnonzero(diff)
+                        else:
+                            hit = s_idx[diff[s_idx] != 0.]
                         if not hit.size:
                             continue
                         output_frames = hit // width_total
-                        ordinary_hits = []
-                        ordinary_frames = []
-                        ordinary_entries = []
-                        for hit_index, output_frame in zip(hit, output_frames):
-                            candidates = [int(output_frame)]
-                            if previous_sample_rows is not None:
-                                previous = int(previous_sample_rows.flat[hit_index])
-                                if previous >= 0:
-                                    candidates.append(previous)
-                            selected = [frame for frame in candidates
-                                        if frame % shifts == c]
-                            if len(selected) == 1:
-                                ordinary_hits.append(hit_index)
-                                ordinary_frames.append(selected[0])
-                                ordinary_entries.append(diff[hit_index])
-                            elif len(selected) > 1:
+                        out_match = (output_frames % shifts) == c
+                        if prev_flat is None:
+                            if not np.any(out_match):
+                                continue
+                            sel_hits = hit[out_match]
+                            sel_frames = output_frames[out_match]
+                            rows.append(sel_hits)
+                            columns_out.append((sel_frames * joints + j) * 3 + comp)
+                            entries.append(diff[sel_hits])
+                            continue
+                        prev_vals = prev_flat[hit]
+                        prev_match = (prev_vals >= 0) & ((prev_vals % shifts) == c)
+                        only_one = out_match ^ prev_match
+                        if np.any(only_one):
+                            oh = hit[only_one]
+                            of = np.where(
+                                out_match[only_one], output_frames[only_one], prev_vals[only_one]
+                            )
+                            rows.append(oh)
+                            columns_out.append((of * joints + j) * 3 + comp)
+                            entries.append(diff[oh])
+                        collisions = np.flatnonzero(out_match & prev_match)
+                        if collisions.size:
+                            col_hits, col_frames, col_entries = [], [], []
+                            for idx in collisions:
+                                hit_index = int(hit[idx])
+                                output_frame = int(output_frames[idx])
+                                previous = int(prev_vals[idx])
                                 # A cyclic seam on an odd frame count can put
                                 # both neighbors in one color. Probe only these
                                 # colliding rows/frame pairs separately instead
                                 # of assigning their summed derivative to one.
-                                for frame in selected:
+                                for frame in (output_frame, previous):
                                     exact_probes = list(bases)
                                     exact_probes[array_index] = bases[array_index].copy()
                                     exact_probes[array_index][frame, j, comp] += fd_step
@@ -327,14 +348,15 @@ def _composite_probe_jacobian(evaluate, base_rows, bases, ownership, shifts,
                                         - base_rows.reshape(-1)[hit_index]
                                     ) / fd_step
                                     if exact_diff:
-                                        ordinary_hits.append(hit_index)
-                                        ordinary_frames.append(frame)
-                                        ordinary_entries.append(exact_diff)
-                        if ordinary_hits:
-                            rows.append(np.asarray(ordinary_hits, dtype=int))
-                            columns_out.append((np.asarray(ordinary_frames) * joints + j)
-                                               * 3 + comp)
-                            entries.append(np.asarray(ordinary_entries))
+                                        col_hits.append(hit_index)
+                                        col_frames.append(frame)
+                                        col_entries.append(exact_diff)
+                            if col_hits:
+                                rows.append(np.asarray(col_hits, dtype=int))
+                                columns_out.append(
+                                    (np.asarray(col_frames, dtype=int) * joints + j) * 3 + comp
+                                )
+                                entries.append(np.asarray(col_entries, dtype=float))
     return _sparse_from(entries, rows, columns_out,
                         (n_frames * width_total, n_frames * joints * 3)), metadata
 
@@ -1635,16 +1657,32 @@ def source_support_authority(payload, support_evidence, trajectory_evidence):
                 or contact.get('allowSliding') is True)
             and is_observed_ground_contact(contact, support_evidence)
         ]
+        unregistered_toe_only_contacts = [
+            contact for contact in contacts
+            if is_stationary_contact(contact)
+            and contact.get('contactState') == 'toe_only'
+            and contact.get('verticalOnly') is True
+            and contact.get('_fitStationarityAuthority')
+            == 'toe_only_height_without_scene_registered_material_anchor'
+            and is_observed_ground_contact(contact, support_evidence)
+        ]
         status = (
             'unresolved' if mode in {'continuous', 'intermittent'}
             and not observed_dynamic_ground_contacts
             else 'not_applicable'
         )
+        reason = (
+            'toe_only_without_scene_registration'
+            if status == 'unresolved' and unregistered_toe_only_contacts
+            else (
+                'stationary_contact_evidence_unavailable'
+                if status == 'unresolved'
+                else 'no_stationary_support_claim_from_source_evidence'
+            )
+        )
         return {
             'required': False, 'status': status, 'passed': None,
-            'reason': ('stationary_contact_evidence_unavailable'
-                       if status == 'unresolved' else
-                       'no_stationary_support_claim_from_source_evidence'),
+            'reason': reason,
             'groundContactMode': mode,
             'observedContactCount': len(observed_stationary_contacts),
             'observedSupportContactCount': len(
@@ -1652,6 +1690,7 @@ def source_support_authority(payload, support_evidence, trajectory_evidence):
             'observedNonGroundSupportContactCount': len(
                 observed_non_ground_support_contacts),
             'observedDynamicGroundContactCount': len(observed_dynamic_ground_contacts),
+            'unregisteredStationaryToeContactCount': len(unregistered_toe_only_contacts),
         }
 
     reasons = []
@@ -11614,7 +11653,8 @@ def solve_trajectory(residual, initial, pattern, max_evaluations, *,
     if tail_rows > pattern.shape[0]:
         raise ValueError(
             'declared tail row count exceeds the residual pattern')
-    local_pattern = pattern[:-tail_rows] if tail_rows else pattern
+    local_pattern = ((pattern[:-tail_rows] if tail_rows else pattern)
+                     if local_jacobian is None else None)
     groups = group_columns(local_pattern) if local_jacobian is None else None
     tail_overlap = (TailJacobianOverlap(tail_jacobian)
                     if local_jacobian is not None and tail_rows else None)
@@ -20680,9 +20720,15 @@ def _source_foot_pose_constraint(constraint, *, sampling_rig=None, playback_payl
     return result
 
 
-def _source_physical_foot_vectors(constraint, observations, *, projection=None):
+def _source_physical_foot_vectors(constraint, observations, *, projection=None,
+                                  sampler=None, obs_indices=None):
     from .native_foot_observations import (
         SourceFootMarkerSampler, playback_foot_markers, projected_foot_vectors)
+    if sampler is not None and obs_indices is not None:
+        sampling = constraint.get('_nativeFootObservationRig')
+        markers = sampler.sample_subset(
+            sampling['coordinates'], obs_indices, include_root=False)
+        return projected_foot_vectors(markers, constraint['projection'] if projection is None else projection)
     payload = constraint.get('_nativeFootObservationPayload')
     sampling = constraint.get('_nativeFootObservationRig')
     if payload is not None:
@@ -21051,17 +21097,19 @@ def _source_foot_ray_observation_values(candidate, constraint, observations,
     rows = []
     angles = []
     for observation_index, observation in enumerate(observations):
-        left, right, alpha = (
-            observation['leftFrame'], observation['rightFrame'], observation['alpha'],
-        )
-        ankle_index = observation['ankleJointIndex']
-        foot_index = observation['footJointIndex']
-        ankle = (candidate[left, ankle_index] * (1. - alpha)
-                 + candidate[right, ankle_index] * alpha)
-        foot = (candidate[left, foot_index] * (1. - alpha)
-                + candidate[right, foot_index] * alpha)
-        fitted_ray = (physical[observation_index, 0] if physical is not None
-                      else projection @ (foot - ankle))
+        if physical is not None:
+            fitted_ray = physical[observation_index, 0]
+        else:
+            left, right, alpha = (
+                observation['leftFrame'], observation['rightFrame'], observation['alpha'],
+            )
+            ankle_index = observation['ankleJointIndex']
+            foot_index = observation['footJointIndex']
+            ankle = (candidate[left, ankle_index] * (1. - alpha)
+                     + candidate[right, ankle_index] * alpha)
+            foot = (candidate[left, foot_index] * (1. - alpha)
+                    + candidate[right, foot_index] * alpha)
+            fitted_ray = projection @ (foot - ankle)
         length = float(np.linalg.norm(fitted_ray))
         if length <= 1e-9:
             rows.append(0.)
@@ -22588,7 +22636,7 @@ def _source_physical_foot_layout(constraint, rig, coordinates):
     geometry = (sampling.get('_nativeFootGeometryForSampling') or constraint.get('nativeMarkerGeometry')
                 or (constraint.get('footGeometryPayload') or {}).get('nativeFootGeometry'))
     def patterns(observations):
-        sampler = SourceFootMarkerSampler(sampling, observations, geometry, wrap=wrap)
+        sampler = SourceFootMarkerSampler(sampling, observations, geometry, wrap=wrap, build_groups=False)
         return [sampler.pattern.getrow(index*4) for index in range(len(observations))]
     ray = constraint.get('sourceFootRayObservations') or []
     heel = constraint.get('sourceFootHeelImageObservations') or []
@@ -22603,7 +22651,7 @@ def _source_physical_foot_layout(constraint, rig, coordinates):
     hinge_sides = _source_foot_ray_hinge_sides(
         _source_foot_pose_constraint(constraint, sampling_rig=sampling))
     if hinge_sides:
-        hinge_sampler = SourceFootMarkerSampler(sampling, ray, geometry, wrap=wrap)
+        hinge_sampler = SourceFootMarkerSampler(sampling, ray, geometry, wrap=wrap, build_groups=False)
         for side in hinge_sides:
             indices = [index for index, row in enumerate(ray)
                        if row.get('sourceSide') == side]
@@ -22690,57 +22738,88 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates, probe_batch=Non
     full_csc = pattern.tocsc()
     base_sampling = {**_sampling_payload(rig, values), '_observationWrap': wrap}
     base_bound = _source_foot_pose_constraint(constraint, sampling_rig=base_sampling)
+    bound_ray_all = list(base_bound.get('sourceFootRayObservations') or [])
+    native_all = list(native)
+    heel_all = list(heel)
+    native_obs_offset = len(bound_ray_all)
+    heel_obs_offset = native_obs_offset + len(native_all)
+    all_obs_for_sampler = bound_ray_all + native_all + heel_all
+    geometry_for_sampler = (base_sampling.get('_nativeFootGeometryForSampling')
+                            or constraint.get('nativeMarkerGeometry')
+                            or (constraint.get('footGeometryPayload') or {}).get('nativeFootGeometry'))
+    marker_sampler = None
+    if all_obs_for_sampler and 'materialFrames' in base_sampling:
+        from .native_foot_observations import SourceFootMarkerSampler
+        marker_sampler = SourceFootMarkerSampler(
+            base_sampling, all_obs_for_sampler, geometry_for_sampler,
+            wrap=wrap, build_pattern=False)
+        marker_sampler._ensure_fast_cache()
     base_ray, base_angles = _source_foot_ray_observation_values(
-        rig.decode(values), base_bound,
-        base_bound.get('sourceFootRayObservations') or [])
+        rig.decode(values), base_bound, bound_ray_all)
     base_angle_by_observation = np.asarray(
         [np.nan if angle is None else float(angle) for angle in base_angles],
         dtype=float)
     side_observations = {}
-    for index, observation in enumerate(base_bound.get('sourceFootRayObservations') or []):
+    for index, observation in enumerate(bound_ray_all):
         side_observations.setdefault(observation.get('sourceSide'), []).append(index)
 
-    def probe_rows(probe_flat, ray_indices, native_indices, heel_indices):
-        """Row values for the requested observation slices at one probe."""
+    def probe_rows(
+        probe_flat, ray_indices, native_indices, heel_indices,
+        *, subset_ray=None, subset_native=None, subset_heel=None, obs_indices=None,
+    ):
+        """Row vector and ray angles for the requested observation slices at one probe."""
         probe_values = np.asarray(probe_flat, dtype=float).reshape(values.shape)
-        candidate = rig.decode(probe_values)
-        subset = {**constraint, '_nativeFootSkipHinge': True,
-                  'sourceFootRayObservations': [ray[i] for i in ray_indices],
-                  'sourceFootNativeMarkerVectorObservations': [
-                      native[i] for i in native_indices],
-                  'sourceFootHeelImageObservations': [heel[i] for i in heel_indices],
-                  'sourceFootHeelCalibrationObservations': [],
-                  'sourceFootHeelTrajectoryEvents': []}
-        bound = _source_foot_pose_constraint(
-            subset, sampling_rig={**_sampling_payload(rig, probe_values),
-                                  '_observationWrap': wrap})
-        subset_ray = bound.get('sourceFootRayObservations') or []
-        subset_native = bound.get('sourceFootNativeMarkerVectorObservations') or []
-        subset_heel = bound.get('sourceFootHeelImageObservations') or []
-        # One shared marker sample for every row section: the sampler's fixed
-        # per-call reference transport would otherwise run once per section.
-        combined = list(subset_ray) + list(subset_native) + list(subset_heel)
-        physical = (_source_physical_foot_vectors(bound, combined)
-                    if combined else None)
-        result = {}
+        if subset_ray is None:
+            subset_ray = [bound_ray_all[i] for i in ray_indices]
+        if subset_native is None:
+            subset_native = [native_all[i] for i in native_indices]
+        if subset_heel is None:
+            subset_heel = [heel_all[i] for i in heel_indices]
+        if marker_sampler is not None:
+            if obs_indices is None:
+                obs_indices = (
+                    list(ray_indices)
+                    + [native_obs_offset + i for i in native_indices]
+                    + [heel_obs_offset + i for i in heel_indices]
+                )
+            probe_sampling = {**base_sampling, 'coordinates': probe_values}
+            bound = {**base_bound, '_nativeFootObservationRig': probe_sampling,
+                     '_nativeFootSkipHinge': True}
+            physical = (_source_physical_foot_vectors(
+                bound, None, sampler=marker_sampler, obs_indices=obs_indices)
+                if obs_indices else None)
+            candidate = None
+        else:
+            candidate = rig.decode(probe_values)
+            subset = {**constraint, '_nativeFootSkipHinge': True,
+                      'sourceFootRayObservations': [ray[i] for i in ray_indices],
+                      'sourceFootNativeMarkerVectorObservations': subset_native,
+                      'sourceFootHeelImageObservations': subset_heel,
+                      'sourceFootHeelCalibrationObservations': [],
+                      'sourceFootHeelTrajectoryEvents': []}
+            bound = _source_foot_pose_constraint(
+                subset, sampling_rig={**_sampling_payload(rig, probe_values),
+                                      '_observationWrap': wrap})
+            subset_ray = bound.get('sourceFootRayObservations') or []
+            subset_native = bound.get('sourceFootNativeMarkerVectorObservations') or []
+            subset_heel = bound.get('sourceFootHeelImageObservations') or []
+            combined = list(subset_ray) + list(subset_native) + list(subset_heel)
+            physical = (_source_physical_foot_vectors(bound, combined)
+                        if combined else None)
+        parts = []
         ray_angles = []
         if ray_indices:
             ray_values, ray_angles = _source_foot_ray_observation_values(
                 candidate, bound, subset_ray,
                 physical=None if physical is None else physical[:len(subset_ray)])
-            for position, row in enumerate(ray_indices):
-                result[int(row)] = float(ray_values[position])
+            parts.append(np.asarray(ray_values, dtype=float))
         native_start = len(subset_ray)
         native_stop = native_start + len(subset_native)
         if native_indices:
             native_values = _source_native_marker_row_values(
                 candidate, bound, subset_native,
                 physical=None if physical is None else physical[native_start:native_stop])
-            for position, observation_index in enumerate(native_indices):
-                result[native_row_start + 2 * observation_index] = float(
-                    native_values[2 * position])
-                result[native_row_start + 2 * observation_index + 1] = float(
-                    native_values[2 * position + 1])
+            parts.append(np.asarray(native_values, dtype=float))
         if heel_indices:
             heel_vectors = (None if physical is None
                             else physical[native_stop:][:, 1])
@@ -22751,12 +22830,9 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates, probe_batch=Non
                 heel_vectors, subset_heel,
                 physical_axes=('_nativeFootObservationRig' in bound
                                or '_nativeFootObservationPayload' in bound))
-            for position, observation_index in enumerate(heel_indices):
-                result[heel_row_start + 2 * observation_index] = float(
-                    heel_rows[2 * position])
-                result[heel_row_start + 2 * observation_index + 1] = float(
-                    heel_rows[2 * position + 1])
-        return result, ray_angles
+            parts.append(np.asarray(heel_rows, dtype=float))
+        row_vec = np.concatenate(parts) if parts else np.zeros(0, dtype=float)
+        return row_vec, ray_angles
 
     rows_out, columns_out, entries_out = [], [], []
     _probe_seconds, _probe_calls = 0., 0
@@ -22777,38 +22853,76 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates, probe_batch=Non
                                if heel_row_start <= row < event_row_start})
         native_indices = sorted({(int(row) - native_row_start) // 2
                                  for row in affected if row >= native_row_start})
-        group_plans.append((columns, affected, row_to_column, ray_indices,
-                            heel_indices, native_indices))
+        row_pos = {}
+        offset = 0
+        for row in ray_indices:
+            row_pos[row] = offset
+            offset += 1
+        for obs_idx in native_indices:
+            row_pos[native_row_start + 2 * obs_idx] = offset
+            row_pos[native_row_start + 2 * obs_idx + 1] = offset + 1
+            offset += 2
+        for obs_idx in heel_indices:
+            row_pos[heel_row_start + 2 * obs_idx] = offset
+            row_pos[heel_row_start + 2 * obs_idx + 1] = offset + 1
+            offset += 2
+        diff_rows_list, diff_cols_list, diff_pos_list = [], [], []
+        for row in affected:
+            r_int = int(row)
+            pos = row_pos.get(r_int)
+            if pos is not None:
+                diff_rows_list.append(r_int)
+                diff_cols_list.append(row_to_column[r_int])
+                diff_pos_list.append(pos)
+        diff_rows = np.asarray(diff_rows_list, dtype=int)
+        diff_cols = np.asarray(diff_cols_list, dtype=int)
+        diff_pos = np.asarray(diff_pos_list, dtype=int)
+        subset_ray_g = [bound_ray_all[i] for i in ray_indices]
+        subset_native_g = [native_all[i] for i in native_indices]
+        subset_heel_g = [heel_all[i] for i in heel_indices]
+        obs_indices_g = (
+            list(ray_indices)
+            + [native_obs_offset + i for i in native_indices]
+            + [heel_obs_offset + i for i in heel_indices]
+        )
+        group_plans.append((
+            columns, row_to_column, ray_indices, heel_indices, native_indices,
+            diff_rows, diff_cols, diff_pos,
+            subset_ray_g, subset_native_g, subset_heel_g, obs_indices_g,
+        ))
 
     def group_probe_flat(group_index):
-        # One flat float array (ordered keys, values, angles for each sign) so the pool's
-        # bit-exact sentinel and transport need no ragged containers.
-        columns, _, _, ray_indices, heel_indices, native_indices = group_plans[group_index]
+        # One flat float array (ordered vectors and angles for each sign) so the pool's
+        # bit-exact sentinel and transport need no ragged dicts or keys.
+        (
+            columns, _, ray_indices, heel_indices, native_indices,
+            _, _, _, subset_ray_g, subset_native_g, subset_heel_g, obs_indices_g,
+        ) = group_plans[group_index]
         encoded = []
         for sign in (1., -1.):
             probe_flat = flat.copy()
             probe_flat[columns] += sign * step
-            rows_by_index, angles = probe_rows(
-                probe_flat, ray_indices, native_indices, heel_indices)
-            keys = np.fromiter(rows_by_index.keys(), dtype=float, count=len(rows_by_index))
-            vals = np.fromiter(rows_by_index.values(), dtype=float, count=len(rows_by_index))
+            row_vec, angles = probe_rows(
+                probe_flat, ray_indices, native_indices, heel_indices,
+                subset_ray=subset_ray_g, subset_native=subset_native_g,
+                subset_heel=subset_heel_g, obs_indices=obs_indices_g,
+            )
             angle_values = np.asarray(
                 [np.nan if angle is None else float(angle) for angle in angles], dtype=float)
-            encoded.append((keys, vals, angle_values))
+            encoded.append((row_vec, angle_values))
         header = [len(part) for side in encoded for part in side]
         return np.concatenate([np.asarray(header, dtype=float)]
                               + [part for side in encoded for part in side])
 
     def decode_group_probe(blob):
-        header = [int(value) for value in blob[:6]]
-        offset, parts = 6, []
+        header = [int(value) for value in blob[:4]]
+        offset, parts = 4, []
         for length in header:
             parts.append(blob[offset:offset + length])
             offset += length
         sides = []
-        for keys, vals, angles in (parts[:3], parts[3:]):
-            sides.append(({int(key): float(val) for key, val in zip(keys, vals)},
-                          [None if np.isnan(angle) else float(angle) for angle in angles]))
+        for row_vec, angles in (parts[:2], parts[2:]):
+            sides.append((row_vec, [None if np.isnan(angle) else float(angle) for angle in angles]))
         return sides
 
     _probe_started = monotonic()
@@ -22818,23 +22932,38 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates, probe_batch=Non
     if batched is not None:
         group_probes = [decode_group_probe(blob) for blob in batched]
     else:
-        for index, (columns, _, _, ray_indices, heel_indices, native_indices) in enumerate(group_plans):
+        for index, (
+            columns, _, ray_indices, heel_indices, native_indices,
+            _, _, _, subset_ray_g, subset_native_g, subset_heel_g, obs_indices_g,
+        ) in enumerate(group_plans):
             plus_flat = flat.copy()
             plus_flat[columns] += step
             minus_flat = flat.copy()
             minus_flat[columns] -= step
             group_probes[index] = [
-                probe_rows(plus_flat, ray_indices, native_indices, heel_indices),
-                probe_rows(minus_flat, ray_indices, native_indices, heel_indices)]
+                probe_rows(
+                    plus_flat, ray_indices, native_indices, heel_indices,
+                    subset_ray=subset_ray_g, subset_native=subset_native_g,
+                    subset_heel=subset_heel_g, obs_indices=obs_indices_g,
+                ),
+                probe_rows(
+                    minus_flat, ray_indices, native_indices, heel_indices,
+                    subset_ray=subset_ray_g, subset_native=subset_native_g,
+                    subset_heel=subset_heel_g, obs_indices=obs_indices_g,
+                )]
     _probe_seconds += monotonic() - _probe_started
     _probe_calls += 2 * len(group_plans)
-    for (columns, affected, row_to_column, ray_indices, heel_indices, native_indices), (
-            (plus, plus_angles), (minus, minus_angles)) in zip(group_plans, group_probes):
-        entries = []
-        for row in affected:
-            difference = plus.get(int(row), 0.) - minus.get(int(row), 0.)
-            entries.append((int(row), row_to_column[int(row)], difference / (2 * step)))
+    inv_two_step = 1. / (2. * step)
+    for (
+        columns, row_to_column, ray_indices, heel_indices, native_indices,
+        diff_rows, diff_cols, diff_pos, _, _, _, _,
+    ), ((plus_vec, plus_angles), (minus_vec, minus_angles)) in zip(group_plans, group_probes):
+        if diff_rows.size:
+            rows_out.append(diff_rows)
+            columns_out.append(diff_cols)
+            entries_out.append((plus_vec[diff_pos] - minus_vec[diff_pos]) * inv_two_step)
         if n_hinge:
+            hinge_rows_out, hinge_cols_out, hinge_vals_out = [], [], []
             angle_positions_by_column = defaultdict(list)
             for position, row in enumerate(ray_indices):
                 angle_positions_by_column[row_to_column[row]].append((position, row))
@@ -22857,13 +22986,13 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates, probe_batch=Non
                         side_angles = updated[indexes]
                         hinge_values.append(_source_foot_ray_hinge_row(
                             side_angles[np.isfinite(side_angles)].tolist()))
-                    entries.append((int(row), column,
-                                    (hinge_values[0] - hinge_values[1]) / (2 * step)))
-        if entries:
-            row_values, column_values, entry_values = zip(*entries)
-            rows_out.append(np.asarray(row_values, dtype=int))
-            columns_out.append(np.asarray(column_values, dtype=int))
-            entries_out.append(np.asarray(entry_values, dtype=float))
+                    hinge_rows_out.append(int(row))
+                    hinge_cols_out.append(column)
+                    hinge_vals_out.append((hinge_values[0] - hinge_values[1]) * inv_two_step)
+            if hinge_rows_out:
+                rows_out.append(np.asarray(hinge_rows_out, dtype=int))
+                columns_out.append(np.asarray(hinge_cols_out, dtype=int))
+                entries_out.append(np.asarray(hinge_vals_out, dtype=float))
     _record_jacobian_section('support.physicalFoot.probes', _probe_seconds)
     _record_jacobian_section('support.physicalFoot.probeCalls', float(_probe_calls))
     _record_jacobian_section('support.physicalFoot.loop', monotonic() - _loop_started)
@@ -31731,6 +31860,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 source_prefix_pattern, source_pattern.tocsr(),
                 physical_layout['pattern'],
             ], format='csr')
+        del source_prefix_pattern
         support_relative_pairs = _source_support_relative_fit_pairs(source_projection_constraint)
         if support_relative_pairs:
             support_relative_pattern = lil_matrix(
@@ -31828,6 +31958,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         pinned_foot_contact_owned, body_support, names=names, frame_count=count)
     if source_direction_guard_required:
         pattern = vstack([pattern, csr_matrix((4, count*rig.width))], format='csr')
+    pattern = pattern.astype(np.bool_, copy=False)
     initial_rotations = Rotation.from_rotvec(rig.initial[:,3:].reshape(-1,3))
     floor = payload.get('renderFloorY')
     source_head = body_local_head_direction(reference,names)
@@ -33633,42 +33764,40 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 floor_val = None if floor is None else float(floor)
                 fk_sub_y = fk_sub[1::3, :].tocsc()
                 sample_ids = np.arange(subframe_count, dtype=int)
-                for column in analytic_columns:
-                    col_indices = sample_ids * rig.width + column
-                    for sample_idx, global_col in zip(sample_ids, col_indices):
-                        start_p, end_p = fk_sub_y.indptr[global_col], fk_sub_y.indptr[global_col + 1]
-                        if start_p == end_p:
-                            continue
-                        flat_rows = fk_sub_y.indices[start_p:end_p]
-                        dys = fk_sub_y.data[start_p:end_p]
-                        joint_ids = flat_rows - sample_idx * joints
-                        valid = (joint_ids >= 0) & (joint_ids < joints)
-                        if not np.all(valid):
-                            joint_ids = joint_ids[valid]
-                            dys = dys[valid]
-                        if not joint_ids.size:
-                            continue
-                        hw = height_weight[sample_idx, joint_ids]
-                        h_deriv = hw * dys
-                        h_nz = h_deriv != 0.
-                        if np.any(h_nz):
+                a_cols = np.asarray(analytic_columns, dtype=int)
+                col_indices = (sample_ids[:, None] * rig.width + a_cols[None, :]).ravel()
+                sub_coo = fk_sub_y[:, col_indices].tocoo()
+                flat_rows = sub_coo.row
+                global_cols = col_indices[sub_coo.col]
+                sample_idx = global_cols // rig.width
+                joint_ids = flat_rows - sample_idx * joints
+                valid = (joint_ids >= 0) & (joint_ids < joints)
+                if not np.all(valid):
+                    global_cols = global_cols[valid]
+                    sample_idx = sample_idx[valid]
+                    joint_ids = joint_ids[valid]
+                    dys = sub_coo.data[valid]
+                else:
+                    dys = sub_coo.data
+                if joint_ids.size:
+                    h_deriv = height_weight[sample_idx, joint_ids] * dys
+                    h_nz = h_deriv != 0.
+                    if np.any(h_nz):
+                        production_rows.append(
+                            sample_idx[h_nz] * w_sub_total + production_start + joint_ids[h_nz])
+                        production_columns.append(global_cols[h_nz])
+                        production_values.append(h_deriv[h_nz])
+                    if floor_val is not None:
+                        y_diff = y_sub[sample_idx, joint_ids] - floor_val
+                        f_deriv = FLOOR_FIT_WEIGHT * (
+                            np.minimum(y_diff + fd_step * dys, 0.)
+                            - np.minimum(y_diff - fd_step * dys, 0.)) / (2. * fd_step)
+                        f_nz = f_deriv != 0.
+                        if np.any(f_nz):
                             production_rows.append(
-                                sample_idx * w_sub_total + production_start + joint_ids[h_nz])
-                            production_columns.append(
-                                np.full(int(np.count_nonzero(h_nz)), global_col, dtype=int))
-                            production_values.append(h_deriv[h_nz])
-                        if floor_val is not None:
-                            y_diff = y_sub[sample_idx, joint_ids] - floor_val
-                            f_deriv = FLOOR_FIT_WEIGHT * (
-                                np.minimum(y_diff + fd_step * dys, 0.)
-                                - np.minimum(y_diff - fd_step * dys, 0.)) / (2. * fd_step)
-                            f_nz = f_deriv != 0.
-                            if np.any(f_nz):
-                                production_rows.append(
-                                    sample_idx * w_sub_total + production_start + joints + joint_ids[f_nz])
-                                production_columns.append(
-                                    np.full(int(np.count_nonzero(f_nz)), global_col, dtype=int))
-                                production_values.append(f_deriv[f_nz])
+                                sample_idx[f_nz] * w_sub_total + production_start + joints + joint_ids[f_nz])
+                            production_columns.append(global_cols[f_nz])
+                            production_values.append(f_deriv[f_nz])
             production_jacobian = sparse_from(
                 production_values, production_rows, production_columns,
                 (subframe_count * w_sub_total, subframe_count * rig.width)) @ J_hermite

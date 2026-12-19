@@ -14,7 +14,7 @@ import time
 from typing import Any, Iterable
 from urllib.request import urlretrieve
 
-from exercise_motion_pkg.gpu_lock import exclusive_gpu_device, gpu_stage_lock
+from exercise_motion_pkg.gpu_lock import exclusive_gpu_device, gpu_stage_lock, small_gpu_stage_lock
 from exercise_motion_pkg.kinematic_cut import contract_completion_mode
 from exercise_motion_pkg.process_lock import InterProcessFileLock
 from exercise_motion_pkg.target_motion import (
@@ -194,23 +194,54 @@ def run_yolo_pose_prefilter(
     if metadata.fps <= 0 or metadata.frame_count <= 0:
         return empty_pose_prefilter_result("pose_prefilter_no_video_metadata")
     model_path = resolve_pose_model_path(settings.model)
+    from contextlib import nullcontext
+    gpu_lane = exclusive_gpu_device()
+    use_small_co_resident = (
+        gpu_lane is not None
+        and str(settings.device or "").strip().lower() != "cpu"
+    )
     gpu_lock_wait_seconds = 0.0
-    with gpu_stage_lock(stage="yolo_pose_prefilter", device=exclusive_gpu_device()) as lock_wait_seconds:
-        gpu_lock_wait_seconds = lock_wait_seconds
-        device = resolve_yolo_device(settings.device)
-        model = load_thread_local_yolo_pose_model(model_path)
-        samples: list[PoseSample] = []
-        capture = cv2.VideoCapture(str(video_path))
-        if not capture.isOpened():
-            raise RuntimeError(f"Could not open video for YOLO pose prefiltering: {video_path}")
-        try:
-            sample_frames, sampled_windows = build_pose_sample_plan(metadata, settings=settings)
-            batch_indices: list[int] = []
-            batch_frames: list[Any] = []
-            for frame_index, frame in iter_sampled_video_frames(capture, sample_frames):
-                batch_indices.append(frame_index)
-                batch_frames.append(frame)
-                if len(batch_frames) >= max(1, settings.batch_size):
+    small_lease = None
+    lock_cm = (
+        small_gpu_stage_lock("yolo_pose_prefilter", min_free_mib=1024)
+        if use_small_co_resident
+        else nullcontext(None)
+    )
+    with lock_cm as small_lease:
+        inner_cm = (
+            nullcontext(0.0)
+            if (small_lease is not None and small_lease.granted)
+            else gpu_stage_lock(stage="yolo_pose_prefilter", device=gpu_lane)
+        )
+        with inner_cm as lock_wait_seconds:
+            gpu_lock_wait_seconds = float(lock_wait_seconds or 0.0)
+            device = resolve_yolo_device(settings.device)
+            model = load_thread_local_yolo_pose_model(model_path)
+            samples: list[PoseSample] = []
+            capture = cv2.VideoCapture(str(video_path))
+            if not capture.isOpened():
+                raise RuntimeError(f"Could not open video for YOLO pose prefiltering: {video_path}")
+            try:
+                sample_frames, sampled_windows = build_pose_sample_plan(metadata, settings=settings)
+                batch_indices: list[int] = []
+                batch_frames: list[Any] = []
+                for frame_index, frame in iter_sampled_video_frames(capture, sample_frames):
+                    batch_indices.append(frame_index)
+                    batch_frames.append(frame)
+                    if len(batch_frames) >= max(1, settings.batch_size):
+                        samples.extend(
+                            pose_samples_from_yolo_batch(
+                                model,
+                                frame_indices=batch_indices,
+                                frames=batch_frames,
+                                metadata=metadata,
+                                min_keypoint_confidence=settings.min_keypoint_confidence,
+                                device=device,
+                            )
+                        )
+                        batch_indices = []
+                        batch_frames = []
+                if batch_frames:
                     samples.extend(
                         pose_samples_from_yolo_batch(
                             model,
@@ -221,21 +252,8 @@ def run_yolo_pose_prefilter(
                             device=device,
                         )
                     )
-                    batch_indices = []
-                    batch_frames = []
-            if batch_frames:
-                samples.extend(
-                    pose_samples_from_yolo_batch(
-                        model,
-                        frame_indices=batch_indices,
-                        frames=batch_frames,
-                        metadata=metadata,
-                        min_keypoint_confidence=settings.min_keypoint_confidence,
-                        device=device,
-                    )
-                )
-        finally:
-            capture.release()
+            finally:
+                capture.release()
     from .person_identity_review import apply_source_identity_review
 
     samples, identity_review = apply_source_identity_review(

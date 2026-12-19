@@ -4991,6 +4991,8 @@ def _support_first_restoration(problem, initial, bounds, active, base, deadline,
             dense_row_jacobian=search_dense_jac,
             family_protected=True,
             shared_row_groups=_shared_height_row_groups(problem),
+            stall_patience=4,
+            stall_min_relative_improvement=0.05,
             parallel_probe=(_parallel_hard_probe(
                 margin_pool, problem, full_value, proposal_subdivisions)
                 if margin_pool is not None else None),
@@ -5530,10 +5532,11 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                     and problem.regions and remaining > 24.
                     and np.any(initial_hard[:, support_columns] < 0.)):
                 seed = expand(restored)
+                support_first_deadline = monotonic() + min(120., remaining * .55)
                 with evidence.phase("support_first_restoration"):
                     restored = _support_first_restoration(
                         problem, seed, bounds, active, hard_margins(restored),
-                        monotonic() + min(165., remaining * .65), evidence,
+                        support_first_deadline, evidence,
                         subdivisions=hard_subdivisions, margin_pool=margin_pool,
                     )
             if not coarse_seed and problem.regions and optimization_deadline - monotonic() > 5.:
@@ -5556,10 +5559,11 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                     if (len(failing_rows) > 0
                             and restoration_sparse[failing_rows][:, ~local[active]].nnz == 0
                             and optimization_deadline - monotonic() > 5.):
+                        dense_sf_deadline = min(optimization_deadline, monotonic() + 45.)
                         with evidence.phase("support_first_restoration"):
                             restored = _support_first_restoration(
                                 problem, expand(restored), bounds, active, after_sf,
-                                optimization_deadline, evidence,
+                                dense_sf_deadline, evidence,
                                 subdivisions=hard_subdivisions,
                                 proposal_subdivisions=hard_subdivisions,
                                 lane_name="support-first-dense", margin_pool=margin_pool,
@@ -5587,6 +5591,7 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                         expand(reduced), hard_subdivisions, rows),
                     dense_row_jacobian=dense_row_jacobian,
                     family_protected=bool(problem.regions),
+                    shared_row_groups=_shared_height_row_groups(problem),
                     parallel_probe=_parallel_hard_probe(
                         margin_pool, problem, expand, hard_subdivisions))
         if restored is None:
@@ -6244,7 +6249,8 @@ def _observed_sparsity(problem, initial, subdivisions, row_width, *, active=None
         label for label, name in enumerate(problem.labels)
         if label < row_width and (
             name.endswith(("_native_floor", "_material_contact"))
-            or "_unrepaired_contact_reach_" in name)
+            or "_unrepaired_contact_reach_" in name
+            or (name.startswith("immutable_articulation:") and name.endswith(("_knee", "_ankle"))))
     }
     n_hard = len(problem.labels)
     stencil_7_labels = {

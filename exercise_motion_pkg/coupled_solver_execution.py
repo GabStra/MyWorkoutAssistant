@@ -271,7 +271,7 @@ PARALLEL_PROBE_WINDOW_BYTES = 128 * 2**20
 
 def _colored_csr_difference(probe, x, base, bounds, pattern, groups, rows,
                             *, precomputed_stencil=None, selective_probe=None,
-                            batch_probe=None):
+                            batch_probe=None, deadline=None):
     """Write nonzero differences into CSR storage without a dense/COO assembly."""
     import numpy as np
     from scipy.optimize._numdiff import _adjust_scheme_to_bounds, _compute_absolute_step
@@ -318,6 +318,8 @@ def _colored_csr_difference(probe, x, base, bounds, pattern, groups, rows,
         window = int(max(8, min(PARALLEL_PROBE_WINDOW,
                                 PARALLEL_PROBE_WINDOW_BYTES // max(8*len(x), 1))))
     for first in range(0, len(colors), window):
+        if deadline is not None and monotonic() >= deadline:
+            raise TimeoutError("coupled restoration deadline")
         work = [trial_for(start, end) for start, end in colors[first:first + window]]
         batch = None
         if window > 1:
@@ -361,8 +363,8 @@ def local_direction_enabled():
 
 
 def lifted_lp_enabled():
-    """Opt-in: factor each unfixed episode's shared mean-height derivative out of the LP rows."""
-    return os.environ.get(LP_LIFT_ENV_VAR, "").strip() == "shared_height"
+    """Factor each unfixed episode's shared mean-height derivative out of the LP rows (opt-out)."""
+    return os.environ.get(LP_LIFT_ENV_VAR, "").strip().lower() not in {"off", "0", "false", "none"}
 
 
 def lifted_shared_height_lp(matrix, rhs, cost, bounds, options, n_step, row_groups):
@@ -393,11 +395,20 @@ def lifted_shared_height_lp(matrix, rhs, cost, bounds, options, n_step, row_grou
         counts = np.count_nonzero(block, axis=0)
         if not counts.any():
             continue
-        sign = np.sign(block[:, int(np.argmax(counts))])
+        dominant_col = int(np.argmax(counts))
+        sign = np.sign(block[:, dominant_col])
         sign[sign == 0] = 1.
+        # Estimate the shared row vector from an evenly spaced slice (<=25 rows) instead
+        # of running scipy.stats.mode over the full dense block; membership and exact
+        # reconstruction are still checked against every row of A below.
+        sample_idx = (np.linspace(0, rows.size - 1, 25, dtype=int)
+                      if rows.size > 25 else np.arange(rows.size))
         for _ in range(2):
-            g = np.asarray(mode(block*sign[:, None], axis=0, keepdims=False).mode, dtype=float)
-            sign = np.where(np.sum(block == g, axis=1) >= np.sum(block == -g, axis=1), 1., -1.)
+            sample_block = block[sample_idx] * sign[sample_idx, None]
+            g = np.asarray(mode(sample_block, axis=0, keepdims=False).mode, dtype=float)
+            pos = np.sum(block == g, axis=1)
+            neg = np.sum(block == -g, axis=1)
+            sign = np.where(pos >= neg, 1., -1.)
         support = int(np.count_nonzero(g))
         if support < LIFT_MINIMUM_SUPPORT:
             continue
@@ -462,7 +473,9 @@ def restore_feasibility(margins, initial, bounds, sparse, deadline, evidence,
                         selective_margins=None, dense_row_jacobian=None,
                         family_protected=False, parallel_probe=None,
                         trial_batch=None,
-                        shared_row_groups=None):
+                        shared_row_groups=None,
+                        stall_patience=None,
+                        stall_min_relative_improvement=0.0):
     """Restore deficits without trading away any initially satisfied hard row.
 
     Restoration iterates are diagnostic, not feasible checkpoints. The caller
@@ -522,7 +535,9 @@ def restore_feasibility(margins, initial, bounds, sparse, deadline, evidence,
             phase_local_direction=phase_local_direction, family_width=family_width,
             selective_margins=selective_margins, dense_row_jacobian=dense_row_jacobian,
             parallel_probe=parallel_probe, trial_batch=trial_batch,
-            shared_row_groups=shared_row_groups)
+            shared_row_groups=shared_row_groups,
+            stall_patience=stall_patience,
+            stall_min_relative_improvement=stall_min_relative_improvement)
     except TimeoutError:
         evidence.event("restoration_stopped", reason="deadline", feasible=False)
         raise
@@ -1441,7 +1456,9 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                             linearization_feedback=None, phase_local_direction=None,
                             family_width=None, selective_margins=None,
                             dense_row_jacobian=None, parallel_probe=None,
-                            trial_batch=None, shared_row_groups=None):
+                            trial_batch=None, shared_row_groups=None,
+                            stall_patience=None,
+                            stall_min_relative_improvement=0.0):
     """Separated convex vector-norm models with an exact nonlinear barrier.
 
     Elastic variables belong only to currently violated, unprotected rows.
@@ -1646,7 +1663,8 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                 evaluate, center, base, bounds, sparse, local_groups, sparse_rows,
                 precomputed_stencil=sub_stencil,
                 selective_probe=evaluate_selective if selective_margins is not None else None,
-                batch_probe=batch_probe if parallel_probe is not None else None)
+                batch_probe=batch_probe if parallel_probe is not None else None,
+                deadline=deadline)
             remember(sparse_jac, handled_rows if dense_row_jacobian is not None else None)
             return sparse_jac if special_jac is None else (sparse_jac + special_jac)
 
@@ -1670,6 +1688,8 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
         return data.copy()
 
     interior_disabled, interior_applied = False, False
+    best_stall_cost = float(np.minimum(current, 0.) @ np.minimum(current, 0.))
+    stalled_steps = 0
     for iteration in range(max_nfev):
         if np.all(current >= 0.):
             message = "hard feasible"
@@ -2247,6 +2267,19 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                 special_handled_rows = None
                 dense_refresh_only = False
             radius = min(.1, radius*(2. if ratio > .75 else (1.5 if ratio > .25 and accepted_fraction >= 1.0 else 1.)))
+            if stall_patience is not None and not np.all(current >= 0.):
+                step_cost = float(np.minimum(current, 0.) @ np.minimum(current, 0.))
+                if step_cost < best_stall_cost * (1. - stall_min_relative_improvement):
+                    best_stall_cost = step_cost
+                    stalled_steps = 0
+                else:
+                    stalled_steps += 1
+                    if stalled_steps >= stall_patience:
+                        message = "restoration stalled"
+                        evidence.event("restoration_stalled", iteration=iteration + 1,
+                                       cost=step_cost, bestCost=best_stall_cost,
+                                       stalledSteps=stalled_steps)
+                        break
         else:
             evidence.event("trial_rejected", reason="hard_contract_or_no_progress")
             if interior_applied:

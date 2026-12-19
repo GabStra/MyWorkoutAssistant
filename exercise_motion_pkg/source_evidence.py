@@ -1695,17 +1695,52 @@ def resolve_paired_cycle_semantics(payload: Any, requirements: list[dict[str, An
                 'distinctRequiredSideCoverage': False}
     expected_grip = next((row["description"] for row in requirements if row["id"] == "resting_grip"), None)
     grip_passed = True
+    failed_requirements: list[dict[str, Any]] = []
     hold = next((row for row in requirements if row["id"] == "shared_hold"), None)
     if hold and isinstance(payload, dict):
         payload = dict(payload)
         observation = payload.pop("sharedHold", None)
-        grip_passed = (isinstance(observation, dict) and set(observation) == {"grip", "position"}
-                       and observation["grip"] == hold["description"]
-                       and (not hold["fixedAboveChest"] or observation["position"] == "stays_above_chest"))
+        hold_ok = (isinstance(observation, dict) and set(observation) == {"grip", "position"}
+                   and observation["grip"] == hold["description"]
+                   and (not hold["fixedAboveChest"] or observation["position"] == "stays_above_chest"))
+        grip_passed = hold_ok
+        if not hold_ok:
+            failed_requirements.append({
+                "id": "shared_hold",
+                "expected": {
+                    "grip": hold["description"],
+                    **({"position": "stays_above_chest"} if hold["fixedAboveChest"] else {}),
+                },
+                "observed": observation,
+            })
+    elif hold:
+        grip_passed = False
+        failed_requirements.append({
+            "id": "shared_hold",
+            "expected": hold["description"],
+            "observed": None,
+        })
     if expected_grip and isinstance(payload, dict):
         payload = dict(payload)
         observations = payload.pop("restingGrip", None)
-        grip_passed = grip_passed and observations == dict.fromkeys(paired_grip_question()[1]["required"], expected_grip)
+        expected_observations = dict.fromkeys(paired_grip_question()[1]["required"], expected_grip)
+        resting_ok = observations == expected_observations
+        grip_passed = grip_passed and resting_ok
+        if not resting_ok:
+            failed_requirements.append({
+                "id": "resting_grip",
+                "questionName": "paired-resting-grip",
+                "expected": expected_observations,
+                "observed": observations,
+            })
+    elif expected_grip:
+        grip_passed = False
+        failed_requirements.append({
+            "id": "resting_grip",
+            "questionName": "paired-resting-grip",
+            "expected": expected_grip,
+            "observed": None,
+        })
     valid = isinstance(payload, dict) and set(payload) == set(schema['properties'])
     if valid:
         valid = all(value in schema['properties'][key]['enum'] for key, value in payload.items())
@@ -1719,13 +1754,43 @@ def resolve_paired_cycle_semantics(payload: Any, requirements: list[dict[str, An
         return observed == expected if phases[0].get('orderedRole') else set(observed) == set(expected)
 
     members = [complete(member) for member in ('first', 'second')]
+    for idx, (member, passed_member) in enumerate(zip(('first', 'second'), members), start=1):
+        if not passed_member:
+            failed_requirements.append({
+                "id": f"member_{idx}",
+                "expected": expected,
+                "observed": (
+                    {
+                        "visibility": payload.get(f"{member}_action_visibility"),
+                        "earlier": payload.get(f"{member}_earlier_action"),
+                        "later": payload.get(f"{member}_later_action"),
+                    }
+                    if isinstance(payload, dict) else None
+                ),
+            })
     variants = [row['id'] for row in requirements if row['id'].startswith('variant_')]
+    for key in variants:
+        observed_variant = payload.get(key) if isinstance(payload, dict) else None
+        if not valid or observed_variant != 'supported':
+            failed_requirements.append({
+                "id": key,
+                "expected": "supported",
+                "observed": observed_variant,
+            })
+    distinct_coverage = bool(valid and payload['required_side_coverage'] == 'distinct_required_sides')
+    if not distinct_coverage:
+        failed_requirements.append({
+            "id": "required_side_coverage",
+            "expected": "distinct_required_sides",
+            "observed": payload.get('required_side_coverage') if isinstance(payload, dict) else None,
+        })
     variants_passed = valid and grip_passed and all(payload[key] == 'supported' for key in variants)
-    return {'passed': bool(all(members) and variants_passed
-                           and payload.get('required_side_coverage') == 'distinct_required_sides'),
+    return {'passed': bool(all(members) and variants_passed and distinct_coverage),
             'variantRequirementsPassed': variants_passed,
             'memberActionsPassed': members,
-            'distinctRequiredSideCoverage': bool(valid and payload['required_side_coverage'] == 'distinct_required_sides')}
+            'distinctRequiredSideCoverage': distinct_coverage,
+            'failedRequirementIds': [row['id'] for row in failed_requirements],
+            'failedRequirements': failed_requirements}
 
 
 def resolve_cycle_semantics(payload: Any, requirements: list[dict[str, Any]],

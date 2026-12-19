@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 POLICY_VERSION = 3
-FOOT_MATERIAL_POLICY_VERSION = 10
+FOOT_MATERIAL_POLICY_VERSION = 11
 MIN_MATERIAL_CORNERS_PER_PATCH = 3
 MIN_MATERIAL_PATCH_SPREAD_EIGENVALUE_PX2 = 0.5
 
@@ -287,6 +287,72 @@ def _track_support_pixels(video_path, pose, answer):
         capture.release()
 
 
+def _track_material_seeds_fb(seeds, images, masks, seed_index, cv2):
+    """Track seed points forward and backward; require mask identity and 2D spread."""
+    if seeds is None or len(seeds) == 0:
+        return None, 0
+    tracks = np.zeros((len(images), len(seeds), 1, 2), np.float32)
+    tracks[seed_index] = seeds
+    valid = np.ones(len(seeds), bool)
+    for direction in (-1, 1):
+        points = seeds.copy()
+        for index in range(seed_index+direction, len(images) if direction > 0 else -1, direction):
+            previous = index-direction
+            moved, status, _ = cv2.calcOpticalFlowPyrLK(
+                images[previous], images[index], points, None, winSize=(21, 21), maxLevel=3)
+            back, back_status, _ = (
+                cv2.calcOpticalFlowPyrLK(
+                    images[index], images[previous], moved, None, winSize=(21, 21), maxLevel=3)
+                if moved is not None else (None, None, None))
+            if moved is None or back is None or status is None or back_status is None:
+                return None, 0
+            xy = np.rint(moved[:, 0]).astype(int)
+            inside = (
+                (xy[:, 0] >= 0) & (xy[:, 0] < images[index].shape[1])
+                & (xy[:, 1] >= 0) & (xy[:, 1] < images[index].shape[0]))
+            identity = np.zeros(len(seeds), bool)
+            # Material identity was assigned at the clean seed exposure.
+            # Joint jitter must not relabel a tracked corner between halves.
+            whole_shoe = masks[index]
+            identity[inside] = whole_shoe[xy[inside, 1], xy[inside, 0]] > 0
+            valid &= (
+                (status[:, 0] == 1) & (back_status[:, 0] == 1)
+                & (np.linalg.norm(back-points, axis=2)[:, 0] < 1.) & identity)
+            tracks[index] = moved
+            points = moved
+    selected = tracks[:, valid]
+    surviving = int(valid.sum())
+    if selected.shape[1] < MIN_MATERIAL_CORNERS_PER_PATCH:
+        return None, surviving
+    centered = selected[seed_index, :, 0]-selected[seed_index, :, 0].mean(axis=0)
+    if np.linalg.eigvalsh(centered.T@centered/len(centered))[0] < MIN_MATERIAL_PATCH_SPREAD_EIGENVALUE_PX2:
+        return None, surviving
+    return selected, surviving
+
+
+def _dense_gradient_grid_seeds(image, mask, cv2, *, min_gradient=8.0, stride=2, max_seeds=40):
+    """Select textured grid pixels inside ``mask`` when sparse corners are too scarce."""
+    gx = cv2.Sobel(image, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(image, cv2.CV_32F, 0, 1, ksize=3)
+    grad = cv2.magnitude(gx, gy)
+    ys, xs = np.nonzero(mask > 0)
+    if ys.size == 0:
+        return None
+    on_grid = ((ys % stride) == 0) & ((xs % stride) == 0)
+    ys, xs = ys[on_grid], xs[on_grid]
+    if ys.size == 0:
+        return None
+    strengths = grad[ys, xs]
+    keep = strengths >= float(min_gradient)
+    ys, xs, strengths = ys[keep], xs[keep], strengths[keep]
+    if ys.size < MIN_MATERIAL_CORNERS_PER_PATCH:
+        return None
+    if ys.size > max_seeds:
+        order = np.argsort(strengths)[::-1][:max_seeds]
+        ys, xs = ys[order], xs[order]
+    return np.stack([xs, ys], axis=1).astype(np.float32)[:, None, :]
+
+
 def _material_identity_tracks(images, joints, side, scale, cv2, diagnostics=None, *,
                               parts=('heel', 'toe')):
     """Track the same visible shoe features both ways; anatomy only bounds identity."""
@@ -324,45 +390,30 @@ def _material_identity_tracks(images, joints, side, scale, cv2, diagnostics=None
         diagnostics['parts'] = {}
     groups = {}
     for name in parts:
+        method = 'good_features_to_track_fb'
         seeds = cv2.goodFeaturesToTrack(images[seed_index], maxCorners=40,
                                        qualityLevel=.01, minDistance=2, mask=seed_masks[name])
-        if seeds is None:
-            return None
-        tracks = np.zeros((len(images), len(seeds), 1, 2), np.float32)
-        tracks[seed_index] = seeds
-        valid = np.ones(len(seeds), bool)
-        for direction in (-1, 1):
-            points = seeds.copy()
-            for index in range(seed_index+direction, len(images) if direction > 0 else -1, direction):
-                previous = index-direction
-                moved, status, _ = cv2.calcOpticalFlowPyrLK(images[previous], images[index], points, None, winSize=(21, 21), maxLevel=3)
-                back, back_status, _ = (cv2.calcOpticalFlowPyrLK(images[index], images[previous], moved, None, winSize=(21, 21), maxLevel=3)
-                                        if moved is not None else (None, None, None))
-                if moved is None or back is None or status is None or back_status is None:
-                    return None
-                xy = np.rint(moved[:, 0]).astype(int)
-                inside = (xy[:, 0] >= 0)&(xy[:, 0] < images[index].shape[1])&(xy[:, 1] >= 0)&(xy[:, 1] < images[index].shape[0])
-                identity = np.zeros(len(seeds), bool)
-                # Material identity was assigned at the clean seed exposure.
-                # Joint jitter must not relabel a tracked corner between halves.
-                whole_shoe = masks[index]
-                identity[inside] = whole_shoe[xy[inside, 1], xy[inside, 0]] > 0
-                valid &= (status[:, 0] == 1)&(back_status[:, 0] == 1)&(np.linalg.norm(back-points, axis=2)[:, 0] < 1.)&identity
-                tracks[index] = moved
-                points = moved
-        selected = tracks[:, valid]
+        selected, surviving = _track_material_seeds_fb(seeds, images, masks, seed_index, cv2)
+        if selected is None:
+            grid_seeds = _dense_gradient_grid_seeds(images[seed_index], seed_masks[name], cv2)
+            grid_selected, grid_surviving = _track_material_seeds_fb(
+                grid_seeds, images, masks, seed_index, cv2)
+            if grid_selected is not None:
+                seeds, selected, surviving = grid_seeds, grid_selected, grid_surviving
+                method = 'dense_gradient_grid_fb'
         if diagnostics is not None:
-            diagnostics['parts'][name] = {'seedFeatureCount': len(seeds),
-                                           'fullIntervalIdentityFeatureCount': int(valid.sum())}
-        if selected.shape[1] < MIN_MATERIAL_CORNERS_PER_PATCH:
-            return None
-        centered = selected[seed_index, :, 0]-selected[seed_index, :, 0].mean(axis=0)
-        if np.linalg.eigvalsh(centered.T@centered/len(centered))[0] < MIN_MATERIAL_PATCH_SPREAD_EIGENVALUE_PX2:
+            diagnostics['parts'][name] = {
+                'seedFeatureCount': 0 if seeds is None else len(seeds),
+                'fullIntervalIdentityFeatureCount': surviving,
+                'trackingMethod': method,
+            }
+        if selected is None:
             return None
         groups[name] = {'available': True, 'points': selected[0], 'initial': selected[0].copy(),
                         'valid': np.ones(selected.shape[1], bool), 'positions': [],
                         'validFeatureCounts': [], 'consensusPassed': True,
-                        'identityTracks': selected, 'seedFrameOffset': seed_index}
+                        'identityTracks': selected, 'seedFrameOffset': seed_index,
+                        'trackingMethod': method}
     return groups
 
 

@@ -297,7 +297,7 @@ def load_gvhmr_once(stage_mode: str = "combined") -> dict[str, Any]:
 
     timings: dict[str, float] = {}
     from tools.demo import demo as demo_module
-    from gvhmr_inference import _instrument_preprocessing
+    from gvhmr_inference import _instrument_preprocessing, _memoize_preprocess_get_batch
 
     _instrument_preprocessing(demo_module, timings)
     timings["demoImportsSeconds"] = time.perf_counter() - started
@@ -310,8 +310,9 @@ def load_gvhmr_once(stage_mode: str = "combined") -> dict[str, Any]:
 
     # The one-shot path sets no TF32/cuDNN toggles; keep warm-worker numerics equal.
 
-    # The split preprocessing worker releases each model after its upstream
-    # preprocessing step; the predictor retains only the small HMR4D model.
+    # Cache preprocessing models in both combined and preprocess modes so split
+    # workers reuse them across jobs instead of reloading each time; the
+    # predictor retains only the small HMR4D model.
     preprocessing_models: dict[str, Any] = {}
     preprocessing_load_seconds = 0.0
 
@@ -328,7 +329,7 @@ def load_gvhmr_once(stage_mode: str = "combined") -> dict[str, Any]:
 
         return constructor
 
-    if stage_mode == "combined":
+    if stage_mode in {"combined", "preprocess"}:
         for class_name in ("Tracker", "VitPoseExtractor", "Extractor"):
             original = getattr(demo_module, class_name)
             setattr(demo_module, class_name, cached_constructor(class_name, original))
@@ -354,6 +355,7 @@ def load_gvhmr_once(stage_mode: str = "combined") -> dict[str, Any]:
         gpu_name = None
     return {
         "demo": demo_module,
+        "memoizePreprocessGetBatch": _memoize_preprocess_get_batch,
         "model": model,
         "stageMode": stage_mode,
         "imageIdentity": os.environ.get("GVHMR_IMAGE_IDENTITY", "unknown"),
@@ -510,7 +512,8 @@ def process_job(job_path: Path, result_dir: Path, job_logs_dir: Path, state: dic
                         if stage_mode == "preprocess":
                             _clear_preprocess_cache(cfg)
                         phase_started = time.perf_counter()
-                        state["demo"].run_preprocess(cfg)
+                        with state["memoizePreprocessGetBatch"]():
+                            state["demo"].run_preprocess(cfg)
                         timings["preprocessSeconds"] = time.perf_counter() - phase_started
                         if stage_mode == "preprocess":
                             artifacts = _preprocess_artifacts(cfg)

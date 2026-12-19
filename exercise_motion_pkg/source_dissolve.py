@@ -37,7 +37,7 @@ class DissolveDetector(SceneDetector):
         second_rms = np.sqrt(np.mean(second**2, axis=1))
         energy = first_rms * second_rms
         cosine = np.mean(first * second, axis=1) / np.maximum(energy, 1e-6)
-        supported = np.count_nonzero((first_rms > 1.5) & (second_rms > 1.5) & (cosine > 0.65)) >= 3
+        supported = np.count_nonzero((first_rms > 2.0) & (second_rms > 2.0) & (cosine > 0.70)) >= 6
         if supported:
             if self._run is None:
                 self._run = (left, center, center, right)

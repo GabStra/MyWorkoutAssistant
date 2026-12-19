@@ -69,6 +69,15 @@ def associate_source_pose_frames(frames):
             swapped = max(distance(p, c) for p, c in zip(predicted, reversed(current)))
             if same <= .6 * separation or swapped >= same:
                 continue
+            # Over a coarse sample step, a sharp single-limb acceleration/reversal
+            # while the opposite limb remains anchored near its previous position can
+            # overshoot linear extrapolation so that ``swapped < same`` even when
+            # neither hypothesis matches prediction. That is not a swap signal.
+            displacements = [distance(p, c) for p, c in zip(previous, current)]
+            if (swapped > separation
+                    and min(displacements) < .25 * separation
+                    and max(displacements) > .6 * separation):
+                continue
             identifiable = (
                 swapped < .25 * separation and
                 max(distance(p, o) for p, o in zip(previous, older)) < .2 * separation

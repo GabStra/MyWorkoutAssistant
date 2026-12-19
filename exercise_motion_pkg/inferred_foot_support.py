@@ -74,6 +74,30 @@ def raw_clock_matches_selected_exposures(raw_frames, raw_clock, selected_clock):
     return selected_exposure_representatives(raw_frames, raw_clock, selected_clock) is not None
 
 
+_VOLATILE_RECEIPT_KEYS = (
+    "sourceManifestSha256",
+    "clockSha256",
+    "selectedClockReceiptSha256",
+)
+
+
+def _strip_volatile_receipt_keys(value):
+    if isinstance(value, dict):
+        return {
+            k: _strip_volatile_receipt_keys(v)
+            for k, v in value.items()
+            if k not in _VOLATILE_RECEIPT_KEYS
+        }
+    if isinstance(value, list):
+        return [_strip_volatile_receipt_keys(item) for item in value]
+    return value
+
+
+def same_foot_inference_semantics(left, right) -> bool:
+    """Compare hypothesis/inference payloads ignoring rewritten receipt SHA bookkeeping keys."""
+    return _strip_volatile_receipt_keys(left) == _strip_volatile_receipt_keys(right)
+
+
 def infer_foot_material_support(workspace, video, contract, evidence, plan, raw_path, *, fit_only=False):
     from .motion_io import load_motion_json
     from .pipeline import canonicalize_camera_motion_clip
@@ -84,8 +108,9 @@ def infer_foot_material_support(workspace, video, contract, evidence, plan, raw_
     def unavailable(reason):
         return {"status": "unavailable", "reason": reason}
 
-    if not plan or plan != source_foot_reconstruction_hypotheses(
-            workspace, video, contract, evidence, fit_only=fit_only):
+    fresh_plan = source_foot_reconstruction_hypotheses(
+        workspace, video, contract, evidence, fit_only=fit_only)
+    if not plan or fresh_plan is None or not same_foot_inference_semantics(plan, fresh_plan):
         return unavailable("source_hypothesis_provenance_mismatch")
     try:
         raw = load_motion_json(raw_path)
@@ -206,7 +231,7 @@ def infer_foot_material_support(workspace, video, contract, evidence, plan, raw_
         "geometryProvenance": "inferred", "surface": "floor_gauge",
         "rawMotionSha256": hashlib.sha256(raw_path.read_bytes()).hexdigest(),
         "sourceApproval": False, "geometryApproval": False, "acceptanceEligible": False,
-        **{key: plan[key] for key in (
+        **{key: fresh_plan[key] for key in (
             "sourceVideoSha256", "sourcePoseReferenceSha256", "clockSha256", "parentVideoSha256",
             "sourceManifestSha256")},
         "samples": samples,

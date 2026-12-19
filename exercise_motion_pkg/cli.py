@@ -29,6 +29,7 @@ from exercise_motion_pkg.bake_and_rank import (
     audit_selected_outputs,
     prefetch_ranked_youtube_sources,
     run_bake_and_rank_pipeline,
+    selection_manifest_failure_summary,
     run_bake_and_rank_reselection,
     revalidate_library_workspace,
 )
@@ -2070,6 +2071,8 @@ def main() -> None:
                 print(f"Preview HTML: {Path(selected_preview).resolve()}")
         else:
             print("Selected Wear skeleton: none")
+            for line in selection_manifest_failure_summary(manifest):
+                print(f"  candidate failure: {line}", flush=True)
             raise SystemExit(1)
         return
     if args.command == "convert-video-webm":

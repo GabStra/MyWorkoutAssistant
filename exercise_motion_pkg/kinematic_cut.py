@@ -877,6 +877,26 @@ def _cycle_proposals(
                 )
             )
         )
+        seen_pair_bounds: set[tuple[float, float, float]] = set()
+
+        def append_pair(first_member: dict[str, float], second_member: dict[str, float], confidence: float) -> None:
+            pair_key = (
+                round(first_member["startSeconds"], 6),
+                round(first_member["endSeconds"], 6),
+                round(second_member["endSeconds"], 6),
+            )
+            if pair_key in seen_pair_bounds:
+                return
+            seen_pair_bounds.add(pair_key)
+            pairs.append(CutProposal(
+                first_member["startSeconds"], second_member["endSeconds"],
+                "once_pair" if allow_open_pair else "alternating_pair",
+                confidence,
+                {"completeMemberIntervals": [first_member, second_member],
+                 "distinctSideCoverageRequired": True,
+                 "durationSeconds": second_member["endSeconds"] - first_member["startSeconds"],
+                 "cycleCount": 2.0}))
+
         for first, second in ((first, second) for first in ordered for second in ordered
                               if first.end_seconds <= second.start_seconds
                               and (allow_open_pair or first.end_seconds == second.start_seconds)):
@@ -909,12 +929,65 @@ def _cycle_proposals(
                 for member in members
             ):
                 continue
-            pairs.append(CutProposal(first.start_seconds, second.end_seconds,
-                "once_pair" if allow_open_pair else "alternating_pair",
-                min(first.confidence, second.confidence),
-                {"completeMemberIntervals": members, "distinctSideCoverageRequired": True,
-                 "durationSeconds": second.end_seconds - first.start_seconds,
-                 "cycleCount": 2.0}))
+            append_pair(members[0], members[1], min(first.confidence, second.confidence))
+        if not allow_open_pair and not pairs:
+            # Independent per-cycle signal refinement can nudge a shared turning
+            # point in opposite directions and break exact seam adjacency. Pair
+            # adjacent raw cycles on their shared turning point and refine only
+            # the outer pair bounds.
+            raw_scored = sorted(scored[:proposal_limit], key=lambda item: item[2].start_seconds)
+            for (score_a, _, raw_a), (score_b, _, raw_b) in (
+                (item_a, item_b)
+                for item_a in raw_scored
+                for item_b in raw_scored
+                if item_a[2].end_seconds == item_b[2].start_seconds
+                and item_a[2].start_seconds < item_b[2].start_seconds
+            ):
+                shared_seconds = raw_a.end_seconds
+                pair_start, pair_end = raw_a.start_seconds, raw_b.end_seconds
+                if looping:
+                    refined_start, _ = _refine_cycle_bounds_to_signal(
+                        signal=signal,
+                        start_seconds=raw_a.start_seconds,
+                        end_seconds=shared_seconds,
+                        peak_seconds=raw_a.peak_seconds,
+                    )
+                    _, refined_end = _refine_cycle_bounds_to_signal(
+                        signal=signal,
+                        start_seconds=shared_seconds,
+                        end_seconds=raw_b.end_seconds,
+                        peak_seconds=raw_b.peak_seconds,
+                    )
+                    pair_start, pair_end = refined_start, refined_end
+                    pair_start, pair_end = _pair_observed_loop_boundaries(
+                        frames, pair_start, pair_end, raw_a.peak_seconds,
+                    )
+                if _has_usable_pose_constraints(start_constraints) or _has_usable_pose_constraints(end_constraints):
+                    pair_start, pair_end = _refine_cycle_bounds_to_poses(
+                        frames=frames,
+                        signal=signal,
+                        start_seconds=pair_start,
+                        end_seconds=pair_end,
+                        start_constraints=start_constraints if isinstance(start_constraints, dict) else None,
+                        end_constraints=end_constraints if isinstance(end_constraints, dict) else None,
+                        looping=looping,
+                    )
+                if not (pair_start < raw_a.peak_seconds < shared_seconds < raw_b.peak_seconds < pair_end):
+                    continue
+                first_member = {
+                    "startSeconds": pair_start,
+                    "peakSeconds": raw_a.peak_seconds,
+                    "endSeconds": shared_seconds,
+                }
+                second_member = {
+                    "startSeconds": shared_seconds,
+                    "peakSeconds": raw_b.peak_seconds,
+                    "endSeconds": pair_end,
+                }
+                append_pair(
+                    first_member, second_member,
+                    max(0.0, min(1.0, min(score_a, score_b) * signal.quality)),
+                )
     if contract_completion_mode(contract) == "alternating_pair":
         return pairs
     return [*proposals, *pairs]

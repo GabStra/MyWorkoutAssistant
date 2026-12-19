@@ -42,6 +42,7 @@ from exercise_motion_pkg.browser_workers import browser_session, browser_worker
 from exercise_motion_pkg.revalidation_contracts import RevalidationContractCache, with_revalidation_contract
 
 import base64
+import contextvars
 import copy
 import hashlib
 import html
@@ -22712,7 +22713,10 @@ def complete_source_pair_phase_metrics(
                                          rig_pose=bool(pose.get("fixedRig")))
         outer = {**outer, "sharedHoldEvidence": evidence}
         if not evidence["passed"]:
-            return {**outer, **failed, "memberPhaseChecksPassed": False,
+            return {**outer, **failed,
+                    "memberPhaseChecksPassed": bool(members) and all(
+                        bool(member.get("passed")) for member in members
+                    ),
                     "members": members, "reason": evidence["reason"]}
     if open_sequence:
         # Retain the nearest real pose sample on either side of each requested
@@ -26646,10 +26650,14 @@ def run_bake_and_rank_pipeline(
     effective_ranker = None
     if section_selection_enabled(request):
         effective_ranker = loop_ranker or rank_review_items_with_llama_cpp
+    from .body_support_observation import global_body_support_cache_scope
+
     vision_session: LazyLlamaCppVisionSession | None = shared_vision_session
     owns_vision_session = False
     caption_images: Callable[..., str] | None = None
     support_dominance_classifier = None
+    _body_support_scope = global_body_support_cache_scope(resolved_youtube_source_cache_dir(request))
+    _body_support_scope.__enter__()
     try:
         if (
             request.classify_support_dominance
@@ -26844,9 +26852,12 @@ def run_bake_and_rank_pipeline(
             ),
         }
     finally:
-        if vision_session is not None and owns_vision_session:
-            vision_session.close()
-            pipeline_timings.update(vision_session.timing_manifest())
+        try:
+            if vision_session is not None and owns_vision_session:
+                vision_session.close()
+                pipeline_timings.update(vision_session.timing_manifest())
+        finally:
+            _body_support_scope.__exit__(None, None, None)
 
     manifest_started = time.perf_counter()
     ranked_review_entries = []
@@ -27132,6 +27143,87 @@ def source_family_failure_stage(
         return None
     if status == "failed":
         return None
+    return None
+
+
+_SYSTEMIC_CONTROLLED_FIT_REASONS = frozenset(
+    {
+        "source_support_validation_unresolved",
+        "support_initialization_joint_plant_infeasible",
+        "support_initialization_joint_plant_unresolved",
+        "support_initialization_timed_out",
+    }
+)
+
+
+def _systemic_multi_window_failure_signature(
+    result: dict[str, Any],
+    *,
+    materialized_rejection_reasons: Iterable[str] = (),
+) -> str | None:
+    """Return a systemic failure signature shared across independent windows of one video.
+
+    Requires at least 2 independent (non-duplicate) windows of the same source family
+    before halting sibling retries, preserving single-window recovery and parent fallbacks.
+    """
+    status = str(result.get("status") or "").strip()
+    if status in {
+        "rejected_raw_reconstruction_validation",
+        "rejected_incomplete_reconstruction_tracking",
+        "rejected_reconstruction_validation",
+    }:
+        return None
+
+    failure_reasons: list[str] = []
+    reason_tags: list[str] = []
+    for failure in result.get("failures") or []:
+        if not isinstance(failure, dict):
+            continue
+        reason = str(failure.get("reason") or "").strip()
+        if reason:
+            failure_reasons.append(reason)
+        tags = failure.get("reasonTags")
+        if isinstance(tags, list):
+            reason_tags.extend(str(t).strip() for t in tags if str(t).strip())
+
+    # Do not count a window that was already marked as a duplicate of another window.
+    if "duplicate_effective_source_window" in reason_tags:
+        return None
+
+    if status == "needs_source_review":
+        return "needs_source_review"
+    if status == "skipped_pre_reconstruction_source_validation":
+        return "skipped_pre_reconstruction_source_validation"
+    if status == "rejected_source_support_contract":
+        primary = failure_reasons[0] if failure_reasons else "source_support_contract"
+        return f"rejected_source_support_contract:{primary}"
+
+    all_reasons: list[str] = [str(r).strip() for r in materialized_rejection_reasons if str(r).strip()]
+    for rc in result.get("rejectedSourceClips") or []:
+        if isinstance(rc, dict):
+            for tag in rc.get("rejectionReasons") or []:
+                if str(tag).strip():
+                    all_reasons.append(str(tag).strip())
+            skeleton_path = rc.get("skeletonPath")
+            if isinstance(skeleton_path, str) and skeleton_path:
+                try:
+                    skel = json.loads(Path(skeleton_path).read_text(encoding="utf-8"))
+                    cmf = skel.get("controlledMotionFit") or {}
+                    fit_reason = str(cmf.get("reason") or "").strip()
+                    if fit_reason in _SYSTEMIC_CONTROLLED_FIT_REASONS:
+                        return f"controlled_motion:{fit_reason}"
+                except (OSError, ValueError):
+                    pass
+
+    all_reason_set = set(all_reasons) | set(failure_reasons)
+    for fit_reason in sorted(_SYSTEMIC_CONTROLLED_FIT_REASONS):
+        if fit_reason in all_reason_set:
+            return f"controlled_motion:{fit_reason}"
+    if "controlled_motion_fit_rejected" in all_reason_set:
+        if "canonical_execution_mismatch" in all_reason_set:
+            return "materialized:canonical_execution_mismatch"
+        if "equipment_scene_missing_or_invalid" in all_reason_set:
+            return "materialized:equipment_scene_missing_or_invalid"
     return None
 
 
@@ -29833,6 +29925,11 @@ def process_ranked_candidates_until_final_selection(
             materialized_rejection_reasons=materialized_rejection_reasons,
         )
         if failure_stage is None:
+            failure_stage = _systemic_multi_window_failure_signature(
+                result,
+                materialized_rejection_reasons=materialized_rejection_reasons,
+            )
+        if failure_stage is None:
             return None
         attempts_by_stage = source_family_failure_attempts.setdefault(source_family_key, {})
         failed_attempts = attempts_by_stage.setdefault(failure_stage, set())
@@ -30207,6 +30304,10 @@ def process_ranked_candidates_until_final_selection(
                 "candidate "
                 f"{processed_new_candidate_count}: {ranked_candidate_progress_label(ranked_candidate)} "
                 f"status={result.get('status')} review_items=0 total_seconds={total_seconds}"
+                + "".join(
+                    f"\n[bake-and-rank]   failure: {line}"
+                    for line in candidate_result_failure_summaries(result)
+                )
             )
             candidate_queue[candidate_queue_index:] = reprioritize_candidates_after_failure(
                 candidate_queue[candidate_queue_index:],
@@ -30625,41 +30726,104 @@ def process_ranked_candidates_for_selection(
         )
 
     results_by_index: dict[int, tuple[dict[str, Any], list[ReviewItem], list[dict[str, Any]]]] = {}
-    next_index = 0
+    blocked_source_families: dict[str, dict[str, Any]] = {}
+    source_family_failure_attempts: dict[str, dict[str, set[str]]] = {}
+    active_source_families: set[str] = set()
+    pending_indices = list(range(len(candidates_to_process)))
+    launched_count = 0
+
+    def _can_launch_more() -> bool:
+        return (
+            bool(pending_indices)
+            and len(futures) < workers
+            and ready_candidate_capacity_in_launched_prefix(results_by_index, launched_count)
+            < fallback_ready_target
+        )
+
+    def _submit_next(executor: ThreadPoolExecutor) -> bool:
+        nonlocal launched_count
+        chosen_pos: int | None = None
+        for pos, cand_idx in enumerate(pending_indices):
+            _orig_idx, rc = candidates_to_process[cand_idx]
+            family_key = ranked_candidate_source_family_key(rc)
+            if family_key is not None and family_key in blocked_source_families:
+                block = blocked_source_families[family_key]
+                results_by_index[cand_idx] = (
+                    build_skipped_blocked_source_family_result(rc, block),
+                    [],
+                    [],
+                )
+                pending_indices.pop(pos)
+                launched_count += 1
+                return True
+            if family_key is None or family_key not in active_source_families:
+                chosen_pos = pos
+                break
+        if chosen_pos is None:
+            return False
+        cand_idx = pending_indices.pop(chosen_pos)
+        _original_index, ranked_candidate = candidates_to_process[cand_idx]
+        family_key = ranked_candidate_source_family_key(ranked_candidate)
+        if family_key is not None:
+            active_source_families.add(family_key)
+        isolated_args = [
+            ranked_candidate,
+            request,
+            preview_baker,
+            support_dominance_classifier,
+            source_cut_caption_images,
+            exercise_motion_contract_resolver,
+            run_reconstruction_exclusive,
+            (
+                prepared_candidate_video_paths.get(ranked_candidate.workspace_slug)
+                if prepared_candidate_video_paths is not None
+                else None
+            ),
+            next_candidate_deadline(),
+        ]
+        ctx = contextvars.copy_context()
+        futures[
+            executor.submit(
+                ctx.run,
+                process_ranked_candidate_isolated,
+                *isolated_args,
+            )
+        ] = (cand_idx, ranked_candidate, family_key)
+        launched_count += 1
+        return True
+
     with ThreadPoolExecutor(max_workers=workers) as executor:
         futures = {}
-        while (
-            next_index < len(candidates_to_process)
-            and len(futures) < workers
-            and ready_candidate_capacity_in_launched_prefix(results_by_index, next_index) < fallback_ready_target
-        ):
-            _original_index, ranked_candidate = candidates_to_process[next_index]
-            isolated_args = [
-                ranked_candidate,
-                request,
-                preview_baker,
-                support_dominance_classifier,
-                source_cut_caption_images,
-                exercise_motion_contract_resolver,
-                run_reconstruction_exclusive,
-                (
-                    prepared_candidate_video_paths.get(ranked_candidate.workspace_slug)
-                    if prepared_candidate_video_paths is not None
-                    else None
-                ),
-                next_candidate_deadline(),
-            ]
-            futures[
-                executor.submit(
-                    process_ranked_candidate_isolated,
-                    *isolated_args,
-                )
-            ] = next_index
-            next_index += 1
+        while _can_launch_more():
+            if not _submit_next(executor):
+                break
         while futures:
             for future in as_completed(list(futures)):
-                index = futures.pop(future)
-                results_by_index[index] = future.result()
+                index, finished_candidate, family_key = futures.pop(future)
+                if family_key is not None:
+                    active_source_families.discard(family_key)
+                result_tuple = future.result()
+                results_by_index[index] = result_tuple
+                finished_result = result_tuple[0]
+                if family_key is not None and finished_result.get("status") != "ready_for_selection":
+                    sig = _systemic_multi_window_failure_signature(finished_result)
+                    if sig is not None:
+                        attempt_key = ranked_candidate_attempt_key(finished_candidate)
+                        attempts = source_family_failure_attempts.setdefault(family_key, {}).setdefault(sig, set())
+                        attempts.add(attempt_key)
+                        if len(attempts) >= 2:
+                            blocked_source_families.setdefault(
+                                family_key,
+                                {
+                                    "sourceFamilyKey": family_key,
+                                    "reason": f"source_family_failure_converged:{sig}",
+                                    "failureStage": sig,
+                                    "independentFailedWindowCount": len(attempts),
+                                    "failedSourceWindowAttemptKeys": sorted(attempts),
+                                    "sourceWindowAttemptKey": attempt_key,
+                                    "videoId": finished_candidate.candidate.get("videoId"),
+                                },
+                            )
                 if (
                     not request.pre_reconstruction_source_validation
                     and ready_candidate_count_in_prefix(results_by_index) >= fallback_ready_target
@@ -30668,38 +30832,9 @@ def process_ranked_candidates_for_selection(
                         pending.cancel()
                     futures.clear()
                     break
-                while (
-                    next_index < len(candidates_to_process)
-                    and len(futures) < workers
-                    and (
-                        request.pre_reconstruction_source_validation
-                        or ready_candidate_capacity_in_launched_prefix(results_by_index, next_index)
-                        < fallback_ready_target
-                    )
-                ):
-                    _original_index, ranked_candidate = candidates_to_process[next_index]
-                    isolated_args = [
-                        ranked_candidate,
-                        request,
-                        preview_baker,
-                        support_dominance_classifier,
-                        source_cut_caption_images,
-                        exercise_motion_contract_resolver,
-                        run_reconstruction_exclusive,
-                        (
-                            prepared_candidate_video_paths.get(ranked_candidate.workspace_slug)
-                            if prepared_candidate_video_paths is not None
-                            else None
-                        ),
-                        next_candidate_deadline(),
-                    ]
-                    futures[
-                        executor.submit(
-                            process_ranked_candidate_isolated,
-                            *isolated_args,
-                        )
-                    ] = next_index
-                    next_index += 1
+                while _can_launch_more():
+                    if not _submit_next(executor):
+                        break
                 break
     processed_by_original_index = {
         candidates_to_process[index][0]: result_tuple
@@ -30885,6 +31020,54 @@ def _candidate_processing_exception_metadata(exc: Exception, stage: str) -> dict
     return metadata
 
 
+# Exceptions that indicate a defect in our own code rather than a bad candidate.
+_CODE_DEFECT_EXCEPTION_TYPES = (
+    NameError,
+    AttributeError,
+    TypeError,
+    ImportError,
+    AssertionError,
+    NotImplementedError,
+)
+
+
+def candidate_failure_summary(failure: dict[str, Any]) -> str:
+    """Return a one-line description of a recorded candidate failure."""
+    parts: list[str] = []
+    if failure.get("failureStage"):
+        parts.append(f"stage={failure['failureStage']}")
+    exception_type = failure.get("exceptionType")
+    message = " ".join(str(failure.get("message") or failure.get("reason") or "").split())
+    if len(message) > 240:
+        message = message[:237] + "..."
+    parts.append(f"{exception_type}: {message}" if exception_type else message)
+    for key in ("rejectionReasons", "details"):
+        reasons = failure.get(key)
+        if isinstance(reasons, (list, tuple)) and reasons:
+            parts.append(f"{key}=[{', '.join(str(item) for item in reasons)}]")
+    return " ".join(part for part in parts if part).strip()
+
+
+def candidate_result_failure_summaries(result: dict[str, Any]) -> list[str]:
+    return [
+        candidate_failure_summary(failure)
+        for failure in result.get("failures") or []
+        if isinstance(failure, dict)
+    ]
+
+
+def selection_manifest_failure_summary(manifest: dict[str, Any]) -> list[str]:
+    """Unique failure lines across every candidate of a selection manifest."""
+    summaries: list[str] = []
+    for result in manifest.get("candidateResults") or []:
+        if not isinstance(result, dict):
+            continue
+        for line in candidate_result_failure_summaries(result):
+            if line not in summaries:
+                summaries.append(line)
+    return summaries
+
+
 def process_ranked_candidate(
     ranked_candidate: RankedCandidate,
     *,
@@ -30965,6 +31148,7 @@ def process_ranked_candidate(
             if exercise_motion_contract_resolver is not None
             else exercise_motion_contract_from_candidate(ranked_candidate.candidate)
         )
+        gate_source_video = prepared_video_path
         source_support_preflight_evidence, source_support_preflight = preflight_candidate_body_support(
             candidate_workspace,
             preview_exercise_motion_contract,
@@ -31082,7 +31266,11 @@ def process_ranked_candidate(
         if pending_support_inference:
             from .inferred_foot_support import infer_foot_material_support
 
-            selected = candidate_workspace / "input" / "selected_segment.mp4"
+            selected = (
+                Path(gate_source_video)
+                if gate_source_video is not None
+                else candidate_workspace / "input" / "selected_segment.mp4"
+            )
             plan = source_support_preflight.get("footReconstructionHypotheses")
             independent_pending = plan is None and bool(
                 ((preview_exercise_motion_contract or {}).get("bodySupportRequirements") or {}).get("required")
@@ -31289,6 +31477,7 @@ def process_ranked_candidate(
         eligible = build_candidate_review_eligible_loops(
             cleaned_clip,
             source_interval_authority=source_interval_authority,
+            exercise_motion_contract=preview_exercise_motion_contract,
         )
         if interval_pass is not None:
             eligible, deferred = _single_cycle_pass(eligible, source_interval_authority, interval_pass)
@@ -31744,6 +31933,15 @@ def process_ranked_candidate(
         exception_metadata = _candidate_processing_exception_metadata(exc, active_stage)
         failure.update(exception_metadata)
         result_payload["failureExceptionType"] = exception_metadata["exceptionType"]
+        if isinstance(exc, _CODE_DEFECT_EXCEPTION_TYPES):
+            failure["codeDefectSuspected"] = True
+            result_payload["codeDefectSuspected"] = True
+            bake_and_rank_progress(
+                "INTERNAL ERROR (suspected code defect, not a candidate problem) "
+                f"{ranked_candidate_progress_label(ranked_candidate)}: "
+                f"{candidate_failure_summary(failure)}\n"
+                f"{failure['traceback']}"
+            )
         if exception_metadata.get("failureOwner"):
             result_payload["failureOwner"] = exception_metadata["failureOwner"]
         if exception_metadata.get("processingRetryPolicy"):
@@ -32722,7 +32920,10 @@ def build_full_clip_eligible_loop(cleaned_clip: Any) -> EligibleLoop:
 
 
 def build_preview_detected_eligible_loops(
-    cleaned_clip: Any, *, retain_full_clip: bool = False,
+    cleaned_clip: Any,
+    *,
+    retain_full_clip: bool = False,
+    exercise_motion_contract: dict[str, Any] | None = None,
 ) -> list[EligibleLoop]:
     """Build detected cuts while retaining the complete reconstructed motion.
 
@@ -32733,13 +32934,31 @@ def build_preview_detected_eligible_loops(
     the pre-RECONSTRUCTION validated repetition available to final validation.
     """
     from exercise_motion_pkg.preview import detect_preview_loops_for_clip
+    from exercise_motion_pkg.source_action_evidence import (
+        bilateral_elbow_cycle_required,
+        elbow_cycle_evidence,
+    )
 
     detected_loops = detect_preview_loops_for_clip(cleaned_clip)
+    require_elbow_cycle = bilateral_elbow_cycle_required(exercise_motion_contract)
+    clip_frames = list(getattr(cleaned_clip, "frames", ()) or ())
     eligible: list[EligibleLoop] = []
     fps = float(getattr(cleaned_clip, "fps", 30.0) or 30.0)
     for loop_index, loop in enumerate(detected_loops):
         start_frame = max(0, int(loop.get("startFrame", 0) or 0))
         end_frame = max(start_frame, int(loop.get("endFrame", start_frame) or start_frame))
+        if require_elbow_cycle and clip_frames:
+            slice_pose = {
+                "frames": [
+                    {
+                        "joints": getattr(frame, "joints", {}),
+                        "sourceTimeSec": getattr(frame, "time_sec", idx / max(fps, 1e-9)),
+                    }
+                    for idx, frame in enumerate(clip_frames[start_frame:end_frame + 1], start=start_frame)
+                ]
+            }
+            if elbow_cycle_evidence(slice_pose, exercise_motion_contract).get("passed") is not True:
+                continue
         start_seconds = float(loop.get("startTimeSec", start_frame / fps) or 0.0)
         end_seconds = float(loop.get("endTimeSec", end_frame / fps) or 0.0)
         # _detect_preview_loops supplies frame/time bounds but no artifact
@@ -33789,6 +34008,7 @@ def build_candidate_review_eligible_loops(
     cleaned_clip: Any,
     *,
     source_interval_authority: dict[str, Any],
+    exercise_motion_contract: dict[str, Any] | None = None,
 ) -> list[EligibleLoop]:
     if bool(source_interval_authority.get("authoritative")):
         if (source_interval_authority.get('sourcePairExecutionUnit') or {}).get('executionUnitComplete') is True:
@@ -33831,8 +34051,14 @@ def build_candidate_review_eligible_loops(
             # any post-reconstruction cycle proposed within it.
             reviewed_cut = source_interval_authority.get("reviewedFullCut")
             if not reviewed_cut:
-                return build_preview_detected_eligible_loops(cleaned_clip)
-            loops = build_preview_detected_eligible_loops(cleaned_clip, retain_full_clip=True)
+                return build_preview_detected_eligible_loops(
+                    cleaned_clip, exercise_motion_contract=exercise_motion_contract
+                )
+            loops = build_preview_detected_eligible_loops(
+                cleaned_clip,
+                retain_full_clip=True,
+                exercise_motion_contract=exercise_motion_contract,
+            )
             # The clip duration includes the final exposure. The selected
             # cycle's interval instead ends at its last sampled key.
             full = loops[-1]
@@ -33850,7 +34076,9 @@ def build_candidate_review_eligible_loops(
             )
             return loops
         return [build_full_clip_eligible_loop(cleaned_clip)]
-    return build_preview_detected_eligible_loops(cleaned_clip)
+    return build_preview_detected_eligible_loops(
+        cleaned_clip, exercise_motion_contract=exercise_motion_contract
+    )
 
 
 def classify_support_dominance_for_review_loop(
@@ -42278,7 +42506,11 @@ def constrain_baked_payload_to_source_articulation(
             variant_identity = fit_input_variant_identity or "unlabelled-fit"
             variant_hash = hashlib.sha256(variant_identity.encode("utf-8")).hexdigest()[:6]
             fit_input_receipt = None
-            if fit_input_capture_directory is not None:
+            capture_fit_receipts = (
+                os.environ.get("EXERCISE_MOTION_CAPTURE_FIT_RECEIPTS", "").strip().lower()
+                in {"1", "true", "yes", "on"}
+            )
+            if fit_input_capture_directory is not None and capture_fit_receipts:
                 receipt_head = {
                     "schemaVersion": 1,
                     "variantIdentity": variant_identity,
@@ -43007,7 +43239,9 @@ def bake_inferred_support_diagnostic(
         candidate_workspace=workspace, exercise_motion_contract=contract,
     )
     loops = build_candidate_review_eligible_loops(
-        load_motion_json(cleaned_path), source_interval_authority=authority,
+        load_motion_json(cleaned_path),
+        source_interval_authority=authority,
+        exercise_motion_contract=contract,
     )
     kwargs = {
         "exercise_name": exercise_name,
@@ -43081,8 +43315,9 @@ def bake_preview_loops_with_playwright(
             candidate_workspace / "raw" / "motion.raw.json", fit_only=independent_pending_support)
         if independent_pending_support and not (plan or {}).get("independentPendingSupport"):
             raise ValueError("independent_pending_support_not_verified")
+        from .inferred_foot_support import same_foot_inference_semantics
         if (inferred["status"] != "inferred"
-                or inferred != supplied_inference):
+                or not same_foot_inference_semantics(inferred, supplied_inference)):
             raise ValueError(
                 "fit_only_foot_inference_not_verified" if independent_pending_support
                 else "connected_regional_foot_inference_not_verified" if regional_review is not None
@@ -43355,6 +43590,9 @@ def bake_preview_loops_with_playwright(
                 review_source_clips=review_source_clips,
                 raw_motion_fallback_evidence=raw_motion_fallback_evidence,
                 deadline=deadline,
+                cached_source_pose_reference=source_pose,
+                cached_source_camera_reference=source_camera_reference,
+                cached_source_camera_allow_timeline_only=retained_only,
                 **({"independent_pending_support": True} if independent_pending_support else {}),
             )
 
@@ -43633,6 +43871,9 @@ def _preview_fit_loop_order(eligible_loops: list[EligibleLoop]) -> list[Eligible
     )
 
 
+_UNSET_REFERENCE = object()
+
+
 @browser_worker(task_name="preview_loop_bake_and_fit")
 def _bake_preview_loops_with_playwright_uncached(
     preview_html_path: Path,
@@ -43651,6 +43892,9 @@ def _bake_preview_loops_with_playwright_uncached(
     raw_motion_fallback_evidence: dict[str, Any] | None = None,
     deadline: float | None = None,
     independent_pending_support: bool = False,
+    cached_source_pose_reference: Any = _UNSET_REFERENCE,
+    cached_source_camera_reference: Any = _UNSET_REFERENCE,
+    cached_source_camera_allow_timeline_only: bool | None = None,
 ) -> list[BakedLoopArtifact]:
     try:
         from playwright.sync_api import sync_playwright
@@ -43671,15 +43915,25 @@ def _bake_preview_loops_with_playwright_uncached(
         "artifactReviewRenderSeconds": 0.0,
         "artifacts": [],
     }
-    source_pose_reference = load_verified_source_pose_reference(
-        candidate_workspace / "segment_detection" / "exact_source_pose_reference.json",
-        candidate_workspace / "input" / "selected_segment.mp4")
+    if cached_source_pose_reference is not _UNSET_REFERENCE:
+        source_pose_reference = cached_source_pose_reference
+    else:
+        source_pose_reference = load_verified_source_pose_reference(
+            candidate_workspace / "segment_detection" / "exact_source_pose_reference.json",
+            candidate_workspace / "input" / "selected_segment.mp4")
     reviewed_cut_requested = any(loop.loop.get("type") == "reviewed_full_cut" for loop in eligible_loops)
-    source_camera_reference = load_baked_source_camera_reference(
-        candidate_workspace, source_pose_reference,
-        **({"allow_timeline_only": True} if independent_pending_support or reviewed_cut_requested
-            or "inferredFootMaterialSupport" in (source_foot_support_evidence or {}) else {}),
+    allow_timeline_only = bool(
+        independent_pending_support or reviewed_cut_requested
+        or "inferredFootMaterialSupport" in (source_foot_support_evidence or {})
     )
+    if (cached_source_camera_reference is not _UNSET_REFERENCE
+            and cached_source_camera_allow_timeline_only == allow_timeline_only):
+        source_camera_reference = cached_source_camera_reference
+    else:
+        source_camera_reference = load_baked_source_camera_reference(
+            candidate_workspace, source_pose_reference,
+            **({"allow_timeline_only": True} if allow_timeline_only else {}),
+        )
     reviewed_cut_lineage = None
     if reviewed_cut_requested:
         authority = pre_reconstruction_source_interval_authority(
@@ -43705,15 +43959,35 @@ def _bake_preview_loops_with_playwright_uncached(
     browser_preview_html_path, staged_preview_temp = stage_preview_for_browser_if_needed(
         preview_html_path
     )
-    browser_started = time.perf_counter()
-    with browser_session(launch_chromium_browser) as browser:
-        page = browser.new_page(viewport={"width": 960, "height": 720}, device_scale_factor=1)
+    browser_ctx = None
+    page = None
+
+    def ensure_browser_page():
+        nonlocal browser_ctx, page
+        if page is not None:
+            return page
+        open_started = time.perf_counter()
+        browser_ctx = browser_session(launch_chromium_browser)
+        active_browser = browser_ctx.__enter__()
+        page = active_browser.new_page(viewport={"width": 960, "height": 720}, device_scale_factor=1)
         page.goto(browser_preview_html_path.resolve().as_uri(), wait_until="networkidle")
         page.wait_for_function("() => window.exerciseMotionAutomation != null")
-        payload_summary = page.evaluate("() => window.exerciseMotionAutomation.getPayloadSummary()")
-        preview_bake_diagnostics["browserStartupAndPageReadySeconds"] = (
-            time.perf_counter() - browser_started
+        preview_bake_diagnostics["browserStartupAndPageReadySeconds"] += (
+            time.perf_counter() - open_started
         )
+        return page
+
+    def close_browser_page():
+        nonlocal browser_ctx, page
+        ctx = browser_ctx
+        browser_ctx = None
+        page = None
+        if ctx is not None:
+            ctx.__exit__(None, None, None)
+
+    try:
+        page = ensure_browser_page()
+        payload_summary = page.evaluate("() => window.exerciseMotionAutomation.getPayloadSummary()")
         motion_tuning_enabled = bool(
             payload_summary.get("motionTuningEnabled", True)
             if isinstance(payload_summary, dict)
@@ -43814,7 +44088,8 @@ def _bake_preview_loops_with_playwright_uncached(
                     expected_parent_frame_bounds: tuple[int, int] | None = None,
                 ) -> dict[str, Any]:
                     export_started = time.perf_counter()
-                    baked = page.evaluate(
+                    active_page = ensure_browser_page()
+                    baked = active_page.evaluate(
                         """({ loopIndex, startSeconds, endSeconds, explicitFrameRange,
                               explicitTimeRange, startFrame, endFrame, options }) =>
                             explicitFrameRange
@@ -44097,13 +44372,30 @@ def _bake_preview_loops_with_playwright_uncached(
                             and isinstance(artifact_source_support_evidence, dict)):
                         from .fit_runtime import fund_dependent_cycle_fit
                         fund_dependent_cycle_fit(pre_fit_frames or [])
-                    primary_fit_timeout, retained_reserve = baseline_source_articulation_fit_budget(
+                    remaining_budget = (
                         None if deadline is None
-                        else max(0.0, deadline - time.perf_counter()),
+                        else max(0.0, deadline - time.perf_counter())
+                    )
+                    if (
+                        remaining_budget is not None
+                        and eligible_loop.loop_index < 0
+                        and any(
+                            later.artifact_class == CYCLE_SELECTION
+                            for later in eligible_loop_queue[
+                                eligible_loop_queue.index(eligible_loop) + 1:
+                            ]
+                        )
+                    ):
+                        # Keep a fair share for the subsequent trimmed cycle so a
+                        # long full-input export cannot starve it down to 0 evals.
+                        remaining_budget = max(remaining_budget * 0.5, min(remaining_budget, 120.0))
+                    primary_fit_timeout, retained_reserve = baseline_source_articulation_fit_budget(
+                        remaining_budget,
                         variant_id=variant_id,
                         source_support_evidence=artifact_source_support_evidence,
                     )
                     source_fit_started = time.perf_counter()
+                    close_browser_page()
                     export_payload, _ = constrain_baked_payload_to_source_articulation(
                         export_payload,
                         source_foot_support_evidence=(
@@ -44444,6 +44736,7 @@ def _bake_preview_loops_with_playwright_uncached(
                             selection_evidence=lineage_evidence,
                             source_parent_payload=lineage_parent_payload,
                         )
+                        close_browser_page()
                         corrected_payload, articulation_constraint = (
                             constrain_baked_payload_to_source_articulation(
                                 corrected_payload,
@@ -44635,10 +44928,8 @@ def _bake_preview_loops_with_playwright_uncached(
         ):
             # No variant can continue through review. Still persist the final
             # deterministic rejection gate without spending time on videos.
-            reference = load_verified_source_pose_reference(
-                candidate_workspace / "segment_detection" / "exact_source_pose_reference.json",
-                candidate_workspace / "input" / "selected_segment.mp4",
-            )
+            close_browser_page()
+            reference = source_pose_reference
             for artifact in artifacts:
                 payload = artifact.export_payload
                 reference_for_artifact = reference
@@ -44656,11 +44947,14 @@ def _bake_preview_loops_with_playwright_uncached(
                 write_json_atomic(artifact.skeleton_path, payload)
         else:
             render_started = time.perf_counter()
+            active_page = ensure_browser_page()
             render_prechecked_baked_artifacts(
-                page,
+                active_page,
                 artifacts,
                 candidate_workspace,
                 exercise_motion_contract=exercise_motion_contract,
+                cached_source_pose_reference=source_pose_reference,
+                cached_source_camera_reference=source_camera_reference,
             )
             render_elapsed = time.perf_counter() - render_started
             preview_bake_diagnostics["artifactReviewRenderSeconds"] += render_elapsed
@@ -44674,6 +44968,8 @@ def _bake_preview_loops_with_playwright_uncached(
                     len(dense_loop_review_video_frame_indices(artifact.export_payload))
                     if artifact.review_video_path.exists() else 0
                 )
+    finally:
+        close_browser_page()
     write_json_atomic(candidate_workspace / "preview_bake_diagnostics.json", preview_bake_diagnostics)
     for artifact in artifacts:
         artifact.preview_bake_diagnostics["aggregate"] = {
@@ -45752,11 +46048,24 @@ def render_prechecked_baked_artifacts(
     workspace: Path,
     *,
     exercise_motion_contract: dict[str, Any] | None = None,
+    cached_source_pose_reference: Any = _UNSET_REFERENCE,
+    cached_source_camera_reference: Any = _UNSET_REFERENCE,
 ) -> None:
-    reference_path = workspace / "segment_detection" / "exact_source_pose_reference.json"
-    source_video = workspace / "input" / "selected_segment.mp4"
-    source_pose = load_verified_source_pose_reference(reference_path, source_video)
-    camera_reference = load_baked_source_camera_reference(workspace, source_pose)
+    if cached_source_pose_reference is not _UNSET_REFERENCE:
+        source_pose = cached_source_pose_reference
+    else:
+        reference_path = workspace / "segment_detection" / "exact_source_pose_reference.json"
+        source_video = workspace / "input" / "selected_segment.mp4"
+        source_pose = load_verified_source_pose_reference(reference_path, source_video)
+    if cached_source_camera_reference is not _UNSET_REFERENCE:
+        # Match allow_timeline_only=False semantics: timeline-only dicts have no camera.
+        camera_reference = (
+            cached_source_camera_reference
+            if cached_source_camera_reference is None or "camera" in cached_source_camera_reference
+            else None
+        )
+    else:
+        camera_reference = load_baked_source_camera_reference(workspace, source_pose)
     prepared: list[tuple[int, BakedLoopArtifact, dict[str, Any]]] = []
     for artifact_index, artifact in enumerate(artifacts):
         payload = artifact.export_payload
@@ -45780,7 +46089,8 @@ def render_prechecked_baked_artifacts(
         if isinstance(diagnostics, dict):
             diagnostics["deterministicGateSeconds"] = time.perf_counter() - gate_started
         payload["preRenderDeterministicGate"] = gate
-        write_json_atomic(artifact.skeleton_path, payload)
+        if gate.get("passed") is not True:
+            write_json_atomic(artifact.skeleton_path, payload)
         prepared.append((artifact_index, artifact, gate))
 
     for artifact_index, artifact, gate in prepared:
@@ -54665,16 +54975,25 @@ def add_source_scene_camera_stability(
 
 
 def source_transition_overlaps(
-    scene_detection: dict[str, Any], start_seconds: float, end_seconds: float,
+    scene_detection: dict[str, Any],
+    start_seconds: float,
+    end_seconds: float,
+    *,
+    edge_tolerance_seconds: float = 0.0,
 ) -> list[dict[str, Any]]:
+    tolerance = max(0.0, float(edge_tolerance_seconds))
+    inner_start = start_seconds + tolerance
+    inner_end = end_seconds - tolerance
+    if inner_end <= inner_start:
+        return []
     return [
         interval for interval in scene_detection.get("transitionIntervals") or []
         if isinstance(interval, dict)
         and isinstance(interval.get("startSeconds"), (int, float))
         and isinstance(interval.get("endSeconds"), (int, float))
         and interval["startSeconds"] < interval["endSeconds"]
-        and interval["startSeconds"] < end_seconds
-        and interval["endSeconds"] > start_seconds
+        and interval["startSeconds"] < inner_end
+        and interval["endSeconds"] > inner_start
     ]
 
 
@@ -54893,7 +55212,9 @@ def source_cut_scene_integrity_metrics(
     # An empty boundary list is meaningful only after successful analysis.
     # Dependency/decoder failures must not become a verified cut-free interval.
     evidence_available = status in {"ok", "interval_too_short"}
-    transition_overlaps = source_transition_overlaps(scene_detection, start_seconds, end_seconds)
+    transition_overlaps = source_transition_overlaps(
+        scene_detection, start_seconds, end_seconds, edge_tolerance_seconds=tolerance
+    )
     has_transition = bool(internal_boundaries or transition_overlaps)
     passed = evidence_available and not has_transition
     return {
@@ -57329,6 +57650,22 @@ def source_phase_track_evidence_coverage(frames, track):
     authority. Positive detector confidence is necessary, not a spatial bound.
     """
     indices = track.get("sampleFrameIndices") or []
+    abstentions = [
+        {
+            "frameIndex": frame_index,
+            "sourceTimeSec": frame.get("sourceTimeSec"),
+            "pairs": sorted(
+                pair_name
+                for pair_name, row in ((frame.get("bilateralAssociation") or {}).get("pairs") or {}).items()
+                if isinstance(row, dict) and row.get("status") == "unknown"
+            ),
+        }
+        for frame_index, frame in enumerate(frames)
+        if any(
+            isinstance(row, dict) and row.get("status") == "unknown"
+            for row in ((frame.get("bilateralAssociation") or {}).get("pairs") or {}).values()
+        )
+    ]
     evidence = {
         "resolved": False,
         "reason": "source_phase_missing_sample_coverage",
@@ -57336,6 +57673,7 @@ def source_phase_track_evidence_coverage(frames, track):
         "sourceSampleTimesSec": [frame.get("sourceTimeSec") for frame in frames],
         "positionalUncertaintyBound": None,
         "directVisibilityEstablished": False,
+        **({"bilateralAssociationAbstentions": abstentions} if abstentions else {}),
     }
     values = track.get("values") or []
     if (len(values) != len(indices)
@@ -64669,9 +65007,10 @@ def rank_source_video_cut_candidates_with_caption_images(
     pending_boundary_review = any(row.get("decision") == "needs_review" for row in boundary_reviews)
     source_assessments = [row.payload["sourceReviewAssessment"] for row in review_choice.rankings
                           if isinstance(row.payload, dict) and "sourceReviewAssessment" in row.payload]
-    pair_issues = [proof['issue'] for row in review_choice.rankings
-                   if (proof := (row.payload or {}).get('sourceCutPairedActionReview'))
-                   and proof.get('issue')]
+    pair_reviews = [dict(proof) for row in review_choice.rankings
+                    if isinstance(row.payload, dict)
+                    and isinstance((proof := row.payload.get('sourceCutPairedActionReview')), dict)]
+    pair_issues = [proof['issue'] for proof in pair_reviews if proof.get('issue')]
     pending_source_review = (
         bool(pair_issues)
         or any(item.get("status") == "needs_review" for item in source_assessments)
@@ -64762,6 +65101,7 @@ def rank_source_video_cut_candidates_with_caption_images(
                     "sourceReviewStatus": "needs_review" if pending_source_review else "model_rejected",
                     "scoreMeaning": "no_interval_selected_not_a_quality_measurement",
                     "sourceCutBoundaryReviews": boundary_reviews,
+                    **({"sourceCutPairedActionReviews": pair_reviews} if pair_reviews else {}),
                     "sourceCutScorecardContractPresent": source_scorecard_has_contract,
                     "sourceCutSourcePoseSampleCount": source_pose_sample_count,
                     "sourceCutProgressiveDisabledReason": (

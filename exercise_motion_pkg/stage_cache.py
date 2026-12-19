@@ -167,7 +167,7 @@ def save_stage(path: Path, key: str, payload: dict[str, Any], outputs: list[Path
                 {"key": key, "outputs": identities, "payload": payload},
                 stream,
                 default=str,
-                sort_keys=True,
+                separators=(",", ":"),
             )
             stream.write("\n")
             stream.flush()

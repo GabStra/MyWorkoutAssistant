@@ -1590,6 +1590,7 @@ def produce_pending_foot_reconstruction_stage(
         "physical_endpoint_visibility_unresolved",
         "source_support_contact_evidence_incomplete",
         "stationary_contact_evidence_unavailable",
+        "toe_only_without_scene_registration",
     }:
         return None
     hypotheses = source_foot_reconstruction_hypotheses(workspace, video, contract, evidence)

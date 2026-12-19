@@ -654,6 +654,7 @@ def test_capture_boundary_records_sliced_solver_input_digest(
         return payload, report
 
     monkeypatch.setattr(motion, 'fit_controlled_motion', fake_fit)
+    monkeypatch.setenv('EXERCISE_MOTION_CAPTURE_FIT_RECEIPTS', '1')
 
     result, _ = bake_and_rank.constrain_baked_payload_to_source_articulation(
         outer_payload,

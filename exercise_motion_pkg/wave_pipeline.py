@@ -602,6 +602,7 @@ def wave_retry_disposition(state: dict[str, Any]) -> str:
                     tag in {
                         "source_support_contact_evidence_incomplete",
                         "stationary_contact_evidence_unavailable",
+                        "toe_only_without_scene_registration",
                         "exact_source_support_observation_unavailable",
                     }
                     or (

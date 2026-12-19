@@ -12,7 +12,11 @@ from typing import Any
 
 import numpy as np
 
-from exercise_motion_pkg.gpu_lock import exclusive_gpu_device, gpu_stage_lock
+from exercise_motion_pkg.gpu_lock import (
+    exclusive_gpu_device,
+    gpu_stage_lock,
+    query_free_gpu_memory_mib,
+)
 from exercise_motion_pkg.video_utils import read_basic_video_metadata
 
 UNIDEPTH_ENABLED_ENV_VAR = "EXERCISE_MOTION_UNIDEPTH_ENABLED"
@@ -263,7 +267,15 @@ def infer_depth_samples_for_video(
                         )
                     )
         finally:
-            # A later VLM phase needs nearly all 12 GiB. Retain only host-side
-            # weights so the next depth request avoids from_pretrained cost.
-            offload_cached_unidepth_models()
+            # On a single 12 GiB GPU shared with the VLM, keep weights on host RAM
+            # so the next VLM turn keeps nearly all VRAM. On a dedicated secondary
+            # GPU (e.g. 24 GiB P40) with ample free VRAM, keep weights resident to
+            # avoid repeated CPU<->GPU transfers.
+            keep_resident = False
+            if exclusive_gpu_device() is not None and str(resolved_device).startswith("cuda"):
+                free_mib = query_free_gpu_memory_mib()
+                if free_mib is not None and free_mib >= 4096:
+                    keep_resident = True
+            if not keep_resident:
+                offload_cached_unidepth_models()
     return samples

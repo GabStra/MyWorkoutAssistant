@@ -2058,7 +2058,10 @@ def pre_reconstruction_source_support_readiness(
         from .controlled_motion import source_support_authority
         authority = source_support_authority(
             payload, materialize_stationary_sole_support(payload), {})
-        if authority.get('reason') == 'stationary_contact_evidence_unavailable':
+        if authority.get('reason') in {
+            'stationary_contact_evidence_unavailable',
+            'toe_only_without_scene_registration',
+        }:
             readiness = {**readiness, 'status': 'incomplete', 'available': False,
                          'passed': False, 'rejectionReasons': [authority['reason']]}
         elif authority.get('required') and authority.get('observedSupportContactCount'):

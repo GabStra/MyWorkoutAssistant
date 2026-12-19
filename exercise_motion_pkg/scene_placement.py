@@ -114,7 +114,22 @@ def _transform_scene(payload, *, placement_override=None):
         origin[1] = float(floor) if floor is not None else (low[1] if inferred_floor else 0.)
     else:
         inferred_floor = bool(placement_override.get('floorInferred', inferred_floor))
-    result = deepcopy(payload)
+    result = dict(payload)
+    if 'equipmentConstraints' in payload and isinstance(payload['equipmentConstraints'], dict):
+        result['equipmentConstraints'] = deepcopy(payload['equipmentConstraints'])
+    if 'sourceFootSupportEvidence' in payload and isinstance(payload['sourceFootSupportEvidence'], dict):
+        src_ev = dict(payload['sourceFootSupportEvidence'])
+        if 'bodySupport' in src_ev:
+            src_ev['bodySupport'] = deepcopy(src_ev['bodySupport'])
+        result['sourceFootSupportEvidence'] = src_ev
+    if 'frames' in payload:
+        result['frames'] = deepcopy(payload['frames'])
+    if 'fixedRig' in payload:
+        result['fixedRig'] = deepcopy(payload['fixedRig'])
+    if 'elevatedSupportSurfaces' in payload:
+        result['elevatedSupportSurfaces'] = deepcopy(payload['elevatedSupportSurfaces'])
+    if 'inferredBodySupportGeometry' in payload:
+        result['inferredBodySupportGeometry'] = deepcopy(payload['inferredBodySupportGeometry'])
     scene = (result.get('equipmentConstraints') or {}).get('scene') or {}
     if scene:
         from .equipment_scene import transform_scene

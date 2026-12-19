@@ -998,7 +998,14 @@ def _fit_local_timed_support_evidence(payload, evidence):
         len(frames),
         source_timeline_mapping=source_timeline_mapping,
     )
-    result = deepcopy(evidence)
+    result = dict(evidence)
+    for key in ('contacts', 'supportContacts'):
+        records = result.get(key)
+        if isinstance(records, list):
+            result[key] = [
+                dict(contact) if isinstance(contact, dict) else contact
+                for contact in records
+            ]
     result['_fitFrameStateIndices'] = state_indices.tolist()
     result['_fitFrameCount'] = len(frames)
     brackets, owners, bridges = _fit_patch_contact_runs(
@@ -1382,9 +1389,9 @@ def fit_frame_full_sole_masks(evidence, frame_times, frame_count):
 
 def _without_fit_local_timing_metadata(evidence):
     """Strip derived fit-clock fields before validating a canonical cache hash."""
-    cleaned = deepcopy(evidence)
-    if not isinstance(cleaned, dict):
-        return cleaned
+    if not isinstance(evidence, dict):
+        return deepcopy(evidence)
+    cleaned = dict(evidence)
     generated_support_collection = (
         cleaned.pop('_fitGeneratedSupportContactsCollection', False) is True
     )
@@ -1397,11 +1404,22 @@ def _without_fit_local_timing_metadata(evidence):
         records = cleaned.get(key)
         if not isinstance(records, list):
             continue
-        cleaned[key] = [contact for contact in records
+        cleaned[key] = [dict(contact) for contact in records
                         if not (isinstance(contact, dict)
                                 and (contact.get('_fitGeneratedBridge') is True
                                      or contact.get('supportKind')
-                                     == 'exact_timed_visual_contact'))]
+                                     == 'exact_timed_visual_contact'))
+                        and isinstance(contact, dict)]
+        non_dict = [contact for contact in records if not isinstance(contact, dict)]
+        if non_dict:
+            cleaned[key] = [
+                (dict(contact) if isinstance(contact, dict) else contact)
+                for contact in records
+                if not (isinstance(contact, dict)
+                        and (contact.get('_fitGeneratedBridge') is True
+                             or contact.get('supportKind')
+                             == 'exact_timed_visual_contact'))
+            ]
         if key == 'supportContacts' and generated_support_collection and not cleaned[key]:
             cleaned.pop(key, None)
         for contact in cleaned.get(key, []):

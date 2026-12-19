@@ -3553,16 +3553,16 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
             from .material_region_support import shoe_triangles
             from .native_foot_geometry import native_foot_bone_frame
             triangles = shoe_triangles()
-            mesh_ball = sampled[:, ankle_i] + direction * float(np.linalg.norm(offsets[foot_i]))
-            shoes = shoe_vertices(
-                sampled[:, ankle_i], mesh_ball, axes, None, foot_scale,
-                native_geometry=geometry['sides'][side])
             binding_queries = np.flatnonzero(cache_queries)
+            mesh_ball_q = sampled[binding_queries, ankle_i] + direction[binding_queries] * float(np.linalg.norm(offsets[foot_i]))
+            shoes_q = shoe_vertices(
+                sampled[binding_queries, ankle_i], mesh_ball_q, axes[binding_queries],
+                None, foot_scale, native_geometry=geometry['sides'][side])
             # The frame convention already supports batches. Compute only this
             # invocation's queried frames once, without changing ordered binding
             # validation or retaining any geometry across poses/probes.
             forward, lateral, up, current_lengths = native_foot_bone_frame(
-                sampled[binding_queries, ankle_i], mesh_ball[binding_queries],
+                sampled[binding_queries, ankle_i], mesh_ball_q,
                 axes[binding_queries])
             bindings = [episode_for_query[query] for query in binding_queries]
             if any(episode is None for episode in bindings):
@@ -3573,7 +3573,7 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
             bary = np.asarray([episode['barycentric'] for episode in bindings], dtype=float)
             local = np.asarray([episode['materialOffsetLocalMeters'] for episode in bindings], dtype=float)
             reference = np.asarray([episode['referenceLengthMeters'] for episode in bindings], dtype=float)
-            vertices = shoes[binding_queries[:, None], triangles[triangle_indices]]
+            vertices = shoes_q[np.arange(len(binding_queries))[:, None], triangles[triangle_indices]]
             actual = (bary[:, None, :] @ vertices)[:, 0]
             offset = ((forward * local[:, :1] + lateral * local[:, 1:2] + up * local[:, 2:])
                       * (current_lengths / reference[:, None]))

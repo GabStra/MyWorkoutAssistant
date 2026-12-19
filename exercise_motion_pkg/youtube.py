@@ -3631,10 +3631,13 @@ def unrequested_title_variant_terms(exercise_name: str, candidate_title: str) ->
     title = f" {normalize_exercise_name(candidate_title)} "
     if not target.strip() or not title.strip():
         return []
+    # Negated anti-rotation labels must not match the positive "rotation(al)" qualifier.
+    masked_title = title.replace(" anti rotational ", " ").replace(" anti rotation ", " ")
     return [
         qualifier
         for qualifier in MOVEMENT_VARIANT_TITLE_QUALIFIERS
-        if f" {qualifier} " in title and f" {qualifier} " not in target
+        if f" {qualifier} " in (masked_title if qualifier in {"rotation", "rotational"} else title)
+        and f" {qualifier} " not in target
     ]
 
 
@@ -8935,6 +8938,15 @@ def llama_cpp_server_command_lines_for_base_url(base_url: str | None) -> list[st
     return command_lines
 
 
+def _looks_like_basalt_server_command(command_line: str | None) -> bool:
+    if not command_line:
+        return False
+    normalized = re.sub(r"\s+", " ", command_line).casefold()
+    if "serve.server" in normalized and "basalt" in normalized:
+        return True
+    return bool(re.search(r"(?:^|[\s/\\])basalt(?:\.exe)?(?:\s|$)", normalized))
+
+
 def _looks_like_llama_cpp_server_command(
     command_line: str | None,
     *,
@@ -10535,7 +10547,15 @@ class LlamaCppVisionRanker:
         self.gpu_lock_wait_seconds = 0.0
         try:
             if settings.llama_cpp_base_url is not None:
-                if self._uses_gpu() and not self._attaches_shared_server():
+                external_dual_gpu_server = (
+                    not self.settings.llama_cpp_auto_start_server
+                    and exclusive_gpu_device() is not None
+                )
+                if (
+                    self._uses_gpu()
+                    and not self._attaches_shared_server()
+                    and not external_dual_gpu_server
+                ):
                     gpu_lock = GlobalGpuLock(
                         stage="llama_cpp_server",
                         on_force_release=self._emergency_release_gpu,
@@ -10671,7 +10691,10 @@ class LlamaCppVisionRanker:
                 # restarting here discards peer work and repeats model startup.
                 # An unresponsive models endpoint still follows recovery below.
                 return
-            if self._attaches_shared_server():
+            if self._attaches_shared_server() or (
+                not self.settings.llama_cpp_auto_start_server
+                and exclusive_gpu_device() is not None
+            ):
                 self._ensure_server()
                 return
             if self.process is not None and not self.settings.keep_llama_cpp_server:
@@ -11100,6 +11123,13 @@ class LlamaCppVisionRanker:
     def _raise_if_server_runtime_mismatch(self) -> None:
         expected_parallel = max(1, self.settings.llama_cpp_parallel or self.settings.vision_llm_workers)
         props_payload = self._server_props_payload()
+        is_basalt_server = bool(
+            isinstance(props_payload, dict)
+            and (
+                props_payload.get("basalt") is not None
+                or str(props_payload.get("build_info") or "").casefold().startswith("basalt")
+            )
+        )
         if props_payload is not None:
             total_slots = as_optional_int(props_payload.get("total_slots"))
             if total_slots is not None and total_slots != expected_parallel:
@@ -11109,6 +11139,8 @@ class LlamaCppVisionRanker:
                     "Stop the existing server or use a different --llama-cpp-base-url."
                 )
         for command_line in llama_cpp_server_command_lines_for_base_url(self.settings.llama_cpp_base_url):
+            if is_basalt_server or _looks_like_basalt_server_command(command_line):
+                continue
             actual_parallel = llama_cpp_server_parallel(command_line)
             if actual_parallel is not None and actual_parallel != expected_parallel:
                 raise RuntimeError(
@@ -11138,6 +11170,8 @@ class LlamaCppVisionRanker:
                 "--llama-cpp-base-url."
             )
         for command_line in llama_cpp_server_command_lines_for_base_url(self.settings.llama_cpp_base_url):
+            if is_basalt_server or _looks_like_basalt_server_command(command_line):
+                continue
             budget_conflict = llama_cpp_server_reasoning_budget_conflict(
                 command_line,
                 expected_budget=self.settings.llama_cpp_reasoning_budget,

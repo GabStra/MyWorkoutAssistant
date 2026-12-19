@@ -30,6 +30,60 @@ def _time_method(owner, method_name: str, timing_name: str, timings: dict[str, f
     setattr(owner, method_name, timed)
 
 
+def _memoize_preprocess_get_batch():
+    """Share decoded/blurred/cropped frame tensors across VitPose and HMR2 within one job."""
+    from contextlib import contextmanager
+    import hashlib
+
+    @contextmanager
+    def _scope():
+        patched = []
+        cache = {}
+        try:
+            from hmr4d.utils.preproc import vitfeat_extractor as _vf
+            from hmr4d.utils.preproc import vitpose as _vp
+
+            orig = _vf.get_batch
+
+            def cached_get_batch(input_path, bbx_xys, img_ds=0.5, img_dst_size=256, path_type="video"):
+                if path_type != "video":
+                    return orig(
+                        input_path, bbx_xys, img_ds=img_ds, img_dst_size=img_dst_size, path_type=path_type
+                    )
+                bbx_bytes = bbx_xys.detach().cpu().contiguous().numpy().tobytes()
+                key = (
+                    str(input_path),
+                    tuple(bbx_xys.shape),
+                    str(bbx_xys.dtype),
+                    hashlib.sha256(bbx_bytes).hexdigest(),
+                    float(img_ds),
+                    int(img_dst_size),
+                    str(path_type),
+                )
+                hit = cache.get(key)
+                if hit is None:
+                    hit = orig(
+                        input_path, bbx_xys, img_ds=img_ds, img_dst_size=img_dst_size, path_type=path_type
+                    )
+                    cache[key] = hit
+                return hit
+
+            for mod in (_vf, _vp):
+                if getattr(mod, "get_batch", None) is orig:
+                    patched.append((mod, orig))
+                    mod.get_batch = cached_get_batch
+        except Exception:
+            patched = []
+        try:
+            yield
+        finally:
+            for mod, orig in patched:
+                mod.get_batch = orig
+            cache.clear()
+
+    return _scope()
+
+
 def _instrument_preprocessing(demo_module, timings: dict[str, float]) -> None:
     _time_method(demo_module.Tracker, "__init__", "trackerInitializationSeconds", timings)
     _time_method(demo_module.Tracker, "track", "trackerExecutionSeconds", timings)
@@ -68,7 +122,8 @@ def main() -> None:
 
     Log.info(f"[GPU]: {torch.cuda.get_device_name()}")
     phase_started = perf_counter()
-    run_preprocess(cfg)
+    with _memoize_preprocess_get_batch():
+        run_preprocess(cfg)
     timings["preprocessSeconds"] = perf_counter() - phase_started
 
     phase_started = perf_counter()
