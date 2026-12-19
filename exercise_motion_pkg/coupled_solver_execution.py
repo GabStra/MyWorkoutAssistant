@@ -366,6 +366,10 @@ CONCAVE_PROJECTION_SWEEPS = 3
 # lost there is rounding, and a coefficient fitted to it grows without bound as
 # steps shrink.
 CONCAVE_MIN_STENCIL_SHARE = 1e-6
+# A retained linear model stays valid only while every accepted step keeps the
+# measured ratio above .75 and the position within .005 of its center; the cap
+# bounds repeated reuse beyond those measured guards.
+LINEARIZATION_REUSE_LIMIT = 6
 EVALUATION_CREDIT_CEILING_FACTOR = 4
 EVALUATION_CREDIT_MIN_RELATIVE_GAIN = 0.05
 NEAR_FEASIBLE_DEFICIT = 1e-6
@@ -2556,7 +2560,8 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                 jacobian_reuses += 1
             elif (difference_replay is not None and norm_constraints is None
                     and accepted_fraction >= 0.25
-                    and ratio > .75 and displacement <= .005 and jacobian_reuses < 2):
+                    and ratio > .75 and displacement <= .005
+                    and jacobian_reuses < LINEARIZATION_REUSE_LIMIT):
                 jacobian_reuses += 1
                 evidence.event("retained_local_linearization", reuse=jacobian_reuses,
                                maximumDisplacement=displacement, observedRatio=ratio)

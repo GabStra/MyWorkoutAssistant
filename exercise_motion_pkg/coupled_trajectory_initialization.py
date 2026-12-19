@@ -6143,9 +6143,15 @@ def _observed_sparsity(problem, initial, subdivisions, row_width, *, active=None
         column_map[active] = np.arange(np.count_nonzero(active), dtype=np.int32)
         pose_columns = column_map[:problem.pose_size].reshape(problem.count, problem.width)
         anchor_columns = column_map[problem.pose_size:problem.anchor_end]
+        # Exact per-family windows for fps >= 30: generic rows depend on frames
+        # f-1..f+2 and loop-motion rows on f-2..f+1 (the detector residual at
+        # times[k+2] is a 4-sample stencil k..k+3), so their union is -2..+2.
+        # Slower inputs are resampled by PCHIP and keep the wider -3..+3 window.
+        window = (-2, -1, 0, 1, 2) if float(getattr(problem, "fps", 30.)) >= 30. else tuple(range(-3, 4))
+        offsets = np.asarray(window, dtype=np.int64)
         per_frame = []
         for frame in range(problem.count):
-            neighbors = (frame + np.arange(-3, 4)) % problem.count
+            neighbors = (frame + offsets) % problem.count
             columns = np.unique(np.r_[pose_columns[neighbors].ravel(), anchor_columns])
             per_frame.append(columns[columns >= 0])
         block_rows = subdivisions * row_width
@@ -6235,14 +6241,25 @@ def _observed_sparsity(problem, initial, subdivisions, row_width, *, active=None
                 samples[sample] = np.asarray(sorted(columns - {-1}), dtype=np.int32)
     per_frame_4 = []
     per_frame_7 = []
+    per_frame_loop = []
     foot_per_frame_4 = []
+    # A loop-motion detector residual at times[k+2] uses samples k..k+3, i.e.
+    # frames f-2..f+1 for the row located at frame f; slower (PCHIP-resampled)
+    # inputs keep the conservative -3..+3 window.  The non-label soft residual
+    # columns (joint_residual smoothness terms) keep the wide -3..+3 window.
+    loop_offsets = (np.array([-2, -1, 0, 1], dtype=np.int64)
+                    if float(getattr(problem, "fps", 30.)) >= 30.
+                    else np.arange(-3, 4, dtype=np.int64))
     for frame in range(problem.count):
         neighbors_4 = (frame + np.arange(-1, 3)) % problem.count
         neighbors_7 = (frame + np.arange(-3, 4)) % problem.count
+        neighbors_loop = (frame + loop_offsets) % problem.count
         columns_4 = np.unique(np.r_[pose_columns[neighbors_4].ravel(), anchors])
         per_frame_4.append(columns_4[columns_4 >= 0])
         columns_7 = np.unique(np.r_[pose_columns[neighbors_7].ravel(), anchors])
         per_frame_7.append(columns_7[columns_7 >= 0])
+        columns_loop = np.unique(np.r_[pose_columns[neighbors_loop].ravel(), anchors])
+        per_frame_loop.append(columns_loop[columns_loop >= 0])
         foot_columns = np.unique(np.r_[foot_pose_columns[neighbors_4].ravel(), anchors])
         foot_per_frame_4.append(foot_columns[foot_columns >= 0])
     lower_body_labels = {
@@ -6253,36 +6270,42 @@ def _observed_sparsity(problem, initial, subdivisions, row_width, *, active=None
             or (name.startswith("immutable_articulation:") and name.endswith(("_knee", "_ankle"))))
     }
     n_hard = len(problem.labels)
-    stencil_7_labels = {
+    loop_labels = {
         label for label, name in enumerate(problem.labels)
         if label < row_width and name.startswith("loop_motion:")
-    } | set(range(n_hard, row_width))
+    }
+    stencil_7_labels = set(range(n_hard, row_width))
     groups = []
     for sample in range(sample_count):
         frame = sample // subdivisions
         generic_4 = per_frame_4[frame]
         generic_7 = per_frame_7[frame]
+        generic_loop = per_frame_loop[frame]
         foot_generic = foot_per_frame_4[frame]
         groups.extend(
             exceptions[label].get(sample, anchors)
             if label in exceptions else (
                 foot_generic if label in lower_body_labels else (
-                    generic_7 if label in stencil_7_labels else generic_4))
+                    generic_7 if label in stencil_7_labels else (
+                        generic_loop if label in loop_labels else generic_4)))
             for label in range(row_width))
     stencils = _ObservedRowStencil(groups, np.count_nonzero(active))
     sparse = stencils if lazy_rows else stencils[np.arange(len(groups))]
     if not return_coloring_stencil:
         return sparse
     labels = sorted(label for label in exceptions if label < row_width)
+    special_labels = stencil_7_labels | loop_labels
     generic = next((label for label in range(row_width)
                     if label not in exceptions and label not in lower_body_labels
-                    and label not in stencil_7_labels), None)
+                    and label not in special_labels), None)
     generic_7_rep = next((label for label in range(row_width)
                           if label not in exceptions and label in stencil_7_labels), None)
+    generic_loop_rep = next((label for label in range(row_width)
+                             if label not in exceptions and label in loop_labels), None)
     lower_generic = next((label for label in range(row_width)
                           if label not in exceptions and label in lower_body_labels), None)
     representative = []
-    for representative_label in (generic, generic_7_rep, lower_generic):
+    for representative_label in (generic, generic_7_rep, generic_loop_rep, lower_generic):
         if representative_label is not None:
             representative.extend(
                 (np.arange(problem.count) * subdivisions * row_width + representative_label).tolist())
