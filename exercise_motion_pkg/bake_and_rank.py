@@ -3724,8 +3724,24 @@ def reprioritize_candidates_after_failure(
 ) -> list[RankedCandidate]:
     """Choose the next source using the failure evidence from the previous one."""
     reconstruction_failed = failed_result.get("reconstructionAttempted") is True
+    # A pending support inference, transient processing failure or infrastructure
+    # fault says nothing intrinsic about the source family: keep its other windows
+    # eligible so the next window can be tried instead of silently discarding them.
+    transient_failure = (
+        failed_result.get("status") == "pending_support_inference"
+        or failed_result.get("failureOwner") in {"infrastructure", "required_support_inference"}
+        or failed_result.get("processingRetryPolicy") == "retry_transient"
+        or any(
+            isinstance(failure, dict)
+            and (
+                failure.get("failureOwner") == "infrastructure"
+                or failure.get("processingRetryPolicy") == "retry_transient"
+            )
+            for failure in failed_result.get("failures") or []
+        )
+    )
     failed_source_family = ranked_candidate_source_family_key(failed_candidate)
-    if reconstruction_failed and failed_source_family is not None:
+    if reconstruction_failed and failed_source_family is not None and not transient_failure:
         candidates = [
             candidate
             for candidate in candidates
@@ -30373,6 +30389,13 @@ def process_ranked_candidates_until_final_selection(
                     for line in candidate_result_failure_summaries(result)
                 )
             )
+            if result.get("failureOwner") == "infrastructure":
+                # The environment failed, not the candidate: trying the remaining
+                # windows repeats the same fault, so let the scheduler retry the
+                # exercise once the environment is healthy.
+                timings["stopReason"] = "infrastructure_failure"
+                timings["terminalOutcome"] = "infrastructure_failure"
+                break
             candidate_queue[candidate_queue_index:] = reprioritize_candidates_after_failure(
                 candidate_queue[candidate_queue_index:],
                 failed_candidate=ranked_candidate,
