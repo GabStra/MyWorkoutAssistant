@@ -165,6 +165,21 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "motion_platform.ps1")
 . (Join-Path $PSScriptRoot "reconstruction_compat.ps1")
 
+if ($IsLinux -and -not $PSBoundParameters.ContainsKey("LlamaCppBaseUrl") -and -not $PSBoundParameters.ContainsKey("LlamaCppModel") -and -not $PSBoundParameters.ContainsKey("LlamaCppServerCommand")) {
+    $basaltBin = "/home/gabriele/.local/bin/basalt"
+    $basaltModel = "/home/gabriele/.local/share/basalt-ada/models/Qwen4-35B-A3B-NVFP4.basalt"
+    if ((Test-Path -LiteralPath $basaltBin) -and (Test-Path -LiteralPath $basaltModel)) {
+        $LlamaCppBaseUrl = "http://127.0.0.1:8095"
+        $LlamaCppModel = "qwen4-35b-a3b-nvfp4"
+        if (-not $PSBoundParameters.ContainsKey("LlamaCppMmproj")) { $LlamaCppMmproj = "" }
+        $LlamaCppServerCommand = $basaltBin
+        if (-not $PSBoundParameters.ContainsKey("LlamaCppParallel")) { $LlamaCppParallel = 4 }
+        if (-not $PSBoundParameters.ContainsKey("LlamaCppCtxSize")) { $LlamaCppCtxSize = 65536 }
+        if (-not $PSBoundParameters.ContainsKey("LlamaCppFitCtx")) { $LlamaCppFitCtx = 65536 }
+        if (-not $PSBoundParameters.ContainsKey("NoLlamaCppAutoStartServer")) { $NoLlamaCppAutoStartServer = $true }
+    }
+}
+
 function Get-RepoRoot {
     return (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..")).Path
 }
@@ -630,7 +645,7 @@ if (-not $PSBoundParameters.ContainsKey("SemanticGateLlmWorkers")) {
 }
 
 if ([string]::IsNullOrWhiteSpace($BodyModelRoot)) {
-    $BodyModelRoot = Join-Path $repoRoot "third_party\GVHMR\inputs\checkpoints\body_models"
+    $BodyModelRoot = Join-Path $repoRoot "third_party/GVHMR/inputs/checkpoints/body_models"
 }
 
 function Add-LlamaCppTuningArgs {
@@ -738,7 +753,7 @@ $bakeWorkspace = Join-Path $exerciseWorkspace "bake-final"
 $planPath = Join-Path $exerciseWorkspace "$slug-plan.json"
 $candidatesPath = Join-Path $exerciseWorkspace "youtube_candidates.json"
 $previewCachePath = if ([string]::IsNullOrWhiteSpace($YouTubePreviewCacheDir)) {
-    Join-Path (Join-Path $repoRoot "build\exercise_motion") "youtube-preview-cache"
+    Join-Path (Join-Path $repoRoot "build/exercise_motion") "youtube-preview-cache"
 } else {
     $YouTubePreviewCacheDir
 }
@@ -748,7 +763,7 @@ $contractCachePath = if (-not [string]::IsNullOrWhiteSpace($ExerciseMotionContra
     New-Item -ItemType Directory -Force -Path $ExerciseMotionContractCacheDir | Out-Null
     (Resolve-Path -LiteralPath $ExerciseMotionContractCacheDir).Path
 } else {
-    $defaultContractCache = Join-Path $repoRoot "build\exercise_motion\exercise-library\exercise-motion-contract-cache"
+    $defaultContractCache = Join-Path $repoRoot "build/exercise_motion/exercise-library/exercise-motion-contract-cache"
     New-Item -ItemType Directory -Force -Path $defaultContractCache | Out-Null
     (Resolve-Path -LiteralPath $defaultContractCache).Path
 }

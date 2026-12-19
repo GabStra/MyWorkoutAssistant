@@ -21,11 +21,12 @@ MINIMUM_PROBES = 16
 
 
 def default_worker_count():
-    """``EXERCISE_MOTION_PROBE_WORKERS`` overrides; otherwise half the cores, at most 8."""
+    """``EXERCISE_MOTION_PROBE_WORKERS`` overrides; otherwise half the cores (max 12 with fork, 4 with pipe)."""
     configured = os.environ.get('EXERCISE_MOTION_PROBE_WORKERS')
     if configured not in (None, ''):
         return max(0, int(configured))
-    return max(0, min(8, (os.cpu_count() or 1) // 2))
+    cap = 12 if hasattr(os, 'fork') else 4
+    return max(0, min(cap, (os.cpu_count() or 1) // 2))
 
 
 def _worker_main():
@@ -74,10 +75,113 @@ class ProbePool:
             except Exception:
                 process.kill()
 
+    def _evaluate_fork(self, evaluate, probe_sets):
+        """Zero-copy Linux copy-on-write fork fan-out (no closure pickling)."""
+        import pickle
+        import selectors
+
+        started = monotonic()
+        n_workers = min(self.size, len(probe_sets))
+        chunks = [c for c in np.array_split(np.arange(len(probe_sets)), n_workers) if len(c)]
+        children = []
+        sel = selectors.DefaultSelector()
+        buffers = {}
+        try:
+            for indices in chunks:
+                read_fd, write_fd = os.pipe()
+                pid = os.fork()
+                if pid == 0:
+                    # Child process: inherit `evaluate` copy-on-write with zero serialization.
+                    try:
+                        sel.close()
+                        os.close(read_fd)
+                        # Close inherited parent read fds from previously forked siblings.
+                        for _, prev_rfd, _ in children:
+                            try:
+                                os.close(prev_rfd)
+                            except OSError:
+                                pass
+                        computing = monotonic()
+                        values = [evaluate(*probe_sets[i]) for i in indices]
+                        payload = pickle.dumps(('ok', values, monotonic() - computing), protocol=pickle.HIGHEST_PROTOCOL)
+                    except BaseException as error:
+                        payload = pickle.dumps(('error', repr(error), 0.), protocol=pickle.HIGHEST_PROTOCOL)
+                    try:
+                        view = memoryview(payload)
+                        sent = 0
+                        while sent < len(view):
+                            sent += os.write(write_fd, view[sent:])
+                    finally:
+                        try:
+                            os.close(write_fd)
+                        except OSError:
+                            pass
+                        os._exit(0)
+                os.close(write_fd)
+                os.set_blocking(read_fd, False)
+                children.append((pid, read_fd, indices))
+                buffers[read_fd] = bytearray()
+                sel.register(read_fd, selectors.EVENT_READ, data=(pid, indices))
+
+            waiting = monotonic()
+            results = [None] * len(probe_sets)
+            slowest_compute = 0.
+            while sel.get_map():
+                for key, _ in sel.select():
+                    fd = key.fd
+                    while True:
+                        try:
+                            chunk = os.read(fd, 1 << 20)
+                        except BlockingIOError:
+                            break
+                        if not chunk:
+                            sel.unregister(fd)
+                            os.close(fd)
+                            break
+                        buffers[fd].extend(chunk)
+
+            for pid, read_fd, indices in children:
+                os.waitpid(pid, 0)
+                status, value, compute = pickle.loads(buffers[read_fd])
+                if status != 'ok':
+                    raise RuntimeError(f'fork worker error: {value}')
+                slowest_compute = max(slowest_compute, compute)
+                for index, result in zip(indices, value):
+                    results[index] = result
+
+            self.stats['waitSeconds'] += monotonic() - waiting
+            self.stats['workerComputeSeconds'] += slowest_compute
+            parity = monotonic()
+            if not np.array_equal(evaluate(*probe_sets[0]), results[0]):
+                raise RuntimeError('fork worker result differs from the serial probe')
+            self.stats['paritySeconds'] += monotonic() - parity
+        finally:
+            for key in list(sel.get_map().values()):
+                try:
+                    os.close(key.fd)
+                except OSError:
+                    pass
+                sel.unregister(key.fileobj)
+            sel.close()
+            for pid, _, _ in children:
+                try:
+                    os.waitpid(pid, os.WNOHANG)
+                except ChildProcessError:
+                    pass
+        self.stats['batches'] += 1
+        self.stats['probes'] += len(probe_sets)
+        self.stats['seconds'] += monotonic() - started
+        return results
+
     def evaluate(self, evaluate, probe_sets):
         """Results for every probe set in order, or ``None`` to run them serially."""
         if self.disabled or len(probe_sets) < MINIMUM_PROBES:
             return None
+        if hasattr(os, 'fork'):
+            try:
+                return self._evaluate_fork(evaluate, probe_sets)
+            except Exception as error:
+                self.stats['forkFallback'] = repr(error)[:200]
         started = monotonic()
         try:
             import cloudpickle

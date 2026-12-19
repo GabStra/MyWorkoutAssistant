@@ -1561,14 +1561,23 @@ def source_support_authority(payload, support_evidence, trajectory_evidence):
     body_support = support_evidence.get('bodySupport') or {}
     mode = str(payload.get('groundContactMode') or 'unknown').casefold()
     contacts = motion_support_contacts(support_evidence)
+    def _is_xyz_anchor_contact(contact):
+        if contact.get('verticalOnly') is True:
+            return False
+        if (contact.get('contactState') == 'toe_only'
+                and contact.get('verticalOnly') is not False):
+            return False
+        return True
     observed_stationary_contacts = [
         contact for contact in contacts
         if is_stationary_contact(contact)
+        and _is_xyz_anchor_contact(contact)
         and is_observed_ground_contact(contact, support_evidence)
     ]
     observed_stationary_support_contacts = [
         contact for contact in contacts
         if is_stationary_contact(contact)
+        and _is_xyz_anchor_contact(contact)
         and is_observed_support_contact(contact, support_evidence)
     ]
     observed_non_ground_support_contacts = [
@@ -23385,7 +23394,17 @@ def _source_foot_direction_applicability(
         if direction_state == 'direction_owed':
             reasons.append('source_direction_state_owed')
         elif direction_state == 'unknown':
-            reasons.append('source_direction_state_unknown')
+            has_unobserved_binding = (
+                isinstance(source_binding, dict)
+                and source_binding.get('available') is True
+                and not obligations[side]
+                and ray_counts[side] == 0
+                and unresolved_count == 0
+                and not (expected_count is not None and int(expected_count) > 0)
+                and (source is None or str(source).casefold() == 'no_observed_stance_calibration')
+            )
+            if not has_unobserved_binding:
+                reasons.append('source_direction_state_unknown')
         elif (direction_state is None
               and source_mapping
               and side in set(source_mapping.values())):
@@ -23405,7 +23424,8 @@ def _source_foot_direction_applicability(
                 expected_count is not None and int(expected_count) > 0):
             reasons.append('expected_direction_authority_samples')
         side_has_evidence = (
-            source is not None or ray_counts[side] > 0
+            (source is not None and str(source).casefold() != 'no_observed_stance_calibration')
+            or ray_counts[side] > 0
             or unresolved_count > 0
             or (expected_count is not None and int(expected_count) > 0))
         if reasons:
@@ -27985,11 +28005,12 @@ def _qualify_toe_only_fit_anchors(evidence):
         for contact in list(contacts):
             if (not isinstance(contact, dict)
                     or contact.get('supportKind') != 'observed_foot_patch'
-                    or contact.get('contactState') != 'toe_only'
-                    or contact.get('verticalOnly') is True):
+                    or contact.get('contactState') != 'toe_only'):
                 continue
+            was_vertical_only = contact.get('verticalOnly') is True
             material = contact.get('materialStationarityEvidence')
-            if (isinstance(material, dict)
+            if (not was_vertical_only
+                    and isinstance(material, dict)
                     and material.get('passed') is True
                     and material_episode_scene_registered(material)):
                 continue
@@ -28017,8 +28038,11 @@ def _qualify_toe_only_fit_anchors(evidence):
                                              'verticalOnly': True, '_fitStationarityAuthority':
                                              'toe_only_height_without_scene_registered_material_anchor'})
                         contact['_fitFrameRuns'] = supported
+                        contact['verticalOnly'] = False
                         contact['_fitStationarityAuthority'] = 'registered_forefoot_material'
                         continue
+            if was_vertical_only:
+                continue
             contact['verticalOnly'] = True
             contact['_fitStationarityAuthority'] = (
                 'toe_only_height_without_scene_registered_material_anchor')
@@ -33178,9 +33202,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                  + J_root_acc_pt.shape[0] + J_root_jerk_pt.shape[0] + base_so.size - L_s)
         def subframe_column_owner():
             native_tracks = local_geometry_evidence.get('_nativeFootMaterialTracks')
-            playback_sides = [side for side in ('left', 'right')
+            playback_sides = ([side for side in ('left', 'right')
+                               if isinstance(native_tracks.get(side), dict)]
                               if isinstance(native_tracks, dict)
-                              and isinstance(native_tracks.get(side), dict)]
+                              and native_tracks.get('version') == 2
+                              else [])
             articulation_width = len(specs)
             branch_width = sum(1 for label, _, _, _, _ in ARTICULATIONS
                                if label.endswith('_knee'))

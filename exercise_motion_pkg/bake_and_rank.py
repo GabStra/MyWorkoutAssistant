@@ -33938,8 +33938,14 @@ def require_current_source_contract(contract: dict[str, Any] | None, candidate: 
     definition_issue = exercise_motion_action_definition_review_reason(contract)
     if definition_issue is not None:
         raise ExerciseDefinitionReviewRequired(definition_issue, contract)
+    motion_context = (
+        contract.get("motionContext")
+        if isinstance(contract, dict) and isinstance(contract.get("motionContext"), dict)
+        else {}
+    )
     exercise = ExerciseEntry(exercise_id=candidate.exercise_id,
-        name=candidate.exercise_name, slug=candidate.exercise_slug)
+        name=candidate.exercise_name, slug=candidate.exercise_slug,
+        motion_context=motion_context)
     if (
         not exercise_motion_contract_is_usable(contract, exercise=exercise)
         or exercise_motion_contract_uses_candidate_evidence(contract)
@@ -42289,17 +42295,26 @@ def constrain_baked_payload_to_source_articulation(
                     receipt['validationCandidatePoseDigest'] = pose_digest(validation_candidate)
                 # The receipt also owns source pose, contract and operation;
                 # changing any of them must not replace an earlier receipt.
-                receipt_digest = hashlib.sha256(json.dumps(
+                receipt_bytes = json.dumps(
                     receipt, separators=(',', ':')
-                ).encode('utf-8')).hexdigest()
+                ).encode('utf-8')
+                receipt_digest = hashlib.sha256(receipt_bytes).hexdigest()
                 receipt_path = fit_input_capture_directory / (
                     f"fit-{receipt_digest[:24]}.json"
                 )
-                write_json_atomic(receipt_path, receipt)
+                if not receipt_path.is_file():
+                    tmp_receipt = receipt_path.with_suffix(f".{os.getpid()}.tmp")
+                    tmp_receipt.write_bytes(receipt_bytes)
+                    tmp_receipt.replace(receipt_path)
+                    receipt_file_sha256 = receipt_digest
+                else:
+                    receipt_file_sha256 = hashlib.sha256(
+                        receipt_path.read_bytes()
+                    ).hexdigest()
                 fit_input_receipt = {
                     "schemaVersion": 1,
                     "path": str(receipt_path.resolve()),
-                    "sha256": hashlib.sha256(receipt_path.read_bytes()).hexdigest(),
+                    "sha256": receipt_file_sha256,
                     "solverInputPoseDigest": solver_input_pose_digest,
                     "solverInputPayloadDigest": solver_input_payload_digest,
                 }
@@ -42365,17 +42380,26 @@ def constrain_baked_payload_to_source_articulation(
                 # One fit can reject several different proposals.  A name
                 # derived only from input and settings would overwrite the
                 # artifact behind an earlier candidate's receipt.
-                diagnostic_digest = hashlib.sha256(json.dumps(
+                diagnostic_bytes = json.dumps(
                     diagnostic, separators=(',', ':')
-                ).encode('utf-8')).hexdigest()
+                ).encode('utf-8')
+                diagnostic_digest = hashlib.sha256(diagnostic_bytes).hexdigest()
                 diagnostic_path = fit_input_capture_directory / (
                     f"rejected-fit-{diagnostic_digest[:24]}.json"
                 )
-                write_json_atomic(diagnostic_path, diagnostic)
+                if not diagnostic_path.is_file():
+                    tmp_diag = diagnostic_path.with_suffix(f".{os.getpid()}.tmp")
+                    tmp_diag.write_bytes(diagnostic_bytes)
+                    tmp_diag.replace(diagnostic_path)
+                    diagnostic_file_sha256 = diagnostic_digest
+                else:
+                    diagnostic_file_sha256 = hashlib.sha256(
+                        diagnostic_path.read_bytes()
+                    ).hexdigest()
                 return {
                     'schemaVersion': 1,
                     'path': str(diagnostic_path.resolve()),
-                    'sha256': hashlib.sha256(diagnostic_path.read_bytes()).hexdigest(),
+                    'sha256': diagnostic_file_sha256,
                     'candidatePayloadDigest': candidate_digest,
                     'candidatePoseDigest': diagnostic['candidatePoseDigest'],
                     'inputReceiptSha256': fit_input_receipt['sha256'],

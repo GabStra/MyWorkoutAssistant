@@ -1441,7 +1441,28 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                 sparse is None or coloring_stencil.shape[1] != sparse.shape[1]):
             raise ValueError("restoration coloring stencil column mismatch")
         coloring = sparse if coloring_stencil is None else coloring_stencil
-        groups = group_columns(coloring) if coloring is not None else None
+        if coloring is not None:
+            import hashlib as _hashlib, tempfile as _tempfile
+            _csr = coloring.tocsr()
+            _h = _hashlib.sha256()
+            _h.update(f"{_csr.shape[0]}x{_csr.shape[1]}:".encode())
+            _h.update(_csr.indptr.tobytes())
+            _h.update(_csr.indices.tobytes())
+            _cache_dir = Path(_tempfile.gettempdir()) / "mwa-coloring-cache"
+            _cache_path = _cache_dir / f"{_h.hexdigest()[:24]}.npy"
+            if _cache_path.is_file():
+                groups = np.load(_cache_path)
+            else:
+                groups = group_columns(coloring)
+                try:
+                    _cache_dir.mkdir(parents=True, exist_ok=True)
+                    _tmp = _cache_path.with_suffix(f".{os.getpid()}.tmp.npy")
+                    np.save(_tmp, groups)
+                    _tmp.replace(_cache_path)
+                except OSError:
+                    pass
+        else:
+            groups = None
     if sparse is not None:
         evidence.event("sparsity", rows=sparse.shape[0], columns=sparse.shape[1],
                        nonzeros=int(sparse.nnz), groups=int(groups.max()+1))

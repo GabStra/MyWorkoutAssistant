@@ -959,6 +959,10 @@ def build_youtube_download_options(
         options["cookiefile"] = str(cookies_path)
     if ffmpeg_location is not None:
         options["ffmpeg_location"] = ffmpeg_location
+    if shutil.which("deno") is None:
+        node_path = shutil.which("node")
+        if node_path is not None:
+            options["js_runtimes"] = {"node": {"path": node_path}}
     return options
 
 
@@ -6838,7 +6842,10 @@ def exercise_motion_contract_quality_issues(
     ):
         issues.append("Single Dumbbell contract describes more than one implement")
     from .contract_authority import shared_dumbbell_hold
-    shared_hold = shared_dumbbell_hold(exercise.motion_context if exercise else contract.get("motionContext"))
+    shared_hold = shared_dumbbell_hold(
+        (exercise.motion_context if exercise is not None and exercise.motion_context else None)
+        or (contract.get("motionContext") if isinstance(contract, dict) else None)
+    )
     if shared_hold and contract.get("handRelationship") != "rigid_pair":
         issues.append("Reviewed two-handed dumbbell hold requires rigid_pair")
     if single_dumbbell_target and not shared_hold and (

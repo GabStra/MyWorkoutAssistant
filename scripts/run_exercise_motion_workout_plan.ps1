@@ -227,6 +227,21 @@ if (-not $PSBoundParameters.ContainsKey("LlamaCppServerCommand") -and [string]::
     }
 }
 
+if ($IsLinux -and -not $PSBoundParameters.ContainsKey("LlamaCppBaseUrl") -and -not $PSBoundParameters.ContainsKey("LlamaCppModel") -and -not $PSBoundParameters.ContainsKey("LlamaCppServerCommand")) {
+    $basaltBin = "/home/gabriele/.local/bin/basalt"
+    $basaltModel = "/home/gabriele/.local/share/basalt-ada/models/Qwen4-35B-A3B-NVFP4.basalt"
+    if ((Test-Path -LiteralPath $basaltBin) -and (Test-Path -LiteralPath $basaltModel)) {
+        $LlamaCppBaseUrl = "http://127.0.0.1:8095"
+        $LlamaCppModel = "qwen4-35b-a3b-nvfp4"
+        if (-not $PSBoundParameters.ContainsKey("TextLlamaCppModel")) { $TextLlamaCppModel = "qwen4-35b-a3b-nvfp4" }
+        if (-not $PSBoundParameters.ContainsKey("LlamaCppMmproj")) { $LlamaCppMmproj = "" }
+        $LlamaCppServerCommand = $basaltBin
+        if (-not $PSBoundParameters.ContainsKey("LlamaCppParallel")) { $LlamaCppParallel = 4 }
+        if (-not $PSBoundParameters.ContainsKey("LlamaCppCtxSize")) { $LlamaCppCtxSize = 65536 }
+        if (-not $PSBoundParameters.ContainsKey("LlamaCppFitCtx")) { $LlamaCppFitCtx = 65536 }
+    }
+}
+
 . (Join-Path $PSScriptRoot "motion_validation_policy.ps1")
 $SelectionValidationPolicyVersion = Get-MotionSelectionValidationPolicyVersion
 $SourceSelectionPolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'SOURCE_SELECTION_POLICY_VERSION'
@@ -567,9 +582,9 @@ function Get-PreviousCandidateJsonPaths {
         }
         $exerciseWorkspace = Join-Path $workspaceRoot $ExerciseSlug
         $paths = Add-ExistingPath -Paths $paths -CandidatePath (Join-Path $exerciseWorkspace "youtube_candidates.json")
-        $paths = Add-ExistingPath -Paths $paths -CandidatePath (Join-Path $exerciseWorkspace "selected\debug\youtube_candidates.full.json")
-        $paths = Add-ExistingPath -Paths $paths -CandidatePath (Join-Path $exerciseWorkspace "bake\selection_manifest.json")
-        $paths = Add-ExistingPath -Paths $paths -CandidatePath (Join-Path $exerciseWorkspace "selected\selection_manifest.json")
+        $paths = Add-ExistingPath -Paths $paths -CandidatePath (Join-Path $exerciseWorkspace "selected/debug/youtube_candidates.full.json")
+        $paths = Add-ExistingPath -Paths $paths -CandidatePath (Join-Path $exerciseWorkspace "bake/selection_manifest.json")
+        $paths = Add-ExistingPath -Paths $paths -CandidatePath (Join-Path $exerciseWorkspace "selected/selection_manifest.json")
     }
     if (-not [string]::IsNullOrWhiteSpace($PreservePath)) {
         $paths = @($paths | Where-Object { [string]::Compare($_, $PreservePath, $true) -ne 0 })
@@ -1052,7 +1067,7 @@ function Copy-SelectedFinalRenderContactSheets {
         throw "Selected option $OptionIndex has no final render contact sheets to retain."
     }
 
-    $optionDirectory = Join-Path $DestinationDirectory ("final_render_evidence\option_{0:D2}" -f $OptionIndex)
+    $optionDirectory = Join-Path $DestinationDirectory ("final_render_evidence/option_{0:D2}" -f $OptionIndex)
     $copiedPaths = @()
     $sheetIndex = 1
     foreach ($sourcePath in $sourcePaths) {
@@ -1140,7 +1155,7 @@ function Update-PackagedSelectionArtifactReferences {
         $record | Add-Member -NotePropertyName "sourcePreviewHtmlPath" `
             -NotePropertyValue $InteractivePreviewHtmlPath -Force
     }
-    $manifestCopy = Join-Path $AuditOutputDirectory "processing_evidence\manifest.json"
+    $manifestCopy = Join-Path $AuditOutputDirectory "processing_evidence/manifest.json"
     if (Test-Path -LiteralPath $manifestCopy -PathType Leaf) {
         $record | Add-Member -NotePropertyName "manifestPath" -NotePropertyValue $manifestCopy -Force
     }
@@ -1957,6 +1972,21 @@ function Get-SharedLlamaSessionDir {
     return (Join-Path ([System.IO.Path]::GetTempPath()) "myworkoutassistant-shared-llama-$port")
 }
 
+function Get-MotionProcessIdentity {
+    param([Parameter(Mandatory = $true)][System.Diagnostics.Process]$Process)
+    if ($IsLinux) {
+        $statPath = "/proc/$($Process.Id)/stat"
+        $stat = [System.IO.File]::ReadAllText($statPath)
+        $rparen = $stat.LastIndexOf(")")
+        if ($rparen -lt 0) {
+            throw "Malformed proc stat: $statPath"
+        }
+        $fields = $stat.Substring($rparen + 1).Split([char[]]@(" ", "`t", "`r", "`n"), [System.StringSplitOptions]::RemoveEmptyEntries)
+        return [int64]$fields[19]
+    }
+    return [int64]$Process.StartTime.ToUniversalTime().ToFileTimeUtc()
+}
+
 function Get-MotionProcessIdentityState {
     param(
         [int]$ProcessId,
@@ -1971,7 +2001,7 @@ function Get-MotionProcessIdentityState {
         return "stopped"
     }
     try {
-        $identity = [long]$process.StartTime.ToUniversalTime().ToFileTimeUtc()
+        $identity = (Get-MotionProcessIdentity -Process $process)
         if ($null -ne $ExpectedProcessIdentity -and
             $identity -ne [long]$ExpectedProcessIdentity) {
             return "stopped"
@@ -2037,7 +2067,7 @@ function Stop-MotionProcessWithIdentity {
     try {
         # Reading StartTime opens this exact process handle. Kill through the
         # same Process object after verifying identity, never by PID alone.
-        $identity = [long]$process.StartTime.ToUniversalTime().ToFileTimeUtc()
+        $identity = (Get-MotionProcessIdentity -Process $process)
         if ($identity -ne [long]$ExpectedProcessIdentity) {
             return "stopped"
         }
@@ -2470,7 +2500,7 @@ function Start-SharedLlamaServer {
         throw $launchError
     }
     $runtimeOwner.pid = $process.Id
-    $runtimeOwner.processIdentity = [long]$process.StartTime.ToUniversalTime().ToFileTimeUtc()
+    $runtimeOwner.processIdentity = (Get-MotionProcessIdentity -Process $process)
     Set-MotionServiceSessionRuntimeOwner `
         -SessionDirectory $sessionLeaseKey `
         -RuntimeOwner $runtimeOwner `
@@ -2587,8 +2617,18 @@ function Assert-ExistingSharedLlamaServer {
     $normalizedOwnerWorkspace = [System.IO.Path]::GetFullPath([string]$owner.workspaceRoot).TrimEnd(
         [char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
     )
-    $supervisorProcess = Get-CimInstance Win32_Process -Filter "ProcessId = $ownerPid" -ErrorAction SilentlyContinue
-    $supervisorCommandLine = [string]$supervisorProcess.CommandLine
+    $supervisorCommandLine = ""
+    if ($IsLinux) {
+        $cmdlinePath = "/proc/$ownerPid/cmdline"
+        if (Test-Path -LiteralPath $cmdlinePath) {
+            try {
+                $supervisorCommandLine = (([System.IO.File]::ReadAllText($cmdlinePath) -replace "`0", " ").Trim())
+            } catch {}
+        }
+    } else {
+        $supervisorProcess = Get-CimInstance Win32_Process -Filter "ProcessId = $ownerPid" -ErrorAction SilentlyContinue
+        $supervisorCommandLine = [string]$supervisorProcess.CommandLine
+    }
     if ($ownerPid -le 0 -or $null -eq (Get-Process -Id $ownerPid -ErrorAction SilentlyContinue) -or
         [string]::IsNullOrWhiteSpace([string]$owner.ownerToken) -or
         [string]$owner.serviceState -ne "running" -or
@@ -2610,8 +2650,18 @@ function Assert-ExistingSharedLlamaServer {
         throw "Cannot attach to shared llama.cpp session; ready owner profile differs from this run: $SessionDir"
     }
 
-    $serverProcess = Get-CimInstance Win32_Process -Filter "ProcessId = $serverPid" -ErrorAction SilentlyContinue
-    $commandLine = [string]$serverProcess.CommandLine
+    $commandLine = ""
+    if ($IsLinux) {
+        $cmdlinePath = "/proc/$serverPid/cmdline"
+        if (Test-Path -LiteralPath $cmdlinePath) {
+            try {
+                $commandLine = (([System.IO.File]::ReadAllText($cmdlinePath) -replace "`0", " ").Trim())
+            } catch {}
+        }
+    } else {
+        $serverProcess = Get-CimInstance Win32_Process -Filter "ProcessId = $serverPid" -ErrorAction SilentlyContinue
+        $commandLine = [string]$serverProcess.CommandLine
+    }
     if ([string]::IsNullOrWhiteSpace($commandLine)) {
         throw "Cannot attach to shared llama.cpp session; server command line is unavailable for profile validation: $SessionDir"
     }
@@ -2840,7 +2890,7 @@ function Stop-SharedLlamaServer {
         $supervisorProcess = Get-Process -Id $PID -ErrorAction SilentlyContinue
         $supervisorIdentity = $null
         if ($null -ne $supervisorProcess) {
-            try { $supervisorIdentity = [long]$supervisorProcess.StartTime.ToUniversalTime().ToFileTimeUtc() } catch {}
+            try { $supervisorIdentity = (Get-MotionProcessIdentity -Process $supervisorProcess) } catch {}
         }
         @{ pid = $PID; processIdentity = $supervisorIdentity; requestedAtUnixSeconds = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() } |
             ConvertTo-Json | Set-Content -LiteralPath (Join-Path $sessionDir "stop_intent.json") -Encoding UTF8
@@ -3563,7 +3613,7 @@ function Get-ExistingSelectedSummary {
     if (-not $currentRevalidation -or $currentRevalidation.status -ne "valid") {
         return $null
     }
-    $bakeSelectionManifestPath = Join-Path $WorkItem.exerciseWorkspace "bake\selection_manifest.json"
+    $bakeSelectionManifestPath = Join-Path $WorkItem.exerciseWorkspace "bake/selection_manifest.json"
     if (
         $currentRevalidation -and
         -not (Test-Path -LiteralPath $bakeSelectionManifestPath) -and
@@ -3710,7 +3760,7 @@ function Test-SelectionNeedsPolicyReaudit {
         if ($markerCurrent -and "$($marker.status)" -ne "valid") {
             return $true
         }
-        $bakeSelectionManifestPath = Join-Path $WorkItem.exerciseWorkspace "bake\selection_manifest.json"
+        $bakeSelectionManifestPath = Join-Path $WorkItem.exerciseWorkspace "bake/selection_manifest.json"
         if (
             $markerCurrent -and
             -not (Test-Path -LiteralPath $bakeSelectionManifestPath) -and
@@ -4786,7 +4836,7 @@ function Test-MotionProcessingResumeReady {
     }
     $manifestPaths = @(
         (Join-Path $WorkItem.bakeWorkspace "selection_manifest.json"),
-        (Join-Path $WorkItem.bakeWorkspace "attempt_manifests\best_no_selection_manifest.json")
+        (Join-Path $WorkItem.bakeWorkspace "attempt_manifests/best_no_selection_manifest.json")
     )
     foreach ($manifestPath in $manifestPaths) {
         if (Test-SelectionHasNeedsMotionProcessing -SelectionPath $manifestPath) {
@@ -5217,7 +5267,7 @@ function Start-BakeJob {
             if ([string]::IsNullOrWhiteSpace($SnapshotPath) -or -not (Test-Path -LiteralPath $SnapshotPath)) {
                 return
             }
-            $bestPath = Join-Path $BakeWorkspace "attempt_manifests\best_no_selection_manifest.json"
+            $bestPath = Join-Path $BakeWorkspace "attempt_manifests/best_no_selection_manifest.json"
             $snapshotScore = Get-SelectionManifestEvidenceScore -Path $SnapshotPath
             $bestScore = Get-SelectionManifestEvidenceScore -Path $bestPath
             if ($snapshotScore -gt $bestScore) {
@@ -5226,7 +5276,7 @@ function Start-BakeJob {
         }
 
         function Restore-BestNoSelectionManifest {
-            $bestPath = Join-Path $BakeWorkspace "attempt_manifests\best_no_selection_manifest.json"
+            $bestPath = Join-Path $BakeWorkspace "attempt_manifests/best_no_selection_manifest.json"
             if (Test-Path -LiteralPath $bestPath) {
                 Copy-Item -LiteralPath $bestPath -Destination (Join-Path $BakeWorkspace "selection_manifest.json") -Force
             }
@@ -5691,7 +5741,7 @@ function Get-StagedBakeQueueServiceState {
             }
         }
         try {
-            $actualIdentity = [int64]$workerProcess.StartTime.ToUniversalTime().ToFileTimeUtc()
+            $actualIdentity = (Get-MotionProcessIdentity -Process $workerProcess)
             if ($actualIdentity -ne $expectedIdentity -or $workerProcess.HasExited) {
                 return [pscustomobject]@{
                     healthy = $false
@@ -6330,6 +6380,20 @@ function Start-StagedBakeWaveJob {
             [string]$ExpectedRequestId,
             [string]$QueueRoot
         )
+        function Get-MotionProcessIdentity {
+            param([Parameter(Mandatory = $true)][System.Diagnostics.Process]$Process)
+            if ($IsLinux) {
+                $statPath = "/proc/$($Process.Id)/stat"
+                $stat = [System.IO.File]::ReadAllText($statPath)
+                $rparen = $stat.LastIndexOf(")")
+                if ($rparen -lt 0) {
+                    throw "Malformed proc stat: $statPath"
+                }
+                $fields = $stat.Substring($rparen + 1).Split([char[]]@(" ", "`t", "`r", "`n"), [System.StringSplitOptions]::RemoveEmptyEntries)
+                return [int64]$fields[19]
+            }
+            return [int64]$Process.StartTime.ToUniversalTime().ToFileTimeUtc()
+        }
         $requestPath = Join-Path (Join-Path $QueueRoot "requests") "$ExpectedRequestId.json"
         $processingPath = Join-Path (Join-Path $QueueRoot "processing") "$ExpectedRequestId.json"
         $resultPath = Join-Path (Join-Path $QueueRoot "results") "$ExpectedRequestId.json"
@@ -6371,6 +6435,10 @@ function Start-StagedBakeWaveJob {
                             $exitCode = $using:StagedWaveAmbiguousRecoveryExitCode
                             $serviceStatus = $using:StagedWaveAmbiguousRecoveryStatus
                             $errorMessage = "Staged report has an unexpected wave identity. Inspect the retained wave workspace before retrying."
+                        } else {
+                            # Avoid serializing large nested JSON graphs through Start-Job CLIXML;
+                            # the parent reads reportPath directly from disk.
+                            $report = $null
                         }
                     } elseif ($exitCode -eq 0) {
                         $exitCode = $using:StagedWaveAmbiguousRecoveryExitCode
@@ -6414,7 +6482,7 @@ function Start-StagedBakeWaveJob {
                 $workerProcess = Get-Process -Id ([int]$workerState.pid) -ErrorAction SilentlyContinue
                 if ($workerProcess -and $null -ne $workerState.processIdentity) {
                     try {
-                        $workerIdentityMatches = [int64]$workerProcess.StartTime.ToUniversalTime().ToFileTimeUtc() -eq [int64]$workerState.processIdentity
+                        $workerIdentityMatches = (Get-MotionProcessIdentity -Process $workerProcess) -eq [int64]$workerState.processIdentity
                     } catch {
                         $workerIdentityMatches = $false
                     }
@@ -6503,7 +6571,7 @@ function Start-StagedBakeWaveJob {
                     $latestIdentityMatches = $false
                     if ($latestProcess -and $null -ne $latestState.processIdentity) {
                         try {
-                            $latestIdentityMatches = [int64]$latestProcess.StartTime.ToUniversalTime().ToFileTimeUtc() -eq [int64]$latestState.processIdentity
+                            $latestIdentityMatches = (Get-MotionProcessIdentity -Process $latestProcess) -eq [int64]$latestState.processIdentity
                         } catch {}
                     }
                     $latestBudgetStillExpired = $false
@@ -6989,7 +7057,7 @@ function Complete-BakeJob {
             $optionAuditOutputDirectory = if ($optionIndex -eq 1) {
                 $selectedOutputDir
             } else {
-                Join-Path $selectedOutputDir ("audit\option_{0:D2}" -f $optionIndex)
+                Join-Path $selectedOutputDir ("audit/option_{0:D2}" -f $optionIndex)
             }
             $optionSourceAuditDirectory = Copy-SelectedSourceAuditEvidence `
                 -CandidateWorkspace $optionCandidateWorkspace `
@@ -8159,7 +8227,7 @@ if ($resolvedMaxCandidateReviewTargetSuitableCount -gt 0 -and $resolvedMaxCandid
 }
 
 if ([string]::IsNullOrWhiteSpace($BodyModelRoot)) {
-    $BodyModelRoot = Join-Path $repoRoot "third_party\GVHMR\inputs\checkpoints\body_models"
+    $BodyModelRoot = Join-Path $repoRoot "third_party/GVHMR/inputs/checkpoints/body_models"
 }
 
 $resolvedBodyModelRoot = Resolve-StrictPath $BodyModelRoot
@@ -8676,7 +8744,7 @@ $effectiveWarmGvhmrWorker = (
 )
 $effectiveGvhmrStageSplit = [bool]$GvhmrStageSplit
 $resolvedGvhmrWorkerSessionDir = $null
-$gvhmrWarmWorkerScriptPath = Join-Path $repoRoot "exercise_motion_pkg\gvhmr_warm_worker.py"
+$gvhmrWarmWorkerScriptPath = Join-Path $repoRoot "exercise_motion_pkg/gvhmr_warm_worker.py"
 if ($effectiveWarmGvhmrWorker) {
     if (-not (Test-Path -LiteralPath $gvhmrWarmWorkerScriptPath)) {
         throw "Warm GVHMR worker script not found: $gvhmrWarmWorkerScriptPath"
@@ -8782,13 +8850,13 @@ if ($effectiveSharedLlamaServer) {
     }
 }
 $sharedPreviewCachePath = if ([string]::IsNullOrWhiteSpace($YouTubePreviewCacheDir)) {
-    Join-Path (Join-Path $repoRoot "build\exercise_motion") "youtube-preview-cache"
+    Join-Path (Join-Path $repoRoot "build/exercise_motion") "youtube-preview-cache"
 } else {
     $YouTubePreviewCacheDir
 }
 New-Item -ItemType Directory -Force -Path $sharedPreviewCachePath | Out-Null
 $sharedSourceCachePath = if ([string]::IsNullOrWhiteSpace($YouTubeSourceCacheDir)) {
-    Join-Path (Join-Path $repoRoot "build\exercise_motion") "youtube-source-cache"
+    Join-Path (Join-Path $repoRoot "build/exercise_motion") "youtube-source-cache"
 } else {
     $YouTubeSourceCacheDir
 }
@@ -10020,8 +10088,8 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                 @()
             } elseif ($effectiveGvhmrStageSplit) {
                 @(
-                    (Join-Path $lazyWarmWorkerSessionDir 'preprocess\start_requested.json'),
-                    (Join-Path $lazyWarmWorkerSessionDir 'predict\start_requested.json')
+                    (Join-Path $lazyWarmWorkerSessionDir 'preprocess/start_requested.json'),
+                    (Join-Path $lazyWarmWorkerSessionDir 'predict/start_requested.json')
                 )
             } else {
                 @((Join-Path $lazyWarmWorkerSessionDir 'start_requested.json'))
@@ -10331,6 +10399,22 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                             Write-Warning "Staged movement wave waiter failed; checking its retained service response. $($_.Exception.Message)"
                         } finally {
                             Remove-Job -Job $job -Force
+                        }
+                        if ($waveResult -and $waveResult.exitCode -eq 0 -and -not $waveResult.report -and $waveResult.reportPath -and (Test-Path -LiteralPath $waveResult.reportPath)) {
+                            try {
+                                $loadedReport = Get-Content -LiteralPath $waveResult.reportPath -Raw -ErrorAction Stop | ConvertFrom-ReconstructionJson -ErrorAction Stop
+                                if ($loadedReport.waveId -ne $job.WaveId) {
+                                    $waveResult.exitCode = $StagedWaveAmbiguousRecoveryExitCode
+                                    $waveResult.serviceStatus = $StagedWaveAmbiguousRecoveryStatus
+                                    $waveResult.error = "Staged report has an unexpected wave identity. Inspect the retained wave workspace before retrying."
+                                } else {
+                                    $waveResult.report = $loadedReport
+                                }
+                            } catch {
+                                $waveResult.exitCode = $StagedWaveAmbiguousRecoveryExitCode
+                                $waveResult.serviceStatus = $StagedWaveAmbiguousRecoveryStatus
+                                $waveResult.error = "Could not load staged report from disk: $($_.Exception.Message)"
+                            }
                         }
                         if (-not $waveResult) {
                             # Recover a terminal response if the PowerShell

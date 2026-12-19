@@ -321,7 +321,14 @@ class SceneRows:
         if len(free) == 2:
             delta = free[1][1] - free[0][1]
             distances = np.einsum('pni,ni->pn', self.pair_axes, delta) + self.pair_offsets
-            rows.append(np.minimum(distances.min(axis=0), 0))
+            # Smooth C-infinity unilateral separation barrier: removes the
+            # derivative discontinuity of min(d, 0) that injects a shoulder
+            # third-difference (jerk) impulse when implements approach lockout.
+            # SceneRows.validate() still enforces the exact _pair_gap >= 0.
+            margin = 0.002
+            width = 0.003
+            gap = distances.min(axis=0) - margin
+            rows.append(-2.0 * width * np.logaddexp(0.0, -gap / width))
         for obj, center, axes in self.pads:
             joints = [self.names.index(j) for j in obj['supportJoints']]
             offset = points[:, joints].mean(axis=1)-center
@@ -574,9 +581,20 @@ def _select_pair(options, symmetry=None):
         return score
 
     pairs = sorted(product(*options), key=rank, reverse=True)
+    best_pair = None
+    best_min_gap = -np.inf
     for (_, left), (_, right) in pairs:
-        if np.all(_pair_gap(left, right) >= 0):
+        min_gap = float(_pair_gap(left, right).min())
+        if min_gap >= 0:
             return [left[0], right[0]]
+        if min_gap > best_min_gap:
+            best_min_gap = min_gap
+            best_pair = (left[0], right[0])
+    # Allow a tiny (<= 2 cm) initial bounding-cylinder overlap on the unfitted
+    # pose so SceneRows(..., solving=True) can separate the implements via
+    # _pair_planes; SceneRows.validate() still requires _pair_gap >= 0 at exit.
+    if best_pair is not None and best_min_gap >= -0.02:
+        return [best_pair[0], best_pair[1]]
     raise ValueError("no non-intersecting pair of implement orientations")
 
 def _tether_anchor(contract, points, names, centers):

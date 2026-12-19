@@ -112,12 +112,16 @@ def dense_review_evidence(video, pose, digest, steps):
             request.write_text(json.dumps({"pose": pose, "video": str(Path(video).resolve()),
                                            "checkpoint": CHECKPOINT}), encoding="utf-8")
             python = root / ("env/Scripts/python.exe" if os.name == "nt" else "env/bin/python")
-            from .gpu_lock import small_gpu_stage_lock
+            from .gpu_lock import exclusive_gpu_device, small_gpu_stage_lock
             env = {**os.environ, "HF_HUB_OFFLINE": "1"}
             # Measured 10.6 GiB peak. Don't evict or wait on the resident reviewer.
             with small_gpu_stage_lock("feco", min_free_mib=11000) as lease:
                 if not lease.granted:
                     env.update(CUDA_VISIBLE_DEVICES="", OMP_NUM_THREADS="6")
+                else:
+                    gpu_lane = exclusive_gpu_device()
+                    if gpu_lane is not None:
+                        env["CUDA_VISIBLE_DEVICES"] = gpu_lane
                 subprocess.run([python, "-I", RUNNER.resolve(), request, output], cwd=root,
                                env=env, check=True, timeout=300)
             result = json.loads(output.read_text())

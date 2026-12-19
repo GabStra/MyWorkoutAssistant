@@ -49,6 +49,9 @@ def main():
             raise ValueError("Unexpected FECO contact layout")
         destination.write_text(json.dumps({"ready": True}))
         return
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    model.to(device)
+    batch_size = 16 if device.type == "cuda" else 4
     rows = {side: [None] * len(pose["frames"]) for side in ("left", "right")}
     pending = []
 
@@ -56,7 +59,7 @@ def main():
     def flush():
         if not pending:
             return
-        batch = torch.stack([item[2] for item in pending])
+        batch = torch.stack([item[2] for item in pending]).to(device, non_blocking=device.type == "cuda")
         scores = model({"input": {"image": batch}}, mode="test")["contact_out"].cpu().numpy()
         if scores.shape != (len(pending), 265) or not np.isfinite(scores).all():
             raise ValueError("Invalid FECO output")
@@ -101,12 +104,12 @@ def main():
                 crop = augmentation_contact(rgb, box, "test", enforce_flip=side == "left")[0]
                 tensor = normalize(torch.from_numpy(crop.transpose(2, 0, 1)/255.)).float()
                 pending.append((side, index, tensor))
-                if len(pending) == 4:
+                if len(pending) == batch_size:
                     flush()
         flush()
     finally:
         cap.release()
-    destination.write_text(json.dumps({"feet": rows, "device": str(model.device),
+    destination.write_text(json.dumps({"feet": rows, "device": str(getattr(model, "device", device)),
         "regionSizes": {k: len(v) for k,v in regions.items()}, "threshold": threshold}))
 
 

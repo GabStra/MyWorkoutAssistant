@@ -362,8 +362,8 @@ def postprocess_geometry_rejections(payload, contract=None, *, reusable=None):
     from .equipment_scene import check_scene_contract
     try:
         check_scene_contract(contract, payload.get("equipmentConstraints") or {})
-    except (ValueError, KeyError, TypeError, IndexError):
-        return ["equipment_scene_missing_or_invalid"]
+    except (ValueError, KeyError, TypeError, IndexError) as exc:
+        return ["equipment_scene_missing_or_invalid", f"equipment_scene_detail:{exc}"]
     execution = controlled_motion_execution_policy(payload, contract)
     expected = {**(payload.get("canonicalExecution") or {}), **execution}
     corrected = (payload.get("sourceContactSequenceCorrection") or {}).get("applied")

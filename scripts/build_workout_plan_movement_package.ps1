@@ -9,7 +9,7 @@ param(
 
     [string]$SourceReferenceMappingJson,
 
-    [string]$Python = "python",
+    [string]$Python = $(if ($IsLinux) { $local = Join-Path (Split-Path -Parent $PSScriptRoot) '.venv-linux/bin/python'; if (Test-Path -LiteralPath $local) { $local } else { "python3" } } else { "python" }),
 
     [string]$MovementIdPrefix = "exercise-motion",
 

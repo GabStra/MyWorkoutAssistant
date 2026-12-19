@@ -2991,7 +2991,10 @@ def _run_staged_bake_wave(
                                         - time.perf_counter(),
                                     )
                                     if source_turn_budget.deadline is not None
-                                    else None
+                                    else time.time() + max(
+                                        300.0,
+                                        float(getattr(source_review_request, "source_review_timeout_seconds", None) or 240.0),
+                                    )
                                 ),
                             }
                         checkpoint("source_validation")

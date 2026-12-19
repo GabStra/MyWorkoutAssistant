@@ -277,9 +277,13 @@ def wait_for_gpu_cooling(
 
 
 def _probe_free_gpu_memory_mib() -> int | None:
+    lane = exclusive_gpu_device()
+    cmd = ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"]
+    if lane is not None:
+        cmd.append(f"--id={lane}")
     try:
         result = subprocess.run(
-            ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+            cmd,
             capture_output=True,
             text=True,
             timeout=5.0,

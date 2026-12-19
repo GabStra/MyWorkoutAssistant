@@ -3198,6 +3198,9 @@ class LlamaCppVisionClient:
     def _post_chat_completion(self, **kwargs):
         if self.backend != "cpu":
             timeout = kwargs.get("timeout")
+            if timeout is None:
+                timeout = self.request_timeout_seconds or 120.0
+                kwargs["timeout"] = timeout
             deadline = None if timeout is None else time.perf_counter() + float(timeout)
             try:
                 waited = wait_for_gpu_cooling(
