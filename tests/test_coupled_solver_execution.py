@@ -2178,3 +2178,42 @@ def test_solver_lease_reclaims_only_proven_dead_owner_with_unknown_identity(tmp_
     assert SolverPoolLease(0, tmp_path).live_workers() == 9
     assert not dead.exists() and not reused.exists()
     assert inaccessible.exists() and unknown_but_live.exists() and current.exists()
+
+
+def _hidden_dip_margins(x):
+    """Two families x four samples; family 1 has dust at entry and a hidden dip row.
+
+    Row (sample 1, family 1) is flat at the entry point and never the weakest
+    sample, but dips negative as soon as x0 grows unless x1 follows it.
+    """
+    rows = np.array([
+        [x[0] - 1., -1e-9 + x[2]],
+        [x[0] - 1., 0.5 - 1000. * x[0] * (x[0] - x[1])],
+        [x[0] - 1., 0.05],
+        [x[0] - 1., 0.05],
+    ])
+    return rows.ravel()
+
+
+def test_family_budget_rejection_teaches_the_linear_program_its_breached_rows(
+        tmp_path, monkeypatch):
+    from contextlib import nullcontext
+    from exercise_motion_pkg import coupled_solver_execution as execution
+
+    def budget_rejections(witnesses, directory):
+        monkeypatch.setattr(execution, "BREACH_WITNESSES_PER_FAMILY", witnesses)
+        directory.mkdir()
+        restored = execution.restore_feasibility(
+            _hidden_dip_margins, np.zeros(3), (-2. * np.ones(3), 2. * np.ones(3)),
+            csr_matrix(np.ones((8, 3), dtype=bool)), monotonic() + 60.,
+            SolverEvidence(directory), max_nfev=60, family_width=2,
+            family_protected=True, difference_replay=nullcontext,
+            selective_margins=lambda v, rows: _hidden_dip_margins(v))
+        assert restored is not None and np.all(_hidden_dip_margins(restored) >= 0.)
+        events = [json.loads(line) for line in (directory / "phases.jsonl").read_text().splitlines()]
+        return sum(not e["withinFamilyBudget"] for e in events
+                   if e.get("event") == "dense_direction_backtrack")
+
+    # Rows a rejected trial breached must enter the working set, so the same
+    # rejected direction is not proposed again.
+    assert budget_rejections(8, tmp_path / "with") < budget_rejections(0, tmp_path / "without")

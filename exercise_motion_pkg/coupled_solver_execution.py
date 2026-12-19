@@ -352,6 +352,7 @@ TRIAL_WAVE_WIDTHS = (4,)
 # become the next iteration's deficit. Applied only while every deficit is within
 # NEAR_FEASIBLE_DEFICIT (100x the margin); any failure retries the original LP.
 INTERIOR_TARGET_MARGIN = 1e-8
+BREACH_WITNESSES_PER_FAMILY = 8
 NEAR_FEASIBLE_DEFICIT = 1e-6
 LOCAL_DIRECTION_ENV_VAR = "EXERCISE_MOTION_RESTORATION_DIRECTION"
 LOCAL_DIRECTION_ELASTIC_TOLERANCE = 1e-12
@@ -1514,6 +1515,15 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
             np.all(part <= limit) for part, limit in
             zip(family_deficits(values), family_budget, strict=True))
 
+    def family_budget_breaches(values):
+        """Columns whose worst or RMS deficit exceeds the entry-point budget."""
+        if family_budget is None:
+            return []
+        worst, rms = family_deficits(values)
+        over = np.flatnonzero((worst > family_budget[0]) | (rms > family_budget[1]))
+        return [dict(column=int(c), worst=float(worst[c]), worstBudget=float(family_budget[0][c]),
+                     rms=float(rms[c]), rmsBudget=float(family_budget[1][c])) for c in over]
+
     def retain_family_ranked(value, margins, iteration):
         nonlocal best_family_score
         if family_width is None:
@@ -2116,9 +2126,14 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                         dense_witnesses |= witnessed
                         active |= witnessed
                     deficit = float(-np.minimum(rows, 0.).sum())
-                    safe = not np.any(witnessed & protected) and within_family_budget(rows)
+                    protected_violated = bool(np.any(witnessed & protected))
+                    family_budget_ok = within_family_budget(rows)
+                    safe = not protected_violated and family_budget_ok
                     evidence.event("dense_direction_backtrack", fraction=fraction, directionKind=kind,
-                                   remainingDeficit=deficit, protected=safe)
+                                   remainingDeficit=deficit, protected=safe,
+                                   protectedRowsViolated=int(np.count_nonzero(witnessed & protected)),
+                                   withinFamilyBudget=bool(family_budget_ok),
+                                   familyBudgetBreaches=family_budget_breaches(rows))
                     if safe and deficit < prior_deficit:
                         trial, candidate = proposed, rows
                         predicted = current + fraction*predicted_change
@@ -2152,6 +2167,17 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                         else:
                             masked = np.where(witnessed & clean_family_protected, rows, np.inf)
                             clean_family_witnesses[int(np.argmin(masked))] = True
+                    if adaptive and family_width is not None and not family_budget_ok:
+                        # A trial rejected by a family's entry budget is a violated
+                        # constraint the linear program has never seen: the family
+                        # is not clean, so no row of it is protected or witnessed.
+                        # Without these rows every iteration proposes the same step.
+                        for fam in {b["column"] for b in family_budget_breaches(rows)}:
+                            fam_rows = rows[fam::family_width]
+                            bad_s = np.flatnonzero(fam_rows < 0.)
+                            if bad_s.size > BREACH_WITNESSES_PER_FAMILY:
+                                bad_s = bad_s[np.argsort(fam_rows[bad_s])[:BREACH_WITNESSES_PER_FAMILY]]
+                            clean_family_witnesses[bad_s * family_width + fam] = True
                     if adaptive and np.any(witnessed & protected):
                         nearest_rejected = witnessed & protected
                     nfev += 1
