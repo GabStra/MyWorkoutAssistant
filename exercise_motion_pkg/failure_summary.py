@@ -13,6 +13,23 @@ _STAGE_LABELS = {
 }
 
 
+# Reasons that only restate or follow from an earlier rejection. The equipment
+# scene and support geometry are produced by the controlled fit, so they are
+# reported as missing whenever that fit was not applied.
+_WRAPPER_REASONS = {"materialized_pre_render_rejected"}
+_FIT_CONSEQUENCE_PREFIXES = ("equipment_scene_missing_or_invalid", "equipment_scene_detail:")
+
+
+def owning_rejection_reasons(reasons: list[Any]) -> list[str]:
+    """Drop wrapper and fit-consequence reasons so the owning cause leads."""
+    texts = [str(reason) for reason in reasons]
+    fit_rejected = "controlled_motion_fit_rejected" in texts
+    owning = [text for text in texts
+              if text not in _WRAPPER_REASONS
+              and not (fit_rejected and text.startswith(_FIT_CONSEQUENCE_PREFIXES))]
+    return owning or texts
+
+
 def _label(result: dict[str, Any]) -> str:
     stage = str(result.get("failureStage") or result.get("activeStage") or "")
     owner = str(result.get("failureOwner") or "")
@@ -75,7 +92,7 @@ def earliest_actionable_failure(manifest: dict[str, Any]) -> str:
             reason = f"{reason} ({', '.join(str(d) for d in details[:2])})"
         rejection_reasons = first.get("rejectionReasons")
         if isinstance(rejection_reasons, list) and rejection_reasons and not first.get("message"):
-            reason = f"{reason} ({', '.join(str(r) for r in rejection_reasons[:2])})"
+            reason = f"{reason} ({', '.join(owning_rejection_reasons(rejection_reasons)[:2])})"
         stage = str(first.get("failureStage") or "")
         label = _STAGE_LABELS.get(stage) or _label(result)
         return f"{label}: {reason.splitlines()[0][:200]}"

@@ -59,3 +59,14 @@ def test_fit_failure_exposes_nested_playback_checks():
            "failedPlaybackChecks": ["materialShoes", "canonicalMaterialShoes"]}
     result = {"status": "failed", "failures": [{"reason": "support_unrepaired", "fitFailure": fit}]}
     assert "jerk, playback: materialShoes, canonicalMaterialShoes" in headline({"candidateResults": [result]})
+
+
+def test_baked_validation_headline_leads_with_owning_reason_not_wrapper_or_scene_consequence():
+    manifest = {"candidateResults": [{"status": "rejected_baked_motion_validation", "failures": [{
+        "reason": "baked_motion_validation_failed",
+        "rejectionReasons": ["materialized_pre_render_rejected", "controlled_motion_fit_rejected",
+                             "equipment_scene_missing_or_invalid",
+                             "equipment_scene_detail:missing stationary bench",
+                             "bilateral_elbow_excursion_unconfirmed"]}]}]}
+    assert headline(manifest).endswith(
+        "baked_motion_validation_failed (controlled_motion_fit_rejected, bilateral_elbow_excursion_unconfirmed)")
