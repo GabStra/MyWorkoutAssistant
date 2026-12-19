@@ -1953,8 +1953,39 @@ def pending_inference_is_terminal(pending: Any) -> bool:
     if not isinstance(pending, dict):
         return False
     if pending.get("diagnosticBakeStarted") is True and pending.get("diagnosticArtifactCount"):
-        return True
+        # A fit stopped by its wall-clock budget is a load-dependent outcome, not a
+        # deterministic function of the inputs; outcomes recorded before this field
+        # existed cannot prove otherwise.
+        outcomes = pending.get("diagnosticFitOutcomes")
+        return isinstance(outcomes, list) and not any(
+            isinstance(item, dict) and item.get("budgetLimited") for item in outcomes)
     return (pending.get("materialInference") or {}).get("status") == "unavailable"
+
+
+def diagnostic_fit_outcome(export_payload: Any) -> dict[str, Any]:
+    """The controlled-fit result of one diagnostic bake, with whether a budget ended it."""
+    fit = (export_payload or {}).get("controlledMotionFit") if isinstance(export_payload, dict) else None
+    fit = fit if isinstance(fit, dict) else {}
+    reason = fit.get("reason")
+    return {
+        "applied": bool(fit.get("applied")),
+        "reason": reason,
+        "budgetLimited": bool(fit.get("supportInitializationTimedOut"))
+        or "timed_out" in str(reason or "") or "deadline" in str(reason or ""),
+    }
+
+
+def pending_support_inference_failure(pending: dict[str, Any]) -> dict[str, Any]:
+    """A pending outcome yields no movement, so it is reported as the failure it is."""
+    outcomes = [item for item in pending.get("diagnosticFitOutcomes") or [] if isinstance(item, dict)]
+    reasons = sorted({str(item.get("reason")) for item in outcomes if not item.get("applied")})
+    limited = any(item.get("budgetLimited") for item in outcomes)
+    return {
+        "reason": "support_inference_fit_budget_exhausted" if limited else "pending_support_inference",
+        "message": "Diagnostic support-inference fit did not produce an applied motion fit"
+                   + (" before its time budget ended" if limited else ""),
+        "details": reasons or [str(pending.get("state"))],
+    }
 
 
 def load_pending_inference_receipt(candidate_workspace: Path, identity: str, token: str) -> dict[str, Any] | None:
@@ -31300,6 +31331,8 @@ def process_ranked_candidate(
                     "reusedReceiptFrom": reused_pending.get("sourceWorkspace"),
                 }
                 result_payload["sourceSupportContractEvidence"] = source_support_preflight
+                result_payload["failures"].append(pending_support_inference_failure(
+                    result_payload["pendingSupportInference"]))
                 record_timing_seconds(result_payload, "totalSeconds", candidate_started)
                 write_candidate_bake_manifest(candidate_workspace, result_payload)
                 return result_payload
@@ -31352,11 +31385,15 @@ def process_ranked_candidate(
                 pending["diagnosticArtifactPaths"] = [
                     str(item.skeleton_path) for item in artifacts
                 ]
+                pending["diagnosticFitOutcomes"] = [
+                    diagnostic_fit_outcome(item.export_payload) for item in artifacts]
                 pending["fitStarted"] = any(
                     isinstance(item.export_payload.get("controlledMotionFit"), dict)
                     for item in artifacts
                 )
                 pending["previewRendered"] = any(item.review_video_path.is_file() for item in artifacts)
+            result_payload["failures"].append(pending_support_inference_failure(
+                result_payload["pendingSupportInference"]))
             if pending_identity is not None:
                 store_pending_inference_receipt(
                     candidate_workspace, pending_identity, pending_token,

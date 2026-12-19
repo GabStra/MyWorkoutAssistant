@@ -16,7 +16,9 @@ def _candidate(tmp_path):
 
 @pytest.mark.parametrize("pending,expected", [
     ({"materialInference": {"status": "unavailable", "reason": "raw_source_clock_mismatch"}}, True),
-    ({"diagnosticBakeStarted": True, "diagnosticArtifactCount": 2}, True),
+    ({"diagnosticBakeStarted": True, "diagnosticArtifactCount": 2, "diagnosticFitOutcomes": [{"budgetLimited": False}]}, True),
+    ({"diagnosticBakeStarted": True, "diagnosticArtifactCount": 2}, False),
+    ({"diagnosticBakeStarted": True, "diagnosticArtifactCount": 1, "diagnosticFitOutcomes": [{"budgetLimited": True}]}, False),
     ({"diagnosticBakeStarted": True, "diagnosticArtifactCount": 0}, False),
     ({"materialInference": {"status": "inferred"}}, False),
     (None, False),

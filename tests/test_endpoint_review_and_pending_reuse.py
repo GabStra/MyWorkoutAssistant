@@ -75,7 +75,8 @@ def test_exercises_without_ground_contact_or_without_required_rays_are_not_revie
     assert _ensure(tmp_path, monkeypatch, legacy, _visible_review())[1] == []
 
 
-PENDING = {"diagnosticBakeStarted": True, "diagnosticArtifactCount": 1, "fitStarted": True}
+PENDING = {"diagnosticBakeStarted": True, "diagnosticArtifactCount": 1, "fitStarted": True,
+           "diagnosticFitOutcomes": [{"applied": False, "reason": "fit_validation_failed", "budgetLimited": False}]}
 
 
 def test_pending_receipts_need_a_completed_fit_and_an_unchanged_token(tmp_path):
