@@ -2284,7 +2284,8 @@ def _coupled_material_seed(rig, baseline, specs, coverage, pins, targets, *,
                            geometry, scale, floor_y, deadline, project,
                            root_prefix=(), ankle_height_episodes=None,
                            projection_tracks=None, cyclic=False, playback_tracks=None,
-                           region_observations=None, fps=30.):
+                           region_observations=None, fps=30., seed_coordinates=None,
+                           fullsole_orientations=None):
     from .coupled_trajectory_initialization import solve_coupled_trajectory
 
     if playback_tracks is None:
@@ -2295,7 +2296,9 @@ def _coupled_material_seed(rig, baseline, specs, coverage, pins, targets, *,
         rig, baseline, specs, pins, targets, project=project, tracks=playback_tracks,
         geometry=geometry, scale=scale, floor_y=floor_y, cyclic=cyclic,
         deadline=deadline, height_episodes=ankle_height_episodes,
-        region_observations=region_observations, fps=fps)
+        region_observations=region_observations, fps=fps,
+        seed_coordinates=seed_coordinates,
+        fullsole_orientations=fullsole_orientations)
 
 
 def _per_key_material_seed(rig, baseline, specs, coverage, pins, targets, *,
@@ -5182,8 +5185,55 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                     rig, projected, fullsole['orientations'])
             return projected
 
+        seed_encoded = None
+        if np.any(fullsole['pins'] & ~pins):
+            # The observed solver pins derived full-sole ankle/toe targets on
+            # the raw source pose, which is a much harder start than the
+            # closed-chain root track. Seed the coupled solve from that track
+            # (plus the same material twist and free-foot floor clearance the
+            # non-coupled path owns) when it is available in bounded time.
+            try:
+                from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
+                seed_budget = min(deadline, monotonic() + min(
+                    30., max(5., (deadline - monotonic()) * .15)))
+                seed_offsets, _ = _root_track(
+                    specs, len(points), seed_budget, cyclic, fps,
+                    seed_offsets=root_track_offsets)
+                if seed_offsets is not None:
+                    seed_encoded, _, _ = _encode_root_adjusted_pose(
+                        rig, baseline, specs, seed_offsets)
+                    if seed_encoded is not None and fullsole['orientations']:
+                        seed_encoded = _encode_native_fullsole_material_twists(
+                            rig, seed_encoded, fullsole['orientations'])
+                    if seed_encoded is not None:
+                        from .contact_interpolation import refresh_contact_foot_tracks
+                        from .support_geometry import _native_side_axes_for_coordinates
+                        seed_points = rig.decode(seed_encoded)
+                        seed_axes = _native_side_axes_for_coordinates(
+                            rig, seed_encoded,
+                            {'_nativeFootMaterialTracks': native_foot_tracks})
+                        seed_tracks = refresh_contact_foot_tracks(
+                            rig, seed_points, native_foot_tracks, side_axes=seed_axes)
+                        seed_encoded, _ = _free_foot_playback_clearance(
+                            rig, seed_encoded, seed_tracks, native_foot_geometry,
+                            (foot_scale if foot_scale is not None
+                             else foot_scale_from_pose(points[0], rig.names)),
+                            floor_y, rest_pitch_radians, cyclic,
+                            limit=PLAYBACK_FLOOR_LIMIT_METERS,
+                            pins=fullsole['pins'],
+                            source_projection_constraint=None,
+                            articulation_reference=reference, fps=fps,
+                            deadline=deadline)
+            except (TimeoutError, KeyError, TypeError, ValueError, IndexError,
+                    AttributeError, FloatingPointError):
+                seed_encoded = None
+        solver_pins = (np.asarray(fullsole['pins'], dtype=bool)
+                       & ~np.asarray(fullsole['materialDerivedPins'], dtype=bool))
         coupled_encoded, offsets, coupled_report = _coupled_material_seed(
-            rig, baseline, specs, fullsole['materialCoverage'], pins, targets,
+            rig, baseline, specs, fullsole['materialCoverage'],
+            solver_pins, fullsole['targets'],
+            seed_coordinates=seed_encoded,
+            fullsole_orientations=fullsole['orientations'],
             geometry=native_foot_geometry,
             scale=(foot_scale if foot_scale is not None
                    else foot_scale_from_pose(points[0], rig.names)),

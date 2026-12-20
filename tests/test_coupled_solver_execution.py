@@ -2252,6 +2252,9 @@ def test_restoration_tangent_concave_row_step_is_projected_before_the_next_trial
     # The tangent step is rejected once; the half step is already inside the learned ball.
     assert [(e["fraction"], e["protected"]) for e in trials[:2]] == [(1., False), (.5, True)]
     assert sum(not e["protected"] for e in trials) <= 3 and len(trials) <= 10
+    ball_runs = [e for e in events if e.get("event") == "concave_ball_linearization"]
+    assert any(e["cutsAdded"] > 0 and e["remainingViolations"] == 0 for e in ball_runs)
+    assert not any(e.get("event") == "concave_ball_projection_fallback" for e in events)
 
     # The tangent ball: its centre is the gradient over twice the loss coefficient,
     # it touches the current point, and a tangent step leaves it however small.

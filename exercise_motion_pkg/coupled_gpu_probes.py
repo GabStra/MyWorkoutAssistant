@@ -267,8 +267,12 @@ class GpuProbeBackend:
         return margins
 
     def _floor_margins(self, static, points, side_axes, floor_y, foot_scale, segment):
+        from .rig_playback import (
+            PLAYBACK_FLOOR_LIMIT_METERS, PLAYBACK_FLOOR_SOLVER_CLEARANCE_METERS,
+        )
         torch = self._torch
         pos = static["position"]
+        limit = PLAYBACK_FLOOR_LIMIT_METERS - PLAYBACK_FLOOR_SOLVER_CLEARANCE_METERS
         out = {}
         for spec in static["floor"]:
             ankle = points[:, pos[spec["ankle"]]]
@@ -276,7 +280,7 @@ class GpuProbeBackend:
             axis = side_axes[spec["side"]]
             vertices = _native_shoe_vertices_v3(
                 torch, ankle, foot, axis, foot_scale, spec, points.dtype, points.device, segment)
-            out[spec["column"]] = (vertices[..., 1].min(dim=1).values - floor_y + .002) / .1
+            out[spec["column"]] = (vertices[..., 1].min(dim=1).values - floor_y + limit) / .1
         return out
 
     # ---- public entry ----------------------------------------------------------------------

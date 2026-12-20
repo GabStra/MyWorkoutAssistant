@@ -361,6 +361,9 @@ CURVATURE_RETENTION_PER_LINEARIZATION = 1.0
 # a corrected step is pulled into inside the measured one.
 CONCAVE_LOSS_SAFETY = 1.5
 CONCAVE_PROJECTION_SWEEPS = 3
+# Tangent-ball outer approximation needs enough supporting facets to converge
+# in high-dimensional stencils; permit bounded LP refinement before fallback.
+CONCAVE_BALL_CUT_ITERATIONS = 24
 # The loss is the row's own only if the step moved its stencil.  A stencil that
 # carried less than this share of the step did not take part in it: what the row
 # lost there is rounding, and a coefficient fitted to it grows without bound as
@@ -1675,11 +1678,12 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                         box_curvature[row],
                         CONCAVE_LOSS_SAFETY*float(error[row])/scale**2)
                 continue
-            stencil = jac[row].indices
+            begin, end = int(jac.indptr[row]), int(jac.indptr[row + 1])
+            stencil = jac.indices[begin:end]
+            gradient = jac.data[begin:end]
+            stencil_step = displacement[stencil]
             tangent = True
             if stencil.size:
-                gradient = jac[row].data
-                stencil_step = displacement[stencil]
                 linear_change = float(gradient @ stencil_step)
                 loss = float(error[row])
                 # A linear model that predicted a large improvement the trial
@@ -1691,7 +1695,7 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                     tangent = False
                 if float(np.abs(gradient).max()) * displacement_norm < .01 * loss:
                     tangent = False
-            coefficient = (concave_loss_coefficient(error[row], displacement[stencil], step_squared)
+            coefficient = (concave_loss_coefficient(error[row], stencil_step, step_squared)
                            if stencil.size and tangent else None)
             if coefficient is not None:
                 curvature[row] = max(curvature[row], coefficient)
@@ -1717,11 +1721,13 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
         for _ in range(CONCAVE_PROJECTION_SWEEPS):
             moved_any = False
             for row in rows:
-                stencil = jac[row].indices
+                begin, end = int(jac.indptr[row]), int(jac.indptr[row + 1])
+                stencil = jac.indices[begin:end]
                 if not stencil.size:
                     continue
                 ball = concave_row_ball(
-                    current[row] + concave_allowance(int(row)), jac[row].data, curvature[row])
+                    current[row] + concave_allowance(int(row)),
+                    jac.data[begin:end], curvature[row])
                 if ball is None:
                     continue
                 centre, radius = ball
@@ -2115,6 +2121,68 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
         remaining = deadline-monotonic()
         if remaining <= 0.:
             raise TimeoutError("coupled restoration deadline")
+        cut_rows = []
+        pending_ball_cuts = []
+        cut_details = []
+        ball_iterations = 0
+        # Support-first runs its coarse proposal lane under a dense trial guard;
+        # keep its established projection behavior. The main lane solves the
+        # direct hard grid and uses ball cuts so projection cannot invalidate
+        # the LP's linear rows.
+        use_ball_cuts = adaptive and trial_guard is None
+
+        def ball_cut_constraints(candidate, details=None):
+            if not use_ball_cuts:
+                return []
+            if float(np.max(np.abs(candidate))) > .55 * radius:
+                return []
+            cuts = []
+            curved_rows = np.flatnonzero(active & (curvature > 0.))
+            for row in curved_rows:
+                begin, finish = int(jac.indptr[row]), int(jac.indptr[row + 1])
+                stencil = jac.indices[begin:finish]
+                if not stencil.size:
+                    continue
+                ball = concave_row_ball(
+                    current[row] + concave_allowance(int(row)),
+                    jac.data[begin:finish], curvature[row])
+                if ball is None:
+                    continue
+                centre, ball_radius = ball
+                offset = candidate[stencil] - centre
+                length = float(np.linalg.norm(offset))
+                if length <= ball_radius + 1e-10 * max(1., ball_radius):
+                    continue
+                normal = offset / length
+                cuts.append((stencil.copy(), normal,
+                             float(normal @ centre + ball_radius)))
+                if details is not None:
+                    details.append(dict(
+                        row=int(row), labelColumn=int(row % family_width)
+                        if family_width else int(row),
+                        margin=float(current[row] + concave_allowance(int(row))),
+                        curvature=float(curvature[row]),
+                        radius=float(ball_radius), distance=float(length),
+                        gradientNorm=float(np.linalg.norm(jac.data[begin:finish])),
+                        stencilSize=int(stencil.size)))
+            return cuts
+
+        def build_ball_cut_matrix(cuts):
+            if not cuts:
+                return None, None
+            data = np.concatenate([normal for _, normal, _ in cuts])
+            indices = np.concatenate([stencil for stencil, _, _ in cuts])
+            indptr = np.r_[0, np.cumsum([len(stencil) for stencil, _, _ in cuts])]
+            cut = csr_matrix((data, indices, indptr), shape=(len(cuts), n))
+            if lean:
+                matrix_part = hstack((
+                    cut, -cut, csr_matrix((len(cuts), len(slack_rows)))), format="csr")
+            else:
+                matrix_part = hstack((
+                    cut, csr_matrix((len(cuts), len(slack_rows) + n))), format="csr")
+            bounds = np.asarray([bound for _, _, bound in cuts], dtype=float)
+            return matrix_part, bounds
+
         with evidence.phase("constrained_linear_direction"):
             if lean:
                 lp_cost = np.r_[np.full(2*n, 1e-6), np.ones(len(slack_rows))]
@@ -2129,61 +2197,104 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                           "dual_feasibility_tolerance": 1e-9}
             lp_deadline = monotonic() + lp_options["time_limit"]   # one budget for attempt and retry
             result = None
+            base_result = None
             row_groups = None
             if base_shared is not None:
                 row_groups = np.full(matrix.shape[0], -1, dtype=int)
                 row_groups[:len(selected)] = base_shared
 
-            def solve_direction(bounds_, options_):
-                if row_groups is not None and (row_groups >= 0).any():
-                    lifted, report = lifted_shared_height_lp(
-                        matrix, full_rhs, lp_cost, bounds_, options_, n, row_groups)
-                    evidence.event("lifted_lp", accepted=lifted is not None, **report)
-                    if lifted is not None:
-                        return lifted
-                    remaining_lp = lp_deadline - monotonic()
-                    if remaining_lp <= 0.:
-                        return OptimizeResult(x=None, fun=None, success=False, status=1,
-                                              message="LP time budget exhausted after the lifted attempt")
-                    options_ = {**options_, "time_limit": remaining_lp}
-                return linprog(lp_cost, A_ub=matrix, b_ub=full_rhs, bounds=bounds_,
-                               method="highs", options=dict(options_))
-            if (norm_constraints is None and slack_rows.size
-                    and local_direction_enabled()):
-                # Local-direction proposal: let only the coordinates that influence a violated
-                # row move. Accept it only when it removes every violation (zero elastic);
-                # otherwise solve the unrestricted LP below within the same budget.
-                violated_rows = csr_matrix(jac)[selected[slack_rows]]
-                support = np.unique(violated_rows.indices)
-                support_mask = np.zeros(n, dtype=bool)
-                support_mask[support] = True
-                if 0 < support.size < n:
-                    local_bounds = list(lp_bounds)
-                    for column in np.setdiff1d(np.arange(n), support, assume_unique=True):
-                        local_bounds[column] = (0., 0.)
-                        if lean:
-                            local_bounds[n + column] = (0., 0.)
-                    local_started = monotonic()
-                    local_result = solve_direction(local_bounds, lp_options)
-                    slack_start = 2*n if lean else n
-                    accepted = bool(
-                        local_result.success
-                        and float(local_result.x[slack_start:slack_start+len(slack_rows)].sum()) <= LOCAL_DIRECTION_ELASTIC_TOLERANCE)
-                    evidence.event("local_direction_lp", accepted=accepted,
-                                   freeColumns=int(support.size), columns=int(n),
-                                   lpSeconds=monotonic() - local_started)
-                    if accepted:
-                        result = local_result
-                    else:
+            for ball_iteration in range(CONCAVE_BALL_CUT_ITERATIONS):
+                ball_iterations = ball_iteration + 1
+                matrix_solve = matrix
+                rhs_solve = full_rhs
+                groups_solve = row_groups
+                if cut_rows:
+                    cut_matrix, cut_rhs = build_ball_cut_matrix(cut_rows)
+                    matrix_solve = vstack((matrix, cut_matrix), format="csr")
+                    rhs_solve = np.r_[full_rhs, cut_rhs]
+                    if row_groups is not None:
+                        groups_solve = np.r_[
+                            row_groups, np.full(len(cut_rows), -1, dtype=int)]
+
+                def solve_direction(bounds_, options_):
+                    if groups_solve is not None and (groups_solve >= 0).any():
+                        lifted, report = lifted_shared_height_lp(
+                            matrix_solve, rhs_solve, lp_cost, bounds_, options_, n, groups_solve)
+                        evidence.event("lifted_lp", accepted=lifted is not None, **report)
+                        if lifted is not None:
+                            return lifted
                         remaining_lp = lp_deadline - monotonic()
                         if remaining_lp <= 0.:
-                            result = OptimizeResult(
-                                x=None, fun=None, success=False, status=1,
-                                message="LP time budget exhausted before the unrestricted retry")
+                            return OptimizeResult(x=None, fun=None, success=False, status=1,
+                                                  message="LP time budget exhausted after the lifted attempt")
+                        options_ = {**options_, "time_limit": remaining_lp}
+                    return linprog(lp_cost, A_ub=matrix_solve, b_ub=rhs_solve, bounds=bounds_,
+                                   method="highs", options=dict(options_))
+
+                result = None
+                if (norm_constraints is None and slack_rows.size
+                        and local_direction_enabled()):
+                    # Local-direction proposal: let only the coordinates that influence a violated
+                    # row move. Accept it only when it removes every violation (zero elastic);
+                    # otherwise solve the unrestricted LP below within the same budget.
+                    violated_rows = csr_matrix(jac)[selected[slack_rows]]
+                    support = np.unique(violated_rows.indices)
+                    support_mask = np.zeros(n, dtype=bool)
+                    support_mask[support] = True
+                    if 0 < support.size < n:
+                        local_bounds = list(lp_bounds)
+                        for column in np.setdiff1d(np.arange(n), support, assume_unique=True):
+                            local_bounds[column] = (0., 0.)
+                            if lean:
+                                local_bounds[n + column] = (0., 0.)
+                        local_started = monotonic()
+                        local_result = solve_direction(local_bounds, lp_options)
+                        slack_start = 2*n if lean else n
+                        accepted = bool(
+                            local_result.success
+                            and float(local_result.x[slack_start:slack_start+len(slack_rows)].sum())
+                            <= LOCAL_DIRECTION_ELASTIC_TOLERANCE)
+                        evidence.event("local_direction_lp", accepted=accepted,
+                                       freeColumns=int(support.size), columns=int(n),
+                                       lpSeconds=monotonic() - local_started)
+                        if accepted:
+                            result = local_result
                         else:
-                            lp_options["time_limit"] = remaining_lp
-            if result is None:
-                result = solve_direction(lp_bounds, lp_options)
+                            remaining_lp = lp_deadline - monotonic()
+                            if remaining_lp <= 0.:
+                                result = OptimizeResult(
+                                    x=None, fun=None, success=False, status=1,
+                                    message="LP time budget exhausted before the unrestricted retry")
+                            else:
+                                lp_options["time_limit"] = remaining_lp
+                if result is None:
+                    result = solve_direction(lp_bounds, lp_options)
+                if not result.success:
+                    break
+                candidate_step = (result.x[:n] - result.x[n:2*n]
+                                  if lean else result.x[:n])
+                if ball_iteration == 0:
+                    base_result = result
+                cut_details = []
+                pending_ball_cuts = ball_cut_constraints(candidate_step, cut_details)
+                if not pending_ball_cuts:
+                    break
+                if ball_iteration >= CONCAVE_BALL_CUT_ITERATIONS - 1:
+                    # Cutting planes did not meet the learned balls in budget.
+                    # Restore the exact pre-change fallback: solve the original
+                    # LP without cuts, then apply the old explicit projection.
+                    if base_result is not None and base_result.success:
+                        result = base_result
+                        base_step = (result.x[:n] - result.x[n:2*n]
+                                     if lean else result.x[:n])
+                        cut_details = []
+                        pending_ball_cuts = ball_cut_constraints(base_step, cut_details)
+                    break
+                cut_rows.extend(pending_ball_cuts)
+            evidence.event("concave_ball_linearization",
+                           iterations=ball_iterations, cutsAdded=len(cut_rows),
+                           remainingViolations=len(pending_ball_cuts),
+                           remainingDiagnostics=cut_details[:12])
         evidence.event("linear_direction", status=int(result.status),
                        constrainedRows=len(selected), elasticRows=len(slack_rows),
                        radius=radius)
@@ -2215,7 +2326,10 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                            radius=radius, status=int(result.status),
                            iteration=iteration, nonlinearEvaluated=False,
                            admitted=False))
-        if adaptive:
+        if adaptive and not use_ball_cuts:
+            if pending_ball_cuts:
+                evidence.event("concave_ball_projection_fallback",
+                               remainingRows=len(pending_ball_cuts))
             step = within_concave_rows(step)
             trial = x+step
         predicted = current+jac@step
@@ -2287,8 +2401,7 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                 # parent evaluates the first of each wave. The single reducer below
                 # still consumes results in serial order, so acceptance, witnesses
                 # and counters are unchanged; unconsumed suffix results are dropped.
-                speculate = (trial_batch is not None and phase_local_direction is None
-                             and trial_guard is None)
+                speculate = trial_batch is not None and trial_guard is None
 
                 def into_concave_rows(variant):
                     """The variant's displacement pulled into learned tangent balls.
@@ -2335,7 +2448,11 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                         variant if speculate else into_concave_rows(variant))
                     proposed = x + fraction*direction
                     if speculate and ordinal >= wave_end:
-                        width = TRIAL_WAVE_WIDTHS[min(wave_index, len(TRIAL_WAVE_WIDTHS) - 1)]
+                        # A source-phase ladder is usually accepted on its first
+                        # variant; submitting whole-body siblings would waste
+                        # worker slots that the next Jacobian can use.
+                        width = (1 if variant_source[ordinal][0] == "source_phase" else
+                                 TRIAL_WAVE_WIDTHS[min(wave_index, len(TRIAL_WAVE_WIDTHS) - 1)])
                         wave_index += 1
                         width = max(1, min(width, len(variant_source) - ordinal,
                                            eval_limit - nfev - 1))

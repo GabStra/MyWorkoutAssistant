@@ -280,19 +280,23 @@ def test_joint_plant_opt_in_stage_capture_tracks_native_fullsole_encode_boundary
     )
 
     assert initialized is not None, report
-    assert [stage for stage, _, _ in captured] == [
+    stages = [stage for stage, _, _ in captured]
+    assert stages == [
         "before_root_adjusted_pose_encode",
         "after_root_adjusted_pose_encode",
         "after_native_track_projection",
         "after_native_fullsole_material_twist_encode",
+        "after_free_foot_playback_clearance",
+        "final_initializer",
     ]
     for _, stage_coordinates, postcheck in captured:
         assert stage_coordinates.shape == coordinates.shape
         assert set(postcheck["bySide"]) == {"left"}
         assert "maximumSoleMaterialStationarityMeters" in postcheck
     assert captured[-1][2] == report["nativeFullsole"]["postcheck"]
-    before_twist = rig.decode(captured[-2][1])
-    after_twist = rig.decode(captured[-1][1])
+    twist_index = stages.index("after_native_fullsole_material_twist_encode")
+    before_twist = rig.decode(captured[twist_index - 1][1])
+    after_twist = rig.decode(captured[twist_index][1])
     for side in ("left", "right"):
         for joint in (f"{side}_ankle", f"{side}_foot"):
             joint_index = names.index(joint)
@@ -880,3 +884,92 @@ def test_joint_plant_returns_separate_fullsole_fit_constraints_and_axis_rows():
         points, names, evidence, side_axes_override={"left": drifted_axes},
     )
     assert np.max(np.abs(drift_rows[:, -3:])) > .001
+
+
+def test_fullsole_projection_places_rigid_target_frame():
+    from types import SimpleNamespace
+    from exercise_motion_pkg import joint_plant_initialization as initialization
+    from exercise_motion_pkg.coupled_trajectory_initialization import ProductionTrajectory
+
+    (names, rig, coordinates, source_points, targets, pinned, tracks,
+     native, scale, side_axis_by_side, target) = _case(frame_count=4)
+    points = rig.decode(coordinates)
+    side_axes = {side: side_axis_by_side[:, index, :]
+                 for index, side in enumerate(("left", "right"))}
+    fullsole = initialization._native_fullsole_solver_constraints(
+        rig, points, coordinates, pinned, targets,
+        native_foot_tracks=tracks, native_foot_geometry=native,
+        side_axis_by_side=side_axes, foot_scale=scale)
+    perturbed = coordinates.copy()
+    perturbed[:, rig.slots[names.index("left_foot")]:rig.slots[names.index("left_foot")] + 3] += .08
+    trajectory = SimpleNamespace(
+        rig=rig, targets=fullsole["targets"],
+        fullsole_orientations=fullsole["orientations"])
+    projected = ProductionTrajectory.place_fullsole_orientations(trajectory, perturbed)
+    check = initialization._native_fullsole_encoded_check(
+        rig, projected, fullsole["coverage"], tracks, native, scale)
+    assert check["passed"] is True
+    output = rig.decode(projected)
+    frames = np.asarray(fullsole["orientations"]["left"]["frames"], dtype=int)
+    for part in ("ankle", "foot"):
+        joint = names.index("left_" + part)
+        np.testing.assert_allclose(
+            output[frames, joint], fullsole["targets"][frames, joint],
+            rtol=0., atol=1e-10)
+    world = rig.global_rotations(projected)[names.index("left_foot")][frames]
+    np.testing.assert_allclose(
+        world, fullsole["orientations"]["left"]["worldRotations"],
+        rtol=0., atol=1e-10)
+
+
+def test_fullsole_reach_margin_is_explicit_and_unreachable_target_clamps():
+    from types import SimpleNamespace
+    from exercise_motion_pkg import joint_plant_initialization as initialization
+    from exercise_motion_pkg.coupled_trajectory_initialization import ProductionTrajectory
+
+    (names, rig, coordinates, source_points, targets, pinned, tracks,
+     native, scale, side_axis_by_side, target) = _case(frame_count=4)
+    points = rig.decode(coordinates)
+    side_axes = {side: side_axis_by_side[:, index, :]
+                 for index, side in enumerate(("left", "right"))}
+    fullsole = initialization._native_fullsole_solver_constraints(
+        rig, points, coordinates, pinned, targets,
+        native_foot_tracks=tracks, native_foot_geometry=native,
+        side_axis_by_side=side_axes, foot_scale=scale)
+    trajectory = SimpleNamespace(
+        rig=rig, targets=fullsole["targets"],
+        fullsole_orientations=fullsole["orientations"])
+    margins = ProductionTrajectory._fullsole_reach_margins(trajectory, points)
+    frames, reach_margin = margins["left"]
+    assert frames.size and np.isfinite(reach_margin).all()
+    hip, knee, ankle = (names.index("left_" + part) for part in ("hip", "knee", "ankle"))
+    target_points = np.asarray(fullsole["targets"])[frames, ankle]
+    thigh = np.linalg.norm(points[frames, knee] - points[frames, hip], axis=1)
+    shin = np.linalg.norm(points[frames, ankle] - points[frames, knee], axis=1)
+    reach = np.linalg.norm(target_points - points[frames, hip], axis=1)
+    np.testing.assert_allclose(
+        reach_margin,
+        np.minimum(thigh + shin - 1e-8 - reach,
+                   reach - np.abs(thigh - shin) - 1e-8),
+        rtol=0., atol=1e-12)
+
+    # Push the left placement targets beyond full extension: the reach row
+    # turns negative while placement clamps to the reachable annulus instead
+    # of skipping the frame and jumping back to the unplaced pose.
+    far_targets = np.asarray(fullsole["targets"]).copy()
+    offset = target_points - points[frames, hip]
+    offset /= np.linalg.norm(offset, axis=1, keepdims=True)
+    max_reach = thigh + shin - 1e-8
+    far_targets[frames, ankle] = points[frames, hip] + offset * (max_reach + .05)[:, None]
+    far_trajectory = SimpleNamespace(
+        rig=rig, targets=far_targets,
+        fullsole_orientations=fullsole["orientations"])
+    _, far_margin = ProductionTrajectory._fullsole_reach_margins(
+        far_trajectory, points)["left"]
+    assert np.all(far_margin < 0.)
+    output = rig.decode(ProductionTrajectory.place_fullsole_orientations(
+        far_trajectory, coordinates))
+    np.testing.assert_allclose(
+        output[frames, ankle], points[frames, hip] + offset * max_reach[:, None],
+        rtol=0., atol=1e-8)
+    assert np.isfinite(output).all()

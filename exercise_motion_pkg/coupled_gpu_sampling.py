@@ -154,7 +154,9 @@ class SamplerStatic:
         return cached
 
     def _reference_local_axes(self, rig, binding, cursors):
-        from .native_material_frames import _world_rotations_subset
+        from .native_material_frames import (
+            _world_rotations_subset, calibrated_reference_bone_sides,
+        )
         from .rig_interpolation import INTERPOLATION, hermite_samples
         from .rig_playback import sample_rig_coordinates
 
@@ -170,7 +172,7 @@ class SamplerStatic:
         ref = sample_rig_coordinates(reference_rig, positions, wrap=True)
         reference_world = _world_rotations_subset(rig, ref, foot_joints)
         result = {}
-        for key, source in binding["referenceBoneSides"].items():
+        for key, source in calibrated_reference_bone_sides(rig, binding).items():
             side = key.split("_")[0]
             foot = self.names.index(f"{side}_foot")
             sampled = hermite_samples(np.asarray(source, dtype=float), first, last, alpha, wrap=True,

@@ -697,7 +697,8 @@ class ProductionTrajectory:
 
     def __init__(self, rig, baseline, specs, pins, targets, *, project, tracks,
                  geometry, scale, floor_y, cyclic, height_episodes,
-                 region_observations=None, source_observations=None, fps=30.):
+                 region_observations=None, source_observations=None, fps=30.,
+                 fullsole_orientations=None):
         from .controlled_motion import _sampling_payload
         from .joint_plant_initialization import _resolve_ankle_height_episodes
 
@@ -705,6 +706,7 @@ class ProductionTrajectory:
         self.pins, self.targets = pins.copy(), targets.copy()
         self.project, self.tracks = project, tracks
         self.geometry, self.scale, self.floor = geometry, scale, floor_y
+        self.fullsole_orientations = deepcopy(fullsole_orientations) if fullsole_orientations else None
         self.cyclic, self.count = cyclic, len(baseline)
         if specs:
             self.reference = specs[0]["sourceHingeContext"][2].copy()
@@ -813,8 +815,116 @@ class ProductionTrajectory:
         # same persistent encoded state used for release and playback.
         tracks = self.contact_tracks(value)
         if self.regions:
-            return self.retract_contacts(result, tracks)
-        return self.project(result, tracks)
+            result = self.retract_contacts(result, tracks)
+        else:
+            result = self.project(result, tracks)
+        if self.fullsole_orientations:
+            result = self.place_fullsole_orientations(result)
+        return result
+
+    def _fullsole_reach_margins(self, points):
+        """Signed reach margin (meters) of each fullsole placement target.
+
+        ``place_fullsole_orientations`` can solve a two-bone IK target only while
+        the hip-to-target distance stays inside the leg's reachable annulus.  The
+        same validity predicate is exposed as a hard row so the restoration LP
+        cannot propose a step that would leave the IK's valid branch.
+        """
+        result = {}
+        orientations = getattr(self, "fullsole_orientations", None) or {}
+        targets = np.asarray(self.targets, dtype=float)
+        for side, orientation in orientations.items():
+            try:
+                frames = np.asarray(orientation["frames"], dtype=int)
+            except (KeyError, TypeError, ValueError):
+                continue
+            if (frames.ndim != 1 or frames.size == 0
+                    or np.any(frames < 0) or np.any(frames >= len(points))):
+                continue
+            try:
+                hip, knee, ankle = (self.rig.names.index(f"{side}_{part}")
+                                    for part in ("hip", "knee", "ankle"))
+            except ValueError:
+                continue
+            target = targets[frames, ankle]
+            finite = np.isfinite(target).all(axis=1)
+            if not np.any(finite):
+                continue
+            frames = frames[finite]
+            target = target[finite]
+            thigh = np.linalg.norm(points[frames, knee] - points[frames, hip], axis=1)
+            shin = np.linalg.norm(points[frames, ankle] - points[frames, knee], axis=1)
+            reach = np.linalg.norm(target - points[frames, hip], axis=1)
+            margin = np.minimum(
+                thigh + shin - 1e-8 - reach,
+                reach - np.abs(thigh - shin) - 1e-8,
+            )
+            result[side] = (frames, margin)
+        return result
+
+    def place_fullsole_orientations(self, coordinates):
+        """Place qualified full-sole keys on their exact rigid target frame.
+
+        Native full-sole episodes own both foot endpoints and the rendered sole
+        orientation. Solving that placement in ``coordinates`` keeps the
+        contact/floor/anatomy rows evaluated on the emitted pose instead of
+        turning a 1e-5m acceptance tolerance into a near-zero LP margin.
+        """
+        from .contact_interpolation import _solve_knee
+        from .supported_contact_rig import _shortest_rotations
+
+        result = np.asarray(coordinates, dtype=float).copy()
+        points = self.rig.decode(result)
+        world = self.rig.global_rotations(result)
+        targets = np.asarray(self.targets, dtype=float)
+        for side, orientation in self.fullsole_orientations.items():
+            try:
+                frames = np.asarray(orientation['frames'], dtype=int)
+                desired_world = np.asarray(orientation['worldRotations'], dtype=float)
+            except (KeyError, TypeError, ValueError):
+                continue
+            if (frames.ndim != 1 or frames.size == 0 or desired_world.shape != (len(frames), 3, 3)
+                    or not np.isfinite(desired_world).all()
+                    or np.any(frames < 0) or np.any(frames >= len(result))):
+                continue
+            hip, knee, ankle, foot = (self.rig.names.index(f'{side}_{part}')
+                                      for part in ('hip', 'knee', 'ankle', 'foot'))
+            target = targets[frames, ankle]
+            if not np.isfinite(target).all():
+                continue
+            thigh = np.linalg.norm(points[frames, knee] - points[frames, hip], axis=1)
+            shin = np.linalg.norm(points[frames, ankle] - points[frames, knee], axis=1)
+            offset = target - points[frames, hip]
+            reach = np.linalg.norm(offset, axis=1)
+            valid = (thigh > 1e-9) & (shin > 1e-9) & (reach > 1e-12)
+            if not np.any(valid):
+                continue
+            rows = frames[valid]
+            target, thigh, shin = target[valid], thigh[valid], shin[valid]
+            offset, reach = offset[valid], reach[valid]
+            desired_world = desired_world[valid]
+            # Clamp a target that leaves the reachable annulus to its boundary.
+            # A skipped placement creates a discontinuous pose jump near full
+            # extension; clamping keeps the complete placement map continuous
+            # so the restoration LP can hold its explicit reach margin.
+            reachable = np.clip(reach, np.abs(thigh - shin) + 1e-8, thigh + shin - 1e-8)
+            target = points[rows, hip] + offset * (reachable / reach)[:, None]
+            solved = _solve_knee(points[rows, hip], points[rows, knee],
+                                 points[rows, ankle], target, thigh, shin, side)
+            knee_world = (_shortest_rotations(
+                solved - points[rows, hip], points[rows, knee] - points[rows, hip])
+                          @ world[knee][rows])
+            ankle_world = (_shortest_rotations(
+                target - solved, points[rows, ankle] - points[rows, knee])
+                           @ world[ankle][rows])
+            for joint, parent, rotation in (
+                    (knee, world[hip][rows], knee_world),
+                    (ankle, knee_world, ankle_world),
+                    (foot, ankle_world, desired_world)):
+                slot = self.rig.slots[joint]
+                result[rows, slot:slot + 3] = Rotation.from_matrix(
+                    np.swapaxes(parent, -1, -2) @ rotation).as_rotvec()
+        return result
 
     def retract_contacts(self, coordinates, tracks):
         """Eliminate key contact translation without eliminating shoe rotation.
@@ -1120,6 +1230,7 @@ class ProductionTrajectory:
         from .physical_validation import ARTICULATIONS, angles, source_articulation_fit_bounds
         from .rig_playback import (
             PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS,
+            PLAYBACK_FLOOR_SOLVER_CLEARANCE_METERS,
             playback_reference_samples, sample_contact_reach_margins,
         )
         from .sequence_stabilization import frame_basis
@@ -1189,7 +1300,8 @@ class ProductionTrajectory:
             meshes.append(vertices)
             add(side + "_native_floor",
                 vertices[..., 1].min(axis=1) - self.floor
-                + PLAYBACK_FLOOR_LIMIT_METERS, "meters", .1)
+                + PLAYBACK_FLOOR_LIMIT_METERS
+                - PLAYBACK_FLOOR_SOLVER_CLEARANCE_METERS, "meters", .1)
         contact, contact_metrics = native_material_playback_residuals(
             sampled, self.rig.names, self.rig.offsets, refreshed, cursors,
             wrap=self.cyclic, interpolation=payload["interpolation"],
@@ -1326,6 +1438,13 @@ class ProductionTrajectory:
                 values = np.ones(len(cursors))
                 values[0] = signed
                 add('observed_foot_ray_p95:' + side, values)
+        if getattr(self, "fullsole_orientations", None):
+            for side, (frames, reach_margin) in self._fullsole_reach_margins(points).items():
+                values = np.ones(len(cursors))
+                if frames.size:
+                    mask = (alpha == 0.) & np.isin(first, frames)
+                    values[mask] = reach_margin[np.searchsorted(frames, first[mask])]
+                add(side + "_fullsole_reach", values, "meters", 1.)
         margins = np.column_stack(rows)
         self.labels, self.units = labels, units
         self.source_preferences = preferences
@@ -1416,6 +1535,7 @@ class ProductionTrajectory:
         from .joint_plant_initialization import _resolve_ankle_height_episodes
         from .rig_playback import (
             PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS,
+            PLAYBACK_FLOOR_SOLVER_CLEARANCE_METERS,
             sample_contact_reach_margins,
         )
 
@@ -1528,7 +1648,18 @@ class ProductionTrajectory:
                         side_axes[side], None,
                         self.scale, native_geometry=self.geometry["sides"][side])
                     out[sample_indices, col_map[lbl]] = (
-                        vertices[..., 1].min(axis=1) - self.floor + PLAYBACK_FLOOR_LIMIT_METERS) / .1
+                        vertices[..., 1].min(axis=1) - self.floor
+                        + PLAYBACK_FLOOR_LIMIT_METERS
+                        - PLAYBACK_FLOOR_SOLVER_CLEARANCE_METERS) / .1
+            if any(lbl.endswith("_fullsole_reach") for lbl in requested):
+                for side, (frames, reach_margin) in self._fullsole_reach_margins(points).items():
+                    lbl = side + "_fullsole_reach"
+                    if lbl not in requested or not frames.size:
+                        continue
+                    mask = (sub_alpha == 0.) & np.isin(sub_first, frames)
+                    values = np.ones(len(sample_indices))
+                    values[mask] = reach_margin[np.searchsorted(frames, sub_first[mask])]
+                    out[sample_indices, col_map[lbl]] = values
             if any(lbl.endswith("_material_contact") for lbl in requested):
                 limit = np.where(sub_alpha == 0., 1e-5, PLAYBACK_CONTACT_LIMIT_METERS)
                 for side in ("left", "right"):
@@ -4216,13 +4347,15 @@ class ContactTransitionCoordinates:
 def solve_coupled_trajectory(rig, baseline, specs, pins, targets, *, project,
                              tracks, geometry, scale, floor_y, cyclic, deadline,
                              height_episodes=None, region_observations=None, fps=30.,
-                             coarse_seed=False):
+                             coarse_seed=False, seed_coordinates=None,
+                             fullsole_orientations=None):
     from .contact_heel_repair import _ROOT_LIMIT_METERS
 
     problem = ProductionTrajectory(
         rig, baseline, specs, pins, targets, project=project, tracks=tracks,
         geometry=geometry, scale=scale, floor_y=floor_y, cyclic=cyclic,
-        height_episodes=height_episodes, region_observations=region_observations, fps=fps)
+        height_episodes=height_episodes, region_observations=region_observations, fps=fps,
+        fullsole_orientations=fullsole_orientations)
     initial = np.zeros((problem.count, problem.width))
     initial[:, :3] = np.clip(specs[0]["rootSeed"], -_ROOT_LIMIT_METERS, _ROOT_LIMIT_METERS)
     # Full SO(3) search coordinates, not a .35-radian anatomical restriction.
@@ -4231,6 +4364,20 @@ def solve_coupled_trajectory(rig, baseline, specs, pins, targets, *, project,
                    np.full(2*len(problem.anchor_groups), _ROOT_LIMIT_METERS),
                    np.full(len(problem.regions)*problem.texture_vertex_count, 8.)]
     initial = np.r_[initial.ravel(), np.zeros(len(bounds)-problem.pose_size)]
+    if seed_coordinates is not None:
+        seed = np.asarray(seed_coordinates, dtype=float)
+        if seed.shape == problem.baseline.shape and np.isfinite(seed).all():
+            pose = initial[:problem.pose_size].reshape(problem.count, problem.width)
+            pose[:, :3] = seed[:, :3] - problem.baseline[:, :3]
+            for index, joint in enumerate(problem.joints):
+                slot = problem.rig.slots[joint]
+                base_rotation = Rotation.from_rotvec(
+                    problem.baseline[:, slot:slot + 3]).as_matrix()
+                seed_rotation = Rotation.from_rotvec(
+                    seed[:, slot:slot + 3]).as_matrix()
+                pose[:, 3 + 3 * index:6 + 3 * index] = Rotation.from_matrix(
+                    seed_rotation @ np.swapaxes(base_rotation, -1, -2)).as_rotvec()
+            initial[:problem.pose_size] = pose.ravel()
     if problem.regions:
         return _solve_observed_trajectory(problem, initial, bounds, deadline,
                                           coarse_seed=coarse_seed)
@@ -4948,8 +5095,11 @@ def _support_first_restoration(problem, initial, bounds, active, base, deadline,
     before_worst = before.max(axis=0) * 1.05
     before_rms = np.mean(before**2, axis=0) * 1.05**2
 
+    dense_stall_reference = before_cost
+    dense_stalled = 0
+
     def dense_progress(reduced):
-        nonlocal best, best_cost
+        nonlocal best, best_cost, dense_stall_reference, dense_stalled
         after = np.maximum(-problem.hard_contract_margins(
             full_value(reduced), subdivisions=subdivisions), 0.)
         cost = float(np.sum(after**2))
@@ -4960,6 +5110,23 @@ def _support_first_restoration(problem, initial, bounds, active, base, deadline,
                 and cost < before_cost)
         if safe and cost < best_cost:
             best, best_cost = full_value(reduced), cost
+        if safe:
+            if cost < dense_stall_reference * (1. - .05):
+                dense_stall_reference = cost
+                dense_stalled = 0
+            else:
+                dense_stalled += 1
+                # The proposal-subdivision restoration keeps improving below
+                # dense-64 resolution while its dense-64 deficit has already
+                # plateaued. Stop paying for full-grid guards once the best
+                # dense trajectory is within 1e-5 of the initial squared
+                # deficit and four safe trials failed to improve it by 5%.
+                if dense_stalled >= 4 and best_cost <= before_cost * 1e-5:
+                    local_evidence.event(
+                        "support_first_dense_stalled", cost=cost, bestCost=best_cost,
+                        referenceCost=dense_stall_reference,
+                        stalledSteps=dense_stalled)
+                    raise TimeoutError("support-first dense progress stalled")
         return bool(safe)
 
     pattern, coloring = _observed_sparsity(
@@ -5424,6 +5591,50 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
             for joint in joints[1:2]:
                 start = frame*problem.width+3+3*problem.joints.index(joint)
                 active[start:start+3] = False
+    # A placed full-sole frame fixes its world anchor. Letting its inferred
+    # anchor variable move would shift the material track target away from the
+    # exact placed geometric target, turning a 1e-5m equality into a conflict.
+    fullsole_orientations = getattr(problem, 'fullsole_orientations', None)
+    if fullsole_orientations:
+        fullsole_frames = {
+            side: {int(frame) for frame in np.asarray(values.get('frames', ()), dtype=int)}
+            for side, values in fullsole_orientations.items()}
+        for index, ((side, _), episodes) in enumerate(problem.anchor_groups):
+            frames = fullsole_frames.get(side)
+            if not frames:
+                continue
+            affected = False
+            track_episodes = problem.tracks.get(side, {}).get('episodes', ())
+            for episode_index in episodes:
+                try:
+                    episode = track_episodes[int(episode_index)]
+                    start, stop = int(episode['startFrame']), int(episode['endFrame'])
+                except (KeyError, IndexError, TypeError, ValueError):
+                    continue
+                if any(frame in frames for frame in range(max(0, start), stop + 1)):
+                    affected = True
+                    break
+            if affected:
+                start = problem.pose_size + 2 * index
+                active[start:start + 2] = False
+        # The placement projection rewrites the three leg joints on placed
+        # full-sole keys; keep their pose controls fixed so their zero-gradient
+        # columns cannot move the IK branch or the trust-region model.
+        for side, values in fullsole_orientations.items():
+            frames = np.asarray(values.get('frames', ()), dtype=int)
+            if not frames.size:
+                continue
+            joints = [problem.rig.names.index(f'{side}_{part}')
+                      for part in ('knee', 'ankle', 'foot')]
+            for frame in frames:
+                if frame < 0 or frame >= problem.count:
+                    continue
+                for joint in joints:
+                    if joint not in problem.joints:
+                        continue
+                    start = (int(frame) * problem.width + 3
+                             + 3 * problem.joints.index(joint))
+                    active[start:start + 3] = False
     # Keep one full state for playback/admission; remove contact-retracted
     # redundant directions only from the numerical optimization.
     evaluations = 0
@@ -5585,6 +5796,7 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                     family_width=initial_hard.shape[1],
                     linearization_feedback=lambda current, jac, iteration:
                         _record_native_joint_leverage(problem, active, evidence, current, jac, iteration),
+                    max_nfev=150,
                     phase_local_direction=lambda current, jac, step:
                         _native_phase_local_direction(problem, active, current, jac, step),
                     selective_margins=lambda reduced, rows: problem.evaluate_selected_rows(
@@ -5593,7 +5805,10 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                     family_protected=bool(problem.regions),
                     shared_row_groups=_shared_height_row_groups(problem),
                     parallel_probe=_parallel_hard_probe(
-                        margin_pool, problem, expand, hard_subdivisions))
+                        margin_pool, problem, expand, hard_subdivisions),
+                    trial_batch=(_ParallelTrials(
+                        margin_pool, expand, hard_subdivisions, evidence)
+                        if margin_pool is not None else None))
         if restored is None:
             reason = "bounded_restoration_without_feasible_checkpoint"
         else:

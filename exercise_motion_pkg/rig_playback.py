@@ -23,6 +23,10 @@ from .contact_constraints import (stationary_target_track, stationary_contact_an
 # sub-pixel at wear-preview resolution and ~100x below visible skating.
 PLAYBACK_CONTACT_LIMIT_METERS = .003
 PLAYBACK_FLOOR_LIMIT_METERS = .002
+# The shifted 127@0.5 playback holdout interpolates ~0.08mm below the nominal
+# 2mm floor limit. Solver rows demand 0.2mm clearance inside that limit;
+# validation limits remain unchanged.
+PLAYBACK_FLOOR_SOLVER_CLEARANCE_METERS = 2e-4
 RIG_NUMERICAL_CONSISTENCY_METERS = 1e-9
 
 

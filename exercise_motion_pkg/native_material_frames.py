@@ -52,6 +52,59 @@ def world_rotations(rig, coordinates):
 
 _VALIDATED_MATERIAL_FRAMES = {}
 _CACHED_REFERENCE_LOCAL_SIDES = {}
+_CACHED_CALIBRATED_REFERENCE_SIDES = {}
+
+
+def calibrated_reference_bone_sides(rig, binding=None):
+    """Reference side axes with stationary episode keys on their bound axis.
+
+    A frozen binding keeps the raw source curves in ``referenceBoneSides`` and
+    records the calibrated constant local axis in ``stationaryLocalBindings``.
+    Using the raw source curves when an interval leaves or enters a stationary
+    episode would drop that binding at the episode endpoint and create a
+    discontinuous side-axis swing. Materialize the same calibrated frame into
+    the episode keys before interpolation so the transition is continuous.
+    """
+    if binding is None:
+        binding = validate_material_frames(rig)
+    if binding is None:
+        return None
+    names = tuple(rig.get('jointNames') or ())
+    offsets = rig.get('offsets')
+    reference = binding.get('referenceCoordinates')
+    cache_key = (id(binding), names, id(offsets), id(reference))
+    cached = _CACHED_CALIBRATED_REFERENCE_SIDES.get(cache_key)
+    if (cached is not None and cached[0] is binding and cached[1] == names
+            and cached[2] is offsets and cached[3] is reference):
+        return cached[4]
+    reference_array = np.asarray(reference, dtype=float)
+    episodes_by_key = binding.get('stationaryLocalBindings') or {}
+    foot_by_key = {}
+    for key in binding['referenceBoneSides']:
+        if not episodes_by_key.get(key):
+            continue
+        target = key.split('->')[1]
+        foot_by_key[key] = rig['jointNames'].index(target)
+    world = (_world_rotations_subset(rig, reference_array, list(foot_by_key.values()))
+             if foot_by_key else {})
+    result = {}
+    for key, source in binding['referenceBoneSides'].items():
+        source_array = np.asarray(source, dtype=float)
+        episodes = episodes_by_key.get(key) or ()
+        if episodes:
+            source_array = source_array.copy()
+            foot_world = world[foot_by_key[key]]
+            for episode in episodes:
+                rows = np.asarray(episode['activeFrames'], dtype=int)
+                local_axis = np.asarray(episode['localSideAxis'], dtype=float)
+                source_array[rows] = np.einsum(
+                    'fij,j->fi', foot_world[rows], local_axis)
+        result[key] = source_array
+    if len(_CACHED_CALIBRATED_REFERENCE_SIDES) >= 16:
+        _CACHED_CALIBRATED_REFERENCE_SIDES.clear()
+    _CACHED_CALIBRATED_REFERENCE_SIDES[cache_key] = (
+        binding, names, offsets, reference, result)
+    return result
 
 
 def validate_material_frames(rig):
@@ -175,7 +228,8 @@ def material_axes(rig, cursors, *, wrap=False, coordinates=None, coordinate_rate
         reference_world = _world_rotations_subset(rig, ref, foot_joints)
         local_by_key = {}
         local_rate_by_key = {}
-        for key, source in binding['referenceBoneSides'].items():
+        calibrated_sides = calibrated_reference_bone_sides(rig, binding)
+        for key, source in calibrated_sides.items():
             side = key.split('_')[0]
             foot = rig['jointNames'].index(f'{side}_foot')
             source_arr = np.asarray(source, dtype=float)
@@ -435,6 +489,8 @@ def apply_canonical_material_reference_mirror(rig, tracks, canonical_execution, 
     binding['referenceBoneSides'][model_key] = stored.tolist()
     for cache_key in [k for k in _CACHED_REFERENCE_LOCAL_SIDES if k[0] == id(binding)]:
         _CACHED_REFERENCE_LOCAL_SIDES.pop(cache_key, None)
+    for cache_key in [k for k in _CACHED_CALIBRATED_REFERENCE_SIDES if k[0] == id(binding)]:
+        _CACHED_CALIBRATED_REFERENCE_SIDES.pop(cache_key, None)
     return True
 
 

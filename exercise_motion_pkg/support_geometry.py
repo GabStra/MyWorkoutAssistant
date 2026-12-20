@@ -2917,9 +2917,17 @@ def _native_side_axes_for_coordinates(rig, coordinates, evidence, frame_indices=
                     'localAxis': reference_axis,
                 })
         if fractional:
+            source_curve = source
+            if episode_bindings:
+                source_curve = source.copy()
+                for binding in episode_bindings:
+                    rows = binding['frames']
+                    source_curve[rows] = np.einsum(
+                        'fij,j->fi', reference_world_all[foot][rows],
+                        binding['localAxis'])
             local = np.einsum(
                 'fji,fj->fi', reference_world[foot],
-                hermite_samples(source, first, last, alpha, wrap=wrap,
+                hermite_samples(source_curve, first, last, alpha, wrap=wrap,
                                 smooth_limiter=smooth_limiter))
             for binding in episode_bindings:
                 positions_in_episode = ((positions >= binding['startFrame'])

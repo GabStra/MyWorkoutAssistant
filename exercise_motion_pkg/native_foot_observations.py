@@ -220,8 +220,10 @@ class SourceFootMarkerSampler:
         ref_sampled = sample_rig_coordinates(reference_rig, positions, wrap=self.wrap)
         ref_world = _world_rotations_subset(rig, ref_sampled, foot_joints)
         ref_local_by_side = {}
+        from .native_material_frames import calibrated_reference_bone_sides
+        calibrated_sides = calibrated_reference_bone_sides(rig, binding)
         for side, (_, foot, _, side_key) in side_info.items():
-            source_arr = np.asarray(binding['referenceBoneSides'][side_key], dtype=float)
+            source_arr = np.asarray(calibrated_sides[side_key], dtype=float)
             sampled_side = hermite_samples(
                 source_arr, first, last, alpha, wrap=self.wrap, smooth_limiter=smooth_limiter)
             local = np.einsum('fji,fj->fi', ref_world[foot], sampled_side)

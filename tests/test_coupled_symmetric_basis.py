@@ -386,3 +386,47 @@ def test_coupled_smooth_basis_allows_mirrored_legs_with_asymmetric_collars():
     )
     assert basis.mirrored_legs is True
     assert basis.mirrored_arms is False
+
+
+def test_material_axes_stationary_binding_exit_keeps_calibrated_frame():
+    """Fractional cursors leaving a stationary episode must not drop to raw axes."""
+    from exercise_motion_pkg.native_material_frames import material_axes
+
+    rig = _symmetric_rig(12)
+    n = len(rig.initial)
+    reference = rig.initial.copy()
+    tilted = np.tile(np.array([0.85, 0.52, 0.0]), (n, 1))
+    rig_dict = {
+        'jointNames': list(rig.names),
+        'parents': list(rig.parents),
+        'order': list(rig.order),
+        'offsets': rig.offsets.tolist(),
+        'rotationJointNames': [rig.names[j] for j in rig.active],
+        'coordinates': reference.tolist(),
+        'interpolation': 'linear',
+        'materialFrames': {
+            'version': 1,
+            'referenceCoordinates': reference.tolist(),
+            'referenceBoneSides': {
+                'left_ankle->left_foot': tilted.tolist(),
+                'right_ankle->right_foot': (-tilted).tolist(),
+            },
+            'stationaryLocalBindings': {
+                'left_ankle->left_foot': [{
+                    'startFrame': 3, 'endFrame': 6, 'anchorId': 'l0',
+                    'activeFrames': [3, 4, 5, 6], 'localSideAxis': [1.0, 0.0, 0.0],
+                }],
+                'right_ankle->right_foot': [{
+                    'startFrame': 3, 'endFrame': 6, 'anchorId': 'r0',
+                    'activeFrames': [3, 4, 5, 6], 'localSideAxis': [-1.0, 0.0, 0.0],
+                }],
+            },
+        },
+    }
+    cursors = np.array([6.0, 6.001, 6.25, 6.5, 7.0])
+    axes = material_axes(rig_dict, cursors, wrap=False)['left']
+    assert abs(axes[0, 1]) < 1e-6
+    # Before the fix the first fractional cursor jumped immediately toward the
+    # raw tilted y=0.52 axis; it must stay continuous with the bound endpoint.
+    assert abs(axes[1, 1]) < 0.02
+    assert abs(axes[2, 1]) < 0.2
