@@ -2,6 +2,7 @@ from time import monotonic
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 from scipy.sparse import eye
 
 from exercise_motion_pkg import coupled_trajectory_initialization as trajectory
@@ -73,3 +74,30 @@ def test_root_progress_is_bound_to_source_constraints_and_cache_policy(tmp_path,
         assert key(problem, initial, bounds, projection) != expected
         monkeypatch.setenv("EXERCISE_MOTION_SOLVER_CACHE", "off")
         assert key(problem, initial, bounds, projection) is None
+
+
+def test_zero_violation_skips_jacobian_and_rechecks_seed_on_retry(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXERCISE_MOTION_SOLVER_CACHE", "on")
+    solves = []
+
+    def solve(residual, start, **kwargs):
+        solves.append(tuple(start))
+        residual(np.array([.5]))
+        pytest.fail("A Jacobian after exact feasibility can consume the remaining deadline")
+
+    monkeypatch.setattr(trajectory, "least_squares", solve)
+    for retry in (False, True):
+        with candidate_fit_session(tmp_path):
+            calls = []
+
+            def margins(value):
+                calls.append(float(value[0]))
+                return value - .5
+
+            value, report = trajectory._bounded_feasibility(
+                np.zeros(1), np.ones(1), margins, eye(1), deadline=monotonic() + 10.,
+                progress_key="exact")
+            assert report["feasible"] and value[0] == .5
+            assert report["warmStart"]["used"] is retry
+            assert calls == [0., .5]
+    assert solves == [(0.,)]

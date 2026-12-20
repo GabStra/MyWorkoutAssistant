@@ -589,6 +589,9 @@ def _bounded_feasibility(initial, bounds, margins, sparsity, *, deadline, groups
         session = current_fit_session()
         progress = dict(key=progress_key, loaded=False, used=False, saved=False)
 
+    class FeasiblePointFound(Exception):
+        pass
+
     def residual(value):
         nonlocal best, initial_score, evaluations, margin_seconds
         if monotonic() >= deadline:
@@ -605,6 +608,10 @@ def _bounded_feasibility(initial, bounds, margins, sparsity, *, deadline, groups
         evaluations += 1
         if best is None or score < best[0]:
             best = score, value.copy(), evaluated.copy()
+        # A zero residual is already a global minimum. Building its numerical
+        # Jacobian can exhaust the deadline before the independent dense check.
+        if score == 0. and seed_score is not None:
+            raise FeasiblePointFound
         return violation
 
     reason = "evaluation_budget"
@@ -638,14 +645,18 @@ def _bounded_feasibility(initial, bounds, margins, sparsity, *, deadline, groups
                 ftol=1e-10, xtol=1e-10, gtol=1e-10)
             residual(fit.x)
             reason = str(fit.message)
+    except FeasiblePointFound:
+        reason = "zero_violation"
     except TimeoutError:
         reason = "deadline"
-        if progress is not None and seed_score is not None and best[0] < seed_score:
-            values = best[1].tolist()
-            session.trajectories[progress_key] = {
-                "values": values, "digest": fit_input_key([progress_key, values])}
-            session.save()
-            progress["saved"] = True
+    if progress is not None and seed_score is not None and best[0] < seed_score:
+        # Even a converged sparse solve can fail dense admission. Keep the
+        # coordinates as a rechecked starting point, never as an acceptance.
+        values = best[1].tolist()
+        session.trajectories[progress_key] = {
+            "values": values, "digest": fit_input_key([progress_key, values])}
+        session.save()
+        progress["saved"] = True
     feasible = reason != "deadline" and best is not None and np.min(best[2]) >= -1e-8
     return (None if best is None else best[1]), {
         **({"warmStart": progress} if progress is not None else {}),
