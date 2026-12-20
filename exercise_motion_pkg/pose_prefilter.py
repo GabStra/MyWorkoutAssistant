@@ -223,35 +223,39 @@ def run_yolo_pose_prefilter(
                 raise RuntimeError(f"Could not open video for YOLO pose prefiltering: {video_path}")
             try:
                 sample_frames, sampled_windows = build_pose_sample_plan(metadata, settings=settings)
-                batch_indices: list[int] = []
-                batch_frames: list[Any] = []
-                for frame_index, frame in iter_sampled_video_frames(capture, sample_frames):
-                    batch_indices.append(frame_index)
-                    batch_frames.append(frame)
-                    if len(batch_frames) >= max(1, settings.batch_size):
-                        samples.extend(
-                            pose_samples_from_yolo_batch(
+                import torch
+
+                batch_size = max(1, settings.batch_size)
+                pending = []
+
+                def flush():
+                    nonlocal batch_size
+                    while pending:
+                        items = pending[:batch_size]
+                        try:
+                            batch = pose_samples_from_yolo_batch(
                                 model,
-                                frame_indices=batch_indices,
-                                frames=batch_frames,
+                                frame_indices=[index for index, _ in items],
+                                frames=[frame for _, frame in items],
                                 metadata=metadata,
                                 min_keypoint_confidence=settings.min_keypoint_confidence,
                                 device=device,
                             )
-                        )
-                        batch_indices = []
-                        batch_frames = []
-                if batch_frames:
-                    samples.extend(
-                        pose_samples_from_yolo_batch(
-                            model,
-                            frame_indices=batch_indices,
-                            frames=batch_frames,
-                            metadata=metadata,
-                            min_keypoint_confidence=settings.min_keypoint_confidence,
-                            device=device,
-                        )
-                    )
+                        except torch.cuda.OutOfMemoryError:
+                            if len(items) == 1:
+                                raise
+                            batch_size = len(items) // 2
+                            continue
+                        if len(batch) != len(items):
+                            raise ValueError("YOLO must return one pose sample per input frame")
+                        samples.extend(batch)
+                        del pending[:len(items)]
+
+                for item in iter_sampled_video_frames(capture, sample_frames):
+                    pending.append(item)
+                    if len(pending) == batch_size:
+                        flush()
+                flush()
             finally:
                 capture.release()
     from .person_identity_review import apply_source_identity_review
@@ -276,6 +280,8 @@ def run_yolo_pose_prefilter(
     payload["sampledWindowCount"] = len(sampled_windows)
     payload["device"] = device or "auto"
     payload["batchSize"] = settings.batch_size
+    if batch_size < settings.batch_size:
+        payload["reducedBatchSize"] = batch_size
     payload["gpuLockWaitSeconds"] = round(gpu_lock_wait_seconds, 3)
     if (settings.sample_frame_indices is None and payload["scanStrategy"] == "spread"
             and required_feet_cropped(payload, settings.target_motion_contract)):

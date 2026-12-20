@@ -111,19 +111,30 @@ def _run_job(runtime: dict, device, job: dict) -> dict:
     pending = []
 
     @torch.inference_mode()
+    def predict(items):
+        batch = torch.stack([item[2] for item in items]).to(device, non_blocking=device.type == "cuda")
+        return model({"input": {"image": batch}}, mode="test")["contact_out"].cpu().numpy()
+
     def flush():
-        if not pending:
-            return
-        batch = torch.stack([item[2] for item in pending]).to(device, non_blocking=device.type == "cuda")
-        scores = model({"input": {"image": batch}}, mode="test")["contact_out"].cpu().numpy()
-        if scores.shape != (len(pending), 265) or not np.isfinite(scores).all():
-            raise ValueError("Invalid FECO output")
-        for (side, index, _), mask in zip(pending, scores > threshold):
-            rows[side][index] = {
-                "mask": np.packbits(mask).tobytes().hex(),
-                **{name: int(mask[vertices].sum()) for name, vertices in regions.items()},
-            }
-        pending.clear()
+        nonlocal batch_size
+        while pending:
+            items = pending[:batch_size]
+            try:
+                scores = predict(items)
+            except torch.cuda.OutOfMemoryError:
+                if device.type != "cuda" or len(items) == 1:
+                    raise
+                batch_size = len(items) // 2
+                # Leave the exception scope to release the failed forward's tensors.
+                continue
+            if scores.shape != (len(items), 265) or not np.isfinite(scores).all():
+                raise ValueError("Invalid FECO output")
+            for (side, index, _), mask in zip(items, scores > threshold):
+                rows[side][index] = {
+                    "mask": np.packbits(mask).tobytes().hex(),
+                    **{name: int(mask[vertices].sum()) for name, vertices in regions.items()},
+                }
+            del pending[:len(items)]
 
     cap = cv2.VideoCapture(job["video"])
     fps = cap.get(cv2.CAP_PROP_FPS)

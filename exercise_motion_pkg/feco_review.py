@@ -24,7 +24,8 @@ _SOCKET_HEADER = struct.Struct("<Q")
 
 def _worker_socket_path(root: Path, gpu_lane: str) -> Path:
     # Keep the Unix domain socket path short (sun_path <= 108 bytes on Linux).
-    key = hashlib.sha256(f"{root.resolve()}:{CHECKPOINT}:{gpu_lane}".encode("utf-8")).hexdigest()[:12]
+    runner_hash = hashlib.sha256(RUNNER.read_bytes()).hexdigest()
+    key = hashlib.sha256(f"{root.resolve()}:{CHECKPOINT}:{gpu_lane}:{runner_hash}".encode("utf-8")).hexdigest()[:12]
     return Path(tempfile.gettempdir()) / f"mwa-feco-{key}.sock"
 
 
