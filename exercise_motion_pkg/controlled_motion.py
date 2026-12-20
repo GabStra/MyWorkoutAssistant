@@ -30710,6 +30710,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 rig, rig.initial, payload, equipment, pinned, started + timeout_seconds,
                 support_articulation_reference)
             conditioned = rig.decode(rack_seed)
+            # The fitted equipment scene is solved against the rack arm pose.
+            # Keep the source-constrained seed in step with that solved pose;
+            # otherwise the soft objective starts with metres-scale scene and
+            # grip residuals from the untouched source arms and spends its
+            # budget moving them instead of fitting the body.
+            rig.initial[:] = rack_seed
             # Contact conditions only the arm chains; retain independent root,
             # stance and timing authority even on a timeout registration route.
             target_basis = target_basis.copy()
@@ -32813,6 +32819,17 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     rows.extend([_owner('left_hip', 'right_hip',
                                         'left_ankle', 'left_foot',
                                         'right_ankle', 'right_foot')] * 6)
+            fit_constraints = evidence.get('_nativeFullsoleFitConstraints')
+            if isinstance(fit_constraints, dict):
+                # The native material producer appends three lateral-axis
+                # columns per full-sole orientation target. The point composite
+                # freezes native side axes and their coordinate derivative is
+                # added by the dedicated axis Jacobian, so these columns read no
+                # decoded-point coordinates in this probe.
+                for _side in (fit_constraints.get('orientationTargets') or {}):
+                    rows.append(frozenset())
+                    rows.append(frozenset())
+                    rows.append(frozenset())
             return rows
 
         def alignment_owner_rows(evidence):

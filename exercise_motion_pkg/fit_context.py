@@ -247,7 +247,9 @@ def prepare_inferred_stationary_ankle_authority(candidate, *, artifact_path=None
         selected_clock_rows = clock.get("frames") or []
         expected_pose_times = [float(pose_frames[i]["sourceTimeSec"])
                                for i in range(first_sample, last_sample + 1)]
-        crop_start = float(clock["cropStartSeconds"])
+        lineage = mapping.get("selectedFrameLineage") or []
+        if len(lineage) != len(frames) or len(selected_clock_rows) != len(frames):
+            fail("candidate_frame_mapping_unavailable")
         pose_origin = float(pose.get("sourceTimeOriginSec") or 0.)
         for i in range(first_sample, last_sample + 1):
             frame = pose_frames[i]
@@ -257,14 +259,24 @@ def prepare_inferred_stationary_ankle_authority(candidate, *, artifact_path=None
                     or frame.get("sourceFrameClockSha256") != pose_clock_sha):
                 fail("pose_clock_sample_mapping_mismatch")
             row = selected_clock_rows[ordinal]
+            pose_map = lineage[ordinal]
+            if not isinstance(row, dict) or not isinstance(pose_map, dict):
+                fail("pose_clock_sample_mapping_mismatch")
+            # Pose seconds are local to the selected output clock; compare them
+            # with the verified selected-frame local time.  cropStartSeconds is
+            # the requested cut start and may lie between parent source frames
+            # (e.g. 35.76 vs first exposure 35.7667), so subtracting it from a
+            # parent exposure time introduces a sub-frame offset.
             if (frame.get("sourceParentFrameIndex") != row.get("sourceFrameIndex")
+                    or pose_map.get("selectedFrameIndex") != ordinal
+                    or pose_map.get("parentSourceFrameIndex") != row.get("sourceFrameIndex")
+                    or not math.isclose(float(pose_map.get("parentSourceTimeSec", math.nan)),
+                                        float(row.get("sourceTimeSec", math.inf)),
+                                        abs_tol=1e-9, rel_tol=0.0)
                     or not math.isclose(float(frame["sourceTimeSec"]) - pose_origin,
-                                        float(row["sourceTimeSec"]) - crop_start,
+                                        float(pose_map.get("selectedFrameTimeSec", math.nan)),
                                         abs_tol=1e-6, rel_tol=0.0)):
                 fail("pose_clock_sample_mapping_mismatch")
-        lineage = mapping.get("selectedFrameLineage") or []
-        if len(lineage) != len(frames) or len(selected_clock_rows) != len(frames):
-            fail("candidate_frame_mapping_unavailable")
         for frame_index in range(fit_start, fit_end + 1):
             frame = frames[frame_index]
             row = selected_clock_rows[frame_index]
