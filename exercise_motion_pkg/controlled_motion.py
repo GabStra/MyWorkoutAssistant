@@ -30703,12 +30703,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     from .equipment_scene import upper_back_rack
     rack_required = (not equipment.get('sharedObject')
                      and upper_back_rack(payload.get('exerciseMotionContract') or {}))
+    rack_deadline = None
     if rack_required and validation_candidate is None:
         from .supported_bar import solve_rack
+        rack_started = monotonic()
         try:
             rack_seed, rack_equipment, report['rackReference'] = solve_rack(
                 rig, rig.initial, payload, equipment, pinned, started + timeout_seconds,
                 support_articulation_reference)
+            report['rackReferenceSeconds'] = monotonic() - rack_started
             conditioned = rig.decode(rack_seed)
             # The fitted equipment scene is solved against the rack arm pose.
             # Keep the source-constrained seed in step with that solved pose;
@@ -30723,6 +30726,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 for joint in ('shoulder', 'elbow', 'wrist', 'hand'):
                     index = names.index(side + '_' + joint)
                     target_basis[:, index] = conditioned[:, index]
+        except TimeoutError as error:
+            return payload, {**report, 'applied': False, 'reason': 'rack_reference_timed_out',
+                             'detail': str(error)}
         except (ValueError, KeyError, TypeError, IndexError, ArithmeticError) as error:
             return payload, {**report, 'applied': False, 'reason': 'rack_reference_unavailable',
                              'detail': str(error)}
@@ -37426,6 +37432,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             post_validation_polish_seconds=max(
                 post_validation_polish_reserve, temporal_restoration_reserve),
         )
+        if rack_required and validation_candidate is None:
+            # Rebinding the bar is mandatory after a pose change. Charge one
+            # measured search to this phase, including on trajectory fallback.
+            rack_deadline = optimization_deadline
+            rack_reserve = min(solve_phase_budget, report['rackReferenceSeconds'])
+            optimization_deadline -= rack_reserve
+            solve_phase_budget -= rack_reserve
+            report['rackReserveSeconds'] = rack_reserve
         report['temporalRestorationReserveSeconds'] = float(temporal_restoration_reserve)
         report['solvePhaseBudgetSeconds'] = float(solve_phase_budget)
         report['polishReserveRemainingSeconds'] = float(polish_left)
@@ -37527,18 +37541,16 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                             x=smooth_flat, nfev=int(smooth_info['nfev']), status=1,
                             cost=float(smooth_info['finalCost']),
                         )
-                    if monotonic() >= optimization_deadline - 1.0:
-                        return SimpleNamespace(
-                            x=smooth_flat, nfev=int(smooth_info['nfev']), status=1,
-                            cost=float(smooth_info['finalCost']),
-                        )
-                    try:
-                        return trajectory_solver(residual, smooth_flat, pattern, int(max_evaluations))
-                    except TimeoutError:
-                        return SimpleNamespace(
-                            x=smooth_flat, nfev=int(smooth_info['nfev']), status=1,
-                            cost=float(smooth_info['finalCost']),
-                        )
+                    if monotonic() < optimization_deadline - 1.0:
+                        try:
+                            return trajectory_solver(residual, smooth_flat, pattern, int(max_evaluations))
+                        except TimeoutError:
+                            pass
+                    # A proposal retained at the fence has not converged.
+                    return SimpleNamespace(
+                        x=smooth_flat, nfev=int(smooth_info['nfev']), status=0,
+                        cost=float(smooth_info['finalCost']),
+                    )
 
                 has_native_material_foot_contact = bool(
                     active_native_stationary_material_episode(
@@ -37793,19 +37805,6 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         except (ValueError, KeyError, TypeError, IndexError, ArithmeticError) as error:
                             report['stanceSeed']['gripRefinementUnavailable'] = str(error)
                         solved = SimpleNamespace(x=proposal.ravel(), nfev=0, status=1)
-                if rack_required and validation_candidate is None:
-                    from .supported_bar import solve_rack
-                    try:
-                        rack_values, equipment, report['rackSolve'] = solve_rack(
-                            rig, solved.x.reshape(count, rig.width), payload, equipment,
-                            fit_contact_pinned, optimization_deadline, support_articulation_reference)
-                        solved.x = rack_values.ravel()
-                        scene = equipment['scene']
-                        key_equipment = SceneRows(scene, names, np.arange(count), count, cyclic, solving=True)
-                        subframe_equipment = SceneRows(scene, names, subframe_cursors, count, cyclic, solving=True)
-                    except (ValueError, KeyError, TypeError, IndexError, ArithmeticError) as error:
-                        return payload, {**report, 'applied': False, 'reason': 'rack_contact_unavailable',
-                                         'detail': str(error)}
                 report['solverWork'] = solver_work_report(solved)
                 interrupted_coupled = inferred_support_context is not None and solved.nfev is None
                 block_evaluations = 0 if interrupted_coupled or stance_seed is not None else int(solved.nfev or max_evaluations)
@@ -40457,6 +40456,34 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         return SimpleNamespace(x=leveled.ravel(), nfev=selected.nfev,
                                status=getattr(selected, 'status', 1))
 
+    # A supported solve owns pose, surface and timing together. Validate that
+    # selected state before any pose-only projection can change its meaning.
+    coupled_validation = inferred_support_selected is not None or coupled_ground_smooth_selected
+    if coupled_validation:
+        # The coupled basis binds the centerline to the sagittal plane but leaves
+        # the clavicle (shoulder) pair free, and validation forbids projecting
+        # the selected pose afterwards. Close that ownership gap on the selected
+        # pose itself: only the shoulder pair swings, the distal arm keeps its
+        # world orientation, and it is skipped when any arm joint is pinned.
+        solved = _level_selected_sagittal_shoulders(solved)
+    # Resolve contact on the selected pose, after best-iterate/timeout
+    # selection and shoulder leveling. Keep that pose and its scene together.
+    if rack_deadline is not None and report.get('softSolveStatus') == 'started':
+        try:
+            rack_values, equipment, report['rackSolve'] = solve_rack(
+                rig, solved.x.reshape(count, rig.width), payload, equipment,
+                fit_contact_pinned, rack_deadline, support_articulation_reference)
+            solved.x = rack_values.ravel()
+            scene = equipment['scene']
+            key_equipment = SceneRows(scene, names, np.arange(count), count, cyclic, solving=True)
+            subframe_equipment = SceneRows(scene, names, subframe_cursors, count, cyclic, solving=True)
+        except TimeoutError as error:
+            return payload, {**report, 'applied': False, 'reason': 'rack_contact_timed_out',
+                             'detail': str(error)}
+        except (ValueError, KeyError, TypeError, IndexError, ArithmeticError) as error:
+            return payload, {**report, 'applied': False, 'reason': 'rack_contact_unavailable',
+                             'detail': str(error)}
+
     validation_started = monotonic()
     # Initial validation has its own bounded repair window. Later Stage-A/B/C
     # work owns the remaining outer budget, so validation cannot spend it
@@ -40671,16 +40698,6 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'optimizerTermination': report.get('optimizerTermination'),
             'softSolveStatus': report.get('softSolveStatus'),
         })
-    # A supported solve owns pose, surface and timing together. Validate that
-    # selected state before any pose-only projection can change its meaning.
-    coupled_validation = inferred_support_selected is not None or coupled_ground_smooth_selected
-    if coupled_validation:
-        # The coupled basis binds the centerline to the sagittal plane but leaves
-        # the clavicle (shoulder) pair free, and validation forbids projecting
-        # the selected pose afterwards. Close that ownership gap on the selected
-        # pose itself: only the shoulder pair swings, the distal arm keeps its
-        # world orientation, and it is skipped when any arm joint is pinned.
-        solved = _level_selected_sagittal_shoulders(solved)
     selected_pose = np.asarray(solved.x, dtype=float).copy() if coupled_validation else None
     if stance_seed is not None:
         report.update(optimizerTermination='stationary_cyclic_proposal', evaluations=0)

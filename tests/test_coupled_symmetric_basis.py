@@ -430,3 +430,30 @@ def test_material_axes_stationary_binding_exit_keeps_calibrated_frame():
     # raw tilted y=0.52 axis; it must stay continuous with the bound endpoint.
     assert abs(axes[1, 1]) < 0.02
     assert abs(axes[2, 1]) < 0.2
+
+
+def test_ground_deadline_does_not_start_upper_polish(monkeypatch):
+    from exercise_motion_pkg import coupled_symmetric_basis as smooth
+    from exercise_motion_pkg.controlled_motion import _sampling_payload
+
+    rig = _symmetric_rig(16)
+    now = [0.]
+    monkeypatch.setattr(smooth, 'monotonic', lambda: now[0])
+
+    def expire(*args, **kwargs):
+        now[0] = 1.
+        raise TimeoutError
+
+    monkeypatch.setattr(smooth, 'least_squares_pooled_fd', expire)
+    monkeypatch.setattr(smooth, 'least_squares',
+                        lambda *a, **k: pytest.fail('upper polish started after deadline'))
+    proposal, report = smooth.solve_coupled_ground_smooth_proposal(
+        initial_coordinates=rig.initial, rig=rig, payload={}, cyclic=True,
+        floor_y=None, inferred_anchor_authorities=[], native_foot_tracks=None,
+        source_projection_constraint={}, trajectory_fit_target=None, trajectory_fit_limit=None,
+        gate_articulation_reference=None, support_articulation_reference=None,
+        production_sampling_rig=lambda q: _sampling_payload(rig, q),
+        hold_weights=np.ones(15), settling_limit=1e-6, deadline=1., harmonics=3)
+    assert np.isfinite(proposal).all()
+    assert report['status'] == 'deadline'
+    assert not report['allMarginsClear']

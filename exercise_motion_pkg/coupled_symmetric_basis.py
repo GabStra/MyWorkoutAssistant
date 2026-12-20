@@ -1364,6 +1364,7 @@ def solve_coupled_ground_smooth_proposal(
     r_len[0] = len(r0)
     init_cost = 0.5 * float(np.dot(r0, r0))
     nfev_used = 0
+    timed_out = False
     try:
         # Opt-in: evaluate the finite-difference probes in the shared pool (one owner of parallelism).
         pooled = ground_pool_enabled()
@@ -1377,6 +1378,7 @@ def solve_coupled_ground_smooth_proposal(
         nfev_used = int(sol.nfev)
         x_best = best['x'] if best['cost'] < sol.cost else sol.x
     except TimeoutError:
+        timed_out = True
         nfev_used = int(eval_count[0])
         x_best = best['x']
 
@@ -1396,7 +1398,8 @@ def solve_coupled_ground_smooth_proposal(
 
     # Stage 2: Fast upper-body polish if body-relative settling speed exceeds 96%
     # of limit. Optimizing non-active columns leaves pelvis/legs/contacts/rays exact.
-    if settling_hw is not None and non_active_cols:
+    timed_out |= deadline is not None and monotonic() >= deadline
+    if not timed_out and settling_hw is not None and non_active_cols:
         rel_chk = body_relative_points(pts_opt, names)
         v_chk = (np.diff(rel_chk, axis=0) * float(fps) * settling_hw).ravel() / settling_denom
         s_lim = float(settling_limit)
@@ -1409,6 +1412,8 @@ def solve_coupled_ground_smooth_proposal(
             best_u = {'cost': np.inf, 'x': u0.copy()}
 
             def upper_settling_residual(u):
+                if deadline is not None and monotonic() >= deadline:
+                    raise TimeoutError('ground upper-body polish deadline exceeded')
                 c_try = coeffs_opt.copy()
                 c_try[:, non_active_cols] = u.reshape(basis.mode_count, len(non_active_cols))
                 pts_try = rig.decode(basis.decode(c_try))
@@ -1451,6 +1456,9 @@ def solve_coupled_ground_smooth_proposal(
                 coeffs_opt[:, non_active_cols] = u_best.reshape(basis.mode_count, len(non_active_cols))
                 q_opt = basis.decode(coeffs_opt)
                 pts_opt = rig.decode(q_opt)
+            except TimeoutError:
+                # Keep the complete ground proposal, never a partial upper-body probe.
+                timed_out = True
             except (ValueError, np.linalg.LinAlgError):
                 pass
 
@@ -1510,7 +1518,7 @@ def solve_coupled_ground_smooth_proposal(
         all_clear = False
 
     return q_opt, {
-        'status': 'completed',
+        'status': 'deadline' if timed_out else 'completed',
         'elapsedSeconds': round(monotonic() - started, 3),
         'nfev': int(nfev_used),
         'evalCount': int(eval_count[0]),

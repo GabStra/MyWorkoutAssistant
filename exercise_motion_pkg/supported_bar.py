@@ -63,6 +63,8 @@ def solve_rack(rig, values, payload, equipment, pinned, deadline, reference=None
     if (not equipment.get('available') or equipment.get('handRelationship') != 'rigid_pair'
             or list(equipment.get('endpointPair') or ()) != ['left_hand', 'right_hand']):
         raise ValueError("upper-back rack requires bilateral hand calibration")
+    if monotonic() >= deadline:
+        raise TimeoutError('rack search deadline exceeded')
     names = rig.names
     points = rig.decode(values)
     at = lambda name: points[:, names.index(name)]
@@ -104,6 +106,8 @@ def solve_rack(rig, values, payload, equipment, pinned, deadline, reference=None
         center, axis = rack_line(target, names, radius, fraction)
         for ratio in ratios:
             if monotonic() >= deadline:
+                if best is None:
+                    raise TimeoutError('rack search deadline exceeded')
                 break
             span = width*ratio
             for sign, (c, s, e, w, h) in zip((-1, 1), arms):

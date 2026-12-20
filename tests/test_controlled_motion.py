@@ -11212,6 +11212,9 @@ def test_upper_back_rack_requires_torso_contact_even_with_both_hands_attached():
     }
     equipment = dict(handRelationship='rigid_pair', available=True, distanceMeters=1.,
                      distanceSource='explicit', endpointPair=['left_hand', 'right_hand'])
+    with pytest.raises(TimeoutError, match='rack search deadline'):
+        solve_rack(rig, rig.initial, {'exerciseMotionContract': contract}, equipment,
+                   np.zeros(points.shape[:2], dtype=bool), 0.)
     values, bound, _ = solve_rack(
         rig, rig.initial, {'exerciseMotionContract': contract}, equipment,
         np.zeros(points.shape[:2], dtype=bool), float('inf'))
@@ -11220,6 +11223,16 @@ def test_upper_back_rack_requires_torso_contact_even_with_both_hands_attached():
     pose = rig.decode(values)
     grid = SceneRows(bound['scene'], names, np.arange(len(points)), len(points), True)
     assert grid.validate(pose, None)['passed']
+    from exercise_motion_pkg.equipment_scene import solved_equipment
+    moved = pose + np.array([.03, -.01, .02])
+    rebound = solved_equipment(bound, moved, names)
+    assert not grid.validate(moved, None)['passed']
+    assert SceneRows(rebound['scene'], names, np.arange(len(points)), len(points), True).validate(
+        moved, None)['passed']
+    moved[:, names.index('right_hand'), 1] += .08
+    detached = solved_equipment(bound, moved, names)
+    assert not SceneRows(detached['scene'], names, np.arange(len(points)), len(points), True).validate(
+        moved, None)['passed']
     # Move the bar and hands together. A hands-only check would accept this.
     delta = np.array([0., .08, 0.])
     obj = bound['scene']['objects'][0]

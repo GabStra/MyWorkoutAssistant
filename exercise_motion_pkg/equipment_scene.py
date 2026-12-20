@@ -375,11 +375,18 @@ def free_dumbbell(item):
 def solved_equipment(equipment, points, names):
     """Materialize the same reduced coordinates used by the solver before validation."""
     scene = equipment.get('scene')
-    if not scene or not any(free_dumbbell(obj) for obj in scene['objects']):
+    if not scene or not any(free_dumbbell(obj) or 'rackFraction' in obj
+                            for obj in scene['objects']):
         return equipment
     result = deepcopy(equipment)
     for obj in result['scene']['objects']:
-        if free_dumbbell(obj):
+        if 'rackFraction' in obj:
+            # Final root and torso repairs move the shelf. Keep the solved
+            # fraction and grip fixed; the hands remain independently checked.
+            from .supported_bar import rack_line
+            center, axis = rack_line(points, names, obj['parts'][0]['radius'], obj['rackFraction'])
+            obj['poses'] = _poses(center, _orientation(axis))
+        elif free_dumbbell(obj):
             index = names.index(next(iter(obj['contacts'])))
             for key, point in zip(obj['poses'], points[:, index], strict=True):
                 key['translation'] = point.tolist()
