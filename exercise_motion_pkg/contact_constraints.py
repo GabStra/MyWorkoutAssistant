@@ -2774,6 +2774,72 @@ def validated_support_contact_timeline_row(contact, evidence):
 
 
 
+def _registered_raised_toe(contact, evidence):
+    """Join one measured stationary toe to visible support on its exact native clock."""
+    from .body_support_observation import (
+        validated_body_support_answer, validated_body_support_contact_timeline,
+    )
+    if (contact.get('supportKind') != 'observed_foot_patch'
+            or contact.get('source') != 'exact_visual_contact_and_independent_stationary_toe'
+            or contact.get('contactState') != 'toe_only'
+            or contact.get('verticalOnly') is not False
+            or contact.get('contactMotion') != 'stationary'
+            or not is_stationary_contact(contact)
+            or contact.get('jointName') not in ('left_foot', 'right_foot')
+            or not contact.get('anchorGroupId')):
+        return False
+    side = contact['jointName'].split('_')[0]
+    observed = evidence.get('bodySupportObservation') or {}
+    answer = validated_body_support_answer(observed) or {}
+    patch = evidence.get('footPatchEvidence') or {}
+    digest = evidence.get('sourceVideoSha256')
+    count = patch.get('sourceFrameCount')
+    times = patch.get('sourceTimesSec')
+    if (not digest or patch.get('available') is not True
+            or patch.get('sourceVideoSha256') != digest or patch.get('sourcePoseVideoSha256') != digest
+            or patch.get('sourceTimeBasis') != 'absolute_source_video'
+            or patch.get('sourcePoseFrameCount') != count
+            or type(count) is not int or count < REGION_MATERIAL_MIN_FRAMES
+            or not isinstance(times, list) or len(times) != count
+            or answer.get(side + 'FootSurface') != 'raised_surface'
+            or answer.get(side + 'FootSurfaceMotion') != 'stationary'
+            or answer.get(side + 'FootContactContinuity') != 'continuous'
+            or answer.get(side + 'Foot') not in {'stationary_full_sole', 'stationary_forefoot'}
+            or contact.get('startRatio') != 0 or contact.get('endRatio') != 1
+            or ((patch.get('feet') or {}).get(side) or {}).get('states') != ['toe_only'] * count):
+        return False
+    if not any(all(contact.get(key) == native.get(key) for key in (
+            'jointName', 'anchorGroupId', 'supportKind', 'contactState', 'contactMotion',
+            'surfaceKind', 'verticalOnly', 'startRatio', 'endRatio', 'source'))
+            for native in patch.get('contacts') or [] if isinstance(native, dict)):
+        return False
+    # Contact rows and registered tracks keep anatomical labels even when
+    # patch joints and the body answer have been remapped into rig space.
+    source_side = _support_timeline_rig_side({'side': side}, evidence)
+    rows = validated_body_support_contact_timeline(
+        observed, expected_video_sha256=digest, require_complete=True) or []
+    rows = [r for r in rows if r.get('contactRegion') == 'foot' and r.get('side') == source_side]
+    if (len(rows) != count or any(
+            row.get('contactState') != 'direct_contact' or row.get('surface') != 'raised_surface'
+            or row.get('visible') is not True or row.get('reviewOnly') is True
+            or row.get('sourceFrameIndex') != i or row.get('sourcePoseFrameIndex') != i
+            or not _same_source_time(row['sourceTimeSec'], times[i])
+            for i, row in enumerate(sorted(rows, key=lambda r: r['sourceFrameIndex'])))):
+        return False
+    failed = []
+    episodes = _material_region_episodes(evidence, source_side, toe_anchors=True, refuted=failed)
+    covered = np.zeros(count, dtype=bool)
+    for episode in episodes:
+        first, last = episode.get('startFrame'), episode.get('endFrame')
+        if (type(first) is not int or type(last) is not int or not 0 <= first <= last < count
+                or last - first + 1 < REGION_MATERIAL_MIN_FRAMES
+                or not _same_source_time(episode.get('sourceStartTimeSec'), times[first])
+                or not _same_source_time(episode.get('sourceEndTimeSec'), times[last])):
+            return False
+        covered[first:last + 1] = True
+    return not failed and bool(covered.all())
+
+
 def is_observed_support_contact(contact, evidence):
     """Observed stationary support on any explicit surface, not a floor-height claim.
 
@@ -2793,6 +2859,8 @@ def is_observed_support_contact(contact, evidence):
     if is_observed_nonfoot_support_contact(contact, evidence):
         return True
     surface = str(contact.get('surfaceKind') or '').casefold()
+    if surface == 'observed_raised_support_surface':
+        return _registered_raised_toe(contact, evidence or {})
     if surface not in SUPPORT_SURFACE_KINDS:
         return False
     if contact.get('supportKind') != 'exact_timed_visual_contact':

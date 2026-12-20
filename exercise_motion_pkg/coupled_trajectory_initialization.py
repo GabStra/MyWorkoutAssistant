@@ -5840,6 +5840,62 @@ def _verified_parallel_joint_residual(problem, subdivisions, evidence, value):
     return None
 
 
+def _arm_wrap_seed(problem, initial, bounds, active, margins, subdivisions, deadline):
+    """Close an isolated arm wrap in local rotations, preserving the interior."""
+    if not problem.cyclic or problem.count < 5 or not np.isfinite(margins).all():
+        return None
+    rows, columns = np.nonzero(margins < 0.)
+    if not len(rows) or np.any((rows != 0) & (rows != (problem.count - 1) * subdivisions)):
+        return None
+    sides = set()
+    for column in np.unique(columns):
+        label = problem.labels[column]
+        if label not in {f"loop_motion:{side}_{joint}" for side in ("left", "right")
+                         for joint in ("elbow", "wrist", "hand")}:
+            return None
+        sides.add(label.split(":")[1].split("_")[0])
+    # A joint-by-joint Cartesian correction can bend elbows through their
+    # source plane. Move the chain together, tapering to zero away from wrap.
+    span = min(problem.count // 4, max(2, round(.3 * problem.fps)))
+    taper = np.zeros(problem.count)
+    taper[:span] = .25 * (1. + np.cos(np.pi * np.arange(span) / span))
+    taper[-span:] = -taper[:span][::-1]
+    pose = problem.pose_coordinates(initial)
+    chains = []
+    for index, (joint, slot) in enumerate(zip(problem.joints, problem.slots)):
+        if problem.rig.names[joint] not in {f"{side}_{part}" for side in sides
+                                            for part in ("shoulder", "elbow", "wrist")}:
+            continue
+        rotations = Rotation.from_rotvec(pose[:, slot:slot+3])
+        gap = (rotations[-1] * rotations[0].inv()).as_rotvec()
+        chains.append((index, rotations, gap))
+    if not chains:
+        return None
+    low, high = 0., 1.
+    for _ in range(5):
+        if monotonic() >= deadline:
+            break
+        fraction = (low + high) / 2
+        trial = initial.copy()
+        delta = trial[:problem.pose_size].reshape(problem.count, problem.width)
+        for index, rotations, gap in chains:
+            correction = Rotation.from_rotvec(taper[:, None] * fraction * gap)
+            delta[:, 3+3*index:6+3*index] = (
+                correction * rotations * problem.rotations[index].inv()).as_rotvec()
+        trial[~active] = initial[~active]
+        if np.any(np.abs(trial) > bounds):
+            high = fraction
+            continue
+        tested = problem.hard_contract_margins(trial, subdivisions=subdivisions)
+        if np.all(np.isfinite(tested) & (tested >= 0.)):
+            return trial, tested
+        if not np.isfinite(tested).all() or np.any((tested < 0.) & (margins >= 0.)):
+            high = fraction
+        else:
+            low = fraction
+    return None
+
+
 def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                                          subdivisions=16, evidence, coarse_seed=False):
     """Sparse joint solve on one production candidate; dense admission is final."""
@@ -5959,6 +6015,14 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
         optimization_deadline = deadline - admission_reserve
         restored = initial[active].copy()
         failed = np.flatnonzero(np.any(initial_hard < 0., axis=0))
+        if len(failed) and not coarse_seed:
+            wrap = _arm_wrap_seed(problem, initial, bounds, active, initial_hard,
+                                  hard_subdivisions, optimization_deadline)
+            if wrap is not None:
+                initial, initial_hard = wrap
+                restored = initial[active].copy()
+                failed = np.empty(0, dtype=int)
+                evidence.checkpoint(initial, "arm_wrap_seed")
         ankle_only = fullsole_orientations and all(
             problem.labels[i] in ("immutable_articulation:left_ankle",
                                   "immutable_articulation:right_ankle") for i in failed)

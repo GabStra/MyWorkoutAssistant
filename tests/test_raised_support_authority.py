@@ -63,3 +63,48 @@ def test_raised_anchor_requires_exact_join_and_current_source_identity():
 def test_review_only_contact_never_becomes_stationary():
     assert not is_stationary_contact({
         'reviewOnly': True, 'contactMotion': 'stationary', 'surfaceKind': 'ground'})
+
+
+def test_raised_toe_needs_both_regional_contact_and_registered_material(tmp_path):
+    from nonfoot_support_fixture import build_nonfoot_support_fixture
+    from exercise_motion_pkg.controlled_motion import _qualify_toe_only_fit_anchors
+    from exercise_motion_pkg.contact_constraints import is_observed_support_contact
+
+    _, _, _, payload = build_nonfoot_support_fixture(
+        tmp_path, frame_count=6, sample_frames=range(6), sides=('right',),
+        observation_overrides={'rightFoot': 'stationary_full_sole', 'rightFootSurface': 'raised_surface',
+                               'rightFootSurfaceMotion': 'stationary', 'rightFootContactContinuity': 'continuous'})
+    evidence = payload['sourceFootSupportEvidence']
+    digest = evidence['sourceVideoSha256']
+    obs = evidence['bodySupportObservation']
+    timeline = obs['contactTimeline']
+    vis = obs['nonfootVisibilityReview']
+    for row in timeline['samples'] + vis['samples']:
+        row.pop('jointName')
+        row.update(landmark='region', contactRegion='foot')
+    for row in timeline['samples']:
+        row.update(visible=False, surface='raised_surface')
+    timeline.update(complete=True, expectedSampleIds=[r['sampleId'] for r in timeline['samples']])
+    toe = dict(jointName='right_foot', anchorGroupId='right:toe:0', supportKind='observed_foot_patch',
+               source='exact_visual_contact_and_independent_stationary_toe', contactState='toe_only',
+               surfaceKind='observed_raised_support_surface', verticalOnly=False, startRatio=0., endRatio=1.,
+               contactMotion='stationary')
+    evidence['contacts'] = [toe]
+    patch = evidence['footPatchEvidence']
+    patch.update(sourcePoseVideoSha256=digest, sourcePoseFrameCount=6, contacts=[dict(toe)])
+    patch['feet']['right']['states'] = ['toe_only'] * 6
+    track = dict(sourceVideoSha256=digest, side='right', startFrame=0, endFrame=5, sourceStartTimeSec=0.,
+                 sourceEndTimeSec=.5, status='verified', passed=True, regionStationary=True,
+                 contactState='toe_only', regionRole='forefoot', toe={'reference': 'registered_scene'})
+    evidence['sourceRegionMaterialStationarityEvidence'] = dict(sourceVideoSha256=digest, episodes=[track])
+    fit = _qualify_toe_only_fit_anchors(materialize_stationary_sole_support(payload))
+    assert observed_support_contact_mask(fit, ['right_foot', 'right_ankle'], 6).sum(0).tolist() == [6, 0]
+    assert not observed_ground_contact_mask(evidence, ['right_foot'], 6).any()
+    assert not is_observed_support_contact({**toe, 'anchorGroupId': 'other'}, evidence)
+    for change in (dict(endFrame=4, sourceEndTimeSec=.4), dict(sourceStartTimeSec=.2),
+                   dict(sourceVideoSha256='stale'), dict(toe={'reference': 'unregistered'})):
+        evidence['sourceRegionMaterialStationarityEvidence']['episodes'] = [{**track, **change}]
+        assert not is_observed_support_contact(toe, evidence)
+    evidence['sourceRegionMaterialStationarityEvidence']['episodes'] = [track]
+    vis['samples'][3]['visibility'] = 'occluded'
+    assert not is_observed_support_contact(toe, evidence)

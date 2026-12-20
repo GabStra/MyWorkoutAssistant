@@ -3853,7 +3853,9 @@ def _verified_whole_cycle_link(payload, derived_digest, report):
     if not report.get('applied') or report.get('trajectoryFitTargetOuterSourceDigest'):
         return None
     attempts = report.get('cycleSelectionAttempts') or []
-    if not attempts or not attempts[-1].get('completeIntervalFirst'):
+    # Scheduling order depends on the available time budget. Prove the
+    # interval from its exact selection, preflight and re-sliced input below.
+    if not attempts or not isinstance(attempts[-1], dict):
         return None
     selection = attempts[-1].get('selection') or {}
     if (selection.get('startFrame') != 0
@@ -6670,16 +6672,29 @@ def _ground_pose_check(admission, sampling, *, stance_payload=None):
 
 
 def _admitted_ground_pose(admission, coordinates, payload, tracks, evidence, trajectory, hold_weights, equipment):
+    from .contact_constraints import rig_feco_contact
     from .feco_contact import close_mirrored_stance, stationary_sole_sides
     from .canonical_rig_projection import exact_canonical_coordinates
     from .native_material_frames import (
-        _mirrored_model_side, apply_canonical_material_reference_mirror)
+        _mirrored_model_side, apply_canonical_material_reference_mirror, mirrored_forefoot_stance)
 
     execution = payload.get('canonicalExecution') or {}
     sampling = _sampling_payload(admission[0].rig, coordinates)
     sampling['_canonicalExecutionForSampling'] = execution
     sides = (_mirrored_model_side(tracks, support_evidence=evidence)
              if execution.get('legs') == 'mirrored' else None)
+    if (sides is None and execution.get('legs') == 'mirrored'
+            and execution.get('stance') == 'stationary_bilateral'
+            and execution.get('torso') == 'sagittal' and 'materialFrames' in sampling
+            and admission[0].regions and 'fullSole' in rig_feco_contact(payload)):
+        # Both feet own material constraints. Align to the admitted pair, never
+        # copy one foot over the other or refit the source correspondences.
+        proposal = mirrored_forefoot_stance(admission[0], sampling, admission[0].contact_tracks(admission[1]))
+        if proposal is not None:
+            trial = dict(sampling, coordinates=proposal)
+            check = _ground_pose_check(admission, trial, stance_payload=payload)
+            if check['passed']:
+                return trial, dict(check, coupledStance=True, mirroredForefeet=True)
     if sides and 'materialFrames' in sampling:
         # A height observation on the model side must still pass. It does
         # not supply an independent material orientation to average in.
@@ -28267,7 +28282,9 @@ def _qualify_toe_only_fit_anchors(evidence):
         return evidence
     from copy import deepcopy
     from .source_support_tracking import material_episode_scene_registered
-    from .contact_constraints import registered_forefoot_coverage, _contiguous_runs
+    from .contact_constraints import (
+        is_observed_support_contact, registered_forefoot_coverage, _contiguous_runs,
+    )
 
     result = deepcopy(evidence)
     coverage = {}
@@ -28281,6 +28298,10 @@ def _qualify_toe_only_fit_anchors(evidence):
                     or contact.get('contactState') != 'toe_only'):
                 continue
             was_vertical_only = contact.get('verticalOnly') is True
+            if (contact.get('surfaceKind') == 'observed_raised_support_surface'
+                    and is_observed_support_contact(contact, evidence)):
+                contact['_fitStationarityAuthority'] = 'registered_forefoot_material'
+                continue
             material = contact.get('materialStationarityEvidence')
             if (not was_vertical_only
                     and isinstance(material, dict)
@@ -37598,9 +37619,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         report['postValidationPolishReserveSeconds'] = float(post_validation_polish_reserve)
         report['conditionalPlantPolishSeconds'] = float(plant_polish)
         if (ground_admission is not None and not heel_contacts.pairs
-                and (inferred_anchor_authorities or inferred_floor_keys)
                 and getattr(rig, 'material_frames', None) is not None
                 and validation_candidate is None):
+            # Observed toe tracks need the same exact readback as inferred
+            # ankle anchors. The admission itself owns the contact authority.
             # The dense solver already owns a whole-body trajectory. A truncated
             # smooth basis does not even reproduce it at zero update. Only hand
             # it to the coupled validation path after checking the actual rack,

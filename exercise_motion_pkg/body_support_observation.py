@@ -2514,6 +2514,16 @@ def _project_complete_contact_timeline(prior, prior_candidates, candidates, *,
     }
 
 
+def _retained_contact_observations(timeline, digest):
+    """Validate the receipt but retain the classifier rows, not their visibility-gated view."""
+    if (not isinstance(timeline, dict) or 'contactTimeline' in timeline
+            or validated_body_support_contact_timeline(timeline, expected_video_sha256=digest) is None):
+        return None
+    # Older partial caches could persist the consumer's provisional unknown over a
+    # raw label. Reuse an independent source receipt or re-request these rows.
+    return [row for row in timeline['samples'] if row.get('effectiveVisibility') != 'unknown']
+
+
 def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_evidence,
                                   caption_images, cache_dir, *, prior_request_evidence=None,
                                   review_steps=None):
@@ -2611,7 +2621,7 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
                 projected = None
             if projected is not None:
                 return projected
-    existing_rows = validated_body_support_contact_timeline(existing, expected_video_sha256=digest)
+    existing_rows = _retained_contact_observations(existing, digest)
     if existing_rows and isinstance(existing, dict) and existing.get('reviewIdentity') == review_identity:
         existing_ids = {row['sampleId'] for row in existing_rows}
         existing_candidates = [row for row in candidates if row['sampleId'] in existing_ids]
@@ -2643,7 +2653,7 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
                         'support_timeline_review_unavailable'}
                     and not retained_rows):
                 return candidate_cached
-            rows = validated_body_support_contact_timeline(candidate_cached, expected_video_sha256=digest)
+            rows = _retained_contact_observations(candidate_cached, digest)
             retained_by_id = {row['sampleId']: row for row in retained_rows}
             for row in rows or []:
                 retained_by_id.setdefault(row['sampleId'], row)

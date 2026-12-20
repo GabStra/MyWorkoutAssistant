@@ -2954,8 +2954,10 @@ def test_contact_timeline_alias_batches_resume_and_reuse_exact_legacy_rows(tmp_p
     assert resumed['status'] == 'observed'
     assert resumed['retryable'] is False
     assert resumed_calls == [('A',)]
+    assert resumed['samples'][0] == interrupted['samples'][0]
     rows = validated_body_support_contact_timeline(resumed, expected_video_sha256=digest)
     assert rows is not None
+    assert all(r['contactState'] == 'unknown' for r in rows)
     assert {row['sampleId'] for row in rows} == {
         'contact-pelvis-pose-0', 'contact-pelvis-pose-5'}
     assert {row['sampleId']: row['sourceFrameIndex'] for row in rows} == {

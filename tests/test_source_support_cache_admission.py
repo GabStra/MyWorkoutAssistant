@@ -50,14 +50,19 @@ def _reviewed_coarse(digest: str, contract: dict, *, review_identity: dict):
     }
 
 
-def test_distal_endpoint_review_keeps_valid_discovery_for_unreviewed_foot(tmp_path, monkeypatch):
+@pytest.mark.parametrize('regional', [False, True])
+def test_foot_review_keeps_valid_discovery_for_patch_classification(tmp_path, monkeypatch, regional):
     from exercise_motion_pkg import foot_contact_observation as foot
 
     video, digest, contract = _video_and_contract(tmp_path)
     coarse = _reviewed_coarse(digest, contract, review_identity={'model': 'retained'})
     timeline = {'sourceVideoSha256': digest, 'samples': [{'side': 'right', 'sourceFrameIndex': 0}]}
-    evidence = {'sourceVideoSha256': digest, 'sourcePoseDistalAnklePolicyVersion': 1,
-                'bodySupportObservation': coarse}
+    evidence = {'sourceVideoSha256': digest, 'bodySupportObservation': coarse}
+    if regional:
+        timeline['samples'][0].update(landmark='region', contactRegion='foot')
+        coarse['observation']['rightFootSurface'] = 'raised_surface'
+    else:
+        evidence['sourcePoseDistalAnklePolicyVersion'] = 1
     monkeypatch.setattr(bso, 'validated_body_support_contact_timeline', lambda *_args, **_kwargs: True)
     monkeypatch.setattr(foot, 'observe_foot_landmarks', lambda _: {})
 

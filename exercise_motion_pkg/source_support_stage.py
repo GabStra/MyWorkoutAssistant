@@ -219,7 +219,11 @@ def reclassify_source_foot_contacts_from_timeline(
     # A bounded endpoint review is not an exhaustive review of both feet.
     # Retain exact-cut discovery context for the unreviewed region; only
     # the new point timeline can supply new observed contact there.
-    preserve_review_context = (support_evidence.get('sourcePoseDistalAnklePolicyVersion') == 1
+    # Regional rows establish visible contact, but the reviewed support
+    # surface is also needed to classify independent toe material tracks.
+    regional_foot = any(row.get('contactRegion') == 'foot'
+                        for row in timeline.get('samples') or [])
+    preserve_review_context = ((regional_foot or support_evidence.get('sourcePoseDistalAnklePolicyVersion') == 1)
                                and isinstance(original_observation, dict)
                                and original_observation.get('sourceVideoSha256') == digest
                                and bso.validated_body_support_answer(original_observation) is not None)
@@ -1630,7 +1634,7 @@ def produce_pending_foot_reconstruction_stage(
 _DISPOSITION_CODE_MODULES = (
     "source_support_stage.py", "source_observability.py", "support_geometry.py",
     "body_support_observation.py", "foot_contact_observation.py", "source_support_tracking.py",
-    "inferred_foot_support.py", "sole_transition.py",
+    "inferred_foot_support.py", "sole_transition.py", "regional_foot_contact.py", "contact_constraints.py",
 )
 _TRANSIENT_STEPS = frozenset({
     "feco_unavailable",
@@ -1959,9 +1963,13 @@ def _observe_source_support_stage_impl(
         evidence = _deduplicate_endpoint_timeline(evidence)
 
     new_answer = bso.validated_body_support_answer(existing_observation)
-    if (source_pose is not None and prior_answer is None and new_answer is not None
-            and (evidence.get('sourcePoseDistalAnklePolicyVersion') == 1
-                 or _answer_supplies_missing_stance_calibration(evidence, new_answer))):
+    # A retained answer may already be valid while its patch was classified
+    # without that answer. Refresh before unknown spans trigger new reviews.
+    if (source_pose is not None and new_answer is not None
+            and ((prior_answer is None and evidence.get('sourcePoseDistalAnklePolicyVersion') == 1)
+                 or (_answer_supplies_missing_stance_calibration(evidence, new_answer)
+                     and (prior_answer is None or fco.foot_patch_requires_refresh(
+                         evidence, None, source_pose=source_pose))))):
         # Pose requalification can split the ankle support before the visual
         # review exists. Reclassify from the same raw landmarks once that
         # independent review is available; do not restore the rejected ankle
@@ -2102,6 +2110,10 @@ def _observe_source_support_stage_impl(
                             contact_timeline=timeline,
                         )
                     )
+                from .regional_foot_contact import reconcile_regional_foot_contacts
+                timeline = reconcile_regional_foot_contacts(
+                    selected_video, source_pose_reference, existing_observation)
+                existing_observation["contactTimeline"] = timeline
                 evidence["bodySupportObservation"] = existing_observation
                 evidence = _deduplicate_endpoint_timeline(evidence)
                 refreshed = True

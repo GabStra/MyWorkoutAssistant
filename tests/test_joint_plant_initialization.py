@@ -48,6 +48,28 @@ def _stance(count=12):
     return names, points
 
 
+def test_material_seed_reduces_world_jerk_without_moving_planted_endpoints():
+    names, source = _stance()
+    rig = FixedRig(source, names)
+    targets = rig.decode(rig.initial)
+    baseline = rig.initial.copy()
+    baseline[1::2, 0] += .001
+    pins = np.zeros(targets.shape[:2], dtype=bool)
+    for side in ('left', 'right'):
+        for joint in ('ankle', 'foot'):
+            pins[:, names.index(f'{side}_{joint}')] = True
+    specs, _ = joint_plant_initialization._make_specs(
+        names, rig.decode(baseline), pins, targets, source)
+    offsets = np.zeros((len(source), 3))
+    seed, _, _ = joint_plant_initialization._encode_root_adjusted_pose(rig, baseline, specs, offsets)
+    smoothed = joint_plant_initialization._smooth_material_seed(
+        rig, baseline, specs, offsets, seed, monotonic() + 2.)
+    result = rig.decode(smoothed)
+    assert np.linalg.norm(np.diff(result, n=3, axis=0)) < np.linalg.norm(
+        np.diff(rig.decode(seed), n=3, axis=0))
+    np.testing.assert_allclose(result[pins], targets[pins], atol=1e-8)
+
+
 def test_knee_aware_root_smoothing_keeps_feasibility_and_preserves_smooth_source(monkeypatch):
     def frame_state(specs, frame, translation):
         return np.array([.02 - abs(translation[0])]), np.array([[translation[0], 0., 0.]])

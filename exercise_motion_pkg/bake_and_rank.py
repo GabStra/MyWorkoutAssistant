@@ -16570,6 +16570,9 @@ def preflight_candidate_body_support(
                     candidate_workspace / "segment_detection" / "body_support",
                     contact_timeline=timeline,
                 )
+            from .regional_foot_contact import reconcile_regional_foot_contacts
+            observation["contactTimeline"] = reconcile_regional_foot_contacts(
+                source_video, pose, observation)
             evidence["bodySupportObservation"] = observation
             status = body_support_contract_evidence_status(
                 exercise_motion_contract, evidence, source_pose=pose,

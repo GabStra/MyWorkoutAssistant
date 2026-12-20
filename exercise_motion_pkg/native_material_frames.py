@@ -564,6 +564,55 @@ def _legs_are_exact_mirror(points, names, tolerance=5e-4):
     return True
 
 
+def mirrored_forefoot_stance(problem, sampling, tracks):
+    """Close mirrored leg chains on two stationary toes without editing either binding."""
+    from .canonical_rig_projection import exact_canonical_coordinates
+    from .joint_plant_initialization import _canonical_stance_heading_seed
+    from .supported_contact_rig import _shortest_rotations
+
+    rig = problem.rig
+    q = sampling['coordinates']
+    targets = rig.decode(q)
+    for side in ('left', 'right'):
+        track = tracks.get(side) or {}
+        episodes = track.get('episodes') or []
+        if len(episodes) != 1 or len(track.get('active', ())) != len(q) or not all(track['active']):
+            return None
+        episode = episodes[0]
+        if (episode.get('regionRole') != 'forefoot' or episode.get('mode') != 'stationary'
+                or episode.get('worldXyzObserved') is not False
+                or not np.array_equal(episode.get('surfaceNormal'), [0., 1., 0.])):
+            return None
+        targets[:, rig.names.index(side + '_foot')] = episode['targetWorld']
+    execution = sampling['_canonicalExecutionForSampling']
+    aligned, _ = _canonical_stance_heading_seed(rig, q, targets, execution)
+    if aligned is None:
+        return None
+    aligned = exact_canonical_coordinates({**sampling, 'coordinates': aligned}, execution)
+    # Leg projection preserves independent axial twists. Share roll by averaging
+    # the two axial vectors in one half-space, then rotate the pose, not the
+    # source material reference. A reflected axial vector changes sign.
+    axes = material_axes(sampling, np.arange(len(q)), coordinates=aligned)
+    points = rig.decode(aligned)
+    lateral = points[:, rig.names.index('right_hip')] - points[:, rig.names.index('left_hip')]
+    lateral /= np.linalg.norm(lateral, axis=1, keepdims=True)
+
+    def reflect_axis(axis):
+        return 2 * np.sum(axis * lateral, axis=1, keepdims=True) * lateral - axis
+
+    shared = axes['left'] + reflect_axis(axes['right'])
+    if np.any(np.linalg.norm(shared, axis=1) < 1e-8):
+        return None
+    world = rig.global_rotations(aligned)
+    for side, desired in (('left', shared), ('right', reflect_axis(shared))):
+        foot = rig.names.index(side + '_foot')
+        slot = rig.slots[foot]
+        delta = _shortest_rotations(desired, axes[side])
+        local = np.swapaxes(world[rig.parents[foot]], 1, 2) @ delta @ world[foot]
+        aligned[:, slot:slot + 3] = Rotation.from_matrix(local).as_rotvec()
+    return problem.retract_contacts(aligned, tracks)
+
+
 def apply_canonical_material_reference_mirror(rig, tracks, canonical_execution, *,
                                             support_evidence=None):
     """Derive the model-only foot side from the observed side's material axis.

@@ -14,6 +14,8 @@ def test_whole_cycle_binding_rejects_unrelated_input(monkeypatch):
     report = dict(applied=True, cycleSelectionAttempts=[dict(selection=choice, completeIntervalFirst=True)],
                   trajectoryFitTargetSourceDigest=c.canonical_solver_input_digest(sliced(parent, choice)))
     assert c._verified_whole_cycle_link(parent, digest, report)
+    report['cycleSelectionAttempts'][-1].pop('completeIntervalFirst')
+    assert c._verified_whole_cycle_link(parent, digest, report)
     assert not c._verified_whole_cycle_link(parent, '0'*64, report)
     report['trajectoryFitTargetSourceDigest'] = '0'*64
     assert not c._verified_whole_cycle_link(parent, digest, report)

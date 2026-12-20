@@ -8,7 +8,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 from scipy.optimize import least_squares, minimize
-from scipy.sparse import diags, eye, lil_matrix
+from scipy.sparse import block_diag, diags, eye, kron, lil_matrix
 from scipy.sparse.linalg import spsolve
 from scipy.spatial.transform import Rotation
 
@@ -4890,6 +4890,45 @@ def _canonical_stance_heading_seed(rig, coordinates, contact_targets, execution)
     }
 
 
+def _smooth_material_seed(rig, baseline, specs, offsets, encoded, deadline):
+    """Reduce whole-body jerk with one common-root step through the planted chains."""
+    count = len(offsets)
+    if count < 4 or monotonic() >= deadline:
+        return encoded
+    points = rig.decode(encoded)
+    # Each frame's closed-chain IK depends only on its own translation.
+    # Three batched probes recover all diagonal blocks, including the knees:
+    # smoothing the pelvis alone can amplify knee jitter near full extension.
+    columns = []
+    step = 1e-6
+    for perturbation in step * np.eye(3):
+        trial, _, _ = _encode_root_adjusted_pose(rig, baseline, specs, offsets + perturbation)
+        if trial is None or monotonic() >= deadline:
+            return encoded
+        columns.append((rig.decode(trial) - points) / step)
+    jacobian = block_diag(np.stack(columns, axis=-1).reshape(count, -1, 3), format='csr')
+    # Match the fit's world-space third differences. Penalize displacement
+    # from the feasible seed and keep the loop seam under dense admission.
+    difference = diags([-1., 3., -3., 1.], [0, 1, 2, 3], shape=(count - 3, count))
+    operator = kron(difference, eye(points[0].size), format='csr')
+    slope = operator @ jacobian
+    residual = operator @ points.ravel()
+    delta = spsolve((slope.T @ slope + eye(3 * count)).tocsc(), -slope.T @ residual)
+    proposal = offsets + delta.reshape(count, 3)
+    if not np.isfinite(proposal).all() or np.max(np.abs(proposal)) > _ROOT_LIMIT_METERS:
+        return encoded
+    for frame, translation in enumerate(proposal):
+        if monotonic() >= deadline:
+            return encoded
+        margins, knees = _frame_state(specs, frame, translation)
+        if knees is None or not np.all(margins >= -_ROOT_FEASIBILITY_TOLERANCE_RADIANS):
+            return encoded
+    trial, _, _ = _encode_root_adjusted_pose(rig, baseline, specs, proposal)
+    if trial is not None and np.linalg.norm(operator @ rig.decode(trial).ravel()) < np.linalg.norm(residual):
+        return trial
+    return encoded
+
+
 def _smooth_plant_knees(specs, offsets, *, cyclic, deadline):
     """Reduce induced knee jitter while retaining the feasible planted chain."""
     original = np.asarray(offsets, dtype=float)
@@ -5610,6 +5649,9 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                 if seed_offsets is not None:
                     seed_encoded, _, _ = _encode_root_adjusted_pose(
                         rig, baseline, seed_specs, seed_offsets)
+                    if seed_encoded is not None and root_track_offsets is None:
+                        seed_encoded = _smooth_material_seed(
+                            rig, baseline, seed_specs, seed_offsets, seed_encoded, seed_budget)
                     if seed_encoded is not None and fullsole['orientations']:
                         seed_encoded = _encode_native_fullsole_material_twists(
                             rig, seed_encoded, fullsole['orientations'])
