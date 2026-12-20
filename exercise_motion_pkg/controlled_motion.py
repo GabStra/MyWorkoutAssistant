@@ -3304,7 +3304,7 @@ def playback_validation_exception(exc):
 
 
 def canonical_bilateral_reference(points, names, execution, authoritative_sides=None,
-                                  world_fixed_groups=()):
+                                  world_fixed_groups=(), *, preserve_source_head=False):
     """Construct a technique target without changing observed source evidence."""
     points = np.asarray(points, dtype=float)
     result = points.copy()
@@ -3330,7 +3330,13 @@ def canonical_bilateral_reference(points, names, execution, authoritative_sides=
             joint = index(part)
             result[:, joint] -= np.sum((points[:, joint] - hips) * lateral,
                                        axis=-1, keepdims=True) * lateral
-        result[:, index('head')] += result[:, index('neck')] - points[:, index('neck')]
+        from .canonical_rig_projection import canonical_head_offset
+        if preserve_source_head:
+            result[:, index('head')] += result[:, index('neck')] - points[:, index('neck')]
+        else:
+            head_offset = points[:, index('head')] - points[:, index('neck')]
+            result[:, index('head')] = result[:, index('neck')] + canonical_head_offset(
+                head_offset, lateral, execution)
         for part in ('hip', 'collar', 'shoulder'):
             left, right = (index(side + '_' + part) for side in ('left', 'right'))
             midpoint = (points[:, left] + points[:, right]) * .5
@@ -3392,6 +3398,8 @@ def canonical_bilateral_reference(points, names, execution, authoritative_sides=
             result[:, left] = midpoint - half_width * support_axis
             result[:, right] = midpoint + half_width * support_axis
     for group, mode in execution.items():
+        if group == 'head' and mode == 'unconstrained':
+            continue
         if group == 'stance' and mode in {'stationary_bilateral', 'unconstrained'}:
             continue
         if group == 'torso' and mode in {'sagittal', 'support_aligned', 'unconstrained'}:
@@ -3785,6 +3793,12 @@ def can_reuse_controlled_motion(payload):
         return False
     report = payload.get('controlledMotionFit') or {}
     if not _immutable_output_binding_matches(payload, report):
+        return False
+    from .stationary_loop import close_bar_hinge_required
+    if (close_bar_hinge_required(payload)
+            and (payload.get('equipmentConstraints') or {}).get('distanceSource') == 'robust_reconstruction_estimate'
+            and not report.get('standingBarReference')
+            and not report.get('standingBarReferenceUnavailable')):
         return False
     authority = report.get('sourceSupportAuthority') or {}
     if authority.get('status') == 'unresolved':
@@ -20437,11 +20451,17 @@ def _prepare_source_projection_fit_constraints(
             row['imageOffset'] = np.zeros(2)
             if 'baselineFitVector' in row:
                 row['baselineFitVector'] = np.asarray(calibration['neutralProjectedVector'])
-    from .body_support_observation import observed_body_support_contact_claims
+    from .body_support_observation import (
+        indicated_foot_support_sides, observed_body_support_contact_claims,
+    )
     source_calibration_provenance = _source_calibration_provenance(
         payload, frames, projection, source_foot_ray_side_mapping,
         source_foot_material_gauge_by_side, times)
     support_evidence_payload = payload.get('sourceFootSupportEvidence') or {}
+    indicated_foot_support = {
+        source_foot_ray_side_mapping.get(side, side)
+        for side in indicated_foot_support_sides(support_evidence_payload.get('bodySupportObservation'))
+    }
     has_confirmed_nonfoot_support = any(
         part not in ('left_foot', 'right_foot', 'foot')
         for part in observed_body_support_contact_claims(
@@ -20568,6 +20588,7 @@ def _prepare_source_projection_fit_constraints(
                 if (source_timeline_mapping.get('verified') is True
                     and source_calibration_provenance.get('missing') == []
                     and has_confirmed_nonfoot_support
+                    and side not in indicated_foot_support
                     and not (((support_evidence_payload.get('feet') or {}).get(side)
                               or {}).get('continuousSupport'))
                     and not (((support_evidence_payload.get('feet') or {}).get(side)
@@ -29669,6 +29690,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
              if getattr(rig, 'material_frames', None) is not None else payload), np.arange(len(frames), dtype=float),
             rig.decode(initialization_coordinates))
         initializer_kwargs = dict(
+            trajectory_input_key=source_trajectory_input_key,
             coupled_floor=(payload.get('renderFloorY') if inferred_support_context is not None else None),
             articulation_reference=support_articulation_reference,
             fps=fps, cyclic=bool((payload.get('loop') or {}).get('enabled')),
@@ -30843,10 +30865,34 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         except (ValueError, KeyError, TypeError, IndexError, ArithmeticError) as error:
             return payload, {**report, 'applied': False, 'reason': 'rack_reference_unavailable',
                              'detail': str(error)}
+    if (validation_candidate is None and not rack_required and not equipment.get('sharedObject')
+            and equipment.get('distanceSource') == 'robust_reconstruction_estimate'):
+        from .stationary_loop import standing_bar_reference
+        # A partial timed-out solve cannot provide its own trajectory authority.
+        if independent_timeout_target_basis is None or registered_target_only:
+            try:
+                guided = standing_bar_reference(rig, rig.initial, payload, pinned)
+            except (ValueError, KeyError, TypeError, IndexError, ArithmeticError) as error:
+                report['standingBarReferenceUnavailable'] = str(error)
+            else:
+                if guided is not None:
+                    rig.initial[:], report['standingBarReference'] = guided
+                    target_basis = rig.decode(rig.initial)
+                else:
+                    from .stationary_loop import close_bar_hinge_required
+                    if close_bar_hinge_required(payload):
+                        report['standingBarReferenceUnavailable'] = 'insufficient_bound_hinge_evidence'
     registered_root = target_basis[:, rig.root].copy()
     target, _, evidence = controlled_target(target_basis, names, fps)
+    heading_targets = contact_targets
+    if native_fullsole_fit_constraints is not None:
+        # Native sole pins replace the provisional toe locations. Register the
+        # entire source in their heading before conditioning individual limbs.
+        heading_targets = contact_targets.copy()
+        derived = native_fullsole_fit_constraints['pinned'] & ~pinned
+        heading_targets[derived] = native_fullsole_fit_constraints['targets'][derived]
     target, heading_conditioning = canonical_stance_heading_target(
-        target, names, payload.get('canonicalExecution'), contact_targets)
+        target, names, payload.get('canonicalExecution'), heading_targets)
     if heading_conditioning['required']:
         evidence['canonicalStanceHeading'] = heading_conditioning
         if not heading_conditioning['applied']:
@@ -31487,7 +31533,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         equipment = (rack_equipment if rack_required and validation_candidate is None else
                      bind_scene(payload, equipment_reference, names, equipment, validation_candidate))
         scene = equipment.get('scene')
-        key_equipment = SceneRows(scene, names, np.arange(count), count, cyclic, solving=True)
+        key_equipment = SceneRows(scene, names, np.arange(count), count, cyclic, solving=True, floor=payload.get('renderFloorY'))
     except (ValueError, KeyError, TypeError, IndexError) as error:
         return payload, {**report, 'applied': False, 'reason': 'equipment_scene_invalid',
                          'detail': str(error)}
@@ -31593,7 +31639,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     interval_count = count if cyclic else count-1
     subframe_cursors = (np.arange(interval_count)[:,None]+np.array([.25,.5,.75])).ravel()
     subframe_count = len(subframe_cursors)
-    subframe_equipment = SceneRows(scene, names, subframe_cursors, count, cyclic, solving=True)
+    subframe_equipment = SceneRows(scene, names, subframe_cursors, count, cyclic, solving=True, floor=payload.get('renderFloorY'))
     subframe_first = np.floor(subframe_cursors).astype(int)
     subframe_last = (subframe_first+1)%count
     from .contact_constraints import interpolated_contact_mask, stationary_contact_anchor_ids
@@ -37913,6 +37959,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                                 execution=payload.get('canonicalExecution') or {},
                                 pinned=fit_contact_pinned, targets=fit_contact_targets,
                                 fps=fps, scale=scale, jerk_limit=jerk_limit, deadline=optimization_deadline)
+                            if (stance_seed is None and native_fullsole_fit_constraints is not None
+                                    and not np.any(pinned) and monotonic() < optimization_deadline):
+                                from .stationary_loop import smooth_stance_candidate
+                                stance_seed = smooth_stance_candidate(
+                                    rig, current.reshape(count, rig.width), native_foot_tracks,
+                                    payload.get('canonicalExecution') or {}, pinned, fps,
+                                    fit_anatomy_reference, jerk_limit, source_conditioned_articulation_reference)
                         except (ValueError, KeyError, TypeError, IndexError, RuntimeError,
                                 ArithmeticError, np.linalg.LinAlgError) as error:
                             report['stanceSeedUnavailable'] = str(error)
@@ -37928,6 +37981,16 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                                 report['stanceSeed']['gripRefinement'] = refinement
                         except (ValueError, KeyError, TypeError, IndexError, ArithmeticError) as error:
                             report['stanceSeed']['gripRefinementUnavailable'] = str(error)
+                        from .stationary_loop import clear_handheld_bar
+                        try:
+                            if 'standingBarReference' in report:
+                                from .stationary_loop import preserve_bar_shoulder_range
+                                proposal = preserve_bar_shoulder_range(rig, proposal, support_articulation_tracks)
+                            else:
+                                proposal = clear_handheld_bar(
+                                    rig, proposal, payload, equipment, fit_contact_pinned, optimization_deadline)
+                        except (ValueError, KeyError, TypeError, IndexError, ArithmeticError) as error:
+                            report['stanceSeed']['barClearanceUnavailable'] = str(error)
                         solved = SimpleNamespace(x=proposal.ravel(), nfev=0, status=1)
                 report['solverWork'] = solver_work_report(solved)
                 interrupted_coupled = inferred_support_context is not None and solved.nfev is None
@@ -38742,11 +38805,22 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     authoritative_sides=projected_sides)
 
             restored_pose = projected_pose(rig.initial)
+            from .stationary_loop import project_mirrored_stance
+            try:
+                planted = project_mirrored_stance(
+                    rig, rig.initial, restored_pose, native_foot_tracks, policy, pinned)
+            except ValueError as error:
+                report['mirroredStanceUnavailable'] = str(error)
+                planted = None
+            if planted is not None:
+                restored_pose = planted
+                contact_foot_tracks = dict(native_foot_tracks, projectionMode='continuous')
+                report['mirroredStanceClosed'] = True
             restored_points = rig.decode(restored_pose)
             def jerk_rms(values):
                 return float(np.sqrt(np.mean(np.diff(values, n=3, axis=0)**2)))
 
-            if count >= 4 and jerk_rms(restored_points) > jerk_limit:
+            if planted is None and count >= 4 and jerk_rms(restored_points) > jerk_limit:
                 from scipy.ndimage import gaussian_filter1d
                 # A small symmetric proposal in rig coordinates keeps
                 # bone lengths and sample times. Retest every physical

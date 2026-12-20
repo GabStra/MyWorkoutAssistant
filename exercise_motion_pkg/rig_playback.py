@@ -942,6 +942,7 @@ def canonical_execution_policy_evidence(payload, points=None, *,
         'arms': {'mirrored', 'unconstrained'},
         'legs': {'mirrored', 'unconstrained'},
         'torso': {'sagittal', 'support_aligned', 'unconstrained'},
+        'head': {'unconstrained'},
     }
     pose_execution = {}
     for group, valid_modes in allowed.items():
@@ -1101,6 +1102,10 @@ def canonical_execution_policy_evidence(payload, points=None, *,
                 wrap = bool((payload.get('loop') or {}).get('enabled'))
                 last = (first + 1) % scale_count if wrap else np.minimum(first + 1, scale_count - 1)
                 first = np.mod(first, scale_count) if wrap else np.clip(first, 0, scale_count - 1)
+                # A key belongs to its own episode. At a fractional transition
+                # only a proven common material pivot can bridge the two labels.
+                last = np.where(playback_positions == np.floor(playback_positions), first, last)
+                from .contact_interpolation import _native_episode_by_frame, _same_native_material_geometry
                 triangles = shoe_triangles()
                 material_forefeet = {}
                 for side in ('left', 'right'):
@@ -1133,9 +1138,17 @@ def canonical_execution_policy_evidence(payload, points=None, *,
                     active_sample &= same_anchor
                     observed = np.zeros(len(samples), dtype=bool)
                     episode_covered = np.zeros(len(samples), dtype=bool)
+                    owners = _native_episode_by_frame(track)
                     for episode in track.get('episodes') or []:
                         start, end = int(episode['startFrame']), int(episode['endFrame'])
-                        rows = (active_sample & (first >= start) & (last <= end)
+                        next_frame = (end + 1) % scale_count
+                        following = owners.get(next_frame)
+                        same_pivot = (following is not None
+                                      and _same_native_material_geometry(episode, following, ignore_role=True)
+                                      and np.allclose(episode['targetWorld'], following['targetWorld'],
+                                                      atol=1e-6, rtol=0.))
+                        within = ((last >= start) & (last <= end)) | (same_pivot & (last == next_frame))
+                        rows = (active_sample & (first >= start) & (first <= end) & within
                                 & np.asarray([
                                     anchor_ids[a] == episode.get('anchorId')
                                     and anchor_ids[b] == episode.get('anchorId')

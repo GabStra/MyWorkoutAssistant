@@ -542,14 +542,52 @@ def _preserve_retained_contact_keys(coordinates, tracks):
     return coordinates
 
 
-def _bounded_feasibility(initial, bounds, margins, sparsity, *, deadline,
-                         max_evaluations=40):
+def _trajectory_difference_groups(count, width, tail_size):
+    """Color the five-frame cyclic stencil, reserving distinct global variables."""
+    # Equal colors must be separated by at least five pose widths, including
+    # across the seam. Balance the remainder instead of wrapping a short block.
+    blocks = np.array_split(np.arange(count * width), max(1, count // 5))
+    colors = [np.arange(len(block)) for block in blocks]
+    colors.append(len(blocks[0]) + np.arange(tail_size))
+    return np.concatenate(colors)
+
+
+def _trajectory_progress_key(problem, initial, bounds, projection_inputs):
+    """Bind the whole search chart, including the projector's original pins and tracks."""
+    import pickle
+    from .fit_runtime import current_fit_session
+    from .solver_result_cache import SolverResultCache, request_key
+
+    session = current_fit_session()
+    if (session is None or not session.path or not SolverResultCache.enabled()
+            or projection_inputs is None or any(x is None for x in projection_inputs)):
+        return None
+    # project is a closure. Its inputs are explicit above. projectEmittedPoints
+    # belongs to the earlier per-key seed, never to ProductionTrajectory.evaluate.
+    state = vars(problem).copy()
+    del state["project"], state["cache"]
+    state["specs"] = [{k: v for k, v in spec.items() if k != "projectEmittedPoints"}
+                      for spec in problem.specs]
+    try:
+        return "root-restoration:" + request_key(
+            session.cache_namespace, projection_inputs, state, initial, bounds)
+    except (pickle.PicklingError, AttributeError, TypeError):
+        return None  # An unbound callback cannot authorize a reusable seed.
+
+
+def _bounded_feasibility(initial, bounds, margins, sparsity, *, deadline, groups=None,
+                         max_evaluations=40, progress_key=None):
     """Restore hard margins; never substitute solver convergence for admission."""
     best = None
     initial_score = None
     evaluations = 0
     started = monotonic()
     margin_seconds = 0.
+    progress = None
+    if progress_key is not None:
+        from .fit_runtime import current_fit_session, fit_input_key
+        session = current_fit_session()
+        progress = dict(key=progress_key, loaded=False, used=False, saved=False)
 
     def residual(value):
         nonlocal best, initial_score, evaluations, margin_seconds
@@ -570,19 +608,47 @@ def _bounded_feasibility(initial, bounds, margins, sparsity, *, deadline,
         return violation
 
     reason = "evaluation_budget"
+    seed_score = None
     try:
         residual(initial)
+        if progress is not None and np.min(best[2]) < -1e-8:
+            record = session.trajectories.get(progress_key)
+            if isinstance(record, dict):
+                values = record.get("values")
+                if (isinstance(values, list) and len(values) == initial.size
+                        and all(type(x) is float for x in values)
+                        and record.get("digest") == fit_input_key([progress_key, values])):
+                    seed = np.asarray(values)
+                    if np.isfinite(seed).all() and np.all(np.abs(seed) <= bounds):
+                        progress["loaded"] = True
+                        residual(seed)
+                        progress["used"] = best[0] < initial_score
+        seed_score = best[0]
         if np.min(best[2]) < -1e-8:
+            def grouped_jacobian(value):
+                from scipy.optimize._numdiff import approx_derivative
+                return approx_derivative(
+                    residual, value, method="2-point", bounds=(-bounds, bounds),
+                    sparsity=(sparsity, groups))
+
             fit = least_squares(
-                residual, initial, bounds=(-bounds, bounds),
+                residual, best[1], bounds=(-bounds, bounds),
+                jac=grouped_jacobian if groups is not None else "2-point",
                 jac_sparsity=sparsity, max_nfev=max_evaluations,
                 ftol=1e-10, xtol=1e-10, gtol=1e-10)
             residual(fit.x)
             reason = str(fit.message)
     except TimeoutError:
         reason = "deadline"
-    feasible = best is not None and np.min(best[2]) >= -1e-8
+        if progress is not None and seed_score is not None and best[0] < seed_score:
+            values = best[1].tolist()
+            session.trajectories[progress_key] = {
+                "values": values, "digest": fit_input_key([progress_key, values])}
+            session.save()
+            progress["saved"] = True
+    feasible = reason != "deadline" and best is not None and np.min(best[2]) >= -1e-8
     return (None if best is None else best[1]), {
+        **({"warmStart": progress} if progress is not None else {}),
         "feasible": bool(feasible),
         "status": "feasible" if feasible else "bounded_solver_failure",
         "infeasibilityProven": False,
@@ -755,6 +821,7 @@ class ProductionTrajectory:
             self.admission_context = deepcopy(self.observations["admissionContext"])
         self.fps = float(fps)
         self.anchor_end = self.pose_size + 2*len(self.anchor_groups)
+        self.shared_torso_slot = None
         self.regions = [] if region_observations is None else region_observations["regions"]
         self.foot_rays = (region_observations or {}).get("footRays")
         # A constant convex shoe correspondence is inferred independently of
@@ -802,20 +869,24 @@ class ProductionTrajectory:
                 result[rows, slot:slot+3] = (
                     Rotation.from_rotvec(increment[rows])
                     * original[rows]).as_rotvec()
+        if self.shared_torso_slot is not None:
+            slot = self.shared_torso_slot
+            rotation = Rotation.from_rotvec(result[:, slot:slot+3])
+            result[:, slot:slot+3] = (Rotation.from_rotvec(value[-3:]) * rotation).as_rotvec()
         return result
 
     def material_phase(self, comparison, knot_indices, *, whole_body=False):
         """Compile source-clock material controls into ordinary fixed-rig playback."""
         return MaterialPhaseTrajectory(self, comparison, knot_indices, whole_body=whole_body)
 
-    def coordinates(self, value):
+    def coordinates(self, value, *, reach_out=None):
         result = self.pose_coordinates(value)
         # Do not project back onto the old pose-derived XYZ anchor. Native
         # contact and observed pins are simultaneous constraints below, on the
         # same persistent encoded state used for release and playback.
         tracks = self.contact_tracks(value)
         if self.regions:
-            result = self.retract_contacts(result, tracks)
+            result = self.retract_contacts(result, tracks, reach_out=reach_out)
         else:
             result = self.project(result, tracks)
         if self.fullsole_orientations:
@@ -959,7 +1030,7 @@ class ProductionTrajectory:
                     np.swapaxes(parent, -1, -2) @ rotation).as_rotvec()
         return result
 
-    def retract_contacts(self, coordinates, tracks):
+    def retract_contacts(self, coordinates, tracks, *, reach_out=None):
         """Eliminate key contact translation without eliminating shoe rotation.
 
         Reuse production two-bone IK; observed joint pins retain their authority.
@@ -1012,6 +1083,12 @@ class ProductionTrajectory:
             thigh = np.linalg.norm(points[rows, knee]-points[rows, hip], axis=1)
             shin = np.linalg.norm(points[rows, ankle]-points[rows, knee], axis=1)
             reach = np.linalg.norm(target-points[rows, hip], axis=1)
+            if reach_out is not None:
+                # The FK fallback below loses the derivative of an unreachable
+                # target. Keep its signed distance for the seed projection only.
+                margin = np.ones(len(points))
+                margin[rows] = np.minimum(reach - abs(thigh-shin), thigh+shin - reach)
+                reach_out.append(margin)
             valid = (reach > abs(thigh-shin)+1e-8) & (reach < thigh+shin-1e-8)
             rows, target, thigh, shin = rows[valid], target[valid], thigh[valid], shin[valid]
             if not len(rows):
@@ -4381,6 +4458,7 @@ class ContactTransitionCoordinates:
 
 def solve_coupled_trajectory(rig, baseline, specs, pins, targets, *, project,
                              tracks, geometry, scale, floor_y, cyclic, deadline,
+                             projection_inputs=None,
                              height_episodes=None, region_observations=None, fps=30.,
                              coarse_seed=False, seed_coordinates=None,
                              fullsole_orientations=None, capture_admission=None):
@@ -4429,21 +4507,44 @@ def solve_coupled_trajectory(rig, baseline, specs, pins, targets, *, project,
                 for row in intent.get("continuousPivots", ())]
             capture_admission(problem, initial, report["admissionSubdivisions"])
         return q, offsets, report
-    initial_margins = problem.evaluate(initial, 4)[0]
-    sparsity = _local_sparsity(problem.count, 4, initial_margins.shape[1], problem.width)
-    if problem.anchor_groups:
-        from scipy.sparse import hstack, csr_matrix
-        # Episode-global placement variables affect their contact playback.
-        # A dense tail of a few columns is conservative and keeps pose columns sparse.
-        sparsity = hstack((sparsity, csr_matrix(np.ones((
-            sparsity.shape[0], 2*len(problem.anchor_groups)), dtype=int))), format="csr")
-    value, report = _bounded_feasibility(
-        initial, bounds, lambda x: problem.evaluate(x, 4)[0],
-        sparsity, deadline=deadline)
+    progress_key = _trajectory_progress_key(problem, initial, bounds, projection_inputs)
+    initial_margins = problem.evaluate(initial, 16)[0]
+    violated = {label for i, label in enumerate(problem.labels)
+                if np.min(initial_margins[:, i]) < -1e-8}
+    # Root translation and leg rotations cannot affect the bend between
+    # hips, spine1 and upper torso. A shared local increment at the next
+    # spine joint preserves relative rotations across keys and the loop seam.
+    torso = {label for label in violated if label.startswith("anatomy_torso_bend:")}
+    if torso:
+        problem.shared_torso_slot = rig.slots[rig.names.index("spine2")]
+    if torso and torso == violated:
+        # Keep the already satisfied leg/anchor solution. Check every hard
+        # row on the dense grid, including between-key torso extrema.
+        delta, report = _bounded_feasibility(
+            np.zeros(3), np.full(3, np.pi),
+            lambda rotation: problem.evaluate(np.r_[initial, rotation], 16)[0],
+            None, deadline=deadline, progress_key=progress_key)
+        value = np.r_[initial, delta] if delta is not None else None
+        report.update(sharedTorsoOnly=True)
+    else:
+        if torso:
+            initial = np.r_[initial, np.zeros(3)]
+            bounds = np.r_[bounds, np.full(3, np.pi)]
+        sparsity = _local_sparsity(problem.count, 4, initial_margins.shape[1], problem.width)
+        tail_size = len(initial) - problem.pose_size
+        if tail_size:
+            from scipy.sparse import hstack, csr_matrix
+            # Global anchors and the shared rotation can affect every sample.
+            sparsity = hstack((sparsity, csr_matrix(np.ones((
+                sparsity.shape[0], tail_size), dtype=bool))), format="csr")
+        value, report = _bounded_feasibility(
+            initial, bounds, lambda x: problem.evaluate(x, 4)[0],
+            sparsity, deadline=deadline, progress_key=progress_key, groups=_trajectory_difference_groups(
+                problem.count, problem.width, tail_size))
     report.update(singleTrajectoryOwner=True, persistentMaterialRotations=True,
                   loopEnabled=bool(cyclic), sourceClockChanged=False,
                   searchRotationComponentLimitRadians=float(np.pi),
-                  optimizationSubdivisions=4, admissionSubdivisions=16)
+                  optimizationSubdivisions=16 if report.get("sharedTorsoOnly") else 4, admissionSubdivisions=16)
     report["sourceAuthorityPolicy"] = "hybrid_inferred_3d_preferences_observed_contacts_hard"
     report["inferredAnchorVariables"] = [
         {"side": side, "anchorId": anchor, "episodeIndices": indices}
@@ -5118,7 +5219,7 @@ def _condition_support_articulation(problem, initial, bounds, active, deadline):
     sides = ("left", "right")
     columns = list(range(3))
     for side in sides:
-        if side in problem.fullsole_orientations:
+        if side in (problem.fullsole_orientations or {}):
             continue
         for part in ("knee", "ankle", "foot"):
             joint = rig.names.index(f"{side}_{part}")
@@ -5129,7 +5230,9 @@ def _condition_support_articulation(problem, initial, bounds, active, deadline):
     scale = np.where(np.asarray(columns) < 3, .2, 1.)
 
     def margins(value):
-        q = problem.coordinates(value)
+        reach = []
+        q = problem.coordinates(
+            value, reach_out=None if problem.fullsole_orientations else reach)
         points = rig.decode(q)
         axes = _native_side_axes_for_coordinates(
             rig, q, {"_nativeFootMaterialTracks": problem.tracks})
@@ -5142,7 +5245,7 @@ def _condition_support_articulation(problem, initial, bounds, active, deadline):
                                      None, problem.scale, native_geometry=problem.geometry["sides"][side])
             rows.append((vertices[..., 1].min(axis=1) - problem.floor
                          + PLAYBACK_FLOOR_LIMIT_METERS) / .1)
-        return np.column_stack(rows)
+        return np.column_stack(rows + [margin / .1 for margin in reach])
 
     value = initial.copy()
     # Interior targets allow for subframe interpolation and solver clearance.
@@ -5173,6 +5276,15 @@ def _condition_support_articulation(problem, initial, bounds, active, deadline):
         pose(value)[:, columns] += correction * movable
         np.clip(value, -bounds, bounds, out=value)
     return value
+
+
+def _improves_support_seed(before, after):
+    """Compare initial guesses on the same dense rows, never grant admission."""
+    if not np.isfinite(after).all():
+        return False
+    old, new = np.minimum(before, 0.), np.minimum(after, 0.)
+    return (np.count_nonzero(new.min(axis=0)) <= np.count_nonzero(old.min(axis=0))
+            and new.min() > old.min() and np.sum(new**2) < np.sum(old**2))
 
 
 def _floor_offset_seed(problem, initial, bounds, local, deadline, subdivisions):
@@ -5847,12 +5959,19 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
         optimization_deadline = deadline - admission_reserve
         restored = initial[active].copy()
         failed = np.flatnonzero(np.any(initial_hard < 0., axis=0))
-        if (not coarse_seed and problem.regions and fullsole_orientations
+        ankle_only = fullsole_orientations and all(
+            problem.labels[i] in ("immutable_articulation:left_ankle",
+                                  "immutable_articulation:right_ankle") for i in failed)
+        # A material pivot does not fix a shoe plane. Let the root and shoe
+        # rotate together with the knee bend before the first sparse solve.
+        pivot_stance = (not fullsole_orientations and problem.anchor_groups
+                        and not problem.pins.any()
+                        and any(problem.labels[i].endswith("_native_floor") for i in failed)
+                        and any(problem.labels[i].endswith(("_material_contact", "_knee"))
+                                for i in failed))
+        if (not coarse_seed and problem.regions and (ankle_only or pivot_stance)
                 and problem.admission_context is not None
                 and len(failed) and np.isfinite(initial_hard).all()
-                and all(problem.labels[i] in ("immutable_articulation:left_ankle",
-                                              "immutable_articulation:right_ankle")
-                        for i in failed)
                 and optimization_deadline - monotonic() > 15.):
             with evidence.phase("support_articulation_seed"):
                 seed = _condition_support_articulation(
@@ -5860,9 +5979,13 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
                     min(optimization_deadline, monotonic() + 10.))
                 if seed is not None:
                     candidate = hard_margins(seed[active])
-                    if np.all(np.isfinite(candidate) & (candidate >= 0.)):
+                    if (np.all(np.isfinite(candidate) & (candidate >= 0.))
+                            or (pivot_stance and _improves_support_seed(initial_hard, candidate))):
+                        initial = expand(seed[active])
                         restored = seed[active].copy()
                         initial_hard = candidate
+                        failed = np.flatnonzero(np.any(candidate < 0., axis=0))
+                        evidence.checkpoint(initial, "support_articulation_seed")
         if (not coarse_seed and len(failed) and np.isfinite(initial_hard).all()
                 and all(problem.labels[i].endswith("_native_floor") for i in failed)
                 and optimization_deadline - monotonic() > 25.):

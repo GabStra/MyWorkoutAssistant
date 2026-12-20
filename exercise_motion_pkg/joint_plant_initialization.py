@@ -573,14 +573,45 @@ def _native_fullsole_material_rotation(source_normal, source_heading,
         np.stack((source_normal, source_heading)))[0].as_matrix()
 
 
+def _stationary_anchor_coverage(entries):
+    """Combine full-sole rows of one physical anchor without filling point-contact gaps."""
+    if len(entries) == 1:
+        return entries[0]
+    first = entries[0]
+    anchor = first['episode']
+    if not anchor.get('anchorId') or anchor.get('mode') != 'stationary':
+        return None
+    for entry in entries:
+        episode = entry['episode']
+        if (episode.get('regionRole') != 'full_sole'
+                or episode.get('mode') != 'stationary'
+                or episode.get('anchorId') != anchor['anchorId']
+                or entry.get('referenceFrame') != first.get('referenceFrame')
+                or any(not np.allclose(episode.get(key), anchor.get(key), atol=1e-8, rtol=0.)
+                       for key in ('targetWorld', 'surfaceNormal'))):
+            return None
+    merged = dict(first)
+    for key in ('frames', 'targets', 'material'):
+        if key in first:
+            merged[key] = np.concatenate([entry[key] for entry in entries])
+    if len(np.unique(merged['frames'])) != len(merged['frames']):
+        return None
+    return merged
+
+
 def _native_fullsole_mirror_pair(coverage, native_foot_mirror_required):
     """Return the overlapping bilateral full-sole rows eligible for shared orientation."""
     if (native_foot_mirror_required is not True
             or not isinstance(coverage, dict)
             or set(coverage) != {'left', 'right'}
-            or any(len(coverage.get(side) or ()) != 1 for side in ('left', 'right'))):
+            or not all(coverage.values())):
         return None
-    left, right = coverage['left'][0], coverage['right'][0]
+    try:
+        left, right = (_stationary_anchor_coverage(coverage[side]) for side in ('left', 'right'))
+    except (KeyError, ValueError, TypeError):
+        return None
+    if left is None or right is None:
+        return None
     for entry in (left, right):
         episode = entry.get('episode') or {}
         if (episode.get('mode') != 'stationary'
@@ -658,7 +689,7 @@ def _native_fullsole_track_mirror_pair(native_foot_tracks, frame_count,
             except (KeyError, TypeError, ValueError, OverflowError):
                 continue
             rows = frames[active & (frames >= start) & (frames <= end)]
-            if len(rows) >= 2:
+            if len(rows):
                 entries.append({'episode': episode, 'frames': rows})
         coverage[side] = entries
     return _native_fullsole_mirror_pair(coverage, native_foot_mirror_required)
@@ -1239,8 +1270,6 @@ def _native_fullsole_solver_constraints(
                         'available': False,
                         'reason': f'{side}_native_camera_yaw_anchor_invalid',
                     }}
-                paired_frames = (set(np.asarray(mirror_pair['frames'], dtype=int).tolist())
-                                 if mirror_pair is not None else set())
                 selected_independent = float(raw_yaw)
                 for frame_index, frame in enumerate(frames):
                     rotation = orientation_by_frame.get(int(frame))
@@ -1249,12 +1278,9 @@ def _native_fullsole_solver_constraints(
                             'available': False,
                             'reason': f'{side}_native_camera_yaw_orientation_missing',
                         }}
-                    frame_yaw = (float(coupled_yaw_by_side[side])
-                                 if int(frame) in paired_frames and side in coupled_yaw_by_side
-                                 else selected_independent)
                     yaw_rotation = Rotation.from_rotvec(
                         _unit(np.asarray(entry['episode']['surfaceNormal'], dtype=float))
-                        * frame_yaw).as_matrix()
+                        * yaw).as_matrix()
                     derived_targets[frame, ankle_i] = target[frame_index] + yaw_rotation @ (
                         derived_targets[frame, ankle_i] - target[frame_index])
                     derived_targets[frame, toe_i] = target[frame_index] + yaw_rotation @ (
@@ -1462,17 +1488,11 @@ def _native_fullsole_solver_constraints(
             owner = min(('left', 'right'), key=lambda side: (
                 orientation_cost(side, orientations[side]), side))
             inferred = 'right' if owner == 'left' else 'left'
-            owner_entry = mirror_pair[owner]
             inferred_entry = mirror_pair[inferred]
             owner_toe = rig.names.index(f'{owner}_foot')
             owner_ankle = rig.names.index(f'{owner}_ankle')
             inferred_toe = rig.names.index(f'{inferred}_foot')
             inferred_ankle = rig.names.index(f'{inferred}_ankle')
-            owner_orientation = orientations[owner]
-            owner_rotations = {
-                int(frame): rotation for frame, rotation in zip(
-                    np.asarray(owner_orientation['frames'], dtype=int),
-                    np.asarray(owner_orientation['worldRotations'], dtype=float))}
             inferred_frames = np.asarray(inferred_entry['frames'], dtype=int)
             inferred_indexes = {
                 int(frame): index for index, frame in enumerate(inferred_frames)}
@@ -1503,20 +1523,22 @@ def _native_fullsole_solver_constraints(
             inferred_up_rows = np.cross(inferred_lateral_rows, inferred_forward_rows)
             inferred_normals *= np.where(
                 np.sum(inferred_normals * inferred_up_rows, axis=1) >= 0., 1., -1.)[:, None]
-            inferred_material_axes = {}
-            for frame_index, frame in enumerate(inferred_frames):
-                inferred_material_axes[int(frame)] = np.asarray(
-                    orientations[inferred]['localMaterialAxes'][frame_index], dtype=float)
+            inferred_material_axes = {
+                int(frame): axis for frame, axis in zip(
+                    orientations[inferred]['frames'],
+                    orientations[inferred]['localMaterialAxes'])}
             inferred_orientation_by_frame = {
                 int(row): value for row, value in zip(
                     np.asarray(orientations[inferred]['frames'], dtype=int),
                     np.asarray(orientations[inferred]['worldRotations'], dtype=float))}
-            for frame in np.asarray(mirror_pair['frames'], dtype=int):
-                owner_rotation = owner_rotations.get(int(frame))
-                if owner_rotation is None:
-                    continue
-                owner_bone = (derived_targets[frame, owner_toe]
-                              - derived_targets[frame, owner_ankle])
+            # The overlap determines one reflected heading. A stationary
+            # sole must retain it for its entire own interval, even when the
+            # opposite foot rolls or releases. Never extend the contact mask.
+            paired_rows = np.asarray(mirror_pair['frames'], dtype=int)
+            owner_bone = np.mean(
+                derived_targets[paired_rows, owner_toe] - derived_targets[paired_rows, owner_ankle],
+                axis=0)
+            for frame in inferred_frames:
                 owner_length = float(np.linalg.norm(owner_bone))
                 inferred_bone = points[frame, inferred_toe] - points[frame, inferred_ankle]
                 inferred_length = float(np.linalg.norm(inferred_bone))
@@ -1563,7 +1585,6 @@ def _native_fullsole_solver_constraints(
                     current_axes[inferred][frame])
                 inferred_world = delta @ current_world[inferred_toe][frame]
                 inferred_orientation_by_frame[int(frame)] = inferred_world
-            paired_rows = np.asarray(mirror_pair['frames'], dtype=int)
             ordered_frames = np.asarray(sorted(inferred_orientation_by_frame), dtype=int)
             inferred_roll = {}
             if inferred in orientations:
@@ -2505,6 +2526,7 @@ def _coupled_temporal_root_seed(nodes, encoded, *, cyclic, deadline,
 
 def _coupled_material_seed(rig, baseline, specs, coverage, pins, targets, *,
                            geometry, scale, floor_y, deadline, project,
+                           projection_pins=None, trajectory_input_key=None,
                            root_prefix=(), ankle_height_episodes=None,
                            projection_tracks=None, cyclic=False, playback_tracks=None,
                            region_observations=None, fps=30., seed_coordinates=None,
@@ -2517,6 +2539,7 @@ def _coupled_material_seed(rig, baseline, specs, coverage, pins, targets, *,
             'status': 'bounded_solver_failure', 'infeasibilityProven': False}
     return solve_coupled_trajectory(
         rig, baseline, specs, pins, targets, project=project, tracks=playback_tracks,
+        projection_inputs=(trajectory_input_key, projection_tracks, projection_pins),
         geometry=geometry, scale=scale, floor_y=floor_y, cyclic=cyclic,
         deadline=deadline, height_episodes=ankle_height_episodes,
         region_observations=region_observations, fps=fps,
@@ -4442,11 +4465,54 @@ def _make_specs(names, points, pinned, targets, reference, *,
     return specs, {'feasible': bool(specs), 'feet': preflight}
 
 
+def _mirrored_point_seed(spec, fullsole):
+    """Continue a paired stance around the actual shoe pivot, retaining pitch variation."""
+    from .support_geometry import TOLERANCE_METERS
+
+    side = spec['side']
+    other = 'left' if side == 'right' else 'right'
+    if not fullsole.get('report', {}).get('mirroredPairCoupling'):
+        return spec
+    seed = dict(spec)
+    paired = np.concatenate([item['frames'] for item in fullsole['coverage'][other]])
+    _, _, ankle, toe = spec['indices']
+    for entry in fullsole['materialCoverage'].get(side, ()):
+        episode = entry['episode']
+        rows = entry['frames']
+        if (episode.get('worldXyzObserved') is not False
+                or np.any(spec['ankleHeightEpisodeMask'][rows])
+                or not np.all(np.isin(rows, paired))):
+            continue
+        flat = fullsole['coverage'][side][0]
+        anchor = np.asarray(episode['targetWorld'])
+        if (episode['anchorId'] != flat['episode']['anchorId']
+                or not np.allclose(anchor, flat['episode']['targetWorld'], atol=1e-6, rtol=0.)):
+            continue
+        a, b = fullsole['targets'][flat['frames'][0], [ankle, toe]]
+        normal = _unit(np.asarray(episode['surfaceNormal']))
+        forward = _unit(b - a)
+        axis = _unit(np.cross(forward, normal))
+        source = _unit(spec['targetToe'][rows] - spec['targetAnkle'][rows])
+        pitch = np.arcsin(np.clip(source @ normal, -1., 1.)) - np.arcsin(np.clip(forward @ normal, -1., 1.))
+        # One scale for the entire episode retains the shape of the lift.
+        reach = np.linalg.norm(anchor - a)
+        peak = np.max(np.abs(pitch))
+        if min(reach, peak) <= _EPS:
+            continue
+        limit = 2. * np.arcsin(min(1., TOLERANCE_METERS / (2. * reach)))
+        rotation = Rotation.from_rotvec((pitch * min(1., limit / peak))[:, None] * axis)
+        for key, point in (('targetAnkle', a), ('targetToe', b)):
+            if seed[key] is spec[key]:
+                seed[key] = spec[key].copy()
+            seed[key][rows] = anchor + rotation.apply(point - anchor)
+    return seed
+
+
 def _stationary_gap_seed_specs(rig, specs, fullsole, observations, fps):
     """Continue a held shoe through point contacts without imposing a flat pin."""
     context = (observations or {}).get('admissionContext')
     if not context or list(observations['admissionJointNames']) != list(rig.names):
-        return specs
+        return [_mirrored_point_seed(spec, fullsole) for spec in specs]
     reference = np.asarray(context['reference'], dtype=float)
     result = []
     for spec in specs:
@@ -5079,6 +5145,7 @@ def _ankle_height_episode_report(points, episodes):
 
 
 def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets, *,
+                                       trajectory_input_key=None,
                                        coupled_floor=None,
                                        articulation_reference, fps, cyclic=False, deadline,
                                        desired_world_foot_directions=None,
@@ -5494,8 +5561,14 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
 
         coupled_orientations = solver_orientations(fullsole['orientations'])
 
+        # The coupled solve releases the material seed pins below. Only
+        # full soles are already placed, so the projector still owns the
+        # remaining anchored points throughout the solve, including release.
+        coupled_projection = _native_tracks_without_solved_fullsole(
+            native_foot_tracks, fullsole['coverage'])
+
         def project_material_seed(value, trajectory_tracks=None):
-            projection = projection_track_copy(fullsole)
+            projection = deepcopy(coupled_projection)
             if trajectory_tracks is not None:
                 # Only the coupled owner may revise explicitly inferred anchor
                 # placement; binding, observations and plane authority stay put.
@@ -5567,6 +5640,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
         coupled_encoded, offsets, coupled_report = _coupled_material_seed(
             rig, baseline, specs, fullsole['materialCoverage'],
             solver_pins, fullsole['targets'],
+            projection_pins=pins, trajectory_input_key=trajectory_input_key,
             seed_coordinates=seed_encoded,
             fullsole_orientations=coupled_orientations, capture_admission=capture_admission,
             geometry=native_foot_geometry,
@@ -5575,7 +5649,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             floor_y=floor_y, deadline=deadline, project=project_material_seed,
             root_prefix=root_report.get('feasiblePrefixOffsetsMeters', ()),
             ankle_height_episodes=ankle_height_episodes,
-            projection_tracks=projection_track_copy(fullsole), cyclic=cyclic,
+            projection_tracks=coupled_projection, cyclic=cyclic,
             playback_tracks=native_foot_tracks,
             region_observations=region_observations, fps=fps)
         root_report = {**coupled_report, 'endpointSeedAttempt': root_report}

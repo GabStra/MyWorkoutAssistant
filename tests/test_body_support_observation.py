@@ -376,6 +376,22 @@ def test_dense_stance_review_adds_only_fully_reviewed_video_bound_contacts(
             'frames': [{'timeSeconds': i / 10.} for i in range(frame_count)]}, 'left')
         assert contact.all()
         assert neutral.tolist() == [True] * 6 + [False] * 6 + [True] * 2
+        # Exact rows refine the mixed middle sheet without extending
+        # heel support to missing, moving or forefoot-only exposures.
+        rows = [
+            {'sampleId': f'dense-{i}', 'sourceFrameIndex': i, 'side': 'left',
+             'contactState': 'forefoot' if i == 7 else 'full_sole',
+             'sourceTrackStationary': i != 9, 'sourceTimeSec': i / 10.,
+             'surface': 'ground', 'landmark': 'foot', 'visible': True}
+            for i in (6, 7, 8, 9, 11)]
+        exact = materialize_stationary_sole_support(mixed, _verified_dense_review_rows=rows)
+        exact_pins = contact_mask(mixed, mixed['jointNames'], frame_count, support_evidence=exact)
+        assert exact_pins[:, 1].all()
+        assert np.flatnonzero(~exact_pins[:, 0]).tolist() == [7, 9, 10]
+        assert [row['sourceFrameBounds'] for row in exact['contacts']
+                if row.get('contactState') == 'full_sole'
+                and row.get('supportKind') == 'observed_source_stance_interval'] == [
+                    [0, 6], [8, 8], [11, 13]]
     for changed in ('wrong_video', 'partial_review', 'observed_release', 'material_disagreement'):
         altered = deepcopy(payload)
         current = altered['sourceFootSupportEvidence']

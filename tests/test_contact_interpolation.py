@@ -1018,6 +1018,19 @@ def test_native_material_owner_suppresses_only_implicit_full_sole_ankle_pin(expl
         [False, explicit_ankle, explicit_ankle, explicit_ankle, False])
 
 
+    evidence['bodySupport'] = {
+        'required': True, 'status': 'confirmed', 'source': 'observed_full_cycle_ground_sole_contacts',
+        'stationaryJoints': ['left_ankle', 'left_foot'],
+        'coplanarGroups': [{'joints': ['left_foot'], 'planeOffsetMeters': 0.}],
+        'soleContacts': [{'joints': ['left_knee', 'left_ankle', 'left_foot']}],
+    }
+    generated = suppress_native_foot_pins(pinned, names, track, support_evidence=evidence)
+    np.testing.assert_array_equal(generated, result)
+    contacts.append({'jointName': 'left_ankle', 'supportKind': 'observed_stationary_ankle_restraint'})
+    restrained = suppress_native_foot_pins(pinned, names, track, support_evidence=evidence)
+    np.testing.assert_array_equal(restrained[:, 0], pinned[:, 0])
+
+
 def test_bare_untyped_full_sole_ankle_pin_is_not_an_observed_world_anchor():
     """An untagged ankle row is presence/stationarity only, never a world pin."""
     from exercise_motion_pkg.contact_interpolation import suppress_native_foot_pins

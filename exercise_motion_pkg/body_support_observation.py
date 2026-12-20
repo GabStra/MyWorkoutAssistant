@@ -4041,7 +4041,7 @@ def _materialize_dense_sole_review_timeline(evidence, payload, review, *, verifi
     if verified_rows_out is not None:
         verified_rows_out.append(deepcopy(rows))
     if not rows:
-        return
+        return rows
     observed = evidence['bodySupportObservation']
     timeline = observed.get('contactTimeline')
     if timeline is None:
@@ -4059,7 +4059,7 @@ def _materialize_dense_sole_review_timeline(evidence, payload, review, *, verifi
                     if isinstance(row, dict)}
     added = [row for row in rows if row['sampleId'] not in existing_ids]
     if not added:
-        return
+        return rows
     timeline.setdefault('samples', []).extend(added)
     # Dense-sole rows are additional, individually validated observations, not
     # a replacement of the reviewed candidate set. Extending the declared
@@ -4068,6 +4068,7 @@ def _materialize_dense_sole_review_timeline(evidence, payload, review, *, verifi
     expected = timeline.get('expectedSampleIds')
     if isinstance(expected, list):
         timeline['expectedSampleIds'] = [*expected, *(row['sampleId'] for row in added)]
+    return rows
 
 
 def observe_stationary_sole_intervals(video_path, source_pose_reference, evidence, caption_images, cache_dir,
@@ -4527,6 +4528,20 @@ def observed_body_support_contact_claims(observed, source_pose=None):
                         observed, joint, answer.get(f'{field}ContactSurface'), source_pose)):
                 contacts[joint] = answer.get(f'{field}ContactSurface')
     return contacts
+
+
+def indicated_foot_support_sides(observed):
+    """Positive evidence blocks a no-foot exemption even when it cannot prove an anchor."""
+    answer = validated_body_support_answer(observed) or {}
+    sides = {side for side in ('left', 'right')
+             if answer.get(f'{side}Foot') in ('stationary_full_sole', 'stationary_forefoot',
+                                               'supported_dorsum')
+             or answer.get(f'{side}FootContactContinuity') == 'continuous'}
+    for row in validated_body_support_contact_timeline(observed) or ():
+        if (row.get('contactRegion') == 'foot' and row.get('side') in ('left', 'right')
+                and row.get('contactState') in ('direct_contact', 'full_sole', 'forefoot', 'heel_only')):
+            sides.add(row['side'])
+    return sides
 
 
 def observed_body_support_contacts(observed, source_pose=None):
@@ -5409,7 +5424,7 @@ def materialize_stationary_sole_support(payload, *, _verified_dense_review_rows=
         }
     else:
         evidence = deepcopy(raw_evidence)
-    _materialize_dense_sole_review_timeline(
+    dense_rows = _materialize_dense_sole_review_timeline(
         evidence, payload, evidence.get('stationarySoleIntervalReview') or {},
         verified_rows=_verified_dense_review_rows, verified_rows_out=_verified_dense_review_rows_out)
     materialize_timed_visual_contact_points(
@@ -5483,16 +5498,21 @@ def materialize_stationary_sole_support(payload, *, _verified_dense_review_rows=
                 # only stricter modes than the base contact, over maximal
                 # contiguous runs, so native binding cannot re-anchor at
                 # every review batch boundary.
+                modes = [finding['decisions'][index // frames_per_chunk]
+                         for index in range(review['sourceFrameCount'])]
+                # A mixed sheet proves continuous forefoot support. Add heel
+                # support only at individually verified stationary exposures.
+                for row in dense_rows:
+                    index = row['sourceFrameIndex']
+                    if (row['side'] == side and row['contactState'] == 'full_sole'
+                            and row['sourceTrackStationary'] and not row.get('reviewOnly')
+                            and modes[index] == 'stationary_forefoot_ground'):
+                        modes[index] = 'stationary_full_sole_ground'
                 for decision, state in (
                     ('stationary_full_sole_ground', 'full_sole'),
                     ('stationary_heel_ground', 'heel_only'),
                 ):
-                    for start_chunk, end_chunk in _contiguous_runs([
-                        value == decision for value in finding['decisions']
-                    ]):
-                        first = start_chunk * frames_per_chunk
-                        last = min((end_chunk + 1) * frames_per_chunk,
-                                   review['sourceFrameCount']) - 1
+                    for first, last in _contiguous_runs([value == decision for value in modes]):
                         refined = {**contact, 'contactState': state,
                                    'verticalOnly': state == 'heel_only',
                                    'sourceFrameBounds': [first, last],

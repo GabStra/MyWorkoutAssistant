@@ -1383,7 +1383,9 @@ def validate_grip(points, names, constraint, *, cursors=None, wrap=False, frame_
             grid = SceneRows(constraint['scene'], names,
                              np.arange(len(points)) if cursors is None else cursors,
                              frame_count or len(points), wrap)
-            result['scene'] = grid.validate(points, dense_margins_out, (payload or {}).get('renderFloorY'))
+            result['scene'] = grid.validate(
+                points, dense_margins_out, (payload or {}).get('renderFloorY'),
+                display_shoulder_width=display_shoulder_width)
         except (ValueError, KeyError, IndexError, TypeError) as error:
             result['scene'] = {'passed': False, 'reason': str(error)}
         result['required'] = True

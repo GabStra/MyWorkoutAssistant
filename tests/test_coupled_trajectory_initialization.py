@@ -320,6 +320,28 @@ def _episode_owner():
     return problem, initial
 
 
+def test_stance_seed_sees_unreachable_keys_without_clamping_or_moving_pins():
+    problem, initial = _episode_owner()
+    q = problem.pose_coordinates(initial)
+    q[:, 1] += .03
+    before = problem.retract_contacts(q, problem.tracks)
+    reach = []
+    after = problem.retract_contacts(q, problem.tracks, reach_out=reach)
+    np.testing.assert_array_equal(before, after)
+    left = reach[0]
+    invalid = np.flatnonzero(left < 0.)
+    assert len(invalid) > 1
+    ankle = problem.rig.names.index("left_ankle")
+    slot = problem.rig.slots[ankle]
+    np.testing.assert_array_equal(after[invalid, slot:slot+3], q[invalid, slot:slot+3])
+    problem.pins[invalid[0], ankle] = True
+    q[:, 1] -= .001
+    shifted = []
+    problem.retract_contacts(q, problem.tracks, reach_out=shifted)
+    assert shifted[0][invalid[0]] > 0.
+    assert np.all(shifted[0][invalid[1:]] > left[invalid[1:]])
+
+
 def test_material_phase_preserves_retained_foot_basis_near_zero():
     from types import SimpleNamespace
     from scipy.spatial.transform import Rotation
@@ -1239,3 +1261,21 @@ def test_physical_derivatives_use_playback_not_duplicate_camera_exposures():
     problem.observations['playbackTimesSec'] = source
     with pytest.raises(ValueError, match='playback'):
         _trajectory_playback_clock(problem)
+
+
+def test_restoration_grouping_respects_every_wrapped_row_and_global_anchor():
+    from scipy.sparse import hstack
+    from exercise_motion_pkg.coupled_trajectory_initialization import _trajectory_difference_groups
+
+    for count in (4, 9, 111, 140):
+        pattern = _local_sparsity(count, 1, 1, 21)
+        pattern = hstack([pattern, np.ones((count, 2))], format="csr")
+        groups = _trajectory_difference_groups(count, 21, 2)
+        for row in pattern:
+            assert len(np.unique(groups[row.indices])) == row.nnz
+    target = np.full(pattern.shape[1], .1)
+    value, report = _bounded_feasibility(
+        np.zeros_like(target), np.ones_like(target),
+        lambda x: pattern @ (x - target), pattern, groups=groups,
+        deadline=monotonic() + 10.)
+    assert report["feasible"] and np.min(pattern @ (value - target)) >= -1e-8

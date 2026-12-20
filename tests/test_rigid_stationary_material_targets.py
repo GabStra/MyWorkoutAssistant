@@ -146,3 +146,45 @@ def test_stationary_gap_eases_into_a_nonflat_seed_without_rebinding():
     np.testing.assert_allclose(vectors[1], vectors[-2])
     np.testing.assert_array_equal(spec["targetToe"], original)
     np.testing.assert_array_equal(spec["referenceAnkleAngle"], 0.)
+
+
+def test_mirrored_point_seed_keeps_pivot_and_partial_lift_at_loop_end():
+    from exercise_motion_pkg.joint_plant_initialization import _stationary_gap_seed_specs
+    from exercise_motion_pkg.support_geometry import TOLERANCE_METERS
+
+    ankle, toe = np.array([0., .05, -.18]), np.array([0., 0., -.04])
+    targets = np.tile([ankle, toe], (4, 1, 1))
+    episode = dict(anchorId='shared', targetWorld=[0., 0., 0.],
+                   surfaceNormal=[0., 1., 0.], worldXyzObserved=False)
+    fullsole = dict(report={'mirroredPairCoupling': {'frameCount': 2}}, targets=targets,
+                    coverage={'right': [dict(episode=episode, frames=np.arange(2))],
+                              'left': [dict(frames=np.arange(4))]},
+                    materialCoverage={'right': [dict(episode=episode, frames=np.arange(2, 4))]})
+    spec = dict(side='right', indices=(None, None, 0, 1), targetAnkle=targets[:, 0].copy(),
+                targetToe=targets[:, 1].copy(), ankleHeightEpisodeMask=np.zeros(4, bool))
+    spec['targetAnkle'][2:, 1] += [.02, .01]
+    seed, = _stationary_gap_seed_specs(None, [spec], fullsole, None, 30.)
+    lift = seed['targetAnkle'][2:, 1] - ankle[1]
+    assert 0 < lift[1] < lift[0] <= TOLERANCE_METERS
+    for name in ('targetAnkle', 'targetToe'):
+        np.testing.assert_allclose(np.linalg.norm(seed[name], axis=1), np.linalg.norm(spec[name][0]))
+    episode['worldXyzObserved'] = True
+    unchanged, = _stationary_gap_seed_specs(None, [spec], fullsole, None, 30.)
+    np.testing.assert_array_equal(unchanged['targetAnkle'], spec['targetAnkle'])
+
+
+def test_mirrored_anchor_uses_only_confirmed_rows_across_stance_fragments():
+    from exercise_motion_pkg.joint_plant_initialization import _native_fullsole_track_mirror_pair
+
+    def episode(side, first, last):
+        return dict(startFrame=first, endFrame=last, anchorId=side, mode='stationary',
+                    regionRole='full_sole', surfaceNormal=[0., 1., 0.],
+                    targetWorld=[.2 if side == 'right' else -.2, 0., 0.])
+
+    tracks = dict(version=2, left=dict(active=[True]*4, episodes=[episode('left', 0, 3)]),
+                  right=dict(active=[True]*4, episodes=[episode('right', 0, 1),
+                                                         episode('right', 3, 3)]))
+    pair = _native_fullsole_track_mirror_pair(tracks, 4, True)
+    np.testing.assert_array_equal(pair['frames'], [0, 1, 3])
+    tracks['right']['episodes'][1]['anchorId'] = 'another-step'
+    assert _native_fullsole_track_mirror_pair(tracks, 4, True) is None

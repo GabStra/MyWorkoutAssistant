@@ -86,6 +86,360 @@ def refine_mirrored_grip(rig, values, payload, equipment, pinned, deadline):
                         correctionRadians=float(angle))
 
 
+def close_bar_hinge_required(payload):
+    """Apply the close path only to an explicit standing hinge instruction."""
+    import re
+    from .equipment_scene import equipment_kind
+
+    contract = payload.get('exerciseMotionContract') or {}
+    policy = payload.get('canonicalExecution') or {}
+    action = ' '.join(str(item) for item in [contract.get('definingAction') or '',
+                                             *(contract.get('requiredPhases') or [])])
+    if (equipment_kind(contract) != 'BARBELL' or contract.get('implementSupportMode') != 'hands_only'
+            or policy.get('stance') != 'stationary_bilateral' or policy.get('torso') != 'sagittal'
+            or policy.get('legs') != 'mirrored' or policy.get('arms') != 'mirrored'
+            or not re.search(r'\bclose to (?:the |your )?(?:legs|shins|thighs)\b', action, re.I)
+            or not re.search(r'\bstand(?:ing)?\b', action, re.I)
+            or not re.search(r'\bhing(?:e|ing)\b', action, re.I)):
+        return False
+    return True
+
+
+def standing_bar_reference(rig, values, payload, pinned):
+    """Condition the pre-fit reference independently of the final candidate."""
+    from scipy.ndimage import gaussian_filter1d
+    from .equipment_scene import bar_leg_gaps, _unit, _SHAFT_RADIUS
+
+    if not close_bar_hinge_required(payload):
+        return None
+    names = rig.names
+    if any(pinned[:, i].any() for i, name in enumerate(names)
+           if not name.endswith(('_foot', '_ankle'))):
+        return None
+    frames = payload['frames']
+    reference = payload.get('sourcePoseReference') or {}
+    mapping = (payload.get('sourcePoseCameraReference') or {}).get('sourceTimelineMapping') or {}
+    if (not mapping.get('verified') or not reference.get('sourceVideoSha256')
+            or mapping.get('selectedSegmentSha256') != reference.get('sourceVideoSha256')
+            or len(frames) != len(values) or reference.get('coordinateSpace') != 'normalized_image_xy'):
+        return None
+    source = {f.get('sourceParentFrameIndex'): f for f in reference['frames']}
+    if None in source or len(source) != len(reference['frames']):
+        return None
+    size = np.array([reference['imageWidth'], reference['imageHeight']])
+    projected = []
+    for frame in frames:
+        row = source.get(frame.get('sourceFrameIndex'))
+        if (not row or row.get('sourceVideoSha256') != reference['sourceVideoSha256']
+                or row.get('sourceFrameClockSha256') != reference.get('sourceFrameClockSha256')):
+            return None
+        joints = row['joints']
+        keys = ('left_shoulder', 'right_shoulder', 'left_hip', 'right_hip')
+        if any(j not in joints or row['jointConfidence'].get(j, 0.) < .35 for j in keys):
+            return None
+        shoulders, hips = np.array([joints[j][:2] for j in keys]).reshape(2, 2, 2).mean(axis=1)
+        projected.append((shoulders - hips) * size)
+    xy = np.array(projected)
+    points = rig.decode(values)
+    hip = (points[:, names.index('right_hip')] + points[:, names.index('left_hip')]) * .5
+    shoulder = (points[:, names.index('right_shoulder')] + points[:, names.index('left_shoulder')]) * .5
+    lateral = _unit(points[:, names.index('right_hip')] - points[:, names.index('left_hip')])
+    torso = shoulder - hip
+    pitch = np.arctan2(np.sum(torso * np.cross([0., 1., 0.], lateral), axis=1), torso[:, 1])
+    direction = np.sign(xy[:, 0] @ np.sin(pitch))
+    if (not np.isfinite(xy).all() or not direction
+            or np.max(direction * xy[:, 0]) < .4 * np.max(np.linalg.norm(xy, axis=1))):
+        return None
+    observed = np.arctan2(direction * xy[:, 0], -xy[:, 1])
+
+    def smooth(track):
+        return gaussian_filter1d(track, payload['fps'] * .08,
+                                 mode='wrap' if (payload.get('loop') or {}).get('enabled') else 'nearest')
+
+    # The oblique image bounds excess extension. Leave the forward hinge alone.
+    lean = smooth(np.minimum(pitch - np.minimum(smooth(observed), 0.), 0.))
+    upper = Rotation.from_rotvec(lateral * lean[:, None]).as_matrix()
+    world = rig.global_rotations(values)
+    base = values.copy()
+    base[:, :3] = hip + (upper @ (points[:, rig.root] - hip)[..., None])[..., 0]
+
+    def encode(out, joint, parent, rotation):
+        slot = rig.slots[joint]
+        local = parent.transpose(0, 2, 1) @ rotation
+        out[:, slot:slot+3] = Rotation.from_matrix(local).as_rotvec()
+
+    # Rotate about the hip line. Keep both leg chains in their planted world frames.
+    slot = rig.slots[rig.root]
+    base[:, slot:slot+3] = Rotation.from_matrix(upper @ world[rig.root]).as_rotvec()
+    arms = []
+    for side in ('left_', 'right_'):
+        knee = names.index(side + 'knee')
+        encode(base, knee, upper @ world[rig.parents[knee]], world[knee])
+        elbow = names.index(side + 'elbow')
+        arms.append((elbow, upper @ world[rig.parents[elbow]]))
+
+    def swing(angle):
+        rotation = Rotation.from_rotvec(lateral * angle[:, None]).as_matrix()
+        result = base.copy()
+        for elbow, parent in arms:
+            encode(result, elbow, parent, rotation @ world[elbow])
+        return result
+
+    def gap(angle):
+        return bar_leg_gaps(rig.decode(swing(angle)), names, palm_bar=True)
+
+    # Close means a small positive surface clearance, not a measured video depth.
+    angle = np.zeros(len(points))
+    for _ in range(4):
+        distance = gap(angle)
+        slope = (gap(angle + .01) - distance) / .01
+        if not np.isfinite(slope).all() or np.any(np.abs(slope) < .05):
+            return None
+        angle = smooth(angle + (_SHAFT_RADIUS - distance) / slope)
+        if np.max(np.abs(angle)) > np.deg2rad(25.):
+            return None
+    return swing(angle), dict(shaftClearanceTargetMeters=_SHAFT_RADIUS,
+                              shaftClearanceSource='inferred_from_contract_and_shaft_radius',
+                              lockoutSource='projected_shoulder_hip_axis',
+                              sourceVideoSha256=reference['sourceVideoSha256'],
+                              maximumExtensionCorrectionDegrees=float(-np.degrees(lean.min())),
+                              maximumArmCorrectionDegrees=float(np.degrees(np.abs(angle).max())))
+
+
+def preserve_bar_shoulder_range(rig, values, tracks):
+    """Swivel the elbows around the reach axes without moving the hand endpoints."""
+    from .controlled_motion import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO
+    from .physical_validation import angles
+    from .equipment_scene import _unit
+
+    shoulders = [(cols, np.ptp(track)) for label, cols, track in tracks
+                 if label in ('left_shoulder', 'right_shoulder')]
+    if len(shoulders) != 2:
+        return values
+
+    def coverage(pose):
+        return min(np.ptp(angles(*(pose[:, j] for j in cols))) / excursion
+                   for cols, excursion in shoulders)
+
+    points = rig.decode(values)
+    if coverage(points) >= SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO:
+        return values
+    names = rig.names
+    def mid(joint):
+        return (points[:, names.index('left_' + joint)] + points[:, names.index('right_' + joint)]) * .5
+    # Weight by hinge depth to preserve the extended stance at the seam.
+    weight = 1. - _unit(mid('shoulder') - mid('hip'))[:, 1]**2
+    world = rig.global_rotations(values)
+    axes = {}
+    for side, sign in (('left_', 1.), ('right_', -1.)):
+        shoulder, elbow, hand = (names.index(side + j) for j in ('shoulder', 'elbow', 'hand'))
+        axes[elbow] = sign * weight[:, None] * _unit(points[:, hand] - points[:, shoulder])
+    for step in range(1, 13):
+        for direction in (1., -1.):
+            trial = values.copy()
+            for elbow, axis in axes.items():
+                rotation = Rotation.from_rotvec(axis * np.deg2rad(5 * step * direction)).as_matrix()
+                local = world[rig.parents[elbow]].transpose(0, 2, 1) @ rotation @ world[elbow]
+                slot = rig.slots[elbow]
+                trial[:, slot:slot+3] = Rotation.from_matrix(local).as_rotvec()
+            if coverage(rig.decode(trial)) >= SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO:
+                return trial
+    return values
+
+
+def clear_handheld_bar(rig, values, payload, equipment, pinned, deadline):
+    """Swing both arms about the shoulder line, preserving grip width and elbow bend."""
+    from .equipment_constraints import validate_grip_keyframes
+    from .equipment_scene import bar_leg_gaps, solved_equipment
+    from scipy.ndimage import gaussian_filter1d
+
+    objects = ((equipment or {}).get('scene') or {}).get('objects') or []
+    if (len(objects) != 1 or not objects[0].get('poseFromHandPair')
+            or (payload.get('canonicalExecution') or {}).get('arms') != 'mirrored'):
+        return values
+    names = rig.names
+    arms = [[names.index(side + '_' + part) for part in ('shoulder', 'elbow', 'wrist', 'hand')]
+            for side in ('left', 'right')]
+    if any(pinned[:, joint].any() for arm in arms for joint in arm):
+        return values
+
+    def metrics(pose):
+        bound = solved_equipment(equipment, pose, names)
+        return validate_grip_keyframes(payload, pose, names, bound)
+
+    points = rig.decode(values)
+    axis = points[:, arms[1][0]] - points[:, arms[0][0]]
+    axis /= np.linalg.norm(axis, axis=1, keepdims=True)
+    world = rig.global_rotations(values)
+
+    def swing(angle):
+        delta = Rotation.from_rotvec(axis * angle[:, None]).as_matrix()
+        trial = values.copy()
+        for shoulder, elbow, _, _ in arms:
+            slot = rig.slots[elbow]
+            local = world[shoulder].transpose(0, 2, 1) @ delta @ world[elbow]
+            trial[:, slot:slot+3] = Rotation.from_matrix(local).as_rotvec()
+        return trial
+
+    # A single worst-case swing displaces the entire bar path, including
+    # already-clear portions of the lift. Follow the source separation in
+    # each phase, subject to independent equipment and playback checks.
+    palm_bar = equipment['scene'].get('gripFrame') == 'displayed_palm'
+    gap = bar_leg_gaps(points, names, palm_bar=palm_bar)
+    if gap.min() >= 0. or monotonic() >= deadline:
+        return values
+    reference = gap
+    frames = payload['frames']
+    if len(frames) == len(points) and all(
+            isinstance(f.get('sourceJoints'), dict) and set(names) <= f['sourceJoints'].keys()
+            for f in frames):
+        source = np.asarray([[f['sourceJoints'][name] for name in names] for f in frames])
+        reference = bar_leg_gaps(source, names, palm_bar=palm_bar)
+    step = .01
+    shifted = rig.decode(swing(np.full(len(values), step)))
+    slope = (bar_leg_gaps(shifted, names, palm_bar=palm_bar) - gap) / step
+    if (np.any(np.abs(slope) < .05) or not np.isfinite(slope).all()
+            or not np.isfinite(reference).all()):
+        return values
+    for clearance in (.004, .008):
+        if monotonic() >= deadline:
+            break
+        angle = (np.maximum(clearance, reference) - gap) / slope
+        angle = gaussian_filter1d(angle, payload['fps'] * .1, mode='wrap')
+        if np.max(np.abs(angle)) > np.deg2rad(10.):
+            continue
+        trial = swing(angle)
+        pose = rig.decode(trial)
+        if bar_leg_gaps(pose, names, palm_bar=palm_bar).min() >= 0. and metrics(pose)['passed']:
+            return trial
+    return values
+
+
+def smooth_stance_candidate(rig, values, tracks, policy, pinned, fps, reference, jerk_limit, articulation):
+    """Filter in a shared local chart before solving the two planted chains."""
+    from scipy.ndimage import gaussian_filter1d
+    from .canonical_rig_projection import exact_canonical_coordinates
+    from .controlled_motion import _sampling_payload
+
+    count = len(values)
+    rotations = Rotation.from_rotvec(values[:, 3:].reshape(-1, 3)).as_matrix().reshape(count, -1, 3, 3)
+    origin = rotations[0]
+    chart = values.copy()
+    relative = origin.transpose(0, 2, 1) @ rotations
+    chart[:, 3:] = Rotation.from_matrix(relative.reshape(-1, 3, 3)).as_rotvec().reshape(count, -1)
+    if np.max(np.abs(np.diff(chart[:, 3:], axis=0))) > np.pi / 2:
+        return None
+    from .physical_validation import anatomical_structure_residuals, body_scale
+    from .temporal_quality import loop_intra_clip_events
+    doubled = np.concatenate((articulation, articulation, articulation[:1]))
+    reference_tracks = {name: doubled[:, i] for i, name in enumerate(rig.names)}
+    for sigma in (0.5, 0.75, 1.):
+        trial = gaussian_filter1d(chart, sigma * fps / 30., axis=0, mode='wrap')
+        local = Rotation.from_rotvec(trial[:, 3:].reshape(-1, 3)).as_matrix().reshape(rotations.shape)
+        trial[:, 3:] = Rotation.from_matrix(
+            (origin @ local).reshape(-1, 3, 3)).as_rotvec().reshape(count, -1)
+        projected = exact_canonical_coordinates(_sampling_payload(rig, trial), policy)
+        result = project_mirrored_stance(rig, values, projected, tracks, policy, pinned)
+        if result is None:
+            continue
+        pose = rig.decode(result)
+        residuals, _ = anatomical_structure_residuals(pose, rig.names, reference=reference)
+        if (np.max(residuals, initial=0.) <= 1e-6
+                and np.mean(np.diff(pose, n=3, axis=0)**2) <= jerk_limit**2):
+            repeated = np.concatenate((pose, pose))
+            events, _ = loop_intra_clip_events(
+                {name: repeated[:, i] for i, name in enumerate(rig.names)},
+                fps=fps, body_height=body_scale(pose, rig.names), knot_count=count,
+                reference_tracks=reference_tracks)
+            if not events:
+                return result, {'source': 'stationary_material_pivots', 'sigmaFrames': sigma * fps / 30.}
+    return None
+
+
+def project_mirrored_stance(rig, values, projected, tracks, execution, pinned):
+    """Center the pelvis in the stance plane and close both legs on the original shoes."""
+    from .controlled_motion import _leg_plant_chain
+    from .rig_playback import canonical_pose_margins
+    from .contact_interpolation import _same_native_material_geometry
+    from .controlled_motion import _sampling_payload
+    from .contact_heel_repair import _encode_targets, _encode_foot_world_orientations
+
+    if (execution.get('stance') != 'stationary_bilateral'
+            or execution.get('torso') != 'sagittal' or execution.get('legs') != 'mirrored'
+            or not tracks or tracks.get('version') != 2 or np.any(pinned)
+            or getattr(rig, 'material_frames', None) is None):
+        return None
+    chains = {}
+    count = len(values)
+    for side in ('left', 'right'):
+        track = tracks.get(side) or {}
+        episodes = track.get('episodes') or []
+        chain = _leg_plant_chain(rig, side)
+        if not chain or not episodes or not np.all(track.get('active', False)):
+            return None
+        flat = next((e for e in episodes if e.get('regionRole') == 'full_sole'), None)
+        if flat is None or not flat.get('anchorId') or 'targetWorld' not in flat:
+            return None
+        point = np.zeros(count, bool)
+        for e in episodes:
+            if (e.get('mode') != 'stationary' or e.get('anchorId') != flat['anchorId']
+                    or e.get('regionRole') not in ('full_sole', 'forefoot', 'heel')
+                    or e.get('worldXyzObserved') is not False or 'targetWorld' not in e
+                    or not _same_native_material_geometry(e, flat, ignore_role=True)
+                    or not np.allclose(e['targetWorld'], flat['targetWorld'], atol=1e-8, rtol=0.)):
+                return None
+            if e['regionRole'] != 'full_sole':
+                point[e['startFrame']:e['endFrame']+1] = True
+        chains[side] = chain, flat, point
+
+    before = rig.decode(values)
+    axes = material_axes(_sampling_payload(rig, values), np.arange(count), coordinates=values)
+    for side, ((_, _, ankle, foot), flat, _) in chains.items():
+        # Continuous playback preserves keys exactly. Close the pivot to
+        # numerical precision or its correction becomes a velocity jump.
+        pivot = _material_points(before[:, ankle], before[:, foot], axes[side], flat)
+        before[:, ankle] += np.asarray(flat['targetWorld']) - pivot
+    world = rig.global_rotations(values)
+    canonical = rig.decode(projected)
+    hips = canonical[:, [chain[0] for chain, _, _ in chains.values()]]
+    lateral = hips[:, 1] - hips[:, 0]
+    lateral /= np.linalg.norm(lateral, axis=1, keepdims=True)
+    mid = before[:, [chain[2] for chain, _, _ in chains.values()]].mean(axis=1)
+    shift = np.sum((mid - hips.mean(axis=1)) * lateral, axis=1, keepdims=True) * lateral
+    centered = projected.copy()
+    centered[:, :3] += shift
+    canonical += shift[:, None]
+    # At a point contact the pivot is fixed but the reconstructed pitch is
+    # inferred. Keep the largest tested rotation compatible with both knees.
+    for fraction in (1., .5, .25, .125, .0625):
+        target = canonical.copy()
+        moving, rotations = [], {}
+        for side, ((hip, knee, ankle, foot), flat, point) in chains.items():
+            goal = before[:, ankle].copy()
+            orientation = world[foot].copy()
+            if fraction < 1. and point.any():
+                reference = orientation[flat['startFrame']]
+                delta = Rotation.from_matrix(orientation[point] @ reference.T)
+                correction = Rotation.from_rotvec((fraction - 1.) * delta.as_rotvec())
+                pivot = np.asarray(flat['targetWorld'])
+                goal[point] = pivot + correction.apply(goal[point] - pivot)
+                orientation[point] = correction.as_matrix() @ orientation[point]
+            target[:, knee] = _solve_knee(
+                target[:, hip], target[:, knee], target[:, ankle], goal,
+                np.linalg.norm(rig.offsets[knee]), np.linalg.norm(rig.offsets[ankle]), side)
+            target[:, ankle] = goal
+            moving.extend((knee, ankle))
+            rotations[side] = dict(frames=np.arange(count), worldRotations=orientation)
+        encoded = _encode_targets(rig, centered, target, moving)
+        if encoded is None:
+            return None
+        result = _encode_foot_world_orientations(rig, encoded, rotations)
+        if result is not None and np.min(canonical_pose_margins(
+                rig.decode(result), rig.names, execution)) >= 0.:
+            return result
+    return None
+
+
 def _plant(rig, values, axes, chains, source, source_world):
     """Match the original barycentric anchors with exact two-bone IK."""
     world = rig.global_rotations(values)

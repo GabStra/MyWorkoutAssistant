@@ -301,3 +301,47 @@ def test_unconstrained_execution_is_identity_and_projection_jacobian_couples_to_
     assert np.allclose(finite_difference, jvp, atol=5e-4, rtol=5e-3), (
         f"projection Jacobian/decoder directional JVP mismatch (max {np.max(difference)})"
     )
+
+
+def test_mirrored_sagittal_head_keeps_pitch_and_rejects_lateral_drift():
+    from exercise_motion_pkg.rig_playback import canonical_pose_margins
+
+    rig, spec = _build_rig()
+    values = exact_canonical_coordinates(spec, CANONICAL_EXECUTION)
+    index = rig.names.index
+    slot = rig.slots[index('head')]
+    values[:, slot:slot + 3] = Rotation.from_euler(
+        'xz', [[-15., 12.], [0., 8.], [25., -10.]], degrees=True).as_rotvec()
+    before = rig.decode(values)
+    head, neck = index('head'), index('neck')
+    assert np.all(canonical_pose_margins(before, rig.names, CANONICAL_EXECUTION)[:, head] < 0.)
+    corrected = rig.decode(exact_canonical_coordinates(
+        _with_coordinates(spec, values), CANONICAL_EXECUTION))
+    lateral = before[:, index('right_hip')] - before[:, index('left_hip')]
+    lateral /= np.linalg.norm(lateral, axis=1, keepdims=True)
+    offset = before[:, head] - before[:, neck]
+    planar = offset - (offset * lateral).sum(axis=1, keepdims=True) * lateral
+    planar *= np.linalg.norm(offset, axis=1, keepdims=True) / np.linalg.norm(planar, axis=1, keepdims=True)
+    np.testing.assert_allclose(corrected[:, head] - corrected[:, neck], planar, atol=1e-10)
+    np.testing.assert_allclose(canonical_bilateral_reference(
+        before, rig.names, {'torso': 'sagittal'})[:, head], before[:, head], atol=1e-10)
+
+
+@pytest.mark.parametrize('supported', [True, False])
+def test_head_support_or_explicit_action_keeps_independent_head_motion(supported):
+    from exercise_motion_pkg.bake_and_rank import controlled_motion_execution_policy
+    from exercise_motion_pkg.rig_playback import canonical_pose_margins
+
+    rig, spec = _build_rig()
+    values = exact_canonical_coordinates(spec, CANONICAL_EXECUTION)
+    slot = rig.slots[rig.names.index('head')]
+    values[:, slot + 2] += .2
+    payload = {'canonicalExecution': CANONICAL_EXECUTION}
+    if supported:
+        payload['sourceFootSupportEvidence'] = {'bodySupport': {'stationaryJoints': ['head']}}
+    else:
+        payload['exerciseMotionContract'] = {'observableMotionSpec': {'primaryMovingRegions': ['head']}}
+    policy = controlled_motion_execution_policy(payload, None)
+    projected = exact_canonical_coordinates(_with_coordinates(spec, values), policy)
+    np.testing.assert_allclose(rig.decode(projected), rig.decode(values), atol=1e-10)
+    assert np.min(canonical_pose_margins(rig.decode(values), rig.names, policy)) >= 0.

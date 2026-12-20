@@ -63,7 +63,7 @@ def _parts(kind, span):
     half = max(.65 if bar else .075, span / 2 + .075)
     # PagePlates / PlatesPage loaded state: shaft, sleeve and collar
     # diameters are 10%, 20% and 30% of the largest plate diameter.
-    shaft = .020 if kind == "BARBELL" else .015
+    shaft = _SHAFT_RADIUS if kind == "BARBELL" else .015
     parts = [_part((-half, 0, 0), (half, 0, 0), shaft, "grip")]
     if kind == "PULL_UP_BAR" or kind in TETHERS:
         return parts
@@ -137,6 +137,8 @@ def infer_scene(contract, points, names, constraint, floor=None, *, rack_fractio
                             contacts={HANDS[0]: [-span/2, 0, 0], HANDS[1]: [span/2, 0, 0]}))
         if rack_fraction is not None:
             objects[-1]["rackFraction"] = rack_fraction
+        elif kind == "BARBELL" and contract.get("implementSupportMode") == "hands_only":
+            objects[-1]["poseFromHandPair"] = True
     else:
         lateral = get("right_shoulder") - get("left_shoulder")
         sides = [0, 1]
@@ -216,11 +218,13 @@ def _sample(item, cursors, count, wrap):
 
 
 # Interior limb and trunk probes; the hand gripping the implement is intentional.
+_WRIST_RADIUS = .032
+_SHAFT_RADIUS = .020
 _PROBES = [("pelvis", "spine3", .105), ("neck", "head", .085)] + [
     (s + "_" + a, s + "_" + b, radius)
     for s in ("left", "right") for a, b, radius in (
         ("hip", "knee", .065), ("knee", "ankle", .043), ("shoulder", "elbow", .043),
-        ("elbow", "wrist", .032))]
+        ("elbow", "wrist", _WRIST_RADIUS))]
 
 
 def _body_probes(names):
@@ -265,10 +269,68 @@ def _clearance(item, points, names, center, rotation):
     return _probe_gaps(item, points, names, center, rotation).min(axis=1)
 
 
+def _palm_grips(points, names, width=None, *, bar=False):
+    """Use the bulge ring of the displayed wearSegment palm, before the rounded tip."""
+    from .equipment_constraints import displayed_equipment_joints
+    if width is None:
+        width = np.linalg.norm(points[0, names.index('left_shoulder')] -
+                               points[0, names.index('right_shoulder')])
+    displayed = displayed_equipment_joints(points, names, width)
+    for side in ('left', 'right'):
+        elbow, wrist, hand = [names.index(side + '_' + joint) for joint in ('elbow', 'wrist', 'hand')]
+        delta = displayed[:, hand] - displayed[:, wrist]
+        length = np.linalg.norm(delta, axis=1, keepdims=True)
+        forearm = np.linalg.norm(displayed[:, wrist] - displayed[:, elbow], axis=1, keepdims=True)
+        inset = np.minimum(np.maximum(forearm*.17*.90, length*.42)*.08, length*.15)
+        distance = inset + (length - inset)*.58
+        if bar:
+            # Center the shaft in the usable palm between the wrist capsule
+            # and the tip. Leave impossible fits to the collision check.
+            proximal = np.maximum(distance, _WRIST_RADIUS + _SHAFT_RADIUS)
+            distal = length - _SHAFT_RADIUS
+            distance = np.maximum(distance, (proximal + distal) / 2.)
+        displayed[:, hand] = displayed[:, wrist] + _unit(delta)*distance
+    return displayed
+
+
+def bar_leg_gaps(points, names, *, palm_bar):
+    """Signed shaft clearance to the closest point on either leg capsule."""
+    grips = _palm_grips(points, names, bar=True) if palm_bar else points
+    left, right = (grips[:, names.index(hand)] for hand in HANDS)
+    axis = _unit(right - left)
+
+    def radial(vector):
+        return vector - np.sum(vector * axis, axis=1, keepdims=True) * axis
+
+    gaps = []
+    for start, end, radius in _body_probes(names):
+        if not end.endswith(('_knee', '_ankle')):
+            continue
+        origin = points[:, names.index(start)]
+        offset = radial(origin - left)
+        span = radial(points[:, names.index(end)] - origin)
+        t = -np.sum(offset * span, axis=1) / np.maximum(np.sum(span**2, axis=1), 1e-12)
+        closest = offset + span * np.clip(t, 0., 1.)[:, None]
+        gaps.append(np.linalg.norm(closest, axis=1) - radius - _SHAFT_RADIUS)
+    return np.minimum.reduce(gaps)
+
+
+def _hand_bar_pose(item, points, names, reference_quaternions):
+    """Keep local anchors and the inferred roll. Only the center and swing follow the grip."""
+    from .equipment_constraints import conditional_two_contact_poses
+    return conditional_two_contact_poses(
+        [item["contacts"][hand] for hand in HANDS],
+        points[:, [names.index(hand) for hand in HANDS]], reference_quaternions)
+
+
 class SceneRows:
     """Pre-sample immutable object poses once per solver grid, including seam."""
-    def __init__(self, scene, names, cursors, count, wrap, *, solving=False):
+    def __init__(self, scene, names, cursors, count, wrap, *, solving=False, floor=None):
         self.names = names
+        self.floor = floor
+        self.hand_bar = None
+        self.palm_grip = (scene or {}).get('gripFrame') == 'displayed_palm'
+        self.palm_bar = self.palm_grip and scene['objects'][0].get('poseFromHandPair') is True
         self.targets = []
         self.pads = []
         self.free = []
@@ -287,15 +349,22 @@ class SceneRows:
                 self.free_centers.append(center)
                 self.free.append((item, names.index(next(iter(item["contacts"]))), rotation))
                 continue
+            hand_bar = solving and item.get("poseFromHandPair") is True
+            if hand_bar:
+                self.hand_bar = item, Rotation.from_matrix(rotation).as_quat(), len(self.targets)
             for name, anchor in item["contacts"].items():
                 self.targets.append((names.index(name), center + rotation @ np.asarray(anchor)))
-                self.owners.extend([(name,)] * 3)
+                self.owners.extend([HANDS if hand_bar else (name,)] * 3)
             if item["kind"] != "BENCH":
                 self.solids.append((item, center, rotation))
         # residual() emits all XYZ anchors before any clearance columns.
         # Each solid reads only the two endpoints of each individual probe;
         # one global minimum would couple every limb in the sparse Jacobian.
-        self.owners.extend([(a, b) for a, b, _ in _body_probes(names)] * len(self.solids))
+        for obj, _, _ in self.solids:
+            hands = HANDS if self.hand_bar and obj is self.hand_bar[0] else ()
+            self.owners.extend((*hands, a, b) for a, b, _ in _body_probes(names))
+            if hands and floor is not None:
+                self.owners.append(HANDS)
 
         for obj, j, _ in self.free:
             self.owners.extend((names[j], a, b) for a, b, _ in _body_probes(names))
@@ -306,12 +375,29 @@ class SceneRows:
             # pair and sample, then only project the two moving centers.
             solids = [(obj, p, axes) for (obj, _, axes), p in zip(self.free, self.free_centers)]
             self.pair_axes, self.pair_offsets = _pair_planes(*solids)
+        if self.palm_grip:
+            palm_inputs = tuple(side + '_' + part for side in ('left', 'right')
+                                for part in ('shoulder', 'elbow', 'wrist'))
+            self.owners = [(*row, *palm_inputs) for row in self.owners]
         self.owners.extend(tuple(obj['supportJoints']) for obj, _, _ in self.pads)
 
     def residual(self, points):
+        grips = _palm_grips(points, self.names, bar=self.palm_bar) if self.palm_grip else points
         rows = [points[:, index] - target for index, target in self.targets]
-        rows.extend(np.minimum(_probe_gaps(obj, points, self.names, p, r), 0)
-                    for obj, p, r in self.solids)
+        for obj, p, r in self.solids:
+            hand_bar = self.hand_bar and obj is self.hand_bar[0]
+            if hand_bar:
+                # The point Jacobian is local to this sample. Actual playback
+                # independently interpolates the submitted keys in validate().
+                _, reference, offset = self.hand_bar
+                pose = _hand_bar_pose(obj, grips, self.names, reference)
+                p = pose["translations"]
+                r = Rotation.from_quat(pose["quaternionsXYZW"]).as_matrix()
+                for index, name in enumerate(obj["contacts"]):
+                    rows[offset + index] = -pose["contactResiduals"][:, HANDS.index(name)]
+            rows.append(np.minimum(_probe_gaps(obj, grips, self.names, p, r), 0))
+            if hand_bar and self.floor is not None:
+                rows.append(np.minimum(_floor_gap((obj, p, r), self.floor), 0))
         # Translation is eliminated analytically for a centered one-hand grip.
         # The independent rotation tracks and the support planes stay fixed.
         free = [(obj, points[:, j], rotation) for obj, j, rotation in self.free]
@@ -337,9 +423,12 @@ class SceneRows:
             rows.append(.02*distance)
         return np.column_stack(rows) if rows else np.empty((len(points), 0))
 
-    def validate(self, points, margins, floor=None):
-        errors = [np.linalg.norm(points[:, index] - target, axis=1) for index, target in self.targets]
-        gap = [_clearance(obj, points, self.names, p, r) for obj, p, r in self.solids]
+    def validate(self, points, margins, floor=None, *, display_shoulder_width=None):
+        grips = _palm_grips(points, self.names, display_shoulder_width, bar=self.palm_bar) if self.palm_grip else points
+        held = {name for obj, _, _ in self.solids for name in obj['contacts']}
+        errors = [np.linalg.norm((grips if self.names[index] in held else points)[:, index] - target, axis=1)
+                  for index, target in self.targets]
+        gap = [_clearance(obj, grips, self.names, p, r) for obj, p, r in self.solids]
         for obj, center, rotation in self.solids:
             if "rackFraction" in obj:
                 from .supported_bar import rack_line
@@ -375,10 +464,12 @@ def free_dumbbell(item):
 def solved_equipment(equipment, points, names):
     """Materialize the same reduced coordinates used by the solver before validation."""
     scene = equipment.get('scene')
-    if not scene or not any(free_dumbbell(obj) or 'rackFraction' in obj
+    if not scene or not any(free_dumbbell(obj) or 'rackFraction' in obj or obj.get("poseFromHandPair")
                             for obj in scene['objects']):
         return equipment
     result = deepcopy(equipment)
+    if scene.get('gripFrame') == 'displayed_palm':
+        points = _palm_grips(points, names, bar=scene["objects"][0].get("poseFromHandPair") is True)
     for obj in result['scene']['objects']:
         if 'rackFraction' in obj:
             # Final root and torso repairs move the shelf. Keep the solved
@@ -386,6 +477,9 @@ def solved_equipment(equipment, points, names):
             from .supported_bar import rack_line
             center, axis = rack_line(points, names, obj['parts'][0]['radius'], obj['rackFraction'])
             obj['poses'] = _poses(center, _orientation(axis))
+        elif obj.get("poseFromHandPair") is True:
+            pose = _hand_bar_pose(obj, points, names, [key["quaternionXYZW"] for key in obj["poses"]])
+            obj["poses"] = _poses(pose["translations"], Rotation.from_quat(pose["quaternionsXYZW"]))
         elif free_dumbbell(obj):
             index = names.index(next(iter(obj['contacts'])))
             for key, point in zip(obj['poses'], points[:, index], strict=True):
@@ -435,16 +529,27 @@ def check_scene_contract(contract, constraint):
     shared = kind in ("BARBELL", "PULL_UP_BAR") or constraint.get("handRelationship") == "rigid_pair"
     if len(objects) != (2 if paired else 1):
         raise ValueError("incorrect implement count")
+    palm_bar = (scene.get('gripFrame') == 'displayed_palm' and kind == 'BARBELL'
+                and objects[0].get('poseFromHandPair') is True
+                and constraint.get('distanceSource') == 'robust_reconstruction_estimate')
+    if 'gripFrame' in scene and not palm_bar:
+        raise ValueError('invalid grip frame')
     if paired and shared:
         raise ValueError("two implements cannot have one rigid grip")
     for i, obj in enumerate(objects):
+        if "poseFromHandPair" in obj and (obj["poseFromHandPair"] is not True
+                or kind != "BARBELL" or contract.get("implementSupportMode") != "hands_only"):
+            raise ValueError("two-hand pose requires a handheld barbell")
         if upper_back_rack(contract) != ("rackFraction" in obj):
             raise ValueError("rack contact does not match support contract")
         if "rackFraction" in obj and not .15 <= obj["rackFraction"] <= .75:
             raise ValueError("invalid upper-back rack level")
         anchors = obj["contacts"]
         if shared:
-            span = float(constraint.get("distanceMeters") or 2 * anchors[HANDS[1]][0])
+            span = float(scene['palmSpanMeters'] if palm_bar else
+                         constraint.get("distanceMeters") or 2 * anchors[HANDS[1]][0])
+            if not np.isfinite(span) or span <= 0.:
+                raise ValueError("invalid grip span")
             expected = {HANDS[0]: [-span/2, 0, 0], HANDS[1]: [span/2, 0, 0]}
         else:
             span = 0.
@@ -478,10 +583,23 @@ def bind_scene(payload, reference, names, constraint, validation_candidate=None,
                 origin = -rotation.apply(placement["originAfterRotation"])
                 transform_scene(constraint["scene"], rotation, origin)
     else:
-        scene = infer_scene(contract, reference, names, constraint, payload.get("renderFloorY"),
+        palm_bar = (equipment_kind(contract) == 'BARBELL'
+                    and contract.get('implementSupportMode') == 'hands_only'
+                    and constraint.get('distanceSource') == 'robust_reconstruction_estimate'
+                    and constraint.get('sharedObject') is None
+                    and all(side + '_' + part in names for side in ('left', 'right')
+                            for part in ('shoulder', 'elbow', 'wrist', 'hand')))
+        grips = _palm_grips(reference, names, bar=palm_bar) if palm_bar else reference
+        # The rig spacing check still owns the original hand joints. The
+        # rendered grips have a different, fixed span on the same shaft.
+        template = dict(constraint, distanceMeters=None) if palm_bar else constraint
+        scene = infer_scene(contract, grips, names, template, payload.get("renderFloorY"),
                             rack_fraction=rack_fraction,
                             mirrored=(payload.get("canonicalExecution") or {}).get("arms") == "mirrored")
         if scene is not None:
+            if palm_bar:
+                scene['gripFrame'] = 'displayed_palm'
+                scene['palmSpanMeters'] = 2. * scene['objects'][0]['contacts'][HANDS[1]][0]
             if posterior_bench(contract) and equipment_kind(contract) in ('DUMBBELL', 'DUMBBELLS'):
                 scene['objects'].extend(infer_bench(reference, names))
             constraint = {**constraint, "scene": scene}

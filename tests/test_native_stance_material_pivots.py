@@ -200,3 +200,19 @@ def test_native_material_pivot_drift_and_floor_gap_fail_but_legacy_uses_toe_join
     assert legacy_left["pivotKind"] == "legacy_toe_joint"
     assert legacy_left["maximumToeFloorErrorMeters"] > .0005
     assert legacy_report["passed"] is False
+
+
+def test_stance_bridge_requires_same_material_binding_between_contact_roles():
+    _, points, payload, _, _ = _payload_with_native_stance()
+    track = payload['fixedRig']['contactFootTracks']['left']
+    original, = track['episodes']
+    track['episodes'] = [dict(original, endFrame=0, regionRole='full_sole'),
+                         dict(original, startFrame=1)]
+    positions = np.array([0., .5, 1.])
+    samples = points[[0, 0, 1]]
+    def stance():
+        return canonical_execution_policy_evidence(
+            payload, samples, sample_positions=positions)['stationaryBilateralStance']
+    assert stance()['passed']
+    track['episodes'][1]['triangleIndex'] += 1
+    assert not stance()['passed']

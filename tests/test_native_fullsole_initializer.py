@@ -763,6 +763,25 @@ def test_joint_plant_couples_overlapping_observed_mirrored_fullsole_episodes():
     assert skewed_errors == []
     assert np.max(np.abs(skewed_residuals[:, 20:])) > TOLERANCE_METERS
 
+    # A shorter opposite episode cannot change the planted shoe's yaw or
+    # create a new pin after the opposite sole has released.
+    from exercise_motion_pkg.joint_plant_initialization import _native_fullsole_solver_constraints
+    for shorter, planted in (('left', 'right'), ('right', 'left')):
+        partial = copy.deepcopy(tracks)
+        partial[shorter]['active'][-1] = False
+        partial[shorter]['anchorIds'][-1] = None
+        partial[shorter]['episodes'][0]['endFrame'] -= 1
+        solved = _native_fullsole_solver_constraints(
+            rig, source_points, coordinates, pinned, targets,
+            native_foot_tracks=partial, native_foot_geometry=native,
+            side_axis_by_side=side_axis_by_side, foot_scale=scale,
+            native_foot_mirror_required=True, source_projection_constraint=projection_constraint)
+        for joint in ('ankle', 'foot'):
+            index = names.index(f'{planted}_{joint}')
+            assert solved['pins'][:, index].all()
+            assert not solved['pins'][-1, names.index(f'{shorter}_{joint}')]
+            assert np.linalg.norm(np.ptp(solved['targets'][:, index], axis=0)) < 1e-5
+
 
 def test_joint_plant_canonical_stance_seed_encodes_rigid_heading_only():
     from exercise_motion_pkg.joint_plant_initialization import (

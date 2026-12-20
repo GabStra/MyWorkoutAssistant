@@ -70,6 +70,19 @@ def _minimal_rotation(source, target):
     return Rotation.from_rotvec(axis * angle[:, None]).as_matrix()
 
 
+def canonical_head_offset(offset, lateral, execution):
+    """Keep sagittal nods and bone length when the whole body is mirrored."""
+    if (execution.get("head") == "unconstrained" or execution.get("torso") != "sagittal"
+            or execution.get("arms") != "mirrored"
+            or execution.get("legs") != "mirrored"):
+        return offset
+    planar = offset - np.sum(offset * lateral, axis=1, keepdims=True) * lateral
+    length = np.linalg.norm(planar, axis=1, keepdims=True)
+    if np.any(length <= 1e-9):
+        raise ValueError("Cannot identify sagittal head direction")
+    return planar * (np.linalg.norm(offset, axis=1, keepdims=True) / length)
+
+
 def _policy_modes(execution):
     execution = execution or {}
     if "torso" in execution and execution["torso"] not in {
@@ -308,7 +321,12 @@ def exact_canonical_coordinates(fixed_rig, execution, authoritative_sides=None):
         _, torso_world, _ = _forward_kinematics(coordinates, parents, offsets, slots, order, root)
         head = index["head"]
         parent = parents[head]
-        head_local = np.swapaxes(torso_world[parent], 1, 2) @ old_world[head]
+        head_world = old_world[head]
+        if arms and legs and execution.get("head") != "unconstrained":
+            offset = head_world @ offsets[head]
+            target = canonical_head_offset(offset, root_lateral, execution)
+            head_world = _minimal_rotation(offset, target) @ head_world
+        head_local = np.swapaxes(torso_world[parent], 1, 2) @ head_world
         coordinates[:, slots[index["head"]]] = Rotation.from_matrix(head_local).as_rotvec()
         # Ancestor gauge removal changes collar parent frames. Preserve each
         # shoulder's original world orientation before the arm policy is

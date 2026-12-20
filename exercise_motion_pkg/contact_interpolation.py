@@ -3081,9 +3081,22 @@ def suppress_native_foot_pins(pinned, names, tracks, *, support_evidence=None):
                 isinstance(support, dict)
                 and support.get('required') is True
                 and support.get('status') == 'confirmed')
+            contacts = motion_support_contacts(evidence)
             if confirmed_support and ankle_name in (support.get('stationaryJoints') or []):
-                explicit[:] = True
-            for contact in motion_support_contacts(evidence):
+                from .body_support_observation import _body_support_has_complete_ground_sole
+
+                # Generated ground soles name the ankle to express stationarity.
+                # Their material constraints already reconstruct both joint pins.
+                # A separate ankle anchor or restraint retains its own authority.
+                generated_sole = (
+                    support.get('source') == 'observed_full_cycle_ground_sole_contacts'
+                    and _body_support_has_complete_ground_sole(support, side)
+                    and not any(row.get('jointName') == ankle_name
+                                and row.get('supportKind') == 'observed_stationary_ankle_restraint'
+                                for row in contacts))
+                if not generated_sole:
+                    explicit[:] = True
+            for contact in contacts:
                 joint = str(contact.get('jointName') or '')
                 if (joint not in {ankle_name, name}
                         or contact.get('verticalOnly') is True

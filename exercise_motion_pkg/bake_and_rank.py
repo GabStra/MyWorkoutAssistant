@@ -42120,6 +42120,16 @@ def controlled_motion_execution_policy(payload, contract):
         # Mirrored limbs hang from a symmetric torso; only an explicit
         # 'unconstrained' torso (kept above) opts out of sagittal symmetry.
         execution['torso'] = 'sagittal'
+    if (execution.get('torso') == 'sagittal' and execution.get('arms') == 'mirrored'
+            and execution.get('legs') == 'mirrored'):
+        # A supported head or a prescribed head action owns its own direction.
+        definition = contract or payload.get('exerciseMotionContract') or {}
+        observable = definition.get('observableMotionSpec') or {}
+        if ('head' in (support.get('stationaryJoints') or ())
+                or observation.get('head') == 'stationary_support'
+                or any('head' in (spec.get('primaryMovingRegions') or ())
+                       for spec in (definition, observable) if isinstance(spec, dict))):
+            execution['head'] = 'unconstrained'
     return execution
 
 
@@ -42543,7 +42553,10 @@ def constrain_baked_payload_to_source_articulation(
             for field in ("joints", "controlledArticulationReferenceJoints"):
                 track = np.asarray([[frame[field][name] for name in joint_names]
                                     for frame in working["frames"]], dtype=float)
-                canonical = canonical_bilateral_reference(track, joint_names, canonical_execution)
+                # Preserve observed head articulation for the source-relative
+                # repair budget. Only the fitted rig owns head alignment.
+                canonical = canonical_bilateral_reference(
+                    track, joint_names, canonical_execution, preserve_source_head=True)
                 for frame, pose in zip(working["frames"], canonical):
                     frame[field] = {name: point.tolist() for name, point in zip(joint_names, pose)}
         if validation_candidate is None:
