@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 
 CODING_HEADROOM_LOGICAL_CORES = 0
@@ -97,6 +98,21 @@ def solver_pool_core_capacity() -> int:
     return logical_core_count()
 
 
+def _pool_memory_capacity() -> int | None:
+    """Recheck the live scope after model loading, just before allocating a pool."""
+    try:
+        group = Path("/proc/self/cgroup").read_text().strip().removeprefix("0::")
+        if "/mwa-motion-" not in group:
+            return None
+        scope = Path("/sys/fs/cgroup") / group.lstrip("/")
+        remaining = int((scope / "memory.max").read_text()) - int((scope / "memory.current").read_text())
+    except (OSError, ValueError):
+        return None
+    # Workers reached 603 MiB each during initialization. Allow 1 GiB
+    # per process and leave 2 GiB for the running fit and source review.
+    return max(0, remaining // (1024 ** 3) - 2)
+
+
 class SolverPoolLease:
     """Machine-wide share of solver pool workers, so concurrent fits never oversubscribe.
 
@@ -160,6 +176,9 @@ class SolverPoolLease:
         with InterProcessFileLock(self.directory / ".lock", stage="solver_pool_lease",
                                   timeout_seconds=15., stale_after_seconds=60.):
             free = solver_pool_core_capacity() - self._live_workers()
+            memory_capacity = _pool_memory_capacity()
+            if memory_capacity is not None:
+                free = min(free, memory_capacity)
             granted = min(self.requested, free)
             if granted < MINIMUM_SOLVER_POOL_WORKERS:
                 return 0

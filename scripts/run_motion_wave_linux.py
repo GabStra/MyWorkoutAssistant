@@ -102,8 +102,11 @@ def _start_gvhmr_warm_worker(
 
     pkg_dir = root / "exercise_motion_pkg"
     container_name = f"mwa-gvhmr-worker-{uuid.uuid4().hex[:12]}"
+    memory = os.environ.get("EXERCISE_MOTION_WORKER_MEMORY")
     docker_cmd = [
         "docker", "run", "-d", "--rm", "--name", container_name,
+        *(["--label", os.environ["EXERCISE_MOTION_WORKER_LABEL"],
+           "--memory", memory, "--memory-swap", memory] if memory else []),
         "--user", f"{os.getuid()}:{os.getgid()}",
         "--tmpfs", "/tmp:rw,nosuid,nodev,size=2g",
         "--env", "HOME=/tmp",
@@ -633,4 +636,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    from motion_memory_scope import launch
+
+    if (Path(os.environ.get("XDG_RUNTIME_DIR", "/run")) / "systemd/private").exists() and (
+        "/mwa-motion-" not in Path("/proc/self/cgroup").read_text()
+    ):
+        raise SystemExit(launch([sys.executable, *sys.argv]))
     raise SystemExit(main())

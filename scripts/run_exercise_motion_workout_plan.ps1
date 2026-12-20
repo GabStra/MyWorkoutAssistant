@@ -220,6 +220,30 @@ param(
     [object[]]$RemainingArguments = @()
 )
 
+# A desktop-launched terminal shares the app's OOM policy. Start the entire
+# pipeline in a sibling scope before creating any workers or model servers.
+if ($IsLinux -and (Test-Path "$env:XDG_RUNTIME_DIR/systemd/private") -and
+    (Get-Content -Raw /proc/self/cgroup) -notmatch '/mwa-motion-\d+\.scope(?:/|$)') {
+    $launcher = Join-Path $PSScriptRoot 'motion_memory_scope.py'
+    $scopePython = Join-Path (Split-Path -Parent $PSScriptRoot) '.venv-linux/bin/python'
+    if (-not (Test-Path -LiteralPath $scopePython)) { $scopePython = 'python3' }
+    # Keep array/switch semantics for both -File and in-process callers.
+    $parameters = @{}
+    foreach ($pair in $PSBoundParameters.GetEnumerator()) {
+        $value = $pair.Value
+        if ($value -is [switch]) { $value = [bool]$value }
+        $parameters[$pair.Key] = $value
+    }
+    $invoke = {
+        $bound = ConvertFrom-Json -AsHashtable -InputObject $args[1]
+        & $args[0] @bound
+        if (-not $?) { exit $LASTEXITCODE }
+    }
+    & $scopePython $launcher (Join-Path $PSHOME 'pwsh') -NoProfile -CommandWithArgs $invoke.ToString() `
+        $PSCommandPath (ConvertTo-Json -Compress -Depth 10 -InputObject $parameters)
+    exit $LASTEXITCODE
+}
+
 if (-not $PSBoundParameters.ContainsKey("LlamaCppServerCommand") -and [string]::IsNullOrWhiteSpace($env:EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND)) {
     $userLlamaCppServerCommand = [Environment]::GetEnvironmentVariable("EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND", "User")
     if (-not [string]::IsNullOrWhiteSpace($userLlamaCppServerCommand)) {
@@ -2980,6 +3004,11 @@ function Start-GvhmrWarmWorkerSingle {
     $containerName = "mwa-gvhmr-worker-$([guid]::NewGuid().ToString('N'))"
     $dockerArgs = @("run", "-d", "--rm", "--name", $containerName)
     if ($IsLinux) {
+        if ($env:EXERCISE_MOTION_WORKER_MEMORY) {
+            $dockerArgs += @("--label", $env:EXERCISE_MOTION_WORKER_LABEL,
+                "--memory", $env:EXERCISE_MOTION_WORKER_MEMORY,
+                "--memory-swap", $env:EXERCISE_MOTION_WORKER_MEMORY)
+        }
         $hostUid = (& id -u).Trim()
         $hostGid = (& id -g).Trim()
         if ($hostUid -notmatch '^\d+$' -or $hostGid -notmatch '^\d+$') {
