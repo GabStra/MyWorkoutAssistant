@@ -17,6 +17,7 @@ _CURRENT = ContextVar('movement_fit_session', default=None)
 _SPECULATIVE_FIT = ContextVar('speculative_fit', default=False)
 _FIT_GUARD = threading.Condition(threading.Lock())
 _FIT_IN_USE = 0
+_FINALIZATIONS_IN_USE = 0
 _FIT_HISTORY_BY_INPUT: dict[tuple, tuple[float, dict]] = {}
 _PRIORITY_WORKSPACES: dict[str, int] = {}
 _ACTIVE_SPECULATIVE_WORKSPACES: set[str] = set()
@@ -178,6 +179,25 @@ def prioritize_fit_workspaces(workspaces):
                 _FIT_GUARD.notify_all()
     finally:
         _PRIORITY_DEPTH.reset(token)
+
+
+@contextmanager
+def final_validation_lane():
+    """Queue across wave executors before starting an exercise's fit clock.
+
+    Do not hold a numerical slot here. Finalization acquires it separately
+    for each fit and can also wait for reconstruction or rendering.
+    """
+    global _FINALIZATIONS_IN_USE
+    with _FIT_GUARD:
+        _FIT_GUARD.wait_for(lambda: _FINALIZATIONS_IN_USE < max(1, cpu_fit_slot_limit()))
+        _FINALIZATIONS_IN_USE += 1
+    try:
+        yield
+    finally:
+        with _FIT_GUARD:
+            _FINALIZATIONS_IN_USE -= 1
+            _FIT_GUARD.notify_all()
 
 
 @contextmanager

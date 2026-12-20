@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from exercise_motion_pkg.fit_runtime import abandon_speculative_workspace, prioritize_fit_workspaces
+from exercise_motion_pkg.fit_runtime import abandon_speculative_workspace, final_validation_lane, prioritize_fit_workspaces
 
 from exercise_motion_pkg.bake_and_rank import (
     BakeAndRankRequest,
@@ -4072,6 +4072,7 @@ def _run_staged_bake_wave(
         validation_queued_times: dict[str, float] = {}
         validation_scheduling_times: dict[str, dict[str, float]] = {}
 
+        @final_validation_lane()
         def finalize_item(
             exercise_id: str,
             item: StagedWaveItem,

@@ -138,3 +138,31 @@ def test_local_pool_waiter_does_not_reserve_machine_slot(tmp_path: Path, monkeyp
 def _run_one_cpu_slot(scheduler, acquired) -> None:
     with scheduler.cpu_slot():
         acquired.set()
+
+
+def test_overlapping_waves_queue_before_timed_fit_and_release_on_failure(monkeypatch, tmp_path):
+    from exercise_motion_pkg import fit_runtime
+
+    monkeypatch.setenv("EXERCISE_MOTION_FIT_LANES", "1")
+    monkeypatch.setenv("EXERCISE_MOTION_CPU_SLOT_LOCK_DIR", str(tmp_path))
+    queued = threading.Event()
+    entered = threading.Event()
+
+    @fit_runtime.final_validation_lane()
+    def second_fit():
+        entered.set()
+        with fit_runtime.cpu_fit_slot(timeout_seconds=0.1):
+            return True
+
+    def other_wave():
+        queued.set()
+        return second_fit()
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        with pytest.raises(ValueError, match="first fit"):
+            with fit_runtime.final_validation_lane(), fit_runtime.cpu_fit_slot(timeout_seconds=1):
+                future = executor.submit(other_wave)
+                assert queued.wait(2)
+                assert not entered.wait(0.2)
+                raise ValueError("first fit")
+        assert future.result(timeout=2)
