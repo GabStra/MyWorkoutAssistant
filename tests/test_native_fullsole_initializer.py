@@ -808,14 +808,24 @@ def test_joint_plant_canonical_stance_seed_encodes_rigid_heading_only():
     }
     expected, expected_report = canonical_stance_heading_target(
         points, names, execution, contact_targets)
+    # A distinct source foot direction must keep its local articulation,
+    # including when the root receives a different turn on each frame.
+    reference = points.copy()
+    toe = names.index('right_foot')
+    reference[:, toe] += np.array([.01, .02, -.03])
+    local_offset = np.einsum('fji,fj->fi', rig.global_rotations(coordinates)[rig.root],
+                             reference[:, toe] - points[:, toe])
     seeded, report = _canonical_stance_heading_seed(
-        rig, coordinates, contact_targets, execution)
+        rig, coordinates, contact_targets, execution, articulation_reference_out=reference)
 
     assert expected_report['applied'] is True
     assert seeded is not None, report
     assert report['seedEncodingApplied'] is True
     actual = rig.decode(seeded)
     np.testing.assert_allclose(actual, expected, atol=1e-10)
+    np.testing.assert_allclose(
+        np.einsum('fji,fj->fi', rig.global_rotations(seeded)[rig.root],
+                  reference[:, toe] - actual[:, toe]), local_offset, atol=1e-10)
     pelvis = names.index('pelvis')
     np.testing.assert_allclose(actual[:, pelvis, 1], points[:, pelvis, 1], atol=1e-12)
     np.testing.assert_allclose(

@@ -4896,7 +4896,8 @@ def _root_track(specs, count, deadline, cyclic, fps, *, _cache_frame_state=True,
     return translations, report
 
 
-def _canonical_stance_heading_seed(rig, coordinates, contact_targets, execution):
+def _canonical_stance_heading_seed(rig, coordinates, contact_targets, execution, *,
+                                   articulation_reference_out=None):
     """Encode canonical stance heading as a rigid root rotation and translation."""
     from .controlled_motion import canonical_stance_heading_target
 
@@ -4948,6 +4949,13 @@ def _canonical_stance_heading_seed(rig, coordinates, contact_targets, execution)
         return None, {**report, 'applied': False,
                       'reason': 'canonical_stance_heading_seed_encoding_mismatch',
                       'maximumSeedEncodingErrorMeters': encode_error}
+    # Preflight compares both vectors in the seeded body basis. Carry the
+    # source articulation through the very same world-frame change, leaving
+    # observed world pins, support normals and camera rays untouched.
+    if articulation_reference_out is not None:
+        articulation_reference_out[:] = (
+            np.einsum('fij,fnj->fni', rotation, articulation_reference_out)
+            + translation[:, None, :])
     return encoded, {
         **report,
         'seedEncodingApplied': True,
@@ -5350,8 +5358,10 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                     target_world = np.asarray(
                         anchor_pair[side]['episode']['targetWorld'], dtype=float)
                     heading_targets[:, rig.names.index(f'{side}_foot')] = target_world
+        reference = reference.copy()
         seeded, canonical_heading_report = _canonical_stance_heading_seed(
-            rig, baseline, heading_targets, canonical_execution)
+            rig, baseline, heading_targets, canonical_execution,
+            articulation_reference_out=reference)
         if heading_targets is not targets and canonical_heading_report.get('required'):
             canonical_heading_report['headingReference'] = (
                 'qualified_native_bilateral_fullsole_anchor_pair')
