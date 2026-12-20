@@ -828,7 +828,8 @@ class ProductionTrajectory:
         ``place_fullsole_orientations`` can solve a two-bone IK target only while
         the hip-to-target distance stays inside the leg's reachable annulus.  The
         same validity predicate is exposed as a hard row so the restoration LP
-        cannot propose a step that would leave the IK's valid branch.
+        cannot propose a step that would leave the IK's valid branch.  Roll-only
+        rows preserve the solved endpoints and have no placement reach target.
         """
         result = {}
         orientations = getattr(self, "fullsole_orientations", None) or {}
@@ -838,6 +839,12 @@ class ProductionTrajectory:
                 frames = np.asarray(orientation["frames"], dtype=int)
             except (KeyError, TypeError, ValueError):
                 continue
+            roll_only = orientation.get("rollOnly")
+            if roll_only is not None:
+                roll_only = np.asarray(roll_only, dtype=bool)
+                if roll_only.shape != frames.shape:
+                    continue
+                frames = frames[~roll_only]
             if (frames.ndim != 1 or frames.size == 0
                     or np.any(frames < 0) or np.any(frames >= len(points))):
                 continue
@@ -868,9 +875,13 @@ class ProductionTrajectory:
         Native full-sole episodes own both foot endpoints and the rendered sole
         orientation. Solving that placement in ``coordinates`` keeps the
         contact/floor/anatomy rows evaluated on the emitted pose instead of
-        turning a 1e-5m acceptance tolerance into a near-zero LP margin.
+        turning a 1e-5m acceptance tolerance into a near-zero LP margin.  Rows
+        marked ``rollOnly`` belong to stationary forefoot/heel sub-episodes:
+        they preserve the solved endpoints and pitch and only rotate the foot
+        about its forward axis onto the shared rigid-shoe lateral axis.
         """
         from .contact_interpolation import _solve_knee
+        from .native_material_frames import apply_foot_roll_targets
         from .supported_contact_rig import _shortest_rotations
 
         result = np.asarray(coordinates, dtype=float).copy()
@@ -887,6 +898,28 @@ class ProductionTrajectory:
                     or not np.isfinite(desired_world).all()
                     or np.any(frames < 0) or np.any(frames >= len(result))):
                 continue
+            roll_only = orientation.get('rollOnly')
+            if roll_only is None:
+                roll_mask = np.zeros(len(frames), dtype=bool)
+            else:
+                roll_mask = np.asarray(roll_only, dtype=bool)
+                if roll_mask.shape != (len(frames),):
+                    continue
+            if np.any(roll_mask):
+                local_axes = orientation.get('localMaterialAxes')
+                if local_axes is not None:
+                    try:
+                        result = apply_foot_roll_targets(
+                            self.rig, result, side, frames[roll_mask],
+                            desired_world[roll_mask],
+                            np.asarray(local_axes, dtype=float)[roll_mask])
+                    except (KeyError, TypeError, ValueError):
+                        pass
+            placement = ~roll_mask
+            if not np.any(placement):
+                continue
+            frames = frames[placement]
+            desired_world = desired_world[placement]
             hip, knee, ankle, foot = (self.rig.names.index(f'{side}_{part}')
                                       for part in ('hip', 'knee', 'ankle', 'foot'))
             target = targets[frames, ankle]
@@ -5595,9 +5628,17 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
     # anchor variable move would shift the material track target away from the
     # exact placed geometric target, turning a 1e-5m equality into a conflict.
     fullsole_orientations = getattr(problem, 'fullsole_orientations', None)
+    def _placement_orientation_frames(values):
+        frames = np.asarray(values.get('frames', ()), dtype=int)
+        roll_only = values.get('rollOnly')
+        if roll_only is not None:
+            roll_only = np.asarray(roll_only, dtype=bool)
+            if roll_only.shape == frames.shape:
+                frames = frames[~roll_only]
+        return frames
     if fullsole_orientations:
         fullsole_frames = {
-            side: {int(frame) for frame in np.asarray(values.get('frames', ()), dtype=int)}
+            side: {int(frame) for frame in _placement_orientation_frames(values)}
             for side, values in fullsole_orientations.items()}
         for index, ((side, _), episodes) in enumerate(problem.anchor_groups):
             frames = fullsole_frames.get(side)
@@ -5621,7 +5662,7 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
         # full-sole keys; keep their pose controls fixed so their zero-gradient
         # columns cannot move the IK branch or the trust-region model.
         for side, values in fullsole_orientations.items():
-            frames = np.asarray(values.get('frames', ()), dtype=int)
+            frames = _placement_orientation_frames(values)
             if not frames.size:
                 continue
             joints = [problem.rig.names.index(f'{side}_{part}')

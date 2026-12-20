@@ -780,6 +780,38 @@ def _native_fullsole_solver_constraints(
     derived_pins = pinned.copy()
     derived_targets = contact_targets.copy()
     orientations, coverage, report_sides = {}, {}, {}
+    from .contact_interpolation import (
+        _STATIONARY_CANONICAL_FLIP, _stationary_track_basis,
+        stationary_material_support_groups,
+    )
+
+    def add_orientations(side, rows, desired_world, local_axes, roll_only=False):
+        rows = np.asarray(rows, dtype=int)
+        if not len(rows):
+            return
+        desired_world = np.asarray(desired_world, dtype=float)
+        local_axes = np.asarray(local_axes, dtype=float)
+        if desired_world.shape != (len(rows), 3, 3):
+            desired_world = np.broadcast_to(desired_world, (len(rows), 3, 3)).copy()
+        if local_axes.shape != (len(rows), 3):
+            local_axes = np.broadcast_to(local_axes, (len(rows), 3)).copy()
+        roll_only = np.broadcast_to(np.asarray(roll_only, dtype=bool), (len(rows),))
+        if side in orientations:
+            orientations[side] = {
+                'frames': np.concatenate((orientations[side]['frames'], rows)),
+                'worldRotations': np.concatenate(
+                    (orientations[side]['worldRotations'], desired_world), axis=0),
+                'localMaterialAxes': np.concatenate(
+                    (orientations[side]['localMaterialAxes'], local_axes), axis=0),
+                'rollOnly': np.concatenate(
+                    (orientations[side]['rollOnly'], roll_only)),
+            }
+        else:
+            orientations[side] = {
+                'frames': rows, 'worldRotations': desired_world,
+                'localMaterialAxes': local_axes, 'rollOnly': roll_only,
+            }
+
     for side in ('left', 'right'):
         track = native_foot_tracks.get(side)
         side_geometry = (geometry.get('sides') or {}).get(side)
@@ -829,6 +861,163 @@ def _native_fullsole_solver_constraints(
         side_derived = np.zeros(count, dtype=bool)
         side_skipped = 0
         normalized_residuals = []
+        handled_episode_keys = set()
+        try:
+            support_groups = stationary_material_support_groups(
+                track, side, count, forwards=forward, laterals=lateral)
+        except (KeyError, TypeError, ValueError, IndexError):
+            support_groups = []
+        for group in support_groups:
+            if not group.get('reconciled'):
+                continue
+            rotation = np.asarray(group.get('rotation'), dtype=float)
+            sole_normal_local = group.get('soleNormalLocalMeters')
+            if (rotation.shape != (3, 3) or not np.isfinite(rotation).all()
+                    or sole_normal_local is None):
+                continue
+            target_normal = _unit(np.asarray(group['surfaceNormal'], dtype=float))
+            reference_frame = int(group['referenceFrame'])
+            basis_frame = _stationary_track_basis(
+                track, reference_frame, forward=forward[reference_frame],
+                lateral=lateral[reference_frame])
+            if basis_frame is None:
+                continue
+            canonical = basis_frame[4]
+            local_frame = world_rotations[toe_i][reference_frame].T @ canonical
+            local_axis = -local_frame[:, 1]
+            local_length = float(np.linalg.norm(local_axis))
+            if (not np.isfinite(local_axis).all() or local_length <= _EPS):
+                continue
+            local_axis = local_axis / local_length
+            desired_world = rotation @ local_frame.T
+            if (not np.isfinite(desired_world).all()
+                    or abs(float(np.linalg.det(desired_world)) - 1.) > 1e-5):
+                continue
+            # Validate and prepare every full-sole episode before mutating the
+            # shared masks; a malformed member falls back to the legacy path.
+            group_fullsole = []
+            group_valid = True
+            for episode in group['episodes']:
+                if (str(episode.get('regionRole')) != 'full_sole'
+                        or str(episode.get('mode')) != 'stationary'):
+                    continue
+                try:
+                    start = int(episode['startFrame'])
+                    end = int(episode['endFrame'])
+                    triangle_index = int(episode['triangleIndex'])
+                    barycentric = np.asarray(episode['barycentric'], dtype=float)
+                    primitive_id = str(episode['primitiveId'])
+                    offset = np.asarray(episode['materialOffsetLocalMeters'], dtype=float)
+                    reference_length = float(episode['referenceLengthMeters'])
+                    target_world = np.asarray(episode['targetWorld'], dtype=float)
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    group_valid = False
+                    break
+                if (not 0 <= triangle_index < len(triangles)
+                        or barycentric.shape != (3,) or not np.isfinite(barycentric).all()
+                        or np.any(barycentric < 0.)
+                        or not np.isclose(barycentric.sum(), 1., atol=1e-6)
+                        or offset.shape != (3,) or not np.isfinite(offset).all()
+                        or not np.isfinite(reference_length) or reference_length <= _EPS
+                        or target_world.shape != (3,) or not np.isfinite(target_world).all()):
+                    group_valid = False
+                    break
+                mask = active & (frames >= start) & (frames <= end)
+                anchor = episode.get('anchorId')
+                if anchor_ids is not None and anchor is not None:
+                    mask &= anchor_ids == anchor
+                rows = np.flatnonzero(mask)
+                if not len(rows):
+                    group_valid = False
+                    break
+                eligible = rows[~derived_pins[rows, ankle_i] & ~derived_pins[rows, toe_i]]
+                if not len(eligible):
+                    continue
+                try:
+                    material = evaluate_contact_patch(
+                        {primitive_id: {'vertices': shoes, 'triangles': triangles}},
+                        {'primitiveId': primitive_id,
+                         'points': [{'triangleIndex': triangle_index,
+                                     'barycentric': barycentric.tolist()}]})[:, 0]
+                except (KeyError, ValueError):
+                    group_valid = False
+                    break
+                group_fullsole.append({
+                    'episode': episode, 'start': start, 'end': end,
+                    'rows': rows, 'eligible': eligible, 'anchor': anchor,
+                    'material': material, 'offset': offset,
+                    'reference_length': reference_length,
+                    'target_world': target_world,
+                })
+            if not group_valid or not group_fullsole:
+                continue
+            group_pins = group['activeFrames']
+            group_fullsole_rows = {
+                int(row) for item in group_fullsole for row in item['rows']}
+            gap_rows = np.asarray([
+                int(row) for row in group_pins
+                if int(row) not in group_fullsole_rows
+                and not bool(pinned[int(row), ankle_i])
+                and not bool(pinned[int(row), toe_i])
+            ], dtype=int)
+            # All fullsole frames in this reconciled rigid group share one
+            # exact ankle target, one foot world rotation and one lateral axis.
+            fixed_bone_length = float(np.linalg.norm(rig.offsets[toe_i]))
+            for item in group_fullsole:
+                episode = item['episode']
+                eligible = item['eligible']
+                reference_length = item['reference_length']
+                factor = fixed_bone_length / reference_length
+                canonical_offset = factor * (
+                    _STATIONARY_CANONICAL_FLIP @ item['offset'])
+                ankle_target = item['target_world'] - rotation @ canonical_offset
+                toe_target = ankle_target + desired_world @ np.asarray(
+                    rig.offsets[toe_i], dtype=float)
+                if (not np.isfinite(ankle_target).all()
+                        or not np.isfinite(toe_target).all()
+                        or abs(float(np.linalg.norm(toe_target - ankle_target))
+                               - fixed_bone_length) > 1e-5):
+                    group_valid = False
+                    break
+                item['ankle_target'] = ankle_target
+                item['toe_target'] = toe_target
+            if not group_valid:
+                continue
+            for item in group_fullsole:
+                episode = item['episode']
+                eligible = item['eligible']
+                rows = item['rows']
+                side_skipped += int(len(rows) - len(eligible))
+                derived_pins[eligible, ankle_i] = True
+                derived_pins[eligible, toe_i] = True
+                derived_targets[eligible, ankle_i] = item['ankle_target']
+                derived_targets[eligible, toe_i] = item['toe_target']
+                side_derived[eligible] = True
+                add_orientations(side, eligible, desired_world, local_axis)
+                frame_deltas = np.einsum(
+                    'ij,fjk->fik', desired_world,
+                    np.swapaxes(world_rotations[toe_i][eligible], 1, 2))
+                corrected_normals = np.einsum(
+                    'fij,fj->fi', frame_deltas, normals[eligible])
+                normalized_residuals.append(float(np.max(
+                    np.abs(corrected_normals - target_normal), initial=0.)))
+                coverage.setdefault(side, []).append({
+                    'episode': {**episode,
+                                'targetWorld': item['target_world'].tolist()},
+                    'frames': eligible,
+                    'stationarityFrames': rows,
+                    'targets': np.broadcast_to(
+                        item['target_world'], (len(eligible), 3)).copy(),
+                    'material': item['material'][eligible],
+                    'referenceFrame': reference_frame,
+                    'rollOnly': False,
+                })
+                handled_episode_keys.add((
+                    int(item['start']), int(item['end']),
+                    str(episode.get('anchorId'))))
+            if len(gap_rows):
+                add_orientations(
+                    side, gap_rows, desired_world, local_axis, roll_only=True)
         for episode in episodes:
             if (not isinstance(episode, dict)
                     or str(episode.get('regionRole')) != 'full_sole'
@@ -842,6 +1031,8 @@ def _native_fullsole_solver_constraints(
                 barycentric = np.asarray(episode['barycentric'], dtype=float)
                 primitive_id = str(episode['primitiveId'])
             except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+            if (start, end, str(episode.get('anchorId'))) in handled_episode_keys:
                 continue
             if (target_normal.shape != (3,) or not np.isfinite(target_normal).all()
                     or np.linalg.norm(target_normal) <= _EPS
@@ -934,19 +1125,8 @@ def _native_fullsole_solver_constraints(
             desired = np.broadcast_to(desired_world, (len(eligible), 3, 3)).copy()
             local_material_axes = np.einsum(
                 'fji,fj->fi', world_rotations[toe_i][eligible], basis[eligible])
-            if side in orientations:
-                orientations[side] = {
-                    'frames': np.concatenate((orientations[side]['frames'], eligible)),
-                    'worldRotations': np.concatenate(
-                        (orientations[side]['worldRotations'], desired), axis=0),
-                    'localMaterialAxes': np.concatenate(
-                        (orientations[side]['localMaterialAxes'], local_material_axes), axis=0),
-                }
-            else:
-                orientations[side] = {
-                    'frames': eligible, 'worldRotations': desired,
-                    'localMaterialAxes': local_material_axes,
-                }
+            add_orientations(
+                side, eligible, desired, local_material_axes, roll_only=False)
             coverage.setdefault(side, []).append({
                 'episode': {**episode, 'targetWorld': fixed_target.tolist()},
                 'frames': eligible,
@@ -1080,16 +1260,27 @@ def _native_fullsole_solver_constraints(
                     derived_targets[frame, toe_i] = target[frame_index] + yaw_rotation @ (
                         derived_targets[frame, toe_i] - target[frame_index])
                     orientation_by_frame[int(frame)] = yaw_rotation @ rotation
+            orientation_frames = sorted(orientation_by_frame)
+            original_frames = np.asarray(
+                values.get('frames', ()), dtype=int)
+            original_roll = values.get('rollOnly')
+            roll_by_frame = (
+                {int(frame): bool(roll)
+                 for frame, roll in zip(original_frames,
+                                        np.asarray(original_roll, dtype=bool))}
+                if original_roll is not None and len(original_roll) == len(original_frames)
+                else {})
             orientations[side] = {
-                'frames': np.asarray(sorted(orientation_by_frame), dtype=int),
+                'frames': np.asarray(orientation_frames, dtype=int),
                 'worldRotations': np.asarray([
-                    orientation_by_frame[frame]
-                    for frame in sorted(orientation_by_frame)
+                    orientation_by_frame[frame] for frame in orientation_frames
                 ], dtype=float),
                 'localMaterialAxes': np.asarray([
-                    local_axis_by_frame[frame]
-                    for frame in sorted(orientation_by_frame)
+                    local_axis_by_frame[frame] for frame in orientation_frames
                 ], dtype=float),
+                'rollOnly': np.asarray([
+                    roll_by_frame.get(int(frame), False)
+                    for frame in orientation_frames], dtype=bool),
             }
             report_sides[side]['appliedCameraYawRadians'] = yaw
             if mirror_pair is not None and side in coupled_yaw_by_side:
@@ -1214,6 +1405,9 @@ def _native_fullsole_solver_constraints(
                 inferred_rotations = np.asarray(inferred_world, dtype=float)
                 if inferred in orientations:
                     old_frames = np.asarray(orientations[inferred]['frames'], dtype=int)
+                    old_roll = orientations[inferred].get('rollOnly')
+                    if old_roll is None:
+                        old_roll = np.zeros(len(old_frames), dtype=bool)
                     orientations[inferred] = {
                         'frames': np.concatenate((old_frames, rows)),
                         'worldRotations': np.concatenate((
@@ -1223,12 +1417,16 @@ def _native_fullsole_solver_constraints(
                             np.asarray(orientations[inferred]['localMaterialAxes'],
                                        dtype=float),
                             inferred_local_axes), axis=0),
+                        'rollOnly': np.concatenate((
+                            np.asarray(old_roll, dtype=bool),
+                            np.zeros(len(rows), dtype=bool))),
                     }
                 else:
                     orientations[inferred] = {
                         'frames': rows,
                         'worldRotations': inferred_rotations,
                         'localMaterialAxes': inferred_local_axes,
+                        'rollOnly': np.zeros(len(rows), dtype=bool),
                     }
                 mirrored_report = {
                     'ownerSide': owner,
@@ -1367,12 +1565,23 @@ def _native_fullsole_solver_constraints(
                 inferred_orientation_by_frame[int(frame)] = inferred_world
             paired_rows = np.asarray(mirror_pair['frames'], dtype=int)
             ordered_frames = np.asarray(sorted(inferred_orientation_by_frame), dtype=int)
+            inferred_roll = {}
+            if inferred in orientations:
+                prior_frames = np.asarray(orientations[inferred].get('frames', ()), dtype=int)
+                prior_roll = orientations[inferred].get('rollOnly')
+                if prior_roll is not None and len(prior_roll) == len(prior_frames):
+                    inferred_roll = {
+                        int(frame): bool(roll)
+                        for frame, roll in zip(prior_frames, np.asarray(prior_roll, dtype=bool))}
             orientations[inferred] = {
                 'frames': ordered_frames,
                 'worldRotations': np.asarray([
                     inferred_orientation_by_frame[int(frame)] for frame in ordered_frames]),
                 'localMaterialAxes': np.asarray([
                     inferred_material_axes[int(frame)] for frame in ordered_frames]),
+                'rollOnly': np.asarray([
+                    inferred_roll.get(int(frame), False)
+                    for frame in ordered_frames], dtype=bool),
             }
             mirrored_report = {
                 'ownerSide': owner,
@@ -1391,6 +1600,20 @@ def _native_fullsole_solver_constraints(
                         side: report_sides[side].get('appliedCameraYawRadians')
                         for side in ('left', 'right')},
                 }
+    for side, values in list(orientations.items()):
+        frames = np.asarray(values['frames'], dtype=int)
+        if frames.size < 2:
+            continue
+        order = np.argsort(frames, kind='stable')
+        roll_only = values.get('rollOnly')
+        if roll_only is None:
+            roll_only = np.zeros(len(frames), dtype=bool)
+        orientations[side] = {
+            'frames': frames[order],
+            'worldRotations': np.asarray(values['worldRotations'], dtype=float)[order],
+            'localMaterialAxes': np.asarray(values['localMaterialAxes'], dtype=float)[order],
+            'rollOnly': np.asarray(roll_only, dtype=bool)[order],
+        }
     if not report_sides:
         return empty
     report = {
@@ -3635,30 +3858,57 @@ def _encode_native_fullsole_material_twists(rig, coordinates, orientations):
     """Align physical sole normals without moving solved foot points.
 
     With fixed ankle/foot endpoints, axial roll generally is not a feasible
-    full-sole degree of freedom. Plane-normal encoding removes that roll but
+    full-sole degree of freedom.  Plane-normal encoding removes that roll but
     preserves feasible heading changes already selected by the trajectory.
-    Legacy orientation records without physical normals retain their exact
-    lateral-axis contract. Stationarity and anchor checks remain mandatory:
-    plane alignment alone does not establish a stationary material patch.
+    Rows marked ``rollOnly`` belong to stationary forefoot/heel sub-episodes
+    that share a rigid shoe with a full-sole interval: they preserve ankle/toe
+    positions and pitch and only align the carried lateral axis with the shared
+    flat shoe frame.  Legacy orientation records without physical normals
+    retain their exact lateral-axis contract.  Stationarity and anchor checks
+    remain mandatory: plane alignment alone does not establish a stationary
+    material patch.
     """
     encoded = np.asarray(coordinates, dtype=float).copy()
     if not isinstance(orientations, dict):
         return encoded
     world = rig.global_rotations(encoded)
+    from .native_material_frames import apply_foot_roll_targets
     for side, values in orientations.items():
         try:
             frames = np.asarray(values['frames'], dtype=int)
             desired_world = np.asarray(values['worldRotations'], dtype=float)
             local_axes = np.asarray(values.get(
                 'localSoleNormals', values['localMaterialAxes']), dtype=float)
+            local_material_axes = np.asarray(values['localMaterialAxes'], dtype=float)
         except (KeyError, TypeError, ValueError):
             continue
         if (frames.ndim != 1 or desired_world.shape != (len(frames), 3, 3)
                 or local_axes.shape != (len(frames), 3)
+                or local_material_axes.shape != (len(frames), 3)
                 or not np.isfinite(desired_world).all()
                 or not np.isfinite(local_axes).all()
+                or not np.isfinite(local_material_axes).all()
                 or np.any(frames < 0) or np.any(frames >= len(encoded))):
             return None
+        roll_only = values.get('rollOnly')
+        if roll_only is None:
+            roll_mask = np.zeros(len(frames), dtype=bool)
+        else:
+            roll_mask = np.asarray(roll_only, dtype=bool)
+            if roll_mask.shape != (len(frames),):
+                return None
+        if np.any(roll_mask):
+            try:
+                encoded = apply_foot_roll_targets(
+                    rig, encoded, side, frames[roll_mask],
+                    desired_world[roll_mask], local_material_axes[roll_mask])
+            except (KeyError, TypeError, ValueError):
+                return None
+        if not np.any(~roll_mask):
+            continue
+        active_frames = frames[~roll_mask]
+        active_desired = desired_world[~roll_mask]
+        active_axes = local_axes[~roll_mask]
         foot = rig.names.index(f'{side}_foot')
         ankle = rig.names.index(f'{side}_ankle')
         if foot not in rig.slots or ankle not in rig.parents:
@@ -3667,10 +3917,10 @@ def _encode_native_fullsole_material_twists(rig, coordinates, orientations):
         offset_length = float(np.linalg.norm(offset))
         if offset_length <= _EPS:
             return None
-        current_world = world[foot][frames]
+        current_world = world[foot][active_frames]
         forward = np.einsum('fij,j->fi', current_world, offset / offset_length)
-        current_axis = np.einsum('fij,fj->fi', current_world, local_axes)
-        target_axis = np.einsum('fij,fj->fi', desired_world, local_axes)
+        current_axis = np.einsum('fij,fj->fi', current_world, active_axes)
+        target_axis = np.einsum('fij,fj->fi', active_desired, active_axes)
         current_lateral = current_axis - forward * np.sum(
             current_axis * forward, axis=1, keepdims=True)
         target_lateral = target_axis - forward * np.sum(
@@ -3686,10 +3936,10 @@ def _encode_native_fullsole_material_twists(rig, coordinates, orientations):
         angles = np.arctan2(sine, cosine)
         corrected_world = (Rotation.from_rotvec(forward * angles[:, None])
                            * Rotation.from_matrix(current_world)).as_matrix()
-        parent_world = world[ankle][frames]
+        parent_world = world[ankle][active_frames]
         local = np.einsum('fji,fjk->fik', parent_world, corrected_world)
         slot = rig.slots[foot]
-        encoded[frames, slot:slot + 3] = Rotation.from_matrix(local).as_rotvec()
+        encoded[active_frames, slot:slot + 3] = Rotation.from_matrix(local).as_rotvec()
     return encoded
 
 
@@ -5133,6 +5383,9 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                 'sideAxes': np.einsum('fij,fj->fi', world_rotations, local_axes),
                 'worldRotations': world_rotations.copy(),
                 'localMaterialAxes': local_axes.copy(),
+                'rollOnly': np.asarray(
+                    orientation.get('rollOnly', np.zeros(len(frames), dtype=bool)),
+                    dtype=bool).copy(),
             }
             if 'localSoleNormals' in orientation:
                 orientation_targets[side]['localSoleNormals'] = np.asarray(
@@ -5162,6 +5415,31 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
         from .supported_contact_rig import project_supported_native_foot_coordinates
         from .foot_geometry import foot_scale_from_pose
 
+        def solver_orientations(orientations):
+            # The coupled hard-contract restoration places full-sole keys; its
+            # roll-only forefoot/heel rows are fit guidance and must not add a
+            # nonlinear projection to every hard probe.  The fit receives and
+            # enforces them from the full orientation handoff below.
+            filtered = {}
+            for side, values in (orientations or {}).items():
+                frames = np.asarray(values.get('frames', ()), dtype=int)
+                roll = values.get('rollOnly')
+                if roll is None:
+                    filtered[side] = values
+                    continue
+                keep = ~np.asarray(roll, dtype=bool)
+                if not np.any(keep):
+                    continue
+                filtered[side] = {
+                    key: (value[keep] if isinstance(value, np.ndarray)
+                          and value.shape[:1] == frames.shape else value)
+                    for key, value in values.items()
+                    if key != 'rollOnly'
+                }
+            return filtered
+
+        coupled_orientations = solver_orientations(fullsole['orientations'])
+
         def project_material_seed(value, trajectory_tracks=None):
             projection = projection_track_copy(fullsole)
             if trajectory_tracks is not None:
@@ -5180,9 +5458,9 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             projected = project_supported_native_foot_coordinates(
                 rig, value, projection, {},
                 current_knee_pivot=True, joint_pins=pins)
-            if fullsole['orientations']:
+            if coupled_orientations:
                 projected = _encode_native_fullsole_material_twists(
-                    rig, projected, fullsole['orientations'])
+                    rig, projected, coupled_orientations)
             return projected
 
         seed_encoded = None
@@ -5233,7 +5511,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             rig, baseline, specs, fullsole['materialCoverage'],
             solver_pins, fullsole['targets'],
             seed_coordinates=seed_encoded,
-            fullsole_orientations=fullsole['orientations'],
+            fullsole_orientations=coupled_orientations,
             geometry=native_foot_geometry,
             scale=(foot_scale if foot_scale is not None
                    else foot_scale_from_pose(points[0], rig.names)),

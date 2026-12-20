@@ -907,6 +907,313 @@ def stationary_sole_placement(points, names, evidence, geometry):
     return level, {side: lateral / np.linalg.norm(lateral, axis=1, keepdims=True)}
 
 
+_STATIONARY_CANONICAL_FLIP = np.diag([1., -1., 1.])
+
+
+def _stationary_track_basis(track, frame, *, forward=None, lateral=None):
+    """Orthonormal forward/lateral/up frame from a native side track key.
+
+    The native shoe mesh is authored in ``(forward, lateral, up=cross(lateral,
+    forward))`` components.  Flipping the lateral component gives a right-handed
+    canonical shoe frame whose coordinates are transformed by proper rotations;
+    the physical lateral axis is the negative of canonical y.  Callers may
+    supply the posed forward/lateral frame explicitly (for example the solver
+    baseline or material binding) instead of the stored refreshable track key.
+    """
+    direction = np.asarray(
+        track['directions'][frame] if forward is None else forward, dtype=float)
+    lateral = np.asarray(
+        track['sideAxes'][frame] if lateral is None else lateral, dtype=float)
+    direction_length = float(np.linalg.norm(direction))
+    if direction_length <= 1e-12:
+        return None
+    direction = direction / direction_length
+    lateral = lateral - direction * float(np.dot(lateral, direction))
+    lateral_length = float(np.linalg.norm(lateral))
+    if lateral_length <= 1e-12:
+        return None
+    lateral = lateral / lateral_length
+    up = np.cross(lateral, direction)
+    left_handed = np.stack((direction, lateral, up), axis=1)
+    canonical = left_handed @ _STATIONARY_CANONICAL_FLIP
+    return direction, lateral, up, left_handed, canonical
+
+
+def stationary_material_canonical_rotation(track, side, frame, sole_normal_local,
+                                           target_normal, *, forward=None,
+                                           lateral=None):
+    """Rotation from canonical shoe coordinates to a flat support pose.
+
+    The native geometry stores one fixed sole normal in shoe-local components.
+    Its posed world normal is mapped to the qualified support normal while the
+    observed forward heading is preserved.  Applying this rotation to the
+    right-handed canonical shoe coordinates gives one rigid shoe pose that can
+    place every material anchor on a single support plane.  Returns ``None``
+    when the track basis or normal is degenerate.
+    """
+    basis = _stationary_track_basis(
+        track, frame, forward=forward, lateral=lateral)
+    if basis is None:
+        return None
+    direction, _, _, left_handed, canonical = basis
+    normal_local = np.asarray(sole_normal_local, dtype=float)
+    normal = np.asarray(target_normal, dtype=float)
+    if (normal_local.shape != (3,) or normal.shape != (3,)
+            or not np.isfinite(normal_local).all() or not np.isfinite(normal).all()):
+        return None
+    local_length = float(np.linalg.norm(normal_local))
+    normal_length = float(np.linalg.norm(normal))
+    if local_length <= 1e-12 or normal_length <= 1e-12:
+        return None
+    normal_local = normal_local / local_length
+    normal = normal / normal_length
+    reference_normal = left_handed @ normal_local
+    from .joint_plant_initialization import _native_fullsole_material_rotation
+    correction = _native_fullsole_material_rotation(
+        reference_normal, direction, normal, direction)
+    if correction is None or not np.isfinite(correction).all():
+        return None
+    rotation = correction @ canonical
+    if (not np.isfinite(rotation).all()
+            or abs(float(np.linalg.det(rotation)) - 1.) > 1e-6):
+        return None
+    return rotation
+
+
+def stationary_material_support_groups(track, side, count, *, forwards=None,
+                                       laterals=None):
+    """Group contiguous stationary shoe episodes on one support plane.
+
+    One physical shoe is a rigid body.  Consecutive stationary episodes on the
+    same foot and support plane therefore share one world pose and one material
+    side axis, even when the source contact classifier splits the interval into
+    full-sole and forefoot/heel chunks.  The group also carries one pooled flat
+    rotation selected from the positive full-sole rows, so per-episode source
+    ankle roll cannot calibrate the same shoe differently.
+    """
+    if (not isinstance(track, dict) or not isinstance(track.get('episodes'), list)
+            or 'active' not in track or 'directions' not in track
+            or 'sideAxes' not in track):
+        return []
+    active = np.asarray(track['active'], dtype=bool)
+    if active.shape != (int(count),):
+        return []
+    entries = []
+    for episode in track['episodes']:
+        if (not isinstance(episode, dict)
+                or str(episode.get('mode')) != 'stationary'
+                or str(episode.get('regionRole')) not in {'full_sole', 'forefoot', 'heel'}):
+            continue
+        try:
+            start = int(episode['startFrame'])
+            end = int(episode['endFrame'])
+            normal = np.asarray(episode['surfaceNormal'], dtype=float)
+            plane = float(episode['planeOffsetMeters'])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            continue
+        if (start < 0 or end < start or end >= len(active)
+                or normal.shape != (3,) or not np.isfinite(normal).all()
+                or not np.isfinite(plane)):
+            continue
+        length = float(np.linalg.norm(normal))
+        if length <= 1e-12:
+            continue
+        rows = np.flatnonzero(active[start:end + 1]) + start
+        if not len(rows):
+            continue
+        entries.append({
+            'episode': episode, 'startFrame': start, 'endFrame': end,
+            'normal': normal / length, 'plane': plane, 'rows': rows})
+    entries.sort(key=lambda item: (item['startFrame'], item['endFrame']))
+    raw_groups = []
+    for entry in entries:
+        if raw_groups:
+            previous = raw_groups[-1]
+            last = previous[-1]
+            same_plane = (
+                float(np.dot(previous[0]['normal'], entry['normal'])) >= 1. - 1e-8
+                and abs(previous[0]['plane'] - entry['plane']) <= 1e-5)
+            contiguous = entry['startFrame'] <= last['endFrame'] + 1
+            if same_plane and contiguous:
+                previous.append(entry)
+                continue
+        raw_groups.append([entry])
+    groups = []
+    for members in raw_groups:
+        episodes = [member['episode'] for member in members]
+        rows = np.unique(np.concatenate([member['rows'] for member in members]))
+        if len(rows) < 2:
+            continue
+        fullsole = [
+            episode for episode in episodes
+            if str(episode.get('regionRole')) == 'full_sole'
+            and episode.get('soleNormalLocalMeters') is not None]
+        reference_frame = int(rows[0])
+        rotation = None
+        sole_normal_local = None
+        target_normal = members[0]['normal']
+        potential_reconciliation = bool(
+            len(episodes) >= 2
+            and all(is_unobserved_stationary_material_anchor(episode)
+                    for episode in episodes))
+        if fullsole and potential_reconciliation:
+            normals = []
+            for episode in fullsole:
+                value = np.asarray(episode['soleNormalLocalMeters'], dtype=float)
+                length = float(np.linalg.norm(value))
+                if (value.shape != (3,) or not np.isfinite(value).all()
+                        or length <= 1e-12):
+                    normals = []
+                    break
+                normals.append(value / length)
+            if normals and all(np.allclose(value, normals[0], atol=1e-5, rtol=0.)
+                               for value in normals[1:]):
+                sole_normal_local = normals[0]
+                target_normal = np.asarray(fullsole[0]['surfaceNormal'], dtype=float)
+                target_normal = target_normal / float(np.linalg.norm(target_normal))
+                fullsole_rows = sorted({
+                    int(row) for episode in fullsole
+                    for row in range(int(episode['startFrame']),
+                                     int(episode['endFrame']) + 1)
+                    if active[int(row)]})
+                candidates, candidate_frames = [], []
+                for frame in fullsole_rows:
+                    candidate = stationary_material_canonical_rotation(
+                        track, side, frame, sole_normal_local, target_normal,
+                        forward=(None if forwards is None else forwards[frame]),
+                        lateral=(None if laterals is None else laterals[frame]))
+                    if candidate is not None:
+                        candidate_frames.append(frame)
+                        candidates.append(candidate)
+                if candidates:
+                    from scipy.spatial.transform import Rotation
+                    quaternions = Rotation.from_matrix(
+                        np.stack(candidates, axis=0)).as_quat()
+                    distances = 2. * np.arccos(np.clip(
+                        np.abs(quaternions @ quaternions.T), 0., 1.))
+                    best = int(np.argmin(distances.sum(axis=1)))
+                    reference_frame = int(candidate_frames[best])
+                    rotation = candidates[best]
+        reconciled = bool(rotation is not None and potential_reconciliation)
+        groups.append({
+            'episodes': episodes,
+            'activeFrames': rows,
+            'startFrame': int(rows[0]), 'endFrame': int(rows[-1]),
+            'referenceFrame': reference_frame,
+            'rotation': rotation,
+            'reconciled': reconciled,
+            'soleNormalLocalMeters': sole_normal_local,
+            'surfaceNormal': target_normal,
+            'planeOffsetMeters': float(members[0]['plane']),
+        })
+    return groups
+
+
+def reconcile_rigid_stationary_material_targets(tracks, points, names, *,
+                                                side_axes=None, cyclic=False):
+    """Re-sign inferred stationary material targets to one rigid shoe pose.
+
+    Inferred full-sole and forefoot anchors are selected from the same rigid
+    shoe.  Computing each target independently from the source side axis
+    transports unobservable ankle roll into different world targets for the same
+    shoe, so no single pose can keep both stationary.  The positive full-sole
+    rows own one flat rigid rotation; every inferred target in that continuous
+    stationary support group is re-expressed through that same rotation and a
+    weighted translation.  Observed anchors are never edited.
+    """
+    if not isinstance(tracks, dict) or tracks.get('version') != 2:
+        return tracks
+    values = np.asarray(points, dtype=float)
+    names = list(names)
+    if values.ndim != 3 or values.shape[1:] != (len(names), 3):
+        return tracks
+    for side in ('left', 'right'):
+        track = tracks.get(side)
+        ankle_name, foot_name = f'{side}_ankle', f'{side}_foot'
+        if (not isinstance(track, dict) or ankle_name not in names
+                or foot_name not in names):
+            continue
+        count = len(track.get('active') or [])
+        if not count:
+            continue
+        ankle_i, foot_i = names.index(ankle_name), names.index(foot_name)
+        bone = values[:, foot_i] - values[:, ankle_i]
+        bone_lengths = np.linalg.norm(bone, axis=1)
+        valid_lengths = bone_lengths[np.isfinite(bone_lengths) & (bone_lengths > 1e-9)]
+        if not len(valid_lengths):
+            continue
+        bone_length = float(np.median(valid_lengths))
+        forwards = None
+        laterals = None
+        axes = (side_axes or {}).get(side) if isinstance(side_axes, dict) else None
+        if axes is not None:
+            axes = np.asarray(axes, dtype=float)
+            direction = values[:, foot_i] - values[:, ankle_i]
+            lengths = np.linalg.norm(direction, axis=1, keepdims=True)
+            if (axes.shape == (count, 3) and np.isfinite(axes).all()
+                    and np.all(lengths > 1e-9)):
+                forwards = direction / lengths
+                laterals = axes
+        try:
+            groups = stationary_material_support_groups(
+                track, side, count, forwards=forwards, laterals=laterals)
+        except (KeyError, TypeError, ValueError, IndexError):
+            continue
+        for group in groups:
+            if not group.get('reconciled'):
+                continue
+            rotation = np.asarray(group['rotation'], dtype=float)
+            normal_local = np.asarray(group['soleNormalLocalMeters'], dtype=float)
+            normal = np.asarray(group['surfaceNormal'], dtype=float)
+            plane = float(group['planeOffsetMeters'])
+            canonical_normal = _STATIONARY_CANONICAL_FLIP @ normal_local
+            entries = []
+            valid_group = True
+            for episode in group['episodes']:
+                if not is_unobserved_stationary_material_anchor(episode):
+                    valid_group = False
+                    break
+                try:
+                    offset = np.asarray(episode['materialOffsetLocalMeters'], dtype=float)
+                    reference = float(episode['referenceLengthMeters'])
+                    target = np.asarray(episode['targetWorld'], dtype=float)
+                except (KeyError, TypeError, ValueError, OverflowError):
+                    valid_group = False
+                    break
+                if (offset.shape != (3,) or not np.isfinite(offset).all()
+                        or not np.isfinite(reference) or reference <= 1e-9
+                        or target.shape != (3,) or not np.isfinite(target).all()):
+                    valid_group = False
+                    break
+                factor = bone_length / reference
+                canonical = factor * (_STATIONARY_CANONICAL_FLIP @ offset)
+                entries.append((episode, canonical, target))
+            if not valid_group or not entries:
+                continue
+            weights = np.asarray([
+                float(int(episode['endFrame']) - int(episode['startFrame']) + 1)
+                for episode, _, _ in entries], dtype=float)
+            residuals, planes = [], []
+            for _, canonical, target in entries:
+                target_on_plane = target - (float(np.dot(target, normal)) - plane) * normal
+                residual = target_on_plane - rotation @ canonical
+                residual -= float(np.dot(residual, normal)) * normal
+                residuals.append(residual)
+                planes.append(float(np.dot(canonical_normal, canonical)))
+            total_weight = float(np.sum(weights))
+            if not np.isfinite(total_weight) or total_weight <= 0.:
+                continue
+            translation_tangent = np.sum(
+                np.asarray(residuals, dtype=float) * weights[:, None], axis=0) / total_weight
+            c_plane = float(np.dot(np.asarray(planes, dtype=float), weights) / total_weight)
+            translation = (translation_tangent
+                           + (plane - c_plane) * normal)
+            for episode, canonical, _ in entries:
+                episode['targetWorld'] = (
+                    translation + rotation @ canonical).tolist()
+    return tracks
+
+
 def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evidence,
                                      native_geometry, *, floor=None, rest_pitches=None,
                                      cyclic=False, inferred_rolling=None, inferred_floor_keys=None):
@@ -1380,6 +1687,8 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
     tracks = native_material_contact_tracks(
         rig, points, owned, side_axes, episodes_by_side,
         anchor_ids=identities, cyclic=cyclic, evidence=evidence)
+    reconcile_rigid_stationary_material_targets(
+        tracks, points, names, side_axes=side_axes, cyclic=cyclic)
     for side in ('left', 'right'):
         if side not in tracks:
             continue

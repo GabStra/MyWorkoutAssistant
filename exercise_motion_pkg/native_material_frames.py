@@ -302,13 +302,73 @@ def freeze_material_frames(rig, tracks, source_axes):
     rotations = rig.global_rotations(reference)
     binding = {'version': 1, 'referenceCoordinates': reference.tolist(),
                'referenceBoneSides': {}, 'stationaryLocalBindings': {}}
+    from .contact_interpolation import (
+        _stationary_track_basis, stationary_material_support_groups,
+    )
     for side in ('left', 'right'):
         key = f'{side}_ankle->{side}_foot'
         track = tracks.get(side) or {}
         binding['referenceBoneSides'][key] = np.asarray(track.get('sideAxes', source_axes[side]), dtype=float).tolist()
         active = np.asarray(track.get('active', np.zeros(len(reference))), dtype=bool)
+        if active.shape != (len(reference),):
+            active = np.zeros(len(reference), dtype=bool)
         ids = np.asarray(track.get('anchorIds', [None]*len(reference)), dtype=object)
+        if ids.shape != (len(reference),):
+            ids = np.full(len(reference), None, dtype=object)
+        foot = rig.names.index(f'{side}_foot')
         occupied = set()
+        reference_points = rig.decode(reference)
+        ankle = rig.names.index(f'{side}_ankle')
+        group_forwards = reference_points[:, foot] - reference_points[:, ankle]
+        group_lengths = np.linalg.norm(group_forwards, axis=1, keepdims=True)
+        group_forwards = group_forwards / np.maximum(group_lengths, 1e-12)
+        raw_side_axes = (
+            np.asarray(track.get('sideAxes'), dtype=float)
+            if track and track.get('sideAxes') is not None else None)
+        group_laterals = (
+            raw_side_axes
+            if raw_side_axes is not None
+            and raw_side_axes.shape == (len(reference), 3) else None)
+        groups = stationary_material_support_groups(
+            track, side, len(reference), forwards=group_forwards,
+            laterals=group_laterals) if track else []
+        # A continuous stationary support group is one rigid shoe.  Every
+        # episode in that group shares the one local lateral axis derived from
+        # the full-sole reference frame, instead of independently calibrating
+        # against unsupported per-episode ankle roll.
+        for group in groups:
+            if not group.get('reconciled'):
+                continue
+            rows = np.asarray(group['activeFrames'], dtype=int)
+            rows = rows[active[rows]]
+            rows = np.unique(rows)
+            if len(rows) < 2 or occupied.intersection(rows.tolist()):
+                continue
+            reference_frame = int(group['referenceFrame'])
+            basis = _stationary_track_basis(
+                track, reference_frame, forward=group_forwards[reference_frame],
+                lateral=None if group_laterals is None else group_laterals[reference_frame])
+            if basis is None:
+                continue
+            _, _, _, _, canonical = basis
+            foot_rotation = rotations[foot][reference_frame]
+            local_frame = foot_rotation.T @ canonical
+            local_axis = -local_frame[:, 1]
+            local_length = float(np.linalg.norm(local_axis))
+            if (not np.isfinite(local_axis).all() or local_length <= 1e-8):
+                continue
+            local_axis = local_axis / local_length
+            anchor_values = {
+                episode.get('anchorId') for episode in group['episodes']
+                if episode.get('anchorId') is not None}
+            anchor = next(iter(anchor_values)) if len(anchor_values) == 1 else None
+            binding['stationaryLocalBindings'].setdefault(key, []).append({
+                'startFrame': int(group['startFrame']),
+                'endFrame': int(group['endFrame']),
+                'anchorId': anchor,
+                'activeFrames': rows.tolist(),
+                'localSideAxis': local_axis.tolist()})
+            occupied.update(rows.tolist())
         for episode in track.get('episodes', []):
             if episode.get('mode') != 'stationary' or episode.get('regionRole') != 'full_sole':
                 continue
@@ -319,9 +379,16 @@ def freeze_material_frames(rig, tracks, source_axes):
                 rows = rows[ids[rows] == anchor]
             if len(rows) < 2 or occupied.intersection(rows.tolist()):
                 continue
-            foot = rig.names.index(f'{side}_foot')
+            # Episodes already owned by a reconciled rigid support group keep
+            # that group's single calibrated axis.
+            if any(start >= entry['startFrame'] and end <= entry['endFrame']
+                   and occupied.intersection(rows.tolist())
+                   for entry in binding['stationaryLocalBindings'].get(key, [])):
+                continue
             from .contact_interpolation import stationary_material_reference_frames
             reference_rows = stationary_material_reference_frames(track, episode, len(reference))
+            if not len(reference_rows):
+                continue
             reference_frame = int(reference_rows[0])
             local = rotations[foot][reference_frame].T @ calibrated[side][reference_frame]
             binding['stationaryLocalBindings'].setdefault(key, []).append({
@@ -329,6 +396,61 @@ def freeze_material_frames(rig, tracks, source_axes):
                 'activeFrames': rows.tolist(), 'localSideAxis': local.tolist()})
             occupied.update(rows.tolist())
     return binding
+
+def apply_foot_roll_targets(rig, coordinates, side, frames, desired_world,
+                            local_axes):
+    """Rotate only the foot about its current forward axis onto target side axes.
+
+    This is the roll-only projection for stationary forefoot/heel sub-episodes
+    that share a rigid shoe with a full-sole interval.  Ankle/toe positions and
+    foot pitch remain untouched, so a legitimate toe pivot is preserved while
+    the unobservable lateral roll stays on the calibrated rigid shoe frame.
+    """
+    result = np.asarray(coordinates, dtype=float).copy()
+    frames = np.asarray(frames, dtype=int)
+    desired_world = np.asarray(desired_world, dtype=float)
+    local_axes = np.asarray(local_axes, dtype=float)
+    if (frames.ndim != 1 or frames.size == 0
+            or desired_world.shape != (len(frames), 3, 3)
+            or local_axes.shape != (len(frames), 3)
+            or not np.isfinite(desired_world).all()
+            or not np.isfinite(local_axes).all()):
+        raise ValueError('foot roll target input is malformed')
+    names = list(rig.names)
+    foot = names.index(f'{side}_foot')
+    parent = int(rig.parents[foot])
+    if parent < 0 or foot not in rig.slots:
+        raise ValueError('foot roll target requires a foot joint parent')
+    offset = np.asarray(rig.offsets[foot], dtype=float)
+    offset_length = float(np.linalg.norm(offset))
+    if offset_length <= 1e-12:
+        raise ValueError('foot roll target has a degenerate bone offset')
+    world = rig.global_rotations(result)
+    current = world[foot][frames]
+    forward = np.einsum('fij,j->fi', current, offset / offset_length)
+    current_axis = np.einsum('fij,fj->fi', current, local_axes)
+    target_axis = np.einsum('fij,fj->fi', desired_world, local_axes)
+    current_lateral = current_axis - forward * np.sum(
+        current_axis * forward, axis=1, keepdims=True)
+    target_lateral = target_axis - forward * np.sum(
+        target_axis * forward, axis=1, keepdims=True)
+    current_length = np.linalg.norm(current_lateral, axis=1)
+    target_length = np.linalg.norm(target_lateral, axis=1)
+    if np.any(current_length <= 1e-9) or np.any(target_length <= 1e-9):
+        raise ValueError('foot roll target produced a degenerate side axis')
+    current_lateral /= current_length[:, None]
+    target_lateral /= target_length[:, None]
+    sine = np.sum(forward * np.cross(current_lateral, target_lateral), axis=1)
+    cosine = np.clip(np.sum(current_lateral * target_lateral, axis=1), -1., 1.)
+    angle = np.arctan2(sine, cosine)
+    corrected_world = (
+        Rotation.from_rotvec(forward * angle[:, None]) * Rotation.from_matrix(current)
+    ).as_matrix()
+    parent_world = world[parent][frames]
+    local = np.einsum('fji,fjk->fik', parent_world, corrected_world)
+    slot = rig.slots[foot]
+    result[frames, slot:slot + 3] = Rotation.from_matrix(local).as_rotvec()
+    return result
 
 
 def _mirrored_model_side(tracks, support_evidence=None):
