@@ -2347,10 +2347,6 @@ def _run_staged_bake_wave(
         tuple[StagedWaveItem, list[tuple[RankedCandidate, Path]]],
     ] = {}
     ready_source_ids: set[str] = set()
-    # One approved source is enough to start downstream work. Requiring a
-    # second ready exercise lets queued source reviews start another decision
-    # solely because of thread completion order.
-    source_yield_threshold = 1
     prepared_contracts: dict[str, dict[str, Any] | None] = {}
     reconstruction_only_candidates: set[str] = set()
     separate_gpu_residency = _wave_uses_separate_gpu_residency(items)
@@ -2381,82 +2377,15 @@ def _run_staged_bake_wave(
         and callable_accepts_keyword(accelerator_phase, "gpu_lane")
         else {}
     )
-    stream_source_handoffs = gvhmr_stage_split
-    early_reconstruction_executor = (
-        ThreadPoolExecutor(max_workers=1, thread_name_prefix="motion-early-reconstruction")
-        if source_lane_kwargs and not stream_source_handoffs else None
-    )
-    early_reconstruction_results: dict[tuple[str, str], tuple[Any, float] | BaseException] = {}
-    early_reconstruction_metrics: dict[str, dict[str, Any]] = {}
+    # Independent GPU lanes can use the same bounded pipeline as split inference.
+    # Hand off the whole approved portfolio so fitting needn't wait for unrelated reviews.
+    stream_source_handoffs = gvhmr_stage_split or bool(source_lane_kwargs)
+    reconstruction_lane = {"gpu_lane": "reconstruction"} if source_lane_kwargs else {}
+    if source_lane_kwargs:
+        metrics["earlyReconstructionOverlap"] = {}
     source_intervals: dict[str, tuple[float, float, float, float]] = {}
     generation_intervals: dict[str, tuple[float, float]] = {}
 
-    def early_metric_key(exercise_id: str, candidate_key: str) -> str:
-        return json.dumps([exercise_id, candidate_key], separators=(",", ":"))
-
-    def early_reconstruction(candidate: RankedCandidate, item: StagedWaveItem, video_path: Path):
-        started = time.perf_counter()
-        candidate_identity = (item.exercise_id, _candidate_key(candidate))
-        generation_intervals[_candidate_key(candidate)] = (started, started)
-        metric_key = early_metric_key(*candidate_identity)
-        early_reconstruction_metrics[metric_key] = {"status": "running", "startedAt": _utc_now()}
-        stage_identity = {
-            "schemaVersion": 1,
-            "runId": str(item.run_id or str(wave_id).partition("-wave-")[0] or wave_id),
-            "waveId": str(wave_id),
-            "exerciseId": str(item.exercise_id),
-            "candidateId": str(_candidate_key(candidate)),
-        }
-
-        def run_gpu(operation):
-            with accelerator_phase(wave_id, "reconstruction", gpu_lane="reconstruction"):
-                return source_session.run_without_llama_overlap(operation)
-
-        kwargs: dict[str, Any] = {
-            "request": item.request,
-            "prepared_video_path": video_path,
-            "run_reconstruction_exclusive": run_gpu,
-        }
-        if callable_accepts_keyword(generate_candidate_motion, "stage_identity"):
-            kwargs["stage_identity"] = stage_identity
-        _attach_generation_support_evidence(
-            kwargs, item, candidate, video_path, source_session, prepared_contracts.get(_candidate_key(candidate)))
-        try:
-            result = generate_candidate_motion(candidate, **kwargs)
-        except BaseException as exc:
-            elapsed = time.perf_counter() - started
-            generation_intervals[_candidate_key(candidate)] = (started, time.perf_counter())
-            early_reconstruction_results[candidate_identity] = exc
-            early_reconstruction_metrics[metric_key] = {
-                "status": "failed",
-                "startedAt": early_reconstruction_metrics[metric_key]["startedAt"],
-                "finishedAt": _utc_now(),
-                "elapsedSeconds": round(elapsed, 3),
-                "error": f"{type(exc).__name__}: {exc}",
-            }
-            return
-        elapsed = time.perf_counter() - started
-        generation_intervals[_candidate_key(candidate)] = (started, time.perf_counter())
-        early_reconstruction_results[candidate_identity] = (result, elapsed)
-        early_reconstruction_metrics[metric_key] = {
-            "status": "prepared",
-            "startedAt": early_reconstruction_metrics[metric_key]["startedAt"],
-            "finishedAt": _utc_now(),
-            "elapsedSeconds": round(elapsed, 3),
-        }
-
-    def submit_early_reconstruction(candidate: RankedCandidate, item: StagedWaveItem, video_path: Path) -> None:
-        if early_reconstruction_executor is None:
-            return
-        metric_key = early_metric_key(item.exercise_id, _candidate_key(candidate))
-        early_reconstruction_metrics[metric_key] = {"status": "queued", "queuedAt": _utc_now()}
-        early_reconstruction_executor.submit(
-            copy_context().run,
-            early_reconstruction,
-            candidate,
-            item,
-            video_path,
-        )
     if gvhmr_stage_split or accelerator_phase is None:
         source_phase_gate = nullcontext()
     else:
@@ -2883,13 +2812,10 @@ def _run_staged_bake_wave(
                         if source_identity in selected_source_identities:
                             continue
                         with checkpoint_lock:
-                            # A single approved source is enough to hand off to the
-                            # GPU stage. Active workers finish their current attempt;
-                            # queued source turns yield before spending another VLM
-                            # decision, including when they have not started yet.
+                            # Only a sequential wave has to release the source lane
+                            # for a ready movement to start generation.
                             yield_source_turn = (
-                                not selected_sources
-                                and len(ready_source_ids) >= source_yield_threshold
+                                not stream_source_handoffs and not selected_sources and bool(ready_source_ids)
                             )
                         if yield_source_turn:
                             source_turn_incomplete = False
@@ -3649,14 +3575,6 @@ def _run_staged_bake_wave(
                             prepared[item.exercise_id] = (item, selected_sources)
                         if stream_source_handoffs and selected_sources:
                             source_ready_queue.put((item.exercise_id, item, selected_sources))
-                        if selected_sources and early_reconstruction_executor is not None:
-                            candidate, video_path = selected_sources[0]
-                            key = _candidate_key(candidate)
-                            early_reconstruction_metrics[early_metric_key(item.exercise_id, key)] = {
-                                "status": "queued",
-                                "queuedAt": _utc_now(),
-                            }
-                            submit_early_reconstruction(candidate, item, video_path)
                         if not selected_sources:
                             if state["source"].get("status") != "needs_source_review":
                                 state["source"]["status"] = "failed"
@@ -3702,9 +3620,6 @@ def _run_staged_bake_wave(
                         state["status"] = "retry_required"
                 source_phase_completed = True
             finally:
-                if early_reconstruction_executor is not None:
-                    early_reconstruction_executor.shutdown(wait=True)
-                    metrics["earlyReconstructionOverlap"] = early_reconstruction_metrics
                 # Only a nonempty reconstruction stage conflicts with this model's GPU
                 # residency. Keep one owner through empty reconstruction/final phases;
                 # exceptions and real reconstruction still release it here.
@@ -3760,7 +3675,7 @@ def _run_staged_bake_wave(
 
     def run_reconstruction_gpu(operation):
         nonlocal generation_gpu_operation_count
-        with accelerator_phase(wave_id, "reconstruction") if accelerator_phase else nullcontext():
+        with accelerator_phase(wave_id, "reconstruction", **reconstruction_lane) if accelerator_phase else nullcontext():
             if shared_llama_session_dir is not None:
                 if not separate_gpu_residency:
                     write_generation_holder_marker(shared_llama_session_dir, holder=wave_id)
@@ -3805,17 +3720,9 @@ def _run_staged_bake_wave(
         reconstruction_started = time.perf_counter()
         candidate_identity = _candidate_key(candidate)
         generation_start_times[_candidate_key(candidate)] = reconstruction_started
-        early_result = early_reconstruction_results.get((exercise_id, _candidate_key(candidate)))
-        if isinstance(early_result, BaseException):
-            raise early_result
-        if early_result is not None:
-            result, generation_seconds = early_result
-            if candidate_identity not in generation_intervals or generation_intervals[candidate_identity][1] <= generation_intervals[candidate_identity][0]:
-                generation_intervals[candidate_identity] = (
-                    reconstruction_started,
-                    reconstruction_started + generation_seconds,
-                )
-            return exercise_id, item, result, generation_seconds
+        if source_lane_kwargs:
+            key = json.dumps([exercise_id, candidate_identity], separators=(",", ":"))
+            metrics["earlyReconstructionOverlap"][key] = {"status": "running", "startedAt": _utc_now()}
         generate_kwargs: dict[str, Any] = {
             "request": item.request,
             "prepared_video_path": selected_video_path,
@@ -3904,6 +3811,11 @@ def _run_staged_bake_wave(
                     future_items[executor.submit(
                         copy_context().run, generate_item_motion, *candidate_job
                     )] = candidate_job
+                    if gvhmr_stage_split:
+                        split = metrics["gvhmrStageSplit"]
+                        split["maximumEarlyCandidatesInFlight"] = max(
+                            split.get("maximumEarlyCandidatesInFlight", 0), len(future_items),
+                        )
 
             submit_ready_candidates()
             while future_items or not source_finished:
@@ -3988,6 +3900,11 @@ def _run_staged_bake_wave(
                                 mode=item.request.artifact_retention,
                             )
                         reconstruction_attempts[exercise_id].append(attempt)
+                    if source_lane_kwargs:
+                        key = json.dumps([exercise_id, _candidate_key(candidate)], separators=(",", ":"))
+                        metrics["earlyReconstructionOverlap"].setdefault(key, {}).update(
+                            status=attempt["status"], finishedAt=_utc_now(), elapsedSeconds=attempt["elapsedSeconds"],
+                        )
                     reconstruction_completed_count += 1
                     state["reconstruction"] = {
                         "status": generation_status(reconstruction_attempts[exercise_id], len(prepared[exercise_id][1])),
@@ -4581,7 +4498,7 @@ def _run_staged_bake_wave(
             state["reconstruction"]["status"] = "failed"
             state["status"] = "retry_required"
 
-    with accelerator_phase(wave_id, "reconstruction") if accelerator_phase else nullcontext():
+    with accelerator_phase(wave_id, "reconstruction", **reconstruction_lane) if accelerator_phase else nullcontext():
         reconstruction_release = _stop_warm_reconstruction_worker_before_vlm(
             [item for item, _sources in prepared.values()]
         )

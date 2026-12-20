@@ -429,6 +429,7 @@ def test_split_gpu_hands_first_approved_source_to_reconstruction_while_reviews_c
     ) for index, item in enumerate(items)}
 
     reconstruction_started = threading.Event()
+    first_finalized = threading.Event()
     second_review_finished = threading.Event()
     generation_calls = {}
 
@@ -438,6 +439,7 @@ def test_split_gpu_hands_first_approved_source_to_reconstruction_while_reviews_c
     def review(candidate, **kwargs):
         if candidate.exercise_id == "second":
             assert reconstruction_started.wait(3), "reconstruction waited for the whole source wave"
+            assert first_finalized.wait(3), "fitting waited for the whole source wave"
             second_review_finished.set()
 
     def generate(candidate, **kwargs):
@@ -468,9 +470,13 @@ def test_split_gpu_hands_first_approved_source_to_reconstruction_while_reviews_c
     monkeypatch.setattr(wave, "prepare_candidate_input_video", prepare)
     monkeypatch.setattr(wave, "review_prepared_source", review)
     monkeypatch.setattr(wave, "generate_candidate_motion", generate)
-    monkeypatch.setattr(wave, "run_bake_and_rank_pipeline", lambda *args, **kwargs: {
-        "selected": {"selectedWearSkeletonPath": str(tmp_path / "wear.json")}
-    })
+
+    def finalize(request, **kwargs):
+        if request.workspace.name == "first":
+            first_finalized.set()
+        return {"selected": {"selectedWearSkeletonPath": str(tmp_path / "wear.json")}}
+
+    monkeypatch.setattr(wave, "run_bake_and_rank_pipeline", finalize)
 
     report = wave.run_staged_bake_wave(
         items,
@@ -536,7 +542,8 @@ def test_gvhmr_stage_split_keeps_only_two_candidates_in_flight(tmp_path, monkeyp
             third_reviewed.set()
 
     def generate(candidate, **kwargs):
-        assert kwargs.get("run_reconstruction_exclusive") is None
+        # CLEF still needs the lease callback. Split extraction bypasses it in pipeline.py.
+        assert kwargs["request"].gvhmr_stage_split
         with count_lock:
             started_candidates.append(candidate.exercise_id)
             if len(started_candidates) == 2:
@@ -571,6 +578,8 @@ def test_gvhmr_stage_split_keeps_only_two_candidates_in_flight(tmp_path, monkeyp
         )
         assert two_started.wait(3)
         assert third_reviewed.wait(3)
+        with count_lock:
+            assert len(started_candidates) == 2
         release.set()
         report = report_future.result(timeout=10)
 
