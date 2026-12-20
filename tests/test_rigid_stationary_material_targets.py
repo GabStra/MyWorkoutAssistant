@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 from exercise_motion_pkg.contact_interpolation import (
     reconcile_rigid_stationary_material_targets,
@@ -27,7 +28,6 @@ def _fixture():
     lateral = np.cross(forward, np.array([0., 1., 0.]))
     lateral /= np.linalg.norm(lateral, axis=1, keepdims=True)
     angles = np.array([0.10, -0.15, 0.20, -0.08])
-    from scipy.spatial.transform import Rotation
     side_axes = np.asarray([
         Rotation.from_rotvec(forward[index] * angle).apply(lateral[index])
         for index, angle in enumerate(angles)])
@@ -94,3 +94,55 @@ def test_freeze_material_frames_binds_one_axis_for_whole_stationary_group():
     assert entries[0]["activeFrames"] == [0, 1, 2, 3]
     axis = np.asarray(entries[0]["localSideAxis"], dtype=float)
     assert abs(float(np.linalg.norm(axis)) - 1.) < 1e-9
+
+
+def test_free_leg_lift_preserves_shoe_orientation_and_other_leg():
+    from exercise_motion_pkg.joint_plant_initialization import _lift_free_foot_frames
+
+    rig, _, names, _, _ = _fixture()
+    q = rig.initial.copy()
+    ankle, foot = names.index("left_ankle"), names.index("left_foot")
+    lifted = _lift_free_foot_frames(rig, q, "left", np.array([0., .008, 0., 0.]))
+    delta = rig.decode(lifted) - rig.decode(q)
+    np.testing.assert_allclose(delta[1, [ankle, foot]], [[0., .008, 0.]] * 2, atol=1e-10)
+    np.testing.assert_allclose(delta[:, names.index("right_ankle")], 0., atol=1e-10)
+    np.testing.assert_allclose(rig.global_rotations(lifted)[foot],
+                               rig.global_rotations(q)[foot], atol=1e-10)
+    np.testing.assert_array_equal(lifted[[0, 2, 3]], q[[0, 2, 3]])
+
+
+def test_stationary_gap_eases_into_a_nonflat_seed_without_rebinding():
+    from exercise_motion_pkg.joint_plant_initialization import _stationary_gap_seed_specs
+
+    rig, points, names, _, _ = _fixture()
+    hip, knee, ankle, toe = [names.index("right_" + part)
+                             for part in ("hip", "knee", "ankle", "foot")]
+    count = 16
+    reference = np.repeat(points[:1], count, axis=0)
+    length = np.linalg.norm(rig.offsets[toe])
+    origin = reference[:, ankle]
+    reference[:, knee] = origin + [0., .4, 0.]
+    pitch = np.deg2rad(22.)
+    reference[:, toe] = origin + length * np.array([0., -np.sin(pitch), np.cos(pitch)])
+    flat = np.array([0., 0., length])
+    rotation = Rotation.align_vectors(flat, rig.offsets[toe])[0].as_matrix()
+    roll = np.ones(count, dtype=bool)
+    roll[[0, -1]] = False
+    pins = np.zeros(reference.shape[:2], dtype=bool)
+    pins[roll, toe] = True
+    fullsole = {"materialDerivedPins": pins, "orientations": {"right": {
+        "frames": np.arange(count), "rollOnly": roll,
+        "worldRotations": np.repeat(rotation[None], count, axis=0)}}}
+    spec = dict(side="right", indices=(hip, knee, ankle, toe),
+                targetAnkle=origin.copy(), targetToe=reference[:, toe].copy(),
+                referenceAnkleAngle=np.zeros(count), ankleTolerance=np.deg2rad(15.))
+    spec["targetToe"][~roll] = origin[~roll] + flat
+    original = spec["targetToe"].copy()
+    observations = dict(admissionJointNames=names, admissionContext=dict(reference=reference))
+    seed, = _stationary_gap_seed_specs(rig, [spec], fullsole, observations, 30.)
+    vectors = seed["targetToe"] - seed["targetAnkle"]
+    np.testing.assert_allclose(np.linalg.norm(vectors, axis=1), length)
+    assert 0 < -vectors[1, 1] < -vectors[count // 2, 1] < length * np.sin(pitch)
+    np.testing.assert_allclose(vectors[1], vectors[-2])
+    np.testing.assert_array_equal(spec["targetToe"], original)
+    np.testing.assert_array_equal(spec["referenceAnkleAngle"], 0.)

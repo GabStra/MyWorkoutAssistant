@@ -5082,6 +5082,84 @@ def _foot_chain_local_mask(problem, active):
     return local
 
 
+def _condition_support_articulation(problem, initial, bounds, active, deadline):
+    """Project key inequalities before paying for temporal finite differences.
+
+    Contact retraction and sole placement are frame-local. Perturb one channel
+    at every key together, keeping planted leg controls fixed. Only a full
+    production replay may accept the resulting trajectory.
+    """
+    from scipy.ndimage import gaussian_filter1d
+    from .foot_geometry import shoe_vertices
+    from .physical_validation import articulation_repair_margins
+    from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
+    from .support_geometry import _native_side_axes_for_coordinates
+
+    def pose(value):
+        return value[:problem.pose_size].reshape(problem.count, problem.width)
+
+    rig = problem.rig
+    reference = problem.admission_context["reference"]
+    sides = ("left", "right")
+    columns = list(range(3))
+    for side in sides:
+        if side in problem.fullsole_orientations:
+            continue
+        for part in ("knee", "ankle", "foot"):
+            joint = rig.names.index(f"{side}_{part}")
+            start = 3 + 3 * problem.joints.index(joint)
+            columns.extend(range(start, start + 3))
+    movable = pose(active)[:, columns]
+    # Scale translations to a typical foot lever arm in meters per radian.
+    scale = np.where(np.asarray(columns) < 3, .2, 1.)
+
+    def margins(value):
+        q = problem.coordinates(value)
+        points = rig.decode(q)
+        axes = _native_side_axes_for_coordinates(
+            rig, q, {"_nativeFootMaterialTracks": problem.tracks})
+        angles = articulation_repair_margins(points, rig.names, reference)
+        rows = [np.deg2rad(angles[f"{side}_{joint}"])
+                for side in sides for joint in ("knee", "ankle")]
+        for side in sides:
+            ankle, foot = (rig.names.index(f"{side}_{joint}") for joint in ("ankle", "foot"))
+            vertices = shoe_vertices(points[:, ankle], points[:, foot], axes[side],
+                                     None, problem.scale, native_geometry=problem.geometry["sides"][side])
+            rows.append((vertices[..., 1].min(axis=1) - problem.floor
+                         + PLAYBACK_FLOOR_LIMIT_METERS) / .1)
+        return np.column_stack(rows)
+
+    value = initial.copy()
+    # Interior targets allow for subframe interpolation and solver clearance.
+    interior = .008
+    for iteration in range(8):
+        current = margins(value)
+        if current.min() >= interior / 2:
+            break
+        derivatives = []
+        for index, column in enumerate(columns):
+            if monotonic() >= deadline:
+                return None
+            probe = value.copy()
+            pose(probe)[:, column] += 1e-4 * movable[:, index]
+            derivatives.append((margins(probe) - current) / 1e-4)
+        jacobian = np.stack(derivatives, axis=-1) * scale
+        # Alternating projections onto the linearized half spaces, batched
+        # across keys. Smooth the correction, never the source motion.
+        step = np.zeros_like(movable, dtype=float)
+        for _ in range(30):
+            for row, gradient in enumerate(jacobian.transpose(1, 0, 2)):
+                deficit = interior - current[:, row] - (gradient * step).sum(axis=1)
+                length2 = (gradient * gradient).sum(axis=1)
+                step += gradient * (np.maximum(deficit, 0.) / (length2 + 1e-6))[:, None]
+        correction = gaussian_filter1d(
+            step * scale, max(.6, 2. - iteration * .35), axis=0,
+            mode="wrap" if problem.cyclic else "nearest")
+        pose(value)[:, columns] += correction * movable
+        np.clip(value, -bounds, bounds, out=value)
+    return value
+
+
 def _floor_offset_seed(problem, initial, bounds, local, deadline, subdivisions):
     """Correct persistent sole bias without changing frame-to-frame controls."""
     from scipy.optimize import minimize
@@ -5754,6 +5832,22 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
         optimization_deadline = deadline - admission_reserve
         restored = initial[active].copy()
         failed = np.flatnonzero(np.any(initial_hard < 0., axis=0))
+        if (not coarse_seed and problem.regions and fullsole_orientations
+                and problem.admission_context is not None
+                and len(failed) and np.isfinite(initial_hard).all()
+                and all(problem.labels[i] in ("immutable_articulation:left_ankle",
+                                              "immutable_articulation:right_ankle")
+                        for i in failed)
+                and optimization_deadline - monotonic() > 15.):
+            with evidence.phase("support_articulation_seed"):
+                seed = _condition_support_articulation(
+                    problem, initial, bounds, active,
+                    min(optimization_deadline, monotonic() + 10.))
+                if seed is not None:
+                    candidate = hard_margins(seed[active])
+                    if np.all(np.isfinite(candidate) & (candidate >= 0.)):
+                        restored = seed[active].copy()
+                        initial_hard = candidate
         if (not coarse_seed and len(failed) and np.isfinite(initial_hard).all()
                 and all(problem.labels[i].endswith("_native_floor") for i in failed)
                 and optimization_deadline - monotonic() > 25.):

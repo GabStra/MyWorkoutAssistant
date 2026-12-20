@@ -3003,7 +3003,7 @@ def _final_playback_floor_correction(rig, encoded, tracks, geometry, foot_scale,
 
     Anchor alignment changes the interpolation neighborhood even on the opposite
     free foot. Repair that final playback, not the earlier pre-alignment pose.
-    Free endpoints permit shin retraction and foot pitch. Inferred stationary
+    Free endpoints permit two-link lift and foot pitch. Inferred stationary
     endpoints permit only a rotation about the ankle-to-material-anchor axis:
     this leaves the ankle and material anchor fixed. Observed contact endpoints
     are not optimization variables. Every proposal uses refreshed playback.
@@ -3058,8 +3058,9 @@ def _final_playback_floor_correction(rig, encoded, tracks, geometry, foot_scale,
                 continue
             if not protected[frame]:
                 if frame in endpoints:
-                    variables.extend([(side, frame, 'lift', None),
-                                      (side, frame, 'pitch', axes[side][frame])])
+                    if pins is None or not pins[frame, rig.names.index(side + '_knee')]:
+                        variables.append((side, frame, 'lift', None))
+                    variables.append((side, frame, 'pitch', axes[side][frame]))
             else:
                 episode = owners.get(frame) or {}
                 if (str(episode.get('anchorId', '')).startswith('inferred-')
@@ -3190,52 +3191,24 @@ def _final_playback_floor_correction(rig, encoded, tracks, geometry, foot_scale,
 
 
 def _lift_free_foot_frames(rig, encoded, side, lifts):
-    """Raise a free foot rigidly by rotating its shin about the fixed knee.
+    """Lift the ankle by closing the leg while preserving world shoe rotation."""
+    from .projected_trajectory_fit import reclose_two_link_socket
 
-    Only the ankle and foot local rotations change; the root, hip, knee, bone
-    lengths and the world foot orientation are preserved. This clears a free
-    foot's interpolated outsole without moving the fixed support plane or the
-    planted contralateral foot.
-    """
-    from scipy.spatial.transform import Rotation
-
-    amounts = np.asarray(lifts, dtype=float)
-    if not np.any(amounts > 1e-12):
-        return np.asarray(encoded, dtype=float).copy()
     q = np.asarray(encoded, dtype=float).copy()
-    points = rig.decode(q)
-    world = rig.global_rotations(q)
-    knee_i = rig.names.index(f'{side}_knee')
-    ankle_i = rig.names.index(f'{side}_ankle')
-    foot_i = rig.names.index(f'{side}_foot')
-    for frame in np.flatnonzero(amounts > 1e-12):
-        amount = float(amounts[frame])
-        knee, ankle = points[frame, knee_i], points[frame, ankle_i]
-        shin = ankle - knee
-        length = float(np.linalg.norm(shin))
-        if length <= 1e-9:
-            continue
-        target = (ankle + np.array([0., amount, 0.])) - knee
-        target_length = float(np.linalg.norm(target))
-        if target_length <= 1e-9:
-            continue
-        rotation = Rotation.align_vectors(
-            (target * (length / target_length))[None], shin[None])[0].as_matrix()
-        # The ankle position is the knee end of this shin bone, so the knee
-        # joint must rotate about the fixed hip. Rotating the ankle rotation
-        # would only spin the foot about an unmoved ankle.
-        parent_world = world[rig.parents[knee_i]][frame]
-        knee_world = world[knee_i][frame]
-        ankle_world = world[ankle_i][frame]
-        foot_world = world[foot_i][frame]
-        new_knee_world = rotation @ knee_world
-        new_ankle_world = new_knee_world @ (knee_world.T @ ankle_world)
-        knee_slot = rig.slots[knee_i]
-        foot_slot = rig.slots[foot_i]
-        q[frame, knee_slot:knee_slot + 3] = Rotation.from_matrix(
-            parent_world.T @ new_knee_world).as_rotvec()
-        q[frame, foot_slot:foot_slot + 3] = Rotation.from_matrix(
-            new_ankle_world.T @ foot_world).as_rotvec()
+    lifts = np.asarray(lifts, dtype=float)
+    rows = lifts > 1e-12
+    if not rows.any():
+        return q
+    chain = [rig.names.index(f'{side}_{part}')
+             for part in ('hip', 'knee', 'ankle', 'foot')]
+    goal = rig.decode(q)[:, chain[2]].copy()
+    goal[rows, 1] += lifts[rows]
+    try:
+        reclose_two_link_socket(
+            rig, q, chain, goal, rig.global_rotations(q)[chain[3]], rows)
+    except ValueError:
+        # Unreachable targets or undefined poles cannot supply a safe lift.
+        return np.asarray(encoded, dtype=float).copy()
     return q
 
 
@@ -3453,9 +3426,7 @@ def _free_foot_playback_clearance(rig, encoded, native_foot_tracks, native_foot_
     fixed floor. It never lifts a contact frame, so no anchored sole floats and
     no episode target or plane offset is changed.
 
-    The first pass retracts a single free shin about its knee. A shin that is
-    already near vertical cannot be retracted vertically, so any remaining free
-    dip is removed by leveling that free foot's rendered sole plane. Both
+    Level the free sole first, then lift residual dips with two-link IK. Both
     mechanisms leave the root, bone lengths, contact targets and planted side
     untouched, and a result that worsens the worst rendered penetration is
     rejected.
@@ -3487,7 +3458,8 @@ def _free_foot_playback_clearance(rig, encoded, native_foot_tracks, native_foot_
         if pins is not None:
             pinned_mask = np.asarray(pins, dtype=bool)
             if pinned_mask.shape == (count, len(rig.names)):
-                guard |= (pinned_mask[:, rig.names.index(f'{side}_ankle')]
+                guard |= (pinned_mask[:, rig.names.index(f'{side}_knee')]
+                          | pinned_mask[:, rig.names.index(f'{side}_ankle')]
                           | pinned_mask[:, rig.names.index(f'{side}_foot')])
         protected[side] = guard
     history = []
@@ -3717,7 +3689,7 @@ def _free_foot_playback_clearance(rig, encoded, native_foot_tracks, native_foot_
     # without moving the ankle, so a free swing never acquires the shin-lift
     # acceleration spike that the old capped retraction introduced. Only the
     # residual a flat sole cannot reach (an ankle genuinely below the floor)
-    # falls through to the shin retraction below.
+    # falls through to the leg lift below.
     if rig is not None:
         for _ in range(3):
             measurement = _native_playback_sole_clearance(
@@ -3758,6 +3730,8 @@ def _free_foot_playback_clearance(rig, encoded, native_foot_tracks, native_foot_
         if measurement is None:
             return corrected, None
         cursors, clearance = measurement
+        # All samples in this pass measure the same pre-lift trajectory.
+        previous = {side: amounts.copy() for side, amounts in total.items()}
         applied = False
         worst = 0.
         for side, low in clearance.items():
@@ -3774,7 +3748,7 @@ def _free_foot_playback_clearance(rig, encoded, native_foot_tracks, native_foot_
                 for frame in (a, b):
                     if guard[frame]:
                         continue
-                    updated = min(maximum_lift_meters, total[side][frame] + deficit)
+                    updated = min(maximum_lift_meters, previous[side][frame] + deficit)
                     if updated > total[side][frame] + 1e-12:
                         total[side][frame] = updated
                         applied = True
@@ -3785,7 +3759,7 @@ def _free_foot_playback_clearance(rig, encoded, native_foot_tracks, native_foot_
         corrected = smoothed_base.copy()
         for side in ('left', 'right'):
             corrected = _lift_free_foot_frames(rig, corrected, side, total[side])
-    # Residual dips that the shin retraction cannot reach (near-vertical shin)
+    # Residual dips beyond the bounded leg lift
     # are removed by leveling the free foot's rendered sole plane. A fixture
     # without a rig has no geometry to level and keeps the lifted estimate.
     for _ in range(3 if rig is not None else 0):
@@ -4466,6 +4440,64 @@ def _make_specs(names, points, pinned, targets, reference, *,
         spec['rootSeed'] = root_seed
         spec['sourceHingeContext'] = hinge_context
     return specs, {'feasible': bool(specs), 'feet': preflight}
+
+
+def _stationary_gap_seed_specs(rig, specs, fullsole, observations, fps):
+    """Continue a held shoe through point contacts without imposing a flat pin."""
+    context = (observations or {}).get('admissionContext')
+    if not context or list(observations['admissionJointNames']) != list(rig.names):
+        return specs
+    reference = np.asarray(context['reference'], dtype=float)
+    result = []
+    for spec in specs:
+        orientation = fullsole['orientations'].get(spec['side'], {})
+        frames = np.asarray(orientation.get('frames', ()), dtype=int)
+        roll = np.asarray(orientation.get('rollOnly', ()), dtype=bool)
+        if not roll.any():
+            result.append(spec)
+            continue
+        _, knee, ankle, toe = spec['indices']
+        seed = dict(spec)
+        for key in ('targetAnkle', 'targetToe', 'referenceAnkleAngle'):
+            seed[key] = spec[key].copy()
+        result.append(seed)
+        blended = np.zeros_like(roll)
+        edges = np.diff(np.r_[False, roll, False].astype(int))
+        for start, stop in zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)):
+            if start == 0 or stop == len(frames):
+                continue
+            rows = frames[start:stop]
+            ends = frames[[start - 1, stop]]
+            if (np.any(np.diff(frames[start - 1:stop + 1]) != 1)
+                    or not np.all(fullsole['materialDerivedPins'][rows, toe])
+                    or not np.allclose(spec['targetAnkle'][ends[0]],
+                                       spec['targetAnkle'][ends[1]],
+                                       atol=_NATIVE_FULLSOLE_TOLERANCE_METERS, rtol=0.)):
+                continue
+            # Keep the excess source bend as heel lift. Ease into and out of
+            # it over 0.2 s, leaving room inside the immutable ankle envelope.
+            flat = orientation['worldRotations'][start:stop] @ rig.offsets[toe]
+            shin = reference[rows, knee]
+            origin = reference[rows, ankle]
+            delta = (angles(shin, origin, reference[rows, toe])
+                     - angles(shin, origin, origin + flat))
+            distance = np.minimum(rows - ends[0], ends[1] - rows)
+            weight = np.clip(1. - .6 * spec['ankleTolerance'] / np.maximum(delta, _EPS), 0., 1.)
+            weight *= np.minimum(1., distance / (.2 * fps))
+            source = spec['targetToe'][rows] - spec['targetAnkle'][rows]
+            vector = _unit(flat + weight[:, None] * (source - flat)) * np.linalg.norm(rig.offsets[toe])
+            flat_toe = spec['targetAnkle'][ends[0]] + flat
+            seed['targetToe'][rows] = flat_toe + weight[:, None] * (spec['targetToe'][rows] - flat_toe)
+            seed['targetAnkle'][rows] = seed['targetToe'][rows] - vector
+            blended[start:stop] = True
+        if blended.any():
+            # Only the seed preference follows the actual endpoint geometry.
+            # The coupled solver still receives the original specs and reference.
+            keys = frames[~roll | blended]
+            vectors = seed['targetToe'][keys] - seed['targetAnkle'][keys]
+            seed['referenceAnkleAngle'][keys] = angles(
+                reference[keys, knee], reference[keys, ankle], reference[keys, ankle] + vectors)
+    return result
 
 
 def _root_track(specs, count, deadline, cyclic, fps, *, _cache_frame_state=True,
@@ -5495,13 +5527,15 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                 from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
                 seed_budget = min(deadline, monotonic() + min(
                     30., max(5., (deadline - monotonic()) * .15)))
+                seed_specs = _stationary_gap_seed_specs(
+                    rig, specs, fullsole, region_observations, fps)
                 seed_offsets, _ = _root_track(
-                    specs, len(points), seed_budget, cyclic, fps,
+                    seed_specs, len(points), seed_budget, cyclic, fps,
                     seed_offsets=root_track_offsets,
                     continuation_only=True, temporal_smoothing=False)
                 if seed_offsets is not None:
                     seed_encoded, _, _ = _encode_root_adjusted_pose(
-                        rig, baseline, specs, seed_offsets)
+                        rig, baseline, seed_specs, seed_offsets)
                     if seed_encoded is not None and fullsole['orientations']:
                         seed_encoded = _encode_native_fullsole_material_twists(
                             rig, seed_encoded, fullsole['orientations'])
