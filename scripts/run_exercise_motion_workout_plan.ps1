@@ -2376,6 +2376,9 @@ function Start-SharedLlamaServer {
         $serverArgs = @("overlap", "--host", $host_, "--port", "$port",
             "--max-running", "$parallel", "--max-context", "$ctxSize",
             "--health-loading", "503", "--totals-file", (Join-Path $SessionDir "basalt.totals.json"))
+        if ($env:EXERCISE_MOTION_BASALT_PEER_EXCLUSIVE -eq "1") {
+            $serverArgs += "--peer-exclusive"
+        }
     } else {
         $batchSize = if ($null -ne $LlamaCppBatchSize) { [int]$LlamaCppBatchSize } else { 1024 }
         $ubatchSize = if ($null -ne $LlamaCppUBatchSize) { [int]$LlamaCppUBatchSize } else { 512 }

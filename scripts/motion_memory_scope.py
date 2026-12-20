@@ -49,6 +49,9 @@ def launch(command: list[str]) -> int:
     # Basalt, staged Python and FECO used about 30 GiB before solver fan-out.
     # Eight additional solver processes had ~600 MiB RSS each.
     if limit < 40:
+        # The overlap profile can otherwise pin another copy of the peer's
+        # experts in host RAM before the fit and source workers have started.
+        os.environ["EXERCISE_MOTION_BASALT_PEER_EXCLUSIVE"] = "1"
         os.environ.setdefault("EXERCISE_MOTION_FIT_LANES", "1")
         os.environ.setdefault("EXERCISE_MOTION_SOLVER_POOL_CORES", "2")
         os.environ.setdefault("EXERCISE_MOTION_RENDER_PREFETCH", "off")

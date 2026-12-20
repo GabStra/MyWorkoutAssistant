@@ -19,6 +19,7 @@ def test_low_memory_scope_preserves_arguments_and_leaves_host_headroom(monkeypat
     assert "--property=OOMPolicy=kill" in captured
     assert f"--property=MemoryMax={31 * scope.GIB}" in captured
     assert scope.os.environ["EXERCISE_MOTION_WORKER_MEMORY"] == "8g"
+    assert scope.os.environ["EXERCISE_MOTION_BASALT_PEER_EXCLUSIVE"] == "1"
     assert resource_budget.cpu_fit_slot_limit() == 1
     assert resource_budget.solver_pool_core_capacity() == 2
     assert not resource_budget.render_prefetch_enabled()
