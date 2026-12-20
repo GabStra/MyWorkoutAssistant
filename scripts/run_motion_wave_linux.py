@@ -53,10 +53,15 @@ def _start_gvhmr_warm_worker(
     docker_image: str,
     gpu_device: str,
     startup_timeout_seconds: float,
+    vitpose_gpu_device: str | None = None,
 ) -> tuple[str, Path]:
     """Start a persistent combined-mode GVHMR worker pinned to ``gpu_device`` via direct device mounts."""
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
+    pose_gpu = (vitpose_gpu_device if vitpose_gpu_device is not None else
+                os.environ.get("EXERCISE_MOTION_VITPOSE_GPU_DEVICE", "")).strip()
+    if pose_gpu and (not pose_gpu.isdecimal() or not gpu_device.isdecimal() or pose_gpu == gpu_device):
+        raise ValueError("ViTPose needs a distinct physical GPU index.")
     old_exclusive = os.environ.get("EXERCISE_MOTION_EXCLUSIVE_GPU_DEVICE")
     old_nvidia_mode = os.environ.get("EXERCISE_MOTION_DOCKER_NVIDIA_MODE")
     os.environ["EXERCISE_MOTION_EXCLUSIVE_GPU_DEVICE"] = gpu_device
@@ -65,7 +70,11 @@ def _start_gvhmr_warm_worker(
         from exercise_motion_pkg.docker_nvidia_passthrough import docker_gpu_args
         from exercise_motion_pkg.gpu_lock import resolve_docker_gpu_selection
 
-        gpu_args = docker_gpu_args(resolve_docker_gpu_selection("all"))
+        # Ordered UUIDs keep the original worker on cuda:0 and ViTPose on cuda:1.
+        selection = f"device={gpu_device},{pose_gpu}" if pose_gpu else resolve_docker_gpu_selection("all")
+        gpu_args = docker_gpu_args(selection)
+        if pose_gpu:
+            gpu_args.extend(["--env", f"GVHMR_VITPOSE_HOST_GPU={pose_gpu}"])
     finally:
         if old_exclusive is None:
             os.environ.pop("EXERCISE_MOTION_EXCLUSIVE_GPU_DEVICE", None)
@@ -506,6 +515,11 @@ def main() -> int:
         action="store_true",
         help="Disable the persistent combined-mode warm GVHMR worker on the exclusive GPU.",
     )
+    parser.add_argument(
+        "--vitpose-gpu-device",
+        help="Physical GPU index for ViTPose alongside HMR2 on the warm worker GPU. "
+             "Reserve space on both cards before starting the wave.",
+    )
     parser.add_argument("--gvhmr-worker-session-dir", type=Path, default=None)
     parser.add_argument("--gvhmr-worker-mount-root", type=Path, default=None)
     parser.add_argument("--gvhmr-docker-image", type=str, default=DEFAULT_GVHMR_DOCKER_IMAGE)
@@ -514,6 +528,8 @@ def main() -> int:
 
     workspace = args.workspace.resolve()
     args.warm_gvhmr_worker = not args.no_warm_gvhmr_worker
+    if args.vitpose_gpu_device is not None and not args.warm_gvhmr_worker:
+        parser.error("--vitpose-gpu-device requires the warm GVHMR worker")
     args.gvhmr_worker_session_dir = (
         args.gvhmr_worker_session_dir.resolve()
         if args.gvhmr_worker_session_dir is not None
@@ -551,6 +567,7 @@ def main() -> int:
             mount_root=args.gvhmr_worker_mount_root,
             docker_image=args.gvhmr_docker_image,
             gpu_device=gpu_device,
+            vitpose_gpu_device=args.vitpose_gpu_device,
             startup_timeout_seconds=args.gvhmr_worker_startup_timeout_seconds,
         )
 

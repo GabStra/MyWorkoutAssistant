@@ -648,6 +648,15 @@ def reconstruction_runtime_identity(request: GenerateRequest) -> dict[str, Any]:
     if request.reconstruction_results_pkl is not None:
         identity["backend"] = "explicit_reconstruction_results"
         return identity
+    if request.use_warm_gvhmr_worker and not request.gvhmr_stage_split:
+        from exercise_motion_pkg.gvhmr_runner import read_worker_startup, resolve_gvhmr_warm_worker_session_dir
+
+        session = resolve_gvhmr_warm_worker_session_dir(request.gvhmr_worker_session_dir)
+        startup = read_worker_startup(session) or {}
+        pose_device = startup.get("vitPoseGpuDevice")
+        if pose_device is not None and pose_device != startup.get("gpuDevice"):
+            # Separate numerically distinct dual-GPU outputs without hashing volatile startup times.
+            identity["gvhmrFeatureDevices"] = [startup["gpuDevice"], pose_device]
     if request.use_reconstruction_docker:
         image_id = docker_image_identity(request.reconstruction_docker_image)
         identity["dockerImageId"] = image_id

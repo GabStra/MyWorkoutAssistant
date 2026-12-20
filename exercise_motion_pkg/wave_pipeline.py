@@ -1467,6 +1467,17 @@ def source_attempt_log_context(candidate: RankedCandidate, number: int, total: i
     return f"attempt {number}/{total} this turn | candidate window {window}"
 
 
+def _record_source_review_progress(activity: dict[str, Any], now: float) -> bool:
+    """Renew only the idle watchdog. An explicit exercise deadline is absolute."""
+    timeout = activity.get("idleTimeoutSeconds")
+    deadline = activity.get("operationDeadlineEpoch")
+    if not timeout or deadline is None or now >= deadline:
+        return False
+    activity["operationDeadlineEpoch"] = max(deadline, now + timeout)
+    # The normal checkpoint heartbeat writes every 30s. Flush sooner near expiry.
+    return deadline - now <= 45.0
+
+
 def _set_source_turn_deadline(session: object, budget: _SourceTurnBudget | None) -> None:
     setter = getattr(session, "set_candidate_deadline", None)
     if callable(setter):
@@ -1475,7 +1486,7 @@ def _set_source_turn_deadline(session: object, budget: _SourceTurnBudget | None)
         else:
             setter(
                 budget.deadline,
-                on_wait=budget.exclude_wait,
+                on_wait=budget.exclude_shared_wait,
                 wait_remaining=budget.remaining_wait_seconds,
             )
 
@@ -2533,7 +2544,13 @@ def _run_staged_bake_wave(
                         # Bind it to the session so review-cache identity code
                         # can still inspect caption_images.__self__.settings.
                         kwargs.setdefault("request_timeout_seconds", source_request_timeout_seconds)
-                        return source_session.caption_images(*args, **kwargs)
+                        response = source_session.caption_images(*args, **kwargs)
+                        with checkpoint_lock:
+                            activity = item_states[item.exercise_id].get("sourceActivity") or {}
+                            flush = _record_source_review_progress(activity, time.time())
+                        if flush:
+                            checkpoint("source_validation")
+                        return response
 
                     source_caption_images = MethodType(_source_caption_images, source_session)
 
@@ -2984,20 +3001,19 @@ def _run_staged_bake_wave(
                                 "videoId": candidate.video_id,
                                 "candidateKey": _candidate_key(candidate),
                                 "threadId": threading.get_ident(),
-                                "operationDeadlineEpoch": (
-                                    time.time() + max(
-                                        0.0,
-                                        source_turn_budget.deadline
-                                        + source_turn_budget.remaining_wait_seconds()
-                                        - time.perf_counter(),
-                                    )
-                                    if source_turn_budget.deadline is not None
-                                    else time.time() + max(
-                                        300.0,
-                                        float(getattr(source_review_request, "source_review_timeout_seconds", None) or 240.0),
-                                    )
-                                ),
                             }
+                            activity = item_states[item.exercise_id]["sourceActivity"]
+                            if source_turn_budget.deadline is None:
+                                # Per-call transport limits must not cap a sequence of
+                                # successful contact and visibility review batches.
+                                timeout = max(300.0, float(source_request_timeout_seconds or 240.0))
+                                activity["idleTimeoutSeconds"] = timeout
+                                activity["operationDeadlineEpoch"] = time.time() + timeout
+                            else:
+                                activity["operationDeadlineEpoch"] = time.time() + max(
+                                    0.0, source_turn_budget.deadline
+                                    + source_turn_budget.remaining_wait_seconds() - time.perf_counter(),
+                                )
                         checkpoint("source_validation")
                         _set_source_turn_deadline(source_session, source_turn_budget)
                         try:

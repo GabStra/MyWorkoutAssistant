@@ -34,6 +34,7 @@ class _SourceTurnBudget:
         turn_identity: str | None = None,
     ) -> None:
         self.started_at = time.perf_counter() if started_at is None else started_at
+        self._wait_accounted_until = self.started_at
         resume = resume if isinstance(resume, dict) else {}
         identity_matches = (
             exercise_identity is None
@@ -145,6 +146,13 @@ class _SourceTurnBudget:
             0.0,
             self.elapsed_before + max(0.0, now - self.started_at) - self.excluded_wait_added,
         )
+
+    def exclude_shared_wait(self, seconds: float) -> float | None:
+        """The session reports waits under its lock. Count overlapping slot waits once."""
+        now = time.perf_counter()
+        start = max(now - seconds, self._wait_accounted_until)
+        self._wait_accounted_until = now
+        return self.exclude_wait(max(0.0, now - start))
 
     def exclude_wait(self, seconds: float) -> float | None:
         """Pause active review time while this worker waits for shared VLM admission/startup."""

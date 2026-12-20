@@ -85,6 +85,44 @@ def dense_cyclic_root_continuity_rows(
     }
 
 
+def cyclic_hermite_root_rows(quarter_samples, *, fps, scale, sampled_root_jacobian=None):
+    """Bound root acceleration between every pair of cyclic Hermite keys.
+
+    A cubic's acceleration is affine. Its norm peaks at one of the two
+    one-sided endpoints, which quarter-frame second differences can miss.
+    Extrapolate the interior differences to each endpoint, including wrap.
+    """
+    from scipy.sparse import coo_matrix, eye, kron
+
+    root = np.asarray(quarter_samples, dtype=float)
+    if (root.ndim != 2 or root.shape[1] != 3 or len(root) < 8 or len(root) % 4
+            or not np.isfinite(root).all() or not np.isfinite([fps, scale]).all()
+            or fps <= 0. or scale <= 0.):
+        raise ValueError('cyclic root bounds require finite quarter samples, fps and scale')
+    count = len(root) // 4
+    slots = 4 * np.arange(count)[:, None] + np.arange(5)
+    columns = np.stack((slots[:, :4], slots[:, 1:][:, ::-1]), axis=1) % len(root)
+    weights = np.tile([2., -5., 4., -1.], 2 * count) * (4. * fps / 30.) ** 2
+    stencil = coo_matrix((weights, (np.repeat(np.arange(2 * count), 4), columns.ravel())),
+                         shape=(2 * count, len(root))).tocsr()
+    acceleration = stencil @ root
+    magnitudes = np.linalg.norm(acceleration, axis=1)
+    limit = .05 * scale
+    jacobian = None
+    if sampled_root_jacobian is not None:
+        directions = acceleration / np.maximum(magnitudes[:, None], 1e-15) / limit
+        norm_gradient = csr_matrix((directions.ravel(), np.arange(acceleration.size),
+                                    np.arange(0, acceleration.size + 1, 3)),
+                                   shape=(len(acceleration), acceleration.size))
+        jacobian = norm_gradient @ kron(stencil, eye(3), format='csr') @ sampled_root_jacobian
+    labels = [f'hermiteRootAcceleration:{i}:{side}' for i in range(count) for side in ('start', 'end')]
+    return labels, magnitudes / limit - 1., jacobian, {
+        'passed': bool(np.all(magnitudes <= limit)),
+        'maximumAccelerationMetersAt30Hz': float(magnitudes.max()),
+        'limitMetersAt30Hz': float(limit),
+    }
+
+
 def sample_dense_root_for_playback(rig, *, subdivisions=4, cyclic):
     """Sample root xyz using the exact fixed-rig playback interpolation clock."""
     from .rig_playback import sample_rig_coordinates

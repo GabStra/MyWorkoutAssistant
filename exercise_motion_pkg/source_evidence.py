@@ -1035,7 +1035,6 @@ def evidence_schema(requirements: list[dict[str, Any]], frames: list[dict[str, A
             properties['observedObjectCount'] = {
                 'type': 'integer', 'minimum': 0, 'maximum': MAX_OBSERVED_OBJECT_COUNT,
             }
-        identity_field = 'requirement' if semantic_labels else 'requirementId'
         if semantic_labels:
             properties.pop('requirementId')
             properties['requirement'] = {'type': 'string', 'enum': [requirement['description']]}
@@ -1043,7 +1042,7 @@ def evidence_schema(requirements: list[dict[str, Any]], frames: list[dict[str, A
                 properties['evidenceFrameIds']['items']['enum'].append(ALL_UNIFORM_SAMPLES)
         observation_schemas.append({
             'type': 'object', 'additionalProperties': False,
-            'required': [identity_field, 'verdict', 'evidenceFrameIds'],
+            'required': list(properties),
             'properties': properties,
         })
     if semantic_labels:
@@ -1063,6 +1062,7 @@ def evidence_schema(requirements: list[dict[str, Any]], frames: list[dict[str, A
                                          if value in other['items']['enum']]
             if 'observedObjectCount' in row['properties']:
                 existing['observedObjectCount'] = row['properties']['observedObjectCount']
+                by_label[label]['required'] = list(existing)
         observation_schemas = list(by_label.values())
     return {'type': 'object', 'additionalProperties': False, 'required': ['observations'], 'properties': {
         'observations': {'type': 'array', 'minItems': len(observation_schemas), 'maxItems': len(observation_schemas), 'items': {
@@ -1808,9 +1808,13 @@ def resolve_cycle_semantics(payload: Any, requirements: list[dict[str, Any]],
     if not isinstance(payload, dict) or set(payload) != expected:
         return {'observations': []}
     rows = payload.get('observations', [])
-    if semantic and aggregate_evidence({'observations': rows}, semantic,
-            [frame for frame in frames if frame['sampling'] == 'uniform'])['errors']:
-        return {'observations': []}
+    if semantic:
+        evidence = aggregate_evidence({'observations': rows}, semantic,
+                                      [frame for frame in frames if frame['sampling'] == 'uniform'])
+        # Keep unsupported quantities visible to the final validator. They
+        # cannot establish equipment use or invalidate independent phase IDs.
+        if set(evidence['errors']) - {'equipment_quantity_unverified'}:
+            return {'observations': []}
     phases = [row for row in requirements if row['id'].startswith('phase_')]
     by_label = {row['description']: row['id'] for row in phases}
     if len(phases) != 2 or len(by_label) != 2 or 'unresolved' in by_label:

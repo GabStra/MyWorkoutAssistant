@@ -5,6 +5,7 @@ from scipy.sparse import eye as sparse_eye
 from exercise_motion_pkg.motion_placement import root_motion_quality
 from exercise_motion_pkg.trajectory_restoration import (
     _project_coordinate_rows_to_key_pin_tangent,
+    cyclic_hermite_root_rows,
     dense_cyclic_root_continuity_rows,
     dense_root_sampling_jacobian,
 )
@@ -13,6 +14,27 @@ from exercise_motion_pkg.controlled_motion import (
     _dense_root_continuity_protection_enabled,
     dense_root_continuity_only_seam_failure,
 )
+
+
+def test_hermite_root_restoration_detects_acceleration_hidden_between_quarter_samples():
+    # Equal neighbors force zero endpoint slopes, including at the loop wrap.
+    root = np.zeros((4, 3))
+    root[2:, 0] = .01
+
+    def samples(subdivisions):
+        cursor = np.arange(len(root) * subdivisions) / subdivisions
+        first = cursor.astype(int)
+        return hermite_samples(root, first, (first + 1) % len(root),
+                               cursor - first, wrap=True, smooth_limiter=True)
+
+    quarter = samples(4)
+    assert dense_cyclic_root_continuity_rows(quarter, fps=120., scale=.8, cyclic=True)[3]['passed']
+    assert not dense_cyclic_root_continuity_rows(samples(64), fps=1920., scale=.8, cyclic=True)[3]['passed']
+    _, violations, jacobian, report = cyclic_hermite_root_rows(
+        quarter, fps=30., scale=.8, sampled_root_jacobian=sparse_eye(quarter.size))
+    assert not report['passed']
+    assert np.allclose(violations[-2:], .5)
+    assert np.allclose((jacobian @ quarter.ravel())[-2:], 1.5)
 
 
 def test_dense_cyclic_root_rows_match_validator_and_include_seam():

@@ -20,14 +20,18 @@ $admissionEnd = $source.IndexOf('            while ($canLaunchDiscovery', $admis
 if ($admissionStart -lt 0 -or $admissionEnd -le $admissionStart) { throw 'Discovery admission not found' }
 $discoveryAdmission = [scriptblock]::Create($source.Substring($admissionStart, $admissionEnd - $admissionStart))
 foreach ($case in @(
-    @{ ready = $true; avoid = $false; running = 1; legacy = 0; expected = $false },
-    @{ ready = $true; avoid = $false; running = 0; legacy = 0; expected = $false },
-    @{ ready = $false; avoid = $false; running = 1; legacy = 0; expected = $true },
-    @{ ready = $false; avoid = $true; running = 1; legacy = 0; expected = $false },
-    @{ ready = $false; avoid = $true; running = 0; legacy = 1; expected = $false },
-    @{ ready = $false; avoid = $true; running = 0; legacy = 0; expected = $true }
+    @{ yieldRequested = $true; avoid = $false; running = 1; legacy = 0; expected = $false },
+    @{ yieldRequested = $true; avoid = $false; running = 0; legacy = 0; expected = $false },
+    @{ yieldRequested = $false; avoid = $false; running = 1; legacy = 0; expected = $true },
+    @{ yieldRequested = $false; avoid = $true; running = 1; legacy = 0; expected = $false },
+    @{ yieldRequested = $false; avoid = $true; running = 0; legacy = 1; expected = $false },
+    @{ yieldRequested = $false; avoid = $true; running = 0; legacy = 0; expected = $true },
+    @{ yieldRequested = $false; avoid = $true; running = 0; legacy = 0; pending = 1; expected = $false },
+    @{ yieldRequested = $false; avoid = $false; running = 0; legacy = 0; pending = 1; expected = $true }
 )) {
-    $stagedWaveReady = $case.ready
+    $shouldYieldDiscoveryForStagedWave = $case.yieldRequested
+    $pendingBakeItems = [System.Collections.Queue]::new()
+    if ($case.pending) { $pendingBakeItems.Enqueue('ready') }
     $avoidGpuDiscoveryBakeOverlap = $case.avoid
     $bakeRunningJobs = @(1..$case.running | Where-Object { $case.running -gt 0 })
     $pendingLegacyBakeItems = [System.Collections.Queue]::new()
@@ -66,6 +70,21 @@ function Assert-True {
     param([bool]$Condition, [string]$Message)
     if (-not $Condition) { throw $Message }
 }
+
+$combinedDefaults = $ast.Find({ param($n)
+    $n -is [System.Management.Automation.Language.IfStatementAst] -and
+    $n.Clauses[0].Item1.Extent.Text -eq '$parallelFeatures'
+}, $true)
+$capDefault = ($ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'MaxConcurrentStagedWaves' }).DefaultValue.SafeGetValue()
+function Get-CombinedWaveCap {
+    param([int]$MaxConcurrentStagedWaves = $capDefault, [bool]$globalGpuLockEnabled = $true)
+    $parallelFeatures = $true
+    Invoke-Expression $combinedDefaults.Extent.Text
+    return $MaxConcurrentStagedWaves
+}
+Assert-True ((Get-CombinedWaveCap) -eq 2) 'Combined Basalt must enable bounded wave overlap by default'
+Assert-True ((Get-CombinedWaveCap -MaxConcurrentStagedWaves 1) -eq 1) 'Explicit serialization must override the combined default'
+Assert-True ((Get-CombinedWaveCap -globalGpuLockEnabled $false) -eq 1) 'Without the GPU lock the wave cap must stay serialized'
 
 $overlapAssignment = $ast.Find({ param($n)
     $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and
@@ -240,13 +259,25 @@ $libraryAst = [System.Management.Automation.Language.Parser]::ParseFile($library
 $passNode = $libraryAst.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Invoke-MovementPass' }, $true)
 . ([scriptblock]::Create($passNode.Extent.Text))
 function Write-MotionLibraryMessage { param($Message) }
-function Exit-IfMotionRunInterrupted { param($ExitCode) }
+function Exit-IfLibraryRunInterrupted { param($ExitCode) }
 function Invoke-MotionLibraryLoggedCommand {
     param($Command, $Arguments, $LogPath, $ShowDetails)
     $script:ForwardedLibraryArguments = @($Arguments)
+    @{
+        runId = $Arguments[[Array]::IndexOf($Arguments, '-InvocationRunId') + 1]
+        libraryRunId = $script:LibraryRunId
+        inputIdentitySha256 = $libraryInputIdentitySha256
+        approvedDefinitionsSha256 = $approvedDefinitionsSha256
+        effectiveDefinitionPlanSha256 = $definitionEffectivePlanSha256
+    } | ConvertTo-Json | Set-Content -LiteralPath $summaryPath
     return 0
 }
-$summaryPath = $libraryRunner
+$summaryPath = Join-Path $testRoot 'summary.json'
+$script:LibraryRunId = 'test-library'
+$libraryInputIdentitySha256 = 'test-input'
+$approvedDefinitionsSha256 = 'test-definitions'
+$definitionEffectivePlanSha256 = 'test-plan'
+$env:EXERCISE_MOTION_EXCLUSIVE_GPU_DEVICE = '0'
 $DisableCpuPrefetch = $true
 $DisableStagedWaves = $false
 $PassRestartAttempts = 1

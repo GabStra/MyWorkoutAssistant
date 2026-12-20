@@ -227,10 +227,23 @@ if (-not $PSBoundParameters.ContainsKey("LlamaCppServerCommand") -and [string]::
     }
 }
 
-if ($IsLinux -and -not $PSBoundParameters.ContainsKey("LlamaCppBaseUrl") -and -not $PSBoundParameters.ContainsKey("LlamaCppModel") -and -not $PSBoundParameters.ContainsKey("LlamaCppServerCommand")) {
-    $basaltBin = "/home/gabriele/.local/bin/basalt"
-    $basaltModel = "/home/gabriele/.local/share/basalt-ada/models/Qwen4-35B-A3B-NVFP4.basalt"
-    if ((Test-Path -LiteralPath $basaltBin) -and (Test-Path -LiteralPath $basaltModel)) {
+$useBasalt = $false
+$parallelFeatures = $false
+if ($IsLinux -and $LlamaCppBackend -eq "gpu" -and -not $SkipVisionRanking -and
+    -not $env:CUDA_VISIBLE_DEVICES -and -not $env:EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND -and
+    -not $env:EXERCISE_MOTION_LLAMA_CPP_MODEL -and -not $env:EXERCISE_MOTION_LLAMA_CPP_MMPROJ -and
+    -not $PSBoundParameters.ContainsKey("LlamaCppBaseUrl") -and -not $PSBoundParameters.ContainsKey("LlamaCppModel") -and
+    -not $PSBoundParameters.ContainsKey("LlamaCppServerCommand") -and -not $PSBoundParameters.ContainsKey("LlamaCppMmproj") -and
+    (-not $PSBoundParameters.ContainsKey("SharedLlamaServer") -or $SharedLlamaServer)) {
+    $basaltBin = Join-Path $HOME ".local/bin/basalt-serve"
+    $basaltModel = Join-Path $HOME ".local/share/basalt-ada/models/Qwen4-35B-A3B-NVFP4.basalt"
+    if ((Test-Path -LiteralPath $basaltBin -PathType Leaf) -and (Test-Path -LiteralPath $basaltModel -PathType Leaf) -and
+        (Get-Command nvidia-smi -ErrorAction SilentlyContinue)) {
+        $gpuNames = @(& nvidia-smi --query-gpu=name --format=csv,noheader 2>$null)
+        $useBasalt = $gpuNames.Count -ge 2 -and $gpuNames[0] -match '4070 SUPER' -and $gpuNames[1] -match 'P40'
+    }
+    if ($useBasalt) {
+        $SharedLlamaServer = $true
         $LlamaCppBaseUrl = "http://127.0.0.1:8095"
         $LlamaCppModel = "qwen4-35b-a3b-nvfp4"
         if (-not $PSBoundParameters.ContainsKey("TextLlamaCppModel")) { $TextLlamaCppModel = "qwen4-35b-a3b-nvfp4" }
@@ -398,6 +411,7 @@ function Get-DiscoverySemanticArgumentArraySha256 {
 function Add-LlamaCppTextArgs {
     param([string[]]$Arguments)
     $result = @($Arguments)
+    if ($useBasalt) { $result += "--llama-cpp-mmproj=" }
     if (-not [string]::IsNullOrWhiteSpace($TextLlamaCppModel)) {
         $result += @("--text-llama-cpp-model", $TextLlamaCppModel)
     }
@@ -407,8 +421,7 @@ function Add-LlamaCppTextArgs {
     # Contracts must use the SAME model as the vision server: a mismatched
     # contract model forced a server model swap around every uncached contract
     # generation (~2x40s), and it structurally cannot be served by the shared
-    # llama server (attach-time validation refuses serving two models). Qwen
-    # 3.5 9B is the audited best local model for this task anyway.
+    # inference server (attach-time validation refuses serving two models).
     if (-not [string]::IsNullOrWhiteSpace($LlamaCppModel)) {
         $result += @("--exercise-contract-llama-cpp-model", $LlamaCppModel)
     }
@@ -2331,87 +2344,90 @@ function Start-SharedLlamaServer {
         if ($parsed.Port -gt 0) { $port = $parsed.Port }
     } catch {
     }
-    # Production flag set measured for the RTX 4070 SUPER (see
-    # exercise_motion_pkg/SHARED_LLAMA_SERVER.md). Slot count, context
-    # geometry, and reasoning mode come from the same params that feed the
-    # bake/discovery requests so the clients' attach-time runtime validation
-    # (parallel slots, reasoning flags, budget) always matches the supervisor.
+    # Share slot and context settings with the discovery and bake clients.
     $parallel = if ($null -ne $LlamaCppParallel) { [int]$LlamaCppParallel } else { 3 }
     $ctxSize = if ($null -ne $LlamaCppCtxSize) { [int]$LlamaCppCtxSize } else { 49152 }
-    $batchSize = if ($null -ne $LlamaCppBatchSize) { [int]$LlamaCppBatchSize } else { 1024 }
-    $ubatchSize = if ($null -ne $LlamaCppUBatchSize) { [int]$LlamaCppUBatchSize } else { 512 }
-    $threadsHttp = if ($null -ne $LlamaCppThreadsHttp) { [int]$LlamaCppThreadsHttp } else { 8 }
-    $reasoningBudget = if ($null -ne $LlamaCppReasoningBudget) { [int]$LlamaCppReasoningBudget } else { 64 }
-    $gpuLayers = if ($LlamaCppBackend -eq "cpu") { "0" } elseif ($LlamaCppFit -eq "off") { "all" } else { "auto" }
-    $fitCtx = if ($null -ne $LlamaCppFitCtx) { [int]$LlamaCppFitCtx } else { $ctxSize }
-    $fitTarget = if ($null -ne $LlamaCppFitTarget) { [int]$LlamaCppFitTarget } else { 2048 }
-    $serverArgs = @(
-        "-m", $LlamaCppModel,
-        "--host", $host_, "--port", "$port",
-        "--mmproj", $LlamaCppMmproj, "--mmproj-offload",
-        "--parallel", "$parallel",
-        "--ctx-size", "$ctxSize",
-        "--batch-size", "$batchSize",
-        "--ubatch-size", "$ubatchSize",
-        "--flash-attn", $LlamaCppFlashAttn,
-        "--cache-type-k", $LlamaCppCacheTypeK,
-        "--cache-type-v", $LlamaCppCacheTypeV,
-        "--fit", $LlamaCppFit, "--fit-ctx", "$fitCtx", "--fit-target", "$fitTarget",
-        "--threads-http", "$threadsHttp",
-        "--reasoning", "on", "--reasoning-format", "deepseek", "--reasoning-budget", "$reasoningBudget",
-        "--cont-batching",
-        "--gpu-layers", $gpuLayers
-    )
-    $isQwen4Model = $LlamaCppModel -match "Qwen4-35B-A3B"
-    $splitMode = if ($env:EXERCISE_MOTION_LLAMA_CPP_SPLIT_MODE) { $env:EXERCISE_MOTION_LLAMA_CPP_SPLIT_MODE.Trim() } elseif ($IsLinux -and $isQwen4Model) { "layer" } else { "none" }
-    $serverArgs += @("--split-mode", $splitMode)
-    $tensorSplit = if ($env:EXERCISE_MOTION_LLAMA_CPP_TENSOR_SPLIT) { $env:EXERCISE_MOTION_LLAMA_CPP_TENSOR_SPLIT.Trim() } elseif ($IsLinux -and $isQwen4Model) { "11,23" } else { "" }
-    if ($tensorSplit -and $splitMode -ne "none") { $serverArgs += @("--tensor-split", $tensorSplit) }
-    if ($env:EXERCISE_MOTION_LLAMA_CPP_N_CPU_MOE) { $serverArgs += @("--n-cpu-moe", $env:EXERCISE_MOTION_LLAMA_CPP_N_CPU_MOE.Trim()) }
-    if ($env:EXERCISE_MOTION_LLAMA_CPP_OVERRIDE_TENSOR) { $serverArgs += @("-ot", $env:EXERCISE_MOTION_LLAMA_CPP_OVERRIDE_TENSOR.Trim()) }
-    if ($IsLinux -and $LlamaCppBackend -ne "cpu" -and -not ("$env:EXERCISE_MOTION_EXCLUSIVE_GPU_DEVICE").Trim() -and -not $env:CUDA_VISIBLE_DEVICES) {
-        $defaultModelDevice = if ($isQwen4Model) { "CUDA0,CUDA1" } else { "CUDA1" }
-        $modelDevice = if ($null -ne $env:EXERCISE_MOTION_LLAMA_CPP_MODEL_DEVICE) { $env:EXERCISE_MOTION_LLAMA_CPP_MODEL_DEVICE.Trim() } else { $defaultModelDevice }
-        $mmprojDevice = if ($null -ne $env:EXERCISE_MOTION_LLAMA_CPP_MMPROJ_DEVICE) { $env:EXERCISE_MOTION_LLAMA_CPP_MMPROJ_DEVICE.Trim() } else { "CUDA0" }
-        $gpuCount = @(& nvidia-smi -L 2>$null).Count
-        if ($gpuCount -ge 2) {
-            if ($modelDevice) { $serverArgs += @("--device", $modelDevice) }
-            if ($mmprojDevice) { $serverArgs += @("--mmproj-device", $mmprojDevice) }
+    if ($useBasalt) {
+        # The installed profile owns peer placement, vision and speculative decoding.
+        $serverArgs = @("overlap", "--host", $host_, "--port", "$port",
+            "--max-running", "$parallel", "--max-context", "$ctxSize",
+            "--health-loading", "503", "--totals-file", (Join-Path $SessionDir "basalt.totals.json"))
+    } else {
+        $batchSize = if ($null -ne $LlamaCppBatchSize) { [int]$LlamaCppBatchSize } else { 1024 }
+        $ubatchSize = if ($null -ne $LlamaCppUBatchSize) { [int]$LlamaCppUBatchSize } else { 512 }
+        $threadsHttp = if ($null -ne $LlamaCppThreadsHttp) { [int]$LlamaCppThreadsHttp } else { 8 }
+        $reasoningBudget = if ($null -ne $LlamaCppReasoningBudget) { [int]$LlamaCppReasoningBudget } else { 64 }
+        $gpuLayers = if ($LlamaCppBackend -eq "cpu") { "0" } elseif ($LlamaCppFit -eq "off") { "all" } else { "auto" }
+        $fitCtx = if ($null -ne $LlamaCppFitCtx) { [int]$LlamaCppFitCtx } else { $ctxSize }
+        $fitTarget = if ($null -ne $LlamaCppFitTarget) { [int]$LlamaCppFitTarget } else { 2048 }
+        $serverArgs = @(
+            "-m", $LlamaCppModel,
+            "--host", $host_, "--port", "$port",
+            "--mmproj", $LlamaCppMmproj, "--mmproj-offload",
+            "--parallel", "$parallel",
+            "--ctx-size", "$ctxSize",
+            "--batch-size", "$batchSize",
+            "--ubatch-size", "$ubatchSize",
+            "--flash-attn", $LlamaCppFlashAttn,
+            "--cache-type-k", $LlamaCppCacheTypeK,
+            "--cache-type-v", $LlamaCppCacheTypeV,
+            "--fit", $LlamaCppFit, "--fit-ctx", "$fitCtx", "--fit-target", "$fitTarget",
+            "--threads-http", "$threadsHttp",
+            "--reasoning", "on", "--reasoning-format", "deepseek", "--reasoning-budget", "$reasoningBudget",
+            "--cont-batching",
+            "--gpu-layers", $gpuLayers
+        )
+        $isQwen4Model = $LlamaCppModel -match "Qwen4-35B-A3B"
+        $splitMode = if ($env:EXERCISE_MOTION_LLAMA_CPP_SPLIT_MODE) { $env:EXERCISE_MOTION_LLAMA_CPP_SPLIT_MODE.Trim() } elseif ($IsLinux -and $isQwen4Model) { "layer" } else { "none" }
+        $serverArgs += @("--split-mode", $splitMode)
+        $tensorSplit = if ($env:EXERCISE_MOTION_LLAMA_CPP_TENSOR_SPLIT) { $env:EXERCISE_MOTION_LLAMA_CPP_TENSOR_SPLIT.Trim() } elseif ($IsLinux -and $isQwen4Model) { "11,23" } else { "" }
+        if ($tensorSplit -and $splitMode -ne "none") { $serverArgs += @("--tensor-split", $tensorSplit) }
+        if ($env:EXERCISE_MOTION_LLAMA_CPP_N_CPU_MOE) { $serverArgs += @("--n-cpu-moe", $env:EXERCISE_MOTION_LLAMA_CPP_N_CPU_MOE.Trim()) }
+        if ($env:EXERCISE_MOTION_LLAMA_CPP_OVERRIDE_TENSOR) { $serverArgs += @("-ot", $env:EXERCISE_MOTION_LLAMA_CPP_OVERRIDE_TENSOR.Trim()) }
+        if ($IsLinux -and $LlamaCppBackend -ne "cpu" -and -not ("$env:EXERCISE_MOTION_EXCLUSIVE_GPU_DEVICE").Trim() -and -not $env:CUDA_VISIBLE_DEVICES) {
+            $defaultModelDevice = if ($isQwen4Model) { "CUDA0,CUDA1" } else { "CUDA1" }
+            $modelDevice = if ($null -ne $env:EXERCISE_MOTION_LLAMA_CPP_MODEL_DEVICE) { $env:EXERCISE_MOTION_LLAMA_CPP_MODEL_DEVICE.Trim() } else { $defaultModelDevice }
+            $mmprojDevice = if ($null -ne $env:EXERCISE_MOTION_LLAMA_CPP_MMPROJ_DEVICE) { $env:EXERCISE_MOTION_LLAMA_CPP_MMPROJ_DEVICE.Trim() } else { "CUDA0" }
+            $gpuCount = @(& nvidia-smi -L 2>$null).Count
+            if ($gpuCount -ge 2) {
+                if ($modelDevice) { $serverArgs += @("--device", $modelDevice) }
+                if ($mmprojDevice) { $serverArgs += @("--mmproj-device", $mmprojDevice) }
+            }
         }
-    }
-    $specType = if ($null -ne $env:EXERCISE_MOTION_LLAMA_CPP_SPEC_TYPE) { $env:EXERCISE_MOTION_LLAMA_CPP_SPEC_TYPE.Trim() }
-        elseif ($IsLinux -and (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $LlamaCppServerCommand) "libggml-base.so.1") -PathType Leaf)) { "ngram-mod" } else { "" }
-    if ($specType -and [string]::IsNullOrWhiteSpace($LlamaCppMtpModel)) {
-        # Short ngram-mod profile: +12% aggregate throughput measured on the real vision workload.
-        $serverArgs += @("--spec-type", $specType)
-        if ($specType -eq "ngram-mod") {
-            $serverArgs += @("--spec-ngram-mod-n-match", "12", "--spec-ngram-mod-n-min", "8", "--spec-ngram-mod-n-max", "32")
+        $specType = if ($null -ne $env:EXERCISE_MOTION_LLAMA_CPP_SPEC_TYPE) { $env:EXERCISE_MOTION_LLAMA_CPP_SPEC_TYPE.Trim() }
+            elseif ($IsLinux -and (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $LlamaCppServerCommand) "libggml-base.so.1") -PathType Leaf)) { "ngram-mod" } else { "" }
+        if ($specType -and [string]::IsNullOrWhiteSpace($LlamaCppMtpModel)) {
+            # Short ngram-mod profile: +12% aggregate throughput measured on the real vision workload.
+            $serverArgs += @("--spec-type", $specType)
+            if ($specType -eq "ngram-mod") {
+                $serverArgs += @("--spec-ngram-mod-n-match", "12", "--spec-ngram-mod-n-min", "8", "--spec-ngram-mod-n-max", "32")
+            }
         }
-    }
-    if ($null -ne $LlamaCppImageMinTokens) {
-        $serverArgs += @("--image-min-tokens", "$([Math]::Max(1, [int]$LlamaCppImageMinTokens))")
-    }
-    if ($null -ne $LlamaCppImageMaxTokens) {
-        $serverArgs += @("--image-max-tokens", "$([Math]::Max(1, [int]$LlamaCppImageMaxTokens))")
-    }
-    if ($null -ne $LlamaCppMtmdBatchMaxTokens) {
-        $serverArgs += @("--mtmd-batch-max-tokens", "$([Math]::Max(1, [int]$LlamaCppMtmdBatchMaxTokens))")
-    }
-    if ($reasoningBudget -ge 0 -and -not [string]::IsNullOrWhiteSpace($LlamaCppReasoningBudgetMessage)) {
-        $serverArgs += @("--reasoning-budget-message", $LlamaCppReasoningBudgetMessage)
-    }
-    if ($null -ne $LlamaCppCacheReuse) {
-        $serverArgs += @("--cache-reuse", "$([Math]::Max(0, [int]$LlamaCppCacheReuse))")
-    }
-    if (-not [string]::IsNullOrWhiteSpace($LlamaCppMtpModel)) {
-        $draftGpuLayers = if ($LlamaCppBackend -eq "gpu") { "all" } else { "0" }
-        $serverArgs += @("--model-draft", $LlamaCppMtpModel, "--spec-type", "draft-mtp",
-            "--spec-draft-n-max", "$([Math]::Max(1, $LlamaCppSpecDraftNMax))", "--gpu-layers-draft", $draftGpuLayers)
-    }
-    if (-not $LlamaCppMmap) {
-        $serverArgs += @("--load-mode", $(if ($LlamaCppMlock) { "mlock" } else { "none" }))
-    } elseif ($LlamaCppMlock) {
-        $serverArgs += @("--load-mode", "mmap+mlock")
+        if ($null -ne $LlamaCppImageMinTokens) {
+            $serverArgs += @("--image-min-tokens", "$([Math]::Max(1, [int]$LlamaCppImageMinTokens))")
+        }
+        if ($null -ne $LlamaCppImageMaxTokens) {
+            $serverArgs += @("--image-max-tokens", "$([Math]::Max(1, [int]$LlamaCppImageMaxTokens))")
+        }
+        if ($null -ne $LlamaCppMtmdBatchMaxTokens) {
+            $serverArgs += @("--mtmd-batch-max-tokens", "$([Math]::Max(1, [int]$LlamaCppMtmdBatchMaxTokens))")
+        }
+        if ($reasoningBudget -ge 0 -and -not [string]::IsNullOrWhiteSpace($LlamaCppReasoningBudgetMessage)) {
+            $serverArgs += @("--reasoning-budget-message", $LlamaCppReasoningBudgetMessage)
+        }
+        if ($null -ne $LlamaCppCacheReuse) {
+            $serverArgs += @("--cache-reuse", "$([Math]::Max(0, [int]$LlamaCppCacheReuse))")
+        }
+        if (-not [string]::IsNullOrWhiteSpace($LlamaCppMtpModel)) {
+            $draftGpuLayers = if ($LlamaCppBackend -eq "gpu") { "all" } else { "0" }
+            $serverArgs += @("--model-draft", $LlamaCppMtpModel, "--spec-type", "draft-mtp",
+                "--spec-draft-n-max", "$([Math]::Max(1, $LlamaCppSpecDraftNMax))", "--gpu-layers-draft", $draftGpuLayers)
+        }
+        if (-not $LlamaCppMmap) {
+            $serverArgs += @("--load-mode", $(if ($LlamaCppMlock) { "mlock" } else { "none" }))
+        } elseif ($LlamaCppMlock) {
+            $serverArgs += @("--load-mode", "mmap+mlock")
+        }
     }
     $launchId = "$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')-$([guid]::NewGuid().ToString('N'))"
     $logPath = Join-Path $SessionDir "server-$launchId.log"
@@ -2419,7 +2435,7 @@ function Start-SharedLlamaServer {
     $baseUrl = "http://${host_}:${port}"
     $serverEnvironment = @{}
     $exclusiveGpuDevice = "$env:EXERCISE_MOTION_EXCLUSIVE_GPU_DEVICE".Trim()
-    if ($exclusiveGpuDevice -match '^[1-9]\d*$') {
+    if (-not $useBasalt -and $exclusiveGpuDevice -match '^[1-9]\d*$') {
         $gpuRows = @(& nvidia-smi --query-gpu=index,uuid --format=csv,noheader,nounits 2>$null)
         $gpuUuids = @{}
         foreach ($gpuRow in $gpuRows) {
@@ -2446,7 +2462,7 @@ function Start-SharedLlamaServer {
         -SessionDirectory $sessionLeaseKey `
         -RuntimeOwner $runtimeOwner `
         -ServiceState "starting"
-    Write-Host "Starting shared llama.cpp server ($($serverArgs -join ' '))..."
+    Write-Host "Starting shared $LlamaCppServerCommand ($($serverArgs -join ' '))..."
     $launchAttemptStartedAt = [DateTime]::UtcNow
     try {
         $startParameters = @{
@@ -2524,9 +2540,10 @@ function Start-SharedLlamaServer {
             }
             $stdoutTail = (Get-Content -LiteralPath $logPath -Tail 12 -ErrorAction SilentlyContinue) -join " | "
             $stderrTail = (Get-Content -LiteralPath $errorLogPath -Tail 12 -ErrorAction SilentlyContinue) -join " | "
-            $startupFailure = "Shared llama.cpp server exited during startup (code $($process.ExitCode)). Logs: $logPath, $errorLogPath. stdout: $stdoutTail stderr: $stderrTail"
+            $serverName = if ($useBasalt) { "Basalt" } else { "llama.cpp" }
+            $startupFailure = "Shared $serverName server exited during startup (code $($process.ExitCode)). Logs: $logPath, $errorLogPath. stdout: $stdoutTail stderr: $stderrTail"
             $null = Release-MotionServiceSessionLease -SessionDirectory $sessionLeaseKey
-            if ($StartupAttempt -lt 3) {
+            if ($StartupAttempt -lt 3 -and -not ($useBasalt -and $process.ExitCode -eq 2)) {
                 Write-Warning "$startupFailure Retrying server startup ($($StartupAttempt + 1)/3) without restarting the movement pass."
                 $transitionLock.Dispose()
                 $transitionLock = $null
@@ -2538,7 +2555,12 @@ function Start-SharedLlamaServer {
         }
         # Queued holders need our transition lock to quiesce this server; finish startup before releasing it.
         try {
-            $null = Invoke-RestMethod -Uri "$baseUrl/health" -TimeoutSec 5
+            $health = Invoke-RestMethod -Uri "$baseUrl/health" -TimeoutSec 5
+            if ($useBasalt -and ($health.service -ne "basalt" -or $health.model -ne $LlamaCppModel -or
+                -not $health.loaded -or $health.loading -or -not $health.images)) {
+                Start-Sleep -Seconds 2
+                continue
+            }
             $ready = [ordered]@{
                 pid = $process.Id
                 baseUrl = $baseUrl
@@ -2548,7 +2570,7 @@ function Start-SharedLlamaServer {
             }
             $ready | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $SessionDir "ready.json") -Encoding UTF8
             Update-SharedLlamaServerHeartbeat -SessionDir $SessionDir
-            Write-Host ("Shared llama.cpp server ready (pid {0}) at {1}." -f $process.Id, $baseUrl)
+            Write-Host ("Shared inference server ready (pid {0}) at {1}." -f $process.Id, $baseUrl)
             return [pscustomobject]@{
                 processId = $process.Id
                 sessionDir = $SessionDir
@@ -2969,7 +2991,12 @@ function Start-GvhmrWarmWorkerSingle {
     }
     $dockerArgs += @("--env", "GVHMR_IMAGE_IDENTITY=$workerImageIdentity")
     $workerGpuSelection = $ReconstructionDockerGpus
-    if (-not [string]::IsNullOrWhiteSpace($PhysicalGpuDevice)) {
+    if ($parallelFeatures -and $StageMode -eq "combined") {
+        # The direct mount helper orders CUDA UUIDs so HMR2 is cuda:0 and ViTPose is cuda:1.
+        $PhysicalGpuDevice = $env:EXERCISE_MOTION_EXCLUSIVE_GPU_DEVICE
+        $workerGpuSelection = "device=$PhysicalGpuDevice,0"
+        $dockerArgs += @("--env", "GVHMR_VITPOSE_HOST_GPU=0")
+    } elseif (-not [string]::IsNullOrWhiteSpace($PhysicalGpuDevice)) {
         $gpuRows = @(& nvidia-smi --query-gpu=index,uuid --format=csv,noheader,nounits 2>$null)
         $gpuUuids = @{}
         foreach ($gpuRow in $gpuRows) {
@@ -6291,6 +6318,65 @@ function Stop-MotionModelServicesAfterStagedWorker {
     return $true
 }
 
+function Get-InterruptedSourceWaveStates {
+    param([object]$Job, [object]$Result)
+
+    # A missing waiter or stale heartbeat is never proof of quiescence. Only
+    # the waiter that verified and stopped the exact service can issue this receipt.
+    $stop = Get-ObjectProperty -Object $Result -Name 'stoppedSourceRequest'
+    if (-not $stop -or $stop.requestId -cne $Job.RequestId -or $stop.waveId -cne $Job.WaveId -or
+        -not $stop.candidateKey -or $stop.deadlineEpoch -le 0) { return }
+    try {
+        $path = Join-Path $Job.WaveWorkspace 'staged_wave_checkpoint.json'
+        $checkpoint = Get-Content -LiteralPath $path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+        if ($checkpoint.schemaVersion -ne 2 -or $checkpoint.waveId -cne $Job.WaveId -or
+            $checkpoint.stage -ne 'source_validation' -or $checkpoint.items.Count -ne $Job.WorkItems.Count) { return }
+        $expired = @($checkpoint.items | Where-Object {
+            $_.sourceActivity.candidateKey -ceq $stop.candidateKey -and
+            $_.sourceActivity.operationDeadlineEpoch -eq $stop.deadlineEpoch
+        })
+        if ($expired.Count -ne 1) { return }
+        $states = @{}
+        foreach ($work in $Job.WorkItems) {
+            $id = [string]$work.exerciseId
+            $matchesForItem = @($checkpoint.items | Where-Object {
+                $_.exerciseId -ceq $id -and $_.workspace -ceq $work.bakeWorkspace
+            })
+            if ($matchesForItem.Count -ne 1 -or $states.ContainsKey($id)) { return }
+            $item = $matchesForItem[0]
+            $states[$id] = @{retryDisposition='operator_inspection'; recoveryError=$Result.error}
+            if ($item.sourceActivity -or $item.finalValidation.status -ne 'pending' -or
+                $item.reconstruction.status -ne 'pending') { continue }
+            if ($item.status -eq 'retry_required' -and $item.source.deferred -eq $true -and
+                $item.source.failureReason -eq 'source_turn_deferred' -and $item.retryDisposition -eq 'continue_source') {
+                $states[$id] = $item
+                continue
+            }
+            # Early extraction can finish before the source phase joins. Require
+            # its committed output and the same saved cursor. Normal generation
+            # rechecks every input and output before reuse, including code identity.
+            if ($item.status -ne 'pending' -or $item.source.status -ne 'prepared') { continue }
+            $key = $item.source.selectedCandidateKey
+            $prepared = @($item.source.attempts | Where-Object { $_.status -eq 'prepared' -and $_.candidateKey -ceq $key })
+            if ($prepared.Count -ne 1 -or $prepared[0].workspaceSlug -notmatch '^[a-zA-Z0-9_-]+$' -or
+                $key -cne "${id}:$($prepared[0].workspaceSlug)") { continue }
+            try {
+                $cursor = Get-Content -LiteralPath (Join-Path $work.bakeWorkspace 'source_turn_resume.json') -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+                if ($cursor.nextCandidateKey -cne $key) { continue }
+                $root = Join-Path $work.bakeWorkspace $prepared[0].workspaceSlug
+                $generation = Get-Content -LiteralPath (Join-Path $root 'generation_checkpoint.json') -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+                $pkl = $generation.payload.reconstruction_results_pkl
+                $output = @($generation.outputs | Where-Object { $_.path -ceq $pkl })
+                if ($output.Count -ne 1 -or -not [IO.Path]::GetFullPath($pkl).StartsWith(
+                    (Join-Path $root 'raw/reconstruction/'), [StringComparison]::Ordinal) -or
+                    (Get-FileHash -LiteralPath $pkl -Algorithm SHA256 -ErrorAction Stop).Hash -ne $output[0].sha256) { continue }
+                $states[$id] = @{retryDisposition='continue_source'; source=$item.source}
+            } catch { continue }
+        }
+        return $states
+    } catch { return }
+}
+
 function Start-StagedBakeWaveJob {
     param(
         [object[]]$WorkItems,
@@ -6405,6 +6491,7 @@ function Start-StagedBakeWaveJob {
         $errorMessage = $null
         $exitCode = 1
         $serviceStatus = "failed"
+        $stoppedSourceRequest = $null
         $observedExpiredSourceDeadline = $null
         $expiredSourceObservedAtSeconds = $null
         while ($true) {
@@ -6514,6 +6601,7 @@ function Start-StagedBakeWaveJob {
                             $expiredOperation = [pscustomobject]@{
                                 deadlineEpoch = [double]$expiredSource[0].sourceActivity.operationDeadlineEpoch
                                 owner = "source_activity_checkpoint"
+                                candidateKey = $expiredSource[0].sourceActivity.candidateKey
                                 description = [string]$expiredSource[0].sourceActivity.operation
                             }
                         }
@@ -6582,6 +6670,7 @@ function Start-StagedBakeWaveJob {
                             [string]::Equals([string]$latestCheckpoint.waveId, $ExpectedWaveId, [StringComparison]::OrdinalIgnoreCase)) {
                             $latestBudgetStillExpired = @($latestCheckpoint.items | Where-Object {
                                 $null -ne $_.sourceActivity -and
+                                $_.sourceActivity.candidateKey -ceq $expiredOperation.candidateKey -and
                                 [double]$_.sourceActivity.operationDeadlineEpoch -eq $operationDeadline -and
                                 $latestNowEpoch -ge ([double]$_.sourceActivity.operationDeadlineEpoch + 10.0)
                             }).Count -gt 0
@@ -6631,6 +6720,15 @@ function Start-StagedBakeWaveJob {
                             }
                         } catch {}
                         if ($terminated -and -not (Test-Path -LiteralPath $resultPath)) {
+                            if ($operationOwner -eq "source_activity_checkpoint" -and
+                                @($latestState.activeRequests).Count -eq 1 -and $latestCheckpoint.stage -eq "source_validation") {
+                                $stoppedSourceRequest = @{
+                                    requestId = $ExpectedRequestId
+                                    waveId = $ExpectedWaveId
+                                    candidateKey = $expiredOperation.candidateKey
+                                    deadlineEpoch = $operationDeadline
+                                }
+                            }
                             $serviceStatus = $using:StagedWaveAmbiguousRecoveryStatus
                             $exitCode = $using:StagedWaveAmbiguousRecoveryExitCode
                             $stackEvidence = if ($diagnosticPath) { "Thread stacks: '$diagnosticPath'." } else { "Thread stack capture was unavailable; the source deadline and owned worker identity were verified." }
@@ -6686,6 +6784,7 @@ function Start-StagedBakeWaveJob {
             reportPath = $reportPath
             report = $report
             serviceStatus = $serviceStatus
+            stoppedSourceRequest = $stoppedSourceRequest
             logPath = $LogPath
             error = $errorMessage
         }
@@ -8150,8 +8249,23 @@ if ($useDualGpuDefaults) {
     $env:EXERCISE_MOTION_EXCLUSIVE_GPU_DEVICE = $secondaryGpuDevice
     if (-not $PSBoundParameters.ContainsKey('StagedWaveSize')) { $StagedWaveSize = 8 }
     $SharedLlamaServer = $true
-    $GvhmrStageSplit = $true
-    Write-Host "Dual-GPU defaults: primary GPU 0, preprocessing GPU $secondaryGpuDevice, shared inference and staged reconstruction."
+    $parallelFeatures = $useBasalt -and $secondaryGpuDevice -eq '1' -and
+        -not $PSBoundParameters.ContainsKey('GvhmrStageSplit') -and $ReconstructionDockerGpus -eq 'all' -and
+        $env:EXERCISE_MOTION_DOCKER_NVIDIA_MODE -ne 'toolkit' -and
+        ($null -eq $env:EXERCISE_MOTION_VITPOSE_GPU_DEVICE -or $env:EXERCISE_MOTION_VITPOSE_GPU_DEVICE -eq '0')
+    $GvhmrStageSplit = -not $parallelFeatures
+    if ($useBasalt -and -not $env:EXERCISE_MOTION_DOCKER_NVIDIA_MODE) {
+        $env:EXERCISE_MOTION_DOCKER_NVIDIA_MODE = 'devices'
+    }
+    if ($parallelFeatures) {
+        # The service admits the second wave only while the first is doing CPU work.
+        if ($globalGpuLockEnabled -and -not $PSBoundParameters.ContainsKey('MaxConcurrentStagedWaves')) {
+            $MaxConcurrentStagedWaves = 2
+        }
+        Write-Host "Dual-GPU defaults: Basalt overlap, combined GVHMR worker with HMR2 on GPU 1 and ViTPose on GPU 0, up to $MaxConcurrentStagedWaves active waves."
+    } else {
+        Write-Host "Dual-GPU defaults: primary GPU 0, preprocessing GPU $secondaryGpuDevice, shared inference and staged reconstruction."
+    }
 }
 $exclusiveGpuDevice = "$env:EXERCISE_MOTION_EXCLUSIVE_GPU_DEVICE".Trim()
 $verifiedExclusiveGpuSplit = $false
@@ -8550,7 +8664,7 @@ if ($SharedLlamaServerOnly) {
             if ($null -eq $sharedLlamaServerInstance -and -not $handoffActive) {
                 $sharedLlamaServerInstance = Start-SharedLlamaServer -SessionDir $sharedSessionDir
                 if ($null -ne $sharedLlamaServerInstance) {
-                    Write-Host ("Shared llama.cpp supervisor active (pid {0}) at {1}. Press Ctrl+C to stop." -f `
+                    Write-Host ("Shared inference supervisor active (pid {0}) at {1}. Press Ctrl+C to stop." -f `
                         $sharedLlamaServerInstance.processId, $sharedLlamaServerInstance.baseUrl)
                 }
             }
@@ -8738,7 +8852,8 @@ New-Item -ItemType Directory -Force -Path (Split-Path -Parent $resolvedSourceOut
 # persistent GVHMR worker keeps preprocessing and prediction models resident.
 $effectiveWarmGvhmrWorker = (
     $hasSelectedReadyDefinitionTargets -and
-    ($WarmGvhmrWorker -or $GvhmrStageSplit) -and
+    ($WarmGvhmrWorker -or $GvhmrStageSplit -or
+        ($parallelFeatures -and -not $PSBoundParameters.ContainsKey('WarmGvhmrWorker'))) -and
     -not $SkipWarmGvhmrWorker -and
     -not $RequireReconstructionCache
 )
@@ -10528,7 +10643,13 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                             exit 75
                         }
                         $waveStates = @{}
-                        if ($waveAmbiguousRecovery) {
+                        $isolatedSourceStates = $null
+                        if ($waveAmbiguousRecovery -and -not $siblingStagedWaveRunning) {
+                            $isolatedSourceStates = Get-InterruptedSourceWaveStates -Job $job -Result $waveResult
+                        }
+                        if ($isolatedSourceStates) {
+                            $waveStates = $isolatedSourceStates
+                        } elseif ($waveAmbiguousRecovery) {
                             foreach ($waveItem in @($job.WorkItems)) {
                                 $waveStates["$($waveItem.exerciseId)"] = @{
                                     retryDisposition = "operator_inspection"
@@ -10740,7 +10861,9 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                                     -WaveId ([string]$job.WaveId)
                             }
                         }
-                        if ($waveAmbiguousRecovery) {
+                        if ($isolatedSourceStates) {
+                            Write-Warning "Source deadline isolated. Only deferred turns and verified extractions can resume. Retained wave workspace: $($job.WaveWorkspace)"
+                        } elseif ($waveAmbiguousRecovery) {
                             Write-Warning "Staged-wave completion is ambiguous; affected exercises were routed for operator inspection without retry. $($waveResult.error) Retained wave workspace: $($job.WaveWorkspace)"
                         } elseif ($waveAuthorityFailure) {
                             Write-Warning "Approved source-reference preflight failed; individual fallback was suppressed. $($waveResult.error)"
@@ -10759,7 +10882,10 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                             }
                             $warmGvhmrWorkerInstance = $null
                             $sharedLlamaServerInstance = $null
-                            throw "A staged-wave request exceeded its hard deadline. The affected wave is retained for inspection and the full library run stopped before any automatic GPU retry. Inspect '$($job.WaveWorkspace)' before resuming."
+                            if (-not $isolatedSourceStates) {
+                                throw "A staged-wave request exceeded its hard deadline. The affected wave is retained for inspection and the full library run stopped before any automatic GPU retry. Inspect '$($job.WaveWorkspace)' before resuming."
+                            }
+                            $sharedLlamaServerRestartRequired = $true
                         }
                     } else {
                         $bakeSummary = Complete-BakeJob -Job $job

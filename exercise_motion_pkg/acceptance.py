@@ -349,6 +349,35 @@ def selected_artifact_identity(
         return None
 
 
+def _floor_support_conflict(payload, contract):
+    """Flag complete separation without converting a discovery hint into joint pins."""
+    from .body_support_observation import validated_body_support_answer
+    from .render_geometry import native_torso_shell_geometry
+    from .support_geometry import TOLERANCE_METERS
+
+    hints = ((contract or {}).get('bodySupportDiscoveryHints') or {}).get('required') or ()
+    if not any(row.get('surface') == 'floor' and row.get('region') in ('torso', 'upper_back', 'back')
+               for row in hints if isinstance(row, dict)):
+        return False
+    evidence = payload.get('sourceFootSupportEvidence') or {}
+    observed = evidence.get('bodySupportObservation') or {}
+    answer = validated_body_support_answer(observed) or {}
+    if (answer.get('pelvisAndUpperBackSameSurface') is not True
+            or answer.get('upperBackContactSurface') != 'floor'
+            or observed.get('sourceVideoSha256') != evidence.get('sourceVideoSha256')
+            or observed.get('sourceVideoSha256') != (payload.get('sourcePoseReference') or {}).get('sourceVideoSha256')):
+        return False
+    # Compare in the exported scene gauge. A positive result is a conflict
+    # requiring review, not proof of which anatomical points should be pinned.
+    names = payload['jointNames']
+    points = [[frame['joints'][name] for name in names] for frame in payload['frames']]
+    floor = payload.get('renderFloorY')
+    if floor is None or not points:
+        return True
+    shell = native_torso_shell_geometry(points, names)['vertices']
+    return bool((shell[:, :, 1].min(axis=1) - floor > TOLERANCE_METERS).all())
+
+
 def postprocess_geometry_rejections(payload, contract=None, *, reusable=None):
     """Validate the actual output, not the pre-correction fit or a cached verdict."""
     from .bake_and_rank import controlled_motion_execution_policy
@@ -364,6 +393,11 @@ def postprocess_geometry_rejections(payload, contract=None, *, reusable=None):
         check_scene_contract(contract, payload.get("equipmentConstraints") or {})
     except (ValueError, KeyError, TypeError, IndexError) as exc:
         return ["equipment_scene_missing_or_invalid", f"equipment_scene_detail:{exc}"]
+    try:
+        if _floor_support_conflict(payload, contract):
+            return ["torso_floor_support_conflict"]
+    except (ValueError, KeyError, TypeError, IndexError):
+        return ["torso_floor_support_unverifiable"]
     execution = controlled_motion_execution_policy(payload, contract)
     expected = {**(payload.get("canonicalExecution") or {}), **execution}
     corrected = (payload.get("sourceContactSequenceCorrection") or {}).get("applied")

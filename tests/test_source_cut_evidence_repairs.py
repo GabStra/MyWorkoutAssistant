@@ -118,3 +118,53 @@ def test_exact_confirmation_skips_duplicate_failed_interval(tmp_path, monkeypatc
     assert len(validations) == 1
     assert rejected.score == 0.0
     assert rejected.payload["sourceCutDuplicateConfirmationWindowCount"] == 1
+
+
+def test_family_convergence_counts_verified_cuts_in_both_schedulers(tmp_path, monkeypatch):
+    from exercise_motion_pkg import source_frame_clock
+
+    names = ["first", "copy", "missing", "stale", "distinct", "remaining"]
+    candidates = [
+        bake.RankedCandidate(0, 0, "exercise", "Exercise", "exercise",
+                             {"videoId": "video", "sourceWindowAttemptKey": name})
+        for name in names
+    ]
+    processed = []
+
+    def process(candidate, **kwargs):
+        name = bake.ranked_candidate_attempt_key(candidate)
+        processed.append(name)
+        return {
+            "status": "rejected_source_support_contract",
+            "candidateWorkspace": str(tmp_path / name),
+            "sourceFootSupportEvidence": {"sourceVideoSha256": name},
+            "failures": [{"reason": "source_support_contract_insufficient_evidence"}],
+            **bake.source_window_attempt_manifest(candidate),
+        }
+
+    def verified_clock(path, *, expected_video_path):
+        name = expected_video_path.parents[1].name
+        if name == "missing":
+            raise FileNotFoundError(path)
+        start = 204 if name in {"first", "copy"} else 34
+        return {
+            "sourceVideoSha256": "parent",
+            "outputVideoSha256": "previous" if name == "stale" else name,
+            "frames": [{"sourceFrameIndex": start}, {"sourceFrameIndex": start + 65}],
+        }
+
+    monkeypatch.setattr(bake, "process_ranked_candidate", process)
+    monkeypatch.setattr(source_frame_clock, "load_verified_source_frame_clock", verified_clock)
+    request = bake.BakeAndRankRequest(
+        candidates_json=tmp_path / "candidates.json", workspace=tmp_path, body_model_root=None,
+        fallback_candidates=len(names), candidate_workers=2,
+    )
+    kwargs = dict(request=request, preview_baker=None, support_dominance_classifier=None)
+    *_, timings = bake.process_ranked_candidates_until_final_selection(
+        candidates, effective_ranker=None, **kwargs,
+    )
+    assert processed == names[:-1]
+    assert timings["blockedSourceFamilies"][0]["failedSourceWindowAttemptKeys"] == ["distinct", "first"]
+    processed.clear()
+    bake.process_ranked_candidates_for_selection(candidates, **kwargs)
+    assert processed == names[:-1]

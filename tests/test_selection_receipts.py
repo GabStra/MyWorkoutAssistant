@@ -85,6 +85,23 @@ def test_transient_failure_is_not_recorded_and_deterministic_rejection_is_replay
     assert state.fresh == fresh_before and "duplicate_effective_source_window" in exc.value.reason_tags
 
 
+@pytest.mark.parametrize("tag", ["source_cut_review_required", "source_cut_boundary_review_required"])
+def test_unresolved_source_review_is_neither_recorded_nor_replayed(harness, tag):
+    state, kwargs = harness
+    state.failure = bake.SourceCandidateRejected("unresolved", reason_tags=(tag,))
+    verdict = bake.effective_source_window_verdict_path(**kwargs)
+    with pytest.raises(bake.SourceCandidateRejected):
+        bake.choose_pre_reconstruction_source_cut_or_reject(**kwargs)
+    assert not verdict.exists()
+    bake.write_json_atomic(verdict, {
+        "schemaVersion": 1, "message": "old unresolved review", "reasonTags": [tag],
+        "planKey": swr.digest_json({"plan": state.plan}),
+    })
+    state.failure = None
+    assert bake.choose_pre_reconstruction_source_cut_or_reject(**kwargs).name == "selected_segment.mp4"
+    assert state.fresh == 2
+
+
 def test_unkeyable_plan_selects_fresh_without_receipts(harness):
     state, kwargs = harness
     state.plan = None

@@ -440,7 +440,7 @@ def test_structurally_invalid_initial_evidence_is_not_salvaged_by_targeted_corre
 
 
 @pytest.mark.parametrize('fault', [None, 'duplicate_action', 'unknown_action', 'unresolved',
-                                  'missing_action', 'extra_field', 'wrong_equipment_count'])
+                                  'missing_action', 'extra_field', 'wrong_equipment_count', 'missing_count'])
 def test_measured_cycle_semantics_owns_references_and_completion(fault):
     target = {**contract(), 'movementType': 'repetition', 'completionMode': 'return_to_start',
               'requiredPhases': ['lower', 'rise']}
@@ -473,12 +473,17 @@ def test_measured_cycle_semantics_owns_references_and_completion(fault):
         del payload['later_interval_action']
     elif fault == 'extra_field':
         payload['completionVerdict'] = 'supported'
+    elif fault == 'missing_count':
+        next(row for row in payload['observations'] if row['requirementId'] == 'equipment_1').pop('observedObjectCount')
     elif fault == 'wrong_equipment_count':
         next(row for row in payload['observations'] if row['requirementId'] == 'equipment_1')['observedObjectCount'] = 0
     normalized = resolve_cycle_semantics(payload, requirements, inventory, choices)
     result = aggregate_evidence(normalized, requirements, inventory,
                                 allow_cyclic_phase_order=True, cycle_choices=choices)
     assert result['passed'] is (fault is None)
+    if fault in ('missing_count', 'wrong_equipment_count'):
+        assert result['errors'] == ['equipment_quantity_unverified']
+        assert result['unresolvedRequirementIds'] == ['equipment_1']
     if fault is None:
         rows = {row['requirementId']: row for row in normalized['observations']}
         assert rows['phase_2']['evidenceFrameIds'] == ['uniform:1', 'uniform:2']
@@ -692,6 +697,10 @@ def test_structured_source_preserves_equipment_quantity_and_hold_completion():
         'role': 'active_implement', 'minimumObjectCount': 2}])
     equipment = next(r for r in requirements if r['id'] == 'equipment_1')
     assert json.loads(equipment['description'])['minimumObjectCount'] == 2
+    for use_labels in (False, True):
+        rows = evidence_schema(requirements, frames(), semantic_labels=use_labels)['properties']['observations']['items']['oneOf']
+        assert [row['required'].count('observedObjectCount') for row in rows] == [
+            int('minimumObjectCount' in req) for req in requirements]
     payload = supported(requirements, frames())
     equipment_observation = next(r for r in payload['observations'] if r['requirementId'] == 'equipment_1')
     equipment_observation['observedObjectCount'] = 1

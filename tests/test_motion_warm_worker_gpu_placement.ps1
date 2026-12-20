@@ -24,12 +24,13 @@ function nvidia-smi {
     $global:LASTEXITCODE = 0
     return @('0, GPU-LLAMA', '1, GPU-RECON')
 }
-function docker {
-    $script:CapturedDockerArguments = @($args)
-    $script:CapturedDockerArgumentSets += ,@($args)
+function Invoke-BoundedMotionDocker {
+    param([string[]]$Arguments, [int]$TimeoutSeconds)
+    $script:CapturedDockerArguments = @($Arguments)
+    $script:CapturedDockerArgumentSets += ,@($Arguments)
     $script:WorkerStarted = $true
     $global:LASTEXITCODE = 0
-    if ($args[0] -eq 'image') { return 'sha256:fixture-image' }
+    if ($Arguments[0] -eq 'image') { return 'sha256:fixture-image' }
     return 'container-id'
 }
 function Test-Path {
@@ -67,6 +68,34 @@ $cudaEnvironmentIndex = [Array]::IndexOf($script:CapturedDockerArguments, 'CUDA_
 if ($cudaEnvironmentIndex -lt 0) {
     throw 'Warm worker split placement must restrict CUDA ordinal 0 to the selected physical GPU.'
 }
+
+$parallelFeatures = $true
+# Run the scheduler gate before the mocked launch. A combined worker has no stage split.
+$gate = $ast.Find({ param($node)
+    $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and
+    $node.Left.Extent.Text -eq '$effectiveWarmGvhmrWorker'
+}, $true)
+$hasSelectedReadyDefinitionTargets = $true
+$GvhmrStageSplit = $false
+$warmDefault = ($ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'WarmGvhmrWorker' }).DefaultValue.SafeGetValue()
+function Test-WarmWorkerEnabled {
+    param([bool]$WarmGvhmrWorker = $warmDefault, [switch]$SkipWarmGvhmrWorker, [switch]$RequireReconstructionCache)
+    Invoke-Expression $gate.Extent.Text
+    return $effectiveWarmGvhmrWorker
+}
+if (-not (Test-WarmWorkerEnabled)) { throw 'Combined placement did not enable the scheduler worker.' }
+if ((Test-WarmWorkerEnabled -WarmGvhmrWorker $false) -or (Test-WarmWorkerEnabled -SkipWarmGvhmrWorker) -or
+    (Test-WarmWorkerEnabled -RequireReconstructionCache)) {
+    throw 'Combined placement must respect worker opt-outs and cache-only reconstruction.'
+}
+$script:WorkerStarted = $false
+$null = Start-GvhmrWarmWorker -SessionDir (Join-Path $workspace 'combined') -MountRoot $MountRoot -WorkerScriptPath $WorkerScriptPath
+$launch = $script:CapturedDockerArguments
+if ($launch -notcontains 'device=1,0' -or $launch -notcontains 'GVHMR_VITPOSE_HOST_GPU=0' -or
+    $launch[[Array]::IndexOf($launch, '--gpu-device') + 1] -ne '1' -or $launch -notcontains 'combined') {
+    throw 'Combined worker must preserve HMR2 first and expose the primary GPU to ViTPose.'
+}
+$parallelFeatures = $false
 
 $script:CapturedDockerArgumentSets = @()
 $script:WorkerStarted = $false

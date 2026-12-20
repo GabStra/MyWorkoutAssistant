@@ -5,7 +5,7 @@ the solve, not the output hands; a candidate can fail attachment or clearance.
 """
 from copy import deepcopy
 
-from .bench_contact import contact_errors, infer_bench, posterior_bench
+from .bench_contact import bench_regions, contact_errors, infer_bench, infer_hand_pad, inferred_bracing_hand
 
 import numpy as np
 from scipy.spatial.transform import Rotation, Slerp
@@ -112,6 +112,30 @@ def _poses(centers, rotation):
             for p, q in zip(centers, rotation.as_quat(), strict=True)]
 
 
+def _reflect(axis, normal):
+    return axis - 2 * normal * np.sum(axis * normal, axis=1, keepdims=True)
+
+
+def _mirrored_grip_frame(points, names):
+    def direction(start, end):
+        return _unit(points[:, names.index(end)] - points[:, names.index(start)])
+
+    # Source arms may differ slightly before canonical pose projection.
+    symmetry = direction("left_shoulder", "right_shoulder")
+    left = direction("left_elbow", "left_wrist")
+    right = direction("right_elbow", "right_wrist")
+    return symmetry, _unit(left + _reflect(right, symmetry))
+
+
+def _grip_axis(lateral, normal, angle):
+    if angle == 'neutral':
+        # Stay in the sagittal plane even when the forearm tilts inward.
+        return np.cross(lateral, normal)
+    forward = np.cross(lateral, [0., 1., 0.])
+    axis = np.cos(angle) * lateral + np.sin(angle) * forward
+    return axis - normal * np.sum(axis * normal, axis=1, keepdims=True)
+
+
 def infer_scene(contract, points, names, constraint, floor=None, *, rack_fraction=None, mirrored=False):
     kind = equipment_kind(contract)
     if not kind or constraint.get("sharedObject") is not None:
@@ -152,18 +176,23 @@ def infer_scene(contract, points, names, constraint, floor=None, *, rack_fractio
                 if max(travel) < .02 or min(travel) > .85 * max(travel):
                     raise ValueError("ambiguous single implement: no reliable acting side")
                 sides = [int(np.argmax(travel))]
+        mirrored_pair = mirrored and kind == 'DUMBBELLS'
+        angles = list(np.arange(8) * (np.pi / 8))
+        if mirrored_pair:
+            lateral, shared_normal = _mirrored_grip_frame(points, names)
+            angles.append('neutral')
         options = []
         for i in sides:
             # Select one grip convention across the clip, never per-frame switches.
             arm = get(HANDS[i].replace("hand", "wrist")) - get(HANDS[i].replace("hand", "elbow"))
-            forward = np.cross(lateral, [0., 1., 0.])
             proposals = []
-            normal = _unit(arm)
-            for angle in np.arange(8) * (np.pi / 8):
-                axis = np.cos(angle) * lateral + np.sin(angle) * forward
-                axis = axis - normal * np.sum(axis * normal, axis=1, keepdims=True)
+            normal = shared_normal if mirrored_pair else _unit(arm)
+            for angle in angles:
+                axis = _grip_axis(lateral, normal, angle)
                 if np.any(np.linalg.norm(axis, axis=1) < 1e-5):
                     continue
+                if mirrored_pair and i == 1:
+                    axis = _reflect(axis, lateral)
                 basis = _orientation(axis)
                 # A bell below an overhead grip can pass through the forearm.
                 # Prefer gravity, but allow a rigid roll about the grip axis.
@@ -172,6 +201,8 @@ def infer_scene(contract, points, names, constraint, floor=None, *, rack_fractio
                     rotation = basis if not roll else basis * Rotation.from_euler("x", roll, degrees=True)
                     item = dict(kind=kind.rstrip("S"), parts=_parts(kind.rstrip("S"), 0),
                                 contacts={HANDS[i]: [0, 0, 0]}, poses=_poses(hands[i], rotation))
+                    if mirrored_pair:
+                        item["mirroredGrip"] = angle
                     solid = (item, hands[i], rotation.as_matrix())
                     if floor is not None and np.any(_floor_gap(solid, floor) < 0):
                         continue
@@ -181,10 +212,10 @@ def infer_scene(contract, points, names, constraint, floor=None, *, rack_fractio
                     proposals.append((score, solid))
             if not proposals:
                 raise ValueError("unresolved grip orientation")
-            options.append(sorted(proposals, key=lambda proposal: proposal[0], reverse=True)[:8])
+            options.append(proposals if mirrored_pair else
+                           sorted(proposals, key=lambda proposal: proposal[0], reverse=True)[:8])
         if len(options) == 2:
-            symmetry = _unit(lateral) if mirrored and kind == 'DUMBBELLS' else None
-            objects = _select_pair(options, symmetry)
+            objects = _select_pair(options)
         else:
             objects = [max(proposals, key=lambda pair: pair[0])[1][0]]
     if kind in TETHERS:
@@ -400,9 +431,9 @@ class SceneRows:
                 rows.append(np.minimum(_floor_gap((obj, p, r), self.floor), 0))
         # Translation is eliminated analytically for a centered one-hand grip.
         # The independent rotation tracks and the support planes stay fixed.
-        free = [(obj, points[:, j], rotation) for obj, j, rotation in self.free]
+        free = [(obj, grips[:, j], rotation) for obj, j, rotation in self.free]
         for obj, center, rotation in free:
-            rows.append(np.minimum(_probe_gaps(obj, points, self.names, center, rotation), 0))
+            rows.append(np.minimum(_probe_gaps(obj, grips, self.names, center, rotation), 0))
             rows.extend(np.minimum(_pad_gap((obj, center, rotation), pad), 0) for pad in self.pads)
         if len(free) == 2:
             delta = free[1][1] - free[0][1]
@@ -423,7 +454,7 @@ class SceneRows:
             rows.append(.02*distance)
         return np.column_stack(rows) if rows else np.empty((len(points), 0))
 
-    def validate(self, points, margins, floor=None, *, display_shoulder_width=None):
+    def validate(self, points, margins, floor=None, *, display_shoulder_width=None, native_geometry=None):
         grips = _palm_grips(points, self.names, display_shoulder_width, bar=self.palm_bar) if self.palm_grip else points
         held = {name for obj, _, _ in self.solids for name in obj['contacts']}
         errors = [np.linalg.norm((grips if self.names[index] in held else points)[:, index] - target, axis=1)
@@ -444,6 +475,10 @@ class SceneRows:
         if self.pads:
             support_error = np.maximum.reduce([abs(e) for e in contact_errors(points, self.names, self.pads)])
             errors.append(support_error)
+            from .bench_contact import shoe_pad_clearance
+            for pad in self.pads:
+                if pad[0].get('surfaceId') == 'hand_rest' and len(pad[0]['supportJoints']) > 1:
+                    gap.append(shoe_pad_clearance(points, self.names, pad, native_geometry))
             gap.extend(_pad_gap(solid, pad) for solid in self.solids for pad in self.pads)
         peak = np.maximum.reduce(errors) if errors else np.zeros(len(points))
         minimum = np.minimum.reduce(gap) if gap else np.ones(len(points))
@@ -481,7 +516,17 @@ def solved_equipment(equipment, points, names):
             pose = _hand_bar_pose(obj, points, names, [key["quaternionXYZW"] for key in obj["poses"]])
             obj["poses"] = _poses(pose["translations"], Rotation.from_quat(pose["quaternionsXYZW"]))
         elif free_dumbbell(obj):
-            index = names.index(next(iter(obj['contacts'])))
+            hand = next(iter(obj['contacts']))
+            index = names.index(hand)
+            if 'mirroredGrip' in obj:
+                # Keep the selected grip convention attached to the solved
+                # forearms. These poses still go through full scene validation.
+                lateral, normal = _mirrored_grip_frame(points, names)
+                axis = _grip_axis(lateral, normal, obj['mirroredGrip'])
+                if hand == HANDS[1]:
+                    axis = _reflect(axis, lateral)
+                obj['poses'] = _poses(points[:, index], _orientation(axis))
+                continue
             for key, point in zip(obj['poses'], points[:, index], strict=True):
                 key['translation'] = point.tolist()
     return result
@@ -508,7 +553,8 @@ def check_scene_contract(contract, constraint):
         if scene is not None or kind in ("DUMBBELLS", "KETTLEBELLS"):
             raise ValueError("conflicting equipment ownership")
         return
-    if posterior_bench(contract) and kind in ("DUMBBELLS", "DUMBBELL"):
+    regions = bench_regions(contract)
+    if regions & {'torso', 'back', 'upper_back', 'hand'} and kind in ("DUMBBELLS", "DUMBBELL"):
         pads = [o for o in (scene or {}).get('objects', []) if o['kind'] == 'BENCH']
         if not pads or any(len(o['poses']) != 1 for o in pads):
             raise ValueError("missing stationary bench")
@@ -529,10 +575,26 @@ def check_scene_contract(contract, constraint):
     shared = kind in ("BARBELL", "PULL_UP_BAR") or constraint.get("handRelationship") == "rigid_pair"
     if len(objects) != (2 if paired else 1):
         raise ValueError("incorrect implement count")
+    for pad in scene['objects']:
+        if pad.get('surfaceId') != 'hand_rest':
+            continue
+        depth = pad.get('supportDepthMeters')
+        hand = next((h for h in HANDS if h in pad['contacts']), None)
+        side = (hand or '').split('_')[0]
+        joints = pad.get('supportJoints')
+        anchors = np.asarray(list(pad['contacts'].values()), dtype=float)
+        if (kind != 'DUMBBELL' or shared or pad['kind'] != 'BENCH' or len(pad['poses']) != 1
+                or hand not in HANDS or hand in objects[0]['contacts']
+                or joints not in ([hand], [hand, side + '_knee', side + '_ankle'])
+                or set(pad['contacts']) != set(joints) or anchors.shape != (len(joints), 3)
+                or not np.isfinite(anchors).all() or np.any(anchors[:, 1] <= 0)
+                or not np.isclose(anchors[:, 1].mean(), depth)):
+            raise ValueError('invalid bracing hand')
     palm_bar = (scene.get('gripFrame') == 'displayed_palm' and kind == 'BARBELL'
                 and objects[0].get('poseFromHandPair') is True
                 and constraint.get('distanceSource') == 'robust_reconstruction_estimate')
-    if 'gripFrame' in scene and not palm_bar:
+    if 'gripFrame' in scene and not palm_bar and (scene['gripFrame'] != 'displayed_palm'
+                                                or shared or kind not in ('DUMBBELL', 'DUMBBELLS')):
         raise ValueError('invalid grip frame')
     if paired and shared:
         raise ValueError("two implements cannot have one rigid grip")
@@ -583,13 +645,16 @@ def bind_scene(payload, reference, names, constraint, validation_candidate=None,
                 origin = -rotation.apply(placement["originAfterRotation"])
                 transform_scene(constraint["scene"], rotation, origin)
     else:
+        use_palms = (equipment_kind(contract) in ('DUMBBELL', 'DUMBBELLS')
+                     and constraint.get('handRelationship') != 'rigid_pair'
+                     and constraint.get('sharedObject') is None)
         palm_bar = (equipment_kind(contract) == 'BARBELL'
                     and contract.get('implementSupportMode') == 'hands_only'
                     and constraint.get('distanceSource') == 'robust_reconstruction_estimate'
                     and constraint.get('sharedObject') is None
                     and all(side + '_' + part in names for side in ('left', 'right')
                             for part in ('shoulder', 'elbow', 'wrist', 'hand')))
-        grips = _palm_grips(reference, names, bar=palm_bar) if palm_bar else reference
+        grips = _palm_grips(reference, names, bar=palm_bar) if use_palms or palm_bar else reference
         # The rig spacing check still owns the original hand joints. The
         # rendered grips have a different, fixed span on the same shaft.
         template = dict(constraint, distanceMeters=None) if palm_bar else constraint
@@ -597,13 +662,32 @@ def bind_scene(payload, reference, names, constraint, validation_candidate=None,
                             rack_fraction=rack_fraction,
                             mirrored=(payload.get("canonicalExecution") or {}).get("arms") == "mirrored")
         if scene is not None:
-            if palm_bar:
+            if use_palms or palm_bar:
                 scene['gripFrame'] = 'displayed_palm'
+            if palm_bar:
                 scene['palmSpanMeters'] = 2. * scene['objects'][0]['contacts'][HANDS[1]][0]
-            if posterior_bench(contract) and equipment_kind(contract) in ('DUMBBELL', 'DUMBBELLS'):
+            regions = bench_regions(contract)
+            kind = equipment_kind(contract)
+            hand = None
+            if (kind == 'DUMBBELL' and constraint.get('handRelationship') == 'single'
+                    and regions & {'hand', 'torso', 'back', 'upper_back'}):
+                held = next(iter(scene['objects'][0]['contacts']))
+                hand = inferred_bracing_hand(payload, held)
+            if hand:
+                scene['objects'].append(infer_hand_pad(reference, names, hand))
+            elif kind in ('DUMBBELL', 'DUMBBELLS') and regions & {'torso', 'upper_back', 'back'}:
                 scene['objects'].extend(infer_bench(reference, names))
             constraint = {**constraint, "scene": scene}
     check_scene_contract(contract, constraint)
+    if validation_candidate is not None and scene:
+        for pad in scene['objects']:
+            if pad.get('surfaceId') == 'hand_rest':
+                held = next(hand for hand in HANDS if hand not in pad['contacts'])
+                hand = inferred_bracing_hand(payload, held)
+                if hand not in pad['contacts']:
+                    raise ValueError('bracing hand differs from source')
+                if infer_hand_pad(reference, names, hand)['supportJoints'] != pad['supportJoints']:
+                    raise ValueError('bench support joints differ from reference')
     return constraint
 
 
@@ -691,24 +775,15 @@ def _floor_gap(solid, floor):
                               for center, half, radius in _part_axes(*solid)])
 
 
-def _select_pair(options, symmetry=None):
+def _select_pair(options):
     # Search in preference order, with a single consistent convention per hand.
     from itertools import product
-    def rank(pair):
-        (score_a, a), (score_b, b) = pair
-        score = score_a + score_b
-        if symmetry is not None:
-            # Mirror the handle direction, not the hand trajectory. Cylinders
-            # have no preferred end; either sign represents the same grip.
-            left, right = a[2][:, :, 0], b[2][:, :, 0]
-            reflected = left - 2*symmetry*np.sum(left*symmetry, axis=1, keepdims=True)
-            score -= .01*np.mean(1.-abs(np.sum(reflected*right, axis=1)))
-        return score
-
-    pairs = sorted(product(*options), key=rank, reverse=True)
+    pairs = sorted(product(*options), key=lambda pair: pair[0][0] + pair[1][0], reverse=True)
     best_pair = None
     best_min_gap = -np.inf
     for (_, left), (_, right) in pairs:
+        if left[0].get('mirroredGrip') != right[0].get('mirroredGrip'):
+            continue
         min_gap = float(_pair_gap(left, right).min())
         if min_gap >= 0:
             return [left[0], right[0]]

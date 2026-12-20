@@ -148,7 +148,8 @@ def read_worker_startup(session_dir: Path) -> dict[str, Any] | None:
         ready = json.loads((session_dir / "ready.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    keys = ("pid", "loadSeconds", "gpuName", "stageMode", "imageIdentity", "startupTimings", "startupResources")
+    keys = ("pid", "loadSeconds", "gpuName", "gpuDevice", "vitPoseGpuDevice",
+            "stageMode", "imageIdentity", "startupTimings", "startupResources")
     return {key: ready[key] for key in keys if key in ready}
 
 

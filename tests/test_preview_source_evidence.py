@@ -106,3 +106,16 @@ assert.deepEqual(invalidExport.footPatchEvidence, sourceFootSupportEvidence.foot
         check=False,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_preview_identity_tracks_render_inputs_without_solver_telemetry():
+    fit = {"elapsedSeconds": 12., "queueSeconds": .1}
+    settings = {"dominantChainRatio": .65}
+    refinement = {"settings": settings, "sourceGuidedArticulation": {"trajectoryFit": fit}}
+    payload = {"title": "test", "structuralRefinement": refinement}
+    original = _build_html(payload)
+    fit.update(elapsedSeconds=13., queueSeconds=.2)
+    assert _build_html(payload) == original
+    assert payload["structuralRefinement"]["sourceGuidedArticulation"]["trajectoryFit"] is fit
+    settings["dominantChainRatio"] = .55
+    assert _build_html(payload) != original

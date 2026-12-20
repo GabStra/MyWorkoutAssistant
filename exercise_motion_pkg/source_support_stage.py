@@ -1521,6 +1521,18 @@ def _answer_supplies_missing_stance_calibration(evidence: dict[str, Any], answer
         for side in ("left", "right"))
 
 
+def _deduplicate_endpoint_timeline(evidence: dict[str, Any]) -> dict[str, Any]:
+    """A cached body review can include the timeline built after the first endpoint review."""
+    endpoint = evidence.get("sourceFootEndpointObservation")
+    body = evidence.get("bodySupportObservation")
+    if (not isinstance(endpoint, dict) or not isinstance(body, dict)
+            or "contactTimeline" not in body or endpoint.get("contactTimeline") != body["contactTimeline"]):
+        return evidence
+    review = dict(endpoint)
+    review.pop("contactTimeline", None)
+    return {**evidence, "sourceFootEndpointObservation": review}
+
+
 def ensure_foot_endpoint_review(
     candidate_workspace: Path, selected_video: Path, *, contract: dict[str, Any],
     caption_images: Callable[..., str] | None, evidence: dict[str, Any], source_digest: str,
@@ -1541,6 +1553,7 @@ def ensure_foot_endpoint_review(
 
     if contract.get("groundContactMode") not in {"continuous", "intermittent"}:
         return evidence
+    evidence = _deduplicate_endpoint_timeline(evidence)
     readiness = source_foot_endpoint_readiness(evidence)
     if not readiness.get("required") or readiness.get("passed"):
         return evidence
@@ -1562,7 +1575,7 @@ def ensure_foot_endpoint_review(
         steps.append("foot_endpoint_review_unavailable")
         return evidence
     steps.append("foot_endpoint_review")
-    return {**evidence, "sourceFootEndpointObservation": observation}
+    return _deduplicate_endpoint_timeline({**evidence, "sourceFootEndpointObservation": observation})
 
 
 def produce_pending_foot_reconstruction_stage(
@@ -1943,6 +1956,7 @@ def _observe_source_support_stage_impl(
         if not reused_reviewed_coarse:
             steps.append("coarse_support_observation")
         evidence["bodySupportObservation"] = existing_observation
+        evidence = _deduplicate_endpoint_timeline(evidence)
 
     new_answer = bso.validated_body_support_answer(existing_observation)
     if (source_pose is not None and prior_answer is None and new_answer is not None
@@ -2012,6 +2026,7 @@ def _observe_source_support_stage_impl(
             request_identity=bso.body_support_discovery_request_identity(contract),
         )
         evidence["bodySupportObservation"] = existing_observation
+        evidence = _deduplicate_endpoint_timeline(evidence)
         refreshed = True
         steps.append("knee_support_observation")
         readiness = current_support_readiness()
@@ -2088,6 +2103,7 @@ def _observe_source_support_stage_impl(
                         )
                     )
                 evidence["bodySupportObservation"] = existing_observation
+                evidence = _deduplicate_endpoint_timeline(evidence)
                 refreshed = True
                 timeline_status = str(timeline.get("status") or "unknown")
                 evidence = reclassify_source_foot_contacts_from_timeline(

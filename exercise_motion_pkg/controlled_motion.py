@@ -32145,11 +32145,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     contact_polish_weight = 1.
     equipment_polish_weight = 1.
     grip_fit_weight = GRIP_FIT_WEIGHT
-    if (equipment.get('handRelationship') == 'rigid_pair' and equipment.get('available')
-            and not validate_grip_keyframes(
-                payload, rig.decode(rig.initial), names, equipment)['passed']):
-        # Source/reconstruction often has large rigid-pair variance; give grip
-        # room to compete with pose/contact before Stage-A polish.
+    rigid_pair = equipment.get('handRelationship') == 'rigid_pair' and equipment.get('available')
+    stationary_brace = any(pad.get('contacts') for pad, _, _ in key_equipment.pads)
+    if ((rigid_pair or stationary_brace) and not validate_grip_keyframes(
+            payload, rig.decode(rig.initial), names, equipment)['passed']):
+        # A bracing limb, like a rigid pair, must meet its stationary targets
+        # during the initial fit rather than waiting for late equipment polish.
         grip_fit_weight = GRIP_FIT_WEIGHT_WHEN_REFERENCE_FAILS
         report['gripFitWeight'] = float(grip_fit_weight)
     support_root_track = reference[:, rig.root]
@@ -40182,8 +40183,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         dense_root_baseline_passed = False
 
         def dense_root_metrics(coordinates, *, projection_jacobian=None):
+            from .rig_interpolation import LEGACY_INTERPOLATION
             from .trajectory_restoration import (
-                dense_cyclic_root_continuity_rows, dense_root_sampling_jacobian,
+                cyclic_hermite_root_rows, dense_cyclic_root_continuity_rows, dense_root_sampling_jacobian,
                 sample_dense_root_for_playback,
             )
             canonical_coordinates = construct_temporal_policy_coordinates(coordinates)
@@ -40206,16 +40208,19 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 subdivisions=4, cyclic=True)
             dense_scale = body_scale(rig.decode(projected_coordinates), names)
             sampled_jacobian = None
+            interpolation = playback_rig.get('interpolation')
             if projection_jacobian is not None:
                 interpolation_jacobian = dense_root_sampling_jacobian(
-                    projected_coordinates, dense_cursors,
-                    interpolation=playback_rig.get('interpolation', INTERPOLATION), wrap=True)
+                    projected_coordinates, dense_cursors, interpolation=interpolation, wrap=True)
                 root_coordinate_rows = np.concatenate([
                     np.arange(frame * rig.width, frame * rig.width + 3)
                     for frame in range(count)
                 ])
                 sampled_jacobian = interpolation_jacobian @ csr_matrix(
                     projection_jacobian)[root_coordinate_rows]
+            if interpolation in (INTERPOLATION, LEGACY_INTERPOLATION):
+                return cyclic_hermite_root_rows(
+                    dense_root, fps=fps, scale=dense_scale, sampled_root_jacobian=sampled_jacobian)
             return dense_cyclic_root_continuity_rows(
                 dense_root, fps=fps * 4., scale=dense_scale, cyclic=True,
                 sampled_root_jacobian=sampled_jacobian)
@@ -40987,6 +40992,26 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         deadline = min(polish_until, started + timeout_seconds - validation_reserve)
         if monotonic() >= deadline or fit_should_yield_for_priority():
             evidence['reason'] = 'no_episode_solve_budget'
+            return
+        # A dense episode preflight can exhaust the reserved window before
+        # its first Jacobian. If only temporal work remains, restore it in
+        # the current material/contact tangent before rebuilding the episode.
+        initial_failures = failed_check_names(report.get('checks'))
+        if (initial_failures and set(initial_failures) <= {
+                'jerk', 'jointShake', 'relativeJointShake', 'settling'}
+                and temporal_restoration_fallback_required(report)
+                and temporal_restoration_window_open(
+                    started, timeout_seconds, validation_reserve, monotonic())):
+            evidence['reason'] = 'deferred_to_contact_tangent_restoration'
+            solved, candidate, report, restoration = restore_temporal_gates_in_key_pin_tangent_space(
+                solved, candidate, report, proposal_constructor=temporal_proposal_constructor)
+            report['serializedEpisodeFit'] = evidence
+            refinement = report.setdefault('boundedRefinement', {
+                'initialFailedChecks': initial_failures,
+                'evaluationsPerBlock': 0, 'blocks': []})
+            refinement.update(contactTangentTemporalRestoration=restoration,
+                              contactTangentTemporalRestorationAttempted=True,
+                              contactTangentTemporalRestorationEvaluated=True)
             return
         try:
             owner, comparison = ProductionTrajectory.from_retained_payload(

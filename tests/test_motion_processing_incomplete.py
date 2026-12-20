@@ -280,6 +280,37 @@ def test_incomplete_contact_evidence_survives_downstream_motion_filters():
     assert controlled.get('reviewRequired') is None
 
 
+def test_incomplete_fit_preserves_parent_retry_budget_and_dependent_cycle_diagnostics():
+    parent_budget = {"seconds": 360.0, "remainingSeconds": 0.0, "fitCalls": 0}
+    cycle_budget = {"seconds": 757.5, "remainingSeconds": 215.49, "fitCalls": 1}
+    parent = bake.BakedLoopArtifact(
+        -1, Path("full.json"), Path("full.webm"),
+        {"controlledMotionFit": {"applied": False, "reason": "fit_timeout",
+                                 "elapsedSeconds": 0.0, "candidateFitBudget": parent_budget}},
+        settings_variant_id="adaptive-baseline", artifact_class=bake.FULL_CLIP_BAKE,
+    )
+    cycle = bake.BakedLoopArtifact(
+        0, Path("cycle.json"), Path("cycle.webm"),
+        {"controlledMotionFit": {"applied": False, "reason": "support_initialization_timed_out",
+                                 "elapsedSeconds": 86.12, "supportInitializationSeconds": 85.35,
+                                 "candidateFitBudget": cycle_budget}},
+        settings_variant_id="adaptive-baseline", artifact_class=bake.CYCLIC_REBAKE,
+    )
+
+    diagnostics = bake.incomplete_controlled_fit_diagnostics([parent, cycle])
+
+    assert diagnostics["controlledMotionFit"]["reason"] == "fit_timeout"
+    assert diagnostics["candidateFitBudget"] == parent_budget
+    full, loop = diagnostics["incompleteArtifactFits"]
+    assert full["loopIndex"] == -1 and full["candidateFitBudget"] == parent_budget
+    assert loop == {
+        "loopIndex": 0, "artifactClass": bake.CYCLIC_REBAKE, "settingsVariantId": "adaptive-baseline",
+        "skeletonPath": "cycle.json", "reason": "support_initialization_timed_out",
+        "elapsedSeconds": 86.12, "supportInitializationSeconds": 85.35,
+        "candidateFitBudget": cycle_budget,
+    }
+
+
 def test_sibling_variant_timeout_does_not_mask_applied_controlled_motion():
     applied = bake.BakedLoopArtifact(
         0, Path("a.json"), Path("a.webm"),

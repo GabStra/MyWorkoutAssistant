@@ -1385,7 +1385,8 @@ def validate_grip(points, names, constraint, *, cursors=None, wrap=False, frame_
                              frame_count or len(points), wrap)
             result['scene'] = grid.validate(
                 points, dense_margins_out, (payload or {}).get('renderFloorY'),
-                display_shoulder_width=display_shoulder_width)
+                display_shoulder_width=display_shoulder_width,
+                native_geometry=(payload or {}).get('nativeFootGeometry'))
         except (ValueError, KeyError, IndexError, TypeError) as error:
             result['scene'] = {'passed': False, 'reason': str(error)}
         result['required'] = True

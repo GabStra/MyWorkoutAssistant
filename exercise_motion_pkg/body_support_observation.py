@@ -4,7 +4,7 @@ Visual review owns contact identity; source tracks independently own stationarit
 Reconstructed joints supply dimensions, never evidence that a contact exists.
 """
 from contextlib import contextmanager
-from contextvars import ContextVar
+from contextvars import ContextVar, copy_context
 from copy import deepcopy
 import hashlib
 import json
@@ -2028,28 +2028,11 @@ def _store_content_batch_cache(
 
 
 def _dispatch_vlm_batches(pending, caption_images, call_fn):
-    """Run cache-missed VLM batches concurrently matching server slot count,
-    returning ``(batch_index, item, response, error)`` in deterministic batch order."""
+    """Yield completed requests for immediate checkpointing. Callers merge by batch index."""
     if not pending:
-        return []
-    workers = _contact_timeline_vlm_workers(caption_images, len(pending))
-    if workers <= 1:
-        results = []
-        for item in pending:
-            try:
-                resp = call_fn(
-                    caption_images, frame_paths=[item['atlas_path']],
-                    prompt=item['prompt'], max_tokens=item['max_tokens'],
-                    json_response=True, response_schema=item['schema'],
-                    disable_reasoning=True, temperature=0., top_p=1., top_k=1)
-                results.append((item, resp, None))
-            except Exception as exc:
-                results.append((item, None, exc))
-                break
-        return results
-
+        return
     import threading
-    from concurrent.futures import ThreadPoolExecutor
+    from concurrent.futures import ThreadPoolExecutor, as_completed
 
     cancel = threading.Event()
 
@@ -2067,10 +2050,20 @@ def _dispatch_vlm_batches(pending, caption_images, call_fn):
             cancel.set()
             return (item, None, exc)
 
+    workers = _contact_timeline_vlm_workers(caption_images, len(pending))
+    if workers <= 1:
+        for item in pending:
+            yield _run_one(item)
+            if cancel.is_set():
+                break
+        return
+
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = [pool.submit(_run_one, item) for item in pending]
-        ordered = [fut.result() for fut in futures]
-    return [entry for entry in ordered if entry[1] is not None or entry[2] is not None]
+        futures = [pool.submit(copy_context().run, _run_one, item) for item in pending]
+        for future in as_completed(futures):
+            item, response, error = future.result()
+            if response is not None or error is not None:
+                yield item, response, error
 
 
 def _write_contact_timeline_batch(path, payload):
@@ -4417,13 +4410,18 @@ def observe_stationary_sole_intervals(video_path, source_pose_reference, evidenc
 
 def stationary_source_track(source_pose, joint, *, max_leading_gap_ratio=0.15):
     """Reject absent, sparse, moving, or low-confidence source observations."""
+    return source_track_stationarity(source_pose, joint, max_leading_gap_ratio=max_leading_gap_ratio) is True
+
+
+def source_track_stationarity(source_pose, joint, *, max_leading_gap_ratio=0.15):
+    """Distinguish a moving track from missing or sparse evidence."""
     from .bake_and_rank import (
         SOURCE_POSE_SUPPORT_STATIONARY_CHUNK_RANGE_RATIO_THRESHOLD,
         SOURCE_POSE_SUPPORT_STATIONARY_ENDPOINT_RATIO_THRESHOLD,
     )
     frames = (source_pose or {}).get('frames') or []
     if len(frames) < 6:
-        return False
+        return None
     key = 'nose' if joint == 'head' else joint
     tracks = []
     spans = []
@@ -4439,11 +4437,11 @@ def stationary_source_track(source_pose, joint, *, max_leading_gap_ratio=0.15):
             points = np.asarray(list(joints.values()), dtype=float)[:, :2]
             spans.append(np.linalg.norm(np.ptp(points, axis=0)))
     if len(tracks) < max(6, .7*len(frames)) or not spans:
-        return False
+        return None
     indexes, points = zip(*tracks)
     if (indexes[0] > max_leading_gap_ratio*len(frames)
             or indexes[-1] < .85*(len(frames)-1)):
-        return False
+        return None
     centers = np.asarray([np.median(chunk, axis=0) for chunk in np.array_split(points, 4)])
     scale = max(float(np.median(spans)), 1e-8)
     return bool(np.isfinite(centers).all()

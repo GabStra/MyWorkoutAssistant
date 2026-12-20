@@ -4151,6 +4151,13 @@ def _build_html(
     *,
     three_module_url: str = THREE_MODULE_DOWNLOAD_URL,
 ) -> str:
+    # The bake cache fingerprints this page. Keep solver diagnostics (including
+    # wall time and queue time) in the cleaned motion, outside the renderer input.
+    refinement = payload.get("structuralRefinement")
+    if isinstance(refinement, dict):
+        payload = {**payload, "structuralRefinement": {
+            key: refinement[key] for key in ("settings", "dominantProfile") if key in refinement
+        }}
     payload_json = json.dumps(payload)
     wear_exact_mesh_javascript = (
         Path(__file__).with_name("wear_exact_mesh.js").read_text(encoding="utf-8")

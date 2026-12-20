@@ -8186,6 +8186,36 @@ def _connected_production_checkpoint_clearance(
             "sourceContactPolicy": "inferred_only", "equipmentOutput": []}
 
 
+def _exact_cycle_review_duration(video: Path, start: float, end: float) -> float:
+    """Keep the original crop coordinates separate from the decoded clip clock."""
+    from .source_frame_clock import full_cut_interval_matches_clock, load_verified_source_frame_clock
+
+    metadata = read_basic_video_metadata(video)
+    duration = end - start
+    media_duration = metadata.duration_seconds
+    if (
+        not math.isfinite(duration) or not math.isfinite(media_duration)
+        or metadata.fps <= 0 or metadata.frame_count <= 0
+        or duration <= (metadata.frame_count - 1) / metadata.fps
+        or duration > media_duration + 0.5 / metadata.fps
+    ):
+        raise ValueError("Exact cycle interval does not cover the decoded frame timeline.")
+    if duration > media_duration:
+        # A half-open crop can contain fewer whole frames than its nominal
+        # duration. Only bind the shorter interval when the verified clock
+        # identifies this very crop and all its output exposures.
+        clock = load_verified_source_frame_clock(
+            source_frame_clock_path_for_video(video), expected_video_path=video,
+        )
+        if (
+            (clock.get("cropStartSeconds"), clock.get("cropEndSeconds")) != (start, end)
+            or not full_cut_interval_matches_clock(clock, 0.0, media_duration)
+        ):
+            raise ValueError("Exact cycle crop does not match the materialized frame clock.")
+        return media_duration
+    return duration
+
+
 def source_selection_clearance_for_workspace(
     source_workspace: Path, *, required: bool, explicitly_disabled: bool = False,
     expected_exercise_name: str | None = None,
@@ -8622,28 +8652,16 @@ def source_selection_clearance_for_workspace(
         try:
             from .source_review_authority import exact_window_cycle_adjudication_clearance
             from .source_evidence import POLICY_VERSION as SOURCE_EVIDENCE_POLICY_VERSION
-            selected_video_metadata = read_basic_video_metadata(selected_segment_path)
-            logical_interval_duration = float(candidate_end) - float(candidate_start)
-            last_decoded_pts_seconds = (
-                (selected_video_metadata.frame_count - 1) / selected_video_metadata.fps
-                if selected_video_metadata.fps > 0 and selected_video_metadata.frame_count > 0
-                else None
+            review_duration = _exact_cycle_review_duration(
+                selected_segment_path, float(candidate_start), float(candidate_end),
             )
-            if (
-                not math.isfinite(logical_interval_duration)
-                or logical_interval_duration <= 0.0
-                or logical_interval_duration > selected_video_metadata.duration_seconds + 1e-6
-                or last_decoded_pts_seconds is None
-                or logical_interval_duration <= last_decoded_pts_seconds
-            ):
-                raise ValueError("selected logical interval does not cover the verified decoded frame timeline")
             checkpoint = Path(str(cycle_receipt.get("checkpoint"))).resolve()
             cache_root = (source_workspace / "source-review-cache").resolve()
             checkpoint.relative_to(cache_root)
             expected_cycle_binding = {
                 "candidateId": selected_id,
                 "sourceVideoSha256": selected_segment_sha256,
-                "sourceIntervalSeconds": [0.0, logical_interval_duration],
+                "sourceIntervalSeconds": [0.0, review_duration],
                 "candidateWindowSourceSeconds": [candidate_start, candidate_end],
                 "contractIdentitySha256": exercise_motion_contract_prompt_sha256(expected_contract),
                 "contractPolicyVersion": expected_contract.get("contractPolicyVersion"),
@@ -10576,6 +10594,13 @@ def select_two_scale_motion_peak_indices(scores: list[float], fps: float) -> lis
 
 
 def final_output_source_video_window(item: ReviewItem) -> tuple[Path, DetectionWindow] | None:
+    if "sourceCandidateWindowSourceSeconds" in (item.candidate or {}):
+        # Exact-cycle review precedes selection. The workspace still holds
+        # the parent video, while these frames belong to the materialized cut.
+        video = item.source_review_video_path
+        if video is None or not video.is_file():
+            raise ValueError("Exact cycle review requires the materialized candidate video.")
+        return video, source_review_timeline_window_for_review_item(item)
     selected_input = selected_input_video_path_for_review_item(item)
     if selected_input is None:
         return None
@@ -27307,6 +27332,70 @@ def _systemic_multi_window_failure_signature(
     return None
 
 
+_SourceFailureWindows = dict[tuple[str, str, str], dict[tuple[int, int], str]]
+
+
+def _record_converged_source_failure(
+    attempts: _SourceFailureWindows,
+    *,
+    source_family_key: str | None,
+    ranked_candidate: RankedCandidate,
+    attempt_key: str,
+    result: dict[str, Any],
+    materialized_rejection_reasons: Iterable[str] = (),
+) -> dict[str, Any] | None:
+    if source_family_key is None:
+        return None
+    failure_stage = source_family_failure_stage(
+        result,
+        materialized_rejection_reasons=materialized_rejection_reasons,
+    )
+    if failure_stage is None:
+        failure_stage = _systemic_multi_window_failure_signature(
+            result,
+            materialized_rejection_reasons=materialized_rejection_reasons,
+        )
+    if failure_stage is None:
+        return None
+    # A proposal may reuse another proposal's selected cut. Count the original
+    # exposures once, even if the workspace, encoding or support review changed.
+    workspace = result.get("candidateWorkspace")
+    evidence = result.get("sourceFootSupportEvidence")
+    if not workspace or not isinstance(evidence, dict) or not evidence.get("sourceVideoSha256"):
+        return None
+    from .source_frame_clock import load_verified_source_frame_clock, source_frame_clock_path_for_video
+
+    selected = Path(str(workspace)) / "input" / "selected_segment.mp4"
+    try:
+        clock = load_verified_source_frame_clock(
+            source_frame_clock_path_for_video(selected), expected_video_path=selected,
+        )
+    except (OSError, ValueError, TypeError, RuntimeError, subprocess.SubprocessError):
+        return None
+    if clock["outputVideoSha256"] != evidence["sourceVideoSha256"] or not clock["frames"]:
+        return None
+    frames = clock["frames"]
+    interval = (frames[0]["sourceFrameIndex"], frames[-1]["sourceFrameIndex"])
+    group = (source_family_key, failure_stage, clock["sourceVideoSha256"])
+    failed_attempts = attempts.setdefault(group, {})
+    failed_attempts.setdefault(interval, attempt_key)
+    if len(failed_attempts) < 2:
+        return None
+    return {
+        "sourceFamilyKey": source_family_key,
+        "reason": f"source_family_failure_converged:{failure_stage}",
+        "failureStage": failure_stage,
+        "independentFailedWindowCount": len(failed_attempts),
+        "failedSourceWindowAttemptKeys": sorted(failed_attempts.values()),
+        "sourceWindowAttemptKey": attempt_key,
+        "candidateRank": ranked_candidate.candidate_rank,
+        "exerciseName": ranked_candidate.exercise_name,
+        "candidateTitle": ranked_candidate.title,
+        "videoId": ranked_candidate.candidate.get("videoId"),
+        "sourceWindow": source_chunk_hint_manifest(ranked_candidate.source_chunk_hint),
+    }
+
+
 def pre_reconstruction_source_rejection_reason_tags(result: dict[str, Any]) -> list[str]:
     reasons: list[str] = []
     for failure in result.get("failures") or []:
@@ -29943,7 +30032,7 @@ def process_ranked_candidates_until_final_selection(
     final_output_rejection_count = 0
     reconstruction_candidate_attempt_count = 0
     blocked_source_families: dict[str, dict[str, Any]] = {}
-    source_family_failure_attempts: dict[str, dict[str, set[str]]] = {}
+    source_family_failure_attempts: _SourceFailureWindows = {}
     timings = {
         "reviewRankingSeconds": 0.0,
         "selectionMaterializationSeconds": 0.0,
@@ -29989,46 +30078,6 @@ def process_ranked_candidates_until_final_selection(
         queued_attempt_keys.add(candidate_key)
         candidate_queue.append(candidate)
     parent_source_window_fallback_budget = 0
-
-    def record_converged_source_failure(
-        *,
-        source_family_key: str | None,
-        ranked_candidate: RankedCandidate,
-        attempt_key: str,
-        result: dict[str, Any],
-        materialized_rejection_reasons: Iterable[str] = (),
-    ) -> dict[str, Any] | None:
-        if source_family_key is None:
-            return None
-        failure_stage = source_family_failure_stage(
-            result,
-            materialized_rejection_reasons=materialized_rejection_reasons,
-        )
-        if failure_stage is None:
-            failure_stage = _systemic_multi_window_failure_signature(
-                result,
-                materialized_rejection_reasons=materialized_rejection_reasons,
-            )
-        if failure_stage is None:
-            return None
-        attempts_by_stage = source_family_failure_attempts.setdefault(source_family_key, {})
-        failed_attempts = attempts_by_stage.setdefault(failure_stage, set())
-        failed_attempts.add(attempt_key)
-        if len(failed_attempts) < 2:
-            return None
-        return {
-            "sourceFamilyKey": source_family_key,
-            "reason": f"source_family_failure_converged:{failure_stage}",
-            "failureStage": failure_stage,
-            "independentFailedWindowCount": len(failed_attempts),
-            "failedSourceWindowAttemptKeys": sorted(failed_attempts),
-            "sourceWindowAttemptKey": attempt_key,
-            "candidateRank": ranked_candidate.candidate_rank,
-            "exerciseName": ranked_candidate.exercise_name,
-            "candidateTitle": ranked_candidate.title,
-            "videoId": ranked_candidate.candidate.get("videoId"),
-            "sourceWindow": source_chunk_hint_manifest(ranked_candidate.source_chunk_hint),
-        }
 
     candidate_queue_index = 0
     while candidate_queue_index < len(candidate_queue):
@@ -30313,7 +30362,8 @@ def process_ranked_candidates_until_final_selection(
             result_timings = result.get("timings") if isinstance(result.get("timings"), dict) else {}
             total_seconds = result_timings.get("totalSeconds") if isinstance(result_timings, dict) else None
             source_family_block_reason = terminal_source_family_block_reason(result)
-            converged_source_family_block = record_converged_source_failure(
+            converged_source_family_block = _record_converged_source_failure(
+                source_family_failure_attempts,
                 source_family_key=source_family_key,
                 ranked_candidate=ranked_candidate,
                 attempt_key=attempt_key,
@@ -30483,7 +30533,8 @@ def process_ranked_candidates_until_final_selection(
             rejection_reasons,
             allow_soft_reasons=False,
         )
-        converged_source_family_block = record_converged_source_failure(
+        converged_source_family_block = _record_converged_source_failure(
+            source_family_failure_attempts,
             source_family_key=source_family_key,
             ranked_candidate=ranked_candidate,
             attempt_key=attempt_key,
@@ -30814,7 +30865,7 @@ def process_ranked_candidates_for_selection(
 
     results_by_index: dict[int, tuple[dict[str, Any], list[ReviewItem], list[dict[str, Any]]]] = {}
     blocked_source_families: dict[str, dict[str, Any]] = {}
-    source_family_failure_attempts: dict[str, dict[str, set[str]]] = {}
+    source_family_failure_attempts: _SourceFailureWindows = {}
     active_source_families: set[str] = set()
     pending_indices = list(range(len(candidates_to_process)))
     launched_count = 0
@@ -30893,24 +30944,15 @@ def process_ranked_candidates_for_selection(
                 results_by_index[index] = result_tuple
                 finished_result = result_tuple[0]
                 if family_key is not None and finished_result.get("status") != "ready_for_selection":
-                    sig = _systemic_multi_window_failure_signature(finished_result)
-                    if sig is not None:
-                        attempt_key = ranked_candidate_attempt_key(finished_candidate)
-                        attempts = source_family_failure_attempts.setdefault(family_key, {}).setdefault(sig, set())
-                        attempts.add(attempt_key)
-                        if len(attempts) >= 2:
-                            blocked_source_families.setdefault(
-                                family_key,
-                                {
-                                    "sourceFamilyKey": family_key,
-                                    "reason": f"source_family_failure_converged:{sig}",
-                                    "failureStage": sig,
-                                    "independentFailedWindowCount": len(attempts),
-                                    "failedSourceWindowAttemptKeys": sorted(attempts),
-                                    "sourceWindowAttemptKey": attempt_key,
-                                    "videoId": finished_candidate.candidate.get("videoId"),
-                                },
-                            )
+                    block = _record_converged_source_failure(
+                        source_family_failure_attempts,
+                        source_family_key=family_key,
+                        ranked_candidate=finished_candidate,
+                        attempt_key=ranked_candidate_attempt_key(finished_candidate),
+                        result=finished_result,
+                    )
+                    if block is not None:
+                        blocked_source_families.setdefault(family_key, block)
                 if (
                     not request.pre_reconstruction_source_validation
                     and ready_candidate_count_in_prefix(results_by_index) >= fallback_ready_target
@@ -31060,6 +31102,8 @@ def incomplete_controlled_fit_diagnostics(baked_artifacts):
     if has_applied_controlled_motion:
         return None
 
+    diagnostics = None
+    incomplete_fits = []
     for artifact in baked_artifacts:
         controlled = artifact.export_payload.get("controlledMotionFit")
         if not isinstance(controlled, dict):
@@ -31068,7 +31112,22 @@ def incomplete_controlled_fit_diagnostics(baked_artifacts):
                            or (controlled.get("sourceContactReadiness") or {}).get("status") == "incomplete")
         if not review_required and not controlled_fit_processing_incomplete(controlled):
             continue
+        incomplete_fits.append({
+            "loopIndex": artifact.loop_index,
+            "artifactClass": artifact.artifact_class,
+            "settingsVariantId": artifact.settings_variant_id,
+            "skeletonPath": str(artifact.skeleton_path),
+            "reason": controlled.get("reason"),
+            "elapsedSeconds": controlled.get("elapsedSeconds"),
+            "supportInitializationSeconds": controlled.get("supportInitializationSeconds"),
+            "candidateFitBudget": controlled.get("candidateFitBudget"),
+        })
+        # The first incomplete fit still owns retry decisions. Sibling budgets
+        # are snapshots at different times and must not be combined.
+        if diagnostics is not None:
+            continue
         diagnostics = {
+            "incompleteArtifactFits": incomplete_fits,
             "controlledMotionFit": {
                 key: controlled.get(key)
                 for key in (
@@ -31090,8 +31149,7 @@ def incomplete_controlled_fit_diagnostics(baked_artifacts):
         budget = controlled.get("candidateFitBudget")
         if isinstance(budget, dict):
             diagnostics["candidateFitBudget"] = budget
-        return diagnostics
-    return None
+    return diagnostics
 
 
 _INFRASTRUCTURE_MESSAGE_MARKERS = (
@@ -35506,6 +35564,7 @@ def source_cut_ranking_rejection_evidence(ranking: LoopRanking) -> dict[str, Any
                 "passed": attempt.get("passed"),
                 "failureClass": attempt.get("failureClass"),
                 "rejectionReasons": attempt.get("rejectionReasons"),
+                **({"exactCycleReview": attempt["exactCycleReview"]} if "exactCycleReview" in attempt else {}),
                 "phaseReason": (
                     attempt.get("validation", {}).get("reason")
                     if isinstance(attempt.get("validation"), dict)
@@ -38445,6 +38504,7 @@ def select_exact_pose_confirmed_source_cut(
         ):
             verified_cycle_adjudication = None
             review_result = None
+            bound_rejection = False
             if not exact_cycle_review_attempted:
                 exact_cycle_review_attempted = True
                 if exact_cycle_semantic_review is not None and candidate_video_path is not None:
@@ -38524,13 +38584,26 @@ def select_exact_pose_confirmed_source_cut(
                             **receipt,
                             "verification": verified_cycle_adjudication,
                         }
+                    elif (receipt is not None and current_stage.get("reviewStatus") == "rejected"
+                          and current_stage.get("passed") is False
+                          and not current_stage.get("missingEvidenceReasons") and not current_stage.get("error")):
+                        bound_rejection = True
             if not isinstance(verified_cycle_adjudication, dict) or verified_cycle_adjudication.get("passed") is not True:
+                review = review_result or {}
+                attempt["exactCycleReview"] = {
+                    "reviewStatus": review.get("reviewStatus") or "incomplete",
+                    "verificationReason": (verified_cycle_adjudication or {}).get("reason"),
+                    **{key: review[key] for key in (
+                        "missingEvidenceReasons", "rejectionReasons", "error", "sourceReviewCache",
+                    ) if review.get(key)},
+                }
                 attempt["passed"] = False
+                failure = "exact_cycle_adjudication_rejected" if bound_rejection else "exact_cycle_adjudication_required"
                 attempt["rejectionReasons"] = dedupe_text([
                     *(attempt.get("rejectionReasons") or []),
-                    "source_cut_exact_cycle_adjudication_required",
+                    f"source_cut_{failure}",
                 ])
-                attempt["failureClass"] = "exact_cycle_adjudication_required"
+                attempt["failureClass"] = failure
         if (
             bool(attempt.get("passed"))
             and timing_coverage.get("semanticApprovalRequired") is True
@@ -38565,6 +38638,9 @@ def select_exact_pose_confirmed_source_cut(
             break
 
     payload = dict(ranking.payload) if isinstance(ranking.payload, dict) else {}
+    exact_cycle_review_required = any(
+        attempt.get("failureClass") == "exact_cycle_adjudication_required" for attempt in attempts
+    )
     child_semantic_review_required = any(
         isinstance(attempt.get("childSemanticApproval"), dict)
         and attempt["childSemanticApproval"].get("approved") is not True
@@ -38598,7 +38674,7 @@ def select_exact_pose_confirmed_source_cut(
                 reasons=dedupe_text(
                     [*ranking.reasons, "source_cut_deterministic_confirmation_failed",
                      *(["source_cut_review_required"]
-                       if child_timing_skips or child_semantic_review_required else [])]
+                       if child_timing_skips or child_semantic_review_required or exact_cycle_review_required else [])]
                 ),
                 payload=payload,
             ),
@@ -39049,7 +39125,9 @@ def prepare_pre_reconstruction_equipment_observation_frames(
 
 
 # Rejections that describe missing or inconsistent measurements, not the content.
-_NON_REUSABLE_SOURCE_REJECTION_TAGS = frozenset({"source_person_count_evidence_invalid"})
+_NON_REUSABLE_SOURCE_REJECTION_TAGS = frozenset({
+    "source_person_count_evidence_invalid", "source_cut_review_required", "source_cut_boundary_review_required",
+})
 
 
 def source_rejection_contains_execution_failure(evidence: Any) -> bool:
@@ -39404,6 +39482,7 @@ def choose_pre_reconstruction_source_cut_or_reject(**kwargs: Any) -> Path:
         # under another plan (settings, reference context, pose, code) or under the legacy
         # rounded-interval key alone is never replayed.
         if (isinstance(verdict, dict) and verdict.get("schemaVersion") == 1 and verdict.get("message")
+                and not _NON_REUSABLE_SOURCE_REJECTION_TAGS.intersection(verdict.get("reasonTags") or [])
                 and plan_key is not None and verdict.get("planKey") == plan_key):
             SOURCE_WORK_RECEIPT_STATS["selection_rejection_replays"] += 1
             raise SourceCandidateRejected(
@@ -39634,25 +39713,13 @@ def _choose_pre_reconstruction_source_cut_or_reject_uncached(
             ) -> dict[str, Any] | None:
                 """Run the normal full source reviewer on the exact materialized window."""
                 try:
-                    media_metadata = read_basic_video_metadata(candidate_video_path)
-                    media_duration = float(media_metadata.duration_seconds)
                     candidate_start = parse_optional_float(candidate.get("startSeconds"))
                     candidate_end = parse_optional_float(candidate.get("endSeconds"))
                     if candidate_start is None or candidate_end is None or candidate_end <= candidate_start:
                         return None
-                    # Candidate coordinates define the reviewed interval. A
-                    # copied full-range file can retain a final frame beyond
-                    # the logical source window, so using container duration
-                    # here changes both the evidence images and cache key.
-                    duration = candidate_end - candidate_start
-                    frame_tolerance = 0.5 / float(media_metadata.fps) if media_metadata.fps > 0 else 0.0
-                    if (
-                        not math.isfinite(media_duration)
-                        or not math.isfinite(duration)
-                        or duration <= 0
-                        or media_duration + frame_tolerance < duration
-                    ):
-                        return None
+                    duration = _exact_cycle_review_duration(
+                        candidate_video_path, candidate_start, candidate_end,
+                    )
                     review_dir = selection_dir / "exact_cycle_semantic_review" / normalize_source_cut_candidate_id(
                         candidate.get("candidateId")
                     )
@@ -39726,8 +39793,10 @@ def _choose_pre_reconstruction_source_cut_or_reject_uncached(
                         source_reference_mapping=source_reference_mapping,
                     )
                     return result if isinstance(result, dict) else None
-                except (OSError, RuntimeError, TypeError, ValueError):
-                    return None
+                except (OSError, RuntimeError, TypeError, ValueError) as exc:
+                    if is_critical_vlm_interaction_error(exc):
+                        raise
+                    return {"passed": False, "reviewStatus": "incomplete", "error": f"{type(exc).__name__}: {exc}"}
 
             ranking, confirmation_seconds = select_exact_pose_confirmed_source_cut(
                 ranking,
@@ -40564,6 +40633,16 @@ def update_pre_reconstruction_exact_phase_validation_manifest(
             and validation.get("sourceVideoSha256") == selected_segment_sha256
         ):
             validation = {**validation, "sourceVideoPath": str(selected_segment_path.resolve())}
+    # The receipt binds downstream fit inputs. Retain the validation's origin
+    # when the same cut and pose are reused. The caller still reports the hit.
+    prior = payload.get("exactSourcePhaseValidation")
+    if (validation.get("cacheStatus") == "reused" and isinstance(prior, dict)
+            and prior.get("cacheStatus") and selected_segment_sha256
+            and payload.get("selectedSegmentSha256") == selected_segment_sha256
+            and prior.get("sourceVideoSha256") == validation.get("sourceVideoSha256") == selected_segment_sha256
+            and prior.get("sourcePoseReferenceSha256")
+            and prior["sourcePoseReferenceSha256"] == validation.get("sourcePoseReferenceSha256")):
+        validation = {**validation, "cacheStatus": prior["cacheStatus"]}
     payload["selectedSegmentPath"] = str(selected_segment_path)
     payload["selectedSegmentSha256"] = selected_segment_sha256
     payload["exactSourcePhaseValidationRequired"] = bool(validation.get("required"))

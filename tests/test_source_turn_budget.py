@@ -534,3 +534,27 @@ def test_successful_review_calls_do_not_share_the_transport_timeout():
     assert budget.deadline is None
     assert budget.elapsed(18.) == 18.
     assert request.source_review_timeout_seconds == 10.
+
+
+def test_concurrent_review_slot_waits_use_wall_time_once(monkeypatch):
+    clock = FakeClock()
+    budget = _SourceTurnBudget(SimpleNamespace(
+        source_review_timeout_seconds=10., exercise_timeout_seconds=30.), started_at=0.)
+    monkeypatch.setattr(time, "perf_counter", lambda: clock.now)
+    clock.now = 6.
+    for _ in range(4):
+        assert budget.exclude_shared_wait(6.) == 36.
+    clock.now = 8.
+    assert budget.exclude_shared_wait(4.) == 38.
+    assert budget.remaining_wait_seconds() == 2.
+
+
+def test_review_progress_renews_only_live_idle_watchdog():
+    activity = {"idleTimeoutSeconds": 300., "operationDeadlineEpoch": 300.}
+    assert wave._record_source_review_progress(activity, 267.)
+    assert activity["operationDeadlineEpoch"] == 567.
+    assert not wave._record_source_review_progress(activity, 568.)
+    assert activity["operationDeadlineEpoch"] == 567.
+    hard_limit = {"operationDeadlineEpoch": 300.}
+    assert not wave._record_source_review_progress(hard_limit, 267.)
+    assert hard_limit["operationDeadlineEpoch"] == 300.

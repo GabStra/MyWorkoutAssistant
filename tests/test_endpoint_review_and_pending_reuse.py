@@ -51,6 +51,22 @@ def test_missing_review_is_requested_once_labeled_and_kept_apart_from_body_suppo
     assert source_foot_endpoint_readiness(result)["passed"] is True
 
 
+def test_cached_endpoint_review_keeps_the_same_support_identity(tmp_path, monkeypatch):
+    timeline = {"status": "observed", "frames": [1, 2]}
+    body = {"contactTimeline": timeline}
+    evidence = _patch_evidence(bodySupportObservation=body)
+    fresh, _, _ = _ensure(tmp_path, monkeypatch, evidence, _visible_review())
+    cached = {**_visible_review(), "contactTimeline": dict(timeline)}
+    replay, _, _ = _ensure(tmp_path, monkeypatch, evidence, cached)
+    assert replay == fresh
+    retained = {**evidence, "sourceFootEndpointObservation": cached}
+    normalized, calls, _ = _ensure(tmp_path, monkeypatch, retained, None)
+    assert normalized == fresh and not calls
+    assert cached["contactTimeline"] == body["contactTimeline"] == timeline
+    cached["contactTimeline"] = {"status": "unknown"}
+    assert _ensure(tmp_path, monkeypatch, retained, None)[0] is retained
+
+
 def test_an_existing_inconclusive_review_is_not_requested_again_and_stays_insufficient(tmp_path, monkeypatch):
     from exercise_motion_pkg.source_observability import source_foot_endpoint_readiness
 
@@ -98,3 +114,27 @@ def test_pending_receipts_need_a_completed_fit_and_an_unchanged_token(tmp_path):
         _patch_evidence(), {**preflight, "footReconstructionHypotheses": {"sourceVideoSha256": "d" * 64}})
     assert len({token, reviewed, changed}) == 3
     assert bake.load_pending_inference_receipt(workspace, "id", reviewed) is None
+
+
+def test_reused_validation_preserves_receipt_origin_only_for_same_pose(tmp_path):
+    import hashlib
+
+    video = tmp_path / "input" / "selected_segment.mp4"
+    video.parent.mkdir()
+    video.write_bytes(b"selected cut")
+    receipt = tmp_path / "segment_detection" / "segment_selection.json"
+    receipt.parent.mkdir()
+    validation = {"sourceVideoSha256": hashlib.sha256(video.read_bytes()).hexdigest(),
+                  "sourcePoseReferenceSha256": "a" * 64, "cacheStatus": "computed", "passed": True}
+
+    def persist(metrics):
+        bake.update_pre_reconstruction_exact_phase_validation_manifest(
+            candidate_workspace=tmp_path, validation=metrics)
+        return receipt.read_bytes()
+
+    first = persist(validation)
+    reused = {**validation, "cacheStatus": "reused"}
+    assert persist(reused) == first
+    assert reused["cacheStatus"] == "reused"
+    changed = persist({**reused, "sourcePoseReferenceSha256": "b" * 64})
+    assert json.loads(changed)["exactSourcePhaseValidation"]["cacheStatus"] == "reused"

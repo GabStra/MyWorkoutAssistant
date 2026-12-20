@@ -285,6 +285,7 @@ def test_production_reader_rejects_rebound_same_duration_stage(tmp_path, monkeyp
     contract = {**_contract(), "exerciseName": "Barbell Back Squat"}
     phase = {
         "required": True, "passed": True, "validationPolicyVersion": 62,
+        "staticCameraProof": {"passed": True},
         "sourceVideoPath": str(selected.resolve()), "sourceVideoSha256": sha,
     }
     image_dir = workspace / "review"
@@ -441,6 +442,7 @@ def test_current_canonical_legacy_stage_is_migrated_without_review_call(tmp_path
     contract = _contract()
     phase = {
         "required": True, "passed": True, "validationPolicyVersion": 62,
+        "staticCameraProof": {"passed": True},
         "sourceVideoPath": str(video.resolve()), "sourceVideoSha256": bake.file_sha256(video),
     }
     candidate = {
@@ -547,7 +549,8 @@ def test_current_canonical_legacy_stage_is_migrated_without_review_call(tmp_path
         )
 
 
-def test_selector_rejects_phase_failed_c_then_accepts_bound_cycle_review_a(tmp_path, monkeypatch):
+@pytest.mark.parametrize("status", ["passed", "incomplete", "rejected"])
+def test_selector_rejects_phase_failed_c_then_checks_bound_cycle_review_a(tmp_path, monkeypatch, status):
     contract = _contract()
     source = tmp_path / "source.mp4"
     source.write_bytes(b"retained source")
@@ -570,6 +573,7 @@ def test_selector_rejects_phase_failed_c_then_accepts_bound_cycle_review_a(tmp_p
     candidate_video.write_bytes(b"materialized A")
     phase_a = {
         "required": True, "passed": True, "validationPolicyVersion": 62,
+        "staticCameraProof": {"passed": True},
         "sourceVideoSha256": bake.file_sha256(candidate_video),
     }
     binding = {
@@ -584,7 +588,10 @@ def test_selector_rejects_phase_failed_c_then_accepts_bound_cycle_review_a(tmp_p
     }
     checkpoint = source_review_workspace / "source-review-cache" / cache_key / "checkpoint.json"
     stage = _review(cache_key, checkpoint, contract, binding)
-    save_stage(checkpoint, cache_key, stage, [sheet])
+    if status == "rejected":
+        stage.update(passed=False, reviewStatus=status, rejectionReasons=["contradiction"])
+    if status != "incomplete":
+        save_stage(checkpoint, cache_key, stage, [sheet])
     reviewed: list[str] = []
 
     monkeypatch.setattr(bake, "read_basic_video_metadata", lambda *_args: SimpleNamespace(fps=30.0, frame_count=93, duration_seconds=3.1))
@@ -609,13 +616,17 @@ def test_selector_rejects_phase_failed_c_then_accepts_bound_cycle_review_a(tmp_p
 
     def accept_bound_review(receipt, **_kwargs):
         verified_bindings.append(receipt["binding"])
+        if status == "rejected":
+            return {"passed": False, "reason": "exact_cycle_adjudication_stage_not_current_complete_pass"}
         return {"passed": True, "authority": "exact_window_cycle_adjudication"}
 
     monkeypatch.setattr(authority, "exact_window_cycle_adjudication_clearance", accept_bound_review)
 
     def exact_review(candidate, _video, _phase):
         reviewed.append(candidate["candidateId"])
-        return {"sourceReviewCache": {"checkpoint": str(checkpoint), "key": cache_key}}
+        if status == "incomplete":
+            return {"passed": False, "reviewStatus": status, "error": "clock mismatch"}
+        return {**stage, "sourceReviewCache": {"checkpoint": str(checkpoint), "key": cache_key}}
 
     confirmed, _ = bake.select_exact_pose_confirmed_source_cut(
         ranking, detection_source_video_path=source, exercise_name="Barbell Back Squat",
@@ -626,6 +637,16 @@ def test_selector_rejects_phase_failed_c_then_accepts_bound_cycle_review_a(tmp_p
 
     assert [attempt["candidateId"] for attempt in confirmed.payload["sourceCutDeterministicConfirmationAttempts"]] == ["C", "A"]
     assert confirmed.payload["sourceCutDeterministicConfirmationAttempts"][0]["passed"] is False
+    if status != "passed":
+        assert "selectedCandidateId" not in confirmed.payload
+        assert ("source_cut_review_required" in confirmed.reasons) == (status == "incomplete")
+        review = bake.source_cut_ranking_rejection_evidence(confirmed)["deterministicConfirmationAttempts"][1]["exactCycleReview"]
+        assert review["reviewStatus"] == status
+        if status == "incomplete":
+            assert review["error"] == "clock mismatch"
+        else:
+            assert review["rejectionReasons"] == ["contradiction"]
+        return
     assert confirmed.payload.get("selectedCandidateId") == "A", confirmed.payload["sourceCutDeterministicConfirmationAttempts"]
     assert reviewed == ["A"]
     assert verified_bindings[0]["candidateId"] == "A"

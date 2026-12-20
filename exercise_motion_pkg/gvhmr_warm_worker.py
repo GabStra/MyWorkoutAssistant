@@ -299,10 +299,28 @@ def load_gvhmr_once(stage_mode: str = "combined") -> dict[str, Any]:
     from tools.demo import demo as demo_module
     from gvhmr_inference import _instrument_preprocessing, _memoize_preprocess_get_batch
 
+    import torch
+
+    if os.environ.get("GVHMR_VITPOSE_HOST_GPU"):
+        if stage_mode != "combined" or torch.cuda.device_count() != 2:
+            raise RuntimeError("Dedicated ViTPose requires two ordered GPUs in the combined worker.")
+
+        # The upstream extractor uses implicit .cuda() in both methods.
+        # Scope the device switch so tracking, HMR2 and prediction stay on cuda:0.
+        class DedicatedVitPose(demo_module.VitPoseExtractor):
+            def __init__(self, *args, **kwargs):
+                with torch.cuda.device(1):
+                    super().__init__(*args, **kwargs)
+
+            def extract(self, *args, **kwargs):
+                with torch.cuda.device(1), torch.no_grad():
+                    return super().extract(*args, **kwargs)
+
+        demo_module.VitPoseExtractor = DedicatedVitPose
+
     _instrument_preprocessing(demo_module, timings)
     timings["demoImportsSeconds"] = time.perf_counter() - started
 
-    import torch
     import hydra
     from hydra import initialize_config_module, compose
 
@@ -355,6 +373,7 @@ def load_gvhmr_once(stage_mode: str = "combined") -> dict[str, Any]:
         gpu_name = None
     return {
         "demo": demo_module,
+        "parallelFeatures": bool(os.environ.get("GVHMR_VITPOSE_HOST_GPU")),
         "memoizePreprocessGetBatch": _memoize_preprocess_get_batch,
         "model": model,
         "stageMode": stage_mode,
@@ -464,6 +483,60 @@ def compose_job_cfg(state: dict[str, Any], video_path: Path, output_root: Path, 
     return cfg
 
 
+def _save_tensor(value: Any, destination: str | Path) -> None:
+    import torch
+
+    path = Path(destination)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    torch.save(value, temporary)
+    temporary.replace(path)
+
+
+def _preprocess(state: dict[str, Any], cfg: Any, timings: dict[str, float]) -> None:
+    demo = state["demo"]
+    paths = cfg.paths
+    if (not state["parallelFeatures"] or not cfg.static_cam or cfg.verbose
+            or any(Path(path).exists() for path in (paths.bbx, paths.vitpose, paths.vit_features))):
+        with state["memoizePreprocessGetBatch"]():
+            if state["parallelFeatures"]:
+                import torch
+                with torch.backends.cudnn.flags(enabled=True, benchmark=False, deterministic=False, allow_tf32=False):
+                    demo.run_preprocess(cfg)
+            else:
+                demo.run_preprocess(cfg)
+        return
+
+    from concurrent.futures import ThreadPoolExecutor
+
+    import torch
+    from hmr4d.utils.preproc.vitfeat_extractor import get_batch
+
+    # Match the static-camera demo's full track and crop. Both extractors
+    # consume the same read-only CPU tensors and return CPU results.
+    with torch.no_grad():
+        xyxy = demo.Tracker().get_one_track(cfg.video_path).float()
+        boxes = demo.get_bbx_xys_from_xyxy(xyxy, base_enlarge=1.2).float()
+        started = time.perf_counter()
+        images, centers = get_batch(cfg.video_path, boxes)
+        timings["sharedCropSeconds"] = time.perf_counter() - started
+        if not len(boxes) or len(images) != len(boxes) or len(centers) != len(boxes):
+            raise ValueError("GVHMR crop count differs from the tracking frame count")
+        # cuDNN flags are process-wide. Set them before launching either
+        # branch and restore them only after the executor joins on every exit.
+        with torch.backends.cudnn.flags(enabled=True, benchmark=False, deterministic=False, allow_tf32=False):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                pose = pool.submit(demo.VitPoseExtractor().extract, images, centers)
+                features = demo.Extractor().extract_video_features(images, centers)
+                keypoints = pose.result()
+        for output in (keypoints, features):
+            if len(output) != len(boxes) or not torch.isfinite(output).all():
+                raise ValueError("GVHMR returned incomplete or non-finite frame data")
+        timings["parallelFeatures"] = 1.0
+        _save_tensor({"bbx_xyxy": xyxy, "bbx_xys": boxes}, paths.bbx)
+        _save_tensor(keypoints, paths.vitpose)
+        _save_tensor(features, paths.vit_features)
+
+
 def process_job(job_path: Path, result_dir: Path, job_logs_dir: Path, state: dict[str, Any]) -> None:
     import importlib
     import gvhmr_pkl_export
@@ -512,8 +585,7 @@ def process_job(job_path: Path, result_dir: Path, job_logs_dir: Path, state: dic
                         if stage_mode == "preprocess":
                             _clear_preprocess_cache(cfg)
                         phase_started = time.perf_counter()
-                        with state["memoizePreprocessGetBatch"]():
-                            state["demo"].run_preprocess(cfg)
+                        _preprocess(state, cfg, timings)
                         timings["preprocessSeconds"] = time.perf_counter() - phase_started
                         if stage_mode == "preprocess":
                             artifacts = _preprocess_artifacts(cfg)
@@ -560,7 +632,7 @@ def process_job(job_path: Path, result_dir: Path, job_logs_dir: Path, state: dic
                         timings["predictionSeconds"] = time.perf_counter() - phase_started
                         phase_started = time.perf_counter()
                         results_path.parent.mkdir(parents=True, exist_ok=True)
-                        torch.save(prediction, results_path)
+                        _save_tensor(prediction, results_path)
                         timings["savePredictionSeconds"] = time.perf_counter() - phase_started
 
                     phase_started = time.perf_counter()
@@ -675,6 +747,7 @@ def main() -> int:
             "loadSeconds": state["loadSeconds"],
             "gpuName": state["gpuName"],
             "gpuDevice": args.gpu_device,
+            "vitPoseGpuDevice": os.environ.get("GVHMR_VITPOSE_HOST_GPU", args.gpu_device),
             "stageMode": state["stageMode"],
             "imageIdentity": state["imageIdentity"],
             # Load-phase wall seconds and resources, kept apart from per-job timings.

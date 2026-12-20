@@ -148,6 +148,8 @@ YOUTUBE_SEARCH_CACHE_STALE_FALLBACK_SECONDS = 7 * 24 * 60 * 60
 YOUTUBE_SEARCH_LOCK_TIMEOUT_SECONDS = 5 * 60.0
 YOUTUBE_SEARCH_LOCK_STALE_SECONDS = 3 * 60.0
 YOUTUBE_PREVIEW_FRAGMENT_WORKERS = 4
+YOUTUBE_REMOTE_COMPONENTS = ("ejs:github",)
+YOUTUBE_PREVIEW_CLIENT_ATTEMPTS = ("android_vr", None, "web_embedded", "tv")
 YOUTUBE_FULL_DOWNLOAD_CLIENT_ATTEMPTS: tuple[str | None, ...] = (
     "android_vr",
     "web_embedded",
@@ -478,6 +480,11 @@ def youtube_player_client_cli_args(player_client: str | None) -> list[str]:
     return ["--extractor-args", f"youtube:player_client={player_client}"]
 
 
+def youtube_node_runtime() -> str | None:
+    # yt-dlp enables Deno by default, but needs explicit Node selection.
+    return None if shutil.which("deno") else shutil.which("node")
+
+
 def build_youtube_preview_ytdlp_command(
     *,
     url: str,
@@ -486,10 +493,15 @@ def build_youtube_preview_ytdlp_command(
     player_client: str | None = None,
     format_selector: str = LOW_RES_VIDEO_ONLY_FORMAT,
 ) -> list[str]:
+    node = youtube_node_runtime()
     command = [
         sys.executable,
         "-m",
         "yt_dlp",
+        "--print", "before_dl:audio=%(acodec)s",
+        "--no-simulate",
+        *(["--js-runtimes", f"node:{node}"] if node else []),
+        *[arg for component in YOUTUBE_REMOTE_COMPONENTS for arg in ("--remote-components", component)],
         *(["--force-ipv4"] if _youtube_ipv4_fallback() else []),
         "--format",
         format_selector,
@@ -544,7 +556,7 @@ def download_youtube_preview(
     failures: list[str] = []
     use_cookies = resolved_cookies_path is not None
     use_progressive_format = False
-    for attempt_index, player_client in enumerate(YOUTUBE_FULL_DOWNLOAD_CLIENT_ATTEMPTS, start=1):
+    for attempt_index, player_client in enumerate(YOUTUBE_PREVIEW_CLIENT_ATTEMPTS, start=1):
         while True:
             remove_incomplete_youtube_preview_downloads(output_dir)
             attempt_cookies = isolated_youtube_cookie_copy(
@@ -595,6 +607,10 @@ def download_youtube_preview(
                         and youtube_failure_is_forbidden(message)
                     ):
                         use_progressive_format = True
+                        # The video-only selector can already fall back to a muxed stream.
+                        if any(line.startswith("audio=") and line not in {"audio=none", "audio=NA"}
+                               for line in completed.stdout.splitlines()):
+                            break
                         print(
                             "[youtube] video-only preview was forbidden; retrying a progressive "
                             "public stream",
@@ -912,7 +928,7 @@ def build_youtube_download_options(
 ) -> dict[str, Any]:
     ffmpeg_location = ffmpeg_location_for_ytdlp()
     ffmpeg_available = ffmpeg_location is not None
-    remote_components = ["ejs:github"]
+    remote_components = list(YOUTUBE_REMOTE_COMPONENTS)
     if preview:
         if ffmpeg_available:
             options = {
@@ -959,10 +975,8 @@ def build_youtube_download_options(
         options["cookiefile"] = str(cookies_path)
     if ffmpeg_location is not None:
         options["ffmpeg_location"] = ffmpeg_location
-    if shutil.which("deno") is None:
-        node_path = shutil.which("node")
-        if node_path is not None:
-            options["js_runtimes"] = {"node": {"path": node_path}}
+    if node_path := youtube_node_runtime():
+        options["js_runtimes"] = {"node": {"path": node_path}}
     return options
 
 

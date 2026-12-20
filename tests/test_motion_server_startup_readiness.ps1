@@ -28,4 +28,16 @@ if ($script:ProbeUri -ne "$baseUrl/health") { throw 'Startup must probe inferenc
 # Existing holders must still prevent launch before the readiness loop.
 $guard = $owner.Find({ param($n) $n -is [System.Management.Automation.Language.IfStatementAst] -and $n.Extent.Text.StartsWith('if (Test-SharedLlamaExclusiveHandoffActive') }, $true)
 if ($null -eq $guard -or $guard.Extent.StartOffset -gt $loop.Extent.StartOffset) { throw 'Startup lost its pre-launch GPU admission guard' }
+# Exercise the actual command selection without starting either runtime.
+$selection = $owner.Find({ param($n) $n -is [System.Management.Automation.Language.IfStatementAst] -and $n.Extent.Text.StartsWith('if ($useBasalt)') }, $true)
+$useBasalt = $true
+$parallel = 4
+$ctxSize = 65536
+$host_ = '127.0.0.1'
+$port = 8095
+. ([scriptblock]::Create($selection.Extent.Text))
+if ($serverArgs[0] -ne 'overlap' -or $serverArgs -contains '-m' -or $serverArgs -contains '--mmproj' -or
+    $serverArgs -notcontains '--health-loading' -or $serverArgs -notcontains '503') {
+    throw 'Basalt must use native overlap startup and reject requests while loading.'
+}
 Write-Host 'Server startup readiness checks passed.'

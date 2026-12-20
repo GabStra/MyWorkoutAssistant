@@ -81,7 +81,8 @@ foreach ($job in @($first, $second)) {
     $result = Receive-Job -Job $job
     if ($job -eq $first) {
         if ($result.report -or $result.exitCode -eq 0) { throw 'Stale report accepted' }
-    } elseif (-not $result.report -or $result.exitCode -ne 0) {
+    } elseif ($result.exitCode -ne 0 -or -not $result.reportPath -or
+        (Get-Content -LiteralPath $result.reportPath -Raw | ConvertFrom-ReconstructionJson).waveId -cne $job.WaveId) {
         throw 'Current report rejected'
     }
 }

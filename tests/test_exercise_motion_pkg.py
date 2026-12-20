@@ -9544,20 +9544,21 @@ def test_download_youtube_preview_uses_progressive_stream_after_anonymous_video_
     assert "--cookies" not in commands[2]
 
 
-def test_download_youtube_preview_uses_web_embedded_after_android_vr_formats_fail(
+def test_download_youtube_preview_uses_automatic_client_after_muxed_stream_403(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("MWA_YOUTUBE_RATE_LIMIT_MARKER_PATH", str(tmp_path / "rate-limit.json"))
+    monkeypatch.setattr("shutil.which", lambda name: "/usr/bin/node" if name == "node" else None)
     downloaded = tmp_path / "candidate.mp4"
     commands: list[list[str]] = []
 
     def fake_run(command: list[str], **kwargs: object) -> object:
         commands.append(command)
-        if len(commands) < 3:
+        if len(commands) == 1:
             return SimpleNamespace(
                 returncode=1,
-                stdout="",
+                stdout="audio=mp4a.40.2",
                 stderr="ERROR: unable to download video data: HTTP Error 403: Forbidden",
             )
         downloaded.write_bytes(b"video")
@@ -9571,10 +9572,12 @@ def test_download_youtube_preview_uses_web_embedded_after_android_vr_formats_fai
     result = download_youtube_preview("https://www.youtube.com/watch?v=test", tmp_path)
 
     assert result == downloaded
-    assert len(commands) == 3
+    assert len(commands) == 2
     assert commands[0][commands[0].index("--extractor-args") + 1] == "youtube:player_client=android_vr"
-    assert commands[1][commands[1].index("--extractor-args") + 1] == "youtube:player_client=android_vr"
-    assert commands[2][commands[2].index("--extractor-args") + 1] == "youtube:player_client=web_embedded"
+    fallback = commands[1]
+    assert "--extractor-args" not in fallback
+    assert fallback[fallback.index("--js-runtimes") + 1] == "node:/usr/bin/node"
+    assert fallback[fallback.index("--remote-components") + 1] == "ejs:github"
 
 
 def test_download_youtube_preview_stops_immediately_when_rate_limited(
@@ -9849,6 +9852,7 @@ def test_download_youtube_preview_writes_sanitized_preview_to_cache(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr("exercise_motion_pkg.youtube._preview_decodes", lambda *args: True)
     downloaded = tmp_path / "download" / "candidate.mp4"
     sanitized = tmp_path / "download" / "candidate_sanitized.mp4"
     cache_dir = tmp_path / "preview-cache"
@@ -9900,7 +9904,7 @@ def test_build_youtube_download_options_prefers_reconstruction_resolution_video_
 
     format_selector = options["format"]
     assert "bestvideo[height<=720]" in format_selector
-    assert "bestvideo[height<=1080]" in format_selector
+    assert format_selector.startswith("bestvideo[height<=480]")
     assert "bestaudio" not in format_selector
     assert "acodec" not in format_selector
     assert options["ffmpeg_location"] == "ffmpeg"

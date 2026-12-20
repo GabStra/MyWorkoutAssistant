@@ -406,6 +406,13 @@ def test_independent_implements_are_bound_before_fit_and_survive_placement():
     assert validate_rig_playback(serialized)['equipment']['scene']['passed']
     items = serialized['equipmentConstraints']['scene']['objects']
     assert [list(item['contacts']) for item in items] == [['left_hand'], ['right_hand']]
+    from exercise_motion_pkg.body_surface_geometry import body_surface_primitive_meshes
+    meshes = body_surface_primitive_meshes(points, names)
+    for side, item in zip(('left', 'right'), payload['equipmentConstraints']['scene']['objects']):
+        palm = meshes[f'wearSegment:{side}_wrist->{side}_hand']['vertices']
+        # The third native ring is the palm bulge, inside the displayed hand.
+        centers = np.array([pose['translation'] for pose in item['poses']])
+        np.testing.assert_allclose(centers, palm[:, 16:24].mean(axis=1), atol=1e-8)
     items[1]['poses'][2]['translation'][0] += .05
     assert not validate_rig_playback(serialized)['equipment']['passed']
     del serialized['equipmentConstraints']['scene']
@@ -447,3 +454,93 @@ def test_posterior_bench_and_independent_weights_constrain_the_solve_and_replay(
     submitted['scene']['objects'].pop()
     with pytest.raises(ValueError, match='incomplete posterior bench'):
         check_scene_contract(contract, submitted)
+
+
+def test_free_hand_bench_uses_selected_wrist_motion_without_changing_observation():
+    from exercise_motion_pkg.body_support_observation import POLICY_VERSION
+    from exercise_motion_pkg.equipment_scene import bind_scene, SceneRows
+
+    payload = accepted_payload()
+    names = payload['jointNames']
+    body = np.array([payload['frames'][0]['joints'][name] for name in names])
+    points = np.tile(body, (8, 1, 1))
+    points[:, names.index('right_hand'), 1] += np.linspace(0., .2, 8)
+    digest = 'a' * 64
+    observed = dict(source='exact_source_visual_support_observation', status='observed',
+                    sourceVideoSha256=digest, policyVersion=POLICY_VERSION,
+                    observation=dict(rightHand='stationary_support', rightHandContactSurface='bench'))
+    frames = [dict(sourceTimeSec=i/30, joints=dict(
+        left_wrist=[.2, .5], right_wrist=[.7, .8-i/25], nose=[.5, .15])) for i in range(10)]
+    mapping = dict(schemaVersion=1, verified=True, mappingKind='selected_segment_to_parent_source',
+                   selectedFrameClockReceiptSha256='b'*64, selectedSegmentSha256=digest,
+                   parentSourceSha256='c'*64, selectedFrameLineage=[
+                       dict(selectedFrameIndex=i, selectedFrameTimeSec=i/30,
+                            parentSourceFrameIndex=100+i, parentSourceTimeSec=(100+i)/30)
+                       for i in range(10)])
+    source = dict(
+        frames=[dict(sourceFrameIndex=i, sourceTimeSec=i/30) for i in range(102, 110)],
+        exerciseMotionContract=dict(requiredEquipment=['DUMBBELL'], actingSide='right',
+            bodySupportDiscoveryHints=dict(required=[dict(region='torso', surface='bench')])),
+        sourceFootSupportEvidence=dict(sourceVideoSha256=digest, bodySupportObservation=observed),
+        sourcePoseCameraReference=dict(sourceTimelineMapping=mapping),
+        sourcePoseReference=dict(sourceVideoSha256=digest, frames=frames))
+    constraint = dict(handRelationship='single')
+    original = copy.deepcopy(source)
+    bound = bind_scene(source, points, names, constraint)
+    assert source == original
+    pad = bound['scene']['objects'][-1]
+    assert pad['supportJoints'] == ['left_hand'] and len(pad['poses']) == 1
+    grid = SceneRows(bound['scene'], names, np.arange(8), 8, True)
+    assert grid.validate(points, None)['maximumPadContactErrorMeters'] < 1e-8
+    points[3, names.index('left_hand'), 0] += .04
+    assert grid.validate(points, None)['maximumAttachmentErrorMeters'] >= .039
+    mapping['selectedSegmentSha256'] = 'f' * 64
+    with pytest.raises(ValueError, match='unverified bench support clock'):
+        bind_scene(source, points, names, constraint, validation_candidate={'equipmentConstraints': bound})
+
+
+def test_kneeling_brace_supports_ankle_and_knee_on_the_hand_pad():
+    from exercise_motion_pkg.bench_contact import infer_hand_pad
+    from exercise_motion_pkg.equipment_scene import SceneRows
+
+    payload = accepted_payload()
+    names = payload['jointNames']
+    body = np.array([payload['frames'][0]['joints'][name] for name in names])
+    for part, position in {
+        'left_hand': [.5, .35, -.18], 'left_wrist': [.5, .43, -.18],
+        'left_knee': [-.1, .4, -.18], 'left_ankle': [-.5, .4, -.18],
+        'left_foot': [-.52, .26, -.18], 'right_ankle': [-.4, .08, .3],
+        'right_foot': [-.3, .04, .3],
+    }.items():
+        body[names.index(part)] = position
+    points = np.tile(body, (6, 1, 1))
+    pad = infer_hand_pad(points, names, 'left_hand')
+    assert set(pad['contacts']) == {'left_hand', 'left_knee', 'left_ankle'}
+    grid = SceneRows(dict(version=1, provenance='inferred', objects=[pad]), names, np.arange(6), 6, True)
+    for index, target in grid.targets:
+        points[:, index] = target
+    initial = grid.validate(points, None)
+    assert initial['maximumPadContactErrorMeters'] < .003
+    assert initial['minimumClearanceMeters'] < 0  # Shoe intersects the rear face.
+    points[2, names.index('left_ankle'), 1] += .06
+    assert grid.validate(points, None)['maximumPadContactErrorMeters'] > .05
+
+
+def test_floor_support_conflict_needs_matching_source_and_complete_separation():
+    from exercise_motion_pkg.acceptance import postprocess_geometry_rejections
+    from exercise_motion_pkg.body_support_observation import POLICY_VERSION
+
+    payload = accepted_payload()
+    payload['renderFloorY'] = -2.
+    payload['exerciseMotionContract'] = dict(bodySupportDiscoveryHints=dict(
+        required=[dict(region='torso', surface='floor')]))
+    digest = '3'*64
+    payload['sourcePoseReference'] = dict(sourceVideoSha256=digest)
+    payload['sourceFootSupportEvidence'] = dict(sourceVideoSha256=digest, bodySupportObservation=dict(
+        status='observed', source='exact_source_visual_support_observation', policyVersion=POLICY_VERSION,
+        sourceVideoSha256=digest, observation=dict(
+            pelvis='stationary_support', upperBack='stationary_support',
+            pelvisContactSurface='floor', upperBackContactSurface='floor', pelvisAndUpperBackSameSurface=True)))
+    assert postprocess_geometry_rejections(payload, reusable=True) == ['torso_floor_support_conflict']
+    payload['sourcePoseReference']['sourceVideoSha256'] = '4'*64
+    assert 'torso_floor_support_conflict' not in postprocess_geometry_rejections(payload, reusable=True)
