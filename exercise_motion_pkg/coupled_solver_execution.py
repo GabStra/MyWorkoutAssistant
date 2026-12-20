@@ -2371,6 +2371,17 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                 prior_deficit = float(-np.minimum(current, 0.).sum())
                 def variants():
                     nonlocal phase_fallback_attempted
+                    # The LP step minimizes every modeled hard row across the
+                    # whole body; test its trust ladder first.  A weaker local
+                    # source-phase proposal used to run first, so a small safe
+                    # phase step was accepted before a much larger feasible
+                    # whole-body fraction, forcing repeated relinearizations.
+                    fractions = (.25, .125, .0625, .03125) if np.any(missing) else (
+                        1., .5, .25, .125, .0625, .03125)
+                    if adaptive:
+                        fractions += (.015625, .0078125)
+                    for fraction in fractions:
+                        yield "whole_body", fraction, step, predicted-current
                     if phase_local_direction is not None and not phase_fallback_attempted:
                         phase_fallback_attempted = True
                         local_step = phase_local_direction(current, jac, step)
@@ -2378,12 +2389,6 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                             projected = jac @ local_step
                             for fraction in (.25, .0625):
                                 yield "source_phase", fraction, local_step, projected
-                    fractions = (.25, .125, .0625, .03125) if np.any(missing) else (
-                        1., .5, .25, .125, .0625, .03125)
-                    if adaptive:
-                        fractions += (.015625, .0078125)
-                    for fraction in fractions:
-                        yield "whole_body", fraction, step, predicted-current
 
                 nearest_rejected = None
                 clean_family_witnesses = np.zeros(len(current), dtype=bool)
@@ -2687,7 +2692,15 @@ def _constrained_restoration(margins, initial, bounds, sparse, deadline, evidenc
                 sparse_jac_cache = None
                 special_handled_rows = None
                 dense_refresh_only = False
-            radius = min(.1, radius*(2. if ratio > .75 else (1.5 if ratio > .25 and accepted_fraction >= 1.0 else 1.)))
+            grown = radius*(2. if ratio > .75 else (
+                1.5 if ratio > .25 and accepted_fraction >= 1.0 else 1.))
+            if (trial_guard is None and phase_local_direction is not None
+                    and accepted_fraction < 1.):
+                # A fractional step did not validate the current box; keep
+                # the next LP near the accepted displacement instead of
+                # repeating a long step that only small fractions survive.
+                grown = min(grown, max(radius*accepted_fraction*2., 1e-4))
+            radius = min(.1, grown)
             if stall_patience is not None and not np.all(current >= 0.):
                 step_cost = float(np.minimum(current, 0.) @ np.minimum(current, 0.))
                 if step_cost < best_stall_cost * (1. - stall_min_relative_improvement):

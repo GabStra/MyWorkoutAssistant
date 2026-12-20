@@ -2280,3 +2280,29 @@ def test_restoration_concave_loss_is_the_rows_own_only_when_the_step_moved_its_s
     at_rest[2] = 1e-13
     assert concave_loss_coefficient(1e-16, at_rest[2:], step_squared) is None
     assert concave_loss_coefficient(1e-4, np.zeros(1), 0.) is None
+
+
+def test_restoration_tries_whole_body_before_source_phase_fallback(tmp_path):
+    from contextlib import nullcontext
+    from scipy.sparse import csr_matrix
+    from exercise_motion_pkg.coupled_solver_execution import restore_feasibility
+
+    phase_calls = []
+
+    def phase_direction(current, jac, step):
+        phase_calls.append(True)
+        return np.full_like(step, 1e-4)
+
+    def margins(x):
+        return np.array([x[0] - .05, .5])
+
+    restored = restore_feasibility(
+        margins, np.zeros(1), (-np.ones(1), np.ones(1)),
+        csr_matrix(np.ones((2, 1), dtype=bool)), monotonic() + 10.,
+        SolverEvidence(tmp_path), max_nfev=5, family_width=2,
+        difference_replay=nullcontext, phase_local_direction=phase_direction)
+    assert restored is not None
+    events = [json.loads(line) for line in (tmp_path / "phases.jsonl").read_text().splitlines()]
+    first = next(e for e in events if e.get("event") == "dense_direction_backtrack")
+    assert (first["directionKind"], first["fraction"]) == ("whole_body", 1.)
+    assert phase_calls == []
