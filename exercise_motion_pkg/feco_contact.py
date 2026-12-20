@@ -246,7 +246,7 @@ def stationary_sole_sides(payload, evidence):
     return result
 
 
-def _refine_stance(problem, close, initial, side, trajectory, hold_weights):
+def _refine_stance(problem, close, initial, side, trajectory, hold_weights, smooth):
     """Fit the closed chain in place, measuring holds in the moving body frame."""
     from scipy import sparse
     from scipy.sparse.linalg import spsolve
@@ -274,8 +274,8 @@ def _refine_stance(problem, close, initial, side, trajectory, hold_weights):
         body = body_relative_points(points, rig.names)[:, joints]
         return np.column_stack((root, relative.reshape(count, -1), body.reshape(count, -1), change))
 
-    # Ankle, knee, lateral offset, neck pitch and pelvis pitch.
-    penalties = [.06, .12, .65, 1., .12]
+    # Ankle, knee, lateral offset, neck pitch, pelvis pitch and torso pitch.
+    penalties = [.06, .12, .65, 1., .14, .12]
     size = len(penalties)
     change = np.zeros((count, size))
     target = features(change)
@@ -299,19 +299,33 @@ def _refine_stance(problem, close, initial, side, trajectory, hold_weights):
         weights = np.vstack((np.zeros(len(joints)), weights))
     settle = sparse.diags(weights.repeat(3, axis=1).ravel()) @ rows(difference, 3+width, -size)
     parameters = rows(identity, -size)
-    # Preserve the range at the proposal's own turning points, allowing the
-    # solver to distribute the correction between them in the root gauge.
+    # Spread the excursion correction over the turning phases. A point
+    # constraint can recover the entire missing range with a brief lunge.
     ankle_track = initial[:, 0]
-    excursion = parameters[size*ankle_track.argmax()] - parameters[size*ankle_track.argmin()]
+    ankle_changes = parameters[::size]
+    turning = np.zeros(count)
+    turning[ankle_track.argmax()] += 1.
+    turning[ankle_track.argmin()] -= 1.
+    # Reflect an endpoint peak so its weight still sums to one on an open clip.
+    excursion = sparse.csr_matrix(smooth(turning, boundary='reflect')) @ ankle_changes
     required = (SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO + .01) * np.ptp(source)
     deficit = max(0., required - np.ptp(ankle_track))
     rate = problem.fps / 30.
     fit = sparse.vstack((
         rows(identity, 0, 3), .12 * rows(identity, 3, 3+width),
         sparse.diags(np.tile(penalties, count)) @ parameters))
-    smooth = sparse.vstack((28 * rate**3 * rows(third, 0, 3+width), 110 * rate * settle))
-    operator = sparse.vstack((fit, smooth, 30 * excursion), format='csr')
-    goal = np.r_[fit @ target.ravel(), np.zeros(smooth.shape[0]), 30 * deficit]
+    # Track both ends of the torso in world space. Relative pose alone
+    # cannot distinguish a coordinated lean from a translating upper body.
+    pelvis_velocity = rows(difference, 0, 3)
+    neck = 3 + 3 * joints.index(rig.names.index('neck'))
+    neck_velocity = pelvis_velocity + rows(difference, neck, neck+3)
+    pace = 14 * rate * sparse.vstack((pelvis_velocity, neck_velocity))
+    timing = 6 * rate * difference
+    regularity = sparse.vstack((28 * rate**3 * rows(third, 0, 3+width), 110 * rate * settle))
+    operator = sparse.vstack((fit, regularity, 30 * excursion, timing @ ankle_changes, pace),
+                             format='csr')
+    goal = np.r_[fit @ target.ravel(), np.zeros(regularity.shape[0]), 30 * deficit,
+                 timing @ (smooth(source) - ankle_track), pace @ smooth(target).ravel()]
 
     # Closure is frame-local. Simultaneous per-channel perturbations give all the
     # diagonal blocks before the temporal differences couple adjacent keys.
@@ -361,9 +375,9 @@ def close_mirrored_stance(problem, coordinates, side, anchor_frame, trajectory, 
     if sole @ forward < 0:
         forward = -forward
 
-    def smooth(values):
+    def smooth(values, *, boundary='nearest'):
         return gaussian_filter1d(values, .1 * problem.fps, axis=0,
-                                 mode='wrap' if problem.cyclic else 'nearest')
+                                 mode='wrap' if problem.cyclic else boundary)
 
     def segment(vector, axis, angle, width, branch):
         length = np.linalg.norm(vector, axis=1)
@@ -418,11 +432,13 @@ def close_mirrored_stance(problem, coordinates, side, anchor_frame, trajectory, 
         upper = segment(thigh, -lower, flexion, span - lower @ lateral, -1.)
         result = pelvis.copy()
         result[:, neck_slot] += change[:, 3]
-        # Let the pelvis pitch about the hips without rotating the rack.
+        # Express torso pitch independently of the pelvis. The arms and
+        # any bound equipment follow the torso through forward kinematics.
         tilt = Rotation.from_rotvec(np.outer(change[:, 4], [1., 0., 0.]))
+        torso = Rotation.from_rotvec(np.outer(change[:, 5], [1., 0., 0.]))
         root = root_rotation * tilt
         result[:, root_slot] = root.as_rotvec()
-        result[:, spine_slot] = (tilt.inv() * spine_rotation).as_rotvec()
+        result[:, spine_slot] = (tilt.inv() * torso * spine_rotation).as_rotvec()
         result[:, :3] = row[ankle] + lower + upper - root.apply(rig.offsets[hip])
         parent = root.as_matrix()
         for joint, rotation in (
@@ -434,7 +450,7 @@ def close_mirrored_stance(problem, coordinates, side, anchor_frame, trajectory, 
             parent = rotation
         return result
 
-    return _refine_stance(problem, close, initial, side, trajectory, hold_weights)
+    return _refine_stance(problem, close, initial, side, trajectory, hold_weights, smooth)
 
 
 def condition_reference(points, names, native, sides):

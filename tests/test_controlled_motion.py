@@ -11061,6 +11061,33 @@ def _native_material_fixture_rig():
     return payload, rig, coordinates, sampling, float(min(planes))
 
 
+def test_closed_stance_tracks_torso_motion_independently_of_pelvis():
+    from types import SimpleNamespace
+    from exercise_motion_pkg.feco_contact import close_mirrored_stance
+
+    _, rig, coordinates, _, _ = _native_material_fixture_rig()
+    source = rig.decode(coordinates)
+    problem = SimpleNamespace(rig=rig, fps=30., cyclic=True, admission_context={'reference': source})
+    weights = np.zeros((len(source)-1, len(rig.names), 1))
+    chest = rig.names.index('spine3')
+
+    def torso(points):
+        return points[:, chest] - points[:, rig.root]
+
+    def fitted_torso(target):
+        fitted = close_mirrored_stance(problem, coordinates, 'right', 0, target, weights)
+        return torso(rig.decode(fitted))
+
+    # Change only the requested lean, keeping the seed, root and support identical.
+    leaning = coordinates.copy()
+    phase = np.arange(len(source)) * (2*np.pi / len(source))
+    leaning[:, rig.slots[rig.names.index('spine1')]] += .12 * np.sin(phase)
+    target = rig.decode(leaning)
+    requested = torso(target) - torso(source)
+    response = fitted_torso(target) - fitted_torso(source)
+    assert np.linalg.norm(response - requested) < .5 * np.linalg.norm(requested)
+
+
 def test_closed_stance_ignores_free_shin_twist_between_planted_keys():
     from types import SimpleNamespace
     from exercise_motion_pkg.feco_contact import close_mirrored_stance
