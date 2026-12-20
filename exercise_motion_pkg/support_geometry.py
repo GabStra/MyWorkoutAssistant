@@ -688,6 +688,8 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
             continue
         supported.add(side)
         verified_contacts.append(contact)
+    from .feco_contact import stationary_sole_sides
+    dense_soles = stationary_sole_sides(payload, evidence) & stationary_required_sides
     coverage = {}
     count = len(payload.get('frames') or []) or max(
         (len(foot.get('states') or [])
@@ -722,6 +724,12 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
                         and row.get('surface') == 'raised_surface' and row.get('visible') is True}),
                     'jointAnchorsCreated': False,
                 }
+                continue
+            if side in dense_soles and side not in visible_support_sides:
+                supported.add(side)
+                coverage[side] = {'coveredFrames': count, 'requiredFrames': count,
+                                  'evidenceKind': 'dense_feco_and_stationary_ankle',
+                                  'jointAnchorsCreated': False}
                 continue
             visible_side = visible_support_sides.get(side)
             if visible_side is not None:

@@ -1216,7 +1216,8 @@ def reconcile_rigid_stationary_material_targets(tracks, points, names, *,
 
 def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evidence,
                                      native_geometry, *, floor=None, rest_pitches=None,
-                                     cyclic=False, inferred_rolling=None, inferred_floor_keys=None):
+                                     cyclic=False, inferred_rolling=None, inferred_floor_keys=None,
+                                     stationary_stance=False):
     """Bind native material episodes from stationary or rolling support evidence."""
     from .body_surface_geometry import (native_shoe_region_candidates,
                                         select_native_shoe_material_point)
@@ -1416,6 +1417,13 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                    int(run['ankleInterval']['endFrame']),
                    str(run['regionRole']))
             run_groups.setdefault(key, []).append(run)
+        # A continuous model stance has one forefoot pivot even when an
+        # inferred support interval alternates between point and plane rows.
+        # Keep each role and its independently measured normal/coverage.
+        shared_pivot = (stationary_stance and foot_name not in planes
+                        and set(run_groups) == {(0, count-1, 'full_sole'), (0, count-1, 'forefoot')}
+                        and len({i for runs in run_groups.values() for run in runs
+                                 for i in range(run['startFrame'], run['endFrame']+1)}) == count)
         for (group_start, group_end, group_role), group_runs in run_groups.items():
             if group_role not in {'forefoot', 'heel', 'full_sole'}:
                 continue
@@ -1484,8 +1492,8 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                     vertices, triangles, points, current_side_axes,
                     active_frames, ankle_i, foot_i, group_role,
                     np.asarray(normal, dtype=float), float(plane_offset), side_geometry, side,
-                    center_forefoot=(group_role == 'full_sole' and len(active_set) == count
-                                     and _stationary_feco_sole(evidence, side)))
+                    center_forefoot=shared_pivot or (group_role == 'full_sole'
+                        and len(active_set) == count and _stationary_feco_sole(evidence, side)))
             except (KeyError, TypeError, ValueError):
                 # No qualified material binding: keep the existing evidence
                 # path (height-only or observed rows) instead of guessing.

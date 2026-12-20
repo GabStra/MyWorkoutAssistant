@@ -6622,7 +6622,7 @@ def attempt_root_leg_extension_projection(
     return (projected, trial_candidate, trial_report), block
 
 
-def _ground_pose_check(admission, sampling):
+def _ground_pose_check(admission, sampling, *, stance_payload=None):
     """Measure raw fit keys with the original anchors and image correspondences."""
     from copy import copy
 
@@ -6634,16 +6634,34 @@ def _ground_pose_check(admission, sampling):
     probe.rig.material_frames = sampling['materialFrames']
     probe.payload = sampling
     coordinates = np.asarray(sampling['coordinates'], dtype=float)
-    margins = probe.evaluate(value, subdivisions, coordinates=coordinates)[0]
-    return {'subdivisions': subdivisions, 'minimumHardMargin': float(np.min(margins)),
-            'passed': bool(np.all(np.isfinite(margins) & (margins >= 0.)))}
+    margins, _, points, _, axes, cursors = probe.evaluate(value, subdivisions, coordinates=coordinates)
+    check = {'subdivisions': subdivisions, 'minimumHardMargin': float(np.min(margins)),
+             'passed': bool(np.all(np.isfinite(margins) & (margins >= 0.)))}
+    if stance_payload is not None:
+        from .contact_constraints import rig_feco_contact
+        from .feco_contact import validate_contact
+        from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, canonical_execution_policy_evidence
+
+        # Use the same sampled positions, axes and refreshed binding as the
+        # hard rows. Ground admission precedes export scene placement.
+        candidate = dict(stance_payload, fixedRig=probe._region_sampling_payload,
+                         renderFloorY=probe.floor)
+        canonical = canonical_execution_policy_evidence(
+            candidate, points, sample_positions=cursors, side_axes=axes)
+        contact = validate_contact(candidate, points, cursors, rig_feco_contact(candidate),
+                                   PLAYBACK_CONTACT_LIMIT_METERS, axes)
+        check.update(canonicalExecution=canonical['passed'], fecoContact=contact['passed'])
+        check['passed'] &= canonical['passed'] and contact['passed']
+    return check
 
 
-def _admitted_ground_pose(admission, coordinates, execution, tracks, evidence):
+def _admitted_ground_pose(admission, coordinates, payload, tracks, evidence):
+    from .feco_contact import close_mirrored_stance, stationary_sole_sides
     from .canonical_rig_projection import exact_canonical_coordinates
     from .native_material_frames import (
         _mirrored_model_side, apply_canonical_material_reference_mirror)
 
+    execution = payload.get('canonicalExecution') or {}
     sampling = _sampling_payload(admission[0].rig, coordinates)
     sampling['_canonicalExecutionForSampling'] = execution
     sides = (_mirrored_model_side(tracks, support_evidence=evidence)
@@ -6651,14 +6669,32 @@ def _admitted_ground_pose(admission, coordinates, execution, tracks, evidence):
     if sides and 'materialFrames' in sampling:
         # A height observation on the model side must still pass. It does
         # not supply an independent material orientation to average in.
-        proposal = dict(sampling, materialFrames=deepcopy(sampling['materialFrames']))
-        proposal['coordinates'] = exact_canonical_coordinates(
-            sampling, {'legs': 'mirrored'}, authoritative_sides={'legs': sides[1]})
-        apply_canonical_material_reference_mirror(
-            proposal, tracks, execution, support_evidence=evidence)
-        check = _ground_pose_check(admission, proposal)
-        if check['passed']:
-            return proposal, dict(check, mirrorSource=sides[1])
+        problem = admission[0]
+        model, owner = sides
+        track = tracks.get(owner) or {}
+        episodes = track.get('episodes') or []
+        flat = [ep for ep in episodes if ep.get('regionRole') == 'full_sole']
+        coupled = (execution.get('torso') == 'sagittal' and problem.admission_context
+                   and payload.get('nativeFootGeometry')
+                   and flat and len(track.get('active', [])) == len(coordinates)
+                   and all(track['active'])
+                   and all(ep.get('mode') == 'stationary' and ep.get('worldXyzObserved') is False
+                           and ep.get('regionRole') in {'forefoot', 'full_sole'}
+                           and np.array_equal(ep.get('surfaceNormal'), [0., 1., 0.])
+                           for ep in episodes)
+                   and model in stationary_sole_sides(payload, evidence))
+        for close_stance in ((True, False) if coupled else (False,)):
+            proposal = dict(sampling, materialFrames=deepcopy(sampling['materialFrames']))
+            if close_stance:
+                proposal['coordinates'] = close_mirrored_stance(
+                    problem, coordinates, owner, flat[0]['startFrame'])
+            proposal['coordinates'] = exact_canonical_coordinates(
+                proposal, {'legs': 'mirrored'}, authoritative_sides={'legs': owner})
+            apply_canonical_material_reference_mirror(
+                proposal, tracks, execution, support_evidence=evidence)
+            check = _ground_pose_check(admission, proposal, stance_payload=payload if coupled else None)
+            if check['passed']:
+                return proposal, dict(check, mirrorSource=owner, coupledStance=bool(coupled))
     return sampling, _ground_pose_check(admission, sampling)
 
 
@@ -28461,6 +28497,7 @@ def prepare_source_native_endpoint_authority(source_payload, *,
         resolved_foot_side_axes(registered, names, frames), evidence, geometry,
         floor=floor,
         rest_pitches=source.get('footRestPitchRadians') or pitches,
+        stationary_stance=(source.get('canonicalExecution') or {}).get('stance') == 'stationary_bilateral',
         cyclic=bool((source.get('loop') or {}).get('enabled')),
         inferred_floor_keys=floor_keys)
     # The fit adds the shared body-support stationary scope (e.g. a knee on a
@@ -28741,6 +28778,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     {'jointNames': names}, points, pinned, side_axes, fit_support_evidence,
                     payload.get('nativeFootGeometry'), floor=payload.get('renderFloorY'),
                     rest_pitches=payload.get('footRestPitchRadians'),
+                    stationary_stance=(payload.get('canonicalExecution') or {}).get('stance') == 'stationary_bilateral',
                     cyclic=bool((payload.get('loop') or {}).get('enabled')),
                     inferred_rolling=inferred_rolling)
             except (KeyError, TypeError, ValueError, IndexError) as error:
@@ -28949,6 +28987,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 {'jointNames': names}, points, source_fit_pins, side_axes, fit_support_evidence,
                 payload.get('nativeFootGeometry'), floor=payload.get('renderFloorY'),
                 rest_pitches=payload.get('footRestPitchRadians'),
+                stationary_stance=(payload.get('canonicalExecution') or {}).get('stance') == 'stationary_bilateral',
                 cyclic=bool((payload.get('loop') or {}).get('enabled')),
                 inferred_rolling=inferred_rolling, inferred_floor_keys=inferred_floor_keys)
         except (KeyError, TypeError, ValueError, IndexError) as error:
@@ -37520,8 +37559,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             # it to the coupled validation path after checking the actual rack,
             # canonical geometry and all original hard rows together.
             sampling, admission = _admitted_ground_pose(
-                ground_admission, rig.initial, payload.get('canonicalExecution') or {},
-                native_foot_tracks, payload.get('sourceFootSupportEvidence'))
+                ground_admission, rig.initial, payload, native_foot_tracks, fit_support_evidence)
             report['groundTrajectoryAdmission'] = admission
             if admission['passed']:
                 rig.initial[:] = sampling['coordinates']
@@ -39548,7 +39586,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             # placement. Never project these keys or re-fit the inferred anchors.
             readback = _ground_pose_check(ground_admission, {
                 **candidate['fixedRig'],
-                '_canonicalExecutionForSampling': candidate.get('canonicalExecution') or {}})
+                '_canonicalExecutionForSampling': candidate.get('canonicalExecution') or {}},
+                stance_payload=candidate if (report.get('groundTrajectoryAdmission') or {}).get(
+                    'coupledStance') else None)
             report['groundTrajectoryReadback'] = readback
             report['checks']['groundTrajectory'] = readback['passed']
         from .scene_placement import normalize_scene_placement

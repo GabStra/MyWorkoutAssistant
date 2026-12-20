@@ -14,6 +14,7 @@ import time
 
 import numpy as np
 
+REGION_SIZES = {"heel": 30, "sole": 35, "toes": 91}
 CHECKPOINT = "2849ee70fb7bfbe1748080dfff92f6140ece7e78ca44451d724460e03366e84c"
 SEGMENTS = "e03f73cc0b67c1a37aa2fc8426ac5996063317de32daf150b801d35e6e4d8d98"
 RUNNER = Path(__file__).with_name("feco_inference.py")
@@ -157,7 +158,7 @@ def _digest(obj):
 
 
 def _validate(result, count):
-    if result["regionSizes"] != {"heel": 30, "sole": 35, "toes": 91} or result["threshold"] != .5:
+    if result["regionSizes"] != REGION_SIZES or result["threshold"] != .5:
         raise ValueError("Unexpected FECO contact layout")
     for side in ("left", "right"):
         rows = result["feet"][side]

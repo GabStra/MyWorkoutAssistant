@@ -2446,3 +2446,29 @@ def test_unobserved_anchor_needs_a_complete_immutable_mesh_binding():
         broken = {k: v for k, v in episode.items() if k != key}
         assert not is_unobserved_stationary_material_anchor(broken), key
     assert not is_unobserved_stationary_material_anchor({**episode, 'mode': 'rolling'})
+
+
+def test_stationary_stance_shares_inferred_forefoot_pivot_across_sole_roles(monkeypatch):
+    from exercise_motion_pkg import contact_constraints
+    from exercise_motion_pkg.contact_interpolation import build_native_foot_contact_tracks
+
+    names = ['left_hip', 'right_hip', 'right_ankle', 'right_foot']
+    points = np.array([[[-.1, 1., 0.], [.1, 1., 0.], [0., .1, 0.],
+                        [0., .046, .13402119093912526]]] * 6)
+    points[3:, 2:, 0] += .008
+    runs = [dict(startFrame=start, endFrame=start+2, regionRole=role,
+                 ankleInterval=dict(startFrame=0, endFrame=5))
+            for start, role in [(0, 'full_sole'), (3, 'forefoot')]]
+    monkeypatch.setattr(contact_constraints, 'qualified_stationary_support_runs',
+                        lambda ev, side, n: (runs if side == 'right' else [], {'runs': []}))
+    tracks, _ = build_native_foot_contact_tracks(
+        {'jointNames': names}, points, np.zeros((6, 4), dtype=bool),
+        {'right': np.repeat([[-1., 0., 0.]], 6, axis=0)}, {},
+        _native_contact_geometry_v2(), floor=0., stationary_stance=True)
+    full, toe = tracks['right']['episodes']
+    assert [full['regionRole'], toe['regionRole']] == ['full_sole', 'forefoot']
+    for episode in (full, toe):
+        assert sorted(episode['barycentric']) == [0., .5, .5]
+        assert episode['worldXyzObserved'] is False
+    np.testing.assert_allclose(full['materialOffsetLocalMeters'], toe['materialOffsetLocalMeters'])
+    np.testing.assert_allclose(full['targetWorld'], toe['targetWorld'])

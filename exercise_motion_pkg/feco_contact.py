@@ -3,7 +3,7 @@
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from .feco_review import CHECKPOINT, _digest, dense_review_evidence
+from .feco_review import CHECKPOINT, REGION_SIZES, _digest, dense_review_evidence
 from .native_material_frames import material_axes, world_rotations
 from .foot_geometry import foot_scale_from_pose, shoe_vertices
 
@@ -28,7 +28,7 @@ def measure_contact(video, pose, support, execution):
         if not any(rows):
             raise ValueError(f'feco_{side}_foot_unobserved')
         states = [None if row is None else
-                  [row[key] for key in ('heel', 'sole', 'toes')] for row in rows]
+                  [row[key] for key in REGION_SIZES] for row in rows]
         full = [row is not None and all(2 * row[k] >= n for k, n in dense['regionSizes'].items())
                 for row in rows]
         evidence['sides'][side] = {'regionalCounts': states, 'fullFrames': sum(full)}
@@ -160,6 +160,170 @@ def reconcile_ground_support(payload):
         support['contacts'] = [item for item in contacts if item not in rejected]
 
 
+def stationary_sole_sides(payload, evidence):
+    """Join independent ankle stationarity to dense contact on the same clock.
+
+    A regional mask alone says nothing about sliding. The full source interval
+    and the approved stance are both required. Never author an observed XYZ.
+    """
+    from .contact_constraints import INFERRED_SUPPORT_MIN_ANKLE_CONFIDENCE, rig_feco_contact
+
+    pose = payload.get('sourcePoseReference') or {}
+    frames = pose.get('frames') or []
+    count = len(frames)
+    if ((payload.get('canonicalExecution') or {}).get('stance') != 'stationary_bilateral'
+            or payload.get('groundContactMode') != 'continuous'
+            or payload.get('elevatedSupportSurfaces')
+            or not evidence or evidence.get('elevatedSupportSurfaces')
+            or evidence.get('temporalResolutionSufficient') is not True
+            or not (payload.get('nativeFootGeometry') or payload.get('sourceFootMarkerPrior'))
+            or pose.get('coordinateSpace') != 'normalized_image_xy'
+            or not pose.get('sourceVideoSha256')
+            or evidence.get('sourceVideoSha256') != pose['sourceVideoSha256']
+            or count < 3 or len(payload.get('frames') or []) != count
+            or missing_bilateral_evidence(payload)):
+        return set()
+    keys = payload['frames']
+    times = [key.get('sourceTimeSec') for key in keys]
+    clock = [frame.get('sourceTimeSec') for frame in frames]
+    if (not all(type(t) in (float, int) and np.isfinite(t) for t in times + clock)
+            or not np.all(np.diff(times) > 0)
+            or not np.allclose(np.diff(times), np.diff(clock), atol=1e-6, rtol=0)):
+        return set()
+    for source, key in zip(frames, keys):
+        if (key.get('syntheticLoopBridge') or type(key.get('sourceFrameIndex')) is not int
+                or key['sourceFrameIndex'] != source.get('sourceParentFrameIndex')
+                or source.get('sourceVideoSha256') != pose['sourceVideoSha256']):
+            return set()
+    receipt = rig_feco_contact(payload)
+    observed = evidence.get('bodySupportObservation') or {}
+    answer = observed.get('observation') or {}
+    timeline = []
+    if 'contactTimeline' in observed:
+        from .body_support_observation import validated_body_support_contact_timeline
+        timeline = validated_body_support_contact_timeline(
+            observed, expected_video_sha256=pose['sourceVideoSha256'])
+        if not isinstance(timeline, list):
+            return set()
+    result = set()
+    for side in SIDES:
+        stats = receipt['sides'][side]
+        rows = stats['regionalCounts']
+        if ((receipt.get('fullSole') or {}).get(side) != 'dense_full_contact'
+                or stats.get('fullFrames') != count
+                or not all(isinstance(row, list) and len(row) == 3 and all(
+                    type(value) is int and size <= 2 * value <= 2 * size
+                    for value, size in zip(row, REGION_SIZES.values())) for row in rows)):
+            continue
+        foot = (evidence.get('feet') or {}).get(side) or {}
+        patch = ((evidence.get('footPatchEvidence') or {}).get('feet') or {}).get(side) or {}
+        if (foot.get('supportSplitByUnresolvedFootPatch') is not True
+                or foot.get('returningAnkleLiftSampleRange') or foot.get('groundContactConflict')
+                or any(row.get('side') == side and (row.get('landmark') == 'foot'
+                       or row.get('jointName') == side+'_ankle'
+                       or row.get('contactRegion') == 'foot') for row in timeline)
+                or any(contact.get('jointName') in (side+'_ankle', side+'_foot')
+                       for name in ('contacts', 'supportContacts') for contact in evidence.get(name) or [])
+                or answer.get(side+'Foot') not in (None, 'stationary_full_sole', 'unknown')
+                or answer.get(side+'FootSurfaceOrientation') not in (None, 'horizontal', 'unknown')
+                or answer.get(side+'FootSurfaceMotion') not in (None, 'stationary', 'unknown')
+                or answer.get(side+'FootSurface') not in (None, 'ground', 'unknown')
+                or answer.get(side+'FootContactContinuity') not in (None, 'continuous', 'unknown')
+                or set(patch.get('states') or ()) - {'unknown', 'full_sole'}):
+            continue
+        if any(row.get('jointName') == side+'_ankle' and row.get('contactMotion') == 'stationary'
+               and row.get('startFrame') == 0 and row.get('endFrame') == count-1
+               and row.get('sampleCount') == count and row.get('startRatio') == 0.
+               and row.get('endRatio') == 1.
+               and row.get('sourceStartSample') == 0 and row.get('sourceEndSample') == count-1
+               and row.get('sourceTimeBasis') == 'absolute_source_video'
+               and row.get('sourceStartTimeSec') == times[0] and row.get('sourceEndTimeSec') == times[-1]
+               and type(row.get('confidence')) in (float, int)
+               and INFERRED_SUPPORT_MIN_ANKLE_CONFIDENCE <= row['confidence'] <= 1.
+               and foot.get('contactIntervals') == [row]
+               for row in evidence.get('footContactCandidates') or []):
+            result.add(side)
+    return result
+
+
+def close_mirrored_stance(problem, coordinates, side, anchor_frame):
+    """Place one level stance and recover the pelvis from the articulated leg.
+
+    For a fixed shoe, the shin lies on a cone around the foot direction.
+    The knee angle gives a second cone for the thigh. Intersect each with
+    its lateral plane, keeping the hip plane stationary through the cycle.
+    """
+    from scipy.ndimage import gaussian_filter1d
+    from .physical_validation import ARTICULATIONS, angles
+    from .supported_contact_rig import _shortest_rotations
+
+    rig = problem.rig
+    names = rig.names
+    hip, knee, ankle, foot = (names.index(side+'_'+j) for j in ('hip', 'knee', 'ankle', 'foot'))
+    points = rig.decode(coordinates)
+    world = rig.global_rotations(coordinates)
+    reference = problem.admission_context['reference']
+    row = points[anchor_frame]
+    lateral = row[names.index('right_hip')] - row[names.index('left_hip')]
+    lateral /= np.linalg.norm(lateral)
+    up = np.array([0., 1., 0.])
+    forward = np.cross(up, lateral)
+    sole = row[foot] - row[ankle]
+    if sole @ forward < 0:
+        forward = -forward
+
+    def smooth(values):
+        return gaussian_filter1d(values, .1 * problem.fps, axis=0,
+                                 mode='wrap' if problem.cyclic else 'nearest')
+
+    def segment(vector, axis, angle, width, branch):
+        length = np.linalg.norm(vector, axis=1)
+        radius = np.sqrt(np.maximum(0., length**2 - width**2))
+        unit = axis / np.linalg.norm(axis, axis=1, keepdims=True)
+        cosine = ((length * np.cos(angle) - width * (unit @ lateral))
+                  / np.maximum(radius * np.hypot(unit @ forward, unit @ up), 1e-12))
+        theta = np.arctan2(unit @ up, unit @ forward) + branch * np.arccos(cosine.clip(-1., 1.))
+        return (width[:, None] * lateral + radius[:, None] * (
+            np.cos(theta)[:, None] * forward + np.sin(theta)[:, None] * up))
+
+    shin = points[:, knee] - points[:, ankle]
+    thigh = points[:, hip] - points[:, knee]
+    flat = angles(shin, np.zeros_like(shin), np.broadcast_to(sole, shin.shape))
+    source = angles(reference[:, knee], reference[:, ankle], reference[:, foot])
+    # Leave an interior degree for interpolation. Admission still evaluates
+    # the original immutable bounds on both legs at every production sample.
+    limit = np.deg2rad(next(t for label, *_, t in ARTICULATIONS if label == side+'_ankle') - 1.)
+    bend = angles(reference[:, hip], reference[:, knee], reference[:, ankle])
+    # Center the required correction across the clip. Split the remaining
+    # angle between the two links so a local ankle bound does not rotate
+    # the whole chain about the sole and displace the pelvis on ascent.
+    correction = source + np.clip(flat-source, -limit, limit) - flat
+    offset = .5 * (correction.min() + correction.max())
+    target = np.clip(flat + offset, source-limit, source+limit)
+    bend += .5 * (target-flat-offset)
+    lower = segment(shin, np.broadcast_to(sole, shin.shape), smooth(target),
+                    smooth(shin @ lateral), 1.)
+    upper = segment(thigh, -lower, smooth(bend), (row[hip]-row[ankle]) @ lateral - lower @ lateral, -1.)
+    result = coordinates.copy()
+    # Smooth the pelvis in a local rotation chart before closing the leg.
+    # Otherwise opposing pelvis/knee changes can bow the sole at the seam.
+    slot = rig.slots[rig.root]
+    rotations = Rotation.from_rotvec(result[:, slot:slot+3])
+    base = rotations[0]
+    result[:, slot:slot+3] = (Rotation.from_rotvec(
+        smooth((rotations * base.inv()).as_rotvec())) * base).as_rotvec()
+    result[:, :3] += row[ankle] + lower + upper - rig.decode(result)[:, hip]
+    parent = rig.global_rotations(result)[hip]
+    for joint, rotation in (
+            (knee, _shortest_rotations(-upper, -thigh) @ world[knee]),
+            (ankle, _shortest_rotations(-lower, -shin) @ world[ankle]),
+            (foot, world[foot][anchor_frame])):
+        slot = rig.slots[joint]
+        result[:, slot:slot+3] = Rotation.from_matrix(parent.transpose(0, 2, 1) @ rotation).as_rotvec()
+        parent = rotation
+    return result
+
+
 def condition_reference(points, names, native, sides):
     """Keep the original shin, foot length and yaw; infer only load-bearing pitch."""
     result = points.copy()
@@ -248,11 +412,15 @@ def validate_contact(payload, points, cursors, evidence, limit, axes=None):
     if axes is None:
         axes = material_axes(payload['fixedRig'], cursors,
                              wrap=bool((payload.get('loop') or {}).get('enabled')))
+    from .contact_constraints import motion_space_support_evidence
+    stationary = set(evidence.get('stationary', ()))
+    if (payload.get('canonicalExecution') or {}).get('stance') == 'stationary_bilateral':
+        stationary.update(stationary_sole_sides(payload, motion_space_support_evidence(payload)))
     errors, slip = {}, {}
     for side in sides:
         vertices = sole_vertices(points, payload['jointNames'], axes, payload['nativeFootGeometry'], side)
         errors[side] = float(np.max(np.abs(vertices[:, :, 1] - floor)))
-        if side in evidence.get('stationary', ()):
+        if side in stationary:
             planar = vertices[:, :, (0, 2)]
             slip[side] = float(np.max(np.linalg.norm(planar - np.median(planar, axis=0), axis=-1)))
     return {'required': True, 'passed': all(error <= limit for error in (*errors.values(), *slip.values())),

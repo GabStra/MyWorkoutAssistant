@@ -112,3 +112,55 @@ def test_feco_elevated_knee_conflict_survives_material_inference_without_erasing
     assert support['feet']['right']['groundContactConflict']['rejectedContacts'] == [toe]
     runs, diagnostic = qualified_stationary_support_runs(support, 'right', 6)
     assert not runs and diagnostic['reason'] == 'elevated_ankle_at_supported_knee'
+
+
+def test_stationary_sole_requires_independent_ankle_and_dense_regions_on_same_clock():
+    from exercise_motion_pkg.feco_contact import stationary_sole_sides
+    from exercise_motion_pkg.feco_review import CHECKPOINT, _digest
+
+    pose = dict(sourceVideoSha256='clip', coordinateSpace='normalized_image_xy', frames=[
+        dict(sourceVideoSha256='clip', sourceParentFrameIndex=i, sourceTimeSec=i/30)
+        for i in range(3)])
+    ankle = dict(jointName='left_ankle', contactMotion='stationary', startFrame=0, endFrame=2,
+                 sourceStartSample=0, sourceEndSample=2, sampleCount=3, startRatio=0., endRatio=1.,
+                 sourceTimeBasis='absolute_source_video', sourceStartTimeSec=0., sourceEndTimeSec=2/30,
+                 confidence=.99)
+    counts = [[23, 34, 73] for _ in range(3)]
+    receipt = dict(version=1, sourceVideoSha256='clip', poseDigest=_digest(pose),
+                   checkpoint=CHECKPOINT, fullSole={'left': 'dense_full_contact'}, stationary=[],
+                   sides={'left': dict(regionalCounts=counts, fullFrames=3),
+                          'right': dict(regionalCounts=[[0, 0, 3]]*3, fullFrames=0)})
+    evidence = dict(sourceVideoSha256='clip', fecoContact=receipt, temporalResolutionSufficient=True,
+                    footContactCandidates=[ankle], feet={'left': dict(
+                        contactIntervals=[ankle], supportSplitByUnresolvedFootPatch=True)})
+    payload = dict(sourceFootSupportEvidence=evidence, sourcePoseReference=pose,
+                   canonicalExecution={'stance': 'stationary_bilateral'}, groundContactMode='continuous',
+                   nativeFootGeometry={'version': 2},
+                   frames=[dict(sourceFrameIndex=i, sourceTimeSec=i/30) for i in range(3)])
+    assert stationary_sole_sides(payload, evidence) == {'left'}
+    assert receipt['stationary'] == [] and 'contacts' not in evidence
+    assert not stationary_sole_sides(payload, dict(evidence, footContactCandidates=[]))
+    assert not stationary_sole_sides(payload, dict(evidence, contacts=[dict(jointName='left_foot')]))
+    assert not stationary_sole_sides(payload, dict(evidence, bodySupportObservation={
+        'observation': {'leftFootSurfaceMotion': 'moving'}}))
+    from exercise_motion_pkg.body_support_observation import CONTACT_TIMELINE_POLICY_VERSION
+    sample = dict(sampleId='sole', side='right', landmark='foot', visible=True,
+                  sourceTrackStationary=True, contactState='full_sole', surface='ground',
+                  sourceTimeSec=0., sourceFps=30., sourceFrameIndex=0, sourcePoseFrameIndex=0)
+    timeline = dict(schemaVersion=1, policyVersion=CONTACT_TIMELINE_POLICY_VERSION,
+                    source='exact_source_visual_contact_timeline', sourceClock='video_frame_zero_seconds',
+                    status='observed', sourceVideoSha256='clip', samples=[sample])
+    observed = dict(source='exact_source_visual_support_observation', status='observed',
+                    sourceVideoSha256='clip', contactTimeline=timeline)
+    assert stationary_sole_sides(payload, dict(evidence, bodySupportObservation=observed)) == {'left'}
+    sample['side'] = 'left'
+    assert not stationary_sole_sides(payload, dict(evidence, bodySupportObservation=observed))
+    counts[1][0] = 14
+    assert not stationary_sole_sides(payload, evidence)
+    counts[1][0] = 23
+    payload['frames'][1]['sourceTimeSec'] += .01
+    assert not stationary_sole_sides(payload, evidence)
+    payload['frames'][1]['sourceTimeSec'] = 1/30
+    pose['frames'][1]['sourceParentFrameIndex'] = 4
+    payload['frames'][1]['sourceFrameIndex'] = 4
+    assert not stationary_sole_sides(payload, evidence)
