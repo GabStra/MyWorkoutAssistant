@@ -1401,20 +1401,24 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _cached_source_only(_session: Any, *args: Any, **kwargs: Any) -> str:
+    raise RuntimeError("A staged RECONSTRUCTION pass attempted an uncached source VLM request.")
+
+
 def _attach_generation_support_evidence(
     kwargs: dict[str, Any], item: Any, candidate: RankedCandidate, video_path: Path,
-    caption_images: Callable[..., str],
+    session: Any, prepared_contract: dict[str, Any] | None,
 ) -> None:
-    """Give the staged generation the same support evidence the later bake passes.
-
-    The processed-stage cache keys on that evidence; without it the bake's identical-looking
-    call missed the cache and repeated structural refinement and the rest of post-neural work.
-    """
+    """Read the approved cut with the same reviewer identity and contract as source validation."""
+    # A bare rejection callback loses __self__.settings and invalidates the
+    # observer receipts, silently changing the support inputs to generation.
+    caption_images = MethodType(_cached_source_only, session)
+    kwargs["source_cut_caption_images"] = caption_images
     if not callable_accepts_keyword(generate_candidate_motion, "source_foot_support_evidence"):
         return
     evidence = generation_support_evidence_for_cut(
         item.request.workspace / candidate.workspace_slug,
-        exercise_motion_contract_from_candidate(candidate.candidate),
+        prepared_contract if prepared_contract is not None else exercise_motion_contract_from_candidate(candidate.candidate),
         caption_images, selected_video_path=video_path)
     if evidence is not None:
         kwargs["source_foot_support_evidence"] = evidence
@@ -2390,9 +2394,6 @@ def _run_staged_bake_wave(
     def early_metric_key(exercise_id: str, candidate_key: str) -> str:
         return json.dumps([exercise_id, candidate_key], separators=(",", ":"))
 
-    def uncached_source_only(*_args: Any, **_kwargs: Any) -> str:
-        raise RuntimeError("An early RECONSTRUCTION pass attempted an uncached source VLM request.")
-
     def early_reconstruction(candidate: RankedCandidate, item: StagedWaveItem, video_path: Path):
         started = time.perf_counter()
         candidate_identity = (item.exercise_id, _candidate_key(candidate))
@@ -2413,13 +2414,13 @@ def _run_staged_bake_wave(
 
         kwargs: dict[str, Any] = {
             "request": item.request,
-            "source_cut_caption_images": uncached_source_only,
             "prepared_video_path": video_path,
             "run_reconstruction_exclusive": run_gpu,
         }
         if callable_accepts_keyword(generate_candidate_motion, "stage_identity"):
             kwargs["stage_identity"] = stage_identity
-        _attach_generation_support_evidence(kwargs, item, candidate, video_path, uncached_source_only)
+        _attach_generation_support_evidence(
+            kwargs, item, candidate, video_path, source_session, prepared_contracts.get(_candidate_key(candidate)))
         try:
             result = generate_candidate_motion(candidate, **kwargs)
         except BaseException as exc:
@@ -3750,9 +3751,6 @@ def _run_staged_bake_wave(
         else LazyLlamaCppVisionSession(items[0].request)
     )
 
-    def cached_source_only(*_args: Any, **_kwargs: Any) -> str:
-        raise RuntimeError("A staged RECONSTRUCTION pass attempted an uncached source VLM request.")
-
     reconstruction_ready: dict[str, tuple[StagedWaveItem, list[tuple[RankedCandidate, Path]]]] = {}
 
     final_ready = Queue()
@@ -3820,7 +3818,6 @@ def _run_staged_bake_wave(
             return exercise_id, item, result, generation_seconds
         generate_kwargs: dict[str, Any] = {
             "request": item.request,
-            "source_cut_caption_images": cached_source_only,
             "prepared_video_path": selected_video_path,
         }
         stage_identity = {
@@ -3833,7 +3830,8 @@ def _run_staged_bake_wave(
         if callable_accepts_keyword(generate_candidate_motion, "stage_identity"):
             generate_kwargs["stage_identity"] = stage_identity
         _attach_generation_support_evidence(
-            generate_kwargs, item, candidate, selected_video_path, cached_source_only)
+            generate_kwargs, item, candidate, selected_video_path, source_session,
+            prepared_contracts.get(candidate_identity))
         if (
             (generation_session is not None or accelerator_phase is not None)
             and callable_accepts_keyword(generate_candidate_motion, "run_reconstruction_exclusive")
