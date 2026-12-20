@@ -11061,6 +11061,38 @@ def _native_material_fixture_rig():
     return payload, rig, coordinates, sampling, float(min(planes))
 
 
+def test_closed_stance_follows_source_reversal_despite_out_of_phase_shin():
+    from types import SimpleNamespace
+    from scipy.spatial.transform import Rotation
+    from exercise_motion_pkg.feco_contact import close_mirrored_stance
+    from exercise_motion_pkg.physical_validation import angles
+
+    _, rig, keys, _, _ = _native_material_fixture_rig()
+    seed = np.repeat(keys[:1], 60, axis=0)
+    source = rig.decode(seed)
+    knee, ankle, foot = [rig.names.index('right_'+j) for j in ('knee', 'ankle', 'foot')]
+    phase = np.arange(len(seed)) * (2*np.pi / len(seed))
+    # Give the reference a smooth flexion cycle and the planted seed a
+    # quarter-cycle phase error. Both can have enough range to pass alone.
+    sole = source[:, foot] - source[:, ankle]
+    axis = np.cross(source[:, knee] - source[:, ankle], sole)
+    axis /= np.linalg.norm(axis, axis=1, keepdims=True)
+    swing = Rotation.from_rotvec(axis * (.20 * np.sin(phase))[:, None])
+    source[:, foot] = source[:, ankle] + swing.apply(sole)
+    seed[:, rig.slots[ankle]] += .12 * np.cos(phase)
+    problem = SimpleNamespace(rig=rig, fps=30., cyclic=True, admission_context={'reference': source})
+    weights = np.zeros((len(seed)-1, len(rig.names), 1))
+    fitted = close_mirrored_stance(problem, seed, 'right', 0, source, weights)
+
+    def track(points):
+        return angles(points[:, knee], points[:, ankle], points[:, foot])
+
+    expected, actual = track(source), track(rig.decode(fitted))
+    assert abs(actual.argmin() - expected.argmin()) <= 1
+    assert abs(actual.argmax() - expected.argmax()) <= 1
+    assert np.ptp(actual) >= .85 * np.ptp(expected)
+
+
 def test_closed_stance_counterbalances_a_carried_load():
     from types import SimpleNamespace
     from exercise_motion_pkg.feco_contact import close_mirrored_stance
