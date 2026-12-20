@@ -2386,10 +2386,10 @@ def _run_staged_bake_wave(
     source_intervals: dict[str, tuple[float, float, float, float]] = {}
     generation_intervals: dict[str, tuple[float, float]] = {}
 
-    if gvhmr_stage_split or accelerator_phase is None:
+    if stream_source_handoffs or accelerator_phase is None:
         source_phase_gate = nullcontext()
     else:
-        source_phase_gate = accelerator_phase(wave_id, "source_and_generation", **source_lane_kwargs)
+        source_phase_gate = accelerator_phase(wave_id, "source_and_generation")
     source_ready_queue = Queue(maxsize=len(items) + 1)
     source_phase_completed = False
     source_phase_started = 0.0
@@ -2474,7 +2474,12 @@ def _run_staged_bake_wave(
                         # Bind it to the session so review-cache identity code
                         # can still inspect caption_images.__self__.settings.
                         kwargs.setdefault("request_timeout_seconds", source_request_timeout_seconds)
-                        response = source_session.caption_images(*args, **kwargs)
+                        # Give a ready final review priority between model requests.
+                        # CPU source checks must not reserve the shared server.
+                        lease = (accelerator_phase(wave_id, "source_and_generation", **source_lane_kwargs)
+                                 if source_lane_kwargs else nullcontext())
+                        with lease:
+                            response = source_session.caption_images(*args, **kwargs)
                         with checkpoint_lock:
                             activity = item_states[item.exercise_id].get("sourceActivity") or {}
                             flush = _record_source_review_progress(activity, time.time())
@@ -3695,7 +3700,8 @@ def _run_staged_bake_wave(
                 deadline_kwargs = ({"deadline": deadlines.get()}
                                    if deadlines is not None and callable_accepts_keyword(accelerator_phase, "deadline")
                                    else {})
-                with accelerator_phase(wave_id, _stage, **deadline_kwargs):
+                lane = source_lane_kwargs if _stage == "final_review" else reconstruction_lane
+                with accelerator_phase(wave_id, _stage, **deadline_kwargs, **lane):
                     with warm_worker_handoff_lock:
                         _stop_warm_reconstruction_worker_before_vlm(items)
                         if shared_llama_session_dir is not None and not separate_gpu_residency:

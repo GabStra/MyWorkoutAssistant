@@ -473,6 +473,7 @@ def test_split_gpu_hands_first_approved_source_to_reconstruction_while_reviews_c
 
     def finalize(request, **kwargs):
         if request.workspace.name == "first":
+            kwargs["shared_vision_session"].caption_images()
             first_finalized.set()
         return {"selected": {"selectedWearSkeletonPath": str(tmp_path / "wear.json")}}
 

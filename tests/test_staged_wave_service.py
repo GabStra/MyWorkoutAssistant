@@ -1190,6 +1190,9 @@ def test_gpu_gate_keeps_final_review_priority_within_its_lane():
 
     with ThreadPoolExecutor(max_workers=2) as executor:
         with gate.phase("current", "source_and_generation", gpu_lane="llama"):
+            with gate.phase("current", "source_and_generation", gpu_lane="llama",
+                            deadline=time.perf_counter() + 1):
+                assert gate._lanes["llama"]["users"] == 2
             source = executor.submit(run, "source_and_generation")
             with gate.condition:
                 assert gate.condition.wait_for(

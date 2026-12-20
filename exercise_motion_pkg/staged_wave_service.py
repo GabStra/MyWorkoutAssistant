@@ -89,7 +89,7 @@ class WaveGpuGate:
                         else lane["review_waiters"] + global_lane["review_waiters"]
                     )
                     same_lane_conflict = lane["owner"] is not None and not (
-                        review and lane["owner"] == key
+                        lane["owner"] == key and (review or (lane_name == "llama" and stage == "source_and_generation"))
                     )
                     if not same_lane_conflict and not exclusive_conflict and (review or not review_waiters):
                         break
