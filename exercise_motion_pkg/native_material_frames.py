@@ -342,6 +342,7 @@ def _mirrored_model_side(tracks, support_evidence=None):
     mirroring left onto right).
     """
     owned = {'left': False, 'right': False}
+    material_authority = {'left': False, 'right': False}
     if isinstance(tracks, dict) and tracks.get('version') == 2:
         for side in ('left', 'right'):
             track = tracks.get(side)
@@ -350,7 +351,18 @@ def _mirrored_model_side(tracks, support_evidence=None):
             active = np.asarray(track.get('active', ()), dtype=bool)
             if active.ndim != 1:
                 return None
-            owned[side] = bool(active.any() or (track.get('episodes') or ()))
+            episodes = track.get('episodes') or ()
+            material_episodes = [
+                episode for episode in episodes
+                if isinstance(episode, dict)
+                and str(episode.get('mode')) != 'verticalOnly'
+                and str(episode.get('regionRole')) in ('full_sole', 'forefoot', 'heel')]
+            material_authority[side] = bool(material_episodes)
+            # Height-only rows alone still count as activity for legacy
+            # asymmetry detection; if both sides are active, only a side with
+            # full material authority can block canonical model mirroring.
+            owned[side] = bool(material_episodes or active.any()
+                               or bool(episodes))
         if owned['left'] != owned['right']:
             observed = 'left' if owned['left'] else 'right'
             model = 'right' if observed == 'left' else 'left'
@@ -360,7 +372,7 @@ def _mirrored_model_side(tracks, support_evidence=None):
             if observed_count < 3 or not observed_track.get('episodes'):
                 return None
             return model, observed
-        if owned['left'] and owned['right']:
+        if material_authority['left'] and material_authority['right']:
             return None
     if not isinstance(support_evidence, dict):
         return None

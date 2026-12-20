@@ -38609,40 +38609,43 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             owner = mirrored_leg_coupling_authority(
                 rig, rig.initial, native_foot_tracks, policy, source_contact_pinned,
                 phase_reference=temporal_reference)
+            projected_sides = dict(authoritative_mirror_sides(
+                source_contact_pinned, names, policy))
             if owner:
-                def projected_pose(values):
-                    return exact_canonical_coordinates(
-                        {**fixed_rig_payload, "coordinates": values}, policy,
-                        authoritative_sides={**authoritative_mirror_sides(
-                            source_contact_pinned, names, policy), "legs": owner})
+                projected_sides["legs"] = owner
+            def projected_pose(values):
+                return exact_canonical_coordinates(
+                    {**fixed_rig_payload, "coordinates": values}, policy,
+                    authoritative_sides=projected_sides)
 
-                restored_pose = projected_pose(rig.initial)
-                restored_points = rig.decode(restored_pose)
-                def jerk_rms(values):
-                    return float(np.sqrt(np.mean(np.diff(values, n=3, axis=0)**2)))
+            restored_pose = projected_pose(rig.initial)
+            restored_points = rig.decode(restored_pose)
+            def jerk_rms(values):
+                return float(np.sqrt(np.mean(np.diff(values, n=3, axis=0)**2)))
 
-                if count >= 4 and jerk_rms(restored_points) > jerk_limit:
-                    from scipy.ndimage import gaussian_filter1d
-                    # A small symmetric proposal in rig coordinates keeps
-                    # bone lengths and sample times. Retest every physical
-                    # and playback constraint on the resulting trajectory.
-                    for sigma in (.5, .75, 1.):
-                        trial = projected_pose(gaussian_filter1d(
-                            restored_pose, sigma, axis=0, mode="nearest"))
-                        trial_points = rig.decode(trial)
-                        if (jerk_rms(trial_points) <= jerk_limit
-                                and np.max(np.linalg.norm((trial_points - contact_targets)[
-                                    fit_contact_pinned], axis=-1), initial=0.) <= KEYFRAME_CONTACT_LIMIT_METERS
-                                # Free joints may move by at most one millimetre;
-                                # the tighter pin limit above remains unchanged.
-                                and np.max(np.linalg.norm(trial_points - restored_points, axis=-1))
-                                    <= .001):
-                            restored_pose = trial
-                            report["canonicalTemporalSigmaFrames"] = sigma
-                            break
-                rig.initial[:] = restored_pose
-                solved.x = restored_pose.ravel().copy()
-                fixed_rig_payload["coordinates"] = restored_pose.tolist()
+            if count >= 4 and jerk_rms(restored_points) > jerk_limit:
+                from scipy.ndimage import gaussian_filter1d
+                # A small symmetric proposal in rig coordinates keeps
+                # bone lengths and sample times. Retest every physical
+                # and playback constraint on the resulting trajectory.
+                for sigma in (.5, .75, 1.):
+                    trial = projected_pose(gaussian_filter1d(
+                        restored_pose, sigma, axis=0, mode="nearest"))
+                    trial_points = rig.decode(trial)
+                    if (jerk_rms(trial_points) <= jerk_limit
+                            and np.max(np.linalg.norm((trial_points - contact_targets)[
+                                fit_contact_pinned], axis=-1), initial=0.) <= KEYFRAME_CONTACT_LIMIT_METERS
+                            # Free joints may move by at most one millimetre;
+                            # the tighter pin limit above remains unchanged.
+                            and np.max(np.linalg.norm(trial_points - restored_points, axis=-1))
+                                <= .001):
+                        restored_pose = trial
+                        report["canonicalTemporalSigmaFrames"] = sigma
+                        break
+            rig.initial[:] = restored_pose
+            solved.x = restored_pose.ravel().copy()
+            fixed_rig_payload["coordinates"] = restored_pose.tolist()
+            if owner:
                 report["finalMirroredLegAuthority"] = owner
         result = rig.decode(rig.initial)
         bilateral_support = np.all(fit_contact_pinned[:,[
