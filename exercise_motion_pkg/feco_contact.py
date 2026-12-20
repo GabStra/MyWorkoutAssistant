@@ -246,12 +246,47 @@ def stationary_sole_sides(payload, evidence):
     return result
 
 
-def _refine_stance(problem, close, initial, side, trajectory, hold_weights, smooth):
+def _stance_centers(points, names, side, loads, *, materialize=False):
+    """Mass centers in the sagittal plane, before the second leg is mirrored."""
+    from .physical_validation import body_center_of_mass
+    from .supported_bar import rack_line
+
+    # Mirroring leaves height and forward position unchanged. Do not mix
+    # the unconstrained seed leg into the body mass estimate.
+    mirrored = points.copy()
+    other = 'left' if side == 'right' else 'right'
+    for joint in ('hip', 'knee', 'ankle', 'foot'):
+        mirrored[:, names.index(other+'_'+joint)] = points[:, names.index(side+'_'+joint)]
+    centers = [body_center_of_mass(mirrored, names)]
+    for obj in loads:
+        if materialize and 'rackFraction' in obj:
+            center, _ = rack_line(points, names, obj['parts'][0]['radius'], obj['rackFraction'])
+        else:
+            center = points[:, [names.index(joint) for joint in obj['contacts']]].mean(axis=1)
+        centers.append(center)
+    return np.stack(centers, axis=1)
+
+
+def _support_moment(distance, height, acceleration):
+    """Pitch moment per unit weight and its derivatives at the sole center."""
+    from scipy import sparse
+    horizontal = acceleration @ distance
+    vertical = 1. + acceleration @ height
+    moment = distance * vertical - height * horizontal
+    dx = sparse.diags(vertical) - sparse.diags(height) @ acceleration
+    dy = sparse.diags(distance) @ acceleration - sparse.diags(horizontal)
+    return moment, dx, dy
+
+
+def _refine_stance(problem, close, initial, side, trajectory, hold_weights, smooth, support, equipment):
     """Fit the closed chain in place, measuring holds in the moving body frame."""
     from scipy import sparse
     from scipy.sparse.linalg import spsolve
-    from .controlled_motion import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO, body_relative_points
-    from .physical_validation import angles
+    from .controlled_motion import (
+        SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO, body_relative_points,
+        hinge_coordinates, transported_hinge_dots,
+    )
+    from .physical_validation import ARTICULATIONS, angles
 
     rig = problem.rig
     reference = problem.admission_context['reference']
@@ -267,15 +302,29 @@ def _refine_stance(problem, close, initial, side, trajectory, hold_weights, smoo
     lower = np.column_stack((source - np.deg2rad(14.5), np.maximum(bend.min()-.01, bend-.15)))
     upper = np.column_stack((source + np.deg2rad(14.5), np.minimum(bend.max()+.01, bend+.15)))
 
+    source_parent, source_bend, reliability = hinge_coordinates(reference, rig.names)
+    hinges = [label for label, *_ in ARTICULATIONS if label.endswith(('_knee', '_elbow'))]
+    column = hinges.index(side+'_knee')
+    origin, forward = support
+    objects = ((equipment or {}).get('scene') or {}).get('objects', [])
+    loads = [obj for obj in objects if obj.get('contacts')
+             and all(joint.endswith('_hand') for joint in obj['contacts'])]
+
     def features(change):
         points = rig.decode(close(change))
         root = points[:, rig.root]
         relative = points[:, joints] - root[:, None]
         body = body_relative_points(points, rig.names)[:, joints]
-        return np.column_stack((root, relative.reshape(count, -1), body.reshape(count, -1), change))
+        parent, direction, sine = hinge_coordinates(points, rig.names)
+        dots = transported_hinge_dots(source_parent, source_bend, parent, direction)
+        plane = np.arccos(dots[:, column].clip(-1., 1.))
+        plane *= np.minimum(1., sine[:, column]/.26) * (reliability[:, column] > .25)
+        centers = _stance_centers(points, rig.names, side, loads) - origin
+        return np.column_stack((root, relative.reshape(count, -1), body.reshape(count, -1),
+                                plane, centers @ forward, centers[:, :, 1], change))
 
     # Ankle, knee, lateral offset, neck pitch, pelvis pitch and torso pitch.
-    penalties = [.06, .12, .65, 1., .14, .12]
+    penalties = [.06, .12, 1.8, 1., .14, .12]
     size = len(penalties)
     change = np.zeros((count, size))
     target = features(change)
@@ -297,7 +346,24 @@ def _refine_stance(problem, close, initial, side, trajectory, hold_weights, smoo
     weights = hold_weights[:, joints, 0]
     if problem.cyclic:
         weights = np.vstack((np.zeros(len(joints)), weights))
-    settle = sparse.diags(weights.repeat(3, axis=1).ravel()) @ rows(difference, 3+width, -size)
+    plane = 3 + 2*width
+    settle = sparse.diags(weights.repeat(3, axis=1).ravel()) @ rows(difference, 3+width, plane)
+    bodies = 1 + len(loads)
+    start = plane + 1
+    distance = rows(identity, start, start+bodies)
+    height = rows(identity, start+bodies, -size)
+    # No measured mass ratio is needed. A weighted combination stays over
+    # support when the body and carried loads each do so independently.
+    center_weights = np.tile([.8] + [.95]*len(loads), count)
+    balance = sparse.diags(center_weights) @ distance
+    # Central second differences in g units. Open endpoints have no
+    # two-sided acceleration estimate and retain the static objective.
+    second = -difference.T @ difference
+    if not problem.cyclic:
+        mask = np.ones(count)
+        mask[[0, -1]] = 0.
+        second = sparse.diags(mask) @ second
+    acceleration = sparse.kron(second, sparse.eye(bodies), format='csr') * (problem.fps**2/9.81)
     parameters = rows(identity, -size)
     # Spread the excursion correction over the turning phases. A point
     # constraint can recover the entire missing range with a brief lunge.
@@ -312,7 +378,7 @@ def _refine_stance(problem, close, initial, side, trajectory, hold_weights, smoo
     deficit = max(0., required - np.ptp(ankle_track))
     rate = problem.fps / 30.
     fit = sparse.vstack((
-        rows(identity, 0, 3), .12 * rows(identity, 3, 3+width),
+        rows(identity, 0, 3), .36 * rows(identity, 3, 3+width),
         sparse.diags(np.tile(penalties, count)) @ parameters))
     # Track both ends of the torso in world space. Relative pose alone
     # cannot distinguish a coordinated lean from a translating upper body.
@@ -322,11 +388,19 @@ def _refine_stance(problem, close, initial, side, trajectory, hold_weights, smoo
     pace = 14 * rate * sparse.vstack((pelvis_velocity, neck_velocity))
     timing = 6 * rate * difference
     regularity = sparse.vstack((28 * rate**3 * rows(third, 0, 3+width), 110 * rate * settle))
+    # Opposing pelvis and torso accelerations can cancel at keys but
+    # produce a moment spike after independent rotation interpolation.
+    pitch_acceleration = 6 * rate**2 * rows(second, -2)
+    regularity = sparse.vstack((regularity, .4 * rows(identity, plane, plane+1),
+                                balance, pitch_acceleration))
     operator = sparse.vstack((fit, regularity, 30 * excursion, timing @ ankle_changes, pace),
                              format='csr')
     goal = np.r_[fit @ target.ravel(), np.zeros(regularity.shape[0]), 30 * deficit,
                  timing @ (smooth(source) - ankle_track), pace @ smooth(target).ravel()]
 
+    # Fit the same constant translation gauge as trajectory_fit_evidence.
+    # Anchoring it at the seed would penalize moving the body over its feet.
+    translation = sparse.kron(np.ones((count, 1)), sparse.eye(3))
     # Closure is frame-local. Simultaneous per-channel perturbations give all the
     # diagonal blocks before the temporal differences couple adjacent keys.
     for _ in range(10):
@@ -335,13 +409,24 @@ def _refine_stance(problem, close, initial, side, trajectory, hold_weights, smoo
                            for step in np.eye(size) * 1e-5], axis=2)
         jacobian = sparse.bsr_matrix((blocks, np.arange(count), np.arange(count+1)),
                                      shape=(values.size, change.size)).tocsr()
+        # Differentiate at the grips, but evaluate the actual shelf each
+        # iteration. Its smoothed material axes span neighboring keys.
+        if any('rackFraction' in obj for obj in loads):
+            centers = _stance_centers(rig.decode(close(change)), rig.names, side, loads,
+                                      materialize=True) - origin
+            values[:, start:start+bodies] = centers @ forward
+            values[:, start+bodies:-size] = centers[:, :, 1]
+        moment, dx, dy = _support_moment(distance @ values.ravel(), height @ values.ravel(),
+                                         acceleration)
         angles_now = initial[:, :2] + change[:, :2]
         excess = (angles_now - np.clip(angles_now, lower, upper)).ravel()
         active = np.flatnonzero(excess)
         bounds = parameters[size * (active // 2) + active % 2]
-        matrix = sparse.vstack((operator, 20 * bounds)) @ jacobian
-        residual = np.r_[operator @ values.ravel() - goal, 20 * excess[active]]
-        step = spsolve(matrix.T @ matrix, matrix.T @ residual).reshape(change.shape)
+        matrix = sparse.vstack((operator, 20 * bounds, dx @ distance + dy @ height)) @ jacobian
+        residual = np.r_[operator @ values.ravel() - goal, 20 * excess[active], moment]
+        gauge = sparse.vstack((translation, sparse.csr_matrix((len(residual)-count*3, 3))))
+        matrix = sparse.hstack((matrix, gauge), format='csr')
+        step = spsolve(matrix.T @ matrix, matrix.T @ residual)[:-3].reshape(change.shape)
         # Dampen steps near extension, where the cone intersection is ill-conditioned.
         change -= .6 * step
         if np.max(np.abs(step)) < 1e-5:
@@ -349,7 +434,7 @@ def _refine_stance(problem, close, initial, side, trajectory, hold_weights, smoo
     return close(change)
 
 
-def close_mirrored_stance(problem, coordinates, side, anchor_frame, trajectory, hold_weights):
+def close_mirrored_stance(problem, coordinates, side, anchor_frame, trajectory, hold_weights, equipment=None):
     """Place one level stance and recover the pelvis from the articulated leg.
 
     For a fixed shoe, the shin lies on a cone around the foot direction.
@@ -375,8 +460,8 @@ def close_mirrored_stance(problem, coordinates, side, anchor_frame, trajectory, 
     if sole @ forward < 0:
         forward = -forward
 
-    def smooth(values, *, boundary='nearest'):
-        return gaussian_filter1d(values, .1 * problem.fps, axis=0,
+    def smooth(values, *, boundary='nearest', seconds=.1):
+        return gaussian_filter1d(values, seconds * problem.fps, axis=0,
                                  mode='wrap' if problem.cyclic else boundary)
 
     def segment(vector, axis, angle, width, branch):
@@ -407,12 +492,23 @@ def close_mirrored_stance(problem, coordinates, side, anchor_frame, trajectory, 
     initial = np.column_stack((smooth(target), smooth(bend), smooth(shin @ lateral)))
     span = (row[hip] - row[ankle]) @ lateral
     pelvis = coordinates.copy()
-    # Smooth the pelvis in a local rotation chart before closing the leg.
-    # Otherwise opposing pelvis/knee changes can bow the sole at the seam.
+    # Smooth local rotations before fitting the chain, so a change of
+    # spine curvature cannot move the load abruptly between keys.
+    def smooth_rotation(slot, seconds):
+        rotations = Rotation.from_rotvec(pelvis[:, slot:slot+3])
+        base = rotations[0]
+        local = (rotations * base.inv()).as_rotvec()
+        return Rotation.from_rotvec(smooth(local, seconds=seconds)) * base
+
     slot = rig.slots[rig.root]
-    rotations = Rotation.from_rotvec(pelvis[:, slot:slot+3])
-    base = rotations[0]
-    root_rotation = Rotation.from_rotvec(smooth((rotations * base.inv()).as_rotvec())) * base
+    root_rotation = smooth_rotation(slot, .1)
+    for joint in ('spine2', 'spine3'):
+        index = rig.slots[names.index(joint)]
+        # Only pitch belongs to this sagittal solve. Preserve twist and side bend.
+        local = Rotation.from_rotvec(pelvis[:, index:index+3])
+        correction = (smooth_rotation(index, .05) * local.inv()).as_rotvec()
+        correction[:, 1:] = 0.
+        pelvis[:, index:index+3] = (Rotation.from_rotvec(correction) * local).as_rotvec()
     root_slot = slice(slot, slot+3)
     spine = rig.slots[names.index('spine1')]
     spine_slot = slice(spine, spine+3)
@@ -450,7 +546,17 @@ def close_mirrored_stance(problem, coordinates, side, anchor_frame, trajectory, 
             parent = rotation
         return result
 
-    return _refine_stance(problem, close, initial, side, trajectory, hold_weights, smooth)
+    origin = row[ankle] + .5 * sole
+    if getattr(problem, 'geometry', None) and getattr(rig, 'material_frames', None):
+        from .controlled_motion import _sampling_payload
+        sampling = _sampling_payload(rig, coordinates)
+        axes = material_axes(sampling, [anchor_frame], coordinates=coordinates[[anchor_frame]])
+        vertices = sole_vertices(points[[anchor_frame]], names, axes, problem.geometry, side)[0]
+        extent = (vertices - origin) @ forward
+        origin += .5 * (extent.min() + extent.max()) * forward
+        origin[1] = problem.floor
+    return _refine_stance(problem, close, initial, side, trajectory, hold_weights, smooth,
+                          (origin, forward), equipment)
 
 
 def condition_reference(points, names, native, sides):

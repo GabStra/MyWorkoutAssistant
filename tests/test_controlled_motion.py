@@ -11061,6 +11061,46 @@ def _native_material_fixture_rig():
     return payload, rig, coordinates, sampling, float(min(planes))
 
 
+def test_closed_stance_counterbalances_a_carried_load():
+    from types import SimpleNamespace
+    from exercise_motion_pkg.feco_contact import close_mirrored_stance
+
+    _, rig, keys, _, _ = _native_material_fixture_rig()
+    # Hold the same forward reach with and without a load at the hands.
+    seed = np.repeat(keys[:1], 24, axis=0)
+    source = rig.decode(seed)
+    problem = SimpleNamespace(rig=rig, fps=30., cyclic=True, admission_context={'reference': source})
+    weights = np.zeros((len(seed)-1, len(rig.names), 1))
+    hands = ['left_hand', 'right_hand']
+    contacts = {hand: [offset, 0., 0.] for hand, offset in zip(hands, (-.3, .3))}
+    lateral = source[0, rig.names.index('right_hip')] - source[0, rig.names.index('left_hip')]
+    forward = np.cross([0., 1., 0.], lateral)
+    forward /= np.linalg.norm(forward)
+    center = source[0, [rig.names.index('right_ankle'), rig.names.index('right_foot')]].mean(axis=0)
+
+    def grip_distance(objects):
+        equipment = {'scene': {'objects': objects}}
+        values = close_mirrored_stance(problem, seed, 'right', 0, source, weights, equipment)
+        grip = rig.decode(values)[:, [rig.names.index(j) for j in hands]].mean(axis=1)
+        return np.abs((grip - center) @ forward)
+
+    assert np.all(grip_distance([{'contacts': contacts}]) < grip_distance([]))
+
+
+def test_support_moment_derivatives_include_vertical_load_acceleration():
+    from scipy import sparse
+    from exercise_motion_pkg.feco_contact import _support_moment
+
+    acceleration = sparse.csr_matrix([[0., 0., 0.], [1., -2., 1.], [0., 0., 0.]])
+    distance = np.array([.04, .05, .02])
+    height = np.array([1., .9, .92])
+    moment, dx, dy = _support_moment(distance, height, acceleration)
+    assert moment[1] == pytest.approx(.05 * 1.12 + .9 * .04)
+    for offset in 1e-6 * np.eye(3):
+        shifted = _support_moment(distance + offset, height - offset, acceleration)[0]
+        np.testing.assert_allclose(shifted - moment, (dx - dy) @ offset, atol=1e-11)
+
+
 def test_closed_stance_tracks_torso_motion_independently_of_pelvis():
     from types import SimpleNamespace
     from exercise_motion_pkg.feco_contact import close_mirrored_stance

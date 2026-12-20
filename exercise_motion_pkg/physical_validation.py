@@ -184,20 +184,12 @@ def body_scale(points, names):
     return max(.01, float(np.max(np.ptp(points, axis=1))))
 
 
-def support_balance(points, names, fps, support_mask=None):
-    """Reduced dynamic support screen; includes acceleration, excludes flight.
-
-    Returns distances outside the foot support rectangle. This deliberately
-    conservative outer envelope avoids mistaking a rough COM for exact ZMP.
-    Other contacts require a different support model and are reported separately.
-    """
+def body_center_of_mass(points, names):
+    """Segment-weighted estimate shared by stance fitting and support screening."""
     index = {name: i for i, name in enumerate(names)}
-    required = [s+"_"+j for s in ("left", "right") for j in ("hip", "knee", "ankle", "foot")]
-    if len(points) < 5 or not all(n in index for n in (*required, "neck")):
-        return {"available": False, "reason": "insufficient_body_or_time_data"}, np.zeros(len(points))
     pelvis = (points[:, index['left_hip']] + points[:, index['right_hip']])*.5
     torso = (pelvis + points[:, index['neck']])*.5
-    # Approximate mass fractions used only for conservative screening.
+    # Segment masses are approximate fractions, normalized over available joints.
     weighted, total = torso*.50, .50
     for side in ('left', 'right'):
         for start, end, mass in (('hip','knee',.10), ('knee','ankle',.047),
@@ -209,7 +201,21 @@ def support_balance(points, names, fps, support_mask=None):
     if 'head' in index:
         weighted += points[:, index['head']]*.082
         total += .082
-    com = weighted/total
+    return weighted/total
+
+
+def support_balance(points, names, fps, support_mask=None):
+    """Reduced dynamic support screen; includes acceleration, excludes flight.
+
+    Returns distances outside the foot support rectangle. This deliberately
+    conservative outer envelope avoids mistaking a rough COM for exact ZMP.
+    Other contacts require a different support model and are reported separately.
+    """
+    index = {name: i for i, name in enumerate(names)}
+    required = [s+"_"+j for s in ("left", "right") for j in ("hip", "knee", "ankle", "foot")]
+    if len(points) < 5 or not all(n in index for n in (*required, "neck")):
+        return {"available": False, "reason": "insufficient_body_or_time_data"}, np.zeros(len(points))
+    com = body_center_of_mass(points, names)
     acceleration = np.zeros_like(com)
     acceleration[1:-1] = np.diff(com, n=2, axis=0)*fps**2
     feet = np.stack([points[:, index[n]] for n in required if n.endswith(('_ankle','_foot'))], axis=1)
