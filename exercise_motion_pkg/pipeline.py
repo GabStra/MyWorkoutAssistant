@@ -488,6 +488,9 @@ def reconstruction_output_dir_for_uncached_generation(
 
 
 def default_reconstruction_global_cache_dir(workspace: Path) -> Path:
+    configured = os.environ.get("EXERCISE_MOTION_RECONSTRUCTION_CACHE_DIR")
+    if configured:
+        return Path(configured).expanduser().resolve()
     resolved = workspace.expanduser().resolve()
     for candidate in (resolved, *resolved.parents):
         if candidate.name.lower() == "exercise_motion":
@@ -653,8 +656,13 @@ def reconstruction_runtime_identity(request: GenerateRequest) -> dict[str, Any]:
 
         session = resolve_gvhmr_warm_worker_session_dir(request.gvhmr_worker_session_dir)
         startup = read_worker_startup(session) or {}
+        # A lazy worker has no ready record when the first cache key is computed.
+        # The launcher owns placement. Verify the actual job before publishing.
+        planned = os.environ.get("EXERCISE_MOTION_GVHMR_FEATURE_DEVICES")
         pose_device = startup.get("vitPoseGpuDevice")
-        if pose_device is not None and pose_device != startup.get("gpuDevice"):
+        if planned:
+            identity["gvhmrFeatureDevices"] = planned.split(",")
+        elif pose_device is not None and pose_device != startup.get("gpuDevice"):
             # Separate numerically distinct dual-GPU outputs without hashing volatile startup times.
             identity["gvhmrFeatureDevices"] = [startup["gpuDevice"], pose_device]
     if request.use_reconstruction_docker:
@@ -669,6 +677,16 @@ def reconstruction_runtime_identity(request: GenerateRequest) -> dict[str, Any]:
             identity["cacheable"] = False
             identity["unresolvedIdentityNonce"] = uuid.uuid4().hex
     return identity
+
+
+def _verify_feature_devices(identity: dict[str, Any], startup: dict[str, Any] | None) -> None:
+    startup = startup or {}
+    device = startup.get("gpuDevice")
+    pose = startup.get("vitPoseGpuDevice", device)
+    actual = [device, pose] if device != pose else None
+    if actual != identity.get("gvhmrFeatureDevices"):
+        raise RuntimeError(f"GVHMR feature placement changed before cache publication: "
+                           f"expected {identity.get('gvhmrFeatureDevices')}, got {actual}")
 
 
 def reconstruction_content_cache_key(
@@ -1084,6 +1102,8 @@ def _run_generation_pipeline_uncached(
             )
             record_timing("reconstructionRunSeconds", stage_started)
             timings["reconstruction"] = reconstruction_result.timing_payload()
+            if request.use_warm_gvhmr_worker and not request.gvhmr_stage_split:
+                _verify_feature_devices(runtime_identity, timings["reconstruction"].get("workerStartup"))
             reconstruction_results_pkl = reconstruction_result.results_pkl
             local_cache_manifest_path = write_local_reconstruction_cache_manifest(
                 request,

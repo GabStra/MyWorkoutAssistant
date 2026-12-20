@@ -8258,6 +8258,7 @@ if ($useDualGpuDefaults) {
         $env:EXERCISE_MOTION_DOCKER_NVIDIA_MODE = 'devices'
     }
     if ($parallelFeatures) {
+        $env:EXERCISE_MOTION_GVHMR_FEATURE_DEVICES = "$secondaryGpuDevice,0"
         # The service admits the second wave only while the first is doing CPU work.
         if ($globalGpuLockEnabled -and -not $PSBoundParameters.ContainsKey('MaxConcurrentStagedWaves')) {
             $MaxConcurrentStagedWaves = 2
@@ -8690,6 +8691,7 @@ if ($LASTEXITCODE -ne 0 -or -not ($resolvedWorkspaceRoot -is [string]) -or
     -not (Test-Path -LiteralPath $resolvedWorkspaceRoot -PathType Container)) {
     throw "Cannot resolve physical motion workspace: $workspacePath"
 }
+$env:EXERCISE_MOTION_RECONSTRUCTION_CACHE_DIR = Join-Path $resolvedWorkspaceRoot "reconstruction-cache"
 $script:MotionWorkspaceLease = Acquire-MotionWorkspaceLease -WorkspaceRoot $resolvedWorkspaceRoot
 try {
 $movementRunStartedAtUtc = (Get-Date).ToUniversalTime().ToString("o")

@@ -69,3 +69,25 @@ def test_dual_gpu_reconstruction_cache_tracks_placement_not_worker_restart(tmp_p
 
     assert identity("1", 1) != identity("0", 1)
     assert identity("0", 1) == identity("0", 2)
+
+
+def test_lazy_worker_keeps_reconstruction_key_through_startup(tmp_path, monkeypatch):
+    import json
+    from exercise_motion_pkg import pipeline
+
+    monkeypatch.setattr(pipeline, "gvhmr_source_tree_identity", lambda: "test")
+    monkeypatch.setenv("EXERCISE_MOTION_GVHMR_FEATURE_DEVICES", "1,0")
+    video = tmp_path / "input.mp4"
+    video.write_bytes(b"clip")
+    request = pipeline.GenerateRequest(
+        exercise_slug="clip", workspace=tmp_path, video_path=video, use_reconstruction_docker=False,
+        use_warm_gvhmr_worker=True, gvhmr_worker_session_dir=tmp_path,
+    )
+    cold = pipeline.reconstruction_content_cache_key(request, video)
+    ready = {"gpuDevice": "1", "vitPoseGpuDevice": "0"}
+    (tmp_path / "ready.json").write_text(json.dumps(ready))
+    assert pipeline.reconstruction_content_cache_key(request, video) == cold
+    runtime = pipeline.reconstruction_runtime_identity(request)
+    pipeline._verify_feature_devices(runtime, ready)
+    with pytest.raises(RuntimeError, match="placement changed"):
+        pipeline._verify_feature_devices(runtime, dict(ready, vitPoseGpuDevice="1"))
