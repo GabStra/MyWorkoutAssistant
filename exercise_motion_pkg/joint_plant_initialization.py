@@ -4469,7 +4469,8 @@ def _make_specs(names, points, pinned, targets, reference, *,
 
 
 def _root_track(specs, count, deadline, cyclic, fps, *, _cache_frame_state=True,
-                seed_offsets=None):
+                seed_offsets=None, continuation_only=False,
+                temporal_smoothing=True):
     """Solve the common-root offset track, preferring a physically feasible seed.
 
     ``seed_offsets`` re-encodes an already-computed per-frame feasible track
@@ -4542,19 +4543,34 @@ def _root_track(specs, count, deadline, cyclic, fps, *, _cache_frame_state=True,
 
             constraints = [{'type': 'ineq', 'fun': frame_margins}]
             root_seed = specs[0]['rootSeed'][frame].copy()
-            seeds = [np.zeros(3)]
-            if not np.allclose(root_seed, seeds[0], rtol=0., atol=1e-12):
-                seeds.append(root_seed)
             if frame:
                 previous_seed = translations[frame - 1].copy()
             elif cyclic:
                 previous_seed = translations[-1].copy()
             else:
                 previous_seed = None
-            if (previous_seed is not None
-                    and not any(np.allclose(previous_seed, seed, rtol=0., atol=1e-12)
-                                for seed in seeds)):
-                seeds.append(previous_seed)
+            if continuation_only:
+                # A bounded initializer seed only needs one feasible root offset
+                # close to the previous frame; the coupled solver owns temporal
+                # optimization. Trying every seed here spends the whole seed
+                # budget on redundant SLSQP runs.
+                seeds = []
+                if previous_seed is not None:
+                    seeds.append(previous_seed)
+                if (not seeds
+                        or not np.allclose(root_seed, seeds[0], rtol=0., atol=1e-12)):
+                    seeds.append(root_seed)
+                if not any(np.allclose(np.zeros(3), seed, rtol=0., atol=1e-12)
+                           for seed in seeds):
+                    seeds.append(np.zeros(3))
+            else:
+                seeds = [np.zeros(3)]
+                if not np.allclose(root_seed, seeds[0], rtol=0., atol=1e-12):
+                    seeds.append(root_seed)
+                if (previous_seed is not None
+                        and not any(np.allclose(previous_seed, seed, rtol=0., atol=1e-12)
+                                    for seed in seeds)):
+                    seeds.append(previous_seed)
             def cost(value):
                 all_margins, knees = frame_state(frame, value)
                 current_margins = all_margins[:2*len(specs)]
@@ -4568,13 +4584,18 @@ def _root_track(specs, count, deadline, cyclic, fps, *, _cache_frame_state=True,
                 return (float(delta @ delta)
                         + _ROOT_COST_WEIGHT * (value @ value) / (_ROOT_LIMIT_METERS ** 2)
                         + bend)
-            attempts = [minimize(cost, seed,
-                                 method='SLSQP',
-                                 bounds=bounds, constraints=constraints,
-                                 options={'maxiter': 35, 'ftol': 1e-9, 'disp': False})
-                        for seed in seeds]
-            feasible_offsets = [np.asarray(result.x, dtype=float) for result in attempts
-                                if feasible(frame, result.x)]
+            attempts = []
+            feasible_offsets = []
+            for seed in seeds:
+                result = minimize(cost, seed,
+                                  method='SLSQP',
+                                  bounds=bounds, constraints=constraints,
+                                  options={'maxiter': 35, 'ftol': 1e-9, 'disp': False})
+                attempts.append(result)
+                if feasible(frame, result.x):
+                    feasible_offsets.append(np.asarray(result.x, dtype=float))
+                    if continuation_only:
+                        break
             if not feasible_offsets:
                 # SLSQP also minimizes the pose preference, which can stall just
                 # outside a constraint near a closed-chain reach fold. Restore
@@ -4607,7 +4628,7 @@ def _root_track(specs, count, deadline, cyclic, fps, *, _cache_frame_state=True,
     minimum_seed_margin = float(np.rad2deg(np.min(seed_margins)))
     rejected_projection_margins = []
 
-    if count > 2 and not provided_seed:
+    if count > 2 and not provided_seed and temporal_smoothing:
         d2 = diags([np.ones(count - 2), -2. * np.ones(count - 2),
                     np.ones(count - 2)], [0, 1, 2], shape=(count - 2, count), format='lil')
         if cyclic:
@@ -5476,7 +5497,8 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                     30., max(5., (deadline - monotonic()) * .15)))
                 seed_offsets, _ = _root_track(
                     specs, len(points), seed_budget, cyclic, fps,
-                    seed_offsets=root_track_offsets)
+                    seed_offsets=root_track_offsets,
+                    continuation_only=True, temporal_smoothing=False)
                 if seed_offsets is not None:
                     seed_encoded, _, _ = _encode_root_adjusted_pose(
                         rig, baseline, specs, seed_offsets)
@@ -5501,7 +5523,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                             pins=fullsole['pins'],
                             source_projection_constraint=None,
                             articulation_reference=reference, fps=fps,
-                            deadline=deadline)
+                            deadline=seed_budget)
             except (TimeoutError, KeyError, TypeError, ValueError, IndexError,
                     AttributeError, FloatingPointError):
                 seed_encoded = None

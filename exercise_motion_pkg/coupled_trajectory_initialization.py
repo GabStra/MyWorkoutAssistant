@@ -4505,9 +4505,20 @@ def _condition_contact_reach_translation(problem, initial, bounds, subdivisions,
     # floor/image violation. Penalize *worsening* those rows in this seed only;
     # absolute hard margins are unchanged in joint optimization and admission.
     initial_deficits = np.minimum(problem.evaluate(initial, subdivisions)[0], 0.)
+    window_best = None
+    window_evaluations = int(np.count_nonzero(movable)) + 2
+    cached_evaluation = None
+    lower_movable = lower[movable]
+    upper_movable = upper[movable]
+
+    class _ConditioningSettled(Exception):
+        pass
 
     def residual(reduced):
-        nonlocal best
+        nonlocal best, window_best, cached_evaluation
+        key = np.asarray(reduced, dtype=float).tobytes()
+        if cached_evaluation is not None and cached_evaluation[0] == key:
+            return cached_evaluation[1]
         if monotonic() >= seed_deadline:
             raise TimeoutError
         displacement = np.zeros(3)
@@ -4522,21 +4533,45 @@ def _condition_contact_reach_translation(problem, initial, bounds, subdivisions,
                      .001*displacement/PLAYBACK_CONTACT_LIMIT_METERS]
         cost = float(rows @ rows)
         report["evaluations"] += 1
-        if best is None or cost < best[0]:
+        cached_evaluation = key, rows
+        if best is None or cost < best[0] * (1. - 1e-6):
             best = cost, value, displacement.copy()
+        if report["evaluations"] % window_evaluations == 0:
+            if window_best is not None:
+                improvement = (window_best - best[0]) / max(abs(window_best), 1e-30)
+                if improvement < .02:
+                    raise _ConditioningSettled()
+            window_best = best[0]
         return rows
+
+    def jacobian(reduced):
+        base = residual(reduced)
+        step = 1e-4
+        columns = []
+        for index in range(len(reduced)):
+            delta = step
+            if reduced[index] + delta > upper_movable[index]:
+                delta = -step
+            trial = reduced.copy()
+            trial[index] += delta
+            columns.append((residual(trial) - base) / delta)
+        return np.column_stack(columns)
 
     try:
         start = np.zeros(np.count_nonzero(movable))
         initial_rows = residual(start)
         report["objectiveBefore"] = float(initial_rows @ initial_rows)
-        fit = least_squares(
-            residual, start, bounds=(lower[movable], upper[movable]),
-            x_scale=PLAYBACK_CONTACT_LIMIT_METERS, diff_step=None,
-            max_nfev=20, ftol=1e-8, xtol=1e-9, gtol=1e-8)
-        residual(fit.x)
+        if np.any(initial_rows):
+            fit = least_squares(
+                residual, start, jac=jacobian,
+                bounds=(lower_movable, upper_movable),
+                x_scale=PLAYBACK_CONTACT_LIMIT_METERS, diff_step=None,
+                max_nfev=20, ftol=1e-8, xtol=1e-9, gtol=1e-8)
+            residual(fit.x)
     except TimeoutError:
         report["deadlineReached"] = True
+    except _ConditioningSettled:
+        report["settledEarly"] = True
     if best is None:
         return initial, report
     report.update(applied=bool(np.any(best[2])),
