@@ -6655,7 +6655,7 @@ def _ground_pose_check(admission, sampling, *, stance_payload=None):
     return check
 
 
-def _admitted_ground_pose(admission, coordinates, payload, tracks, evidence):
+def _admitted_ground_pose(admission, coordinates, payload, tracks, evidence, trajectory, hold_weights):
     from .feco_contact import close_mirrored_stance, stationary_sole_sides
     from .canonical_rig_projection import exact_canonical_coordinates
     from .native_material_frames import (
@@ -6687,7 +6687,7 @@ def _admitted_ground_pose(admission, coordinates, payload, tracks, evidence):
             proposal = dict(sampling, materialFrames=deepcopy(sampling['materialFrames']))
             if close_stance:
                 proposal['coordinates'] = close_mirrored_stance(
-                    problem, coordinates, owner, flat[0]['startFrame'])
+                    problem, coordinates, owner, flat[0]['startFrame'], trajectory, hold_weights)
             proposal['coordinates'] = exact_canonical_coordinates(
                 proposal, {'legs': 'mirrored'}, authoritative_sides={'legs': owner})
             apply_canonical_material_reference_mirror(
@@ -37559,7 +37559,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             # it to the coupled validation path after checking the actual rack,
             # canonical geometry and all original hard rows together.
             sampling, admission = _admitted_ground_pose(
-                ground_admission, rig.initial, payload, native_foot_tracks, fit_support_evidence)
+                ground_admission, rig.initial, payload, native_foot_tracks, fit_support_evidence,
+                trajectory_fit_target if trajectory_fit_target is not None else target, hold_weights)
             report['groundTrajectoryAdmission'] = admission
             if admission['passed']:
                 rig.initial[:] = sampling['coordinates']

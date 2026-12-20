@@ -246,7 +246,96 @@ def stationary_sole_sides(payload, evidence):
     return result
 
 
-def close_mirrored_stance(problem, coordinates, side, anchor_frame):
+def _refine_stance(problem, close, initial, side, trajectory, hold_weights):
+    """Fit the closed chain in place, measuring holds in the moving body frame."""
+    from scipy import sparse
+    from scipy.sparse.linalg import spsolve
+    from .controlled_motion import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO, body_relative_points
+    from .physical_validation import angles
+
+    rig = problem.rig
+    reference = problem.admission_context['reference']
+    count = len(initial)
+    # The other leg is mirrored only after closure. Its seed is not a degree of freedom.
+    other = 'left' if side == 'right' else 'right'
+    excluded = {other + '_' + joint for joint in ('hip', 'knee', 'ankle', 'foot')}
+    joints = [i for i, name in enumerate(rig.names) if name not in excluded and i != rig.root]
+    hip, knee, ankle, foot = (rig.names.index(side+'_'+j) for j in ('hip', 'knee', 'ankle', 'foot'))
+    source = angles(reference[:, knee], reference[:, ankle], reference[:, foot])
+    bend = angles(reference[:, hip], reference[:, knee], reference[:, ankle])
+    # Keep interpolation room inside the immutable angles and knee envelope.
+    lower = np.column_stack((source - np.deg2rad(14.5), np.maximum(bend.min()-.01, bend-.15)))
+    upper = np.column_stack((source + np.deg2rad(14.5), np.minimum(bend.max()+.01, bend+.15)))
+
+    def features(change):
+        points = rig.decode(close(change))
+        root = points[:, rig.root]
+        relative = points[:, joints] - root[:, None]
+        body = body_relative_points(points, rig.names)[:, joints]
+        return np.column_stack((root, relative.reshape(count, -1), body.reshape(count, -1), change))
+
+    # Ankle, knee, lateral offset, neck pitch and pelvis pitch.
+    penalties = [.06, .12, .65, 1., .12]
+    size = len(penalties)
+    change = np.zeros((count, size))
+    target = features(change)
+    target[:, :3] = trajectory[:, rig.root] + (target[:, :3] - trajectory[:, rig.root]).mean(axis=0)
+    width = 3 * len(joints)
+    target[:, 3:3+width] = (trajectory[:, joints] - trajectory[:, rig.root, None]).reshape(count, -1)
+    identity = sparse.eye(count, format='csr')
+    difference = identity - identity[np.roll(np.arange(count), 1)]
+    if not problem.cyclic:
+        difference = difference[1:]
+    third = difference
+    for _ in range(2):
+        third = difference @ third if problem.cyclic else third[1:] - third[:-1]
+    columns = sparse.eye(target.shape[1], format='csr')
+
+    def rows(operator, start, stop=None):
+        return sparse.kron(operator, columns[start:stop], format='csr')
+
+    weights = hold_weights[:, joints, 0]
+    if problem.cyclic:
+        weights = np.vstack((np.zeros(len(joints)), weights))
+    settle = sparse.diags(weights.repeat(3, axis=1).ravel()) @ rows(difference, 3+width, -size)
+    parameters = rows(identity, -size)
+    # Preserve the range at the proposal's own turning points, allowing the
+    # solver to distribute the correction between them in the root gauge.
+    ankle_track = initial[:, 0]
+    excursion = parameters[size*ankle_track.argmax()] - parameters[size*ankle_track.argmin()]
+    required = (SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO + .01) * np.ptp(source)
+    deficit = max(0., required - np.ptp(ankle_track))
+    rate = problem.fps / 30.
+    fit = sparse.vstack((
+        rows(identity, 0, 3), .12 * rows(identity, 3, 3+width),
+        sparse.diags(np.tile(penalties, count)) @ parameters))
+    smooth = sparse.vstack((28 * rate**3 * rows(third, 0, 3+width), 110 * rate * settle))
+    operator = sparse.vstack((fit, smooth, 30 * excursion), format='csr')
+    goal = np.r_[fit @ target.ravel(), np.zeros(smooth.shape[0]), 30 * deficit]
+
+    # Closure is frame-local. Simultaneous per-channel perturbations give all the
+    # diagonal blocks before the temporal differences couple adjacent keys.
+    for _ in range(10):
+        values = features(change)
+        blocks = np.stack([(features(change + step) - values) / 1e-5
+                           for step in np.eye(size) * 1e-5], axis=2)
+        jacobian = sparse.bsr_matrix((blocks, np.arange(count), np.arange(count+1)),
+                                     shape=(values.size, change.size)).tocsr()
+        angles_now = initial[:, :2] + change[:, :2]
+        excess = (angles_now - np.clip(angles_now, lower, upper)).ravel()
+        active = np.flatnonzero(excess)
+        bounds = parameters[size * (active // 2) + active % 2]
+        matrix = sparse.vstack((operator, 20 * bounds)) @ jacobian
+        residual = np.r_[operator @ values.ravel() - goal, 20 * excess[active]]
+        step = spsolve(matrix.T @ matrix, matrix.T @ residual).reshape(change.shape)
+        # Dampen steps near extension, where the cone intersection is ill-conditioned.
+        change -= .6 * step
+        if np.max(np.abs(step)) < 1e-5:
+            break
+    return close(change)
+
+
+def close_mirrored_stance(problem, coordinates, side, anchor_frame, trajectory, hold_weights):
     """Place one level stance and recover the pelvis from the articulated leg.
 
     For a fixed shoe, the shin lies on a cone around the foot direction.
@@ -301,27 +390,51 @@ def close_mirrored_stance(problem, coordinates, side, anchor_frame):
     offset = .5 * (correction.min() + correction.max())
     target = np.clip(flat + offset, source-limit, source+limit)
     bend += .5 * (target-flat-offset)
-    lower = segment(shin, np.broadcast_to(sole, shin.shape), smooth(target),
-                    smooth(shin @ lateral), 1.)
-    upper = segment(thigh, -lower, smooth(bend), (row[hip]-row[ankle]) @ lateral - lower @ lateral, -1.)
-    result = coordinates.copy()
+    initial = np.column_stack((smooth(target), smooth(bend), smooth(shin @ lateral)))
+    span = (row[hip] - row[ankle]) @ lateral
+    pelvis = coordinates.copy()
     # Smooth the pelvis in a local rotation chart before closing the leg.
     # Otherwise opposing pelvis/knee changes can bow the sole at the seam.
     slot = rig.slots[rig.root]
-    rotations = Rotation.from_rotvec(result[:, slot:slot+3])
+    rotations = Rotation.from_rotvec(pelvis[:, slot:slot+3])
     base = rotations[0]
-    result[:, slot:slot+3] = (Rotation.from_rotvec(
-        smooth((rotations * base.inv()).as_rotvec())) * base).as_rotvec()
-    result[:, :3] += row[ankle] + lower + upper - rig.decode(result)[:, hip]
-    parent = rig.global_rotations(result)[hip]
-    for joint, rotation in (
-            (knee, _shortest_rotations(-upper, -thigh) @ world[knee]),
-            (ankle, _shortest_rotations(-lower, -shin) @ world[ankle]),
-            (foot, world[foot][anchor_frame])):
-        slot = rig.slots[joint]
-        result[:, slot:slot+3] = Rotation.from_matrix(parent.transpose(0, 2, 1) @ rotation).as_rotvec()
-        parent = rotation
-    return result
+    root_rotation = Rotation.from_rotvec(smooth((rotations * base.inv()).as_rotvec())) * base
+    root_slot = slice(slot, slot+3)
+    spine = rig.slots[names.index('spine1')]
+    spine_slot = slice(spine, spine+3)
+    spine_rotation = Rotation.from_rotvec(pelvis[:, spine_slot])
+    neck_slot = rig.slots[names.index('neck')]
+    # Transport the stance frame with the shin. The seed's free axial twist
+    # jumps at the seam and bows the interpolated foot even with exact keys.
+    anchor_shin = np.broadcast_to(-shin[anchor_frame], shin.shape)
+
+    def close(change):
+        angle, flexion = (initial[:, :2] + change[:, :2]).T
+        # The knee's offset from the hip-ankle line shrinks as it extends.
+        radius = np.cos(flexion / 2)
+        width = span/2 + (initial[:, 2] - span/2 + change[:, 2]*radius) * (
+            radius / np.maximum(np.cos(initial[:, 1]/2), 1e-6))
+        lower = segment(shin, np.broadcast_to(sole, shin.shape), angle, width, 1.)
+        upper = segment(thigh, -lower, flexion, span - lower @ lateral, -1.)
+        result = pelvis.copy()
+        result[:, neck_slot] += change[:, 3]
+        # Let the pelvis pitch about the hips without rotating the rack.
+        tilt = Rotation.from_rotvec(np.outer(change[:, 4], [1., 0., 0.]))
+        root = root_rotation * tilt
+        result[:, root_slot] = root.as_rotvec()
+        result[:, spine_slot] = (tilt.inv() * spine_rotation).as_rotvec()
+        result[:, :3] = row[ankle] + lower + upper - root.apply(rig.offsets[hip])
+        parent = root.as_matrix()
+        for joint, rotation in (
+                (knee, _shortest_rotations(-upper, -thigh) @ world[knee]),
+                (ankle, _shortest_rotations(-lower, anchor_shin) @ world[ankle][anchor_frame]),
+                (foot, world[foot][anchor_frame])):
+            slot = rig.slots[joint]
+            result[:, slot:slot+3] = Rotation.from_matrix(parent.transpose(0, 2, 1) @ rotation).as_rotvec()
+            parent = rotation
+        return result
+
+    return _refine_stance(problem, close, initial, side, trajectory, hold_weights)
 
 
 def condition_reference(points, names, native, sides):

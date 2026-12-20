@@ -11061,6 +11061,37 @@ def _native_material_fixture_rig():
     return payload, rig, coordinates, sampling, float(min(planes))
 
 
+def test_closed_stance_ignores_free_shin_twist_between_planted_keys():
+    from types import SimpleNamespace
+    from exercise_motion_pkg.feco_contact import close_mirrored_stance
+    from exercise_motion_pkg.rig_playback import sample_rig_coordinates
+
+    _, rig, coordinates, sampling, _ = _native_material_fixture_rig()
+    source = rig.decode(coordinates)
+    problem = SimpleNamespace(rig=rig, fps=30., cyclic=True, admission_context={'reference': source})
+    weights = np.zeros((len(source)-1, len(rig.names), 1))
+    ankle = rig.names.index('right_ankle')
+    foot = rig.names.index('right_foot')
+    shin = slice(rig.slots[ankle], rig.slots[ankle]+3)
+    shoe = slice(rig.slots[foot], rig.slots[foot]+3)
+    twisted = coordinates.copy()
+    # Counter-rotate the shoe so all observed key positions stay identical.
+    twist = Rotation.from_rotvec(.4 * rig.offsets[ankle] / np.linalg.norm(rig.offsets[ankle]))
+    twisted[-1, shin] = (Rotation.from_rotvec(coordinates[-1, shin]) * twist).as_rotvec()
+    twisted[-1, shoe] = (twist.inv() * Rotation.from_rotvec(coordinates[-1, shoe])).as_rotvec()
+    np.testing.assert_allclose(rig.decode(twisted), source, atol=1e-12)
+
+    baseline = close_mirrored_stance(problem, coordinates, 'right', 0, source, weights)
+    result = close_mirrored_stance(problem, twisted, 'right', 0, source, weights)
+
+    def shoe_path(values):
+        cursors = np.arange(len(values)-2, len(values)+1, .125)
+        keys = sample_rig_coordinates(dict(sampling, coordinates=values), cursors, wrap=True)
+        return rig.decode(keys)[:, [ankle, foot]]
+
+    np.testing.assert_allclose(shoe_path(result), shoe_path(baseline), atol=1e-7)
+
+
 def test_ground_readback_measures_emitted_keys_without_replanting_or_using_solver_cache():
     from exercise_motion_pkg.controlled_motion import _ground_pose_check
     from exercise_motion_pkg.coupled_trajectory_initialization import ProductionTrajectory
