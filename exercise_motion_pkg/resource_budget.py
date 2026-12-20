@@ -19,16 +19,24 @@ def usable_logical_cores() -> int:
 
 
 def cpu_fit_slot_limit() -> int:
-    # Browser fits run in separate Chromium processes; give each logical CPU a lane.
-    override = os.environ.get("EXERCISE_MOTION_FIT_LANES")
-    if override:
-        try:
-            value = int(override)
-        except ValueError:
-            value = 0
-        if value >= 1:
-            return value
-    return logical_core_count()
+    """Numerical work shares machine permits, including source reconstruction."""
+    try:
+        configured = int(os.environ.get("EXERCISE_MOTION_FIT_LANES", "0"))
+    except ValueError:
+        configured = 0
+    limit = configured if configured >= 1 else logical_core_count()
+    if os.environ.get("EXERCISE_MOTION_GUARDED_CPU") != "1":
+        return limit
+    # The live scope includes model weights and active workers. Preserve the
+    # pool's 2 GiB reserve and require another 2 GiB for concurrent work.
+    if limit < 2 or logical_core_count() < 2 or (_pool_memory_capacity() or 0) < 2:
+        return 1
+    return 2
+
+
+def heavy_fit_slot_limit() -> int:
+    """Extra guarded numerical capacity is not another browser/final fit."""
+    return 1 if os.environ.get("EXERCISE_MOTION_GUARDED_CPU") == "1" else cpu_fit_slot_limit()
 
 
 def machinewide_cpu_fit_slot_limit() -> int:
@@ -55,14 +63,14 @@ def machinewide_cpu_fit_slot_limit() -> int:
 def final_validation_worker_limit(ready_count: int) -> int:
     """CPU fitting is independent of the separately bounded VLM request slots."""
     return min(
-        max(1, int(cpu_fit_slot_limit())),
+        max(1, int(heavy_fit_slot_limit())),
         max(1, int(ready_count)),
     )
 
 
 def render_prefetch_worker_limit(ready_count: int) -> int:
     """Speculative post-RECONSTRUCTION bake/fit prep shares the same CPU fit slots."""
-    return min(max(1, int(cpu_fit_slot_limit())), max(1, int(ready_count)))
+    return min(max(1, int(heavy_fit_slot_limit())), max(1, int(ready_count)))
 
 
 def render_prefetch_enabled() -> bool:
@@ -74,11 +82,11 @@ def render_prefetch_enabled() -> bool:
 
 
 def browser_worker_limit() -> int:
-    return min(cpu_fit_slot_limit(), logical_core_count())
+    return min(heavy_fit_slot_limit(), logical_core_count())
 
 
 def staged_generation_cpu_workers() -> int:
-    return min(cpu_fit_slot_limit(), logical_core_count())
+    return min(heavy_fit_slot_limit(), logical_core_count())
 
 
 SOLVER_POOL_CORES_ENV_VAR = "EXERCISE_MOTION_SOLVER_POOL_CORES"

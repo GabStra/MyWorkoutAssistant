@@ -166,3 +166,38 @@ def test_overlapping_waves_queue_before_timed_fit_and_release_on_failure(monkeyp
                 assert not entered.wait(0.2)
                 raise ValueError("first fit")
         assert future.result(timeout=2)
+
+
+def test_guarded_reconstruction_can_overlap_only_one_final_fit(monkeypatch, tmp_path):
+    from exercise_motion_pkg import fit_runtime, resource_budget
+
+    monkeypatch.setenv("EXERCISE_MOTION_GUARDED_CPU", "1")
+    monkeypatch.setenv("EXERCISE_MOTION_FIT_LANES", "2")
+    monkeypatch.setenv("EXERCISE_MOTION_CPU_SLOT_LOCK_DIR", str(tmp_path))
+    monkeypatch.delenv("EXERCISE_MOTION_MACHINE_FIT_LANES", raising=False)
+    monkeypatch.setattr(resource_budget, "logical_core_count", lambda: 8)
+    monkeypatch.setattr(resource_budget, "_pool_memory_capacity", lambda: 2)
+    assert resource_budget.final_validation_worker_limit(10) == 1
+    assert resource_budget.browser_worker_limit() == 1
+    assert resource_budget.machinewide_cpu_fit_slot_limit() == 2
+
+    def structural_refinement():
+        with fit_runtime.cpu_fit_slot(timeout_seconds=0.25):
+            return True
+
+    def another_final():
+        with fit_runtime.final_validation_lane():
+            return True
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        with fit_runtime.final_validation_lane(), fit_runtime.prioritize_fit_workspaces([tmp_path]):
+            with fit_runtime.cpu_fit_slot(timeout_seconds=1):
+                monkeypatch.setattr(fit_runtime, "MACHINE_CPU_SLOT_WAIT_TIMEOUT_SECONDS", 0.1)
+                other = executor.submit(another_final)
+                assert executor.submit(structural_refinement).result(timeout=2)
+                with pytest.raises(fit_runtime.FitSlotTimeout):
+                    other.result(timeout=2)
+                monkeypatch.setattr(resource_budget, "_pool_memory_capacity", lambda: 1)
+                with pytest.raises(fit_runtime.FitSlotTimeout):
+                    executor.submit(structural_refinement).result(timeout=2)
+        assert executor.submit(another_final).result(timeout=2)

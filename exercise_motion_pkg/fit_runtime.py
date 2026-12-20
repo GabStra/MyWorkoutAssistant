@@ -8,8 +8,8 @@ import uuid
 from pathlib import Path
 from time import monotonic
 
-from .resource_budget import cpu_fit_slot_limit
-from .motion_scheduler import cpu_resource_slot
+from .resource_budget import cpu_fit_slot_limit, heavy_fit_slot_limit
+from .motion_scheduler import MACHINE_CPU_SLOT_WAIT_TIMEOUT_SECONDS, cpu_resource_slot
 from .stage_cache import stage_lock
 
 
@@ -189,8 +189,12 @@ def final_validation_lane():
     for each fit and can also wait for reconstruction or rendering.
     """
     global _FINALIZATIONS_IN_USE
+    queued = monotonic()
     with _FIT_GUARD:
-        _FIT_GUARD.wait_for(lambda: _FINALIZATIONS_IN_USE < max(1, cpu_fit_slot_limit()))
+        if not _FIT_GUARD.wait_for(
+                lambda: _FINALIZATIONS_IN_USE < heavy_fit_slot_limit(),
+                timeout=MACHINE_CPU_SLOT_WAIT_TIMEOUT_SECONDS):
+            raise FitSlotTimeout(monotonic() - queued)
         _FINALIZATIONS_IN_USE += 1
     try:
         yield
@@ -207,7 +211,6 @@ def cpu_fit_slot(*, timeout_seconds=None):
     queued = monotonic()
     session = current_fit_session()
     workspace = _workspace_key(session.path.parent) if session is not None and session.path else None
-    slot_limit = max(1, int(cpu_fit_slot_limit()))
     wait_budget = timeout_seconds
     if wait_budget is None:
         wait_budget = (
@@ -258,7 +261,7 @@ def cpu_fit_slot(*, timeout_seconds=None):
                         flush=True,
                     )
                     priority_blocked = False
-                if _FIT_IN_USE < slot_limit and not priority_blocked:
+                if _FIT_IN_USE < cpu_fit_slot_limit() and not priority_blocked:
                     break
                 remaining = deadline - monotonic()
                 if remaining <= 0.0:
@@ -286,7 +289,7 @@ def cpu_fit_slot(*, timeout_seconds=None):
                 priority, abandoned, priority_blocked = fit_admission_locked()
                 if abandoned:
                     raise SpeculativePrefetchAbandoned()
-                if _FIT_IN_USE >= slot_limit or priority_blocked:
+                if _FIT_IN_USE >= cpu_fit_slot_limit() or priority_blocked:
                     continue
                 _FIT_IN_USE += 1
             try:

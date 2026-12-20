@@ -20,6 +20,17 @@ def test_low_memory_scope_preserves_arguments_and_leaves_host_headroom(monkeypat
     assert f"--property=MemoryMax={31 * scope.GIB}" in captured
     assert scope.os.environ["EXERCISE_MOTION_WORKER_MEMORY"] == "8g"
     assert scope.os.environ["EXERCISE_MOTION_BASALT_PEER_EXCLUSIVE"] == "1"
+    assert resource_budget.cpu_fit_slot_limit() == 1  # no readable live memory budget
+    monkeypatch.setattr(resource_budget, "_pool_memory_capacity", lambda: 2)
+    monkeypatch.setattr(resource_budget, "logical_core_count", lambda: 4)
+    assert resource_budget.cpu_fit_slot_limit() == 2
+    monkeypatch.setattr(resource_budget, "logical_core_count", lambda: 1)
+    assert resource_budget.cpu_fit_slot_limit() == 1
+    monkeypatch.setattr(resource_budget, "logical_core_count", lambda: 4)
+    monkeypatch.setenv("EXERCISE_MOTION_MACHINE_FIT_LANES", "1")
+    assert resource_budget.machinewide_cpu_fit_slot_limit() == 1
+    monkeypatch.setenv("EXERCISE_MOTION_FIT_LANES", "1")
+    scope.launch(command)
     assert resource_budget.cpu_fit_slot_limit() == 1
     assert resource_budget.solver_pool_core_capacity() == 2
     assert not resource_budget.render_prefetch_enabled()

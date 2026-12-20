@@ -172,3 +172,60 @@ def test_changed_exercise_or_focus_scope_invalidates_reuse(tmp_path, video):
     scoped = _settings(static_challenge_focus_regions=("head",))
     assert _detect(video, tmp_path / "c" / "frames", cache, client, scoped).cache["status"] == "miss"
     assert client.calls > calls
+
+
+def test_supervised_basalt_detection_binds_bundle_vision_and_runtime(tmp_path, monkeypatch):
+    import struct
+    import time
+    from exercise_motion_pkg import bake_and_rank as bake
+
+    alias, url = "local-model", "http://127.0.0.1:8095"
+    request = bake.BakeAndRankRequest(
+        tmp_path, tmp_path, None, llama_cpp_model=alias, llama_cpp_mmproj="",
+        llama_cpp_base_url=url, shared_llama_server_session_dir=tmp_path)
+    runtime = tmp_path / "runtime"
+    engine = runtime / "bin/basalt"
+    for path in (engine, runtime / "serve/server.py", runtime / "serve/engine/vision.py",
+                 runtime / "serve/engine/modelfile.py"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"runtime")
+    bundle = tmp_path / "model.basalt"
+    header = bytearray(65536)
+    struct.pack_into("<8sIIQ", header, 0, b"BASALTMF", 2, 2, len(header) + 2)
+    for index, name in enumerate((b"dense", b"vision/mmproj")):
+        struct.pack_into("<64sQQ32s", header, 64 + 128 * index, name,
+                         len(header) + index, 1, bytes([index + 1]) * 32)
+    bundle.write_bytes(header + b"ab")
+    config = runtime / "overlap.json"
+    config.write_text(json.dumps({"models": [
+        {"alias": alias, "model": str(bundle), "vision": "dynamic"}]}))
+    ready = tmp_path / "ready.json"
+    ready.write_text(json.dumps({"model": alias, "baseUrl": url, "pid": 42,
+                                 "startedAtUnixSeconds": int(time.time()) + 1}))
+    proc = tmp_path / "proc/42"
+    proc.mkdir(parents=True)
+    (proc / "cwd").symlink_to(runtime)
+    (proc / "cmdline").write_bytes("\0".join([
+        "python", "-m", "serve.server", "--engine-bin", str(engine),
+        "--config", str(config), "--host", "127.0.0.1", "--port", "8095"]).encode())
+    monkeypatch.setattr(bake, "Path", lambda path: tmp_path / "proc" if path == "/proc" else Path(path))
+
+    def identity():
+        return bake._basalt_detection_identity(request, alias)
+
+    initial = identity()
+    assert initial and identity() == initial
+    assert bake._basalt_detection_identity(request, "other") is None
+    for content in (b"xb", b"xy"):
+        bundle.write_bytes(header + content)
+        changed = identity()
+        assert changed and changed != initial
+        initial = changed
+    engine.write_bytes(b"new runtime")
+    assert identity() != initial
+    config.write_text(config.read_text().replace("dynamic", "cpu"))
+    assert identity() is None
+    config.write_text(config.read_text().replace("cpu", "dynamic"))
+    header[192] = 0
+    bundle.write_bytes(header + b"ab")
+    assert identity() is None

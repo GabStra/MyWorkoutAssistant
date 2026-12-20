@@ -33,8 +33,14 @@ def test_parent_kept_for_reviewed_and_paired_cuts():
         assert b._single_cycle_pass(loops, dict(source, **{field: {'required':True}}), 'primary') == (loops, False)
 
 
-def test_rejected_primary_uses_original_deadline_and_one_candidate(tmp_path, monkeypatch):
-    monkeypatch.setenv('EXERCISE_MOTION_CYCLE_FIRST','1')
+@pytest.mark.parametrize("status, passes", [
+    ("rejected_baked_motion_validation", ["primary", "parent"]),
+    ("needs_motion_processing", ["primary"]),
+    ("needs_source_review", ["primary"]),
+    ("ready_for_selection", ["primary"]),
+])
+def test_cycle_first_respects_pending_work_and_original_deadline(tmp_path, monkeypatch, status, passes):
+    monkeypatch.delenv('EXERCISE_MOTION_CYCLE_FIRST', raising=False)
     request = b.BakeAndRankRequest(tmp_path/'c.json',tmp_path/'out',None, candidate_timeout_seconds=300,
         pre_reconstruction_source_validation=True, final_output_validation=True, max_selected_results=1)
     candidate = b.RankedCandidate(exercise_index=0,candidate_rank=0,exercise_id='row',exercise_name='Row',
@@ -42,11 +48,17 @@ def test_rejected_primary_uses_original_deadline_and_one_candidate(tmp_path, mon
     calls=[]
     def run(c, **kw):
         calls.append((kw['interval_pass'],kw['deadline']))
-        return dict(status='rejected_baked_motion_validation',candidate=c.candidate,
+        if status == "ready_for_selection":
+            kw["review_items"].append(object())
+        return dict(status=status,candidate=c.candidate,
                     deferredFullInterval=kw['interval_pass']=='primary', reconstructionAttempted=True)
     monkeypatch.setattr(b,'process_ranked_candidate',run)
+    def unresolved(items, rankings, **kwargs):
+        return None, (items[0], b.LoopRanking(score=0., reasons=[], payload={
+            "acceptanceDecision": {"status": "needs_manual_review", "failure_owner": "review"}}))
+    monkeypatch.setattr(b, 'choose_best_materialized_review_item', unresolved)
     result=b.process_ranked_candidates_until_final_selection([candidate],request=request,
         preview_baker=None,effective_ranker=None,support_dominance_classifier=None,
         prepared_candidate_video_paths={candidate.workspace_slug:tmp_path/'clip.mp4'})
-    assert calls == [('primary',calls[0][1]),('parent',calls[0][1])]
+    assert calls == [(name, calls[0][1]) for name in passes]
     assert len(result[0])==1

@@ -2366,6 +2366,69 @@ _DETECTION_IDENTITY_NON_SEMANTIC_VLM_SETTINGS = frozenset({
 })
 
 
+def _basalt_detection_identity(request, alias: str) -> dict[str, Any] | None:
+    """Bind the supervised local Basalt alias to its engine and embedded projector."""
+    import struct
+
+    session = resolve_shared_llama_session_dir(
+        request.shared_llama_server_session_dir, base_url=request.llama_cpp_base_url)
+    try:
+        ready = json.loads((session / "ready.json").read_bytes())
+        if ready["model"] != alias or ready["baseUrl"] != request.llama_cpp_base_url:
+            return None
+        process = Path("/proc") / str(int(ready["pid"]))
+        args = (process / "cmdline").read_bytes().decode().rstrip("\0").split("\0")
+        if (args[1:3] != ["-m", "serve.server"]
+                or args[args.index("--host") + 1] != "127.0.0.1"
+                or ready["baseUrl"] != "http://127.0.0.1:" + args[args.index("--port") + 1]):
+            return None
+        config = Path(args[args.index("--config") + 1]).resolve(strict=True)
+        engine = Path(args[args.index("--engine-bin") + 1]).resolve(strict=True)
+        if engine.name != "basalt" or engine.parent.parent != (process / "cwd").resolve(strict=True):
+            return None
+        profile = config.read_bytes()
+        (entry,) = json.loads(profile)["models"]
+        if entry["alias"] != alias or entry["vision"] != "dynamic":
+            return None
+        bundle = (config.parent / entry["model"]).resolve(strict=True)
+        # Single-file Basalt v2 packs store every section SHA256 (including
+        # vision/mmproj) in the 64 KiB header. Include the local file generation
+        # so in-place mutations cannot reuse stale checksums. Avoid scanning
+        # tens of GiB of live model weights in each worker.
+        with bundle.open("rb") as stream:
+            stat = os.fstat(stream.fileno())
+            header = stream.read(65536)
+        if len(header) != 65536:
+            return None
+        magic, version, count, size = struct.unpack_from("<8sIIQ", header)
+        if magic != b"BASALTMF" or version != 2 or size != stat.st_size or not 1 <= count <= 511:
+            return None
+        sections = set()
+        for i in range(64, 64 + count * 128, 128):
+            name, offset, length, digest = struct.unpack_from("<64sQQ32s", header, i)
+            if offset < len(header) or not length or offset + length > size or not any(digest):
+                return None
+            sections.add(name.rstrip(b"\0"))
+        if not {b"dense", b"vision/mmproj"} <= sections:
+            return None
+        runtime = engine.parent.parent / "serve"
+        files = [engine, runtime / "server.py", runtime / "engine" / "vision.py",
+                 runtime / "engine" / "modelfile.py"]
+        if (any(path.stat().st_ctime > ready["startedAtUnixSeconds"]
+                for path in (bundle, config, *files))
+                or json.loads((session / "ready.json").read_bytes()) != ready):
+            return None
+        return {
+            "bundle": [str(bundle), *_file_identity_metadata(stat), stat.st_ctime_ns,
+                       hashlib.sha256(header).hexdigest()],
+            "profile": hashlib.sha256(profile).hexdigest(),
+            "runtime": [vlm_model_file_identity(path) for path in files],
+            "argumentsSha256": hashlib.sha256(os.fsencode("\0".join(args[3:]))).hexdigest(),
+        }
+    except (OSError, KeyError, IndexError, TypeError, ValueError, RuntimeError):
+        return None
+
+
 def detection_executor_identity(
     request: BakeAndRankRequest, *, segment_model: str, shared_session: bool,
 ) -> dict[str, Any] | None:
@@ -2391,8 +2454,14 @@ def detection_executor_identity(
     except (OSError, TypeError, RuntimeError):
         return None
     model_files = [model.get(name) for name in ("llama_cpp_model", "llama_cpp_mmproj")]
-    if not model or not all(isinstance(item, dict) for item in model_files):
-        return None
+    if not all(isinstance(item, dict) for item in model_files):
+        alias, projector = model_files
+        if not isinstance(alias, str) or not alias or projector or not shared_session:
+            return None
+        identity = _basalt_detection_identity(request, alias)
+        if identity is None:
+            return None
+        model["basalt"] = identity
     return {
         "model": model,
         "sampling": [SEGMENT_DETECTION_VLM_MAX_TOKENS, SEGMENT_DETECTION_VLM_TEMPERATURE,
@@ -29994,6 +30063,24 @@ def mime_type_for_video_path(path: Path) -> str:
     return "video/mp4"
 
 
+def _cycle_first_enabled() -> bool:
+    return os.environ.get("EXERCISE_MOTION_CYCLE_FIRST", "1") == "1"
+
+
+def _interval_review_outcome(rejected, rejection_reasons):
+    acceptance_decision = (
+        (rejected[1].payload or {}).get("acceptanceDecision") or {}
+        if rejected is not None and rejected[1] is not None else {}
+    )
+    missing_evidence = (
+        list(acceptance_decision.get("reasons") or ["review_unresolved"])
+        if acceptance_decision.get("status") == "needs_manual_review"
+        else [] if acceptance_decision.get("status") == "invalid"
+        else missing_validation_evidence_reasons(rejection_reasons)
+    )
+    return acceptance_decision, missing_evidence
+
+
 def process_ranked_candidates_until_final_selection(
     candidates: list[RankedCandidate],
     *,
@@ -30295,7 +30382,7 @@ def process_ranked_candidates_until_final_selection(
             )
             return local_rankings, local_selected_results, local_rejected_best
 
-        cycle_first = (os.environ.get("EXERCISE_MOTION_CYCLE_FIRST") == "1"
+        cycle_first = (_cycle_first_enabled()
                        and max_selected_results == 1 and request.final_output_validation
                        and request.pre_reconstruction_source_validation
                        and process_kwargs.get("prepared_video_path") is not None)
@@ -30304,11 +30391,21 @@ def process_ranked_candidates_until_final_selection(
         with caption_candidate_deadline_scope(deadline_callbacks, candidate_deadline):
             result = process_ranked_candidate(ranked_candidate, **process_kwargs)
         primary_selection = None
-        if result.get("deferredFullInterval") and result.get("status") not in (
-                "failed", "needs_definition_review", "incomplete_processing"):
+        if result.get("deferredFullInterval"):
+            # Only a completed rejection can trigger another fit. Leave incomplete
+            # processing and missing reviews with their original retry owners.
+            fallback = result.get("status") in {
+                "rejected_baked_motion_validation", "rejected_source_validation",
+                "skipped_no_usable_baked_motion", "skipped_no_baked_clip",
+            }
             if local_review_items:
                 primary_selection = evaluate_interval(local_review_items)
-            if (not primary_selection or not primary_selection[1]) and (
+                _, selected_primary, rejected_primary = primary_selection
+                reasons = materialized_rejection_reason_tags(rejected_primary)
+                _, missing = _interval_review_outcome(rejected_primary, reasons)
+                fallback = bool(rejected_primary and not selected_primary and not missing
+                                and "final_output_needs_retry" not in reasons)
+            if fallback and (
                     candidate_deadline is None or time.perf_counter() < candidate_deadline):
                 # Same prepared candidate, fit ledger and absolute deadline. An
                 # interval rejection is not a new source or reconstruction attempt.
@@ -30503,18 +30600,9 @@ def process_ranked_candidates_until_final_selection(
                 or selected_artifact_score(local_rejected_best) > selected_artifact_score(rejected_best)
             ):
                 rejected_best = local_rejected_best
-        acceptance_decision = (
-            (local_rejected_best[1].payload or {}).get("acceptanceDecision") or {}
-            if local_rejected_best is not None and local_rejected_best[1] is not None else {}
-        )
+        acceptance_decision, missing_evidence = _interval_review_outcome(local_rejected_best, rejection_reasons)
         if acceptance_decision.get("failure_owner"):
             result["failureOwner"] = acceptance_decision["failure_owner"]
-        missing_evidence = (
-            list(acceptance_decision.get("reasons") or ["review_unresolved"])
-            if acceptance_decision.get("status") == "needs_manual_review"
-            else [] if acceptance_decision.get("status") == "invalid"
-            else missing_validation_evidence_reasons(rejection_reasons)
-        )
         if missing_evidence:
             result["status"] = (
                 "needs_manual_review" if acceptance_decision.get("failure_owner") == "review"
@@ -43531,7 +43619,14 @@ def bake_preview_loops_with_playwright(
         PROCESSING_ATTEMPT_ID, record_key_components,
     )
 
-    checkpoint = candidate_workspace / "baked_stage_checkpoint.json"
+    # A fallback has a different loop inventory. Keep it from evicting
+    # the primary checkpoint on each bounded retry of the same candidate.
+    single_cycle = (_cycle_first_enabled()
+                    and len(eligible_loops) == 1
+                    and eligible_loops[0].artifact_class == CYCLE_SELECTION
+                    and eligible_loops[0].loop.get("type") == "detected_cycle")
+    checkpoint = candidate_workspace / (
+        "baked_stage_checkpoint.cycle.json" if single_cycle else "baked_stage_checkpoint.json")
     from .body_support_observation import (
         body_support_discovery_observation_fields,
         body_support_discovery_request_identity,
