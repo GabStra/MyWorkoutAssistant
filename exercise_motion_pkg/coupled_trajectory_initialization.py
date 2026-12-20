@@ -1072,11 +1072,11 @@ class ProductionTrajectory:
                 idx = int(self.rig.parents[idx])
         return chain
 
-    def _prepare_evaluation_payload(self, value):
+    def _prepare_evaluation_payload(self, value, *, coordinates=None):
         from .contact_interpolation import refresh_contact_foot_tracks
         from .support_geometry import _native_side_axes_for_coordinates
 
-        q = self.coordinates(value)
+        q = self.coordinates(value) if coordinates is None else coordinates
         points = self.rig.decode(q)
         axes = _native_side_axes_for_coordinates(
             self.rig, q, {"_nativeFootMaterialTracks": self.tracks})
@@ -1248,7 +1248,7 @@ class ProductionTrajectory:
         weights = np.exp(logits-np.max(logits))
         return weights/weights.sum()
 
-    def evaluate(self, value, subdivisions):
+    def evaluate(self, value, subdivisions, *, coordinates=None):
         from .anatomical_repair import repair_residuals
         from .contact_heel_repair import _INTERIOR_MARGIN_DEGREES
         from .contact_interpolation import (
@@ -1271,9 +1271,10 @@ class ProductionTrajectory:
         from .temporal_quality import body_orientation_axes
 
         key = (subdivisions, np.asarray(value).tobytes())
-        if self.cache is not None and self.cache[0] == key:
+        if coordinates is None and self.cache is not None and self.cache[0] == key:
             return self.cache[1]
-        q, points, axes, refreshed, payload = self._prepare_evaluation_payload(value)
+        q, points, axes, refreshed, payload = self._prepare_evaluation_payload(
+            value, coordinates=coordinates)
         cursors = (np.arange(self.count)[:, None]
                    + np.arange(subdivisions) / subdivisions).ravel()
         if not self.cyclic:
@@ -1483,7 +1484,8 @@ class ProductionTrajectory:
         self.source_preferences = preferences
         result = margins, q, sampled, meshes, side_axes, cursors
         self._region_sampling_payload = payload
-        self.cache = key, result
+        if coordinates is None:
+            self.cache = key, result
         return result
 
     def joint_residual(self, value, subdivisions):
@@ -4381,7 +4383,7 @@ def solve_coupled_trajectory(rig, baseline, specs, pins, targets, *, project,
                              tracks, geometry, scale, floor_y, cyclic, deadline,
                              height_episodes=None, region_observations=None, fps=30.,
                              coarse_seed=False, seed_coordinates=None,
-                             fullsole_orientations=None):
+                             fullsole_orientations=None, capture_admission=None):
     from .contact_heel_repair import _ROOT_LIMIT_METERS
 
     problem = ProductionTrajectory(
@@ -4412,8 +4414,21 @@ def solve_coupled_trajectory(rig, baseline, specs, pins, targets, *, project,
                     seed_rotation @ np.swapaxes(base_rotation, -1, -2)).as_rotvec()
             initial[:problem.pose_size] = pose.ravel()
     if problem.regions:
-        return _solve_observed_trajectory(problem, initial, bounds, deadline,
-                                          coarse_seed=coarse_seed)
+        q, offsets, report = _solve_observed_trajectory(
+            problem, initial, bounds, deadline, coarse_seed=coarse_seed)
+        tail = report.pop("_admittedNonPoseVariables", None)
+        if q is not None and tail is not None and capture_admission is not None:
+            # Keep the exact inferred anchors and image correspondences. Re-fitting
+            # either would silently change the contract when judging a later pose.
+            initial[problem.pose_size:] = tail
+            # The worker may have coupled several inferred episodes into a
+            # single authorized pivot. Preserve that identity during readback.
+            intent = report.get("inferredGeometryIntent") or {}
+            problem.continuous_pivot_groups = [
+                (row["side"], row["master"], row["episodes"])
+                for row in intent.get("continuousPivots", ())]
+            capture_admission(problem, initial, report["admissionSubdivisions"])
+        return q, offsets, report
     initial_margins = problem.evaluate(initial, 4)[0]
     sparsity = _local_sparsity(problem.count, 4, initial_margins.shape[1], problem.width)
     if problem.anchor_groups:
@@ -6091,6 +6106,7 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
         report.update(feasible=False, status="bounded_solver_failure")
         return None, None, report
     q = problem.evaluate(value, hard_subdivisions)[1]
+    report["_admittedNonPoseVariables"] = value[problem.pose_size:].tolist()
     return q, q[:, :3]-problem.baseline[:, :3], report
 
 

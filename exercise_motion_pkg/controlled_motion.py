@@ -6622,6 +6622,46 @@ def attempt_root_leg_extension_projection(
     return (projected, trial_candidate, trial_report), block
 
 
+def _ground_pose_check(admission, sampling):
+    """Measure raw fit keys with the original anchors and image correspondences."""
+    from copy import copy
+
+    problem, value, subdivisions = admission
+    if not isinstance(sampling.get('materialFrames'), dict):
+        return {'passed': False, 'reason': 'missing_material_frames'}
+    probe = copy(problem)
+    probe.rig = copy(problem.rig)
+    probe.rig.material_frames = sampling['materialFrames']
+    probe.payload = sampling
+    coordinates = np.asarray(sampling['coordinates'], dtype=float)
+    margins = probe.evaluate(value, subdivisions, coordinates=coordinates)[0]
+    return {'subdivisions': subdivisions, 'minimumHardMargin': float(np.min(margins)),
+            'passed': bool(np.all(np.isfinite(margins) & (margins >= 0.)))}
+
+
+def _admitted_ground_pose(admission, coordinates, execution, tracks, evidence):
+    from .canonical_rig_projection import exact_canonical_coordinates
+    from .native_material_frames import (
+        _mirrored_model_side, apply_canonical_material_reference_mirror)
+
+    sampling = _sampling_payload(admission[0].rig, coordinates)
+    sampling['_canonicalExecutionForSampling'] = execution
+    sides = (_mirrored_model_side(tracks, support_evidence=evidence)
+             if execution.get('legs') == 'mirrored' else None)
+    if sides and 'materialFrames' in sampling:
+        # A height observation on the model side must still pass. It does
+        # not supply an independent material orientation to average in.
+        proposal = dict(sampling, materialFrames=deepcopy(sampling['materialFrames']))
+        proposal['coordinates'] = exact_canonical_coordinates(
+            sampling, {'legs': 'mirrored'}, authoritative_sides={'legs': sides[1]})
+        apply_canonical_material_reference_mirror(
+            proposal, tracks, execution, support_evidence=evidence)
+        check = _ground_pose_check(admission, proposal)
+        if check['passed']:
+            return proposal, dict(check, mirrorSource=sides[1])
+    return sampling, _ground_pose_check(admission, sampling)
+
+
 def _sampling_payload(rig, coordinates):
     result = {
         'jointNames': list(rig.names),
@@ -10836,7 +10876,7 @@ def _hermite_vertical_offset_samples(delta, cursors, *, cyclic):
 
 def _solve_native_sole_vertical_offsets(data, positions, *, cyclic, limit,
                                         target, maximum_correction_m,
-                                        seed=None):
+                                        seed=None, deadline=None):
     """Bounded smooth per-key vertical offset for one side's shoe plant."""
     from scipy.optimize import least_squares
     key_residual = data['keyResidual']
@@ -10853,7 +10893,24 @@ def _solve_native_sole_vertical_offsets(data, positions, *, cyclic, limit,
     key_index = np.flatnonzero(key_mask)
     dense_index = np.flatnonzero(dense_mask)
 
+    # Each Hermite interval reads the neighbours of both endpoints through
+    # limited_tangents. Keep both hinge signs in the pattern even when inactive.
+    keys = eye(count, format='csr')
+    blocks = [keys]
+    if count > 2:
+        blocks.append(keys + keys[np.roll(np.arange(count), 1)]
+                      + keys[np.roll(np.arange(count), -1)])
+    starts = np.floor(positions).astype(int)
+    columns = starts[:, None] + np.arange(-1, 3)
+    columns = columns % count if cyclic else np.clip(columns, 0, count - 1)
+    samples = csr_matrix((np.ones(columns.size),
+                          (np.repeat(np.arange(len(starts)), 4), columns.ravel())),
+                         shape=(len(starts), count))
+    blocks.extend([keys[key_index]] * 2 + [samples[dense_index]] * 2 + [samples])
+
     def residual(delta):
+        if deadline is not None and monotonic() >= deadline:
+            raise TimeoutError
         interpolated = _hermite_vertical_offset_samples(
             delta, positions, cyclic=cyclic)
         parts = [NATIVE_SOLE_PLANE_REPAIR_DEVIATION_WEIGHT * delta]
@@ -10878,13 +10935,14 @@ def _solve_native_sole_vertical_offsets(data, positions, *, cyclic, limit,
 
     solution = least_squares(
         residual, np.asarray(seed, dtype=float).reshape(-1), method='trf',
+        jac_sparsity=vstack(blocks, format='csr'),
         bounds=(-float(maximum_correction_m), float(maximum_correction_m)),
         xtol=1e-14, ftol=1e-14, gtol=1e-14, max_nfev=400)
     return solution.x
 
 
 def _replant_vertical_foot_offset(coordinates, sampling_rig, names, offsets_by_side,
-                                  *, maximum_nfev=500):
+                                  *, maximum_nfev=500, deadline=None):
     """Translate each foot vertically, holding its world orientation.
 
     Only the ``knee``/``ankle``/``foot`` local rotations of the addressed side
@@ -10911,6 +10969,8 @@ def _replant_vertical_foot_offset(coordinates, sampling_rig, names, offsets_by_s
         foot = names.index(f'{side}_foot')
         maximum_error = 0.
         for frame in np.flatnonzero(np.abs(offsets_side) > 1e-12):
+            if deadline is not None and monotonic() >= deadline:
+                raise TimeoutError
             knee_base = world[hip][frame]
             target_ankle = points[frame, ankle] + np.array([0., offsets_side[frame], 0.])
             target_foot_matrix = world[foot][frame]
@@ -11125,14 +11185,18 @@ def native_sole_plane_contact_repair(coordinates, rig, *, sampling_rig=None,
         excess = worst_excess(current)
         if excess <= 0.:
             break
-        offsets_by_side = {
-            side: _solve_native_sole_vertical_offsets(
-                entry, positions, cyclic=True, limit=limit, target=target,
-                maximum_correction_m=maximum_correction_m)
-            for side, entry in current.items()}
-        proposal, errors = _replant_vertical_foot_offset(
-            repaired, {**sampling_rig, 'coordinates': repaired}, names,
-            offsets_by_side)
+        try:
+            offsets_by_side = {
+                side: _solve_native_sole_vertical_offsets(
+                    entry, positions, cyclic=True, limit=limit, target=target,
+                    maximum_correction_m=maximum_correction_m, deadline=deadline)
+                for side, entry in current.items()}
+            proposal, errors = _replant_vertical_foot_offset(
+                repaired, {**sampling_rig, 'coordinates': repaired}, names,
+                offsets_by_side, deadline=deadline)
+        except TimeoutError:
+            receipt['reason'] = 'time_budget'
+            return values, receipt
         rounds.append({
             'round': round_index,
             'maximumOffsetMeters': float(max(
@@ -29484,6 +29548,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
 
     initializer_failure_captured = False
     native_fullsole_fit_constraints = None
+    ground_admission = None
+    admitted_ground_selected = False
+
+    def capture_ground_admission(problem, value, subdivisions):
+        nonlocal ground_admission
+        ground_admission = problem, value, subdivisions
 
     def capture_native_fullsole_fit_constraints(constraints):
         nonlocal native_fullsole_fit_constraints
@@ -29582,6 +29652,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 body_support.get('_nativeFootMirrorRequired') is True),
             canonical_execution=(payload.get('canonicalExecution')
                                  if validation_candidate is None else None),
+            capture_admission=(capture_ground_admission if native_material_admission
+                               and not body_support.get('required') else None),
             native_fullsole_constraint_capture=(
                 capture_native_fullsole_fit_constraints
                 if validation_candidate is None else None),
@@ -31740,14 +31812,16 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     pair_pattern = csr_matrix((np.ones(4*subframe_count),
                                (np.repeat(np.arange(subframe_count),4), neighbors.ravel())),
                               shape=(subframe_count,count))
-    pattern = vstack([pattern,kron(pair_pattern,csr_matrix(subframe_pattern))],format='csr')
+    # Append row groups and stack once. Copying the full playback Jacobian
+    # for each small guard can consume the solve budget before the first step.
+    pattern_blocks = [pattern, kron(pair_pattern, csr_matrix(subframe_pattern), format='csr')]
     if cyclic:
         excess_pattern = np.zeros((1, count)); excess_pattern[0, [0, 1, -2, -1]] = 1.
         excess_dependencies = rig.dependencies.reshape(joints, 3, rig.width).max(axis=1)
-        pattern = vstack([pattern, kron(csr_matrix(excess_pattern), csr_matrix(excess_dependencies))], format='csr')
-    pattern = vstack([pattern, kron(abs(world_d3), temporal_pattern)], format='csr')
+        pattern_blocks.append(kron(csr_matrix(excess_pattern), csr_matrix(excess_dependencies)))
+    pattern_blocks.append(kron(abs(world_d3), temporal_pattern))
     if source_projection_constraint.get('available'):
-        source_prefix_pattern = pattern
+        source_start = len(pattern_blocks)
         source_observations = _source_projection_point_observations(
             source_projection_constraint)
         source_pattern = lil_matrix(
@@ -31809,10 +31883,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     continue
                 source_phase_pattern[observation_index,
                                      frame_index * rig.width + active_columns] = 1
-        pattern = vstack([
-            pattern, source_pattern.tocsr(), source_ray_pattern.tocsr(),
-            source_phase_pattern.tocsr(),
-        ], format='csr')
+        pattern_blocks.extend([source_pattern.tocsr(), source_ray_pattern.tocsr(),
+                               source_phase_pattern.tocsr()])
         source_heel_observations = (
             source_projection_constraint.get('sourceFootHeelImageObservations') or [])
         source_heel_events = (
@@ -31864,18 +31936,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         if interpolation_weight > 0.:
                             columns = frame_index * rig.width + active_columns
                             source_heel_pattern[row, columns] = 1
-            pattern = vstack([pattern, source_heel_pattern.tocsr()], format='csr')
+            pattern_blocks.append(source_heel_pattern.tocsr())
         if getattr(rig, 'material_frames', None) is not None:
             # Physical source rows include material-gauge hinge and native
             # marker vectors, not just the legacy ray/heel point layout.
             # Their owner also accounts for the full interpolation/IK stencil.
             physical_layout = _source_physical_foot_layout(
                 source_projection_constraint, rig, rig.initial)
-            pattern = vstack([
-                source_prefix_pattern, source_pattern.tocsr(),
-                physical_layout['pattern'],
-            ], format='csr')
-        del source_prefix_pattern
+            pattern_blocks[source_start:] = [source_pattern.tocsr(), physical_layout['pattern']]
         support_relative_pairs = _source_support_relative_fit_pairs(source_projection_constraint)
         if support_relative_pairs:
             support_relative_pattern = lil_matrix(
@@ -31899,7 +31967,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         columns = frame_index * rig.width + active_columns
                         support_relative_pattern[observation_index * 2, columns] = 1
                         support_relative_pattern[observation_index * 2 + 1, columns] = 1
-            pattern = vstack([pattern, support_relative_pattern.tocsr()], format='csr')
+            pattern_blocks.append(support_relative_pattern.tocsr())
         endpoint_observations = source_projection_constraint.get('endpointPostureObservations') or []
         if endpoint_observations:
             endpoint_pattern = lil_matrix(
@@ -31921,15 +31989,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         columns = frame_index * rig.width + active_columns
                         endpoint_pattern[observation_index * 2, columns] = 1
                         endpoint_pattern[observation_index * 2 + 1, columns] = 1
-            pattern = vstack([pattern, endpoint_pattern.tocsr()], format='csr')
+            pattern_blocks.append(endpoint_pattern.tocsr())
     if support_range_fit_tracks:
-        pattern = vstack([
-            pattern, support_range_sparsity(rig, count, support_range_fit_tracks),
-        ], format='csr')
+        pattern_blocks.append(support_range_sparsity(rig, count, support_range_fit_tracks))
     if positional_range_fit_enabled:
-        pattern = vstack([
-            pattern, positional_range_sparsity(rig, count, rig.root),
-        ], format='csr')
+        pattern_blocks.append(positional_range_sparsity(rig, count, rig.root))
     root_travel_columns = (
         np.arange(count)[:, None] * rig.width + np.arange(3)
     ).reshape(-1)
@@ -31937,12 +32001,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         np.ones(len(root_travel_columns), dtype=np.int8),
         (np.zeros(len(root_travel_columns), dtype=int), root_travel_columns),
     ), shape=(1, count * rig.width))
-    pattern = vstack([pattern, root_travel_pattern], format='csr')
+    pattern_blocks.append(root_travel_pattern)
     jerk_feasibility_pattern = csr_matrix((
         np.ones(count * rig.width, dtype=np.int8),
         (np.zeros(count * rig.width, dtype=int), np.arange(count * rig.width)),
     ), shape=(1, count * rig.width))
-    pattern = vstack([pattern, jerk_feasibility_pattern], format='csr')
+    pattern_blocks.append(jerk_feasibility_pattern)
     from .material_floor import MaterialFloorConstraint
     material_floor = (MaterialFloorConstraint(
         rig, body_support,
@@ -31950,14 +32014,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         check_budget=lambda: check_optimizer_budget())
         if body_support.get('_floorMaterialContacts') else None)
     if material_floor is not None:
-        pattern = vstack([pattern, csr_matrix(material_floor.shape)], format='csr')
+        pattern_blocks.append(csr_matrix(material_floor.shape))
     from .material_region_support import calibrated_region_contacts
     from .shoe_floor import ShoeFloorConstraint
     material_regions = (ShoeFloorConstraint(rig, payload, context=rig.decode(rig.initial),
                                            check_budget=lambda: check_optimizer_budget())
                         if calibrated_region_contacts(payload) else None)
     if material_regions is not None:
-        pattern = vstack([pattern, csr_matrix(material_regions.shape)], format='csr')
+        pattern_blocks.append(csr_matrix(material_regions.shape))
     from .native_contact_reach import NativeContactReachConstraint
     reach_tracks = local_geometry_evidence.get('_nativeFootMaterialTracks')
     native_contact_reach = (NativeContactReachConstraint(
@@ -31967,13 +32031,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         and any(any((reach_tracks.get(side) or {}).get('active', ()))
                 for side in ('left', 'right')) else None)
     if native_contact_reach is not None:
-        pattern = vstack([pattern, native_contact_reach.pattern], format='csr')
+        pattern_blocks.append(native_contact_reach.pattern)
     from .support_geometry import _support_foot_p95_rows
     source_direction_guard_required = support_articulation_guard_required(
         pinned_foot_contact_owned, body_support, names=names, frame_count=count)
     if source_direction_guard_required:
-        pattern = vstack([pattern, csr_matrix((4, count*rig.width))], format='csr')
-    pattern = pattern.astype(np.bool_, copy=False)
+        pattern_blocks.append(csr_matrix((4, count*rig.width)))
+    pattern = vstack([block.tocsr().astype(np.bool_, copy=False) for block in pattern_blocks],
+                     format='csr')
+    del pattern_blocks
     initial_rotations = Rotation.from_rotvec(rig.initial[:,3:].reshape(-1,3))
     floor = payload.get('renderFloorY')
     source_head = body_local_head_direction(reference,names)
@@ -37445,7 +37511,26 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         report['polishReserveRemainingSeconds'] = float(polish_left)
         report['postValidationPolishReserveSeconds'] = float(post_validation_polish_reserve)
         report['conditionalPlantPolishSeconds'] = float(plant_polish)
-        if (already_valid or geometry_ready) and not heel_contacts.pairs:
+        if (ground_admission is not None and not heel_contacts.pairs
+                and (inferred_anchor_authorities or inferred_floor_keys)
+                and getattr(rig, 'material_frames', None) is not None
+                and validation_candidate is None):
+            # The dense solver already owns a whole-body trajectory. A truncated
+            # smooth basis does not even reproduce it at zero update. Only hand
+            # it to the coupled validation path after checking the actual rack,
+            # canonical geometry and all original hard rows together.
+            sampling, admission = _admitted_ground_pose(
+                ground_admission, rig.initial, payload.get('canonicalExecution') or {},
+                native_foot_tracks, payload.get('sourceFootSupportEvidence'))
+            report['groundTrajectoryAdmission'] = admission
+            if admission['passed']:
+                rig.initial[:] = sampling['coordinates']
+                rig.material_frames = sampling['materialFrames']
+                admitted_ground_selected = True
+        if admitted_ground_selected:
+            solved = SimpleNamespace(x=rig.initial.ravel().copy(), nfev=0, status=1)
+            report['skippedSoftSolve'] = 'dense_ground_trajectory'
+        elif (already_valid or geometry_ready) and not heel_contacts.pairs:
             # Avoid introducing solver noise into an already controlled / supported
             # rig. Soft LS on long plant-only clips raised jerk and ate Stage-C.
             solved = SimpleNamespace(x=rig.initial.ravel(),nfev=0)
@@ -39457,6 +39542,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     report['checks']['inferredBodySupportGeometry'] = (
                         replay_verification.get('passed') is True)
                     report['inferredBodySupportGeometry'] = replay_verification
+        if ground_admission is not None and validation_candidate is None:
+            # Every subsequent repair must clear the original dense rows too.
+            # Read the final binding in the original scene gauge, before export
+            # placement. Never project these keys or re-fit the inferred anchors.
+            readback = _ground_pose_check(ground_admission, {
+                **candidate['fixedRig'],
+                '_canonicalExecutionForSampling': candidate.get('canonicalExecution') or {}})
+            report['groundTrajectoryReadback'] = readback
+            report['checks']['groundTrajectory'] = readback['passed']
         from .scene_placement import normalize_scene_placement
         retained_placement = (
             validation_candidate.get('scenePlacement')
@@ -40458,8 +40552,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
 
     # A supported solve owns pose, surface and timing together. Validate that
     # selected state before any pose-only projection can change its meaning.
-    coupled_validation = inferred_support_selected is not None or coupled_ground_smooth_selected
-    if coupled_validation:
+    coupled_validation = (inferred_support_selected is not None or coupled_ground_smooth_selected
+                          or admitted_ground_selected)
+    if coupled_validation and not admitted_ground_selected:
         # The coupled basis binds the centerline to the sagittal plane but leaves
         # the clavicle (shoulder) pair free, and validation forbids projecting
         # the selected pose afterwards. Close that ownership gap on the selected
@@ -40739,6 +40834,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         except (KeyError, TypeError, ValueError):
             preserved = False
         pres_key = 'coupledSupportFit' if inferred_support_selected is not None else 'coupledGroundSmoothPreSolve'
+        if admitted_ground_selected:
+            pres_key = 'groundTrajectoryAdmission'
         report.setdefault(pres_key, {})['initialValidationPosePreserved'] = bool(preserved)
         if report.get('applied') and not preserved:
             report.update(applied=False, reason='coupled_validation_changed_selected_pose')

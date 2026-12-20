@@ -2508,7 +2508,7 @@ def _coupled_material_seed(rig, baseline, specs, coverage, pins, targets, *,
                            root_prefix=(), ankle_height_episodes=None,
                            projection_tracks=None, cyclic=False, playback_tracks=None,
                            region_observations=None, fps=30., seed_coordinates=None,
-                           fullsole_orientations=None):
+                           fullsole_orientations=None, capture_admission=None):
     from .coupled_trajectory_initialization import solve_coupled_trajectory
 
     if playback_tracks is None:
@@ -2521,7 +2521,7 @@ def _coupled_material_seed(rig, baseline, specs, coverage, pins, targets, *,
         deadline=deadline, height_episodes=ankle_height_episodes,
         region_observations=region_observations, fps=fps,
         seed_coordinates=seed_coordinates,
-        fullsole_orientations=fullsole_orientations)
+        fullsole_orientations=fullsole_orientations, capture_admission=capture_admission)
 
 
 def _per_key_material_seed(rig, baseline, specs, coverage, pins, targets, *,
@@ -5093,6 +5093,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                                        region_observations=None,
                                        canonical_execution=None,
                                        native_fullsole_constraint_capture=None,
+                                       capture_admission=None,
                                        diagnostic_stage_capture=None,
                                        failure_capture=None,
                                        root_track_offsets=None,
@@ -5567,7 +5568,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             rig, baseline, specs, fullsole['materialCoverage'],
             solver_pins, fullsole['targets'],
             seed_coordinates=seed_encoded,
-            fullsole_orientations=coupled_orientations,
+            fullsole_orientations=coupled_orientations, capture_admission=capture_admission,
             geometry=native_foot_geometry,
             scale=(foot_scale if foot_scale is not None
                    else foot_scale_from_pose(points[0], rig.names)),

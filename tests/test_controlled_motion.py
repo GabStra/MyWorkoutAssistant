@@ -11061,6 +11061,35 @@ def _native_material_fixture_rig():
     return payload, rig, coordinates, sampling, float(min(planes))
 
 
+def test_ground_readback_measures_emitted_keys_without_replanting_or_using_solver_cache():
+    from exercise_motion_pkg.controlled_motion import _ground_pose_check
+    from exercise_motion_pkg.coupled_trajectory_initialization import ProductionTrajectory
+    from exercise_motion_pkg.foot_geometry import foot_scale_from_pose
+    from exercise_motion_pkg.native_foot_geometry import validated_native_foot_geometry
+
+    payload, rig, coordinates, sampling, floor = _native_material_fixture_rig()
+    rig.material_frames = sampling['materialFrames']
+    source = rig.decode(coordinates)
+    problem = ProductionTrajectory(
+        rig, coordinates, [],
+        source_observations={'admissionJointNames': list(rig.names), 'admissionContext': {
+            'reference': source, 'anatomyReference': source,
+            'directionAuthority': np.ones(source.shape[:2], dtype=bool)}},
+        pins=np.zeros(source.shape[:2], dtype=bool), targets=source,
+        project=lambda q, tracks: coordinates, tracks=payload['contactFootTracks'],
+        geometry=validated_native_foot_geometry(payload['nativeFootGeometry']),
+        scale=foot_scale_from_pose(source[0], rig.names), floor_y=floor,
+        cyclic=True, height_episodes=None)
+    value = np.zeros(problem.anchor_end)
+    baseline = problem.hard_contract_margins(value, subdivisions=4)
+    sunk = coordinates.copy()
+    sunk[:, 1] -= .2
+    check = _ground_pose_check((problem, value, 4), dict(sampling, coordinates=sunk))
+    assert not check['passed']
+    assert check['minimumHardMargin'] < baseline.min()
+    np.testing.assert_array_equal(problem.hard_contract_margins(value, subdivisions=4), baseline)
+
+
 def test_native_sole_plane_repair_plants_retained_native_material_fixture():
     from exercise_motion_pkg import controlled_motion as motion
     from exercise_motion_pkg.native_material_frames import world_rotations
@@ -11107,6 +11136,25 @@ def test_native_sole_plane_repair_plants_retained_native_material_fixture():
             deviation = np.max(np.abs(
                 after_world[foot][corrected] - before_world[foot][corrected]))
             assert deviation < 1e-6
+
+
+def test_native_sole_plane_repair_expiring_inside_solve_discards_partial_offsets(monkeypatch):
+    from exercise_motion_pkg import controlled_motion as motion
+
+    payload, rig, coordinates, sampling, floor = _native_material_fixture_rig()
+    solve = motion._solve_native_sole_vertical_offsets
+
+    def expire_during_solve(*args, **kwargs):
+        monkeypatch.setattr(motion, 'monotonic', lambda: 2.)
+        return solve(*args, **kwargs)
+
+    monkeypatch.setattr(motion, 'monotonic', lambda: 0.)
+    monkeypatch.setattr(motion, '_solve_native_sole_vertical_offsets', expire_during_solve)
+    result, receipt = motion.native_sole_plane_contact_repair(
+        coordinates, rig, sampling_rig=sampling, floor=floor,
+        native_geometry=payload['nativeFootGeometry'], deadline=1.)
+    assert not receipt['applied'] and receipt['reason'] == 'time_budget'
+    np.testing.assert_array_equal(result, coordinates)
 
 
 def test_native_sole_plane_repair_noop_without_vertical_only_episodes():

@@ -92,8 +92,9 @@ def solve_rack(rig, values, payload, equipment, pinned, deadline, reference=None
     ) if payload.get('sourcePoseReference') and payload.get('sourcePoseCameraReference') else None
     estimate = (equipment.get('distanceSource') == 'robust_reconstruction_estimate'
                 and not (payload.get('equipmentConstraints') or {}).get('available'))
-    chains = [[names.index(j) for j in (a, b, c)] for label, a, b, c, _ in ARTICULATIONS
-              if label.endswith(('_shoulder', '_elbow'))]
+    arm_limits = [row for row in ARTICULATIONS if row[0].endswith(('_shoulder', '_elbow'))]
+    tolerances = np.array([row[-1] for row in arm_limits])[:, None]
+    chains = [[names.index(j) for j in (a, b, c)] for label, a, b, c, _ in arm_limits]
     def arm_angles(pose):
         return np.stack([angles(*(pose[:, j] for j in chain)) for chain in chains])
 
@@ -102,7 +103,11 @@ def solve_rack(rig, values, payload, equipment, pinned, deadline, reference=None
     # unbound reconstruction estimate can move to a narrower grip.
     ratios = (1., .94, .97, .91) if estimate else (1.,)
     best = None
-    for fraction, bias, bend in ((.30, 0., 16), (.55, -.15, 20), (.50, -.15, 16), (.45, 0., 20)):
+    # A downward pole can rotate the humerus far outside the source range
+    # even with perfect bar contact. Also search in the source arm plane.
+    for fraction, bias, drop, bend in (
+            (.55, -.5, 0., 20), (.30, 0., .75, 16), (.55, -.15, .75, 20),
+            (.50, -.15, .75, 16), (.45, 0., .75, 20)):
         center, axis = rack_line(target, names, radius, fraction)
         for ratio in ratios:
             if monotonic() >= deadline:
@@ -123,7 +128,7 @@ def solve_rack(rig, values, payload, equipment, pinned, deadline, reference=None
                 along = (a*a+distance**2-fore**2)/(2*distance)
                 if np.any(abs(along) >= a):
                     break
-                pole = upper+a*(bias*back-.75*up)
+                pole = upper+a*(bias*back-drop*up)
                 elbow = shoulder+direction*along+_unit(pole-direction*_dot(pole,direction))*np.sqrt(a*a-along**2)
                 inward = _unit(elbow-hand)
                 across = (palm*palm+fore*fore-b*b)/(2*fore)
@@ -147,10 +152,11 @@ def solve_rack(rig, values, payload, equipment, pinned, deadline, reference=None
                     endpoints = metrics.get('perAngleEndpointMetrics') or {}
                     error = max((endpoints.get(names[j], {}).get('maxEndpointMedianErrorDegrees', 180.)
                                  for arm in arms for j in arm[1:3]))
-                change = float(np.rad2deg(np.max(abs(original - arm_angles(target)))))
+                deviation = np.rad2deg(abs(original - arm_angles(target)))
+                change = float(deviation.max())
                 # Prefer clearing both limits, without trading a hard camera
                 # failure for a smaller advisory reconstruction deviation.
-                rank = (error > 30., max(error / 30., change / 20.))
+                rank = (error > 30., max(error / 30., float(np.max(deviation / tolerances))))
                 if best is None or rank < best[0]:
                     best = rank, target.copy(), trial, error, change
                 if rank[1] < 1.:
