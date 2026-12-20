@@ -445,6 +445,12 @@ def test_posterior_bench_and_independent_weights_constrain_the_solve_and_replay(
     lifted = points.copy()
     lifted[:, :, 1] += .06
     assert np.linalg.norm(solver.residual(lifted)) > np.linalg.norm(solver.residual(points))
+    # The root solve already bound the stationary pads before moving the body.
+    # Rebuilding hand tracks from that pose must not move its bench as well.
+    rebound = bind_scene({'exerciseMotionContract': contract}, lifted, names,
+                         {'handRelationship': 'independent'},
+                         stationary_bench=[pad for pad, _, _ in solver.pads])
+    assert grid(rebound).validate(lifted, None)['maximumPadContactErrorMeters'] > .04
     # Centering the weights on the new grip cannot conceal a loss of support.
     submitted = solved_equipment(bound, lifted, names)
     assert grid(submitted).validate(lifted, None)['maximumPadContactErrorMeters'] > .04

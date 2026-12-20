@@ -183,3 +183,37 @@ def test_bilateral_image_rays_do_not_observe_roll_of_uncalibrated_shoe():
     evidence['contacts'] = [{'jointName': 'left_foot'}]
     assert not apply_canonical_material_reference_mirror(
         rig, {}, payload['canonicalExecution'], support_evidence=evidence)
+
+
+def test_partial_forefoot_projection_keeps_sparse_episode_authority():
+    from test_continuous_contact_transition import _fixture_rig
+    from test_full_body_world_coordinates import owner_from_payload
+    from exercise_motion_pkg.native_material_frames import partial_forefoot_stance
+
+    sampling = _fixture_rig()
+    sampling['_canonicalExecutionForSampling'] = {
+        'arms': 'mirrored', 'legs': 'mirrored', 'torso': 'sagittal'}
+    problem = owner_from_payload(sampling)
+    tracks = problem.tracks
+    for side, start, end in [('left', 0, problem.count - 1), ('right', 5, 24)]:
+        track = tracks[side]
+        episode = dict(track['episodes'][0], startFrame=start, endFrame=end, worldXyzObserved=False)
+        track['episodes'] = [episode]
+        track['active'] = [start <= i <= end for i in range(problem.count)]
+        track['anchorIds'] = [episode['anchorId'] if active else None for active in track['active']]
+    original = copy.deepcopy(tracks)
+    candidate = partial_forefoot_stance(problem, sampling, tracks)
+    assert candidate is not None and np.isfinite(candidate).all()
+    from exercise_motion_pkg.native_material_frames import _legs_are_exact_mirror
+    gap = ~np.asarray(tracks['right']['active'])
+    assert _legs_are_exact_mirror(problem.rig.decode(candidate)[gap], problem.rig.names)
+    # Deep in single support the solved root must retain its heading about
+    # the planted toe, even when the gap wraps around the loop.
+    pivot = np.asarray(tracks['left']['episodes'][0]['targetWorld'])
+    solved = (np.asarray(sampling['coordinates'])[45, :3] - pivot)[[0, 2]]
+    projected = (candidate[45, :3] - pivot)[[0, 2]]
+    np.testing.assert_allclose(projected / np.linalg.norm(projected),
+                               solved / np.linalg.norm(solved), atol=1e-10)
+    assert tracks == original
+    tracks['right']['episodes'][0]['worldXyzObserved'] = True
+    assert partial_forefoot_stance(problem, sampling, tracks) is None

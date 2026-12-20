@@ -564,11 +564,126 @@ def _legs_are_exact_mirror(points, names, tolerance=5e-4):
     return True
 
 
+def _set_shoe_axes(rig, coordinates, axes, targets):
+    """Apply roll in pose coordinates, preserving both immutable material bindings."""
+    from .supported_contact_rig import _shortest_rotations
+
+    world = rig.global_rotations(coordinates)
+    for side, desired in targets.items():
+        foot = rig.names.index(side + '_foot')
+        slot = rig.slots[foot]
+        delta = _shortest_rotations(desired, axes[side])
+        local = np.swapaxes(world[rig.parents[foot]], 1, 2) @ delta @ world[foot]
+        coordinates[:, slot:slot + 3] = Rotation.from_matrix(local).as_rotvec()
+
+
+def partial_forefoot_stance(problem, sampling, tracks):
+    """Fit the mirror plane through the actual shoe contacts on a partially observed pair."""
+    from .canonical_rig_projection import exact_canonical_coordinates, _minimal_rotation
+    from .contact_interpolation import _native_episode_by_frame, _native_material_points_at_poses
+
+    rig, count = problem.rig, problem.count
+    frames = np.arange(count)
+    targets, material = {}, {}
+    sides = ('left', 'right')
+    coverage = [s for s in sides if np.all((tracks.get(s) or {}).get('active', [False]))]
+    if len(coverage) != 1 or problem.pins.any():
+        return None
+    driver = coverage[0]
+    for side in sides:
+        track = tracks.get(side) or {}
+        episodes = track.get('episodes') or []
+        if not episodes or len(track.get('active', ())) != count:
+            return None
+        if any(e.get('regionRole') != 'forefoot' or e.get('mode') != 'stationary'
+               or e.get('worldXyzObserved') is not False
+               or not np.array_equal(e.get('surfaceNormal'), [0., 1., 0.])
+               or e.get('triangleIndex') != episodes[0]['triangleIndex']
+               or e.get('barycentric') != episodes[0]['barycentric'] for e in episodes):
+            return None
+        owners = _native_episode_by_frame(track)
+        keys = np.flatnonzero(track['active'])
+        if not len(keys) or set(owners) != set(keys):
+            return None
+        # Only the mirror plane is interpolated through gaps. Contact retraction
+        # and hard readback continue to use the original sparse tracks.
+        anchors = np.asarray([owners[i]['targetWorld'] for i in keys])
+        targets[side] = np.column_stack([
+            np.interp(frames, keys, axis, period=count if problem.cyclic else None)
+            for axis in anchors.T])
+
+    up = np.array([0., 1., 0.])
+    def level_roll(values):
+        points = rig.decode(values)
+        axes = material_axes(sampling, frames, coordinates=values)
+        lateral = {s: np.cross(points[:, rig.names.index(s + '_foot')]
+                               - points[:, rig.names.index(s + '_ankle')], up) for s in sides}
+        if any(np.any(np.sum(lateral[s] * axes[s], axis=1) <= 0.) for s in sides):
+            return False
+        _set_shoe_axes(rig, values, axes, lateral)
+        return True
+
+    q = exact_canonical_coordinates(sampling, sampling['_canonicalExecutionForSampling'])
+    if not level_roll(q):
+        return None
+    points = rig.decode(q)
+    axes = material_axes(sampling, frames, coordinates=q)
+    for side in sides:
+        material[side] = _native_material_points_at_poses(
+            points[:, rig.names.index(side + '_ankle')], points[:, rig.names.index(side + '_foot')],
+            axes[side], [tracks[side]['episodes'][0]] * count, problem.geometry['sides'][side], problem.scale)
+    # Opposite contacts can lie on different corners of the same shoe. Their
+    # separation along the forward axis survives reflection; only the lateral
+    # component may be adjusted by the two independent leg chains.
+    lateral = points[:, rig.names.index('right_hip')] - points[:, rig.names.index('left_hip')]
+    lateral /= np.linalg.norm(lateral, axis=1, keepdims=True)
+    span = targets['right'] - targets['left']
+    length = np.linalg.norm(span, axis=1, keepdims=True)
+    forward = np.sum((material['right'] - material['left']) * np.cross(up, lateral), axis=1, keepdims=True)
+    if (np.any(np.abs(span[:, 1]) > 1e-8) or np.any(length <= np.abs(forward))
+            or np.any(np.sum(span * lateral, axis=1) <= 0.)):
+        return None
+    angle = np.arcsin(forward / length)
+    heading = (span * np.cos(angle) - np.cross(up, span) * np.sin(angle)) / length
+    delta = _minimal_rotation(lateral, heading)
+    slot = rig.slots[rig.root]
+    q[:, slot:slot+3] = Rotation.from_matrix(delta @ rig.global_rotations(q)[rig.root]).as_rotvec()
+    midpoint = (material['left'] + material['right']) / 2
+    rotated = q[:, :3] + np.einsum('fij,fj->fi', delta, midpoint - q[:, :3])
+    shift = (targets['left'] + targets['right']) / 2 - rotated
+    q[:, :3] += np.sum(shift * heading, axis=1, keepdims=True) * heading
+    q = problem.retract_contacts(q, tracks)
+    projected = exact_canonical_coordinates(
+        dict(sampling, coordinates=q), {'legs': 'mirrored'}, authoritative_sides={'legs': driver})
+    if not level_roll(projected):
+        return None
+    gap = ~np.asarray(tracks['right' if driver == 'left' else 'left']['active'], bool)
+    q[gap] = projected[gap]
+    # A single stationary point leaves yaw free. Recover the closest solved
+    # root on that orbit instead of pinning the body to an interpolated toe.
+    # A rigid pivot also preserves the entire supporting chain and shoe roll.
+    from scipy.ndimage import distance_transform_edt
+
+    pivot = targets[driver][gap]
+    radius = q[gap, :3] - pivot
+    desired = np.asarray(sampling['coordinates'])[gap, :3] - pivot
+    dot = np.sum(radius[:, [0, 2]] * desired[:, [0, 2]], axis=1)
+    yaw = np.arctan2(np.cross(radius, desired)[:, 1], dot)
+    # Ease into double support over half a second, including across the seam.
+    distance = (distance_transform_edt(np.tile(gap, 3))[count:2*count]
+                if problem.cyclic else distance_transform_edt(gap))
+    t = np.minimum(distance[gap] / (.5 * problem.fps), 1.)
+    turn = Rotation.from_rotvec((yaw * t**2 * (3 - 2*t))[:, None] * up)
+    q[gap, :3] = pivot + turn.apply(radius)
+    root = Rotation.from_rotvec(q[gap, slot:slot+3])
+    q[gap, slot:slot+3] = (turn * root).as_rotvec()
+    return q
+
+
 def mirrored_forefoot_stance(problem, sampling, tracks):
     """Close mirrored leg chains on two stationary toes without editing either binding."""
     from .canonical_rig_projection import exact_canonical_coordinates
     from .joint_plant_initialization import _canonical_stance_heading_seed
-    from .supported_contact_rig import _shortest_rotations
 
     rig = problem.rig
     q = sampling['coordinates']
@@ -603,13 +718,7 @@ def mirrored_forefoot_stance(problem, sampling, tracks):
     shared = axes['left'] + reflect_axis(axes['right'])
     if np.any(np.linalg.norm(shared, axis=1) < 1e-8):
         return None
-    world = rig.global_rotations(aligned)
-    for side, desired in (('left', shared), ('right', reflect_axis(shared))):
-        foot = rig.names.index(side + '_foot')
-        slot = rig.slots[foot]
-        delta = _shortest_rotations(desired, axes[side])
-        local = np.swapaxes(world[rig.parents[foot]], 1, 2) @ delta @ world[foot]
-        aligned[:, slot:slot + 3] = Rotation.from_matrix(local).as_rotvec()
+    _set_shoe_axes(rig, aligned, axes, {'left': shared, 'right': reflect_axis(shared)})
     return problem.retract_contacts(aligned, tracks)
 
 

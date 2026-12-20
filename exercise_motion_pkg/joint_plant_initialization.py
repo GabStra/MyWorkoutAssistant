@@ -2524,6 +2524,72 @@ def _coupled_temporal_root_seed(nodes, encoded, *, cyclic, deadline,
     return result, report()
 
 
+def _paired_material_seed(problem, initial, bounds):
+    """Propose a common placement for a stationary toe split by a tracking gap.
+
+    Only the initial tangential offsets change. The two measured intervals stay
+    independent solver variables, and no contact is added between them.
+    """
+    from .support_geometry import TOLERANCE_METERS
+
+    if (not (problem.observations or {}).get('mirroredLegs')
+            or not problem.bench_pads or problem.pins.any()
+            or problem.observations.get('inferredGeometryIntent')):
+        return initial
+    sides = ('left', 'right')
+    if any(len(problem.tracks.get(s, {}).get('active', ())) != problem.count for s in sides):
+        return initial
+    full = [s for s in sides if np.all(problem.tracks[s]['active'])]
+    if len(full) != 1:
+        return initial
+    other = full[0]
+    side = next(s for s in sides if s != other)
+    episodes = problem.tracks[side]['episodes']
+    if len(episodes) < 2 or not problem.admission_context:
+        return initial
+    first = episodes[0]
+    if any(e.get('worldXyzObserved') is not False or e.get('mode') != 'stationary'
+           or e.get('regionRole') != 'forefoot'
+           or not str(e.get('anchorId', '')).startswith('inferred-')
+           or any(e.get(key) != first.get(key) for key in (
+               'primitiveId', 'triangleIndex', 'barycentric', 'surfaceNormal', 'planeOffsetMeters'))
+           or not np.allclose(e['materialOffsetLocalMeters'], first['materialOffsetLocalMeters'],
+                              atol=1e-8, rtol=0.) for e in episodes):
+        return initial
+    # A stable reconstructed pose alone cannot prove the same placement.
+    # The independent scene-registered toe observations bracketing each gap
+    # must agree within their measured image uncertainty.
+    samples = {}
+    for region in problem.observations.get('regions') or ():
+        if (region.get('side') != side or region.get('regionRole') != 'forefoot'
+                or region.get('reference') != 'registered_scene'):
+            continue
+        for frame, point, radius in zip(region['cursors'], region['positionsPixels'],
+                                        region['uncertaintyRadiusPixels'], strict=True):
+            samples.setdefault(frame, []).append((np.asarray(point), radius))
+    reference = problem.admission_context['reference']
+    for prior, following in zip(episodes, episodes[1:]):
+        gap = slice(prior['endFrame'], following['startFrame'] + 1)
+        before, after = samples.get(gap.start), samples.get(gap.stop - 1)
+        if (gap.stop <= gap.start + 1 or not before or not after
+                or any(not np.linalg.norm(a - b) <= ra + rb
+                       for a, ra in before for b, rb in after)):
+            return initial
+        for joint in ('ankle', 'foot'):
+            a, b = [problem.rig.names.index(s + '_' + joint) for s in (side, other)]
+            separation = reference[gap, a] - reference[gap, b]
+            if not np.linalg.norm(np.ptp(separation, axis=0)) <= TOLERANCE_METERS:
+                return initial
+    positions = np.asarray([e['targetWorld'] for e in episodes], dtype=float)
+    center = positions.mean(axis=0)
+    proposal = initial.copy()
+    changes = proposal[problem.pose_size:problem.anchor_end].reshape(-1, 2)
+    for index, ((owner, _), rows) in enumerate(problem.anchor_groups):
+        if owner == side:
+            changes[index] = problem.anchor_bases[index].T @ (center - positions[rows[0]])
+    return proposal if np.all(np.abs(proposal) <= bounds) else initial
+
+
 def _coupled_material_seed(rig, baseline, specs, coverage, pins, targets, *,
                            geometry, scale, floor_y, deadline, project,
                            projection_pins=None, trajectory_input_key=None,
@@ -5679,6 +5745,9 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                 seed_encoded = None
         solver_pins = (np.asarray(fullsole['pins'], dtype=bool)
                        & ~np.asarray(fullsole['materialDerivedPins'], dtype=bool))
+        if (region_observations and region_observations.get('stationaryTorsoBench')
+                and (canonical_execution or {}).get('legs') == 'mirrored'):
+            region_observations = {**region_observations, 'mirroredLegs': True}
         coupled_encoded, offsets, coupled_report = _coupled_material_seed(
             rig, baseline, specs, fullsole['materialCoverage'],
             solver_pins, fullsole['targets'],

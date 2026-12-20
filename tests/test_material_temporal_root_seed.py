@@ -8,6 +8,36 @@ import pytest
 from exercise_motion_pkg.joint_plant_initialization import _coupled_temporal_root_seed
 
 
+def test_paired_seed_preserves_gap_and_rejects_moving_or_observed_pivot():
+    from types import SimpleNamespace
+    from exercise_motion_pkg.joint_plant_initialization import _paired_material_seed
+
+    toe = dict(mode='stationary', regionRole='forefoot', worldXyzObserved=False,
+               primitiveId='shoe', triangleIndex=2, barycentric=[0., 0., 1.],
+               materialOffsetLocalMeters=[.15, 0., 0.], surfaceNormal=[0., 1., 0.],
+               planeOffsetMeters=0.)
+    episodes = [dict(toe, anchorId=f'inferred-{i}', targetWorld=[i * .012, 0., 0.],
+                     startFrame=i * 4, endFrame=i * 4 + 2) for i in range(2)]
+    region = dict(side='right', regionRole='forefoot', reference='registered_scene',
+                  cursors=[2., 4.], positionsPixels=[[1., 2.], [1., 2.]], uncertaintyRadiusPixels=[1., 1.])
+    problem = SimpleNamespace(
+        observations=dict(mirroredLegs=True, regions=[region]), count=7, bench_pads=[{}],
+        pins=np.zeros((7, 4), bool), admission_context={'reference': np.zeros((7, 4, 3))},
+        rig=SimpleNamespace(names=['left_ankle', 'right_ankle', 'left_foot', 'right_foot']),
+        tracks={'left': dict(active=[True]*7),
+                'right': dict(active=[True]*3 + [False] + [True]*3, episodes=episodes)},
+        anchor_groups=[(('right', e['anchorId']), [i]) for i, e in enumerate(episodes)],
+        anchor_bases=[np.eye(3)[:, [0, 2]]]*2, pose_size=0, anchor_end=4)
+    seed, bounds = np.zeros(4), np.full(4, .12)
+    np.testing.assert_allclose(_paired_material_seed(problem, seed, bounds), [.006, 0., -.006, 0.])
+    assert not problem.tracks['right']['active'][3] and not seed.any()
+    episodes[0]['worldXyzObserved'] = True
+    assert _paired_material_seed(problem, seed, bounds) is seed
+    episodes[0]['worldXyzObserved'] = False
+    region['positionsPixels'][1][0] += 5.
+    assert _paired_material_seed(problem, seed, bounds) is seed
+
+
 def test_temporal_root_seed_moves_root_and_material_together():
     roots = np.zeros((7, 3))
     roots[3, 0] = .07

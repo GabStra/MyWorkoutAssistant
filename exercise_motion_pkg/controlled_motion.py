@@ -6676,7 +6676,8 @@ def _admitted_ground_pose(admission, coordinates, payload, tracks, evidence, tra
     from .feco_contact import close_mirrored_stance, stationary_sole_sides
     from .canonical_rig_projection import exact_canonical_coordinates
     from .native_material_frames import (
-        _mirrored_model_side, apply_canonical_material_reference_mirror, mirrored_forefoot_stance)
+        _mirrored_model_side, apply_canonical_material_reference_mirror, mirrored_forefoot_stance,
+        partial_forefoot_stance)
 
     execution = payload.get('canonicalExecution') or {}
     sampling = _sampling_payload(admission[0].rig, coordinates)
@@ -6684,12 +6685,14 @@ def _admitted_ground_pose(admission, coordinates, payload, tracks, evidence, tra
     sides = (_mirrored_model_side(tracks, support_evidence=evidence)
              if execution.get('legs') == 'mirrored' else None)
     if (sides is None and execution.get('legs') == 'mirrored'
-            and execution.get('stance') == 'stationary_bilateral'
             and execution.get('torso') == 'sagittal' and 'materialFrames' in sampling
             and admission[0].regions and 'fullSole' in rig_feco_contact(payload)):
         # Both feet own material constraints. Align to the admitted pair, never
         # copy one foot over the other or refit the source correspondences.
-        proposal = mirrored_forefoot_stance(admission[0], sampling, admission[0].contact_tracks(admission[1]))
+        admitted_tracks = admission[0].contact_tracks(admission[1])
+        proposal = partial_forefoot_stance(admission[0], sampling, admitted_tracks)
+        if proposal is None and execution.get('stance') == 'stationary_bilateral':
+            proposal = mirrored_forefoot_stance(admission[0], sampling, admitted_tracks)
         if proposal is not None:
             trial = dict(sampling, coordinates=proposal)
             check = _ground_pose_check(admission, trial, stance_payload=payload)
@@ -29694,6 +29697,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         from .foot_geometry import foot_scale_from_pose, _sample_material_foot_geometry
         from .native_foot_geometry import validated_native_foot_geometry
         region_observations = source_region_observations(payload)
+        if region_observations is not None and validation_candidate is None:
+            from .equipment_scene import requires_torso_bench
+            if requires_torso_bench(payload.get('exerciseMotionContract') or {}, equipment):
+                region_observations['stationaryTorsoBench'] = True
         if (validation_candidate is None and support_authority['status'] == 'verified'
                 and not inferred_floor_keys and not pinned.any() and not body_support.get('required')
                 and region_observations is not None and payload.get('renderFloorY') is not None):
@@ -31552,7 +31559,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         equipment_reference = (target if equipment_kind(payload.get('exerciseMotionContract')) in
                                ('DUMBBELL', 'DUMBBELLS') else reference)
         equipment = (rack_equipment if rack_required and validation_candidate is None else
-                     bind_scene(payload, equipment_reference, names, equipment, validation_candidate))
+                     bind_scene(payload, equipment_reference, names, equipment, validation_candidate,
+                                stationary_bench=ground_admission[0].bench_pads if ground_admission else None))
         scene = equipment.get('scene')
         key_equipment = SceneRows(scene, names, np.arange(count), count, cyclic, solving=True, floor=payload.get('renderFloorY'))
     except (ValueError, KeyError, TypeError, IndexError) as error:

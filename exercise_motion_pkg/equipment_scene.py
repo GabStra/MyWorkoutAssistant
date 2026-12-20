@@ -627,7 +627,15 @@ def check_scene_contract(contract, constraint):
             raise ValueError("implement differs from generic template")
 
 
-def bind_scene(payload, reference, names, constraint, validation_candidate=None, *, rack_fraction=None):
+def requires_torso_bench(contract, constraint):
+    return (equipment_kind(contract) in ('DUMBBELL', 'DUMBBELLS')
+            and not constraint.get('sharedObject')
+            and constraint.get('handRelationship') != 'single'
+            and bool(bench_regions(contract) & {'torso', 'upper_back', 'back'}))
+
+
+def bind_scene(payload, reference, names, constraint, validation_candidate=None, *,
+               rack_fraction=None, stationary_bench=None):
     contract = payload.get("exerciseMotionContract") or {}
     if validation_candidate is not None:
         submitted = validation_candidate.get("equipmentConstraints") or {}
@@ -676,7 +684,8 @@ def bind_scene(payload, reference, names, constraint, validation_candidate=None,
             if hand:
                 scene['objects'].append(infer_hand_pad(reference, names, hand))
             elif kind in ('DUMBBELL', 'DUMBBELLS') and regions & {'torso', 'upper_back', 'back'}:
-                scene['objects'].extend(infer_bench(reference, names))
+                scene['objects'].extend(deepcopy(stationary_bench) if stationary_bench
+                                        else infer_bench(reference, names))
             constraint = {**constraint, "scene": scene}
     check_scene_contract(contract, constraint)
     if validation_candidate is not None and scene:

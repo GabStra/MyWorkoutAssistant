@@ -824,6 +824,12 @@ class ProductionTrajectory:
         self.shared_torso_slot = None
         self.regions = [] if region_observations is None else region_observations["regions"]
         self.foot_rays = (region_observations or {}).get("footRays")
+        # Fit the stationary support once, before the planted chain can move
+        # the torso. Its geometry travels with the worker request and scene.
+        self.bench_pads = None
+        if self.regions and region_observations.get("stationaryTorsoBench"):
+            from .bench_contact import infer_bench
+            self.bench_pads = infer_bench(rig.decode(baseline), rig.names)
         # A constant convex shoe correspondence is inferred independently of
         # the contact point. It is an optimistic whole-shoe region model, not
         # an observed vertex or an assertion of visible region membership.
@@ -857,6 +863,42 @@ class ProductionTrajectory:
                              span_rigidity_violations(rig.decode(baseline), rig.names).items()}
         self.labels = []
         self.cache = None
+
+    def _bench_gaps(self, points):
+        from .bench_contact import contact_errors
+
+        pads = []
+        for pad in self.bench_pads:
+            pose = pad["poses"][0]
+            pads.append((pad, np.asarray(pose["translation"])[None, :],
+                         Rotation.from_quat(pose["quaternionXYZW"]).as_matrix()[None, :, :]))
+        return contact_errors(points, self.rig.names, pads)
+
+    def _bench_margins(self, points):
+        from .equipment_scene import GRIP_LIMIT
+
+        for pad, gap in zip(self.bench_pads, self._bench_gaps(points), strict=True):
+            yield "bench_contact:" + pad["surfaceId"], GRIP_LIMIT - np.abs(gap)
+
+    def bench_contact_seed(self, value, bounds):
+        """Relieve root-induced pad error before restoring all original constraints."""
+        from scipy.ndimage import gaussian_filter1d
+        from .equipment_scene import GRIP_LIMIT
+
+        points = self.rig.decode(self.coordinates(value))
+        trial = value.copy()
+        translation = trial[:self.pose_size].reshape(self.count, self.width)[:, :3]
+        for pad, gap in zip(self.bench_pads, self._bench_gaps(points), strict=True):
+            if not np.isfinite(gap).all() or np.max(np.abs(gap)) <= GRIP_LIMIT:
+                continue
+            # A small interior target protects adjacent interpolated samples.
+            # Only the seed is smoothed. Admission measures the exact shell.
+            interior = GRIP_LIMIT * .875
+            correction = gaussian_filter1d(np.clip(gap, -interior, interior) - gap,
+                                           .05 * self.fps, mode="wrap" if self.cyclic else "nearest")
+            normal = Rotation.from_quat(pad["poses"][0]["quaternionXYZW"]).as_matrix()[:, 1]
+            translation += correction[:, None] * normal
+        return trial if np.all(np.abs(trial) <= bounds) else value
 
     def pose_coordinates(self, value):
         change = np.asarray(value)[:self.pose_size].reshape(self.count, self.width)
@@ -1383,6 +1425,9 @@ class ProductionTrajectory:
             units.append((unit, scale))
 
         add("production_playback_reach", reach, "meters", .1)
+        if getattr(self, "bench_pads", None):
+            for label, margin in self._bench_margins(sampled):
+                add(label, margin, "meters", .1)
         if contact_reach:
             raw_reach, reach_active = contact_reach["margins"], contact_reach["active"]
         else:
@@ -1739,6 +1784,11 @@ class ProductionTrajectory:
                 _capture.update(sampled=sampled, side_axes=side_axes, sample_indices=sample_indices)
             if "production_playback_reach" in requested:
                 out[sample_indices, col_map["production_playback_reach"]] = reach / .1
+            if any(label.startswith("bench_contact:") for label in requested):
+                # The native torso shell binds its dimensions on frame zero.
+                for label, margin in self._bench_margins(np.concatenate([points[:1], sampled])):
+                    if label in requested:
+                        out[sample_indices, col_map[label]] = margin[1:] / .1
             if need_reach:
                 if not contact_reach:
                     raw_reach, reach_active = sample_contact_reach_margins(
@@ -4492,6 +4542,8 @@ def solve_coupled_trajectory(rig, baseline, specs, pins, targets, *, project,
                     seed_rotation @ np.swapaxes(base_rotation, -1, -2)).as_rotvec()
             initial[:problem.pose_size] = pose.ravel()
     if problem.regions:
+        from .joint_plant_initialization import _paired_material_seed
+        initial = _paired_material_seed(problem, initial, bounds)
         q, offsets, report = _solve_observed_trajectory(
             problem, initial, bounds, deadline, coarse_seed=coarse_seed)
         tail = report.pop("_admittedNonPoseVariables", None)
@@ -5904,6 +5956,8 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
     from .hybrid_geometry_intent import prepare_geometry_intent
     with evidence.phase("initialization"):
         initial, geometry_intent = prepare_geometry_intent(problem, initial, bounds)
+        if getattr(problem, "bench_pads", None):
+            initial = problem.bench_contact_seed(initial, bounds)
         initial, reach_initialization = _condition_contact_reach_translation(
             problem, initial, bounds, subdivisions, deadline)
     evidence.checkpoint(initial, "prepared_initial")
