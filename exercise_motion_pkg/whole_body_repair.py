@@ -16,7 +16,8 @@ from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 from scipy.sparse import csr_matrix, diags, eye, kron
 
-from .contact_constraints import contact_frame_bounds, is_stationary_contact, motion_support_contacts, stationary_target_track
+from .contact_exposures import contact_frame_bounds, is_stationary_contact
+from .support_contacts import motion_support_contacts, stationary_target_track
 from .models import MotionFrame
 from .motion_metrics import body_orientation_axes
 from .temporal_quality import body_orientation_noise

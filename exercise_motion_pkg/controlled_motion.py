@@ -33,15 +33,12 @@ from .parallel_tail_jacobian import TailJacobianOverlap
 from .sequence_geometry import (
     contact_mask, fit_contact_mask, canonical_stance_compatibility, frame_basis, pose_digest, unit,
 )
+from .support_contacts import (
+    _airborne_epoch_track, _airborne_scoped_anchor_id, observed_ground_contact_mask,
+)
 from .contact_constraints import (
-    _airborne_epoch_track,
-    _airborne_scoped_anchor_id,
-    height_only_contact_contract,
-    height_only_contract_heights,
-    height_only_contract_residuals,
-    height_only_contract_sample_residuals,
-    observed_ground_contact_mask,
-    observed_support_contact_mask,
+    height_only_contact_contract, height_only_contract_heights, height_only_contract_residuals,
+    height_only_contract_sample_residuals, observed_support_contact_mask,
     verified_body_support_anchor_samples,
 )
 from .smpl_joint_names import SMPL_JOINT_NAMES, SMPL_JOINT_PARENTS
@@ -1567,12 +1564,11 @@ def source_support_authority(payload, support_evidence, trajectory_evidence):
     contacts or independently confirmed stationary body support authorize a
     planted-support claim.
     """
-    from .contact_constraints import (
-        is_observed_ground_contact, is_observed_support_contact,
-        is_observed_nonfoot_support_contact, is_stationary_contact,
-        motion_support_contacts,
-        nonfoot_support_source_bound,
+    from .support_contacts import (
+        is_observed_ground_contact, is_observed_support_contact, is_observed_nonfoot_support_contact,
+        motion_support_contacts, nonfoot_support_source_bound,
     )
+    from .contact_exposures import is_stationary_contact
     from .body_support_observation import observed_body_support_contacts
 
     support_evidence = support_evidence if isinstance(support_evidence, dict) else {}
@@ -2757,7 +2753,7 @@ def supported_reference_projection_metrics(
     """Keep local support projections only when every seed-reference gate holds."""
     from .equipment_constraints import validate_grip
     from .support_alignment import validate_alignment
-    from .support_geometry import validate_support_geometry
+    from .support_evidence import validate_support_geometry
 
     anatomy = support_reference_anatomy_metrics(points, names, anatomy_reference)
     geometry = validate_support_geometry(
@@ -2852,7 +2848,7 @@ def active_native_stationary_fullsole_episode(tracks, names, frame_count):
     if (not isinstance(tracks, dict) or tracks.get('version') != 2
             or type(frame_count) is not int or frame_count <= 0):
         return False
-    from .contact_interpolation import _validated_native_side_track
+    from .contact_tracks import _validated_native_side_track
     for side in ('left', 'right'):
         track = tracks.get(side)
         if not isinstance(track, dict):
@@ -2876,7 +2872,7 @@ def active_native_stationary_material_episode(tracks, names, frame_count):
     if (not isinstance(tracks, dict) or tracks.get('version') != 2
             or type(frame_count) is not int or frame_count <= 0):
         return False
-    from .contact_interpolation import _validated_native_side_track
+    from .contact_tracks import _validated_native_side_track
     for side in ('left', 'right'):
         track = tracks.get(side)
         if not isinstance(track, dict):
@@ -3656,12 +3652,10 @@ def native_typed_material_reuse_proof(payload):
         # field would fail at playback, so it must not be reused.
         if type(tracks.get('version')) is not int:
             return False
-        from .contact_interpolation import validate_native_track_options
+        from .contact_sampling import validate_native_track_options
         validate_native_track_options(tracks)
-        from .contact_interpolation import (
-            _validated_native_side_track,
-            native_material_key_sample_requirements,
-        )
+        from .contact_tracks import _validated_native_side_track
+        from .contact_interpolation import native_material_key_sample_requirements
         # A present-but-unreadable native-v2 side track must not collapse into
         # an empty key demand (which would read as "no coverage required" and
         # silently admit the cache). The shared validator owns track semantics:
@@ -3787,7 +3781,7 @@ def can_reuse_controlled_motion(payload):
     from .feco_contact import missing_bilateral_evidence
     if missing_bilateral_evidence(payload):
         return False
-    from .support_geometry import validate_support_geometry, validate_supported_shoe_orientation
+    from .support_evidence import validate_support_geometry, validate_supported_shoe_orientation
     from .support_alignment import validate_payload_alignment
     from .contact_constraints import source_support_mapping_unresolved
     from .rig_playback import mirrored_arm_policy_evidence, canonical_execution_policy_evidence
@@ -3978,7 +3972,7 @@ def source_foot_patch_clock_failure(payload, evidence=None):
             or np.any(np.diff(native_clock) <= 0.)):
         return {'reason': 'source_foot_patch_clock_invalid',
                 'detail': 'nonmonotonic_or_nonfinite_absolute_source_times'}
-    from .contact_constraints import mapped_foot_patch_state_indices
+    from .support_contacts import mapped_foot_patch_state_indices
     mapped = mapped_foot_patch_state_indices(
         source_evidence,
         frame_times,
@@ -6089,11 +6083,11 @@ def _validated_native_tracks(tracks, frame_count):
     if (not isinstance(tracks, dict) or tracks.get('version') != 2
             or type(tracks.get('version')) is not int):
         raise ValueError('native material tracks are unavailable')
-    from .contact_interpolation import validate_native_track_options
+    from .contact_sampling import validate_native_track_options
     validate_native_track_options(tracks)
     if type(frame_count) is not int or frame_count <= 0:
         raise ValueError('native material track frame count is unavailable')
-    from .contact_interpolation import _validated_native_side_track
+    from .contact_tracks import _validated_native_side_track
     validated = {}
     for side in ('left', 'right'):
         track = tracks.get(side)
@@ -6196,7 +6190,7 @@ def _source_contact_leg_targets(points, reference, names, tracks, payload,
     ankle follows. Unbound frames only re-aim the foot bone about a fixed
     ankle. The returned per-side goals are exact fixed-rig target positions.
     """
-    from .contact_interpolation import _native_material_point
+    from .contact_sampling import _native_material_point
     from .native_foot_geometry import validated_native_foot_geometry
 
     geometry = validated_native_foot_geometry(payload.get('nativeFootGeometry'))
@@ -6312,9 +6306,8 @@ def project_source_contact_articulation(coordinates, rig, reference, tracks,
     mirrored model-side leg is mirrored from the supported chain. Bone lengths,
     contact activity, timing and every non-leg joint stay unchanged.
     """
-    from .contact_interpolation import (
-        _native_material_point, reconcile_fragment_material_targets,
-        refresh_contact_foot_tracks)
+    from .contact_sampling import _native_material_point
+    from .contact_interpolation import reconcile_fragment_material_targets, refresh_contact_foot_tracks
     from .contact_heel_repair import _encode_targets
     from .shoe_geometry import foot_scale_from_pose
     from .material_axes import material_axes
@@ -6763,7 +6756,7 @@ def _sampling_payload(rig, coordinates):
 
 def _refresh_native_foot_contact_tracks(rig, coordinates, tracks, evidence):
     """Serialize the same episode-bound material axes used by support checks."""
-    from .support_geometry import _native_side_axes_for_coordinates
+    from .surface_binding import _native_side_axes_for_coordinates
     bound_evidence = {**(evidence or {}), '_nativeFootMaterialTracks': tracks}
     side_axes = _native_side_axes_for_coordinates(rig, coordinates, bound_evidence)
     expected_sides = {side for side in ('left', 'right') if side in tracks}
@@ -7216,8 +7209,8 @@ def native_material_key_sample_requirements_by_side(tracks):
     required_by_side = {}
     if not (isinstance(tracks, dict) and tracks.get('version') == 2):
         return required_by_side
-    from .contact_interpolation import (
-        _native_episode_by_frame, _validated_native_side_track)
+    from .contact_sampling import _native_episode_by_frame
+    from .contact_tracks import _validated_native_side_track
     for side in ('left', 'right'):
         track = tracks.get(side)
         if not isinstance(track, dict):
@@ -7484,7 +7477,7 @@ def _initial_native_height_playback_metrics(measure, report):
     This guard is only for the skip-solve readiness measurement. Final playback
     validation still propagates the typed failure to rejected-state retention.
     """
-    from .contact_interpolation import ContactFootIKUnreachable
+    from .contact_sampling import ContactFootIKUnreachable
     try:
         return measure()
     except ContactFootIKUnreachable as error:
@@ -7743,7 +7736,8 @@ def _playback_vertical_contact_sample_error(
 
 def _playback_support_geometry_passed(coordinates, rig, payload, *, cyclic=False):
     """Check stationary support across interpolated frames before skipping fit."""
-    from .support_geometry import support_evidence, validate_support_geometry
+    from .surface_binding import support_evidence
+    from .support_evidence import validate_support_geometry
 
     if not support_evidence(payload).get('required'):
         return True
@@ -9084,7 +9078,7 @@ def apply_supported_floor_clearance(coordinates, rig, pinned, contact_targets, f
             return False
         # A pre-existing playback miss may remain for its owning polish stage;
         # floor correction must improve the actual outsole without adding one.
-        from .contact_interpolation import ContactFootIKUnreachable
+        from .contact_sampling import ContactFootIKUnreachable
         try:
             return material_before <= 0.0 or material_lift(values) < material_before - 1e-9
         except ContactFootIKUnreachable:
@@ -10884,10 +10878,11 @@ def _native_material_plane_signed_residuals(points, names, side, track, cursors,
     (negative: sole below the support plane) from lift (positive: sole above).
     Only ``verticalOnly`` episodes are owned; other samples stay NaN.
     """
-    from .contact_interpolation import (
-        _native_episode_by_frame, _native_interval_contact_mask,
-        _native_material_point, _validated_native_side_track,
-        is_native_rolling_interval_episode, native_lowest_admissible_sole_point)
+    from .contact_sampling import (
+        _native_episode_by_frame, _native_interval_contact_mask, _native_material_point,
+        is_native_rolling_interval_episode, native_lowest_admissible_sole_point,
+    )
+    from .contact_tracks import _validated_native_side_track
 
     cursors = np.asarray(cursors, dtype=float).reshape(-1)
     count = len(cursors)
@@ -11115,7 +11110,7 @@ def native_sole_plane_contact_repair(coordinates, rig, *, sampling_rig=None,
     correction stays within ``maximum_correction_m``, and only the leg-plant
     coordinates changed. Otherwise the original coordinates are returned.
     """
-    from .contact_interpolation import _validated_native_side_track
+    from .contact_tracks import _validated_native_side_track
     from .shoe_geometry import _sample_material_foot_geometry, foot_scale_from_pose, shoe_vertices
     from .native_foot_geometry import validated_native_foot_geometry
     from .material_axes import material_axes
@@ -12608,7 +12603,7 @@ class ProductionSurfaceConstraints:
     """
 
     def __init__(self, payload):
-        from .support_geometry import support_evidence
+        from .surface_binding import support_evidence
         self.payload = payload
         self.evidence = support_evidence(payload)
         count = len(payload['frames'])
@@ -12622,7 +12617,7 @@ class ProductionSurfaceConstraints:
         from .rig_sampling import _native_sampling_rig, sample_rig
         from .rig_coordinates import decode_rig
         from .foot_geometry import validate_material_shoes
-        from .support_geometry import _body_surface_contact_validation
+        from .support_evidence import _body_surface_contact_validation
         names = self.payload['jointNames']
         rig = dict(self.payload['fixedRig'],
                    coordinates=np.asarray(coordinates).reshape(
@@ -15272,7 +15267,7 @@ def serialize_coordinates_to_candidate(payload, coordinates, rig):
     # material episodes were not bound against.
     axes = None
     if getattr(rig, 'material_frames', None) is not None:
-        from .support_geometry import _native_side_axes_for_coordinates
+        from .surface_binding import _native_side_axes_for_coordinates
         axes = _native_side_axes_for_coordinates(
             rig, q, {'_nativeFootMaterialTracks': candidate['fixedRig'].get('contactFootTracks')})
     if axes is None:
@@ -18518,12 +18513,8 @@ def world_jerk_feasibility_jacobian(coordinates, rig, world_d3, fit_target):
 
 def _stationary_source_anchor_groups(payload, names, count):
     """Map source-confirmed planted feet/ankles to shared stance identities."""
-    from .contact_constraints import (
-        contact_frame_bounds,
-        is_stationary_contact,
-        motion_space_support_evidence,
-        motion_support_contacts,
-    )
+    from .contact_exposures import contact_frame_bounds, is_stationary_contact
+    from .support_contacts import motion_space_support_evidence, motion_support_contacts
 
     groups = np.full((count, len(names)), None, dtype=object)
     confidences = np.full((count, len(names)), np.nan, dtype=float)
@@ -18819,7 +18810,7 @@ def _authoritative_support_projection_joints(body_support, names):
     stationary = set(body_support.get('stationaryJoints') or []) & set(names)
     if not stationary:
         return set()
-    from .support_geometry import evidence_is_complete
+    from .surface_binding import evidence_is_complete
     if not evidence_is_complete(body_support, names):
         return set()
     plane_constrained_joints = {
@@ -19070,10 +19061,8 @@ def _prepare_source_projection_fit_constraints(
             'groundPitchAuthority')
         or {})
     ray_holdouts = frozenset(foot_ray_holdout_source_frames)
-    from .contact_constraints import (
-        _foot_patch_times_in_parent_clock,
-        _source_timeline_mapping_for_payload,
-    )
+    from .support_contacts import _foot_patch_times_in_parent_clock
+    from .contact_exposures import _source_timeline_mapping_for_payload
     source_timeline_mapping = _source_timeline_mapping_for_payload(payload)
 
     def patch_times_in_fit_clock(source_times, evidence=source_support_evidence):
@@ -19447,7 +19436,7 @@ def _prepare_source_projection_fit_constraints(
     source_foot_heel_unresolved_toe_only_by_side = {}
     source_foot_pitch_reference_source_by_side = {}
     fit_joint_index = {name: index for index, name in enumerate(names)}
-    from .contact_constraints import motion_space_support_evidence
+    from .support_contacts import motion_space_support_evidence
     body_support = motion_space_support_evidence(payload).get('bodySupport') or {}
     support_plane_authoritative_joints = _authoritative_support_projection_joints(
         body_support, names,
@@ -21853,9 +21842,7 @@ def canonicalize_heel_unobserved_articulation_reference(
     }
     if not required_joints <= set(names):
         return reference, None
-    from .contact_constraints import (
-        fit_frame_foot_patch_states_by_side,
-    )
+    from .support_contacts import fit_frame_foot_patch_states_by_side
     patch = (evidence or {}).get('footPatchEvidence') or {}
     feet = (patch.get('feet') or {}) if patch.get('available') is True else {}
     pitch_sources = {
@@ -25158,7 +25145,7 @@ def _body_support_pins_and_targets(points, names, pinned, rig, fit_support_evide
     pinned = add_body_support_stationary_pins(
         pinned, names, body_support, fit_support_evidence)
     if native_foot_tracks is not None:
-        from .contact_interpolation import suppress_native_foot_pins
+        from .contact_tracks import suppress_native_foot_pins
         pinned = suppress_native_foot_pins(
             pinned, names, native_foot_tracks,
             support_evidence=fit_support_evidence)
@@ -25202,7 +25189,7 @@ def _body_support_pins_and_targets(points, names, pinned, rig, fit_support_evide
 
 def _audited_inferred_support_context(source_payload, points, names):
     """Source-audit an inferred finite torso support; returns (context, preflight)."""
-    from .support_geometry import audit_inferred_support_source, inferred_support_fit_contract
+    from .support_evidence import audit_inferred_support_source, inferred_support_fit_contract
     mapping = ((source_payload.get('sourcePoseCameraReference') or {})
                .get('sourceTimelineMapping') or {})
     try:
@@ -25227,7 +25214,7 @@ def _audited_inferred_support_context(source_payload, points, names):
 def _candidate_bound_inferred_hypothesis(validation_candidate, names):
     """The candidate's stored inferred-support hypothesis iff its identity binds the
     exact serialized candidate coordinates and the replay source identity."""
-    from .support_geometry import inferred_support_candidate_identity
+    from .support_evidence import inferred_support_candidate_identity
     hypothesis = validation_candidate.get('inferredBodySupportGeometry')
     if not isinstance(hypothesis, dict) or not isinstance(hypothesis.get('surfaces'), list):
         return None
@@ -25252,7 +25239,7 @@ def _replay_inferred_hypothesis(validation_candidate, candidate, names):
     playback verifier still recomputes the proof and decides admission.
     Anything malformed or unbound returns None (fail closed).
     """
-    from .support_geometry import inferred_support_candidate_identity
+    from .support_evidence import inferred_support_candidate_identity
     hypothesis = _candidate_bound_inferred_hypothesis(validation_candidate, names)
     if hypothesis is None:
         return None
@@ -25286,7 +25273,7 @@ def _verify_replay_inferred_geometry(context, hypothesis, candidate, names):
     Uses only the authenticated source audit, the replayed candidate's own
     coordinates and the hypothesis geometry; nothing is read from a prior verdict.
     """
-    from .support_geometry import verify_inferred_support_geometry
+    from .support_evidence import verify_inferred_support_geometry
     source_payload, source_audit, _ = context
     points = np.asarray([[frame['joints'][name] for name in names]
                          for frame in candidate['frames']], dtype=float)
@@ -25420,7 +25407,7 @@ def _source_foot_rest_pitch_selection(constraint, payload, names, points):
     reproduce exactly that source-selected context for the prepared geometry
     baseline instead of inheriting any candidate-derived value it copied.
     """
-    from .contact_constraints import motion_space_support_evidence
+    from .support_contacts import motion_space_support_evidence
     from .foot_geometry import calibrated_foot_rest_pitches
 
     calibrated = calibrated_foot_rest_pitches(
@@ -26311,7 +26298,8 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
             "applied": False,
             "reason": "source_support_mapping_unresolved",
         }
-    from .support_geometry import evidence_is_complete, support_contact_readiness
+    from .surface_binding import evidence_is_complete
+    from .support_evidence import support_contact_readiness
     stance_compatibility = canonical_stance_compatibility(payload)
     if not stance_compatibility['passed']:
         return payload, {'applied': False, 'strategy': CONTROLLED_MOTION_STRATEGY,
@@ -26471,7 +26459,7 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
 def add_body_support_stationary_pins(pinned, names, body_support, support_evidence):
     """Add the shared per-joint support scope to the fitter's pin mask."""
     result = np.asarray(pinned, dtype=bool).copy()
-    from .support_geometry import support_contact_masks
+    from .support_masks import support_contact_masks
     evidence = {**(body_support if isinstance(body_support, dict) else {}),
                 **(support_evidence if isinstance(support_evidence, dict) else {})}
     shared_mask, _ = support_contact_masks(evidence, names, len(result))
@@ -26524,7 +26512,8 @@ def apply_canonical_stance_targets(payload, targets, names, pinned, *,
     if (payload.get('canonicalExecution') or {}).get('stance') != 'stationary_bilateral':
         return targets
     targets = targets.copy()
-    from .contact_constraints import fit_frame_full_sole_masks, motion_space_support_evidence
+    from .contact_constraints import fit_frame_full_sole_masks
+    from .support_contacts import motion_space_support_evidence
     frames = payload.get('frames') or []
     frame_times = [
         frame.get('sourceTimeSec') if isinstance(frame, dict) else None
@@ -27055,7 +27044,8 @@ def _verified_support_wrap_deferral(payload, selection=None, *, source_phase=Non
     from .contact_constraints import source_support_mapping_unresolved
     from .sequence_geometry import contact_mask
     from .body_support_observation import materialize_stationary_sole_support
-    from .support_geometry import evidence_is_complete, support_contact_readiness
+    from .surface_binding import evidence_is_complete
+    from .support_evidence import support_contact_readiness
 
     reference = payload.get('sourcePoseCameraReference') or {}
     camera = reference.get('camera') or {}
@@ -28043,7 +28033,7 @@ def _registered_ground_contact_placement(payload, points, names, frames, evidenc
     floor = payload.get('renderFloorY')
     if isinstance(floor, (int, float)) and np.isfinite(floor):
         return payload, None
-    from .contact_constraints import observed_ground_contact_mask
+    from .support_contacts import observed_ground_contact_mask
     ground = observed_ground_contact_mask(evidence, names, len(frames))
     if ground.shape != (len(frames), len(names)) or not ground.any():
         return payload, None
@@ -28332,9 +28322,8 @@ def _qualify_toe_only_fit_anchors(evidence):
         return evidence
     from copy import deepcopy
     from .source_support_tracking import material_episode_scene_registered
-    from .contact_constraints import (
-        is_observed_support_contact, registered_forefoot_coverage, _contiguous_runs,
-    )
+    from .support_contacts import is_observed_support_contact, _contiguous_runs
+    from .contact_constraints import registered_forefoot_coverage
 
     result = deepcopy(evidence)
     coverage = {}
@@ -28514,8 +28503,9 @@ def prepare_source_native_endpoint_authority(source_payload, *,
                                              use_inferred_rolling_support=False):
     """Derive full-sole endpoint ownership exclusively from the source payload."""
     from .body_support_observation import materialize_stationary_sole_support
-    from .contact_constraints import stationary_contact_anchor_ids, observed_ground_contact_mask
-    from .contact_interpolation import build_native_foot_contact_tracks, suppress_native_foot_pins
+    from .support_contacts import stationary_contact_anchor_ids, observed_ground_contact_mask
+    from .contact_interpolation import build_native_foot_contact_tracks
+    from .contact_tracks import suppress_native_foot_pins
     from .foot_geometry import calibrated_foot_rest_pitches
     from .heel_contacts import resolved_foot_side_axes
     from .native_foot_geometry import (
@@ -28594,7 +28584,7 @@ def prepare_source_native_endpoint_authority(source_payload, *,
         inferred_floor_keys=floor_keys)
     # The fit adds the shared body-support stationary scope (e.g. a knee on a
     # bench) before native-foot suppression; the authority must mirror it.
-    from .support_geometry import support_evidence as source_support_evidence
+    from .surface_binding import support_evidence as source_support_evidence
     pins = add_body_support_stationary_pins(
         pins, names, source_support_evidence(source), evidence)
     observed = suppress_native_foot_pins(
@@ -28843,8 +28833,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             if validation_candidate is not None else None
         )
         if isinstance(existing_tracks, dict) and existing_tracks.get('version') == 2:
-            from .contact_interpolation import (_validated_native_side_track,
-                                                validate_native_contact_track_geometry)
+            from .contact_tracks import (
+                _validated_native_side_track, validate_native_contact_track_geometry,
+            )
             try:
                 side_axes = {side: np.asarray(existing_tracks[side]['sideAxes'], dtype=float)
                              for side in ('left', 'right') if side in existing_tracks}
@@ -28885,7 +28876,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             fit_support_evidence['_nativeFootScale'] = float(
                 foot_scale_from_pose(points[0], names))
             fit_support_evidence['nativeFootGeometry'] = payload['nativeFootGeometry']
-            from .contact_interpolation import suppress_native_foot_pins
+            from .contact_tracks import suppress_native_foot_pins
             pinned = suppress_native_foot_pins(
                 pinned, names, native_foot_tracks,
                 support_evidence=fit_support_evidence)
@@ -28967,7 +28958,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             if placement_reference == 'original_source_root_in_baked_frame'
             else 'smoothed_discontinuous_input_root'
         )
-    from .contact_constraints import observed_ground_contact_mask
+    from .support_contacts import observed_ground_contact_mask
     ground_contacts = observed_ground_contact_mask(fit_support_evidence, names, len(frames))
     pre_registration_points = points
     # Placement registration is a source-derived 2D/temporal correction. Use
@@ -29101,7 +29092,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             fit_support_evidence['_nativeFootScale'] = float(
                 foot_scale_from_pose(points[0], names))
             fit_support_evidence['nativeFootGeometry'] = payload['nativeFootGeometry']
-            from .contact_interpolation import suppress_native_foot_pins
+            from .contact_tracks import suppress_native_foot_pins
             pinned = suppress_native_foot_pins(
                 pinned, names, native_foot_tracks,
                 support_evidence=fit_support_evidence)
@@ -29186,7 +29177,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         rig.native_foot_geometry_for_sampling = payload['nativeFootGeometry']
         rig.native_foot_scale_for_sampling = float(foot_scale_from_pose(points[0], names))
     rig.source_direction_authority = direction_authority
-    from .contact_constraints import stationary_contact_anchor_ids
+    from .support_contacts import stationary_contact_anchor_ids
     rig.contact_anchor_ids = stationary_contact_anchor_ids(fit_support_evidence, names, len(frames))
     from .sequence_geometry import model_intent_contact_mask
     rig.model_intent_contact_mask = model_intent_contact_mask(
@@ -29547,7 +29538,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if region_coordinates is None:
             return payload, {**report, 'reason': 'material_region_calibration_unresolved'}
         rig.initial[:] = region_coordinates
-    from .support_geometry import support_evidence, calibrate_support_pose, validate_support_geometry, geometry_constraint_errors, geometry_dependencies
+    from .surface_binding import support_evidence
+    from .support_geometry import (
+        calibrate_support_pose, geometry_constraint_errors, geometry_dependencies,
+    )
+    from .support_evidence import validate_support_geometry
     body_support = support_evidence(payload)
     if periodic_proposal is not None:
         from .source_coupled_inference import run_registered_periodic_proposal
@@ -29613,7 +29608,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         """Current FK native side axes for exactly these reference points."""
         if not isinstance(body_support.get('_nativeFootMaterialTracks'), dict):
             return None
-        from .support_geometry import _native_side_axes_for_coordinates
+        from .surface_binding import _native_side_axes_for_coordinates
         candidate = np.asarray(coordinates, dtype=float)
         if not np.allclose(rig.decode(candidate), candidate_points, rtol=0., atol=1e-6):
             return None
@@ -30024,7 +30019,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # stationary, inside the source-derived pin scope and consistent with the
         # source-owned endpoints; the bodySupport check still tests the surface.
         from .kinematic_policy import SUPPORT_TOLERANCE_METERS
-        from .support_geometry import plant_only_body_support, support_contact_masks
+        from .support_geometry import plant_only_body_support
+        from .support_masks import support_contact_masks
         replay_plant_only = plant_only_body_support(body_support)
         try:
             (pinned, contact_targets, ankle_anchor_calibration,
@@ -30165,9 +30161,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if support_pose is None:
             # Unknown source contact may be eligible for a separately audited
             # inferred surface; it is not equivalent to observed calibration.
-            from .support_geometry import (
-                audit_inferred_support_source, inferred_support_fit_contract,
-            )
+            from .support_evidence import audit_inferred_support_source, inferred_support_fit_contract
             inferred_support_context, inferred_preflight = _audited_inferred_support_context(
                 trusted_context_source_payload, points, names)
             report['inferredSupportPreflight'] = inferred_preflight
@@ -30255,7 +30249,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 not np.any(pinned) and not native_fullsole_admission
                 and active_native_stationary_material_episode(
                     native_foot_tracks, names, len(points)))
-            from .contact_constraints import observed_sole_ground_mask
+            from .support_contacts import observed_sole_ground_mask
             sole_plane_admission = bool(np.any(observed_sole_ground_mask(
                 fit_support_evidence, names, len(points))))
             if (np.any(pinned) or native_fullsole_admission
@@ -31300,7 +31294,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 },
             }
     if trusted_fit_context is not None:
-        from .contact_constraints import stationary_contact_anchor_ids
+        from .support_contacts import stationary_contact_anchor_ids
         from .fit_context import trusted_fit_endpoint_targets
         try:
             # The envelope clock is checked against the candidate by the
@@ -31426,7 +31420,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     def resolved_ground_ankles():
         """Resolved observed ground contacts, shared by producer and gate."""
         if 'mask' not in _resolved_ground_cache:
-            from .contact_constraints import observed_sole_ground_mask
+            from .support_contacts import observed_sole_ground_mask
             _resolved_ground_cache['mask'] = observed_ground_contact_mask(
                 fit_support_evidence, names, count, require_resolved=True)
             # Lowest-sole-vertex support includes the bounded occluded-heel toe
@@ -31715,7 +31709,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     subframe_equipment = SceneRows(scene, names, subframe_cursors, count, cyclic, solving=True, floor=payload.get('renderFloorY'))
     subframe_first = np.floor(subframe_cursors).astype(int)
     subframe_last = (subframe_first+1)%count
-    from .contact_constraints import interpolated_contact_mask, stationary_contact_anchor_ids
+    from .contact_constraints import interpolated_contact_mask
+    from .support_contacts import stationary_contact_anchor_ids
     rig.contact_anchor_ids = stationary_contact_anchor_ids(fit_support_evidence, names, count)
     from .sequence_geometry import model_intent_contact_mask
     rig.model_intent_contact_mask = model_intent_contact_mask(
@@ -31766,7 +31761,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 continue
             inferred_anchor_authorities.append(authority)
 
-        from .contact_constraints import contact_frame_bounds
+        from .contact_exposures import contact_frame_bounds
         patch_feet_map = ((source_support.get('footPatchEvidence') or {}).get('feet') or {})
         # A coupled body-support solve already owns foot anchoring; a second,
         # foot-patch-derived authority would conflict with it, so unresolved-patch
@@ -32411,7 +32406,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         return np.r_[root_acceleration.ravel(),root_jerk.ravel()]
 
     def native_material_axis_rows(points, side_axes, frame_positions=None):
-        from .support_geometry import _native_foot_material_contact_residuals
+        from .support_evidence import _native_foot_material_contact_residuals
         return _native_foot_material_contact_residuals(
             points, names, local_geometry_evidence,
             frame_positions=frame_positions,
@@ -32453,7 +32448,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     native_axis_rotation_slots = sorted(native_axis_rotation_slots)
 
     def current_native_side_axes(coordinates, frame_positions=None):
-        from .support_geometry import _native_side_axes_for_coordinates
+        from .surface_binding import _native_side_axes_for_coordinates
         return _native_side_axes_for_coordinates(
             rig, coordinates, local_geometry_evidence,
             frame_positions=frame_positions,
@@ -32693,7 +32688,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         unconstrained_subframe = (rig.decode(subframe_coordinates, project_socket=False)
                                  if _geometry is None else _geometry[4])
         projected_anchor_episodes = update_inferred_anchor_targets(candidate, subframe)
-        from .support_geometry import _native_side_axes_for_coordinates
+        from .surface_binding import _native_side_axes_for_coordinates
         key_native_side_axes = _native_side_axes_for_coordinates(
             rig, coordinates, local_geometry_evidence)
         subframe_native_side_axes = _native_side_axes_for_coordinates(
@@ -32933,7 +32928,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 {**playback_rig, 'coordinates': coordinates}, subframe_cursors, wrap=cyclic)
             subframe = rig.decode(subframe_coordinates)
             unconstrained_subframe = rig.decode(subframe_coordinates, project_socket=False)
-            from .support_geometry import _native_side_axes_for_coordinates
+            from .surface_binding import _native_side_axes_for_coordinates
             key_native_side_axes = _native_side_axes_for_coordinates(
                 rig, coordinates, local_geometry_evidence)
             subframe_native_side_axes = _native_side_axes_for_coordinates(
@@ -33012,8 +33007,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
 
         def geometry_owner_rows(evidence):
             """Point-read owners mirroring the geometry_errors column order."""
-            from .support_geometry import (_body_surface_contact_columns,
-                                           chain_support_plane)
+            from .support_evidence import _body_surface_contact_columns, chain_support_plane
             rows = []
             for contact in evidence.get('soleContacts', []):
                 rows.append(_owner(contact['joints'][1], contact['joints'][2]))
@@ -33590,8 +33584,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                            - np.asarray(subframe, dtype=float)).max(axis=(1, 2))
             if (np.any(moved > 1e-12)
                     or getattr(rig, 'material_frames', None) is not None):
-                from .contact_interpolation import (
-                    ContactFootIKUnreachable, sample_contact_foot_tracks)
+                from .contact_sampling import ContactFootIKUnreachable, sample_contact_foot_tracks
                 sampling_view = _sampling_payload(rig, coordinates)
                 canonical = payload.get('canonicalExecution')
                 sampling_view['_canonicalExecutionForSampling'] = (
@@ -34564,8 +34557,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 coupled_native_marker_direction,
                 KNEE_EXCURSION_SEARCH_INTERIOR, COUPLED_VECTOR_KEYS,
             )
-            from .contact_interpolation import ContactFootIKUnreachable
-            from .support_geometry import inferred_support_coverage_margin
+            from .contact_sampling import ContactFootIKUnreachable
+            from .support_evidence import inferred_support_coverage_margin
             from scipy.ndimage import gaussian_filter1d
 
             restoration_report = {'status': 'started', 'acceptance': 'validation_pending'}
@@ -37816,7 +37809,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     )
                 )
                 if inferred_support_context is not None:
-                    from .contact_interpolation import ContactFootIKUnreachable
+                    from .contact_sampling import ContactFootIKUnreachable
                     try:
                         solved = solve_inferred_body_support(current, int(max_evaluations))
                     except (ValueError, KeyError, TypeError, IndexError, ContactFootIKUnreachable) as error:
@@ -38349,7 +38342,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and not body_support.get('required')
                 and not payload.get('elevatedSupportSurfaces')):
             floor_clearance_ownership = {}
-            from .contact_interpolation import ContactFootIKUnreachable
+            from .contact_sampling import ContactFootIKUnreachable
             try:
                 rig.initial[:], floor_lift = apply_supported_floor_clearance(
                     rig.initial, rig, fit_contact_pinned, contact_targets, floor, cyclic=cyclic,
@@ -38651,7 +38644,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 return rejected, {**report, 'applied': False,
                                  'reason': 'native_fullsole_fit_endpoint_projection_failed',
                                  'maximumErrorMeters': endpoint_error}
-            from .support_geometry import _native_side_axes_for_coordinates
+            from .surface_binding import _native_side_axes_for_coordinates
             current_axes = _native_side_axes_for_coordinates(
                 rig, rig.initial, local_geometry_evidence)
             axis_scale = float(local_geometry_evidence.get('_nativeFootScale') or scale)
@@ -38785,7 +38778,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             sole_plane_repair_inputs.add(sole_plane_digest)
             sole_tracks = (contact_foot_tracks if contact_foot_tracks is not None
                            else native_foot_tracks)
-            from .contact_interpolation import ContactFootIKUnreachable
+            from .contact_sampling import ContactFootIKUnreachable
             from .native_contact_reach import restore_height_contact_reach
             _, sole_tracks, reach_binding_error = establish_native_playback_contact_binding(
                 rig, rig.initial, sole_tracks, body_support,
@@ -38989,7 +38982,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             immutable=validation_candidate is not None)
         if native_refresh_error is not None:
             report['nativeMaterialPlaybackRefreshError'] = native_refresh_error
-        from .contact_interpolation import ContactFootIKUnreachable
+        from .contact_sampling import ContactFootIKUnreachable
         try:
             playback_height_contact_error = _playback_vertical_contact_sample_error(
                 rig.initial, rig, height_only_contract, cyclic=cyclic,
@@ -39649,8 +39642,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             fixed_rig_payload['contactFootTracks'] = contact_foot_tracks
         if contact_foot_tracks is None:
             # Export source-owned toe tracks after the final pose/offset repair.
-            from .contact_constraints import stationary_contact_anchor_ids
-            from .contact_interpolation import build_contact_foot_tracks
+            from .support_contacts import stationary_contact_anchor_ids
+            from .contact_sampling import build_contact_foot_tracks
             source_anchor_ids = stationary_contact_anchor_ids(fit_support_evidence, names, count)
             track_pins = np.zeros_like(source_contact_pinned)
             for side in ('left', 'right'):
@@ -39694,7 +39687,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             # stationary is refused and reported instead of re-signed.
             try:
                 from .contact_interpolation import resign_inferred_material_targets
-                from .contact_constraints import observed_sole_plane_mask
+                from .support_contacts import observed_sole_plane_mask
                 from .shoe_geometry import _sample_material_foot_geometry
                 final_points = rig.decode(serialized_coordinates)
                 final_geometry = _sample_material_foot_geometry(
@@ -39787,7 +39780,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # Choosing a new bounds-centred placement here changes its coordinates,
         # floor and source bindings after the exact proposal was measured.
         from .rig_sampling import _native_sampling_rig, sample_rig as sample_playback_rig
-        from .contact_interpolation import ContactFootIKUnreachable
+        from .contact_sampling import ContactFootIKUnreachable
         from scipy.spatial.transform import Rotation
         placement_rotation = np.asarray(
             (candidate.get('scenePlacement') or {}).get('rotationVector', [0., 0., 0.]),
@@ -42375,7 +42368,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             projection_key = ('contactRootPoseProjection' if pose_registration
                               else 'contactRootProjection')
             if pose_registration:
-                from .contact_constraints import motion_support_contacts
+                from .support_contacts import motion_support_contacts
                 anchor_ids = np.array(rig.contact_anchor_ids, dtype=object, copy=True)
                 timed_names = {contact.get('jointName') for contact in motion_support_contacts(body_support)}
                 source_digest = body_support.get('sourceVideoSha256')

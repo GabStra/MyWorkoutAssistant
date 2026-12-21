@@ -92,7 +92,8 @@ REVIEW_VIDEO_FFMPEG_TIMEOUT_SECONDS = 120.0
 
 from exercise_motion_pkg.contact_sheet_guidance import CONTACT_SHEET_READING_INSTRUCTIONS
 from exercise_motion_pkg.contact_sheet_crop import persistent_border_crop
-from exercise_motion_pkg.contact_constraints import is_observed_ground_contact, is_stationary_contact
+from .support_contacts import is_observed_ground_contact
+from .contact_exposures import is_stationary_contact
 from exercise_motion_pkg.foot_contact_observation import (
     POLICY_VERSION as FOOT_CONTACT_POLICY_VERSION,
     add_observed_foot_contacts,
@@ -1445,6 +1446,15 @@ def candidate_result_has_terminal_quality_decision(result: dict[str, Any]) -> bo
 
 
 _TERMINAL_DECISION_CODE_INPUTS = (
+    "support_masks.py",
+    "surface_binding.py",
+    "support_evidence.py",
+    "contact_tracks.py",
+    "contact_sampling.py",
+    "contact_exposures.py",
+    "support_contacts.py",
+    "support_answers.py",
+    "support_stationarity.py",
     "rig_coordinates.py",
     "rig_sampling.py",
     "anatomy_constraints.py",
@@ -15333,7 +15343,7 @@ def materialized_output_acceptance_metrics(
         export_payload if export_payload is not None else {},
         source_foot_support_evidence,
     )
-    from .support_geometry import declare_support_requirements, validate_final_support_geometry
+    from .support_evidence import declare_support_requirements, validate_final_support_geometry
     support_payload = copy.deepcopy(export_payload or {})
     declare_support_requirements(support_payload, exercise_motion_contract)
     body_support_metrics = validate_final_support_geometry(support_payload)
@@ -16117,12 +16127,9 @@ def body_support_contract_evidence_status(
         for item in requirements.get(disposition, [])
     )
     from .body_support_observation import (
-        _has_timed_direct_contact,
-        _has_timed_regional_direct_contact,
-        observed_body_support_contacts,
-        validated_body_support_answer,
-        validated_body_support_contact_timeline,
+        _has_timed_direct_contact, _has_timed_regional_direct_contact, observed_body_support_contacts,
     )
+    from .support_answers import validated_body_support_answer, validated_body_support_contact_timeline
 
     observed = evidence.get("bodySupportObservation")
     answer = validated_body_support_answer(observed)
@@ -16420,7 +16427,7 @@ def pre_reconstruction_source_foot_support_evidence(
     if not isinstance(evidence, dict):
         return None
     if "reviewedNegativeSupport" in evidence:
-        from .support_geometry import reviewed_source_support_veto
+        from .support_evidence import reviewed_source_support_veto
 
         # Compare against the retained claims before a policy refresh can
         # replace them. The stage must see the same veto as direct readback.
@@ -16449,7 +16456,7 @@ def pre_reconstruction_source_foot_support_evidence(
     )
     cached_body_support = evidence.get("bodySupportObservation")
     if isinstance(cached_body_support, dict):
-        from .body_support_observation import validated_body_support_answer
+        from .support_answers import validated_body_support_answer
         if (str(cached_body_support.get("sourceVideoSha256") or "").casefold()
                 != matching_source_hash
                 or validated_body_support_answer(cached_body_support) is None):
@@ -16457,7 +16464,7 @@ def pre_reconstruction_source_foot_support_evidence(
                         if key != "bodySupportObservation"}
 
     if isinstance(preflight_observation, dict):
-        from .body_support_observation import validated_body_support_answer
+        from .support_answers import validated_body_support_answer
         if (str(preflight_observation.get("sourceVideoSha256") or "").casefold() == matching_source_hash
                 and validated_body_support_answer(preflight_observation) is not None):
             # Attach before the freshness decision so a classification computed
@@ -16484,7 +16491,7 @@ def pre_reconstruction_source_foot_support_evidence(
         source_hash = str(reference.get("sourceVideoSha256") or "").casefold()
         if (isinstance(old_body_support, dict)
                 and str(old_body_support.get("sourceVideoSha256") or "").casefold() == source_hash):
-            from .body_support_observation import validated_body_support_answer
+            from .support_answers import validated_body_support_answer
             if validated_body_support_answer(old_body_support) is not None:
                 refreshed["bodySupportObservation"] = old_body_support
         if "reviewedNegativeSupport" in evidence:
@@ -16606,7 +16613,7 @@ def preflight_candidate_body_support(
         metrics = load_pre_reconstruction_exact_source_phase_metrics(candidate_workspace)
         retained = metrics.get("sourceFootSupportEvidence") if isinstance(metrics, dict) else None
         if isinstance(retained, dict) and "reviewedNegativeSupport" in retained:
-            from .support_geometry import pre_reconstruction_source_support_readiness
+            from .support_evidence import pre_reconstruction_source_support_readiness
 
             exact_video = candidate_workspace / "input" / "selected_segment.mp4"
             readiness = pre_reconstruction_source_support_readiness(retained, source_video_path=exact_video)
@@ -16972,9 +16979,8 @@ def _attach_matching_cached_body_support_observation(
     """Carry only source-reviewed contact semantics across a landmark refresh."""
     if not source_video_path.is_file():
         return fresh_evidence
-    from .body_support_observation import (
-        POLICY_VERSION, observe_body_support, validated_body_support_answer,
-    )
+    from .support_answers import POLICY_VERSION, validated_body_support_answer
+    from .body_support_observation import observe_body_support
 
     observed = observe_body_support(
         source_video_path, None, cache_dir,
@@ -20662,10 +20668,7 @@ def observed_ground_support_plane_y(
     contacts participate in the plane; when fewer than two sides resolve, the
     scene floor is used instead of inventing a height from unresolved feet.
     """
-    from .contact_constraints import (
-        is_observed_ground_contact,
-        source_contact_is_ankle_height_only,
-    )
+    from .support_contacts import is_observed_ground_contact, source_contact_is_ankle_height_only
 
     by_side: dict[str, list[float]] = {}
     resolved_by_side: dict[str, list[float]] = {}
@@ -20696,7 +20699,7 @@ def observed_ground_support_plane_y(
         observation = source_foot_support_evidence.get("bodySupportObservation") or {}
         if not isinstance(body_support, dict):
             body_support = {}
-        from .body_support_observation import validated_body_support_answer
+        from .support_answers import validated_body_support_answer
         observation_answer = validated_body_support_answer(observation) or {}
         confirmed_ground_feet = {
             f"{side}_foot"
@@ -20780,9 +20783,7 @@ def source_contact_is_ankle_height_only(interval: dict[str, Any]) -> bool:
     Intermediate producers may drop the textual ``source`` provenance, so an
     explicit ``worldHeightResolved: False`` carries the same authority.
     """
-    from .contact_constraints import (
-        source_contact_is_ankle_height_only as _shared_predicate,
-    )
+    from .support_contacts import source_contact_is_ankle_height_only as _shared_predicate
 
     return _shared_predicate(interval)
 
@@ -20851,14 +20852,14 @@ def source_confirmed_support_stationarity_metrics(
             )
         )
     if local_support_evidence is not None:
-        from .contact_constraints import motion_space_support_evidence
+        from .support_contacts import motion_space_support_evidence
 
         source_foot_support_evidence = motion_space_support_evidence(
             motion_payload,
             evidence_override=local_support_evidence,
         )
     elif isinstance(source_foot_support_evidence, dict):
-        from .contact_constraints import motion_space_support_evidence
+        from .support_contacts import motion_space_support_evidence
 
         source_foot_support_evidence = motion_space_support_evidence(
             motion_payload,
@@ -21125,7 +21126,7 @@ def source_confirmed_support_stationarity_metrics(
             evaluates_material_point = not ankle_height_only
             if (interval.get("supportKind") == "observed_foot_patch"
                     and evaluates_material_point):
-                from .support_geometry import observed_foot_patch_stationarity_threshold
+                from .surface_binding import observed_foot_patch_stationarity_threshold
                 patch_threshold = observed_foot_patch_stationarity_threshold(body_span)
                 interval_range_threshold = min(interval_range_threshold, patch_threshold)
                 interval_endpoint_threshold = min(interval_endpoint_threshold, patch_threshold)
@@ -21141,7 +21142,7 @@ def source_confirmed_support_stationarity_metrics(
                         range_margin, interval_endpoint_threshold - endpoint_displacement_ratio)
                 stationarity_margins["rangeOrQualifiedEndpoint"] = range_margin
             stationary = all(margin >= 0. for margin in stationarity_margins.values())
-            from .contact_constraints import is_observed_ground_contact
+            from .support_contacts import is_observed_ground_contact
             source_ground_patch = is_observed_ground_contact(interval, source_foot_support_evidence)
             floor_error_ratio = (
                 abs(statistics.median(point[1] for point in points) - support_plane_y) / body_span
@@ -31775,7 +31776,7 @@ def process_ranked_candidate(
             # validated ground support. Verify the retained evidence still
             # satisfies the same readiness authority after the source pipeline
             # refresh/persistence boundary.
-            from .support_geometry import pre_reconstruction_source_support_readiness
+            from .support_evidence import pre_reconstruction_source_support_readiness
 
             ground_contact_mode = (
                 preview_exercise_motion_contract or {}
@@ -41846,7 +41847,8 @@ def baked_leg_articulation_preservation_metrics(payload: dict[str, Any]) -> dict
     if _joint_array_from_frames(frames, source_field, sorted(names)) is None:
         return {'available': False, 'invalidSupportReference': True,
                 'reason': 'source_articulation_reference_unavailable'}
-    from .support_geometry import support_evidence, validate_final_support_geometry
+    from .surface_binding import support_evidence
+    from .support_evidence import validate_final_support_geometry
     if payload.get('fixedRig') and support_evidence(payload).get('required'):
         support_geometry = validate_final_support_geometry(payload)
         if not support_geometry['passed']:
@@ -41897,10 +41899,8 @@ def baked_source_support_evidence(
         and timeline_mapping.get("verified") is True
         and timeline_mapping.get("mappingKind") == "selected_segment_to_parent_source"
     ):
-        from .contact_constraints import (
-            _foot_patch_times_in_parent_clock,
-            _validated_selected_frame_lineage,
-        )
+        from .support_contacts import _foot_patch_times_in_parent_clock
+        from .contact_exposures import _validated_selected_frame_lineage
         selected_sha = str(timeline_mapping.get("selectedSegmentSha256") or "").casefold()
         parent_sha = str(timeline_mapping.get("parentSourceSha256") or "").casefold()
         valid_patch_times = (
@@ -42671,7 +42671,7 @@ def constrain_baked_payload_to_source_articulation(
             return rejected, {'applied': False, 'reason': intent_problem}
         payload = copy.deepcopy(payload)
         payload.pop('canonicalExecutionIntentProblem', None)
-        from .support_geometry import _validated_structured_definition_support
+        from .support_masks import _validated_structured_definition_support
         if _validated_structured_definition_support(exercise_motion_contract) is not None:
             # Carry the exact validated definition contract into fit and playback.
             payload['exerciseMotionContract'] = copy.deepcopy(exercise_motion_contract)
@@ -42720,7 +42720,7 @@ def constrain_baked_payload_to_source_articulation(
         source_foot_support_evidence = baked_source_support_evidence(payload)
     if isinstance(source_foot_support_evidence, dict):
         payload["sourceFootSupportEvidence"] = copy.deepcopy(source_foot_support_evidence)
-    from .support_geometry import declare_support_requirements
+    from .support_evidence import declare_support_requirements
     source_support_video_path = None
     if fit_input_capture_directory is not None:
         support_digest = str((source_pose_reference or {}).get('sourceVideoSha256') or '').casefold()
@@ -43916,6 +43916,15 @@ def bake_preview_loops_with_playwright(
     }
     key, bake_key_components = cache_key_with_components(settings, [preview_html_path,
                               Path(__file__).with_name("browser_workers.py"),
+                              Path(__file__).with_name("support_masks.py"),
+                              Path(__file__).with_name("surface_binding.py"),
+                              Path(__file__).with_name("support_evidence.py"),
+                              Path(__file__).with_name("contact_tracks.py"),
+                              Path(__file__).with_name("contact_sampling.py"),
+                              Path(__file__).with_name("contact_exposures.py"),
+                              Path(__file__).with_name("support_contacts.py"),
+                              Path(__file__).with_name("support_answers.py"),
+                              Path(__file__).with_name("support_stationarity.py"),
                               Path(__file__).with_name("rig_coordinates.py"),
                               Path(__file__).with_name("rig_sampling.py"),
                               Path(__file__).with_name("anatomy_constraints.py"),
@@ -45197,7 +45206,7 @@ def _bake_preview_loops_with_playwright_uncached(
                         export_payload,
                         evidence_override=artifact_source_support_evidence,
                     )
-                    from .contact_constraints import motion_space_support_evidence
+                    from .support_contacts import motion_space_support_evidence
 
                     fused_support_evidence, reconstructed_contact_inference = (
                         fuse_reconstructed_support_evidence(
@@ -45412,7 +45421,8 @@ def _bake_preview_loops_with_playwright_uncached(
                             and corrected_artifact_state.get("artifactClass") == FULL_CLIP_BAKE
                             and corrected_artifact_state.get("lineageComplete") is True
                         ):
-                            from .support_geometry import support_evidence, plant_only_body_support
+                            from .surface_binding import support_evidence
+                            from .support_geometry import plant_only_body_support
 
                             observed_support = support_evidence(corrected_payload)
                             if not observed_support.get('required') or plant_only_body_support(observed_support):
@@ -46426,7 +46436,7 @@ def pre_render_deterministic_gate(
         payload, exercise_motion_contract=exercise_motion_contract)
     fidelity = materialized_source_pose_fidelity_metrics(
         source_pose_payload=source_pose, output_motion_payload=payload, required=source_pose is not None)
-    from .support_geometry import declare_support_requirements, validate_final_support_geometry
+    from .support_evidence import declare_support_requirements, validate_final_support_geometry
     support_payload = copy.deepcopy(payload)
     declare_support_requirements(support_payload, exercise_motion_contract)
     support_geometry = validate_final_support_geometry(support_payload)
@@ -46609,7 +46619,7 @@ def preview_source_support_evidence_options(
     """Pass canonical source labels and a separate rig-side view to preview."""
     if not isinstance(source_evidence, dict):
         return {}
-    from .contact_constraints import motion_space_support_evidence
+    from .support_contacts import motion_space_support_evidence
 
     motion_evidence = motion_space_support_evidence({
         "sourceFootSupportEvidence": source_evidence,
@@ -48489,7 +48499,8 @@ def source_contact_intervals_from_evidence(
     if not isinstance(source_support_evidence, dict) or frame_count <= 0:
         return []
     intervals: list[dict[str, Any]] = []
-    from .contact_constraints import contact_frame_bounds, motion_support_contacts
+    from .contact_exposures import contact_frame_bounds
+    from .support_contacts import motion_support_contacts
     contact_records = motion_support_contacts(source_support_evidence)
     # Mapped patch-state runs are authoritative, including unknown endpoints.
     # Do not let legacy continuous-support summaries expand them to full clip.
@@ -48539,7 +48550,7 @@ def source_contact_intervals_from_evidence(
                 }
             )
     feet = source_support_evidence.get("feet")
-    from .contact_constraints import has_continuous_ankle_support
+    from .support_contacts import has_continuous_ankle_support
     continuous_foot_joints: set[str] = set()
     if isinstance(feet, dict) and not patch_timing_authoritative:
         for side in ("left", "right"):
@@ -49770,7 +49781,7 @@ def apply_source_contact_sequence_correction(
     trajectories relative to the body. Conflicting contacts are solved by a
     confidence-weighted compromise rather than independent IK.
     """
-    from .contact_constraints import motion_space_support_evidence
+    from .support_contacts import motion_space_support_evidence
 
     source_support_evidence = motion_space_support_evidence(
         export_payload,
@@ -50262,7 +50273,7 @@ def apply_source_contact_sequence_correction(
         )
         if pinning_body_span > 1e-6:
             from .contact_pinning import pin_stationary_contact_chains
-            from .support_geometry import observed_foot_patch_stationarity_threshold
+            from .surface_binding import observed_foot_patch_stationarity_threshold
 
             for interval in pinning_intervals:
                 if (interval.get("supportKind") == "observed_foot_patch"
@@ -51555,7 +51566,7 @@ def bake_preview_time_range_with_playwright(
         )
         if isinstance(local_source_support_evidence, dict):
             export_payload["sourceFootSupportEvidence"] = local_source_support_evidence
-            from .contact_constraints import motion_space_support_evidence
+            from .support_contacts import motion_space_support_evidence
 
             export_payload["motionSpaceSupportEvidence"] = motion_space_support_evidence(
                 export_payload,

@@ -24,13 +24,10 @@ from scipy.sparse import csr_matrix, diags, eye, kron, vstack
 
 from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
+from .contact_exposures import contact_frame_bounds, is_stationary_contact
+from .support_contacts import motion_space_support_evidence, motion_support_contacts
 from .contact_constraints import (
-    contact_frame_bounds,
-    is_stationary_contact,
-    motion_space_support_evidence,
-    motion_support_contacts,
-    height_only_contact_contract,
-    height_only_contract_projection_targets,
+    height_only_contact_contract, height_only_contract_projection_targets,
     height_only_contract_residuals,
 )
 from .anatomy_constraints import ARTICULATIONS, angles, body_bones, body_scale, validate_physical_motion

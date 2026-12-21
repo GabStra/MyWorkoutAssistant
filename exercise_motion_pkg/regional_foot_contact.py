@@ -5,7 +5,8 @@ from itertools import groupby
 import cv2
 import numpy as np
 
-from . import body_support_observation as bso
+from .support_stationarity import _verified_source_pose_track_proof
+from .support_answers import validated_body_support_answer, validated_body_support_contact_timeline
 
 
 def _unchanged_interface(images, ankles):
@@ -39,7 +40,7 @@ def _unchanged_interface(images, ankles):
 
 
 def _intervals(video, reference, observed, rows):
-    answer = bso.validated_body_support_answer(observed) or {}
+    answer = validated_body_support_answer(observed) or {}
     for side in ('left', 'right'):
         foot = side + 'Foot'
         if (answer.get(foot) != 'stationary_full_sole'
@@ -51,7 +52,7 @@ def _intervals(video, reference, observed, rows):
                    and r['landmark'] == 'region']
         if not any(r['contactState'] == 'no_contact' for r in samples):
             continue
-        proof, pose = bso._verified_source_pose_track_proof(video, side, observed['sourceVideoSha256'])
+        proof, pose = _verified_source_pose_track_proof(video, side, observed['sourceVideoSha256'])
         if (not proof or not proof['stationary']
                 or pose.get('frames') != reference.get('pose', reference).get('frames')):
             continue
@@ -100,7 +101,7 @@ def reconcile_regional_foot_contacts(video, reference, observed):
         observed = {**observed, 'contactTimeline': timeline}
     if not isinstance(reference, dict) or not reference.get('sourceVideoSha256'):
         return timeline
-    rows = bso.validated_body_support_contact_timeline(
+    rows = validated_body_support_contact_timeline(
         observed, expected_video_sha256=reference.get('sourceVideoSha256'), require_complete=True)
     intervals = list(_intervals(video, reference, observed, rows or []))
     if not intervals:

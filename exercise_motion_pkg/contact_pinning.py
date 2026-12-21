@@ -524,9 +524,7 @@ def apply_surface_support_anchor(payload: dict[str, Any]) -> dict[str, Any]:
             isinstance(frame.get("joints"), dict) and all(n in frame["joints"] for n in names)
             for frame in frames):
         return {"applied": False, "reason": "joint_track_incomplete"}
-    from .contact_constraints import (
-        motion_space_support_evidence, observed_ground_contact_mask,
-    )
+    from .support_contacts import motion_space_support_evidence, observed_ground_contact_mask
     from .shoe_geometry import _sample_material_foot_geometry, foot_scale_from_pose, shoe_vertices
 
     from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS

@@ -29,7 +29,7 @@ def prepare_geometry_intent(problem, value, bounds):
         raise ValueError("hybrid geometry intent requires explicit user authority")
     from .coupled_playback import _physical_acceleration
     from .native_foot_geometry import native_foot_marker_world
-    from .support_geometry import _native_side_axes_for_coordinates
+    from .surface_binding import _native_side_axes_for_coordinates
 
     q = problem.coordinates(value)
     points = problem.rig.decode(q)
@@ -122,10 +122,9 @@ def _seed_reachable_root(problem, value, bounds):
     No playback reach clamp or anatomical length changes are involved.
     """
     from scipy.optimize import least_squares
-    from .contact_interpolation import (
-        _native_episode_by_frame, _native_material_points_at_poses,
-    )
-    from .support_geometry import _native_side_axes_for_coordinates
+    from .contact_sampling import _native_episode_by_frame
+    from .contact_interpolation import _native_material_points_at_poses
+    from .surface_binding import _native_side_axes_for_coordinates
     from .coupled_playback import _physical_acceleration
     from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
 

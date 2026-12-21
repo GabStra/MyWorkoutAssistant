@@ -8,7 +8,7 @@ from scipy.optimize import least_squares, minimize
 from scipy.sparse import lil_matrix
 from scipy.spatial.transform import Rotation
 
-from .contact_interpolation import build_contact_foot_tracks
+from .contact_sampling import build_contact_foot_tracks
 from .leg_geometry import _source_knee_poles, _transport_knee_poles
 from .anatomy_constraints import ARTICULATIONS, angles
 
@@ -383,7 +383,7 @@ def _encode_root_adjusted_pose(rig, coordinates, specs, offsets):
 def _quarter_angle_deltas(rig, coordinates, tracks, reference, fps, cursors,
                           *, preserve_keys=True):
     from .controlled_motion import _sampling_payload
-    from .contact_interpolation import sample_contact_foot_tracks
+    from .contact_sampling import sample_contact_foot_tracks
     from .rig_sampling import sample_rig
 
     sample_payload = _sampling_payload(rig, coordinates)
@@ -468,7 +468,7 @@ def _root_invariant_source_context(constraint, specs):
 def _camera_ray_mirrored_toe_points(
         rig, coordinates, points, targets, pinned, projection, theta):
     """Apply a common camera-normal yaw and its sagittal reflection to two legs."""
-    from .contact_interpolation import _solve_knee
+    from .contact_sampling import _solve_knee
 
     names = list(rig.names)
     index = {name: i for i, name in enumerate(names)}
@@ -595,7 +595,7 @@ def _propose_camera_ray_mirrored_free_foot_repair(
         anatomical_reference, pinned, deadline, cyclic=False):
     """Fit one bounded mirrored yaw/pitch pair for unpinned, non-owned feet."""
     from .controlled_motion import _source_foot_ray_fit_evidence
-    from .contact_interpolation import build_contact_foot_tracks
+    from .contact_sampling import build_contact_foot_tracks
 
     if monotonic() >= deadline:
         return None
@@ -769,7 +769,7 @@ def _propose_camera_ray_mirrored_toe_repair(
     source, playback, and temporal checks.
     """
     from .controlled_motion import _source_foot_ray_fit_evidence
-    from .contact_interpolation import build_contact_foot_tracks
+    from .contact_sampling import build_contact_foot_tracks
 
     if monotonic() >= deadline or (payload.get('canonicalExecution') or {}).get('legs') != 'mirrored':
         return None

@@ -250,7 +250,7 @@ def infer_foot_material_support(workspace, video, contract, evidence, plan, raw_
 
 def fit_inferred_foot_support(payload, evidence):
     """Resolve source exposure pairs to native fit keys, without interpolation."""
-    from .contact_constraints import _validated_selected_frame_lineage
+    from .contact_exposures import _validated_selected_frame_lineage
 
     plan = evidence.get("inferredFootMaterialSupport")
     camera = payload.get("sourcePoseCameraReference") or {}
@@ -364,7 +364,7 @@ def tapered_regional_forefoot_rows(payload, cursors, points, feet):
 
 def regional_heel_clearance_gate(payload):
     """Check the separately reviewed heel exposures on actual rig playback."""
-    from .contact_constraints import _validated_selected_frame_lineage
+    from .contact_exposures import _validated_selected_frame_lineage
     from .foot_geometry import sample_projected_shoe_geometry
 
     evidence = payload.get("sourceFootSupportEvidence") or {}

@@ -4,9 +4,8 @@ from __future__ import annotations
 import hashlib
 import json
 import numpy as np
-from .contact_constraints import (
-    contact_frame_bounds, is_stationary_contact, motion_space_support_evidence, motion_support_contacts,
-)
+from .contact_exposures import contact_frame_bounds, is_stationary_contact
+from .support_contacts import motion_space_support_evidence, motion_support_contacts
 
 
 def unit(values):
@@ -109,7 +108,7 @@ def canonical_stance_compatibility(payload, names=None, count=None, support_evid
     count = len(payload.get('frames') or []) if count is None else int(count)
     evidence = (support_evidence if isinstance(support_evidence, dict)
                 else motion_space_support_evidence(payload))
-    from .body_support_observation import validated_body_support_answer
+    from .support_answers import validated_body_support_answer
     observed = validated_body_support_answer(evidence.get('bodySupportObservation') or {})
     if observed is not None:
         for side in ('left', 'right'):
@@ -165,10 +164,8 @@ def fit_contact_mask(payload, names, count, *, support_evidence=None,
     pinned = (np.zeros((count, len(names)), dtype=bool) if baseline is None
               else np.array(baseline, dtype=bool, copy=True))
     if pinned.any():
-        from .contact_constraints import (contact_frame_bounds,
-                                          contact_is_inferred_source_pose_anchor,
-                                          is_stationary_contact,
-                                          motion_support_contacts)
+        from .contact_exposures import contact_frame_bounds, is_stationary_contact
+        from .support_contacts import contact_is_inferred_source_pose_anchor, motion_support_contacts
         for contact in motion_support_contacts(support_evidence):
             name = str(contact.get('jointName') or '')
             if (name not in names
@@ -216,7 +213,7 @@ def stance_contact_residuals(samples, targets, xyz_mask, planar_mask, planar_tar
 
 def pose_digest(payload):
     # Temporary fit constraints must not change the stored artifact's identity.
-    from .contact_constraints import _without_fit_local_timing_metadata
+    from .support_contacts import _without_fit_local_timing_metadata
     support = _without_fit_local_timing_metadata(motion_space_support_evidence(
         payload, evidence_override=payload.get('sourceFootSupportEvidence') or {}))
     contents = {'fps': payload.get('fps'), 'jointNames': payload.get('jointNames'),

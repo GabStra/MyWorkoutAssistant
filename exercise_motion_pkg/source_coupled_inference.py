@@ -737,7 +737,7 @@ def _native_two_grip_body_seed(payload, rig):
 
 def _retract_native_named_grips(candidate, rig, coordinates, *, iterations=4):
     """Repose arm chains around fixed material targets without altering body or object keys."""
-    from .contact_interpolation import _solve_knee
+    from .contact_sampling import _solve_knee
     from .supported_contact_rig import _shortest_rotations
 
     coordinates = np.asarray(coordinates, dtype=float).copy()
@@ -1927,7 +1927,8 @@ class SourceCoupledInference:
         """Construct exploratory native trajectories; never return an admitted fit."""
         from scipy.interpolate import CubicSpline
         from pathlib import Path
-        from .contact_interpolation import ContactFootIKUnreachable, native_material_playback_residuals
+        from .contact_sampling import ContactFootIKUnreachable
+        from .contact_interpolation import native_material_playback_residuals
         from .controlled_motion import (
             _material_foot_ray_observations, _prepare_source_projection_fit_constraints,
             _source_foot_ray_heading_tolerance_radians,
@@ -3472,7 +3473,7 @@ class SourceCoupledInference:
         value = initial.copy()
         state = evaluate(value)
         history = []
-        from .contact_interpolation import ContactFootIKUnreachable
+        from .contact_sampling import ContactFootIKUnreachable
         native_tracks = self.payload["fixedRig"].get("contactFootTracks") or {}
         protected_reach = False
         rejected_reach_trials = 0
@@ -5748,7 +5749,7 @@ class SourceCoupledInference:
             from .controlled_motion import native_material_contact_domain
             from .rig_coordinates import decode_rig, sample_rig_coordinates
             from .rig_sampling import sample_rig_pose_coordinates
-            from .support_geometry import _native_side_axes_for_coordinates
+            from .surface_binding import _native_side_axes_for_coordinates
 
             tracks = rig.get("contactFootTracks")
             if sample_offset:

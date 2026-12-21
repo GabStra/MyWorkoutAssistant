@@ -13,13 +13,13 @@ def build_support_joint_tracks(evidence, names, count):
     """Materialize stationary support ownership without creating world anchors."""
     if not isinstance(evidence, dict) or count <= 0:
         return None
-    from .support_geometry import support_contact_masks
-    from .contact_constraints import stationary_contact_anchor_ids
+    from .support_masks import support_contact_masks
+    from .support_contacts import stationary_contact_anchor_ids
 
     active, _ = support_contact_masks(evidence, names, count)
     native_tracks = evidence.get('_nativeFootMaterialTracks')
     if isinstance(native_tracks, dict) and native_tracks.get('version') == 2:
-        from .contact_interpolation import suppress_native_foot_pins
+        from .contact_tracks import suppress_native_foot_pins
         active = suppress_native_foot_pins(
             active, names, native_tracks, support_evidence=evidence)
     anchor_ids = stationary_contact_anchor_ids(evidence, names, count)

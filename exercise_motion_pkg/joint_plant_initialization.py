@@ -26,7 +26,7 @@ from .contact_heel_repair import (
 from .leg_geometry import _source_knee_poles
 from .anatomy_constraints import ARTICULATIONS, angles
 from .physical_validation import source_articulation_fit_bounds
-from .support_geometry import _native_side_axes_for_coordinates
+from .surface_binding import _native_side_axes_for_coordinates
 from .sequence_geometry import frame_basis
 from .motion_metrics import body_orientation_axes
 
@@ -147,7 +147,7 @@ def _native_fullsole_reference_normals(evidence, side, mapped, source_count):
     if not isinstance(track, dict):
         return None
     try:
-        from .contact_interpolation import _validated_native_side_track
+        from .contact_tracks import _validated_native_side_track
         active, _, _, _ = _validated_native_side_track(
             track, len(track['active']), side)
     except (KeyError, TypeError, ValueError):
@@ -236,10 +236,7 @@ def contact_conditioned_articulation_reference(reference, pinned, targets, names
     if patch.get('available') is not True:
         return conditioned, masks, observed_masks, {
             'available': False, 'reason': 'foot_patch_unavailable'}
-    from .contact_constraints import (
-        fit_frame_foot_patch_states_by_side,
-        mapped_foot_patch_state_indices,
-    )
+    from .support_contacts import fit_frame_foot_patch_states_by_side, mapped_foot_patch_state_indices
     mapped = np.asarray(
         mapped_foot_patch_state_indices(evidence, frame_times, len(source)), dtype=int)
     indices = mapped
@@ -749,7 +746,7 @@ def _native_fullsole_solver_constraints(
     if geometry is None:
         return empty
     from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES as _NATIVE_SHOE_SOLE_RING_VERTICES
-    from .support_geometry import _native_side_axes_for_coordinates
+    from .surface_binding import _native_side_axes_for_coordinates
     try:
         current_axes = _native_side_axes_for_coordinates(
             rig, coordinates, {'_nativeFootMaterialTracks': native_foot_tracks})
@@ -1711,7 +1708,7 @@ def _native_material_point_solver_constraints(
     if (not isinstance(native_foot_tracks, dict)
             or native_foot_tracks.get('version') != 2):
         return empty
-    from .contact_interpolation import _validated_native_side_track
+    from .contact_tracks import _validated_native_side_track
     count = len(points)
     occupied = np.asarray(pinned, dtype=bool).copy()
     if excluded_pins is not None:
@@ -2065,7 +2062,7 @@ def _native_fullsole_encoded_check(
     from .shoe_regions import shoe_triangles
     from .native_foot_geometry import validated_native_foot_geometry
     from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES as _NATIVE_SHOE_SOLE_RING_VERTICES
-    from .support_geometry import _native_side_axes_for_coordinates
+    from .surface_binding import _native_side_axes_for_coordinates
     geometry = validated_native_foot_geometry(native_foot_geometry)
     if geometry is None:
         return {'passed': False, 'reason': 'native_foot_geometry_unavailable'}
@@ -2330,7 +2327,8 @@ def _temporal_playback_floor_margins(rig, coordinates, frame, *, project, tracks
     slicing the rig would change both the interpolation and contact ownership.
     """
     from .controlled_motion import _sampling_payload
-    from .contact_interpolation import ContactFootIKUnreachable, refresh_contact_foot_tracks
+    from .contact_sampling import ContactFootIKUnreachable
+    from .contact_interpolation import refresh_contact_foot_tracks
     from .shoe_geometry import shoe_vertices
     from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
     from .rig_sampling import sample_rig
@@ -2836,7 +2834,7 @@ def _inferred_support_stance_clearance(rig, encoded, coverage, native_geometry,
     from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .native_foot_geometry import validated_native_foot_geometry
     from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES as _NATIVE_SHOE_SOLE_RING_VERTICES
-    from .support_geometry import _native_side_axes_for_coordinates
+    from .surface_binding import _native_side_axes_for_coordinates
     geometry = validated_native_foot_geometry(native_geometry)
     if geometry is None:
         return None
@@ -3006,7 +3004,7 @@ def _final_playback_floor_correction(rig, encoded, tracks, geometry, foot_scale,
     """
     from .controlled_motion import _refresh_native_foot_contact_tracks
     from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
-    from .support_geometry import _native_side_axes_for_coordinates
+    from .surface_binding import _native_side_axes_for_coordinates
     from scipy.optimize import least_squares
     from scipy.spatial.transform import Rotation
 
@@ -3324,8 +3322,8 @@ def _align_inferred_material_anchors(rig, encoded, tracks, native_foot_geometry,
     only for inferred stationary episodes (observed anchors are never touched).
     """
     from scipy.spatial.transform import Rotation
-    from .contact_interpolation import (_native_material_point,
-                                        is_unobserved_stationary_material_anchor)
+    from .contact_sampling import _native_material_point
+    from .contact_interpolation import is_unobserved_stationary_material_anchor
     from .shoe_geometry import _sample_material_foot_geometry
     from .native_foot_geometry import validated_native_foot_geometry
 
@@ -5082,8 +5080,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             or reference.shape != targets.shape):
         return None, {'feasible': False, 'reason': 'incompatible_initializer_inputs'}
     points = rig.decode(baseline)
-    from .contact_constraints import (observed_sole_plane_mask,
-                                      observed_sole_ground_mask)
+    from .support_contacts import observed_sole_plane_mask, observed_sole_ground_mask
     sole_evidence = (sole_plane_evidence if sole_plane_evidence is not None
                      else height_evidence)
     observed_sole_plane = observed_sole_plane_mask(
@@ -5295,8 +5292,8 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             np.count_nonzero(observed_sole_ground & ~observed_sole_plane))
         if result and native_projection_targets:
             from .contact_heel_repair import _encode_targets
-            from .contact_interpolation import project_supported_material_contact
-            from .support_geometry import _native_side_axes_for_coordinates as material_side_axes
+            from .contact_sampling import project_supported_material_contact
+            from .surface_binding import _native_side_axes_for_coordinates as material_side_axes
             from .supported_contact_rig import _episode_targets, _material_points
             tracks = projection_track_copy(candidate)
             baseline_axes = material_side_axes(
@@ -5524,7 +5521,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
                             rig, seed_encoded, fullsole['orientations'])
                     if seed_encoded is not None:
                         from .contact_interpolation import refresh_contact_foot_tracks
-                        from .support_geometry import _native_side_axes_for_coordinates
+                        from .surface_binding import _native_side_axes_for_coordinates
                         seed_points = rig.decode(seed_encoded)
                         seed_axes = _native_side_axes_for_coordinates(
                             rig, seed_encoded,
@@ -5677,7 +5674,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
         # geometry. Episode identity, offsets and targets are unchanged.
         try:
             from .contact_interpolation import refresh_contact_foot_tracks
-            from .support_geometry import _native_side_axes_for_coordinates
+            from .surface_binding import _native_side_axes_for_coordinates
             current_axes = _native_side_axes_for_coordinates(
                 rig, encoded, {'_nativeFootMaterialTracks': native_foot_tracks})
             playback_tracks = refresh_contact_foot_tracks(
@@ -5737,7 +5734,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             return None, {'feasible': False, 'preflight': preflight, 'root': root_report,
                           'reason': 'native_floor_side_axes_unavailable'}
         if native_foot_tracks is not None:
-            from .support_geometry import _native_side_axes_for_coordinates
+            from .surface_binding import _native_side_axes_for_coordinates
             try:
                 current_axes = _native_side_axes_for_coordinates(
                     rig, encoded, {'_nativeFootMaterialTracks': native_foot_tracks})
@@ -5905,7 +5902,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
             # Side axes must use the same material-frame transport the
             # serialized playback reads; a pose-only fallback would give the
             # legacy sampler a different shoe basis between keys.
-            from .support_geometry import _native_side_axes_for_coordinates
+            from .surface_binding import _native_side_axes_for_coordinates
             emitted_axes = _native_side_axes_for_coordinates(
                 rig, encoded, {'_nativeFootMaterialTracks': native_foot_tracks})
             if emitted_axes is None:

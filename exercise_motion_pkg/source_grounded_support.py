@@ -755,12 +755,12 @@ def observed_patch_ground_masks(evidence, *, sides=("left", "right")):
 
 
 def _is_unresolved_height_only(contact):
-    from .contact_constraints import source_contact_is_ankle_height_only
+    from .support_contacts import source_contact_is_ankle_height_only
     return bool(source_contact_is_ankle_height_only(contact))
 
 
 def _contact_bounds(contact, count):
-    from .contact_constraints import contact_frame_bounds
+    from .contact_exposures import contact_frame_bounds
     return contact_frame_bounds(contact, count)
 
 
@@ -917,8 +917,9 @@ def _legacy_material_anchored_source_target(points, names, native_foot_tracks, p
     left bit-exact.  This creates no contact: it only removes the target/contact
     disagreement before the fit is asked to satisfy both.
     """
-    from .contact_interpolation import (
-        _native_material_point, _solve_knee, project_supported_material_contact)
+    from .contact_sampling import (
+        _native_material_point, _solve_knee, project_supported_material_contact,
+    )
     from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .heel_contacts import resolved_foot_side_axes
     from .native_foot_geometry import validated_native_foot_geometry
@@ -1296,8 +1297,9 @@ def material_anchored_source_target(points, names, native_foot_tracks, payload, 
         return _legacy_material_anchored_source_target(
             points, names, native_foot_tracks, payload, sides=sides)
 
-    from .contact_interpolation import (
-        _native_material_point, _solve_knee, project_supported_material_contact)
+    from .contact_sampling import (
+        _native_material_point, _solve_knee, project_supported_material_contact,
+    )
     from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .heel_contacts import resolved_foot_side_axes
     from .native_foot_geometry import validated_native_foot_geometry

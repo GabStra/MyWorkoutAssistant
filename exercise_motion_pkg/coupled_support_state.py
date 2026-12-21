@@ -5,7 +5,7 @@ from copy import deepcopy
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from .support_geometry import (
+from .support_evidence import (
     inferred_finite_body_support_residuals, inferred_support_coverage_margin,
     inferred_support_fit_contract,
 )
@@ -560,7 +560,7 @@ class CoupledSupportState:
         A caller may retain a rejected hypothesis for diagnosis, but only a
         passing verification can contribute to candidate admission.
         """
-        from .support_geometry import (
+        from .support_evidence import (
             inferred_support_candidate_identity, verify_inferred_support_geometry,
         )
 

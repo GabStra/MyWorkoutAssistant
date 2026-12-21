@@ -3,9 +3,9 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .contact_constraints import (
-    contact_frame_bounds, is_observed_ground_contact, is_stationary_contact,
-    motion_support_contacts, stationary_target_track,
+from .contact_exposures import contact_frame_bounds, is_stationary_contact
+from .support_contacts import (
+    is_observed_ground_contact, motion_support_contacts, stationary_target_track,
 )
 from .leg_geometry import HEEL_BEHIND_ANKLE_RATIO
 from .shoe_geometry import material_foot_points

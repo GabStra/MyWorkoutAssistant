@@ -230,7 +230,7 @@ def transport_corrected_bone_sides(previous_frames: list[dict[str, Any]], payloa
                     after["boneSides"][key] = transported.tolist()
     # A confirmed sole contact owns shoe roll. Transporting the old roll after
     # correcting pitch would preserve the very tilt the support repair removed.
-    from .support_geometry import support_evidence, evidence_is_complete
+    from .surface_binding import support_evidence, evidence_is_complete
     evidence = support_evidence(payload)
     if evidence.get('status') == 'confirmed' and evidence_is_complete(evidence, payload.get('jointNames', [])):
         for contact in evidence.get('soleContacts', []):
@@ -249,7 +249,7 @@ def transport_corrected_bone_sides(previous_frames: list[dict[str, Any]], payloa
                     frame.setdefault('boneSides', {})[key] = side.tolist()
     # Timed ground patches also own sole roll, even without torso bodySupport.
     # This rotates mesh axes only; toe-only pitch and all joint positions stay free.
-    from .contact_constraints import motion_space_support_evidence, observed_ground_contact_mask
+    from .support_contacts import motion_space_support_evidence, observed_ground_contact_mask
     frames = payload.get('frames', [])
     names = payload.get('jointNames', [])
     timed_evidence = motion_space_support_evidence(payload)

@@ -208,11 +208,8 @@ def _propose_anatomical_heel_pitch(points, names, payload, constraint, fps, dead
     # anchor merely because a legacy caller widened the pin mask. Preserve an
     # independently observed ankle contact/restraint: that is real point
     # ownership and its anchor remains authoritative.
-    from .contact_constraints import (
-        contact_frame_bounds,
-        is_stationary_contact,
-        motion_space_support_evidence,
-    )
+    from .contact_exposures import contact_frame_bounds, is_stationary_contact
+    from .support_contacts import motion_space_support_evidence
     support = motion_space_support_evidence(payload)
     patch_ankle_pin = np.zeros_like(pins)
     explicit_ankle_pin = np.zeros_like(pins)
@@ -1263,7 +1260,7 @@ def propose_source_heel_pitch(rig, coordinates, payload, source_projection_const
 
     projection = _source_projection_for_points(
         source_projection_constraint.get('projection'), payload)
-    from .contact_constraints import motion_space_support_evidence
+    from .support_contacts import motion_space_support_evidence
     support_evidence = motion_space_support_evidence(payload)
     payload_rest_pitch = payload.get('footRestPitchRadians')
     rest_pitch = dict(payload_rest_pitch) if isinstance(payload_rest_pitch, dict) else {}

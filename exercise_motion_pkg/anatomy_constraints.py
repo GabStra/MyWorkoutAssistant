@@ -347,7 +347,8 @@ def source_hinge_direction_authority(payload, names):
     vetoes = (source.get('sourcePoseEvidenceAudit') or {}).get('observationVetoes') or []
     if not vetoes:
         return authority
-    from .contact_constraints import _foot_patch_times_in_parent_clock, _source_timeline_mapping_for_payload
+    from .support_contacts import _foot_patch_times_in_parent_clock
+    from .contact_exposures import _source_timeline_mapping_for_payload
     from .pose_fidelity import _bilateral_name, source_pose_reference_for_motion
     mapping = _source_timeline_mapping_for_payload(payload)
     times = np.asarray([frame.get('sourceTimeSec', np.nan) for frame in frames], dtype=float)

@@ -53,8 +53,8 @@ def static_requirements(payload):
 
 def build_plan(payload):
     """Probe-dependent arrays of one refreshed payload (CPU, runs in pool workers)."""
-    from .contact_interpolation import (
-        _native_episode_by_frame, _unwrapped_track_yaw, _validated_native_side_track)
+    from .contact_sampling import _native_episode_by_frame, _unwrapped_track_yaw
+    from .contact_tracks import _validated_native_side_track
 
     static_requirements(payload)
     count = len(payload["coordinates"])
@@ -105,7 +105,7 @@ class SamplerStatic:
     """Topology, bone data and reference material axes shared by every probe of a problem."""
 
     def __init__(self, torch, device, center_payload, center_plan, cursors):
-        from .contact_interpolation import _native_interval_contact_mask
+        from .contact_sampling import _native_interval_contact_mask
         from .material_axes import validate_material_frames
 
         self.torch, self.device = torch, device

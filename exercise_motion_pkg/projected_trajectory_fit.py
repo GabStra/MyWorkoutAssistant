@@ -1850,7 +1850,7 @@ def full_coordinate_operand_restoration(chart, oracle, state, *, deadline,
                 if predicted_decrease <= 1e-12:
                     continue
                 trial_state = state+delta.reshape(state.shape)
-                from .contact_interpolation import ContactFootIKUnreachable
+                from .contact_sampling import ContactFootIKUnreachable
                 try:
                     trial = evaluate(trial_state)
                 except ContactFootIKUnreachable as error:
@@ -2667,7 +2667,7 @@ def reclose_two_link_socket(rig, coordinates, chain, goal, terminal_frame, rows)
     """Move a fixed-length chain to a world socket without changing its pole branch."""
     from scipy.spatial.transform import Rotation
 
-    from .contact_interpolation import _solve_knee
+    from .contact_sampling import _solve_knee
     from .supported_contact_rig import _shortest_rotations
 
     if not np.any(rows):

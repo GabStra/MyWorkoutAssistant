@@ -19,7 +19,8 @@ from .anatomy_constraints import (
 
 import numpy as np
 
-from .contact_constraints import contact_frame_bounds, motion_support_contacts
+from .contact_exposures import contact_frame_bounds
+from .support_contacts import motion_support_contacts
 from .motion_metrics import body_local_head_direction
 
 
@@ -155,7 +156,7 @@ def physical_metrics_from_payload(payload):
     # playback. Its placement target must not replace source anatomy bounds.
     supported={side:np.zeros(len(frames),dtype=bool) for side in ('left','right')}
     other_support=False
-    from .contact_constraints import motion_space_support_evidence
+    from .support_contacts import motion_space_support_evidence
     for contact in motion_support_contacts(motion_space_support_evidence(payload)):
         name=str(contact.get('jointName',''))
         side=name.split('_')[0]

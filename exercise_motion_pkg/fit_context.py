@@ -198,7 +198,7 @@ def prepare_inferred_stationary_ankle_authority(candidate, *, artifact_path=None
             if (foot_summary.get("supportSplitByUnresolvedFootPatch") is not True
                     or patch_foot.get("reason") != "no_observed_stance_calibration"):
                 fail("stationary_episode_ambiguous")
-            from .contact_constraints import contact_frame_bounds
+            from .contact_exposures import contact_frame_bounds
             fit_frames = payload.get("frames") or []
             frame_count = len(fit_frames)
             candidates = []

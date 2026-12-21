@@ -9,8 +9,10 @@ from copy import deepcopy
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
-from .contact_constraints import (contact_frame_bounds, motion_support_contacts,
-                                 motion_space_support_evidence, vertical_only_contact_mask)
+from .contact_exposures import contact_frame_bounds
+from .support_contacts import (
+    motion_support_contacts, motion_space_support_evidence, vertical_only_contact_mask,
+)
 from .anatomy_constraints import body_scale
 from .sequence_geometry import contact_mask, pose_digest
 from .motion_metrics import refresh_motion_bounds
@@ -332,7 +334,7 @@ def repair_source_cycle_drift(payload, *, boundary=None, support_aware=False):
 
 def confirmed_support_joint_indices(payload, names):
     """Return source-confirmed stationary support anchors, never inferred body parts."""
-    from .support_geometry import evidence_is_complete, support_evidence
+    from .surface_binding import evidence_is_complete, support_evidence
 
     evidence = support_evidence(payload)
     if (not evidence.get('required') or evidence.get('status') != 'confirmed'
@@ -405,7 +407,7 @@ def rank_loop_cycles(payload, *, max_candidates=5, endpoint_correction_ratio=0.,
     # Use the same whole-interval support authority as the fitter. Fragmented
     # landmark visibility must not turn a confirmed stationary stance into
     # incompatible endpoint contacts and exclude the actual return cycle.
-    from .support_geometry import evidence_is_complete, support_evidence
+    from .surface_binding import evidence_is_complete, support_evidence
     support = support_evidence(payload)
     if (support.get('required') and support.get('status') == 'confirmed'
             and evidence_is_complete(support, names)):

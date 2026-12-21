@@ -8,13 +8,11 @@ from typing import Any
 
 import numpy as np
 
-from .ground import PlaneEstimate
 from .models import percentile
 from exercise_motion_pkg.models import (
     MotionClip, MotionFrame, Point3, rotate_point_about_axis, video_floor_distances,
 )
 from exercise_motion_pkg.render_geometry import support_surface_height
-from exercise_motion_pkg.structural_refinement import STRUCTURAL_BONES
 GENERIC_CONTACT_JOINT_GROUPS: tuple[tuple[str, ...], ...] = (
     ("left_foot", "left_ankle", "l_ankle"),
     ("right_foot", "right_ankle", "r_ankle"),

@@ -81,7 +81,8 @@ def estimate_observed_foot_span_scale(projected_vectors, observed_vectors,
 
 def source_foot_span_estimate(payload, geometry):
     """Estimate mirrored foot span from verified source exposures before fitting."""
-    from .contact_constraints import _foot_patch_times_in_parent_clock, _source_timeline_mapping_for_payload
+    from .support_contacts import _foot_patch_times_in_parent_clock
+    from .contact_exposures import _source_timeline_mapping_for_payload
     from .heel_contacts import resolved_foot_side_axes
     from .native_foot_geometry import native_foot_marker_world
     from .pose_fidelity import materialized_camera_placement_transform

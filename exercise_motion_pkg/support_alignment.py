@@ -104,7 +104,7 @@ def payload_alignment_reference(payload):
 
 
 def validate_payload_alignment(payload, points=None, cursors=None):
-    from .support_geometry import support_evidence
+    from .surface_binding import support_evidence
     names, evidence = payload.get('jointNames', []), support_evidence(payload)
     if support_normal(evidence, names) is None:
         return {'required': False, 'passed': True}

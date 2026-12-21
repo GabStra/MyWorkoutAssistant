@@ -181,7 +181,7 @@ def _cached_verified_dense_review_rows(payload, candidate, source_review_cache):
     if 'rows' not in source_review_cache:
         from copy import deepcopy
         from .body_support_observation import _dense_sole_review_timeline_rows
-        from .contact_constraints import motion_space_support_evidence
+        from .support_contacts import motion_space_support_evidence
         source_evidence = deepcopy(motion_space_support_evidence(candidate))
         source_review_cache['rows'] = _dense_sole_review_timeline_rows(
             source_evidence, candidate, source_evidence.get('stationarySoleIntervalReview') or {})
@@ -191,7 +191,7 @@ def _cached_verified_dense_review_rows(payload, candidate, source_review_cache):
 def coupled_shoe_orientation_margins(payload, sampling_rig, key_points, targets,
                                      dense_points, cursors, *, source_review_cache=None):
     """Use the final stored and dense sole-orientation validator's signed rows."""
-    from .support_geometry import validate_supported_shoe_orientation
+    from .support_evidence import validate_supported_shoe_orientation
 
     # The playback evidence owner consumes the serialized coordinate shape.
     sampling_view = {**sampling_rig, 'coordinates': np.asarray(

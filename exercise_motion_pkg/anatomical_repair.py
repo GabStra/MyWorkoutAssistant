@@ -573,7 +573,7 @@ def repair_residual_dependencies(rig, points, *, span_targets=None, reference=No
     from .controlled_motion import joint_dependencies
     labels = repair_residuals(points, rig.names, span_targets, reference=reference,
                               head_reference=head_reference)[1]
-    from .support_geometry import _head_articulation_dependencies
+    from .surface_binding import _head_articulation_dependencies
     return np.stack([
         _head_articulation_dependencies(rig, points)[0]
         if label.startswith('repair_head_articulation_distortion:') else

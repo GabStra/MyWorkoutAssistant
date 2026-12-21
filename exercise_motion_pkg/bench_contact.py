@@ -29,11 +29,12 @@ def _pad(role, origin, axes, length, width, joints, depth):
 
 def inferred_bracing_hand(payload, held_hand):
     """Infer a role from the selected exposures, never rewrite the source observation."""
-    from .body_support_observation import (
-        observed_body_support_contact_claims, source_track_stationarity,
-        validated_body_support_answer, validated_body_support_contact_timeline,
+    from .body_support_observation import observed_body_support_contact_claims
+    from .support_stationarity import source_track_stationarity
+    from .support_answers import validated_body_support_answer, validated_body_support_contact_timeline
+    from .contact_exposures import (
+        _source_timeline_mapping_for_payload, _validated_selected_frame_lineage,
     )
-    from .contact_constraints import _source_timeline_mapping_for_payload, _validated_selected_frame_lineage
 
     contract = payload.get('exerciseMotionContract') or {}
     required = (contract.get('bodySupportRequirements') or {}).get('required') or []

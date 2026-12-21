@@ -60,7 +60,7 @@ class SelectedHardMargins:
 
 def source_region_observations(payload):
     """Carry measured image regions, never a proposal's inferred world targets."""
-    from .contact_constraints import _foot_patch_times_in_parent_clock
+    from .support_contacts import _foot_patch_times_in_parent_clock
     from .pose_fidelity import materialized_camera_placement_transform
 
     evidence = payload.get("sourceFootSupportEvidence") or {}
@@ -95,7 +95,7 @@ def source_region_observations(payload):
     # Select its first playback cursor; never renumber subsequent frames.
     knots = np.arange(len(clock))
     if np.any(np.diff(clock) == 0):
-        from .contact_constraints import _validated_selected_frame_lineage
+        from .contact_exposures import _validated_selected_frame_lineage
         lineage = _validated_selected_frame_lineage(mapping) or ()
         exposures = {(index, time) for _, _, index, time in lineage}
         indices = [frame.get("sourceFrameIndex") for frame in frames]
@@ -216,7 +216,7 @@ class _LocalPlaybackReplay:
         self.serialized = serialized
 
     def sample(self, payload, cursors, *, cyclic, contact_reach_out=None):
-        from .contact_interpolation import _unwrapped_track_yaw
+        from .contact_sampling import _unwrapped_track_yaw
         from .rig_playback import sample_contact_reach_margins
         from .rig_sampling import sample_rig
 
@@ -303,7 +303,7 @@ class _LocalPlaybackReplay:
             return base
 
         local_reach = {} if contact_reach_out is not None else None
-        from .contact_interpolation import ContactFootIKUnreachable
+        from .contact_sampling import ContactFootIKUnreachable
 
         try:
             points, axes, reach = replay(cursors[dirty], local_reach)
@@ -781,7 +781,7 @@ class ProductionTrajectory:
         self.texture_vertex_count = 0
         if self.regions:
             from .shoe_geometry import shoe_vertices
-            from .support_geometry import _native_side_axes_for_coordinates
+            from .surface_binding import _native_side_axes_for_coordinates
             points = rig.decode(baseline)
             axes = _native_side_axes_for_coordinates(rig, baseline, {})
             side = self.regions[0]["side"]
@@ -938,7 +938,7 @@ class ProductionTrajectory:
         they preserve the solved endpoints and pitch and only rotate the foot
         about its forward axis onto the shared rigid-shoe lateral axis.
         """
-        from .contact_interpolation import _solve_knee
+        from .contact_sampling import _solve_knee
         from .native_material_frames import apply_foot_roll_targets
         from .supported_contact_rig import _shortest_rotations
 
@@ -1023,11 +1023,12 @@ class ProductionTrajectory:
         Reuse production two-bone IK; observed joint pins retain their authority.
         Invalid reach probes remain unprojected and fail the contact constraints.
         """
-        from .contact_interpolation import (
-            _native_episode_by_frame, _native_material_points_at_poses, _solve_knee,
-            is_native_rolling_interval_episode, _native_lowest_admissible_sole_points,
+        from .contact_sampling import (
+            _native_episode_by_frame, _solve_knee, is_native_rolling_interval_episode,
+            _native_lowest_admissible_sole_points,
         )
-        from .support_geometry import _native_side_axes_for_coordinates
+        from .contact_interpolation import _native_material_points_at_poses
+        from .surface_binding import _native_side_axes_for_coordinates
         from .supported_contact_rig import _shortest_rotations
 
         result = coordinates.copy()
@@ -1138,7 +1139,7 @@ class ProductionTrajectory:
 
     def _prepare_evaluation_payload(self, value, *, coordinates=None):
         from .contact_interpolation import refresh_contact_foot_tracks
-        from .support_geometry import _native_side_axes_for_coordinates
+        from .surface_binding import _native_side_axes_for_coordinates
 
         q = self.coordinates(value) if coordinates is None else coordinates
         points = self.rig.decode(q)
@@ -1334,7 +1335,7 @@ class ProductionTrajectory:
             sample_contact_reach_margins,
         )
         from .sequence_geometry import frame_basis
-        from .support_geometry import _native_side_axes_for_coordinates
+        from .surface_binding import _native_side_axes_for_coordinates
         from .motion_metrics import body_orientation_axes
 
         key = (subdivisions, np.asarray(value).tobytes())
@@ -2145,7 +2146,7 @@ class EpisodeSourceComparison:
     def _pose_overlay(self, value, coordinates):
         """Ephemeral pose overlay; read-only evidence can be shared during a probe."""
         from .contact_interpolation import refresh_contact_foot_tracks
-        from .support_geometry import _native_side_axes_for_coordinates
+        from .surface_binding import _native_side_axes_for_coordinates
 
         problem = self.problem
         points = problem.rig.decode(coordinates)
@@ -2574,7 +2575,7 @@ class MaterialPhaseTrajectory:
     @staticmethod
     def projection_branch(candidate):
         """Return the production mirror branch, not an inferred contact state."""
-        from .contact_interpolation import _native_mirrored_leg_sampling_authority
+        from .contact_sampling import _native_mirrored_leg_sampling_authority
         from .rig_sampling import _native_sampling_rig
 
         rig = _native_sampling_rig(candidate)
@@ -2687,7 +2688,7 @@ class MaterialPhaseTrajectory:
 
     def _close_grasp(self, candidate, coordinates):
         """Use actual material contacts, including bend-dependent palm offsets."""
-        from .contact_interpolation import _solve_knee
+        from .contact_sampling import _solve_knee
         from .equipment_constraints import equipment_attachment_points, sample_shared_object_contacts
         from .supported_contact_rig import _shortest_rotations
 
@@ -2902,10 +2903,11 @@ def _validate_inferred_stationary_ankle_gauge(problem, payload, pins, hypothesis
                 and contact["startFrame"] <= start and end <= contact["endFrame"]]
     if not matching:
         raise ValueError("inferred ankle gauge must be within stationary source-pose pins")
-    from .contact_constraints import (
-        ankle_contact_owns_observed_world_anchor, contact_frame_bounds,
-        fit_frame_foot_patch_states_by_side, motion_support_contacts,
+    from .support_contacts import (
+        ankle_contact_owns_observed_world_anchor, fit_frame_foot_patch_states_by_side,
+        motion_support_contacts,
     )
+    from .contact_exposures import contact_frame_bounds
     # Materialized fit evidence can be a lossy projection of source authority.
     # Check both independently: a fit-local summary must not erase a source
     # world-anchor or airborne owner and thereby turn it into an inferred gauge.
@@ -2940,8 +2942,8 @@ def _material_repair_reference(problem, payload, *, inferred_ankle_gauge=None,
                                return_gauge=False):
     """Prepare positional priors separately from native material ownership."""
     from .body_support_observation import materialize_stationary_sole_support
-    from .contact_constraints import stationary_contact_anchor_ids
-    from .contact_interpolation import suppress_native_foot_pins
+    from .support_contacts import stationary_contact_anchor_ids
+    from .contact_tracks import suppress_native_foot_pins
     from .rig_playback import _playback_loop_reference_tracks, rig_contact_targets
     from .sequence_geometry import contact_mask
 
@@ -5246,7 +5248,7 @@ def _condition_support_articulation(problem, initial, bounds, active, deadline):
     from .shoe_geometry import shoe_vertices
     from .anatomy_constraints import articulation_repair_margins
     from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
-    from .support_geometry import _native_side_axes_for_coordinates
+    from .surface_binding import _native_side_axes_for_coordinates
 
     def pose(value):
         return value[:problem.pose_size].reshape(problem.count, problem.width)
@@ -5946,7 +5948,7 @@ def _solve_observed_trajectory_in_process(problem, initial, bounds, deadline, *,
         initial, reach_initialization = _condition_contact_reach_translation(
             problem, initial, bounds, subdivisions, deadline)
     evidence.checkpoint(initial, "prepared_initial")
-    from .contact_interpolation import _native_episode_by_frame
+    from .contact_sampling import _native_episode_by_frame
     active = np.ones(len(initial), dtype=bool)
     for side in ("left", "right"):
         joints = [problem.rig.names.index(side+"_"+part)

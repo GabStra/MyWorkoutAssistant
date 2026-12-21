@@ -90,7 +90,7 @@ def _sample_jacobian(rig, coordinates, cursors, cyclic, step):
 class MaterialFloorConstraint:
     """Keep observed contacts separate from candidate-dependent native material frames."""
     def __init__(self, rig, evidence, *, cursors=None, frame_positions=None, check_budget=None):
-        from .support_geometry import support_contact_masks
+        from .support_masks import support_contact_masks
         self.rig, self.evidence, self.names = rig, evidence, rig.names
         self.contacts = list(evidence.get('_floorMaterialContacts', []))
         self.context = np.asarray(evidence.get('_materialReferencePoints', rig.decode(rig.initial))).copy()

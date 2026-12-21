@@ -15,11 +15,10 @@ import numpy as np
 
 from .models import MotionClip
 from .contact_constraints import (
-    ANGLE_NUMERICAL_TOLERANCE_RADIANS,
-    InfeasibleContactCorrection,
-    contact_frame_bounds, is_stationary_contact, stationary_target_track, reachable_root_track,
-    motion_support_contacts,
+    ANGLE_NUMERICAL_TOLERANCE_RADIANS, InfeasibleContactCorrection, reachable_root_track,
 )
+from .contact_exposures import contact_frame_bounds, is_stationary_contact
+from .support_contacts import stationary_target_track, motion_support_contacts
 
 def _leg_orientation(poses):
     axis = _unit(poses[:, 2] - poses[:, 0])

@@ -84,7 +84,7 @@ def sample_rig(rig, cursors, *, wrap=False, native_foot_geometry=None, foot_scal
                return_side_axes=False, _contact_reach_out=None):
     coordinates = sample_rig_pose_coordinates(rig, cursors, wrap=wrap)
     points = decode_rig(rig, coordinates)
-    from .contact_interpolation import sample_contact_foot_tracks
+    from .contact_sampling import sample_contact_foot_tracks
     if native_foot_geometry is None:
         native_foot_geometry = rig.get('_nativeFootGeometryForSampling')
     if foot_scale is None:

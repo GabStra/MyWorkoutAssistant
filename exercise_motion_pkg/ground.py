@@ -67,7 +67,7 @@ def estimate_native_ground_plane_from_source_support(
     except (KeyError, OSError, ValueError, TypeError):
         return None
 
-    from .body_support_observation import validated_body_support_contact_timeline
+    from .support_answers import validated_body_support_contact_timeline
     rows = validated_body_support_contact_timeline(
         source_support_evidence.get("bodySupportObservation"),
         expected_video_sha256=selected_digest)

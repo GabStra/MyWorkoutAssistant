@@ -11,9 +11,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 import numpy as np
 
-from .contact_constraints import (
-    contact_frame_bounds, motion_support_contacts, observed_ground_contact_mask,
-)
+from .contact_exposures import contact_frame_bounds
+from .support_contacts import motion_support_contacts, observed_ground_contact_mask
 from .render_geometry import _vec_cross as _vec_cross, rendered_leg_sides, transport_sides
 
 # The visible foot shell is a display decision independent of the stored
@@ -29,7 +28,7 @@ def upgrade_native_foot_profile(payload):
     The returned artifact still requires independent physical validation.
     """
     from copy import deepcopy
-    from .contact_interpolation import rebind_native_contact_geometry
+    from .contact_sampling import rebind_native_contact_geometry
     from .native_foot_geometry import with_native_foot_profile
 
     geometry = with_native_foot_profile(payload.get('nativeFootGeometry'))
@@ -72,11 +71,11 @@ def shoe_orientation_context(context):
 def calibrated_foot_rest_pitches(points, names, evidence, frame_times=None, *, canonical_execution=None):
     """Only timed, observed full-sole ground samples define each rig-side neutral."""
     points = np.asarray(points, dtype=float)
-    from .contact_constraints import (
-        fit_frame_foot_patch_states_by_side,
-        contact_frame_bounds, is_observed_ground_contact, is_stationary_contact,
+    from .support_contacts import (
+        fit_frame_foot_patch_states_by_side, is_observed_ground_contact,
         mapped_foot_patch_state_indices, motion_support_contacts,
     )
+    from .contact_exposures import contact_frame_bounds, is_stationary_contact
 
     patch = (evidence or {}).get('footPatchEvidence') or {}
     states_by_side = (patch.get('feet') or {}) if patch.get('available') is True else {}
@@ -667,7 +666,7 @@ def validate_material_shoes(payload, points, cursors, *, floor_limit, contact_li
     floor = payload.get('renderFloorY')
     if floor is None:
         return {'required': False, 'passed': True}
-    from .contact_constraints import motion_space_support_evidence
+    from .support_contacts import motion_space_support_evidence
     frames, names = payload['frames'], payload['jointNames']
     from .rig_sampling import _native_sampling_rig, sample_rig
     rig = payload.get('fixedRig')
@@ -695,8 +694,7 @@ def validate_material_shoes(payload, points, cursors, *, floor_limit, contact_li
     # by the penetration ceiling, which is measured over every frame.
     resolved_ground = observed_ground_contact_mask(
         evidence, names, len(frames), require_resolved=True)
-    from .contact_constraints import (observed_sole_plane_mask,
-                                      observed_sole_ground_mask)
+    from .support_contacts import observed_sole_plane_mask, observed_sole_ground_mask
     sole_plane = observed_sole_plane_mask(evidence, names, len(frames))
     # Lowest-sole-vertex grounding may also use the bounded occluded-heel toe
     # support tier; flat-sole/full-sole checks above stay on the visible plane.

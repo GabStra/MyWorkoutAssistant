@@ -201,7 +201,7 @@ def stationary_sole_sides(payload, evidence):
     answer = observed.get('observation') or {}
     timeline = []
     if 'contactTimeline' in observed:
-        from .body_support_observation import validated_body_support_contact_timeline
+        from .support_answers import validated_body_support_contact_timeline
         timeline = validated_body_support_contact_timeline(
             observed, expected_video_sha256=pose['sourceVideoSha256'])
         if not isinstance(timeline, list):
@@ -684,7 +684,7 @@ def validate_contact(payload, points, cursors, evidence, limit, axes=None):
     if axes is None:
         axes = material_axes(payload['fixedRig'], cursors,
                              wrap=bool((payload.get('loop') or {}).get('enabled')))
-    from .contact_constraints import motion_space_support_evidence
+    from .support_contacts import motion_space_support_evidence
     stationary = set(evidence.get('stationary', ()))
     if (payload.get('canonicalExecution') or {}).get('stance') == 'stationary_bilateral':
         stationary.update(stationary_sole_sides(payload, motion_space_support_evidence(payload)))
@@ -722,7 +722,7 @@ def mirrored_source_gauge(frames):
 
 def plant_ankles(rig, points, stationary, mirrored):
     """Transport knee poles to stationary ankle targets, retaining leg lengths."""
-    from .contact_interpolation import _solve_knee
+    from .contact_sampling import _solve_knee
     from .controlled_motion import align_vectors
     names = rig['jointNames']
     q = np.array(rig['coordinates'], dtype=float)

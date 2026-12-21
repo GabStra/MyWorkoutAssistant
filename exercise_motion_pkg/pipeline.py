@@ -892,6 +892,7 @@ def run_generation_pipeline(
     inputs = [value for value in settings.values() if isinstance(value, Path) and value.is_file()]
     inputs.extend(Path(__file__).with_name(name) for name in (
         "pipeline.py", "cleanup.py", "temporal_contact_solver.py", "structural_refinement.py", "video_world_alignment.py",
+        "support_contacts.py", "contact_exposures.py",
         "leg_geometry.py", "body_frame.py",
         "unidepth_runner.py",
         "preview.py", "reconstruction_convert.py", "reconstruction_retarget_source.py", "ground.py", "models.py",

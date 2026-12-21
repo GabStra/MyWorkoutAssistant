@@ -129,10 +129,8 @@ def _mapped_patch_states(payload, count):
     overlaid last so a clip without a foot-patch track can still prove ground
     support from its contact intervals.
     """
-    from .contact_constraints import (
-        contact_frame_bounds, fit_frame_foot_patch_states_by_side,
-        is_stationary_contact, motion_support_contacts,
-    )
+    from .contact_exposures import contact_frame_bounds, is_stationary_contact
+    from .support_contacts import fit_frame_foot_patch_states_by_side, motion_support_contacts
 
     evidence = payload.get("sourceFootSupportEvidence")
     if not isinstance(evidence, dict):
@@ -161,7 +159,7 @@ def _mapped_patch_states(payload, count):
 
 def _states_from_foot_patch_track(payload, evidence, count):
     """Map raw ``footPatchEvidence`` states onto the fit clock."""
-    from .contact_constraints import mapped_foot_patch_state_indices
+    from .support_contacts import mapped_foot_patch_state_indices
 
     patch = evidence.get("footPatchEvidence") or {}
     feet = patch.get("feet") or {}

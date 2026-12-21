@@ -351,7 +351,7 @@ def selected_artifact_identity(
 
 def _floor_support_conflict(payload, contract):
     """Flag complete separation without converting a discovery hint into joint pins."""
-    from .body_support_observation import validated_body_support_answer
+    from .support_answers import validated_body_support_answer
     from .render_geometry import native_torso_shell_geometry
     from .kinematic_policy import SUPPORT_TOLERANCE_METERS as TOLERANCE_METERS
 

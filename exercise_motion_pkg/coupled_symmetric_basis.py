@@ -1041,10 +1041,8 @@ def solve_coupled_ground_smooth_proposal(
       - trajectory RMS, anatomy, knee hinge/excursion, settling, and smoothness.
     """
     from .anatomical_repair import repair_residuals
-    from .contact_interpolation import (
-        ContactFootIKUnreachable,
-        native_height_material_plane_residuals,
-    )
+    from .contact_sampling import ContactFootIKUnreachable
+    from .contact_interpolation import native_height_material_plane_residuals
     from .kinematic_policy import ANATOMY_FIT_MARGIN
     from .controlled_motion import (
         SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO,
@@ -1757,11 +1755,8 @@ def solve_coupled_forefoot_pivot_proposal(
     each other. Preserves explicit source-approval provenance.
     """
     from .anatomical_repair import repair_residuals
-    from .contact_interpolation import (
-        ContactFootIKUnreachable,
-        native_material_playback_residuals,
-        refresh_contact_foot_tracks,
-    )
+    from .contact_sampling import ContactFootIKUnreachable
+    from .contact_interpolation import native_material_playback_residuals, refresh_contact_foot_tracks
     from .anatomy_constraints import ARTICULATIONS, angles
     from .kinematic_policy import ANATOMY_FIT_MARGIN
     from .controlled_motion import weighted_settling_speed

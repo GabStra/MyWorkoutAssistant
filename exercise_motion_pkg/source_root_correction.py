@@ -43,10 +43,8 @@ def _lateral_axis(joints):
 
 def _support_masks(payload, contact_frames):
     """Per-side stationary support frames owned by source contact evidence."""
-    from .contact_constraints import (
-        contact_frame_bounds, is_stationary_contact, motion_support_contacts,
-        motion_space_support_evidence,
-    )
+    from .contact_exposures import contact_frame_bounds, is_stationary_contact
+    from .support_contacts import motion_support_contacts, motion_space_support_evidence
 
     evidence = motion_space_support_evidence(payload)
     masks = {"left": np.zeros(contact_frames, dtype=bool),

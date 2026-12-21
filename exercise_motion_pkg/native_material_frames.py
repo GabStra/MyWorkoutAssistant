@@ -11,7 +11,7 @@ from scipy.spatial.transform import Rotation
 
 def freeze_material_frames(rig, tracks, source_axes):
     """Freeze existing native calibration once; never reselect using current q."""
-    from .support_geometry import _native_side_axes_for_coordinates
+    from .surface_binding import _native_side_axes_for_coordinates
     reference = np.asarray(rig.material_reference_coordinates, dtype=float)
     calibrated = _native_side_axes_for_coordinates(
         rig, reference, {'_nativeFootMaterialTracks': tracks}, publication=False) or {}
@@ -296,7 +296,8 @@ def _set_shoe_axes(rig, coordinates, axes, targets):
 def partial_forefoot_stance(problem, sampling, tracks):
     """Fit the mirror plane through the actual shoe contacts on a partially observed pair."""
     from .canonical_rig_projection import exact_canonical_coordinates, _minimal_rotation
-    from .contact_interpolation import _native_episode_by_frame, _native_material_points_at_poses
+    from .contact_sampling import _native_episode_by_frame
+    from .contact_interpolation import _native_material_points_at_poses
 
     rig, count = problem.rig, problem.count
     frames = np.arange(count)

@@ -260,9 +260,9 @@ def _support_contact_info(payload, names, count):
     bilateral = "identity"
     source_error = None
     try:
-        from .contact_constraints import (contact_frame_bounds, is_stationary_contact,
-                                          motion_space_support_evidence, motion_support_contacts,
-                                          source_support_mapping_unresolved)
+        from .contact_exposures import contact_frame_bounds, is_stationary_contact
+        from .support_contacts import motion_space_support_evidence, motion_support_contacts
+        from .contact_constraints import source_support_mapping_unresolved
         evidence = motion_space_support_evidence(payload)
         source_available = isinstance(evidence, dict) and bool(evidence)
         source_resolved = not source_support_mapping_unresolved(payload)

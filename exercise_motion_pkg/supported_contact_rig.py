@@ -19,8 +19,8 @@ from __future__ import annotations
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from .contact_interpolation import _solve_knee, project_supported_material_contact
-from .support_geometry import _native_side_axes_for_coordinates
+from .contact_sampling import _solve_knee, project_supported_material_contact
+from .surface_binding import _native_side_axes_for_coordinates
 from .support_joint_tracks import (
     sample_support_joint_mask,
     validate_support_joint_tracks,
@@ -282,7 +282,7 @@ def _rotate_fullsole_about_pinned_ankle(rig, q, points, side_axes, old_world,
     instead of silently breaking the pin.  Non full-sole point episodes have no
     rotation-only authority over a pinned ankle and are left untouched here.
     """
-    from .contact_interpolation import _fullsole_heading_rotation
+    from .contact_sampling import _fullsole_heading_rotation
 
     sole_local = episode.get('soleNormalLocalMeters')
     if (str(episode.get('regionRole')) != 'full_sole'
@@ -411,7 +411,7 @@ def _apply_side(rig, q, points, side_axes, track, support_tracks, frames,
             # A full sole is a physical material patch, so the reconstructed
             # knee is re-solved from the fixed hip: only the thigh/shin/foot bone
             # lengths are preserved, not the artefactual knee position.
-            from .contact_interpolation import _solve_knee
+            from .contact_sampling import _solve_knee
             hip_points = points[rows, hip]
             thigh_length = np.linalg.norm(current_knee - hip_points, axis=1)
             shin_length = np.linalg.norm(current_ankle - current_knee, axis=1)
@@ -549,7 +549,7 @@ def _mirrored_legs_are_in_phase(rig, coordinates):
     asymmetry and anti-phase (alternating) motion. A clip with a residual above
     the pose-policy tolerance must keep its independent per-frame articulation.
     """
-    from .contact_interpolation import mirrored_leg_pairs_in_phase
+    from .contact_sampling import mirrored_leg_pairs_in_phase
 
     points = rig.decode(np.asarray(coordinates, dtype=float))
     return mirrored_leg_pairs_in_phase(
@@ -607,7 +607,7 @@ def mirrored_leg_coupling_authority(rig, coordinates, native_tracks, execution,
             # articulation somewhere in the clip; never overwrite them.
             return None
     if phase_reference is not None:
-        from .contact_interpolation import mirrored_leg_pairs_in_phase
+        from .contact_sampling import mirrored_leg_pairs_in_phase
         reference = np.asarray(phase_reference, dtype=float)
         if (reference.shape != (len(q), len(rig.names), 3)
                 or not mirrored_leg_pairs_in_phase(reference, rig.names)):

@@ -13,7 +13,7 @@ from typing import Any
 from urllib.request import urlopen
 
 import numpy as np
-from .contact_constraints import contact_frame_bounds, is_stationary_contact
+from .contact_exposures import contact_frame_bounds, is_stationary_contact
 
 MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task"
 POLICY_VERSION = 24
@@ -996,7 +996,7 @@ def _preserve_heel_release_until_recontact(
 def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *,
                             conflicts=None, authoritative_forefoot=None):
     """Use exact-video visual sole facts, never reconstructed support candidates."""
-    from .body_support_observation import _CONTACT_TIMELINE_FOOT_BATCH_SIZE
+    from .support_answers import _CONTACT_TIMELINE_FOOT_BATCH_SIZE
     frames = observations.get('frames') or []
     neutral = np.zeros(len(frames), dtype=bool)
     contact = np.zeros(len(frames), dtype=bool)
@@ -1105,7 +1105,7 @@ def _reviewed_sole_mode_masks(evidence, observations, side, source_pose=None, *,
                         False, False, False, True, True)
                     exact_heel_only[index] = True
                     atlas_sole_modes[index] = 'heel_only'
-    from .body_support_observation import validated_body_support_contact_timeline
+    from .support_answers import validated_body_support_contact_timeline
     timeline = validated_body_support_contact_timeline(
         evidence.get('bodySupportObservation'), expected_video_sha256=digest)
     for row in timeline or []:
@@ -1989,7 +1989,7 @@ def classify_foot_contacts(
                             or (not ground_referenced
                                 and _heel_raised_within_contact(image_pitch, valid, possible_contact)))
         observed = evidence.get('bodySupportObservation') or {}
-        from .body_support_observation import validated_body_support_answer
+        from .support_answers import validated_body_support_answer
         answer = validated_body_support_answer(observed)
         if answer is not None and not legacy_anchor:
             seed = _observation_ground_contact_seed(
@@ -2407,8 +2407,7 @@ def foot_patch_input_components(
     classification. The landmark component is omitted when landmarks are not
     available, so the remaining components can still prove staleness.
     """
-    from .body_support_observation import (
-        validated_body_support_answer, validated_body_support_contact_timeline)
+    from .support_answers import validated_body_support_answer, validated_body_support_contact_timeline
     from .source_support_tracking import FOOT_MATERIAL_POLICY_VERSION
 
     digest = str(evidence.get("sourceVideoSha256") or "").casefold()

@@ -280,7 +280,7 @@ def contract_required_foot_support_sides(contract):
     contract = contract if isinstance(contract, dict) else {}
     if contract.get('groundContactMode') not in ('continuous', 'intermittent'):
         return {'sides': [], 'anyOf': False}
-    from .support_geometry import _validated_structured_definition_support
+    from .support_masks import _validated_structured_definition_support
     explicit = _validated_structured_definition_support(contract)
     if explicit is None:
         both = ['left', 'right']

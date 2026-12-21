@@ -2123,18 +2123,18 @@ def test_native_lowest_admissible_full_sole_matches_ordered_corner_enumeration()
 def test_native_lowest_admissible_full_sole_tie_keeps_corner_order(monkeypatch):
     """Equal minima must select the first triangle corner, matching the reference."""
     from exercise_motion_pkg import contact_interpolation as contact
-    from exercise_motion_pkg import foot_geometry
-    from exercise_motion_pkg import material_region_support
+    from exercise_motion_pkg import shoe_geometry
+    from exercise_motion_pkg import shoe_regions
 
     mesh = np.zeros((1, 26, 3), dtype=float)
     mesh[0, :, 1] = 1.
     mesh[0, 5, 1] = 0.
     mesh[0, 20, 1] = 0.
-    monkeypatch.setattr(foot_geometry, 'shoe_vertices', lambda *args, **kwargs: mesh.copy())
+    monkeypatch.setattr(shoe_geometry, 'shoe_vertices', lambda *args, **kwargs: mesh.copy())
     episode = {'surfaceNormal': [0., 1., 0.], 'regionRole': 'full_sole'}
     for triangles, selected in ((((5, 1, 2), (20, 3, 4)), 5),
                                 (((20, 3, 4), (5, 1, 2)), 20)):
-        monkeypatch.setattr(material_region_support, 'shoe_triangles',
+        monkeypatch.setattr(shoe_regions, 'shoe_triangles',
                             lambda tris=triangles: np.asarray(tris, dtype=int))
         actual, _ = contact.native_lowest_admissible_sole_point(
             np.zeros(3), np.array([0., 0., 1.]), np.array([1., 0., 0.]),
@@ -2173,13 +2173,13 @@ def test_native_lowest_admissible_clipped_regions_unchanged(role):
 
 def test_native_lowest_admissible_rejects_malformed_full_sole_inputs(monkeypatch):
     from exercise_motion_pkg import contact_interpolation as contact
-    from exercise_motion_pkg import foot_geometry
-    from exercise_motion_pkg import material_region_support
+    from exercise_motion_pkg import shoe_geometry
+    from exercise_motion_pkg import shoe_regions
 
-    monkeypatch.setattr(material_region_support, 'shoe_triangles',
+    monkeypatch.setattr(shoe_regions, 'shoe_triangles',
                         lambda: np.asarray(((0, 1, 2),), dtype=int))
     good = np.zeros((1, 3, 3), dtype=float)
-    monkeypatch.setattr(foot_geometry, 'shoe_vertices', lambda *args, **kwargs: good.copy())
+    monkeypatch.setattr(shoe_geometry, 'shoe_vertices', lambda *args, **kwargs: good.copy())
     episode = {'surfaceNormal': [0., 1., 0.], 'regionRole': 'full_sole'}
     with pytest.raises(ValueError, match='malformed'):
         contact.native_lowest_admissible_sole_point(
@@ -2188,7 +2188,7 @@ def test_native_lowest_admissible_rejects_malformed_full_sole_inputs(monkeypatch
 
     bad = good.copy()
     bad[0, 0, 0] = np.nan
-    monkeypatch.setattr(foot_geometry, 'shoe_vertices', lambda *args, **kwargs: bad.copy())
+    monkeypatch.setattr(shoe_geometry, 'shoe_vertices', lambda *args, **kwargs: bad.copy())
     with pytest.raises(ValueError, match='malformed'):
         contact.native_lowest_admissible_sole_point(
             np.zeros(3), np.array([0., 0., 1.]), np.array([1., 0., 0.]),
@@ -2265,8 +2265,8 @@ def test_native_lowest_admissible_batch_matches_scalar_with_reorder():
 def test_native_lowest_admissible_batch_tie_keeps_corner_order(monkeypatch):
     """Each batch row must keep the first tied triangle corner, through reorder too."""
     from exercise_motion_pkg import contact_interpolation as contact
-    from exercise_motion_pkg import foot_geometry
-    from exercise_motion_pkg import material_region_support
+    from exercise_motion_pkg import shoe_geometry
+    from exercise_motion_pkg import shoe_regions
 
     count = 3
     mesh = np.zeros((count, 26, 3), dtype=float)
@@ -2274,12 +2274,12 @@ def test_native_lowest_admissible_batch_tie_keeps_corner_order(monkeypatch):
     mesh[:, 5, 1] = 0.
     mesh[:, 20, 1] = 0.
     mesh[1, 5, 1] = -1.  # second row has a unique lower corner 5
-    monkeypatch.setattr(foot_geometry, 'shoe_vertices', lambda *args, **kwargs: mesh.copy())
+    monkeypatch.setattr(shoe_geometry, 'shoe_vertices', lambda *args, **kwargs: mesh.copy())
     normals = np.repeat([[0., 1., 0.]], count, axis=0)
     zeros = np.zeros((count, 3))
     roles = ['full_sole'] * count
 
-    monkeypatch.setattr(material_region_support, 'shoe_triangles',
+    monkeypatch.setattr(shoe_regions, 'shoe_triangles',
                         lambda: np.asarray(((5, 1, 2), (20, 3, 4)), dtype=int))
     batch, _ = contact._native_lowest_admissible_sole_points(
         zeros, zeros, zeros, normals, roles, {}, 1.)
@@ -2287,7 +2287,7 @@ def test_native_lowest_admissible_batch_tie_keeps_corner_order(monkeypatch):
     np.testing.assert_array_equal(batch, expected)
 
     # Swapping the triangle order flips which tied corner is first.
-    monkeypatch.setattr(material_region_support, 'shoe_triangles',
+    monkeypatch.setattr(shoe_regions, 'shoe_triangles',
                         lambda: np.asarray(((20, 3, 4), (5, 1, 2)), dtype=int))
     swapped, _ = contact._native_lowest_admissible_sole_points(
         zeros, zeros, zeros, normals, roles, {}, 1.)

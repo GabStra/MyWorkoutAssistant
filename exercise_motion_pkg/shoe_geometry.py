@@ -10,7 +10,7 @@ _SHOE_ORIENTATION_CONTEXT = ContextVar('shoe_orientation_context', default=None)
 
 
 def _build_shoe_orientation_context(payload, evidence=None):
-    from .contact_constraints import (
+    from .support_contacts import (
         fit_frame_foot_patch_states_by_side, motion_space_support_evidence,
         observed_ground_contact_mask,
     )

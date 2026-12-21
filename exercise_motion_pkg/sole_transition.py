@@ -128,7 +128,7 @@ SCHEMA = {'type':'object','additionalProperties':False,'required':['sole'],'prop
 
 def conflicts(evidence):
     """Only stop contradictory held stances. A positive motion observation owns a real pivot."""
-    from .body_support_observation import (
+    from .support_answers import (
         _CONTACT_TIMELINE_FOOT_BATCH_SIZE, _STATIONARY_SOLE_REVIEW_IMAGES_PER_REQUEST,
         validated_body_support_answer,
     )

@@ -5,7 +5,7 @@ from scipy.sparse.linalg import splu
 from scipy.spatial.transform import Rotation
 from time import monotonic
 
-from .contact_interpolation import _solve_knee
+from .contact_sampling import _solve_knee
 from .material_axes import material_axes
 from .supported_contact_rig import _material_frame, _material_points, _shortest_rotations
 from .loop_seam import seam_closure_acceptance_score

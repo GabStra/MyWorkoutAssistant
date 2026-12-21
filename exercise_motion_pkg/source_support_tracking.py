@@ -91,7 +91,7 @@ def observe_support_relative_tracks(video_path, source_pose, observation, *, cac
     travel to distinguish a carried implement from an externally fixed support.
     """
     unavailable = {'available': False, 'policyVersion': POLICY_VERSION, 'tracks': {}}
-    from .body_support_observation import validated_body_support_answer
+    from .support_answers import validated_body_support_answer
     answer = validated_body_support_answer(observation or {})
     if (answer is None
             or (source_pose or {}).get('coordinateSpace') != 'normalized_image_xy'):

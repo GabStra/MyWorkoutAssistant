@@ -11,7 +11,7 @@ SHOE_DORSUM_TRIANGLES = ((1, 9, 10), (1, 10, 2), (9, 17, 18), (9, 18, 10))
 
 def observed_region_sides(payload):
     """A calibrated pose never supplies its own contact authority."""
-    from .body_support_observation import validated_body_support_answer
+    from .support_answers import validated_body_support_answer
     source = payload.get('sourceFootSupportEvidence') or {}
     observation = source.get('bodySupportObservation') or {}
     answer = validated_body_support_answer(observation) or {}
@@ -83,7 +83,7 @@ def dorsal_material_payload(payload, points, resolved, names):
 
 
 def source_surface_image_region(payload, side):
-    from .body_support_observation import validated_body_support_answer
+    from .support_answers import validated_body_support_answer
     source = payload.get('sourceFootSupportEvidence') or {}
     answer = validated_body_support_answer(source.get('bodySupportObservation')) or {}
     if ((payload.get('sourcePoseCameraReference') or {}).get('camera') or {}).get('bilateralAssignment') == 'swapped':

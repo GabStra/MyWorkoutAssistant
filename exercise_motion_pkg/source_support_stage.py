@@ -721,10 +721,7 @@ def _reconstruction_only_pending_support_is_valid(
     if not foot_pending:
         return readiness.get("passed") is True
 
-    from .body_support_observation import (
-        validated_body_support_answer,
-        validated_body_support_contact_timeline,
-    )
+    from .support_answers import validated_body_support_answer, validated_body_support_contact_timeline
     from .foot_contact_observation import POLICY_VERSION as FOOT_PATCH_POLICY_VERSION
     from .pose_fidelity import _canonical_source_pose_sha256
     from .source_frame_clock import (
@@ -1139,7 +1136,7 @@ def _pending_required_foot_ground_material_inference(
             or not isinstance(source_pose_reference, dict)):
         return []
 
-    from .body_support_observation import validated_body_support_answer, validated_body_support_contact_timeline
+    from .support_answers import validated_body_support_answer, validated_body_support_contact_timeline
     from .foot_contact_observation import POLICY_VERSION as FOOT_PATCH_POLICY_VERSION
     from .pose_fidelity import _canonical_source_pose_sha256
     from .source_frame_clock import load_verified_source_frame_clock, source_frame_clock_path_for_video
@@ -1335,7 +1332,7 @@ def source_foot_reconstruction_hypotheses(
         load_verified_source_frame_clock, source_frame_clock_path_for_video,
         verified_review_frame_rows,
     )
-    from .support_geometry import reviewed_source_support_veto
+    from .support_evidence import reviewed_source_support_veto
 
     requirements = contract.get("bodySupportRequirements") or {}
     if (contract.get("groundContactMode") not in {"continuous", "intermittent"}
@@ -1636,7 +1633,7 @@ def _stage_result(
 
 def pending_unobserved_foot_evidence(evidence: dict[str, Any]) -> dict[str, Any] | None:
     """Keep landmark evidence, but do not pass pose-only ankle candidates as contacts."""
-    from .contact_constraints import contact_is_inferred_source_pose_anchor
+    from .support_contacts import contact_is_inferred_source_pose_anchor
 
     for key in ("contacts", "supportContacts"):
         if any(
@@ -1836,13 +1833,13 @@ def produce_pending_foot_reconstruction_stage(
     stationary_sole_review_attempted: bool = False,
 ) -> dict[str, Any] | None:
     """Derive a transient plan from reconciled evidence; never consult an observer itself."""
-    from . import support_geometry
+    from .support_evidence import pre_reconstruction_source_support_readiness
 
     ground_contact_mode = contract.get("groundContactMode")
     if (contract_status.get("status") != "not_required"
             or ground_contact_mode not in {"continuous", "intermittent"}):
         return None
-    readiness = support_geometry.pre_reconstruction_source_support_readiness(
+    readiness = pre_reconstruction_source_support_readiness(
         evidence, source_frames=(source_pose or {}).get("frames"),
         ground_contact_mode=ground_contact_mode, source_pose=source_pose_reference,
         source_video_path=video, exercise_motion_contract=contract,
@@ -1878,6 +1875,7 @@ def produce_pending_foot_reconstruction_stage(
 
 
 _DISPOSITION_CODE_MODULES = (
+        "support_answers.py", "support_stationarity.py", "support_contacts.py", "contact_exposures.py", "support_masks.py", "support_evidence.py", "surface_binding.py",
     "source_support_stage.py", "source_observability.py", "support_geometry.py",
     "body_support_observation.py", "foot_contact_observation.py", "source_support_tracking.py",
     "inferred_foot_support.py", "sole_transition.py", "regional_foot_contact.py", "contact_constraints.py",
@@ -2024,7 +2022,7 @@ def _observe_source_support_stage_impl(
     """
     from . import body_support_observation as bso
     from . import foot_contact_observation as fco
-    from . import support_geometry
+    from .support_evidence import pre_reconstruction_source_support_readiness
     from .smpl_joint_names import SMPL_JOINT_NAMES
 
     persist_fn = persist_fn or persist_exact_source_support_evidence
@@ -2084,7 +2082,7 @@ def _observe_source_support_stage_impl(
 
     source_digest = hashlib.sha256(selected_video.read_bytes()).hexdigest()
     if "reviewedNegativeSupport" in evidence:
-        reviewed_readiness = support_geometry.pre_reconstruction_source_support_readiness(
+        reviewed_readiness = pre_reconstruction_source_support_readiness(
             evidence, source_frames=(source_pose or {}).get("frames"),
             ground_contact_mode=ground_contact_mode, source_pose=source_pose_reference,
             source_video_path=selected_video, exercise_motion_contract=contract,
@@ -2256,7 +2254,7 @@ def _observe_source_support_stage_impl(
             "jointNames": joint_names,
             "sourceFootSupportEvidence": evidence,
         }, source_pose_reference)
-        return support_geometry.pre_reconstruction_source_support_readiness(
+        return pre_reconstruction_source_support_readiness(
             evidence,
             source_frames=(source_pose or {}).get("frames"),
             ground_contact_mode=ground_contact_mode,

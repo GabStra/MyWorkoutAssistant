@@ -132,7 +132,7 @@ class CoupledSupportObjective:
         if key_rows is None:
             key = self.layout.support_residual(state, **options)
         else:
-            from .support_geometry import inferred_support_coverage_margin
+            from .support_evidence import inferred_support_coverage_margin
             key_arr = np.asarray(key_rows, dtype=float)
             if key_arr.shape != (self.layout.frame_count, 4) or not np.isfinite(key_arr).all():
                 raise ValueError('reused key support rows are malformed')

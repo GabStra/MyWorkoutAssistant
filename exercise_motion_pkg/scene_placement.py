@@ -51,7 +51,8 @@ def _transform_scene(payload, *, placement_override=None):
             pinned = contact_mask(payload, names, len(points))
             if pinned is None:
                 return payload
-            from .contact_constraints import fit_frame_full_sole_masks, motion_space_support_evidence
+            from .contact_constraints import fit_frame_full_sole_masks
+            from .support_contacts import motion_space_support_evidence
             full_sole_state = fit_frame_full_sole_masks(
                 motion_space_support_evidence(payload),
                 [frame.get('sourceTimeSec') for frame in payload.get('frames') or []],
@@ -215,7 +216,7 @@ def _transform_scene(payload, *, placement_override=None):
             surface['topY'] -= float(origin[1])
     hypothesis = result.get('inferredBodySupportGeometry')
     if hypothesis is not None:
-        from .support_geometry import inferred_support_candidate_identity
+        from .support_evidence import inferred_support_candidate_identity
         try:
             if (not isinstance(hypothesis, dict)
                     or hypothesis.get('identity') != inferred_support_candidate_identity(

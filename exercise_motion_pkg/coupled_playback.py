@@ -23,7 +23,7 @@ def _sample_playback_domain(payload, cursors, *, cyclic, contact_reach_out=None)
     valid subset unchanged; pre-IK geometry on invalid rows is diagnostic only,
     and an explicit negative reach margin makes every such proposal inadmissible.
     """
-    from .contact_interpolation import ContactFootIKUnreachable
+    from .contact_sampling import ContactFootIKUnreachable
     from .rig_sampling import sample_rig
 
     try:
