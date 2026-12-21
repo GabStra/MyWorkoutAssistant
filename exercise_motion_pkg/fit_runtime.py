@@ -433,8 +433,7 @@ class CandidateFitSession:
             fit_cache.save_checkpoint(self.path, self.cache_namespace, self.repairs, self.trajectories)
 
 
-def _isolated_articulation(session, payload, options):
-    from .bake_and_rank import constrain_baked_payload_to_source_articulation
+def _isolated_articulation(session, fit, payload, options):
     from .motion_scheduler import get_motion_resource_scheduler
 
     # The submitting browser thread keeps its machine permit until we return.
@@ -442,24 +441,23 @@ def _isolated_articulation(session, payload, options):
     token = _CURRENT.set(session)
     try:
         with scheduler.delegated_cpu_slot():
-            result = constrain_baked_payload_to_source_articulation(payload, **options)
+            result = fit(payload, **options)
             return result, session
     finally:
         _CURRENT.reset(token)
 
 
-def fit_browser_payload(payload, **options):
+def fit_browser_payload(fit, payload, **options):
     """Run outside Chromium and isolate overlapping Python solvers."""
     ensure_final_validation_lane()
     import os
-    from .bake_and_rank import constrain_baked_payload_to_source_articulation
     session = current_fit_session()
     if (os.environ.get("EXERCISE_MOTION_GUARDED_CPU") != "1" or session is None
             or not session.automatic_final_budget):
-        return constrain_baked_payload_to_source_articulation(payload, **options)
+        return fit(payload, **options)
     if _LOCAL_FIT.acquire(blocking=False):
         try:
-            return constrain_baked_payload_to_source_articulation(payload, **options)
+            return fit(payload, **options)
         finally:
             _LOCAL_FIT.release()
 
@@ -467,7 +465,7 @@ def fit_browser_payload(payload, **options):
     from concurrent.futures import ProcessPoolExecutor
     with cpu_resource_slot(), ProcessPoolExecutor(
             max_workers=1, mp_context=multiprocessing.get_context("spawn")) as worker:
-        result, updated = worker.submit(_isolated_articulation, session, payload, options).result()
+        result, updated = worker.submit(_isolated_articulation, session, fit, payload, options).result()
     # Preserve the shared result map used by retries in the parent process.
     session.results.update(updated.results)
     updated.results = session.results

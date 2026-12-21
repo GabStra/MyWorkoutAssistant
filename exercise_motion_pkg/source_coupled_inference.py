@@ -146,7 +146,7 @@ class RegisteredPeriodicProposal:
 
 
 def run_registered_periodic_proposal(contract, *, payload, rig, tracks, source_points,
-                                     projection, source_digest, deadline):
+                                     projection, source_digest, deadline, prepare_target_in_slot):
     """Prepare a fresh producer seed, before the stock joint-plant initializer."""
     from .controlled_motion import _sampling_payload, _source_projection_point_observations
     from .source_support_timeline import build_support_timeline
@@ -251,13 +251,12 @@ def run_registered_periodic_proposal(contract, *, payload, rig, tracks, source_p
                     branch_directory=directory / "contact-first-trials")
                 if not construction.get("fullReplayScreenPassed") and monotonic() < construction_deadline:
                     from .controlled_motion import (
-                        _prepare_registered_motion_target_in_slot,
                         _trajectory_fit_target_from_authority, canonical_solver_input_digest,
                     )
                     context = _registered_contact_first_context(
                         payload, hypotheses, dict(contract.support_mapping), candidate)
                     context_digest = canonical_solver_input_digest(context)
-                    authority = _prepare_registered_motion_target_in_slot(
+                    authority = prepare_target_in_slot(
                         context, trajectory_input_digest=context_digest,
                         timeout_seconds=max(0., construction_deadline-monotonic()))
                     target = _trajectory_fit_target_from_authority(
@@ -439,13 +438,11 @@ def _registered_contact_first_context(payload, hypotheses, mapping, candidate):
     return context
 
 
-def admit_registered_contact_first_replay(source, fallback, report, contract, context, *, timeout_seconds):
+def admit_registered_contact_first_replay(source, fallback, report, contract, context, *, timeout_seconds,
+                                          prepare_target, validate_candidate):
     """Contextually validate the identical two-grid replay; leave blind review pending."""
     from pathlib import Path
-    from .controlled_motion import (
-        canonical_solver_input_digest, prepare_registered_motion_target,
-        validate_controlled_motion_candidate,
-    )
+    from .controlled_motion import canonical_solver_input_digest
 
     evidence = dict(passed=False, blindHoldouts=list(contract.object_holdout_frames))
     result = {**report, "registeredContextualAdmission": evidence}
@@ -479,7 +476,7 @@ def admit_registered_contact_first_replay(source, fallback, report, contract, co
         if timeout_seconds is not None and timeout_seconds <= 0.:
             raise ValueError("contact-first context has no remaining validation budget")
         context_started = monotonic()
-        authority = prepare_registered_motion_target(
+        authority = prepare_target(
             context, trajectory_input_digest=context_digest,
             timeout_seconds=(timeout_seconds if timeout_seconds is not None
                              else CONTACT_FIRST_CONTEXT_RESERVE_SECONDS))
@@ -490,7 +487,7 @@ def admit_registered_contact_first_replay(source, fallback, report, contract, co
         context_remaining = None if timeout_seconds is None else timeout_seconds - target_seconds
         if context_remaining is not None and context_remaining <= 0.:
             raise ValueError("contact-first source target exhausted the contextual validation budget")
-        validated, admission = validate_controlled_motion_candidate(
+        validated, admission = validate_candidate(
             context, exact, timeout_seconds=context_remaining, trajectory_input_digest=context_digest,
             root_travel_target_authority=authority)
         result["registeredContextualValidation"] = admission

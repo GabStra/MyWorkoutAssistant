@@ -21317,7 +21317,7 @@ def test_individual_generation_requires_semantic_source_review_before_inference(
             "Wrong source movement", reason_tags=["source_identity_mismatch"],
         )
 
-    monkeypatch.setattr(source_review_preflight, "review_prepared_source", reject_source)
+    monkeypatch.setattr(bake_and_rank_module, "review_prepared_source", reject_source)
     with pytest.raises(bake_and_rank_module.SourceCandidateRejected) as error:
         bake_and_rank_module.generate_candidate_motion(
             candidate, request=request,

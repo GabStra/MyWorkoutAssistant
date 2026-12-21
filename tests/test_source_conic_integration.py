@@ -752,7 +752,9 @@ def test_contact_first_handoff_rejects_replaced_replay_before_contextual_validat
     monkeypatch.setattr(controlled_motion, "validate_controlled_motion_candidate",
                         lambda *_, **__: pytest.fail("mutated bytes reached contextual validation"))
     result, report = admit_registered_contact_first_replay(
-        source, source, {"periodicFinalReplay": replay}, contract, {}, timeout_seconds=30.)
+        source, source, {"periodicFinalReplay": replay}, contract, {}, timeout_seconds=30.,
+        prepare_target=controlled_motion.prepare_registered_motion_target,
+        validate_candidate=controlled_motion.validate_controlled_motion_candidate)
     assert result is source
     assert report["reason"] == "contact_first_contextual_binding_failed"
     assert "changed after uncached validation" in report["registeredContextualAdmission"]["error"]

@@ -26402,6 +26402,8 @@ def fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=None
                      max(0., fit_timeout - (monotonic() - periodic_started)))
         result, report = admit_registered_contact_first_replay(
             payload, result, report, periodic_proposal, registered_context,
+            prepare_target=prepare_registered_motion_target,
+            validate_candidate=validate_controlled_motion_candidate,
             timeout_seconds=remaining)
     report['cpuFitQueueWaitSeconds'] = waited
     if (_validation_candidate is None and warm_start_candidate is None
@@ -29546,6 +29548,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # the admission gates. Its persisted result is a proposal only.
         return payload, {**report, **run_registered_periodic_proposal(
             periodic_proposal, payload=payload, rig=rig, tracks=native_foot_tracks,
+            prepare_target_in_slot=_prepare_registered_motion_target_in_slot,
             source_points=points, projection=source_foot_projection_constraint,
             source_digest=trajectory_input_digest, deadline=started + timeout_seconds,
         ), 'elapsedSeconds': monotonic() - started}
