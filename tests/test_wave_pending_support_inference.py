@@ -10,6 +10,7 @@ import pytest
 from exercise_motion_pkg import body_support_observation, foot_contact_observation
 from exercise_motion_pkg import source_frame_clock, source_support_tracking
 from exercise_motion_pkg.bake_and_rank import source_pose_support_contract_fingerprint
+from exercise_motion_pkg.pose_fidelity import _canonical_source_pose_sha256
 from exercise_motion_pkg.wave_pipeline import (
     _reconstruction_only_pending_support_is_valid,
     artifact_disposition,
@@ -29,7 +30,7 @@ def _stage(tmp_path, monkeypatch):
     clock_path.write_bytes(b"verified-clock-receipt")
     video_sha = hashlib.sha256(video.read_bytes()).hexdigest()
     pose_reference_sha = hashlib.sha256(pose_path.read_bytes()).hexdigest()
-    pose_payload_sha = "2" * 64
+    pose_payload_sha = _canonical_source_pose_sha256(pose_payload)
     clock_sha = hashlib.sha256(clock_path.read_bytes()).hexdigest()
     clock_frames = [
         {"sourceTimeSec": (700 + index) / 30, "sourceFrameIndex": 700 + index}
@@ -48,17 +49,10 @@ def _stage(tmp_path, monkeypatch):
             {"outputPtsSec": index / 30} for index in frame_ordinals
         ],
     )
-    monkeypatch.setattr(
-        "exercise_motion_pkg.pose_fidelity._canonical_source_pose_sha256",
-        lambda _pose: pose_payload_sha,
-    )
     answer = {
         "leftFoot": "stationary_full_sole", "leftFootSurface": "ground",
         "rightFoot": "stationary_full_sole", "rightFootSurface": "ground",
     }
-    monkeypatch.setattr(body_support_observation, "validated_body_support_answer", lambda _observation: answer)
-    monkeypatch.setattr(body_support_observation, "validated_body_support_contact_timeline", lambda *_a, **_kw: [])
-
     contract = {"bodySupportRequirements": {"required": [
         {"region": "upper_back", "side": "center", "surface": "bench", "contactMode": "stationary"},
         {"region": "foot", "side": "both", "surface": "ground", "contactMode": "stationary"},
@@ -89,7 +83,11 @@ def _stage(tmp_path, monkeypatch):
         })
     evidence = {
         "sourceVideoSha256": video_sha,
-        "bodySupportObservation": {"sourceVideoSha256": video_sha},
+        "bodySupportObservation": {
+            "status": "observed", "source": "exact_source_visual_support_observation",
+            "policyVersion": body_support_observation.POLICY_VERSION,
+            "sourceVideoSha256": video_sha, "observation": answer,
+        },
         "footPatchEvidence": {
             "available": True,
             "policyVersion": foot_contact_observation.POLICY_VERSION,
@@ -139,6 +137,8 @@ def test_required_foot_pending_route_is_exactly_bound_and_reconstruction_only(tm
 
 @pytest.mark.parametrize("mutation", [
     lambda stage: stage.update(reconstructionOnlyPendingInference=False),
+    lambda stage: stage["evidence"]["bodySupportObservation"].update(policyVersion=-1),
+    lambda stage: stage["evidence"]["footPatchEvidence"].update(sourcePosePayloadSha256="0" * 64),
     lambda stage: stage["readiness"].update(rejectionReasons=["source_support_contact_evidence_incomplete", "source_support_evidence_persistence_unavailable"]),
     lambda stage: stage["pendingInferenceRequirements"][1].update(sourceApproval=True),
     lambda stage: stage["pendingInferenceRequirements"][1].update(geometryApproval=True),
