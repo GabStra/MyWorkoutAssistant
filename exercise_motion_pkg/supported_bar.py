@@ -2,54 +2,8 @@
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from .render_geometry import upper_back_material_quads
+from .equipment_geometry import _axes, _dot, _length, _unit, rack_line
 from .supported_contact_rig import _shortest_rotations
-
-
-def _dot(a, b):
-    return np.sum(a*b, axis=-1, keepdims=True)
-
-
-def _length(a):
-    return np.linalg.norm(a, axis=-1, keepdims=True)
-
-
-def _unit(a):
-    length = _length(a)
-    if np.any(length < 1e-8):
-        raise ValueError("degenerate rack axis")
-    return a / length
-
-
-def _axes(points, names):
-    at = lambda name: points[:, names.index(name)]
-    lateral = _unit(at('right_shoulder') - at('left_shoulder'))
-    spine = at('neck') - at('spine3')
-    up = _unit(spine - lateral*_dot(spine, lateral))
-    return lateral, up, np.cross(lateral, up)
-
-
-def rack_line(points, names, radius, fraction):
-    """Outermost tangent of the shaft to the projected posterior quad edges."""
-    lateral, up, back = _axes(points, names)
-    neck = points[:, names.index('neck')]
-    height = fraction * _length(neck - points[:, names.index('spine3')])
-    edges = upper_back_material_quads(points, names) - neck[:, None, None]
-    x = _dot(edges, back[:, None, None])[..., 0]
-    y = -_dot(edges, up[:, None, None])[..., 0]
-    dx = np.roll(x, -1, axis=2) - x
-    dy = np.roll(y, -1, axis=2) - y
-    rel = height[:, None] - y
-    # Maximize depth + circular cross-section along each finite edge.
-    offset = radius*dx*np.sign(dy)/np.maximum(np.hypot(dx, dy), 1e-12)
-    t = np.clip((rel+offset)/np.where(dy != 0, dy, 1.), 0., 1.)
-    def surface(u):
-        square = radius**2 - (rel - dy*u)**2
-        return np.where(square >= 0, x+dx*u+np.sqrt(np.maximum(square, 0)), -np.inf)
-    depth = np.maximum(surface(t), surface(0)).max(axis=(1, 2))
-    if not np.all(np.isfinite(depth)):
-        raise ValueError("rack outside upper back")
-    return neck + back*depth[:, None] - up*height, lateral
 
 
 def solve_rack(rig, values, payload, equipment, pinned, deadline, reference=None):

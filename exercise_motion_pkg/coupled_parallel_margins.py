@@ -161,7 +161,7 @@ def derivative_payload(kind, problem, value, argument):
         points = problem.rig.decode(problem.coordinates(value))
         return np.ascontiguousarray(points[:, argument, 1])
     if kind == "sampled_y":
-        from .coupled_trajectory_initialization import _sample_playback_domain
+        from .coupled_playback import _sample_playback_domain
         joints, cursors = argument
         payload = problem._prepare_evaluation_payload(value)[4]
         sampled = _sample_playback_domain(payload, cursors, cyclic=problem.cyclic)[0]

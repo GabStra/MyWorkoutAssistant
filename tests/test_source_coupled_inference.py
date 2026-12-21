@@ -687,8 +687,8 @@ def test_conic_rejects_nonmatching_shifted_articulation_feedback(tmp_path, monke
 
 def test_inferred_grasp_materializes_through_coupled_attachment():
     from exercise_motion_pkg.equipment_constraints import (
-        bind_inferred_grasp, equipment_attachment_points, sample_shared_object_contacts,
-        infer_fixed_grasp_contacts)
+        bind_inferred_grasp, equipment_attachment_points, sample_shared_object_contacts)
+    from exercise_motion_pkg.equipment_grasp_inference import infer_fixed_grasp_contacts
     payload, timeline, cameras, pixels, endpoints = fixture()
     payload["equipmentConstraints"]["sharedObject"]["solidGeometry"] = dict(
         version=1, provenance="inferred", inferenceBasis="synthetic capsule",

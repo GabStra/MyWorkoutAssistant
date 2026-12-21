@@ -59,6 +59,7 @@ from exercise_motion_pkg.video_world_alignment import (
     load_source_pose_payload,
 )
 from exercise_motion_pkg.youtube import download_youtube, sanitize_video_for_processing
+from exercise_motion_pkg.video_materialization_cache import default_reconstruction_global_cache_dir
 from exercise_motion_pkg.video_utils import read_basic_video_metadata, trim_video
 
 
@@ -485,17 +486,6 @@ def reconstruction_output_dir_for_uncached_generation(
         # exists and the request permits cache reuse.
         output_dir = output_dir / f"attempt-{uuid.uuid4().hex}"
     return output_dir
-
-
-def default_reconstruction_global_cache_dir(workspace: Path) -> Path:
-    configured = os.environ.get("EXERCISE_MOTION_RECONSTRUCTION_CACHE_DIR")
-    if configured:
-        return Path(configured).expanduser().resolve()
-    resolved = workspace.expanduser().resolve()
-    for candidate in (resolved, *resolved.parents):
-        if candidate.name.lower() == "exercise_motion":
-            return candidate / "reconstruction-cache"
-    return resolved / "reconstruction-cache"
 
 
 def _sha256_file(path: Path) -> str:

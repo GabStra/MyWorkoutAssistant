@@ -22,10 +22,19 @@ class MaterializationNotProduced(RuntimeError):
     """The owning encoder could not produce a usable artifact for this key."""
 
 
+def default_reconstruction_global_cache_dir(workspace: Path) -> Path:
+    configured = os.environ.get("EXERCISE_MOTION_RECONSTRUCTION_CACHE_DIR")
+    if configured:
+        return Path(configured).expanduser().resolve()
+    resolved = workspace.expanduser().resolve()
+    for candidate in (resolved, *resolved.parents):
+        if candidate.name.lower() == "exercise_motion":
+            return candidate / "reconstruction-cache"
+    return resolved / "reconstruction-cache"
+
+
 def default_video_materialization_cache_dir(output_path: Path) -> Path:
     """Place reusable bytes inside the repository's global reconstruction cache."""
-    from .pipeline import default_reconstruction_global_cache_dir
-
     return default_reconstruction_global_cache_dir(output_path.parent) / _OPERATION
 
 

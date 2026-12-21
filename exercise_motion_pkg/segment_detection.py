@@ -45,7 +45,7 @@ from exercise_motion_pkg.vlm_errors import (
     is_critical_vlm_interaction_error,
     wrap_vlm_infrastructure_error,
 )
-from exercise_motion_pkg.youtube import sanitize_video_for_processing
+from exercise_motion_pkg.youtube_sanitization import sanitize_video_for_processing
 from exercise_motion_pkg.video_utils import read_basic_video_metadata
 from exercise_motion_pkg.source_frame_clock import (
     _read_decoded_frame_pts_ticks,

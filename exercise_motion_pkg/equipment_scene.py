@@ -150,7 +150,7 @@ def infer_scene(contract, points, names, constraint, floor=None, *, rack_fractio
         span = float(constraint.get("distanceMeters") or np.median(np.linalg.norm(delta, axis=1)))
         center = (hands[0] + hands[1]) / 2
         if upper_back_rack(contract):
-            from .supported_bar import rack_line
+            from .equipment_geometry import rack_line
             if rack_fraction is None:
                 raise ValueError("upper-back rack requires a solved contact")
             center, delta = rack_line(points, names, _parts(kind, span)[0]["radius"], rack_fraction)
@@ -302,7 +302,7 @@ def _clearance(item, points, names, center, rotation):
 
 def _palm_grips(points, names, width=None, *, bar=False):
     """Use the bulge ring of the displayed wearSegment palm, before the rounded tip."""
-    from .equipment_constraints import displayed_equipment_joints
+    from .equipment_geometry import displayed_equipment_joints
     if width is None:
         width = np.linalg.norm(points[0, names.index('left_shoulder')] -
                                points[0, names.index('right_shoulder')])
@@ -348,7 +348,7 @@ def bar_leg_gaps(points, names, *, palm_bar):
 
 def _hand_bar_pose(item, points, names, reference_quaternions):
     """Keep local anchors and the inferred roll. Only the center and swing follow the grip."""
-    from .equipment_constraints import conditional_two_contact_poses
+    from .equipment_geometry import conditional_two_contact_poses
     return conditional_two_contact_poses(
         [item["contacts"][hand] for hand in HANDS],
         points[:, [names.index(hand) for hand in HANDS]], reference_quaternions)
@@ -462,7 +462,7 @@ class SceneRows:
         gap = [_clearance(obj, grips, self.names, p, r) for obj, p, r in self.solids]
         for obj, center, rotation in self.solids:
             if "rackFraction" in obj:
-                from .supported_bar import rack_line
+                from .equipment_geometry import rack_line
                 support, axis = rack_line(points, self.names, obj["parts"][0]["radius"], obj["rackFraction"])
                 for side in (-1, 1):
                     offset = side * obj["contacts"][HANDS[1]][0]
@@ -509,7 +509,7 @@ def solved_equipment(equipment, points, names):
         if 'rackFraction' in obj:
             # Final root and torso repairs move the shelf. Keep the solved
             # fraction and grip fixed; the hands remain independently checked.
-            from .supported_bar import rack_line
+            from .equipment_geometry import rack_line
             center, axis = rack_line(points, names, obj['parts'][0]['radius'], obj['rackFraction'])
             obj['poses'] = _poses(center, _orientation(axis))
         elif obj.get("poseFromHandPair") is True:

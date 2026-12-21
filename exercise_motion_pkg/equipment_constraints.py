@@ -4,6 +4,11 @@ import copy
 import numpy as np
 
 from .contract_authority import contract_field_authority
+from .equipment_geometry import (
+    _unit_vector_rate,
+    conditional_two_contact_poses as conditional_two_contact_poses,
+    displayed_equipment_joints,
+)
 
 
 HAND_RELATIONSHIPS = {'rigid_pair', 'independent', 'single', 'none', 'unknown'}
@@ -58,12 +63,6 @@ def grasp_object_surface_preflight(shared):
     }
 
 
-def _unit_vector_rate(vector, rate):
-    length = np.linalg.norm(vector, axis=-1, keepdims=True)
-    unit = vector / length
-    return (rate - unit * np.sum(unit * rate, axis=-1, keepdims=True)) / length
-
-
 def _transverse_rate(vector, rate, axis, axis_rate):
     return (rate - axis_rate * np.dot(axis, vector)
             - axis * (np.dot(axis_rate, vector) + np.dot(axis, rate)))
@@ -105,66 +104,6 @@ def _inferred_hand_lateral(joints, side, *, joint_rates=None):
         raise ValueError("unresolved inferred hand bend plane")
     unit = lateral / np.linalg.norm(lateral)
     return unit if joint_rates is None else (unit, _unit_vector_rate(lateral, lateral_rate))
-
-
-def infer_fixed_grasp_contacts(payload, contact_sides):
-    """Fit one material triangle/barycentric contact per hand across all keys.
-
-    The retained object targets provide an inferred initialization, not observed
-    finger positions. Exhausting the finite triangle set and its simplex
-    boundaries avoids per-frame topology changes or a nearest-vertex proxy.
-    No pose, camera, clock, object geometry or uncertainty is changed.
-    """
-    from .rig_playback import _native_sampling_rig, sample_rig
-
-    names = payload["jointNames"]
-    cursors = np.arange(len(payload["frames"]), dtype=float)
-    points = sample_rig(_native_sampling_rig(payload), cursors, wrap=True)
-    targets = sample_shared_object_contacts(
-        payload["equipmentConstraints"]["sharedObject"], cursors, wrap=True)
-    if set(contact_sides) != set(targets) or set(contact_sides.values()) != {"left", "right"}:
-        raise ValueError("two explicit bound hand sides required")
-    probe = bind_inferred_grasp(payload, {
-        name: dict(side=side, triangle=0, barycentric=[1., 0., 0.])
-        for name, side in contact_sides.items()},
-        orientation_uncertainty_radians=np.pi, contact_uncertainty_meters=0.)
-    _, surfaces = grasp_contact_points(probe, points, names, return_surfaces=True)
-    contacts, evidence = {}, {}
-    for name, track in surfaces.items():
-        triangles = np.asarray([s["vertices"][s["triangles"]] for s in track])
-        best = None
-        for index in range(triangles.shape[1]):
-            vertices = triangles[:, index]
-            design = np.stack((vertices[:, 1]-vertices[:, 0],
-                               vertices[:, 2]-vertices[:, 0]), axis=-1).reshape(-1, 2)
-            delta = (targets[name]-vertices[:, 0]).ravel()
-            uv = np.linalg.lstsq(design, delta, rcond=None)[0]
-            choices = []
-            if np.all(uv >= 0) and uv.sum() <= 1:
-                choices.append(np.r_[1-uv.sum(), uv])
-            for a, b in ((0, 1), (1, 2), (2, 0)):
-                edge = (vertices[:, b]-vertices[:, a]).ravel()
-                square = np.dot(edge, edge)
-                amount = (np.clip(np.dot((targets[name]-vertices[:, a]).ravel(), edge)
-                                  / square, 0, 1) if square > 0 else 0.)
-                weights = np.zeros(3)
-                weights[a], weights[b] = 1-amount, amount
-                choices.append(weights)
-            for weights in choices:
-                errors = np.linalg.norm(
-                    np.einsum("fvi,v->fi", vertices, weights)-targets[name], axis=1)
-                score = float(np.mean(errors**2))
-                if best is None or score < best[0]:
-                    best = score, index, weights, float(errors.max())
-        score, index, weights, maximum = best
-        contacts[name] = dict(side=contact_sides[name], triangle=index,
-                              barycentric=weights.tolist())
-        evidence[name] = dict(rmsTargetErrorMeters=float(np.sqrt(score)),
-                              maximumTargetErrorMeters=maximum)
-    return contacts, dict(
-        provenance="inferred", measuredFingerContacts=False,
-        topology="one_fixed_material_triangle_per_hand", targetResiduals=evidence,
-        feasibilityEstablished=False)
 
 
 def bind_inferred_grasp(payload, contacts, *, orientation_uncertainty_radians,
@@ -751,57 +690,6 @@ def triangle_capsule_axis_distances(triangles, start, end):
     return np.minimum.reduce(distances)
 
 
-def conditional_two_contact_poses(local_contacts, world_contacts, reference_quaternions):
-    """Eliminate translation and swing, retaining the supplied axial-roll gauge.
-
-    Two points determine an axis, not twist. The shortest swing from each
-    reference orientation is therefore a conditional estimate, not measured
-    object orientation. Unequal distances retain their unavoidable residual;
-    no scaling, anatomical change, or synthetic calibration occurs.
-    """
-    from scipy.spatial.transform import Rotation
-
-    local = np.asarray(local_contacts, float)
-    world = np.asarray(world_contacts, float)
-    quaternions = np.asarray(reference_quaternions, float)
-    if (local.shape != (2, 3) or world.ndim != 3 or world.shape[1:] != (2, 3)
-            or not len(world) or quaternions.shape != (len(world), 4)
-            or not all(np.isfinite(x).all() for x in (local, world, quaternions))
-            or not np.allclose(np.linalg.norm(quaternions, axis=1), 1.,
-                               atol=1e-6, rtol=0.)):
-        raise ValueError("finite two-contact geometry and unit reference quaternions required")
-    local_axis = local[1] - local[0]
-    local_length = np.linalg.norm(local_axis)
-    world_axis = world[:, 1] - world[:, 0]
-    lengths = np.linalg.norm(world_axis, axis=1)
-    if local_length <= 1e-10 or np.any(lengths <= 1e-10):
-        raise ValueError("degenerate contact axis")
-    reference = Rotation.from_quat(quaternions)
-    before = reference.apply(np.broadcast_to(local_axis/local_length,
-                                             (len(world), 3)).copy())
-    after = world_axis / lengths[:, None]
-    cross = np.cross(before, after)
-    cosine = np.clip(np.sum(before*after, axis=1), -1., 1.)
-    # At antipodal alignment shortest swing has no unique roll gauge. Do not
-    # silently choose a world axis and introduce a rendered orientation flip.
-    if np.any(cosine <= -1. + 1e-12):
-        raise ValueError("antipodal contact axis requires an explicit twist gauge")
-    swing = Rotation.from_quat(np.c_[cross, 1. + cosine])
-    rotation = swing * reference
-    translation = world.mean(axis=1) - rotation.apply(
-        np.broadcast_to(local.mean(axis=0), (len(world), 3)).copy())
-    fitted = np.stack([rotation.apply(np.broadcast_to(p, translation.shape).copy())
-                       + translation for p in local], axis=1)
-    return {
-        "translations": translation,
-        "quaternionsXYZW": rotation.as_quat(),
-        "contactResiduals": fitted-world,
-        "spacingResiduals": lengths-local_length,
-        "twistObserved": False,
-        "admitted": False,
-    }
-
-
 def constant_target_obstruction(samples, tolerance):
     """Eliminate one constant target from sampled absolute-error constraints.
 
@@ -1058,36 +946,6 @@ def grip_residual(points, names, constraint):
     left, right = [names.index(n) for n in constraint['endpointPair']]
     spacing = np.linalg.norm(points[:, left]-points[:, right], axis=-1)
     return (spacing-float(constraint['distanceMeters']))[:, None]
-
-
-def displayed_equipment_joints(points, names, shoulder_width, *, point_rates=None,
-                               shoulder_width_rate=0.):
-    """Production mesh's decorative arm translation, without mutating the rig.
-
-    shoulder_width is the clip-bound first valid pose width, not a per-sample
-    scale. Degenerate shoulders cannot establish a geometry frame.
-    """
-    points = np.asarray(points, dtype=float)
-    span = points[:, names.index('left_shoulder')] - points[:, names.index('right_shoulder')]
-    length = np.linalg.norm(span, axis=1)
-    if (not np.isfinite(points).all() or not np.isfinite(shoulder_width)
-            or shoulder_width <= 0 or np.any(length <= 1e-12)):
-        raise ValueError('unresolved display shoulder frame')
-    offset = span / length[:, None] * shoulder_width * .075
-    displayed = points.copy()
-    if point_rates is not None:
-        rates = np.asarray(point_rates, dtype=float).copy()
-        span_rate = rates[:, names.index('left_shoulder')] - rates[:, names.index('right_shoulder')]
-        offset_rate = .075 * (_unit_vector_rate(span, span_rate) * shoulder_width
-                              + span / length[:, None] * shoulder_width_rate)
-    for side, sign in (('left', 1), ('right', -1)):
-        for joint in ('shoulder', 'elbow', 'wrist', 'hand'):
-            name = f'{side}_{joint}'
-            if name in names:
-                displayed[:, names.index(name)] += sign * offset
-                if point_rates is not None:
-                    rates[:, names.index(name)] += sign * offset_rate
-    return displayed if point_rates is None else (displayed, rates)
 
 
 def shared_object_solid_primitives(shared_object):

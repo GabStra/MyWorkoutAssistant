@@ -1262,7 +1262,7 @@ def test_supervised_worker_protocol_preserves_exact_checkpoint(tmp_path, monkeyp
     code = '''
 import sys, time
 import exercise_motion_pkg.coupled_trajectory_initialization as owner
-from exercise_motion_pkg.coupled_solver_execution import _main
+from exercise_motion_pkg.coupled_solver_worker import _main
 def stub(problem, initial, bounds, deadline, *, subdivisions, evidence, coarse_seed=False):
     with evidence.phase("stub_setup"):
         evidence.event("stub_entered", coarseSeed=coarse_seed)
@@ -1277,6 +1277,7 @@ _main()
 '''
 
     def run_stub(command, **kwargs):
+        assert command[1:3] == ["-m", "exercise_motion_pkg.coupled_solver_worker"]
         return original_runner(
             [sys.executable, "-c", code, *command[-2:], mode],
             **kwargs)

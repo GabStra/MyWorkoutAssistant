@@ -27,7 +27,7 @@ def prepare_geometry_intent(problem, value, bounds):
         return value, {"applied": False}
     if intent.get("authority") != "user_inferred_geometry_preference":
         raise ValueError("hybrid geometry intent requires explicit user authority")
-    from .coupled_trajectory_initialization import _physical_acceleration
+    from .coupled_playback import _physical_acceleration
     from .native_foot_geometry import native_foot_marker_world
     from .support_geometry import _native_side_axes_for_coordinates
 
@@ -126,7 +126,7 @@ def _seed_reachable_root(problem, value, bounds):
         _native_episode_by_frame, _native_material_points_at_poses,
     )
     from .support_geometry import _native_side_axes_for_coordinates
-    from .coupled_trajectory_initialization import _physical_acceleration
+    from .coupled_playback import _physical_acceleration
     from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS
 
     q = problem.pose_coordinates(value)

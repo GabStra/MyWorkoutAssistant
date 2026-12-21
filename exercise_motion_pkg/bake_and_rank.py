@@ -1444,6 +1444,10 @@ def candidate_result_has_terminal_quality_decision(result: dict[str, Any]) -> bo
 
 
 _TERMINAL_DECISION_CODE_INPUTS = (
+    "video_materialization_cache.py",
+    "youtube_sanitization.py",
+    "coupled_solver_worker.py",
+    "coupled_playback.py",
     "bake_and_rank.py", "stage_cache.py", "fit_runtime.py", "youtube.py", "pose_prefilter.py", "kinematic_cut.py",
     "source_evidence.py", "source_action_evidence.py", "source_observability.py", "target_motion.py",
     "segment_detection.py", "review_questions.py",
@@ -43768,6 +43772,10 @@ def bake_preview_loops_with_playwright(
     }
     key, bake_key_components = cache_key_with_components(settings, [preview_html_path,
                               Path(__file__).with_name("browser_workers.py"),
+                              Path(__file__).with_name("coupled_solver_worker.py"),
+                              Path(__file__).with_name("coupled_playback.py"),
+                              Path(__file__).with_name("equipment_grasp_inference.py"),
+                              Path(__file__).with_name("equipment_geometry.py"),
                               Path(__file__).with_name("preview.py"),
                               Path(__file__).with_name("wear_exact_mesh.js"),
                               Path(__file__).with_name("render_geometry.py"),

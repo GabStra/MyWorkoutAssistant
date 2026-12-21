@@ -6,7 +6,7 @@ import shutil
 
 import pytest
 
-from exercise_motion_pkg import bake_and_rank as bake, youtube
+from exercise_motion_pkg import bake_and_rank as bake, youtube_sanitization
 from exercise_motion_pkg.yolo_track_stabilize import load_workspace_yolo_pose_track
 from exercise_motion_pkg.stage_cache import file_identity
 
@@ -167,14 +167,14 @@ def test_sanitizer_does_not_trust_preserved_modification_time(tmp_path, monkeypa
         calls.append(path)
         output.write_bytes(path.read_bytes())
         return output
-    monkeypatch.setattr(youtube, "_sanitize_downloaded_video_uncached", sanitize)
-    youtube.sanitize_downloaded_video(source)
-    youtube.sanitize_downloaded_video(source)
+    monkeypatch.setattr(youtube_sanitization, "_sanitize_downloaded_video_uncached", sanitize)
+    youtube_sanitization.sanitize_downloaded_video(source)
+    youtube_sanitization.sanitize_downloaded_video(source)
     assert len(calls) == 1
     stamp = source.stat().st_mtime_ns
     source.write_bytes(b"other")
     os.utime(source, ns=(stamp, stamp))
-    youtube.sanitize_downloaded_video(source)
+    youtube_sanitization.sanitize_downloaded_video(source)
     assert output.read_bytes() == b"other" and len(calls) == 2
 
 

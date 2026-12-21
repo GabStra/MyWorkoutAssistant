@@ -9923,8 +9923,8 @@ def test_sanitize_downloaded_video_strips_audio_when_copying(
         Path(args[-1]).write_bytes(b"sanitized")
         return 0, ""
 
-    monkeypatch.setattr("exercise_motion_pkg.youtube.resolve_ffmpeg_path", lambda: "ffmpeg")
-    monkeypatch.setattr("exercise_motion_pkg.youtube._run_ffmpeg", fake_run_ffmpeg)
+    monkeypatch.setattr("exercise_motion_pkg.youtube_sanitization.resolve_ffmpeg_path", lambda: "ffmpeg")
+    monkeypatch.setattr("exercise_motion_pkg.youtube_sanitization._run_ffmpeg", fake_run_ffmpeg)
 
     from exercise_motion_pkg.youtube import sanitize_downloaded_video
 
@@ -9953,8 +9953,8 @@ def test_sanitize_downloaded_video_strips_audio_when_reencoding(
         return 0, ""
 
 
-    monkeypatch.setattr("exercise_motion_pkg.youtube.resolve_ffmpeg_path", lambda: "ffmpeg")
-    monkeypatch.setattr("exercise_motion_pkg.youtube._run_ffmpeg", fake_run_ffmpeg)
+    monkeypatch.setattr("exercise_motion_pkg.youtube_sanitization.resolve_ffmpeg_path", lambda: "ffmpeg")
+    monkeypatch.setattr("exercise_motion_pkg.youtube_sanitization._run_ffmpeg", fake_run_ffmpeg)
 
     from exercise_motion_pkg.youtube import sanitize_downloaded_video
 

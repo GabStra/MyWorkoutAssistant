@@ -178,7 +178,7 @@ def test_trim_video_reuses_bytes_across_workspaces(
 def test_sanitizer_reuses_encoded_bytes_across_workspaces(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from exercise_motion_pkg import video_materialization_cache, youtube
+    from exercise_motion_pkg import video_materialization_cache, youtube_sanitization
 
     cache_dir = tmp_path / "exercise_motion" / "reconstruction-cache" / "video-materialization"
     monkeypatch.setattr(
@@ -186,8 +186,8 @@ def test_sanitizer_reuses_encoded_bytes_across_workspaces(
         "default_video_materialization_cache_dir",
         lambda anchor: cache_dir,
     )
-    monkeypatch.setattr(youtube, "resolve_ffmpeg_path", lambda: "ffmpeg")
-    monkeypatch.setattr(youtube, "h264_codec_args", lambda: ["-c:v", "libx264"])
+    monkeypatch.setattr(youtube_sanitization, "resolve_ffmpeg_path", lambda: "ffmpeg")
+    monkeypatch.setattr(youtube_sanitization, "h264_codec_args", lambda: ["-c:v", "libx264"])
     calls: list[list[str]] = []
 
     def run_ffmpeg(args: list[str]) -> tuple[int, str]:
@@ -198,7 +198,7 @@ def test_sanitizer_reuses_encoded_bytes_across_workspaces(
         destination.write_bytes(b"encoded:" + source.read_bytes())
         return 0, ""
 
-    monkeypatch.setattr(youtube, "_run_ffmpeg", run_ffmpeg)
+    monkeypatch.setattr(youtube_sanitization, "_run_ffmpeg", run_ffmpeg)
     source_a = tmp_path / "run-a" / "clip.mp4"
     source_b = tmp_path / "run-b" / "clip.mp4"
     source_a.parent.mkdir()
@@ -206,32 +206,32 @@ def test_sanitizer_reuses_encoded_bytes_across_workspaces(
     source_a.write_bytes(b"identical source")
     source_b.write_bytes(b"identical source")
 
-    first = youtube._sanitize_downloaded_video_uncached(source_a)
-    second = youtube._sanitize_downloaded_video_uncached(source_b)
+    first = youtube_sanitization._sanitize_downloaded_video_uncached(source_a)
+    second = youtube_sanitization._sanitize_downloaded_video_uncached(source_b)
     assert len(calls) == 1
     assert first.read_bytes() == second.read_bytes()
 
     for cached_output in cache_dir.glob("*.mp4"):
         cached_output.write_bytes(b"corrupted")
-    restored = youtube._sanitize_downloaded_video_uncached(source_a)
+    restored = youtube_sanitization._sanitize_downloaded_video_uncached(source_a)
     assert len(calls) == 2
     assert restored.read_bytes() == b"encoded:identical source"
 
 
 def test_failed_sanitizer_does_not_cache_partial_video(tmp_path, monkeypatch):
-    from exercise_motion_pkg import youtube
+    from exercise_motion_pkg import youtube_sanitization
 
     source = tmp_path / "clip.mp4"
     source.write_bytes(b"original")
-    monkeypatch.setattr(youtube, "resolve_ffmpeg_path", lambda: "ffmpeg")
-    monkeypatch.setattr(youtube, "retry_h264_codec_args", lambda *args: None)
+    monkeypatch.setattr(youtube_sanitization, "resolve_ffmpeg_path", lambda: "ffmpeg")
+    monkeypatch.setattr(youtube_sanitization, "retry_h264_codec_args", lambda *args: None)
 
     def fail(args):
         Path(args[-1]).write_bytes(b"partial")
         return 1, "encoding failed"
 
-    monkeypatch.setattr(youtube, "_run_ffmpeg", fail)
-    assert youtube._sanitize_downloaded_video_uncached(source) == source
+    monkeypatch.setattr(youtube_sanitization, "_run_ffmpeg", fail)
+    assert youtube_sanitization._sanitize_downloaded_video_uncached(source) == source
     cache_dir = default_video_materialization_cache_dir(tmp_path / "clip_sanitized.mp4")
     assert not list(cache_dir.glob("*.mp4"))
     assert source.read_bytes() == b"original"

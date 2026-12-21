@@ -2124,7 +2124,7 @@ def test_prepare_input_video_rebinds_clock_through_byte_identical_sanitizer_copy
     }), encoding="utf-8")
 
     def byte_identical_sanitize(path: Path) -> Path:
-        from exercise_motion_pkg.youtube import _propagate_sanitized_video_source_clock
+        from exercise_motion_pkg.youtube_sanitization import _propagate_sanitized_video_source_clock
 
         sanitized = path.with_name(f"{path.stem}_sanitized{path.suffix}")
         shutil.copy2(path, sanitized)
@@ -2193,14 +2193,14 @@ def test_sanitizer_reencode_preserves_verified_source_clock_by_decoded_pts(
         source_frame_clock_path_for_video(selected_video),
         expected_video_path=selected_video,
     )
-    original_run_ffmpeg = __import__("exercise_motion_pkg.youtube", fromlist=["_run_ffmpeg"])._run_ffmpeg
+    from exercise_motion_pkg.youtube_sanitization import _run_ffmpeg as original_run_ffmpeg
 
     def require_reencode(args: list[str]) -> tuple[int, str]:
         if "copy" in args:
             return 1, "test forces the sanitizer re-encode path"
         return original_run_ffmpeg(args)
 
-    monkeypatch.setattr("exercise_motion_pkg.youtube._run_ffmpeg", require_reencode)
+    monkeypatch.setattr("exercise_motion_pkg.youtube_sanitization._run_ffmpeg", require_reencode)
     sanitized_video = sanitize_downloaded_video(selected_video)
     assert sanitized_video != selected_video
     assert sanitized_video.is_file()

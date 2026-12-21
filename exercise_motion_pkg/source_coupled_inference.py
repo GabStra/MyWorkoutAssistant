@@ -516,7 +516,8 @@ def admit_registered_contact_first_replay(source, fallback, report, contract, co
 def _registered_material_object_seeds(seed, camera, observations, keys, *, periodic_head_path=False):
     """Order fit-only head boxes from the named hand axis on this native rig."""
     from scipy.interpolate import PchipInterpolator
-    from .equipment_constraints import bind_inferred_grasp, infer_fixed_grasp_contacts
+    from .equipment_constraints import bind_inferred_grasp
+    from .equipment_grasp_inference import infer_fixed_grasp_contacts
     from .shared_object_hypothesis import (
         order_head_enclosures, orthographic_material_object_seed,
     )
