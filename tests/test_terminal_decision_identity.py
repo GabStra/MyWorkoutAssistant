@@ -44,3 +44,13 @@ def test_identity_ignores_remeasured_durations_but_not_evidence(tmp_path):
 
 def test_pre_reconstruction_rejection_without_selected_cut_has_an_identity(tmp_path):
     assert _identity(tmp_path, {"candidateSourceWindow": {"startSeconds": 1.0, "endSeconds": 2.0}}) is not None
+
+
+def test_terminal_identity_tracks_browser_runtime(tmp_path, monkeypatch):
+    monkeypatch.setattr(bake, "__file__", str(tmp_path / "bake_and_rank.py"))
+    runtime = tmp_path / "fit_runtime.py"
+    runtime.write_text("before")
+    original = _identity(tmp_path, {})
+    assert original and _identity(tmp_path, {}) == original
+    runtime.write_text("changed")
+    assert _identity(tmp_path, {}) != original

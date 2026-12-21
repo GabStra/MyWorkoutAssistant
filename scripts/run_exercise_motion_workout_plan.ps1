@@ -3916,7 +3916,7 @@ function Resume-YieldedDiscovery {
     return $true
 }
 
-function Set-DiscoveryArgumentValue {
+function Set-CommandArgumentValue {
     param([string[]]$Arguments, [string]$Name, [string]$Value)
     $updated = [System.Collections.Generic.List[string]]::new()
     $replaced = $false
@@ -3991,8 +3991,8 @@ function Set-BoundedSourceRecoveryDiscovery {
     }
     $arguments = [string[]]$WorkItem.discoveryArgs
     $recoveryCandidateBudget = if ($CandidateBudget -gt 0) { $remainingCandidateBudget } else { 0 }
-    $arguments = Set-DiscoveryArgumentValue -Arguments $arguments -Name '--discovery-candidate-budget' -Value "$recoveryCandidateBudget"
-    $arguments = Set-DiscoveryArgumentValue -Arguments $arguments -Name '--discovery-time-budget-seconds' -Value "$TimeBudgetSeconds"
+    $arguments = Set-CommandArgumentValue -Arguments $arguments -Name '--discovery-candidate-budget' -Value "$recoveryCandidateBudget"
+    $arguments = Set-CommandArgumentValue -Arguments $arguments -Name '--discovery-time-budget-seconds' -Value "$TimeBudgetSeconds"
     $WorkItem.discoveryArgs = $arguments
     $WorkItem.discoveryArgumentsSha256 = Get-ArgumentArraySha256 -Arguments $arguments
     $WorkItem.discoverySemanticArgumentsSha256 = Get-DiscoverySemanticArgumentArraySha256 -Arguments $arguments
@@ -4420,7 +4420,7 @@ function Test-DiscoveryStageReady {
         if (-not $argumentsMatch -and $splitDiscoveryTurns) {
             # A retained single-turn receipt must still match every original
             # argument, including the previous default vision worker count.
-            $priorArgs = Set-DiscoveryArgumentValue $WorkItem.discoveryArgs '--vision-llm-workers' "$llamaParallelSlots"
+            $priorArgs = Set-CommandArgumentValue $WorkItem.discoveryArgs '--vision-llm-workers' "$llamaParallelSlots"
             $argumentsMatch = if ($null -ne $semanticHashProperty) {
                 $signature.semanticArgumentsSha256 -eq (Get-DiscoverySemanticArgumentArraySha256 -Arguments $priorArgs)
             } else {
@@ -8155,29 +8155,6 @@ if ($SkipTwoScaleSourceValidation) {
     $TwoScaleSourceValidation = $true
 }
 
-function Set-CommandArgumentValue {
-    param(
-        [string[]]$Arguments,
-        [string]$Name,
-        [string]$Value
-    )
-
-    $result = @()
-    $found = $false
-    for ($index = 0; $index -lt $Arguments.Count; $index += 1) {
-        if ($Arguments[$index] -eq $Name) {
-            $result += @($Name, $Value)
-            $found = $true
-            $index += 1
-            continue
-        }
-        $result += $Arguments[$index]
-    }
-    if (-not $found) {
-        $result += @($Name, $Value)
-    }
-    return [string[]]$result
-}
 if ($DeferAfterFirstAttempt) {
     $CandidateReviewTargetSuitableCount = 1
     $MaxCandidateReviewTargetSuitableCount = 1

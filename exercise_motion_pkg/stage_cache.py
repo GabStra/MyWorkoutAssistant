@@ -209,11 +209,3 @@ def cached_paths(checkpoint: Path, key: str, compute: Any, *, supporting_outputs
             save_stage(checkpoint, key, {"paths": [str(path) for path in paths]},
                        list(dict.fromkeys(outputs)))
         return paths
-
-
-def render_with_cpu_slot(compute: Any, *, task_name: str | None = None) -> Any:
-    """Bound browser CPU pressure while other workers can submit GPU reviews."""
-    from exercise_motion_pkg.browser_workers import run_browser_work
-    from .fit_runtime import release_final_validation_lane
-    release_final_validation_lane()
-    return run_browser_work(compute, task_name=task_name)

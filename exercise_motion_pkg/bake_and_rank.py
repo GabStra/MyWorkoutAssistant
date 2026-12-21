@@ -1436,7 +1436,7 @@ def candidate_result_has_terminal_quality_decision(result: dict[str, Any]) -> bo
 
 
 _TERMINAL_DECISION_CODE_INPUTS = (
-    "bake_and_rank.py", "stage_cache.py", "youtube.py", "pose_prefilter.py", "kinematic_cut.py",
+    "bake_and_rank.py", "stage_cache.py", "fit_runtime.py", "youtube.py", "pose_prefilter.py", "kinematic_cut.py",
     "source_evidence.py", "source_action_evidence.py", "source_observability.py", "target_motion.py",
     "segment_detection.py", "review_questions.py",
     "source_frame_clock.py", "pipeline.py", "pose_fidelity.py", "preview.py",
@@ -32522,7 +32522,7 @@ def generate_candidate_motion(
         if "productionCheckpoint" not in selection["connectedExactCutReview"]:
             source_foot_support_evidence = None
         else:
-            from .wave_pipeline import _reconstruction_only_pending_support_is_valid
+            from .source_support_stage import _reconstruction_only_pending_support_is_valid
 
             support_video_path = Path(selection["detectionSourceVideoPath"]).resolve()
             pose_path = Path(selection["exactSourcePhaseValidation"]["sourcePoseReferencePath"])
@@ -44304,7 +44304,7 @@ def _defer_resumable_fit(report):
 
 def _with_preview_page(path, operation, *, task_name, diagnostics=None):
     """Only page operations run on the Chromium thread. Never transfer a live page."""
-    from .stage_cache import render_with_cpu_slot
+    from .fit_runtime import render_with_cpu_slot
 
     def run():
         started = time.perf_counter()
@@ -53104,11 +53104,13 @@ def render_review_window_contact_sheet(
     vlm_review_style: bool = False,
     materialized_skeleton: bool = False,
 ) -> list[Path]:
-    from exercise_motion_pkg.stage_cache import cache_key, cached_paths, render_with_cpu_slot
+    from .fit_runtime import render_with_cpu_slot
+    from .stage_cache import cache_key, cached_paths
     key = cache_key({"options": item.settings_options, "window": vars(window),
                      "frameCount": frame_count, "vlmStyle": vlm_review_style,
                      "materialized": materialized_skeleton},
                     [item.preview_html_path, item.skeleton_path, Path(__file__),
+                     Path(__file__).with_name("fit_runtime.py"),
                      Path(__file__).with_name("browser_workers.py"),
                      Path(__file__).with_name("preview.py")])
     return cached_paths(output_dir / "render_checkpoint.json", key, lambda:

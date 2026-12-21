@@ -249,7 +249,7 @@ def test_guarded_reconstruction_can_overlap_only_one_final_fit(monkeypatch, tmp_
 
 
 def test_browser_wait_releases_fit_and_expires_only_queued_render(tmp_path, monkeypatch):
-    from exercise_motion_pkg import browser_workers, fit_runtime, stage_cache
+    from exercise_motion_pkg import browser_workers, fit_runtime
     from exercise_motion_pkg.motion_scheduler import candidate_deadline_scope
 
     monkeypatch.setenv("EXERCISE_MOTION_FIT_LANES", "1")
@@ -264,7 +264,7 @@ def test_browser_wait_releases_fit_and_expires_only_queued_render(tmp_path, monk
 
     def first():
         with fit_runtime.final_validation_lane():
-            stage_cache.render_with_cpu_slot(render)
+            fit_runtime.render_with_cpu_slot(render)
 
     try:
         with ThreadPoolExecutor(max_workers=1) as pool:
@@ -273,7 +273,7 @@ def test_browser_wait_releases_fit_and_expires_only_queued_render(tmp_path, monk
                 assert entered.wait(2)
                 with candidate_deadline_scope(time.perf_counter() + .1), fit_runtime.final_validation_lane():
                     with pytest.raises(TimeoutError):
-                        stage_cache.render_with_cpu_slot(lambda: pytest.fail("expired render started"))
+                        fit_runtime.render_with_cpu_slot(lambda: pytest.fail("expired render started"))
             finally:
                 finish.set()
             job.result(timeout=2)

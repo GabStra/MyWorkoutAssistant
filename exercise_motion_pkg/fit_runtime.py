@@ -8,6 +8,7 @@ import threading
 import uuid
 from pathlib import Path
 from time import monotonic
+from typing import Any
 
 from .resource_budget import cpu_fit_slot_limit, heavy_fit_slot_limit
 from .motion_scheduler import MACHINE_CPU_SLOT_WAIT_TIMEOUT_SECONDS, cpu_resource_slot
@@ -261,6 +262,14 @@ def release_final_validation_lane():
             _FINALIZATIONS_IN_USE -= 1
             _FINALIZATION.held = False
             _FIT_GUARD.notify_all()
+
+
+def render_with_cpu_slot(compute: Any, *, task_name: str | None = None) -> Any:
+    """Bound browser CPU pressure while other workers can submit GPU reviews."""
+    from .browser_workers import run_browser_work
+
+    release_final_validation_lane()
+    return run_browser_work(compute, task_name=task_name)
 
 
 @contextmanager

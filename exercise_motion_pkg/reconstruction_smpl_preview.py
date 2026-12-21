@@ -19,6 +19,7 @@ from exercise_motion_pkg.preview import (
     _prepare_preview_clip,
     _serialize_bounds,
 )
+from exercise_motion_pkg.reconstruction_convert import _prepare_betas
 from exercise_motion_pkg.reconstruction_results import load_reconstruction_results, resolve_reconstruction_coordinate_keys, select_reconstruction_subject, validate_reconstruction_frame_rate
 
 
@@ -424,20 +425,6 @@ def _closest_point_on_segment(point: Point3, start: Point3, end: Point3) -> tupl
         return start, 0.0
     progress = max(0.0, min(1.0, _dot(_subtract_point(point, start), segment) / length_sq))
     return _add_point(start, _scale_point(segment, progress)), progress
-
-
-def _prepare_betas(torch_module: object, betas, *, frame_count: int):
-    if betas.ndim == 1:
-        return betas.unsqueeze(0).repeat(frame_count, 1)
-    if betas.ndim != 2:
-        raise ValueError("RECONSTRUCTION betas must be shaped like [10] or [frames, 10].")
-    if betas.shape[0] == frame_count:
-        return betas
-    if betas.shape[0] == 1:
-        return betas.repeat(frame_count, 1)
-    raise ValueError(
-        f"RECONSTRUCTION betas shape {tuple(betas.shape)} is incompatible with frame count {frame_count}."
-    )
 
 
 def _normalize_frame_ids(frame_ids: object, *, frame_count: int) -> list[int]:

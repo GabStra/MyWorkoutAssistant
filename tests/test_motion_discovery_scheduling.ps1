@@ -41,7 +41,7 @@ if (-not $splitPlacementFunction) { throw 'Missing verified exclusive GPU placem
 . ([scriptblock]::Create($splitPlacementFunction.Extent.Text))
 foreach ($functionName in @(
     'Get-ArgumentArraySha256', 'Get-DiscoverySemanticArgumentArraySha256', 'Get-ObjectProperty', 'Resolve-WaveSourceSelectionPolicyVersion',
-    'Set-DiscoveryArgumentValue', 'Get-RecoverySuitableTarget', 'Write-CanonicalSourceTurnCursor', 'Set-BoundedSourceRecoveryDiscovery', 'Add-DiscoveryTurnUsage'
+    'Set-CommandArgumentValue', 'Get-RecoverySuitableTarget', 'Write-CanonicalSourceTurnCursor', 'Set-BoundedSourceRecoveryDiscovery', 'Add-DiscoveryTurnUsage'
 )) {
     $functionAst = $ast.Find({ param($node)
         $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and

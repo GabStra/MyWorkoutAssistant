@@ -41,7 +41,7 @@ def test_processed_motion_reuse_skips_gpu_but_rechecks_current_raw_gate(tmp_path
                 path = tmp_path / (field.name + ".json")
                 path.write_text("{}")
                 values[field.name] = path
-        values.update(cleanup_stats=CleanupStats(10, 10, 0, 0, 1, 1), motion_tuning_enabled=True)
+        values.update(cleanup_stats=CleanupStats(10, 10, 0, 0, 1, 1), motion_tuning_enabled=True, timings={})
         return pipeline.GenerateResult(**values)
     monkeypatch.setattr(pipeline, "_run_generation_pipeline_uncached", generate)
     def exclusive(operation):
@@ -469,14 +469,14 @@ def test_bake_checkpoint_key_scopes_code_hash_to_bake_path(tmp_path, monkeypatch
     video = tmp_path / "review.webm"
     captured = {}
     source_camera = None
-    real_cache_key = stage_cache.cache_key
+    real_cache_key = stage_cache.cache_key_with_components
 
     def capture_cache_key(settings, inputs):
         captured["settings"] = settings
         captured["inputs"] = list(inputs)
         return real_cache_key(settings, inputs)
 
-    monkeypatch.setattr(stage_cache, "cache_key", capture_cache_key)
+    monkeypatch.setattr(stage_cache, "cache_key_with_components", capture_cache_key)
     monkeypatch.setattr(bake, "load_baked_source_camera_reference", lambda *_: source_camera)
 
     def generate(*args, **kwargs):
