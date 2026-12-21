@@ -11,6 +11,7 @@ from exercise_motion_pkg.bake_and_rank import exercise_motion_contract_requires_
 from exercise_motion_pkg.controlled_motion import fit_controlled_motion, can_reuse_controlled_motion
 from exercise_motion_pkg.rig_playback import validate_rig_playback
 from test_controlled_motion_pipeline import accepted_payload
+from motion_rigid_pair_fixture import rigid_pair_payload
 
 
 def test_conditional_two_contact_pose_retains_twist_and_distance_error():
@@ -182,18 +183,26 @@ def _contract_grasp_payload():
     return payload
 
 
-def test_actual_wood_candidate_spacing_only_accepts_absent_inferred_prop():
-    import pickle
+def test_retained_wood_knots_preserve_rigid_hand_spacing_without_a_prop():
     from pathlib import Path
 
-    path = (Path(__file__).parents[1] / ".scratch" / "wood-resume-handoff"
-            / "fresh-production-fit-final.pkl")
-    payload = pickle.loads(path.read_bytes())[0]
-    points = np.asarray([[frame["joints"][name] for name in payload["jointNames"]]
-                         for frame in payload["frames"]])
-    constraint = payload["equipmentConstraints"]
+    # These retained woodchopper knots include both hands but no complete rig.
+    path = Path(__file__).parent / "fixtures" / "wood_knot_source_aware_reference.json"
+    wood = json.loads(path.read_text())
+    points = np.asarray(wood["joints"])
+    names = wood["jointNames"]
+    constraint = calibrated_grip_constraint(
+        {"equipmentConstraints": {"handRelationship": "rigid_pair"}}, points, names)
+    assert constraint["endpointPair"] == ["left_hand", "right_hand"]
+    assert validate_grip(points, names, constraint)["passed"]
 
-    # Establish the regression: spacing alone accepts these actual 241 frames.
+
+def test_rigid_pair_spacing_without_inferred_prop_at_keys_and_during_playback(rigid_pair_payload):
+    payload = rigid_pair_payload
+    names = payload["jointNames"]
+    points = np.asarray([[frame["joints"][name] for name in names] for frame in payload["frames"]])
+    assert np.ptp(points[:, names.index("left_hand"), :], axis=0).max() > .01
+    constraint = payload["equipmentConstraints"]
     assert validate_grip(points, payload["jointNames"], constraint)["passed"]
     report = validate_grip(
         points, payload["jointNames"], constraint,

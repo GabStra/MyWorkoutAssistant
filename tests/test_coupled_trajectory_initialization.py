@@ -3,6 +3,8 @@ from time import monotonic
 import numpy as np
 from scipy.sparse import csr_matrix
 
+from motion_rigid_pair_fixture import rigid_pair_payload
+
 from exercise_motion_pkg.coupled_trajectory_initialization import (
     ProductionTrajectory, _bounded_feasibility, _local_sparsity, _sample_playback_domain,
 )
@@ -1192,17 +1194,8 @@ def test_zero_owner_increment_preserves_serialized_rotation_branch_exactly():
     np.testing.assert_array_equal(problem.pose_coordinates(initial), problem.baseline)
 
 
-def test_retained_production_fit_accepts_verified_repeated_source_exposures():
-    import pickle
-    from pathlib import Path
-    from exercise_motion_pkg.coupled_trajectory_initialization import ProductionTrajectory
-
-    path = (Path(__file__).resolve().parents[1] / ".scratch" /
-            "wood-resume-handoff" / "fresh-production-fit-final.pkl")
-    payload, _ = pickle.loads(path.read_bytes())
-    digest = "cc0e22ddd9a04e9068964da9988149a55e0f05baa013377bba141bd62f474c94"
-    import hashlib
-    assert hashlib.sha256(path.read_bytes()).hexdigest() == digest
+def test_retained_production_fit_accepts_verified_repeated_source_exposures(rigid_pair_payload):
+    payload = rigid_pair_payload
     playback = np.asarray([frame["timeSec"] for frame in payload["frames"]])
     source = np.asarray([frame["sourceTimeSec"] for frame in payload["frames"]])
     assert len(playback) == 241 and np.all(np.diff(playback) > 0.)
@@ -1220,23 +1213,20 @@ def test_retained_production_fit_accepts_verified_repeated_source_exposures():
     assert np.array_equal(chart.source_clock, source)
 
 
-def test_retained_production_fit_rejects_bad_playback_and_source_clock():
-    import pickle
-    from pathlib import Path
+def test_retained_production_fit_rejects_bad_playback_and_source_clock(rigid_pair_payload):
+    from copy import deepcopy
     import pytest
 
-    path = (Path(__file__).resolve().parents[1] / ".scratch" /
-            "wood-resume-handoff" / "fresh-production-fit-final.pkl")
-    payload, _ = pickle.loads(path.read_bytes())
+    payload = rigid_pair_payload
     cases = []
-    bad_playback = pickle.loads(pickle.dumps(payload))
+    bad_playback = deepcopy(payload)
     bad_playback["frames"][20]["timeSec"] = bad_playback["frames"][19]["timeSec"]
     cases.append((bad_playback, "ordered source clock"))
-    backward_source = pickle.loads(pickle.dumps(payload))
+    backward_source = deepcopy(payload)
     backward_source["frames"][20]["sourceTimeSec"] = (
         backward_source["frames"][19]["sourceTimeSec"] - .04)
     cases.append((backward_source, "ordered source clock"))
-    wrong_source_identity = pickle.loads(pickle.dumps(payload))
+    wrong_source_identity = deepcopy(payload)
     wrong_source_identity["frames"][1]["sourceTimeSec"] += .001
     cases.append((wrong_source_identity, "ordered source clock"))
     for candidate, message in cases:
