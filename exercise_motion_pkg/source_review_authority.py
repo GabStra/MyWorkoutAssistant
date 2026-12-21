@@ -16,6 +16,19 @@ from typing import Any, Callable
 # Version 2 removes contradictory dynamic-phase requirements for holds and
 # ongoing actions. Reopen negative model judgments, preserving valid cuts.
 SOURCE_REVIEW_AUTHORITY_VERSION = 2
+SOURCE_CUT_CLASSIFIER_MIN_CONFIDENCE_WITH_CONTRACT = 0.85
+SOURCE_CUT_SCORECARD_COMPLETENESS_ONLY_REJECT_REASONS = frozenset((
+    "source_cut_model_rejected",
+    "source_cut_partial_movement",
+    "source_cut_scorecard_reject_partial_movement",
+    "source_cut_start_boundary_bad",
+    "source_cut_finish_boundary_bad",
+    "source_cut_scorecard_reject_bad_boundary",
+    "source_cut_scorecard_reject_start_boundary_bad",
+    "source_cut_scorecard_reject_finish_boundary_bad",
+    "source_cut_scorecard_reject_contact_changed",
+    "source_cut_contact_changed",
+))
 SOURCE_REVIEW_REQUIRED = "source_cut_review_required"
 
 
@@ -248,7 +261,7 @@ def candidate_source_review_replay_identity(workspace: Path) -> str | None:
     contract_identity = None
     if isinstance(contract, dict):
         try:
-            from exercise_motion_pkg.bake_and_rank import exercise_motion_contract_prompt_sha256
+            from exercise_motion_pkg.youtube import exercise_motion_contract_prompt_sha256
             contract_identity = {
                 "policyVersion": contract.get("contractPolicyVersion"),
                 "promptSha256": exercise_motion_contract_prompt_sha256(contract),
@@ -562,10 +575,6 @@ def exact_window_cycle_adjudication_clearance(
         source_requirements,
     )
     from exercise_motion_pkg.stage_cache import load_stage
-    from exercise_motion_pkg.bake_and_rank import (
-        SOURCE_CUT_CLASSIFIER_MIN_CONFIDENCE_WITH_CONTRACT,
-        SOURCE_CUT_SCORECARD_COMPLETENESS_ONLY_REJECT_REASONS,
-    )
 
     def reject(reason: str) -> dict[str, Any]:
         return {"passed": False, "reason": reason}

@@ -14,6 +14,8 @@ from scipy.optimize import least_squares
 from scipy.optimize._numdiff import (
     _adjust_scheme_to_bounds, _compute_absolute_step, approx_derivative)
 
+from .parallel_probe_pool import single_thread_numerics as single_thread_numerics
+
 
 def least_squares_pooled_fd(fun, pure, record, x0, *, bounds, diff_step, pool=None, **options):
     """``fun(x)``: residual with bookkeeping. ``pure(x)``: side-effect-free ``(residual, tracked)``.
@@ -67,19 +69,6 @@ def ground_pool_enabled():
     """Opt-in pooled ground-contact differentiation (``EXERCISE_MOTION_GROUND_POOL=1``)."""
     import os
     return os.environ.get("EXERCISE_MOTION_GROUND_POOL", "").strip() == "1"
-
-
-def single_thread_numerics(active):
-    """One BLAS thread inside a pooled stage: the pool owns the parallelism (24 BLAS threads made the
-    same SciPy trust-region step 2.5-3x slower). No-op when inactive or threadpoolctl is missing."""
-    import contextlib
-    if not active:
-        return contextlib.nullcontext()
-    try:
-        from threadpoolctl import threadpool_limits
-    except ImportError:
-        return contextlib.nullcontext()
-    return threadpool_limits(limits=1)
 
 
 def smooth_probe_pool(dimension):

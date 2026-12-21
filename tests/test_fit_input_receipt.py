@@ -159,6 +159,7 @@ def test_post_fit_pose_change_preserves_proof_but_cannot_reuse_it():
 
 
 def test_controlled_motion_fit_receipt_captures_actual_working_payload(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXERCISE_MOTION_CAPTURE_FIT_RECEIPTS", "1")
     monkeypatch.setattr(
         bake_and_rank_module,
         "constrain_to_source_articulation_envelope",
@@ -219,6 +220,7 @@ def test_controlled_motion_fit_receipt_captures_actual_working_payload(tmp_path,
 
 
 def test_fit_receipts_preserve_distinct_source_context_for_identical_payloads(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXERCISE_MOTION_CAPTURE_FIT_RECEIPTS", "1")
     monkeypatch.setattr(
         bake_and_rank_module, 'constrain_to_source_articulation_envelope',
         lambda source, proposed, **kwargs: (proposed, {'applied': False}))
@@ -254,6 +256,7 @@ def test_fit_receipts_preserve_distinct_source_context_for_identical_payloads(tm
 @pytest.mark.parametrize('child_interval', [False, True])
 def test_rejected_fit_retains_local_candidate_without_publishing_its_geometry(
         tmp_path, monkeypatch, child_interval):
+    monkeypatch.setenv("EXERCISE_MOTION_CAPTURE_FIT_RECEIPTS", "1")
     prior_references = []
     monkeypatch.setattr(
         bake_and_rank_module,

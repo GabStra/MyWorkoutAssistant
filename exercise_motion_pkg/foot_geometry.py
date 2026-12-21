@@ -6,6 +6,7 @@ import numpy as np
 from .contact_constraints import (
     contact_frame_bounds, motion_support_contacts, observed_ground_contact_mask,
 )
+from .render_geometry import _vec_cross as _vec_cross, rendered_leg_sides, transport_sides
 
 SHOE_LENGTH_RATIO = 1.15
 # The visible foot shell is a display decision independent of the stored
@@ -892,8 +893,6 @@ def _sample_material_foot_geometry(payload, cursors, points, *, resolved_sides=N
                             'forward': forward, 'orientation': {'forward': forward, 'side': axis},
                             'nativeGeometry': native['sides'][side]}
         return result
-    from .temporal_quality import rendered_leg_sides
-
     frames, names = payload['frames'], payload['jointNames']
     cursors = np.asarray(cursors, dtype=float).reshape(-1)
     points = np.asarray(points, dtype=float)
@@ -1113,7 +1112,6 @@ def shoe_orientation_tracks(payload, points, *, resolved_sides=None):
     mode = str(payload.get('groundContactMode') or '').casefold()
     plane_groups = context['planeGroups']
     mirrored_partial_sides = set(context.get('mirroredPartialSides') or ())
-    from .temporal_quality import rendered_leg_sides
     resolved = rendered_leg_sides(frames) if resolved_sides is None else resolved_sides
     pitches = payload.get('footRestPitchRadians') or {}
     result = {}
@@ -1303,36 +1301,6 @@ def shoe_orientation_tracks(payload, points, *, resolved_sides=None):
                         target_track['modelMirroredFrom'] = source
                         target_track['modelAuthority'] = True
     return result
-
-
-def _vec_cross(a, b):
-    """Allocation-light 3D cross product avoiding np.cross axis-normalization overhead."""
-    return np.stack((
-        a[..., 1] * b[..., 2] - a[..., 2] * b[..., 1],
-        a[..., 2] * b[..., 0] - a[..., 0] * b[..., 2],
-        a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0],
-    ), axis=-1)
-
-
-def transport_sides(sides, old_axes, new_axes, fallback):
-    """Vectorized minimal bone-frame transport for sampled shoe axes."""
-    sides = np.asarray(sides, dtype=float)
-    old_axes = np.asarray(old_axes, dtype=float)
-    new_axes = np.asarray(new_axes, dtype=float)
-    fallback = np.asarray(fallback, dtype=float).copy()
-    cosine = np.clip(np.sum(old_axes * new_axes, axis=1), -1., 1.)
-    cross = _vec_cross(old_axes, new_axes)
-    cross_side = _vec_cross(cross, sides)
-    denominator = np.maximum(1. + cosine, 1e-12)
-    transported = sides + cross_side + _vec_cross(cross, cross_side) / denominator[:, None]
-    transported -= new_axes * np.sum(transported * new_axes, axis=1, keepdims=True)
-    length = np.linalg.norm(transported, axis=1, keepdims=True)
-    fallback -= new_axes * np.sum(fallback * new_axes, axis=1, keepdims=True)
-    fallback_length = np.linalg.norm(fallback, axis=1, keepdims=True)
-    use_fallback = (cosine < -0.999999) | (length[:, 0] <= 1e-8) | ~np.isfinite(length[:, 0])
-    transported = np.where(use_fallback[:, None], fallback, transported)
-    length = np.where(use_fallback[:, None], fallback_length, length)
-    return transported / np.maximum(length, 1e-12)
 
 
 def sample_projected_shoe_geometry(payload, cursors, *, rig=None):

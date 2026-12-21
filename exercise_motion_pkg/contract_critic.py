@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any, Callable
 
-from exercise_motion_pkg.chunking import extract_json_object as _parse_json_object
+from exercise_motion_pkg.model_response import extract_json_object as _parse_json_object
 
 
 CONTRACT_CRITIC_PROMPT_MARKER = "semantic consistency review"

@@ -1532,7 +1532,7 @@ def static_challenge_focus_from_pose_payload(
             return None
     except (TypeError, ValueError):
         return None
-    from exercise_motion_pkg.pose_prefilter import pose_joint_groups_for_observable_regions
+    from exercise_motion_pkg.target_motion import pose_joint_groups_for_observable_regions
 
     joint_names = {
         name

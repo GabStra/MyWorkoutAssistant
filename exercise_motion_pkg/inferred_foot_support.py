@@ -275,7 +275,7 @@ def fit_inferred_foot_support(payload, evidence):
     try:
         regional = plan.get("connectedRegionalFootReview")
         if regional or plan.get("independentPendingSupport"):
-            from .bake_and_rank import exercise_motion_contract_prompt_sha256
+            from .youtube import exercise_motion_contract_prompt_sha256
 
             if (plan["exerciseMotionContractSha256"] != exercise_motion_contract_prompt_sha256(
                     payload.get("exerciseMotionContract"))

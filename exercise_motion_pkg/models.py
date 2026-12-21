@@ -161,3 +161,19 @@ def video_floor_distances(clip: MotionClip) -> dict[str, float]:
         for name, value in raw_distances.items()
         if isinstance(value, (int, float)) and math.isfinite(float(value))
     }
+
+
+def percentile(values: list[float], quantile: float) -> float:
+    if not values:
+        raise ValueError("percentile requires at least one value")
+    ordered = sorted(values)
+    clamped = min(max(quantile, 0.0), 1.0)
+    if len(ordered) == 1:
+        return float(ordered[0])
+    position = clamped * (len(ordered) - 1)
+    lower = int(math.floor(position))
+    upper = int(math.ceil(position))
+    if lower == upper:
+        return float(ordered[lower])
+    weight = position - lower
+    return float(ordered[lower] * (1.0 - weight) + ordered[upper] * weight)

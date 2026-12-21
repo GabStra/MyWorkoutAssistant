@@ -3,6 +3,7 @@
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES
 from .feco_review import CHECKPOINT, REGION_SIZES, _digest, dense_review_evidence
 from .native_material_frames import material_axes, world_rotations
 from .foot_geometry import foot_scale_from_pose, shoe_vertices
@@ -658,12 +659,11 @@ def level_soles(rig, points, native, sides, stationary=()):
 
 
 def sole_vertices(points, names, axes, native, side):
-    from .support_geometry import _NATIVE_SHOE_SOLE_RING_VERTICES
     vertices = shoe_vertices(points[:, names.index(side+'_ankle')],
                              points[:, names.index(side+'_foot')], axes[side],
                              None, foot_scale_from_pose(points[0], names),
                              native_geometry=native['sides'][side])
-    return vertices[:, _NATIVE_SHOE_SOLE_RING_VERTICES, :]
+    return vertices[:, NATIVE_SHOE_SOLE_RING_VERTICES, :]
 
 
 def infer_contact_floor(payload, points, sides):

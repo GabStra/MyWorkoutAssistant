@@ -231,7 +231,7 @@ def test_processing_code_change_requires_new_verdict_for_same_artifact(tmp_path)
 
 
 def test_selected_bake_processing_signature_tracks_pipeline_and_chain_depth_code(tmp_path, monkeypatch):
-    from exercise_motion_pkg import fit_runtime
+    from exercise_motion_pkg import fit_cache
 
     bake_source = tmp_path / "bake_and_rank.py"
     bake_source.write_text("def bake_preview_loops_with_playwright(): pass\n", encoding="utf-8")
@@ -239,7 +239,7 @@ def test_selected_bake_processing_signature_tracks_pipeline_and_chain_depth_code
     chain_depth = tmp_path / "chain_depth_correction.py"
     pipeline.write_text("pipeline version one\n", encoding="utf-8")
     chain_depth.write_text("chain version one\n", encoding="utf-8")
-    monkeypatch.setattr(fit_runtime, "fit_cache_source_paths", lambda: ())
+    monkeypatch.setattr(fit_cache, "fit_cache_source_paths", lambda: ())
     monkeypatch.setattr(bake, "__file__", str(bake_source))
 
     original = bake._selected_section_bake_code_digest()["sha256"]
@@ -250,6 +250,9 @@ def test_selected_bake_processing_signature_tracks_pipeline_and_chain_depth_code
 
     assert pipeline_changed != original
     assert both_changed != pipeline_changed
+
+    bake_source.write_text("def bake_preview_loops_with_playwright(): return 1\n", encoding="utf-8")
+    assert bake._selected_section_bake_code_digest()["sha256"] != both_changed
 
 
 def test_normal_selection_identity_requires_current_source_clearance(tmp_path):

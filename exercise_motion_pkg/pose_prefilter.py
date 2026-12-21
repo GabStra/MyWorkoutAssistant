@@ -21,6 +21,8 @@ from exercise_motion_pkg.target_motion import (
     TARGET_MOTION_PREFILTER_BLOCKING_ISSUE,
     observable_motion_spec_for_contract,
     observable_target_motion_range,
+    pose_joint_groups_for_observable_region as pose_joint_groups_for_observable_region,
+    pose_joint_groups_for_observable_regions,
     target_motion_profile_for_exercise,
 )
 from exercise_motion_pkg.video_utils import BasicVideoMetadata, read_basic_video_metadata
@@ -169,6 +171,15 @@ class PoseSample:
     frame_layout_signature: tuple[float, ...] | None = None
     frame_edge_signature: tuple[float, ...] | None = None
     frame_background_mask: tuple[bool, ...] | None = None
+
+    @property
+    def dominant_detection(self) -> PoseDetection | None:
+        if not self.detections:
+            return None
+        return max(
+            self.detections,
+            key=lambda detection: bbox_area(detection.bbox) * max(0.01, detection.confidence),
+        )
 
 
 @dataclass(frozen=True)
@@ -1355,12 +1366,7 @@ def score_pose_window(
 
 
 def select_dominant_detection(sample: PoseSample, *, metadata: BasicVideoMetadata) -> PoseDetection | None:
-    if not sample.detections:
-        return None
-    return max(
-        sample.detections,
-        key=lambda detection: bbox_area(detection.bbox) * max(0.01, detection.confidence),
-    )
+    return sample.dominant_detection
 
 
 def significant_person_count(sample: PoseSample, *, metadata: BasicVideoMetadata) -> int:
@@ -2183,44 +2189,6 @@ def pose_joint_angle_range_ratio(
     if len(angles) < 3:
         return 0.0
     return (max(angles) - min(angles)) / 180.0
-
-
-def pose_joint_groups_for_observable_regions(regions: Iterable[str]) -> list[tuple[str, ...]]:
-    groups: list[tuple[str, ...]] = []
-    seen: set[tuple[str, ...]] = set()
-    for region in regions:
-        for group in pose_joint_groups_for_observable_region(str(region)):
-            if group not in seen:
-                groups.append(group)
-                seen.add(group)
-    return groups
-
-
-def pose_joint_groups_for_observable_region(region: str) -> list[tuple[str, ...]]:
-    if region == "torso":
-        return [
-            ("left_shoulder", "right_shoulder"),
-            ("left_hip", "right_hip"),
-        ]
-    if region == "head":
-        return [("nose",)]
-    if region == "shoulders":
-        return [("left_shoulder", "right_shoulder")]
-    if region == "upper_limb":
-        return [("left_wrist", "left_elbow"), ("right_wrist", "right_elbow")]
-    if region == "elbows":
-        return [("left_elbow",), ("right_elbow",)]
-    if region == "hands":
-        return [("left_wrist",), ("right_wrist",)]
-    if region == "hips":
-        return [("left_hip", "right_hip")]
-    if region == "lower_limb":
-        return [("left_ankle", "left_knee"), ("right_ankle", "right_knee")]
-    if region == "knees":
-        return [("left_knee",), ("right_knee",)]
-    if region == "feet":
-        return [("left_ankle",), ("right_ankle",)]
-    return []
 
 
 def pose_joint_axis_range_ratio(

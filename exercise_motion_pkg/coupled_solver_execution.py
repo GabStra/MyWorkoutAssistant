@@ -15,20 +15,7 @@ import sys
 import tempfile
 from time import monotonic
 
-
-def atomic_pickle(path, value):
-    path = Path(path)
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
-            temporary = Path(stream.name)
-            pickle.dump(value, stream, protocol=pickle.HIGHEST_PROTOCOL)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, path)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
+from .solver_result_cache import atomic_pickle
 
 
 def restoration_block_basis(margins, jacobian, row_layout):

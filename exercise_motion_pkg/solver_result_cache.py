@@ -65,6 +65,21 @@ def request_key(*request) -> str:
         pickle.dumps(request, protocol=5) + environment_fingerprint().encode()).hexdigest()
 
 
+def atomic_pickle(path, value):
+    path = Path(path)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            pickle.dump(value, stream, protocol=pickle.HIGHEST_PROTOCOL)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
 class SolverResultCache:
     def __init__(self, directory=None) -> None:
         self.directory = Path(directory) if directory else (
@@ -94,8 +109,6 @@ class SolverResultCache:
         dependencies = report.get("solverModuleHashes")
         if not dependencies:
             return
-        from .coupled_solver_execution import atomic_pickle
-
         self.directory.mkdir(parents=True, exist_ok=True)
         atomic_pickle(self.directory / f"{key}.pkl",
                       dict(budgetSeconds=float(budget_seconds), dependencies=dependencies,

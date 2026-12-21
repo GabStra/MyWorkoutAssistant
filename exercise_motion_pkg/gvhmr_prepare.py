@@ -73,15 +73,14 @@ class PreparedJob:
         self.process = None
         self.temp = None
 
-    def start(self):
-        from .gvhmr_runner import build_gvhmr_command
+    def start(self, build_command):
         self.image_id = _image_id(self.image)
         self.temp = tempfile.TemporaryDirectory(dir=self.root, prefix='.prep-')
         stage = Path(self.temp.name)
         self.inputs, self.outputs = stage/'input', stage/'output'
         self.inputs.mkdir()
         self.outputs.mkdir()
-        args = build_gvhmr_command(input_video=self.inputs/'placeholder.mp4',
+        args = build_command(input_video=self.inputs/'placeholder.mp4',
             output_root=self.outputs, export_script=Path(__file__).with_name('gvhmr_pkl_export.py'),
             docker_image=self.image_id, docker_gpus=self.gpus, docker_shm_size=self.shm,
             docker_container_name=self.name, static_camera=True)
@@ -130,7 +129,7 @@ class PreparedJob:
                     target.write(path.read_text(encoding='utf8', errors='replace'))
 
 
-def start_for_wave(items):
+def start_for_wave(items, build_command):
     if os.environ.get('EXERCISE_MOTION_GVHMR_PREPARE') != '1' or len(items) != 1:
         return None
     from .gpu_lock import exclusive_gpu_device
@@ -143,7 +142,7 @@ def start_for_wave(items):
     job = PreparedJob(request)
     try:
         job.root.mkdir(parents=True, exist_ok=True)
-        job.start()
+        job.start(build_command)
         return job
     except (OSError, subprocess.SubprocessError, RuntimeError):
         job.close()

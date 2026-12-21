@@ -431,7 +431,7 @@ def preview_runtime_signature() -> str:
     """Invalidate retained review pages when their embedded runtime changes."""
     import hashlib
     digest = hashlib.sha256()
-    for name in ("preview.py", "wear_exact_mesh.js", "temporal_quality.py"):
+    for name in ("preview.py", "wear_exact_mesh.js", "temporal_quality.py", "render_geometry.py"):
         digest.update(Path(__file__).with_name(name).read_bytes())
     return digest.hexdigest()
 

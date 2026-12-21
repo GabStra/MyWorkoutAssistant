@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Iterable
 
 
 TARGET_MOTION_PREFILTER_BLOCKING_ISSUE = "low_target_motion_observability"
@@ -129,6 +129,44 @@ def normalize_observable_motion_spec(value: Any) -> dict[str, Any] | None:
         "mustShowFullCycle": must_show_full_cycle if must_show_full_cycle is not None else True,
         "mustBeVisibleRegions": visible_regions,
     }
+
+
+def pose_joint_groups_for_observable_regions(regions: Iterable[str]) -> list[tuple[str, ...]]:
+    groups: list[tuple[str, ...]] = []
+    seen: set[tuple[str, ...]] = set()
+    for region in regions:
+        for group in pose_joint_groups_for_observable_region(str(region)):
+            if group not in seen:
+                groups.append(group)
+                seen.add(group)
+    return groups
+
+
+def pose_joint_groups_for_observable_region(region: str) -> list[tuple[str, ...]]:
+    if region == "torso":
+        return [
+            ("left_shoulder", "right_shoulder"),
+            ("left_hip", "right_hip"),
+        ]
+    if region == "head":
+        return [("nose",)]
+    if region == "shoulders":
+        return [("left_shoulder", "right_shoulder")]
+    if region == "upper_limb":
+        return [("left_wrist", "left_elbow"), ("right_wrist", "right_elbow")]
+    if region == "elbows":
+        return [("left_elbow",), ("right_elbow",)]
+    if region == "hands":
+        return [("left_wrist",), ("right_wrist",)]
+    if region == "hips":
+        return [("left_hip", "right_hip")]
+    if region == "lower_limb":
+        return [("left_ankle", "left_knee"), ("right_ankle", "right_knee")]
+    if region == "knees":
+        return [("left_knee",), ("right_knee",)]
+    if region == "feet":
+        return [("left_ankle",), ("right_ankle",)]
+    return []
 
 
 def observable_motion_regions_overlap(left: str, right: str) -> bool:

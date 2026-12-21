@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .storage import write_json_atomic
+
 POLICY_VERSION = 3
 FOOT_MATERIAL_POLICY_VERSION = 11
 MIN_MATERIAL_CORNERS_PER_PATCH = 3
@@ -119,7 +121,6 @@ def observe_support_relative_tracks(video_path, source_pose, observation, *, cac
     result.update(policyVersion=POLICY_VERSION, sourceVideoSha256=digest,
                   source='forward_backward_source_pixel_tracks')
     cache.parent.mkdir(parents=True, exist_ok=True)
-    from .bake_and_rank import write_json_atomic
     write_json_atomic(cache, result)
     return result
 
@@ -981,6 +982,5 @@ def observe_foot_material_episodes(
 
     cache_path = Path(cache_dir) / f'foot-material-{cache_key}.json'
     cache_path.parent.mkdir(parents=True, exist_ok=True)
-    from .bake_and_rank import write_json_atomic
     write_json_atomic(cache_path, result)
     return result

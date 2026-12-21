@@ -15,11 +15,23 @@ from time import monotonic
 
 import numpy as np
 
-from .batched_least_squares import single_thread_numerics
 from .parallel_tail_jacobian import _receive, _send, launch_worker, overlap_enabled
 
 MINIMUM_PROBES = 16
 PARITY_ENV_VAR = 'EXERCISE_MOTION_PROBE_PARITY'
+
+
+def single_thread_numerics(active):
+    """One BLAS thread inside a pooled stage: the pool owns the parallelism (24 BLAS threads made the
+    same SciPy trust-region step 2.5-3x slower). No-op when inactive or threadpoolctl is missing."""
+    import contextlib
+    if not active:
+        return contextlib.nullcontext()
+    try:
+        from threadpoolctl import threadpool_limits
+    except ImportError:
+        return contextlib.nullcontext()
+    return threadpool_limits(limits=1)
 
 
 def _parity_all_batches():

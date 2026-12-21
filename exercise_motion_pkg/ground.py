@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from exercise_motion_pkg.models import MotionClip
+from exercise_motion_pkg.models import MotionClip, percentile
 from exercise_motion_pkg.motion_io import save_motion_json
 from exercise_motion_pkg.render_geometry import support_surface_height
 
@@ -547,22 +547,6 @@ def _median(values: list[float]) -> float:
     if len(ordered) % 2 == 1:
         return float(ordered[midpoint])
     return float((ordered[midpoint - 1] + ordered[midpoint]) * 0.5)
-
-
-def percentile(values: list[float], quantile: float) -> float:
-    if not values:
-        raise ValueError("percentile requires at least one value")
-    ordered = sorted(values)
-    clamped = min(max(quantile, 0.0), 1.0)
-    if len(ordered) == 1:
-        return float(ordered[0])
-    position = clamped * (len(ordered) - 1)
-    lower = int(math.floor(position))
-    upper = int(math.ceil(position))
-    if lower == upper:
-        return float(ordered[lower])
-    weight = position - lower
-    return float(ordered[lower] * (1.0 - weight) + ordered[upper] * weight)
 
 
 def _collect_support_heights(clip: MotionClip) -> list[float]:

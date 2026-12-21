@@ -56,3 +56,26 @@ def test_optional_fit_is_skipped_when_candidate_budget_cannot_validate_it(tmp_pa
         assert fit_runtime.candidate_fit_budget_available(20.)
 
     assert fit_runtime.candidate_fit_budget_available(30.)
+
+
+def test_concurrent_fit_saves_publish_one_complete_checkpoint(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    monkeypatch.setattr(fit_runtime, '_FIT_HISTORY_BY_INPUT', {})
+    monkeypatch.setattr(fit_runtime, 'fit_cache_source_namespace', lambda: 'current-code')
+    ready = Barrier(2)
+
+    def save(owner):
+        session = fit_runtime.CandidateFitSession(tmp_path)
+        session.repairs = {'repair': owner}
+        session.trajectories = {'trajectory': owner}
+        ready.wait(timeout=5)
+        session.save()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(save, (1, 2)))
+
+    saved = fit_runtime.CandidateFitSession(tmp_path)
+    assert (saved.repairs['repair'], saved.trajectories['trajectory']) in {(1, 1), (2, 2)}
+    assert not list(tmp_path.glob('*.tmp'))

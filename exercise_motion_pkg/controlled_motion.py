@@ -21,7 +21,13 @@ from scipy.optimize._numdiff import approx_derivative, group_columns
 from scipy.sparse import coo_matrix, csr_matrix, eye, kron, lil_matrix, vstack
 from scipy.spatial.transform import Rotation
 
+from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES
 from . import positional_range
+from .kinematic_policy import ANATOMY_FIT_MARGIN
+from .fit_runtime import (
+    MIN_USEFUL_FIT_SECONDS, RETAINED_INTERVAL_VALIDATION_RESERVE_SECONDS,
+    fit_time_budget, retained_interval_minimum_budget_seconds,
+)
 from .parallel_probe_pool import shared_pool
 from .parallel_tail_jacobian import TailJacobianOverlap
 from .sequence_stabilization import (contact_mask, fit_contact_mask,
@@ -1219,7 +1225,6 @@ FLOOR_FIT_WEIGHT = 10. / (.8 * PLAYBACK_FLOOR_LIMIT_METERS)
 # Leave clearance in the proposal; do not optimize against the validator's
 # permitted penetration boundary at interpolated frames.
 COLLISION_FIT_MARGIN_RATIO = .0025
-ANATOMY_FIT_MARGIN = .0001
 ANATOMY_FIT_WEIGHT = 10000.
 
 
@@ -1245,20 +1250,7 @@ SUPPORT_INIT_MIN_SECONDS = 60.
 REPLAY_STATIONARY_SUPPORT_SPREAD_METERS = 1e-3
 SUPPORT_INIT_COLD_EVALUATIONS = 80
 
-# Candidate-session fits below this remaining window cannot converge (measured
-# converge times: ~113s for an easy clip, 160-360s budgets for typical ones),
-# so starting one only burns wall time and labels the variant with a garbage
-# fit. The wave pipeline imports this shared minimum.
-MIN_USEFUL_FIT_SECONDS = 30.
-# Retained-interval validation took ~80s on a failed cyclic repair; reserve
-# headroom for that validation before allowing a minimum useful solve window.
-RETAINED_INTERVAL_VALIDATION_RESERVE_SECONDS = 90.
 SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS = 110.
-
-
-def retained_interval_minimum_budget_seconds():
-    """Single definition of the retained-interval route's budget floor."""
-    return RETAINED_INTERVAL_VALIDATION_RESERVE_SECONDS + MIN_USEFUL_FIT_SECONDS
 
 
 # In a saved 50-case cycle-anatomy audit, no retained fit applied at or above
@@ -11536,15 +11528,6 @@ def transported_hinge_dots(source_parent, source_bend, current_parent, current_b
     opposite = np.sum(source_parent*current_parent,axis=-1) < -1.+1e-9
     transported[opposite] = source_bend[opposite]
     return np.sum(transported*current_bend,axis=-1)
-
-
-def fit_time_budget(payload, timeout_seconds=None):
-    """Safety-cap wall clock only. Accept/stall/conflict should finish earlier."""
-    if timeout_seconds is not None:
-        return float(timeout_seconds)
-    frames = len(payload.get('frames') or [])
-    # One bounded bump so multi-cycle observed fits can finish without per-exercise overrides.
-    return max(180., min(360., 2.5 * frames))
 
 
 def _stage_deadline(fit_started, timeout_seconds, *, fraction, minimum_seconds, reserved_seconds=0.):
@@ -29646,7 +29629,6 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if isinstance(side_axes, dict):
             from .foot_geometry import foot_scale_from_pose, shoe_vertices
             from .native_foot_geometry import validated_native_foot_geometry
-            from .support_geometry import _NATIVE_SHOE_SOLE_RING_VERTICES
             native_geometry = validated_native_foot_geometry(
                 payload.get('nativeFootGeometry'))
             material_sides = (native_geometry.get('sides') or {}) if native_geometry else {}
@@ -29671,7 +29653,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 material_geometry[side] = {
                     'sideAxes': np.asarray(axes, dtype=float).tolist(),
                     'soleRingVertices': np.asarray(
-                        vertices[:, _NATIVE_SHOE_SOLE_RING_VERTICES], dtype=float).tolist(),
+                        vertices[:, NATIVE_SHOE_SOLE_RING_VERTICES], dtype=float).tolist(),
                 }
         candidate.pop('controlledMotionFit', None)
         diagnostic_report = {

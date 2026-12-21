@@ -10,6 +10,10 @@ from exercise_motion_pkg.acceptance import (
     postprocess_geometry_rejections,
 )
 from exercise_motion_pkg.source_turn_budget import SourceReviewIncomplete
+from exercise_motion_pkg.source_review_authority import (
+    SOURCE_CUT_CLASSIFIER_MIN_CONFIDENCE_WITH_CONTRACT,
+    SOURCE_CUT_SCORECARD_COMPLETENESS_ONLY_REJECT_REASONS,
+)
 from exercise_motion_pkg.wave_admission import CandidateWallTimeBudgetExpired
 from exercise_motion_pkg.source_frame_clock import reuse_verified_clock_decodes
 from exercise_motion_pkg.artifact_state import (
@@ -167,8 +171,11 @@ from exercise_motion_pkg.pipeline import (
     default_reconstruction_global_cache_dir,
     run_generation_pipeline,
 )
+from exercise_motion_pkg.storage import write_json_atomic
+from exercise_motion_pkg.model_response import callable_accepts_keyword, parse_optional_bool
 from exercise_motion_pkg.pose_fidelity import (
     _SOURCE_PHASE_ASSOCIATION_AUTHORITY,
+    _percentile as numeric_percentile,
     source_pose_reference_for_motion,
     source_to_motion_pose_fidelity_metrics,
 )
@@ -1441,7 +1448,9 @@ _TERMINAL_DECISION_CODE_INPUTS = (
     "source_evidence.py", "source_action_evidence.py", "source_observability.py", "target_motion.py",
     "segment_detection.py", "review_questions.py",
     "source_frame_clock.py", "pipeline.py", "pose_fidelity.py", "preview.py",
-    "wear_exact_mesh.js", "temporal_quality.py", "structural_refinement.py",
+    "source_review_authority.py", "storage.py", "fit_serialization.py",
+    "fit_cache.py", "model_response.py", "solver_result_cache.py", "kinematic_policy.py",
+    "wear_exact_mesh.js", "render_geometry.py", "temporal_quality.py", "structural_refinement.py",
     "foot_kinematics.py", "contact_constraints.py", "foot_contact_observation.py",
     "articulation_trajectory.py", "contact_trajectory.py", "physical_validation.py",
     "anatomical_repair.py", "whole_body_repair.py", "sequence_stabilization.py",
@@ -19704,19 +19713,6 @@ def source_pose_comparison_payload_for_materialized_output(
     }
 
 
-def numeric_percentile(values: list[float], quantile: float) -> float | None:
-    if not values:
-        return None
-    ordered = sorted(float(value) for value in values)
-    position = max(0.0, min(1.0, quantile)) * (len(ordered) - 1)
-    lower = int(math.floor(position))
-    upper = int(math.ceil(position))
-    if lower == upper:
-        return ordered[lower]
-    weight = position - lower
-    return ordered[lower] * (1.0 - weight) + ordered[upper] * weight
-
-
 def source_pose_chain_has_spatial_mismatch(
     metrics: dict[str, Any],
     name: str,
@@ -26393,19 +26389,6 @@ def record_timing_seconds(payload: dict[str, Any], name: str, start_time: float)
         timings[name] = elapsed_seconds(start_time)
 
 
-
-
-def callable_accepts_keyword(callback: Callable[..., Any], keyword: str) -> bool:
-    try:
-        signature = inspect.signature(callback)
-    except (TypeError, ValueError):
-        return False
-    for parameter in signature.parameters.values():
-        if parameter.kind == inspect.Parameter.VAR_KEYWORD:
-            return True
-        if parameter.name == keyword:
-            return True
-    return False
 
 
 def call_caption_images_json(
@@ -35877,18 +35860,6 @@ def source_cut_is_boundary_expansion(
     return contains_selected and shares_one_boundary and materially_wider
 
 
-SOURCE_CUT_SCORECARD_COMPLETENESS_ONLY_REJECT_REASONS = frozenset((
-    "source_cut_model_rejected",
-    "source_cut_partial_movement",
-    "source_cut_scorecard_reject_partial_movement",
-    "source_cut_start_boundary_bad",
-    "source_cut_finish_boundary_bad",
-    "source_cut_scorecard_reject_bad_boundary",
-    "source_cut_scorecard_reject_start_boundary_bad",
-    "source_cut_scorecard_reject_finish_boundary_bad",
-    "source_cut_scorecard_reject_contact_changed",
-    "source_cut_contact_changed",
-))
 SOURCE_CUT_SCORECARD_LOW_CONFIDENCE_REJECT_REASONS = frozenset((
     "source_cut_scorecard_reject_low_confidence",
     "source_cut_low_confidence",
@@ -39344,8 +39315,9 @@ def effective_source_window_verdict_path(
 
 _SELECTION_CODE_MODULES = (
     "kinematic_cut.py", "camera_stability.py",
-    "bake_and_rank.py", "chunking.py", "pose_prefilter.py", "source_frame_clock.py",
-    "source_evidence.py", "segment_detection.py", "source_work_receipts.py",
+    "bake_and_rank.py", "storage.py", "chunking.py", "model_response.py", "pose_prefilter.py", "target_motion.py",
+    "source_frame_clock.py",
+    "source_evidence.py", "segment_detection.py", "source_work_receipts.py", "source_review_authority.py",
 )
 _SELECTION_BUNDLE_MAX_REFERENCED_FILES = 2048
 _SELECTION_BUNDLE_MAX_REFERENCED_BYTES = 256 * 1024 * 1024
@@ -42037,7 +42009,7 @@ def finalize_controlled_motion_result(
     immutable_source_input_digest: str | None = None,
 ) -> dict[str, Any]:
     """Attach the fitter's report without changing its validated geometry."""
-    from .fit_context import _jsonable
+    from .fit_serialization import jsonable as _jsonable
 
     if fit_report.get("applied") is True and (
         immutable_source_input_digest is not None
@@ -42960,7 +42932,7 @@ def constrain_baked_payload_to_source_articulation(
                 capture_source_registration,
                 source_registration_matches_input,
             )
-            from .fit_context import _jsonable
+            from .fit_serialization import jsonable as _jsonable
 
             # The failed fit's exact child is the repair input. Capturing it is
             # local to this boundary; the diagnostic file stays optional.
@@ -43553,14 +43525,14 @@ def _bake_path_code_digest_source(source: str) -> dict[str, Any]:
     }
 
 
-_BAKE_PATH_CODE_DIGEST_CACHE: dict[tuple[int, int], dict[str, Any]] = {}
+_BAKE_PATH_CODE_DIGEST_CACHE: dict[tuple[Path, int, int, int], dict[str, Any]] = {}
 
 
 def _bake_path_code_digest() -> dict[str, Any]:
     path = Path(__file__)
     try:
         stats = path.stat()
-        cache_token = (stats.st_size, stats.st_mtime_ns)
+        cache_token = (path, stats.st_size, stats.st_mtime_ns, stats.st_ctime_ns)
         cached = _BAKE_PATH_CODE_DIGEST_CACHE.get(cache_token)
         if cached is None:
             cached = _bake_path_code_digest_source(path.read_text(encoding="utf-8"))
@@ -43601,23 +43573,25 @@ def _selected_section_bake_code_digest_source(
 
 
 _SELECTED_SECTION_BAKE_CODE_DIGEST_CACHE: dict[
-    tuple[tuple[str, int, int, int], ...], dict[str, Any]
+    tuple[str, tuple[tuple[str, int, int, int], ...]], dict[str, Any]
 ] = {}
 
 
 def _selected_section_bake_code_digest() -> dict[str, Any]:
-    from .fit_runtime import fit_cache_source_paths
+    from .fit_cache import fit_cache_source_paths
 
     dependencies = {path.name: path for path in fit_cache_source_paths()}
     for name in ("pipeline.py", "chain_depth_correction.py"):
         path = Path(__file__).with_name(name)
         dependencies[path.name] = path
     dependency_paths = tuple(sorted(dependencies.items()))
-    stats = tuple(
-        (name, path.stat().st_size, path.stat().st_mtime_ns, path.stat().st_ctime_ns)
-        for name, path in dependency_paths
-    )
-    cached = _SELECTED_SECTION_BAKE_CODE_DIGEST_CACHE.get(stats)
+    stats = []
+    for name, path in dependency_paths:
+        stat = path.stat()
+        stats.append((name, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns))
+    local_digest = _bake_path_code_digest()["sha256"]
+    cache_token = (local_digest, tuple(stats))
+    cached = _SELECTED_SECTION_BAKE_CODE_DIGEST_CACHE.get(cache_token)
     if cached is not None:
         return cached
     dependency_digests = {
@@ -43625,12 +43599,12 @@ def _selected_section_bake_code_digest() -> dict[str, Any]:
         for name, path in dependency_paths
     }
     digest = _selected_section_bake_code_digest_source(
-        _bake_path_code_digest()["sha256"],
+        local_digest,
         dependency_digests,
     )
     if len(_SELECTED_SECTION_BAKE_CODE_DIGEST_CACHE) > 4:
         _SELECTED_SECTION_BAKE_CODE_DIGEST_CACHE.clear()
-    _SELECTED_SECTION_BAKE_CODE_DIGEST_CACHE[stats] = digest
+    _SELECTED_SECTION_BAKE_CODE_DIGEST_CACHE[cache_token] = digest
     return digest
 
 
@@ -43796,6 +43770,13 @@ def bake_preview_loops_with_playwright(
                               Path(__file__).with_name("browser_workers.py"),
                               Path(__file__).with_name("preview.py"),
                               Path(__file__).with_name("wear_exact_mesh.js"),
+                              Path(__file__).with_name("render_geometry.py"),
+                              Path(__file__).with_name("fit_cache.py"),
+                              Path(__file__).with_name("fit_serialization.py"),
+                              Path(__file__).with_name("storage.py"),
+                              Path(__file__).with_name("model_response.py"),
+                              Path(__file__).with_name("solver_result_cache.py"),
+                              Path(__file__).with_name("kinematic_policy.py"),
                               Path(__file__).with_name("temporal_quality.py"),
                               Path(__file__).with_name("structural_refinement.py"),
                               Path(__file__).with_name("foot_kinematics.py"),
@@ -52120,23 +52101,6 @@ def preview_body_posture_metrics(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def parse_optional_bool(value: Any) -> bool | None:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, (int, float)):
-        if value == 1:
-            return True
-        if value == 0:
-            return False
-    if isinstance(value, str):
-        text = value.strip().lower()
-        if text in {"true", "yes", "1"}:
-            return True
-        if text in {"false", "no", "0"}:
-            return False
-    return None
-
-
 def build_preview_bake_base_options(
     *,
     motion_tuning_enabled: bool,
@@ -59146,7 +59110,6 @@ def movement_cut_candidate_has_hard_motion_rejection(candidate: SourceCutCandida
     return bool(movement_cut_candidate_hard_motion_rejection_reasons(candidate))
 
 
-SOURCE_CUT_CLASSIFIER_MIN_CONFIDENCE_WITH_CONTRACT = 0.85
 SOURCE_CUT_CLASSIFIER_MIN_CONFIDENCE_WITHOUT_CONTRACT = 0.85
 SOURCE_CUT_SCORECARD_MIN_EXERCISE_MATCH_WITH_CONTRACT = 0.85
 SOURCE_CUT_SCORECARD_MIN_FULL_MOVEMENT_WITH_CONTRACT = 0.85
@@ -64191,6 +64154,7 @@ def refine_kinematic_plan_with_native_boundary_pose(
         source_video_path,
         Path(__file__),
         Path(__file__).with_name("pose_prefilter.py"),
+        Path(__file__).with_name("target_motion.py"),
     ]
     if model_path.is_file():
         cache_inputs.append(model_path)
@@ -66234,31 +66198,6 @@ def write_candidate_bake_manifest(candidate_workspace: Path, payload: dict[str, 
     payload["artifactLifecycle"] = lifecycle
     manifest = {**payload, "artifactLifecycle": lifecycle}
     write_json_atomic(review_dir / "bake_manifest.json", manifest)
-
-
-def write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
-    """Commit persistent pipeline state by replace, never by truncating in place."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(
-        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent,
-    )
-    temporary = Path(temporary_name)
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
-            json.dump(payload, stream, indent=2)
-            stream.write("\n")
-            stream.flush()
-            os.fsync(stream.fileno())
-        for attempt in range(5):
-            try:
-                os.replace(temporary, path)
-                return
-            except PermissionError:
-                if attempt == 4:
-                    raise
-                time.sleep(0.05 * (attempt + 1))
-    finally:
-        temporary.unlink(missing_ok=True)
 
 
 def retained_full_clip_bake_payload_path(

@@ -33,7 +33,7 @@ def compile_socket_safe_periodic_body(rig, coordinates, local_rates, binding):
     not depend on it. Refit only the neck/head keys and preserve head world
     orientation as in the fitted rig's existing sibling-socket projection.
     """
-    from .controlled_motion import ANATOMY_FIT_MARGIN
+    from .kinematic_policy import ANATOMY_FIT_MARGIN
     from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
     from .rig_playback import _project_sampled_sibling_socket, sample_rig_coordinates
 

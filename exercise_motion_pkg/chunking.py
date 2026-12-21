@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import math
 import re
 from dataclasses import dataclass
@@ -8,6 +7,7 @@ from typing import Any, Mapping
 
 import httpx
 
+from exercise_motion_pkg.model_response import extract_json_object
 from exercise_motion_pkg.llama_defaults import DEFAULT_LLAMA_CPP_MODEL
 from exercise_motion_pkg.shared_llama_server import shared_llama_request_scope
 from exercise_motion_pkg.gpu_lock import wait_for_gpu_cooling
@@ -221,26 +221,6 @@ def build_chunk_estimate(
         source=source,
         reason=reason,
     )
-
-
-def extract_json_object(raw: str) -> dict[str, Any] | None:
-    text = raw.strip()
-    if not text:
-        return None
-    try:
-        parsed = json.loads(text)
-        return parsed if isinstance(parsed, dict) else None
-    except json.JSONDecodeError:
-        pass
-    start = text.find("{")
-    end = text.rfind("}")
-    if start >= 0 and end > start:
-        try:
-            parsed = json.loads(text[start : end + 1])
-            return parsed if isinstance(parsed, dict) else None
-        except json.JSONDecodeError:
-            return None
-    return None
 
 
 def normalize_exercise_name(value: str) -> str:

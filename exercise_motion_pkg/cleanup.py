@@ -7,7 +7,8 @@ import statistics
 import numpy as np
 
 from exercise_motion_pkg.models import (
-    MotionClip, MotionFrame, Point3, axis_angle_rotation, rotate_point_about_axis, video_floor_distances,
+    MotionClip, MotionFrame, Point3, axis_angle_rotation, percentile,
+    rotate_point_about_axis, video_floor_distances,
 )
 from exercise_motion_pkg.render_geometry import (
     UNIFORM_CAPSULE_RADIUS,
@@ -3273,19 +3274,3 @@ def horizontal_joint_distance(previous_frame: MotionFrame, current_frame: Motion
     dx = current_coords[0] - previous_coords[0]
     dz = current_coords[2] - previous_coords[2]
     return (dx * dx + dz * dz) ** 0.5
-
-
-def percentile(values: list[float], quantile: float) -> float:
-    if not values:
-        raise ValueError("percentile requires at least one value")
-    ordered = sorted(values)
-    clamped = min(max(quantile, 0.0), 1.0)
-    if len(ordered) == 1:
-        return float(ordered[0])
-    position = clamped * (len(ordered) - 1)
-    lower = int(math.floor(position))
-    upper = int(math.ceil(position))
-    if lower == upper:
-        return float(ordered[lower])
-    weight = position - lower
-    return float(ordered[lower] * (1.0 - weight) + ordered[upper] * weight)

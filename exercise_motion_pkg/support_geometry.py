@@ -13,8 +13,10 @@ from pathlib import Path
 
 import numpy as np
 
+from .kinematic_policy import SUPPORT_TOLERANCE_METERS as TOLERANCE_METERS
+from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES as _NATIVE_SHOE_SOLE_RING_VERTICES
+
 POLICY_VERSION = 5
-TOLERANCE_METERS = .005
 _SOURCE_AUDIT_SEAL = object()
 _INFERRED_PLAYBACK_PROOF_SEAL = object()
 
@@ -89,9 +91,6 @@ def _inferred_playback_proof(payload, originals, points, names, cursors):
         inferred_support_candidate_identity(payload, originals, names),
         _inferred_payload_digest(payload), verification, _INFERRED_PLAYBACK_PROOF_SEAL)
     return proof, verification
-# Heel, midfoot and forefoot bottom-edge vertices from the production
-# three-ring shoe mesh returned by foot_geometry.shoe_vertices.
-_NATIVE_SHOE_SOLE_RING_VERTICES = (5, 6, 13, 14, 21, 22)
 
 
 def _required_body_surface_direct_contact_ids(source_evidence):

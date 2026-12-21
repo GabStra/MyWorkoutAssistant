@@ -2,17 +2,19 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
-import hashlib
-import json
 import threading
-import uuid
 from pathlib import Path
 from time import monotonic
 from typing import Any
 
 from .resource_budget import cpu_fit_slot_limit, heavy_fit_slot_limit
 from .motion_scheduler import MACHINE_CPU_SLOT_WAIT_TIMEOUT_SECONDS, cpu_resource_slot
-from .stage_cache import stage_lock
+from . import fit_cache
+from .fit_cache import (
+    FIT_CACHE_SOURCE_MODULES as FIT_CACHE_SOURCE_MODULES,
+    fit_cache_source_paths as fit_cache_source_paths,
+    fit_input_key as fit_input_key,
+)
 
 
 _CURRENT = ContextVar('movement_fit_session', default=None)
@@ -412,12 +414,7 @@ class CandidateFitSession:
         self.cache_namespace = fit_cache_source_namespace()
         self.budget_key = None
         if self.path:
-            motion_path = self.path.parent / 'motion.cleaned.json'
-            try:
-                motion_digest = hashlib.sha256(motion_path.read_bytes()).hexdigest()
-            except FileNotFoundError:
-                motion_digest = None
-            self.budget_key = (str(self.path.resolve()), self.cache_namespace, motion_digest)
+            self.budget_key = fit_cache.budget_key(self.path, self.cache_namespace)
         with _FIT_GUARD:
             if self.budget_key is not None:
                 self.previously_spent, self.results = _FIT_HISTORY_BY_INPUT.setdefault(
@@ -425,17 +422,7 @@ class CandidateFitSession:
             else:
                 self.previously_spent = 0.
         if self.path:
-            try:
-                value = json.loads(self.path.read_text(encoding='utf-8'))
-                if value.get('version') == 1 and value.get('namespace') == self.cache_namespace:
-                    repairs = value.get('repairs', {})
-                    if isinstance(repairs, dict):
-                        self.repairs = repairs
-                    trajectories = value.get('trajectories', {})
-                    if isinstance(trajectories, dict):
-                        self.trajectories = trajectories
-            except (OSError, ValueError, AttributeError):
-                pass
+            self.repairs, self.trajectories = fit_cache.load_checkpoint(self.path, self.cache_namespace)
 
     def remaining(self):
         active_seconds = max(0., monotonic()-self.started) if self.started is not None else 0.
@@ -443,19 +430,7 @@ class CandidateFitSession:
 
     def save(self):
         if self.path:
-            # Prefetch can finish saving while finalization starts the same
-            # candidate. Each writer owns its temporary file; serialize the
-            # replacement so they cannot truncate or rename each other's work.
-            with stage_lock(self.path):
-                self.path.parent.mkdir(parents=True, exist_ok=True)
-                temporary = self.path.with_name(self.path.name + '.' + uuid.uuid4().hex + '.tmp')
-                try:
-                    temporary.write_text(json.dumps({'version': 1, 'namespace': self.cache_namespace,
-                                                    'repairs': self.repairs,
-                                                    'trajectories': self.trajectories}), encoding='utf-8')
-                    temporary.replace(self.path)
-                finally:
-                    temporary.unlink(missing_ok=True)
+            fit_cache.save_checkpoint(self.path, self.cache_namespace, self.repairs, self.trajectories)
 
 
 def _isolated_articulation(session, payload, options):
@@ -504,12 +479,34 @@ def current_fit_session():
     return _CURRENT.get()
 
 
+# Candidate-session fits below this remaining window cannot converge (measured
+# converge times: ~113s for an easy clip, 160-360s budgets for typical ones),
+# so starting one only burns wall time and labels the variant with a garbage
+# fit. The wave pipeline imports this shared minimum.
+MIN_USEFUL_FIT_SECONDS = 30.
+# Retained-interval validation took ~80s on a failed cyclic repair; reserve
+# headroom for that validation before allowing a minimum useful solve window.
+RETAINED_INTERVAL_VALIDATION_RESERVE_SECONDS = 90.
+
+
+def retained_interval_minimum_budget_seconds():
+    """Single definition of the retained-interval route's budget floor."""
+    return RETAINED_INTERVAL_VALIDATION_RESERVE_SECONDS + MIN_USEFUL_FIT_SECONDS
+
+def fit_time_budget(payload, timeout_seconds=None):
+    """Safety-cap wall clock only. Accept/stall/conflict should finish earlier."""
+    if timeout_seconds is not None:
+        return float(timeout_seconds)
+    frames = len(payload.get('frames') or [])
+    # One bounded bump so multi-cycle observed fits can finish without per-exercise overrides.
+    return max(180., min(360., 2.5 * frames))
+
+
 def fund_dependent_cycle_fit(frames):
     """Fund one derived cycle after its full-clip parent, never per retry."""
     session = current_fit_session()
     if session is None or not getattr(session, 'automatic_final_budget', False):
         return
-    from .controlled_motion import fit_time_budget, retained_interval_minimum_budget_seconds
     # Absolute cap, not remaining time + another allowance. Subsequent
     # variants and resumed sessions inherit all time spent on this input.
     required = fit_time_budget({'frames': frames})
@@ -531,207 +528,9 @@ def candidate_fit_timeout_seconds(timeout_seconds=None):
     return None if available is None else max(0., available)
 
 
-def fit_input_key(payload):
-    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-
-
-# Persisted fitter results depend on this local import closure. Keep local
-# imports covered; bake_and_rank.py has its own scoped selected-bake digest.
-FIT_CACHE_SOURCE_MODULES = (
-    'active_coupled_solve.py',
-    'anatomical_repair.py',
-    'articulation_trajectory.py',
-    'body_support_observation.py',
-    'sole_transition.py',
-    'stationary_loop.py',
-    'body_surface_contacts.py',
-    'body_surface_evidence.py',
-    'body_surface_geometry.py',
-    'bilateral_evidence.py',
-    'browser_workers.py',
-    'cleanup.py',
-    'contact_constraints.py',
-    'contact_heel_pitch.py',
-    'contact_heel_repair.py',
-    'contact_interpolation.py',
-    'contact_pinning.py',
-    'contact_trajectory.py',
-    'contract_authority.py',
-    'controlled_motion.py',
-    'coupled_support_objective.py',
-    'coupled_feasibility.py',
-    'coupled_support_state.py',
-    'coupled_foot_clearance.py',
-    'coupled_solver_execution.py',
-    'coupled_trajectory_initialization.py',
-    'cuda_clipping.py',
-    'definition_ingestion.py',
-    'definition_review.py',
-    'demonstration_bundle.py',
-    'equipment_constraints.py',
-    'equipment_scene.py',
-    'supported_bar.py',
-    'bench_contact.py',
-    'fit_context.py',
-    'fit_runtime.py',
-    'foot_contact_observation.py',
-    'foot_kinematics.py',
-    'foot_geometry.py',
-    'ground.py',
-    'ground_contact_plane.py',
-    'heel_contacts.py',
-    'hybrid_geometry_intent.py',
-    'joint_plant_initialization.py',
-    'kinematic_policy.py',
-    'limb_bend_repair.py',
-    'material_floor.py',
-    'main_path_cleanup.py',
-    'material_phase_playback.py',
-    'inferred_foot_support.py',
-    'native_contact_reach.py',
-    'native_foot_observations.py',
-    'native_foot_geometry.py',
-    'loop_cycles.py',
-    'loop_seam.py',
-    'models.py',
-    'motion_io.py',
-    'reconstruction_compat.py',
-    'motion_placement.py',
-    'motion_scheduler.py',
-    'native_material_frames.py',
-    'feco_contact.py',
-    'feco_review.py',
-    'feco_inference.py',
-    'native_marker_projection.py',
-    'canonical_rig_projection.py',
-    'physical_validation.py',
-    'person_identity_review.py',
-    'physics_bundle.py',
-    'physics_sim.py',
-    'pose_fidelity.py',
-    'preview.py',
-    'projected_trajectory_fit.py',
-    'process_lock.py',
-    'repetition_phase.py',
-    'quarter_frame_playback.py',
-    'raw_preview.py',
-    'render_geometry.py',
-    'resource_budget.py',
-    'request_logging.py',
-    'runtime_bootstrap.py',
-    'rig_interpolation.py',
-    'rig_playback.py',
-    'rigid_material_constraints.py',
-    'scene_placement.py',
-    'sequence_stabilization.py',
-    'smpl_joint_names.py',
-    'source_pose_evidence.py',
-    'shared_object_hypothesis.py',
-    'source_coupled_coordinates.py',
-    'source_coupled_inference.py',
-    'source_grounded_support.py',
-    'source_review_authority.py',
-    'source_support_stage.py',
-    'source_support_timeline.py',
-    'source_support_tracking.py',
-    'stage_cache.py',
-    'structural_refinement.py',
-    'support_alignment.py',
-    'support_geometry.py',
-    'support_joint_tracks.py',
-    'supported_contact_rig.py',
-    'temporal_contact_solver.py',
-    'temporal_quality.py',
-    'temporal_rotation_smoothing.py',
-    'trajectory_restoration.py',
-    'trim_selector.py',
-    'whole_body_repair.py',
-    'artifact_state.py',
-    'camera_stability.py',
-    'canonical_rig_initialization.py',
-    'chain_depth_correction.py',
-    'child_process.py',
-    'chunking.py',
-    'clef_systemone.py',
-    'contact_sheet_crop.py',
-    'contact_sheet_guidance.py',
-    'contract_critic.py',
-    'discovery_budget.py',
-    'ffmpeg_utils.py',
-    'gpu_lock.py',
-    'gvhmr_runner.py',
-    'kinematic_cut.py',
-    'legacy_smpl_compat.py',
-    'llama_defaults.py',
-    'material_region_support.py',
-    'paths.py',
-    'pipeline.py',
-    'pose_prefilter.py',
-    'positional_range.py',
-    'reconstruction_convert.py',
-    'reconstruction_results.py',
-    'reconstruction_retarget_source.py',
-    'reconstruction_runner.py',
-    'reconstruction_smpl_preview.py',
-    'retarget_contract.py',
-    'review_questions.py',
-    'segment_detection.py',
-    'shared_llama_server.py',
-    'shoe_floor.py',
-    'source_evidence.py',
-    'source_frame_clock.py',
-    'source_observability.py',
-    'source_outcomes.py',
-    'spinepose_reconstruction_correction.py',
-    'storage.py',
-    'target_motion.py',
-    'unidepth_runner.py',
-    'video_materialization_cache.py',
-    'video_utils.py',
-    'video_world_alignment.py',
-    'vlm_errors.py',
-    'youtube.py',
-    'batched_least_squares.py',
-    'coupled_gpu_probes.py',
-    'coupled_gpu_sampling.py',
-    'coupled_parallel_margins.py',
-    'coupled_parallel_residual.py',
-    'coupled_smooth_minimax.py',
-    'coupled_symmetric_basis.py',
-    'docker_health.py',
-    'docker_nvidia_passthrough.py',
-    'gvhmr_prepare.py',
-    'parallel_probe_pool.py',
-    'parallel_tail_jacobian.py',
-    'regional_foot_contact.py',
-    'runtime_preflight.py',
-    'solver_result_cache.py',
-    'source_dissolve.py',
-    'source_work_receipts.py',
-)
-
-
-def fit_cache_source_paths():
-    """Return source files whose changes invalidate persisted fitter results."""
-    return tuple(Path(__file__).with_name(name) for name in FIT_CACHE_SOURCE_MODULES)
-
-
 def fit_cache_source_namespace(source_paths=None):
-    """Bind persisted fit reuse to the fitter and its motion constraint code."""
-    paths = (
-        fit_cache_source_paths()
-        if source_paths is None
-        else tuple(Path(path) for path in source_paths)
-    )
-    digest = hashlib.sha256()
-    for path in paths:
-        name = path.name.encode('utf-8')
-        source = path.read_bytes()
-        digest.update(len(name).to_bytes(4, 'big'))
-        digest.update(name)
-        digest.update(len(source).to_bytes(8, 'big'))
-        digest.update(source)
-    return digest.hexdigest()
+    return fit_cache.fit_cache_source_namespace(
+        fit_cache_source_paths() if source_paths is None else source_paths)
 
 
 @contextmanager

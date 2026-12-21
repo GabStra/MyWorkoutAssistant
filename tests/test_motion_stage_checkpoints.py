@@ -448,11 +448,11 @@ def test_selected_section_cache_digest_changes_when_transitive_fit_dependency_ch
     tmp_path,
     monkeypatch,
 ):
-    from exercise_motion_pkg import fit_runtime
+    from exercise_motion_pkg import fit_cache
 
     dependency = tmp_path / "temporal_quality.py"
     dependency.write_text("quality_policy = 'before'\n", encoding="utf-8")
-    monkeypatch.setattr(fit_runtime, "fit_cache_source_paths", lambda: (dependency,))
+    monkeypatch.setattr(fit_cache, "fit_cache_source_paths", lambda: (dependency,))
     bake._SELECTED_SECTION_BAKE_CODE_DIGEST_CACHE.clear()
 
     before = bake._selected_section_bake_code_digest()

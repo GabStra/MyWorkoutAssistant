@@ -4,7 +4,9 @@ from __future__ import annotations
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES
 from .physical_validation import angles, body_scale, validate_physical_motion, source_hinge_direction_authority
+from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 from .sequence_stabilization import contact_mask
 from .contact_constraints import (stationary_target_track, stationary_contact_anchor_ids, interpolated_contact_mask,
                                    observed_ground_contact_mask, calibrate_shared_contact_pair,
@@ -22,7 +24,6 @@ from .contact_constraints import (stationary_target_track, stationary_contact_an
 # limit is calibrated to the rendering-perception scale instead — 3mm is
 # sub-pixel at wear-preview resolution and ~100x below visible skating.
 PLAYBACK_CONTACT_LIMIT_METERS = .003
-PLAYBACK_FLOOR_LIMIT_METERS = .002
 # The shifted 127@0.5 playback holdout interpolates ~0.08mm below the nominal
 # 2mm floor limit. Solver rows demand 0.2mm clearance inside that limit;
 # validation limits remain unchanged.
@@ -1084,7 +1085,6 @@ def canonical_execution_policy_evidence(payload, points=None, *,
                     payload, playback_positions, samples,
                     side_axes_override=playback_side_axes)
                 from .foot_geometry import foot_scale_from_pose, shoe_vertices
-                from .support_geometry import _NATIVE_SHOE_SOLE_RING_VERTICES
                 from .material_region_support import shoe_triangles
                 from .body_surface_geometry import evaluate_contact_patch
                 native_geometry = validated_native_foot_geometry(
@@ -1122,7 +1122,7 @@ def canonical_execution_policy_evidence(payload, points=None, *,
                     # A free inferred foot uses the actual rendered forefoot
                     # sole patch, not the skin marker or toe-joint pivot.
                     pivots = np.mean(
-                        shoes[:, _NATIVE_SHOE_SOLE_RING_VERTICES[-2:]], axis=1)
+                        shoes[:, NATIVE_SHOE_SOLE_RING_VERTICES[-2:]], axis=1)
                     track = native_tracks.get(side) or {}
                     active = np.asarray(track.get('active', ()), dtype=bool)
                     anchor_ids = track.get('anchorIds')

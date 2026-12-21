@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-import inspect
 import json
 import os
 import random
@@ -31,6 +30,7 @@ from workout_generator_pkg.llm_config import (
     resolve_llm_endpoint,
 )
 from exercise_motion_pkg.discovery_budget import DiscoveryBudget
+from exercise_motion_pkg.model_response import callable_accepts_keyword, parse_optional_bool as parse_optional_bool_value
 from exercise_motion_pkg.chunking import estimate_chunking, frames_for_chunk_seconds
 from exercise_motion_pkg.ffmpeg_utils import (
     ffmpeg_location_for_ytdlp,
@@ -4622,19 +4622,6 @@ def rank_candidate_with_llama_cpp_semantic_gate(
         return gate(exercise, candidate, settings)
     finally:
         gate.close()
-
-
-def callable_accepts_keyword(callback: Callable[..., Any], keyword: str) -> bool:
-    try:
-        signature = inspect.signature(callback)
-    except (TypeError, ValueError):
-        return False
-    for parameter in signature.parameters.values():
-        if parameter.kind == inspect.Parameter.VAR_KEYWORD:
-            return True
-        if parameter.name == keyword:
-            return True
-    return False
 
 
 def _single_dumbbell_policy(exercise: ExerciseEntry) -> int:
@@ -13151,23 +13138,6 @@ def parse_payload_bool(payload: dict[str, Any], key: str) -> bool | None:
     return None
 
 
-
-
-def parse_optional_bool_value(value: Any) -> bool | None:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, (int, float)):
-        if value == 1:
-            return True
-        if value == 0:
-            return False
-    if isinstance(value, str):
-        text = value.strip().lower()
-        if text in {"true", "yes", "1"}:
-            return True
-        if text in {"false", "no", "0"}:
-            return False
-    return None
 
 
 def parse_score_value(value: Any, *, default: float) -> float:

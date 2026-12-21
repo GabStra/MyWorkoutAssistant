@@ -16,6 +16,8 @@ from scipy.optimize import least_squares
 from scipy.signal import butter, sosfiltfilt
 from scipy.sparse import csr_matrix, diags, eye, kron, vstack
 
+from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
+
 from .contact_constraints import (
     contact_frame_bounds,
     is_stationary_contact,
@@ -384,7 +386,6 @@ def stabilize_exported_sequence(payload, *, max_evaluations=35, timeout_seconds=
     if np.any(absolute_height_mask):
         vertical_targets = height_only_contract_projection_targets(
             points, height_contract)
-    from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
     relative_episode_rows = []
     episode_index_map = np.asarray(height_contract['episodeIndex'], dtype=int)
     for episode in height_contract.get('episodes') or []:
@@ -577,7 +578,6 @@ def stabilize_exported_sequence(payload, *, max_evaluations=35, timeout_seconds=
     speed_preserved = not speed_failures
     floor = payload.get('renderFloorY')
     floor_ok = floor is None or result[:, :, 1].min() >= min(float(floor)-.002, points[:, :, 1].min()-.0001)
-    from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
     accepted = (physical_ok and length_error <= .002 and range_preserved and floor_ok
                 and speed_preserved and vertical_error <= PLAYBACK_FLOOR_LIMIT_METERS)
     proposed_denoised, _ = denoise_features(result, fps)

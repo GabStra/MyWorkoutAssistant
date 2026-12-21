@@ -55,7 +55,7 @@ from exercise_motion_pkg.bake_and_rank import (
     callable_accepts_keyword,
 )
 from exercise_motion_pkg.vlm_errors import critical_vlm_interaction_error, vlm_error_payload
-from exercise_motion_pkg.gvhmr_runner import GvhmrWarmWorkerInterruptedAmbiguous
+from exercise_motion_pkg.gvhmr_runner import GvhmrWarmWorkerInterruptedAmbiguous, build_gvhmr_command
 from exercise_motion_pkg.shared_llama_server import (
     clear_generation_holder_marker,
     live_foreign_generation_holders,
@@ -1855,7 +1855,7 @@ def run_staged_bake_wave(
     render_workspaces: dict[str, Path] = {}
     heartbeat_stop = threading.Event()
     from .gvhmr_prepare import start_for_wave
-    preparation = start_for_wave(items)
+    preparation = start_for_wave(items, build_gvhmr_command)
     try:
         if render_executor is not None:
             report = _run_staged_bake_wave(

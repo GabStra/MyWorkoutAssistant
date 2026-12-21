@@ -2,6 +2,11 @@
 from pathlib import Path
 import errno
 import shutil
+import json
+import os
+import tempfile
+import time
+from typing import Any
 
 
 INSUFFICIENT_STORAGE_EXIT_CODE = 75
@@ -31,3 +36,28 @@ def require_storage_reserve(path: Path, *, reserve_bytes: int = DEFAULT_STORAGE_
             f"Motion processing stopped before exhausting storage: {free / 1024**3:.2f} GiB free, "
             f"{reserve_bytes / 1024**3:.2f} GiB required at {existing}. "
             "Free space and resume the saved checkpoints.")
+
+
+def write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
+    """Commit persistent pipeline state by replace, never by truncating in place."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent,
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
+            json.dump(payload, stream, indent=2)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        for attempt in range(5):
+            try:
+                os.replace(temporary, path)
+                return
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.05 * (attempt + 1))
+    finally:
+        temporary.unlink(missing_ok=True)

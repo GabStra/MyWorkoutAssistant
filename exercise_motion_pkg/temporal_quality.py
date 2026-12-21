@@ -7,6 +7,12 @@ from typing import Any
 
 import numpy as np
 
+from .render_geometry import (
+    _cross3, _unit, rendered_leg_sides,
+    _rendered_leg_sides as _rendered_leg_sides,
+    coordinate_knee_side as coordinate_knee_side,
+)
+
 
 DISCONTINUITY_JOINT_SUFFIXES = ('elbow', 'wrist', 'hand', 'ankle', 'foot')
 
@@ -495,22 +501,6 @@ def refresh_motion_bounds(payload: dict[str, Any]) -> None:
     }
 
 
-def _unit(value: np.ndarray) -> np.ndarray | None:
-    # These hot paths only operate on 3D vectors. Avoid NumPy's general
-    # dimensionality/axis handling for each vector in every rendered frame.
-    x, y, z = float(value[0]), float(value[1]), float(value[2])
-    length = math.sqrt(x * x + y * y + z * z)
-    if not math.isfinite(length) or length <= 1e-8:
-        return None
-    return np.array((x / length, y / length, z / length))
-
-
-def _cross3(first: np.ndarray, second: np.ndarray) -> np.ndarray:
-    ax, ay, az = float(first[0]), float(first[1]), float(first[2])
-    bx, by, bz = float(second[0]), float(second[1]), float(second[2])
-    return np.array((ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx))
-
-
 def transport_side(side: np.ndarray, old_axis: np.ndarray, new_axis: np.ndarray) -> np.ndarray | None:
     """Minimal rotation of a bone frame, without attributing bone swing to roll."""
     cosine = float(np.clip(np.dot(old_axis, new_axis), -1, 1))
@@ -677,106 +667,6 @@ def bone_roll_metrics(payload: dict[str, Any]) -> dict[str, Any]:
                 events.append({"bone": key, "frameIndex": index, "stepDegrees": angle,
                                "localExpectedStepDegrees": expected, "reason": "axial_twist_discontinuity"})
     return {"available": bool(keys), "severe": bool(events), "maxStepDegrees": maximum, "events": events}
-
-
-def coordinate_knee_side(thigh, shin, foot, previous, *, previous_jacobian=False):
-    """Native knee-frame step, optionally differentiated through its history."""
-    projected = (previous - shin * np.dot(previous, shin)
-                 if previous is not None else None)
-    reference = _unit(projected) if projected is not None else None
-    history_reference = reference is not None
-    if reference is None:
-        reference = _unit(_cross3(foot, -shin))
-    knee_side = _cross3(thigh, shin)
-    bend = math.sqrt(float(np.dot(knee_side, knee_side)))
-    side = knee_side / bend if bend > .342 else reference
-    if side is None:
-        return (None, np.zeros((3, 3))) if previous_jacobian else None
-    if reference is not None and np.dot(side, reference) < 0:
-        side = -side
-    weight = 0.
-    mixed = side
-    if reference is not None and previous is not None:
-        weight = .2 * float(np.clip((bend - .342) / .3, 0, 1))
-        mixed = reference * (1 - weight) + side * weight
-        side = _unit(mixed)
-    if not previous_jacobian:
-        return side
-    derivative = np.zeros((3, 3))
-    if previous is not None and history_reference:
-        def unit_derivative(value):
-            length = np.linalg.norm(value)
-            normal = value / length
-            return (np.eye(3) - np.outer(normal, normal)) / length
-        # Below the bend threshold the selected side is the reference itself.
-        reference_weight = 1. if bend <= .342 else 1. - weight
-        derivative = (unit_derivative(mixed) @ (reference_weight * unit_derivative(projected))
-                      @ (np.eye(3) - np.outer(shin, shin)))
-    return side, derivative
-
-
-def rendered_leg_sides(frames: list[dict[str, Any]]) -> list[dict[str, list[float]]]:
-    """Replay the renderer's knee frames, including axes absent from boneSides.
-
-    Keep this kernel in parity with wearCoordinateLegSides and Kotlin's
-    coordinateLegSides. Production-JavaScript regression tests verify parity.
-    Missing joints break a track instead of carrying an old orientation over it.
-    """
-    from .render_geometry import geometry_dependency_value
-    names = [f"{side}_{joint}" for side in ("left", "right")
-             for joint in ("hip", "knee", "ankle", "foot")]
-    keys = [f"{side}_ankle->{side}_foot" for side in ("left", "right")]
-    if not all(all(name in frame.get("joints", {}) for name in names) for frame in frames):
-        return _rendered_leg_sides(frames)
-    points = np.asarray([[frame["joints"][name] for name in names] for frame in frames], float)
-    exported = [
-        tuple(None if frame.get("boneSides", {}).get(key) is None else
-              np.asarray(frame["boneSides"][key], float) for key in keys)
-        for frame in frames]
-    inputs = (points, exported)
-    return geometry_dependency_value(
-        "rendered_leg_sides", inputs, lambda: _rendered_leg_sides(frames))
-
-
-def _rendered_leg_sides(frames):
-    previous: dict[str, np.ndarray] = {}
-    result = []
-    for frame in frames:
-        current: dict[str, np.ndarray] = {}
-        joints = frame.get("joints", {})
-        for leg in ("left", "right"):
-            names = [f"{leg}_{joint}" for joint in ("hip", "knee", "ankle", "foot")]
-            if not all(name in joints for name in names):
-                continue
-            hip, knee, ankle, toe = (np.asarray(joints[name], dtype=float) for name in names)
-            thigh, shin, foot = (_unit(vector) for vector in (knee - hip, ankle - knee, toe - ankle))
-            if thigh is None or shin is None or foot is None:
-                continue
-            shin_key = f"{leg}_knee->{leg}_ankle"
-            old = previous.get(shin_key)
-            side = coordinate_knee_side(thigh, shin, foot, old)
-            if side is None:
-                continue
-            current[f"{leg}_hip->{leg}_knee"] = side
-            current[shin_key] = side
-            # Match playback: knee articulation must not become shoe roll.
-            old_foot = previous.get(f"{leg}_ankle->{leg}_foot")
-            foot_side = (_unit(old_foot - foot * np.dot(old_foot, foot))
-                         if old_foot is not None else _unit(_cross3(foot, -shin)))
-            ankle_reference = _unit(_cross3(foot, -shin))
-            current[f"{leg}_ankle->{leg}_foot"] = (
-                foot_side if foot_side is not None
-                else ankle_reference if ankle_reference is not None else side
-            )
-            exported = frame.get('boneSides', {}).get(f'{leg}_ankle->{leg}_foot')
-            if exported is not None:
-                observed_side = np.asarray(exported, dtype=float)
-                observed_side = _unit(observed_side - foot * np.dot(observed_side, foot))
-                if observed_side is not None:
-                    current[f'{leg}_ankle->{leg}_foot'] = observed_side
-        result.append({key: value.tolist() for key, value in current.items()})
-        previous = current
-    return result
 
 
 def rendered_bone_roll_metrics(payload: dict[str, Any], *, use_fixed_rig=True) -> dict[str, Any]:

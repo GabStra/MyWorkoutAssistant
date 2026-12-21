@@ -5,6 +5,8 @@ import hashlib
 import json
 from pathlib import Path
 
+from .storage import write_json_atomic
+
 from .youtube import (
     exercise_motion_context_action_definition,
     extract_exercise_id,
@@ -58,7 +60,6 @@ def _target_fingerprint(plan_path, target):
 def export_definition_review(*, plan_path: Path, candidates_path: Path | None = None,
                              exercise_id: str, review_path: Path,
                              equipment_path: Path | None = None):
-    from .bake_and_rank import write_json_atomic
 
     if review_path.exists():
         raise FileExistsError(f"Review already exists; edit it instead of overwriting: {review_path}")
@@ -155,7 +156,6 @@ def validate_review_definition(raw):
 def approve_definition_review(*, plan_path: Path, exercise_id: str,
                               review_path: Path, output_path: Path,
                               equipment_path: Path | None = None):
-    from .bake_and_rank import write_json_atomic
 
     if output_path.resolve() == plan_path.resolve() or output_path.exists():
         raise FileExistsError("Choose a new output plan; the original plan is preserved")

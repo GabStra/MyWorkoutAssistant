@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS, SUPPORT_TOLERANCE_METERS as TOLERANCE_METERS
+
 
 # Top edges of the heel and midfoot rings in shoe_vertices / wearShoe.
 SHOE_DORSUM_VERTICES = (1, 2, 9, 10, 17, 18)
@@ -355,8 +357,6 @@ def native_region_geometry(payload, points=None, cursors=None, *, dense_margins_
     rows = np.concatenate(errors)
     maximum = float(np.max(np.abs(rows[:, 0]), initial=0.))
     penetration = float(np.max(-rows[:, 1], initial=0.))
-    from .support_geometry import TOLERANCE_METERS
-    from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
     if dense_margins_out is not None:
         for index, (contact, residuals) in enumerate(zip(contacts, errors, strict=True)):
             identity = f"materialRegion:{index}:{contact['side']}"
@@ -488,8 +488,6 @@ def calibrate_material_regions(rig, payload, coordinates, pinned, targets,
                for side in sides]
     surface_parameters = []
     dimensions = []
-    from .support_geometry import TOLERANCE_METERS
-    from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
     for index, side in enumerate(sides):
         estimate = estimated_patch_from_contact_vertices(vertices[side], heights[index], foot_scale=shoes.scale)
         contacts[index].update(estimate)
@@ -605,8 +603,6 @@ def calibrate_material_regions(rig, payload, coordinates, pinned, targets,
         contact, region, source_constraint, image_aspect,
         image_height=retained['sourcePose']['imageHeight']))))
                           for contact, region in zip(contacts, image_regions))
-    from .support_geometry import TOLERANCE_METERS
-    from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
     passed = (error <= TOLERANCE_METERS and penetration <= PLAYBACK_FLOOR_LIMIT_METERS
               and projected_error <= 1e-9 and not guards
               and np.max(c.fit_anatomy_structure_residuals(points, rig.names, reference), initial=0.) < 1e-6)

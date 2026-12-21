@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES
 from .rig_interpolation import hermite_samples
 
 
@@ -623,8 +624,7 @@ def _bind_native_material_episode(vertices, triangles, points, side_axes, active
     if center_forefoot:
         # A complete planted sole is not a single lowest corner of a tilted
         # reconstruction. Use the same anatomical location on both sides.
-        from .support_geometry import _NATIVE_SHOE_SOLE_RING_VERTICES
-        edge = _NATIVE_SHOE_SOLE_RING_VERTICES[-2:]
+        edge = NATIVE_SHOE_SOLE_RING_VERTICES[-2:]
         candidates = [(i, np.isin(face, edge).astype(float) * .5)
                       for i, face in enumerate(triangles)
                       if all(vertex in face for vertex in edge)]
@@ -686,12 +686,11 @@ def _native_sole_normal_local(vertices, frames, points, ankle_i, foot_i,
     shoe geometry.
     """
     from .native_foot_geometry import native_foot_bone_frame
-    from .support_geometry import _NATIVE_SHOE_SOLE_RING_VERTICES
 
     frames = np.asarray(frames, dtype=int)
     if not len(frames):
         raise ValueError(f'{side} native sole normal needs at least one frame')
-    sole = np.asarray(vertices, dtype=float)[frames][:, _NATIVE_SHOE_SOLE_RING_VERTICES]
+    sole = np.asarray(vertices, dtype=float)[frames][:, NATIVE_SHOE_SOLE_RING_VERTICES]
     centered = sole - sole.mean(axis=1, keepdims=True)
     _, _, vectors = np.linalg.svd(centered, full_matrices=False)
     normals = vectors[:, -1, :]
@@ -4224,7 +4223,7 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
                                  & driver_active[first] & driver_active[last])
             unilateral &= ~exact_key | mirror_at_key
         if np.any(unilateral):
-            from .foot_geometry import _vec_cross, transport_sides
+            from .render_geometry import _vec_cross, transport_sides
             left_hip_i = names.index('left_hip')
             right_hip_i = names.index('right_hip')
             left_indices = [names.index(f'left_{part}') for part in ('hip', 'knee', 'ankle', 'foot')]

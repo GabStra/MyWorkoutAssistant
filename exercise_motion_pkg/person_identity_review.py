@@ -91,8 +91,6 @@ def render_target(frame: Any, bbox: list[float], path: Path) -> None:
 def apply_source_identity_review(*, video_path: Path, model_path: Path,
                                 samples: list[Any], metadata: Any) -> tuple[list[Any], dict]:
     """Keep raw detections unless an exact, complete visual receipt permits removal."""
-    from .pose_prefilter import select_dominant_detection
-
     directory = os.environ.get(REVIEW_DIRECTORY_ENV)
     capture_directory = os.environ.get(CAPTURE_DIRECTORY_ENV)
     audit: dict[str, Any] = {"policyVersion": POLICY_VERSION, "excludedDetectionCount": 0}
@@ -123,7 +121,7 @@ def apply_source_identity_review(*, video_path: Path, model_path: Path,
     for sample_index, sample in enumerate(samples):
         if len(sample.detections) < 2:
             continue
-        dominant = select_dominant_detection(sample, metadata=metadata)
+        dominant = sample.dominant_detection
         for detection_index, detection in enumerate(sample.detections):
             entry = {"sampleIndex": sample_index, "detectionIndex": detection_index,
                      "frameIndex": round(sample.time_seconds * metadata.fps),
