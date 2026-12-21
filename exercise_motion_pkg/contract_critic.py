@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 from typing import Any, Callable
 
+from exercise_motion_pkg.chunking import extract_json_object as _parse_json_object
+
 
 CONTRACT_CRITIC_PROMPT_MARKER = "semantic consistency review"
 MAX_CONTRACT_CRITIC_ISSUES = 3
@@ -174,26 +176,6 @@ def build_contract_critic_prompt(
         + '{"issues": []}'
         + " when the contract is consistent.\n"
     )
-
-
-def _parse_json_object(raw: str) -> dict[str, Any] | None:
-    text = raw.strip()
-    if not text:
-        return None
-    try:
-        parsed = json.loads(text)
-        return parsed if isinstance(parsed, dict) else None
-    except json.JSONDecodeError:
-        pass
-    start = text.find("{")
-    end = text.rfind("}")
-    if start >= 0 and end > start:
-        try:
-            parsed = json.loads(text[start : end + 1])
-            return parsed if isinstance(parsed, dict) else None
-        except json.JSONDecodeError:
-            return None
-    return None
 
 
 def _value_text(value: Any) -> str:

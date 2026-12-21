@@ -590,7 +590,14 @@ def test_malformed_critic_json_retries_then_keeps_unpatched() -> None:
         return json.dumps(_squat_payload())
 
     result = youtube.generate_exercise_motion_contract_with_ranker(
-        exercise=_exercise("Barbell Squat"),
+        exercise=ExerciseEntry(
+            exercise_id="barbell-squat", name="Barbell Squat", slug="barbell-squat",
+            motion_context={"exerciseDefinition": {
+                "definingAction": "Lower into a squat and stand back upright.",
+                "completionMode": "return_to_start",
+                "bilateralExecution": {"legs": "mirrored"},
+            }},
+        ),
         settings=YouTubeRankingSettings(exercise_motion_contract_critic_enabled=True),
         ranker=SimpleNamespace(client=SimpleNamespace(caption_images=caption_images)),
     )
