@@ -68,7 +68,7 @@ def test_frame_clock_verification_retries_one_incomplete_pts_scan(monkeypatch) -
         ([0.0, 0.04, 0.08, 0.12, 0.16], 1 / 12_800),
     ))
     monkeypatch.setattr(
-        "exercise_motion_pkg.source_frame_clock._read_decoded_frame_timestamps",
+        "exercise_motion_pkg.infrastructure.verified_frame_clock._read_decoded_frame_timestamps",
         lambda *_args, **_kwargs: next(scans),
     )
 
@@ -103,11 +103,11 @@ def test_integer_pts_reader_rejects_non_unique_or_incomplete_ledger(
         })
 
     monkeypatch.setattr(
-        "exercise_motion_pkg.source_frame_clock.resolve_ffprobe_path",
+        "exercise_motion_pkg.infrastructure.verified_frame_clock.resolve_ffprobe_path",
         lambda: "ffprobe",
     )
     monkeypatch.setattr(
-        "exercise_motion_pkg.source_frame_clock.subprocess.run",
+        "exercise_motion_pkg.infrastructure.verified_frame_clock.subprocess.run",
         lambda *args, **kwargs: ProbeResult(),
     )
     with pytest.raises(ValueError):
@@ -128,9 +128,9 @@ def test_integer_pts_fallback_keeps_ticks_when_decoder_diagnostics_interleave(mo
             stderr="[h264 @ 0x1] Late SEIn:1198 pts:1199198 pts_time:49.966583\n",
         )
 
-    monkeypatch.setattr("exercise_motion_pkg.source_frame_clock.resolve_ffprobe_path", lambda: None)
-    monkeypatch.setattr("exercise_motion_pkg.source_frame_clock.resolve_ffmpeg_path", lambda: "ffmpeg")
-    monkeypatch.setattr("exercise_motion_pkg.source_frame_clock.subprocess.run", run)
+    monkeypatch.setattr("exercise_motion_pkg.infrastructure.verified_frame_clock.resolve_ffprobe_path", lambda: None)
+    monkeypatch.setattr("exercise_motion_pkg.infrastructure.verified_frame_clock.resolve_ffmpeg_path", lambda: "ffmpeg")
+    monkeypatch.setattr("exercise_motion_pkg.infrastructure.verified_frame_clock.subprocess.run", run)
     assert _read_decoded_frame_pts_ticks(Path("source.mp4"), video_role="source") == (
         [1198197, 1199198, 1200199], Fraction(1, 24000),
     )
@@ -138,7 +138,7 @@ def test_integer_pts_fallback_keeps_ticks_when_decoder_diagnostics_interleave(mo
 
 def test_frame_clock_verification_keeps_rejecting_persistent_incomplete_pts(monkeypatch) -> None:
     monkeypatch.setattr(
-        "exercise_motion_pkg.source_frame_clock._read_decoded_frame_timestamps",
+        "exercise_motion_pkg.infrastructure.verified_frame_clock._read_decoded_frame_timestamps",
         lambda *_args, **_kwargs: ([0.0, 0.04, 0.08, 0.12], 1 / 12_800),
     )
 
@@ -1508,7 +1508,7 @@ def test_full_source_copy_uses_verified_exposure_boundaries(tmp_path: Path) -> N
     ) == "trimmed_source_window"
 
 def test_scoped_clock_decode_reuse_checks_bytes_tools_and_returns_copies(tmp_path, monkeypatch):
-    import exercise_motion_pkg.source_frame_clock as clock
+    import exercise_motion_pkg.infrastructure.verified_frame_clock as clock
 
     video = tmp_path / 'video.bin'; video.write_bytes(b'original')
     tool = tmp_path / 'decoder.bin'; tool.write_bytes(b'decoder')
@@ -1566,8 +1566,8 @@ def test_scoped_clock_reuse_still_rejects_changed_video_and_receipt(tmp_path):
 
 
 def test_scoped_clock_metadata_reuse_is_bound_to_video_and_decoder(tmp_path, monkeypatch):
-    import exercise_motion_pkg.source_frame_clock as clock
-    import exercise_motion_pkg.video_utils as video_utils
+    import exercise_motion_pkg.infrastructure.verified_frame_clock as clock
+    import exercise_motion_pkg.infrastructure.video_primitives as video_utils
 
     video = tmp_path / 'video.bin'; video.write_bytes(b'original')
     decoder = tmp_path / 'ffprobe.bin'; decoder.write_bytes(b'decoder')

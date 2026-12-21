@@ -2002,9 +2002,11 @@ def test_wave_progress_admission_stops_same_terminal_and_bounds_transient_retrie
 
 def test_wave_progress_time_uses_interval_union_and_excludes_bounded_wait():
     assert wave._interval_union_seconds([(0.0, 10.0), (5.0, 15.0)]) == 15.0
-    wall_overlap = wave._interval_overlap_seconds((0.0, 10.0), [(5.0, 15.0)])
-    charged_overlap = min(max(0.0, wall_overlap - 2.0), 10.0)
-    assert charged_overlap == 3.0
+    runs = [(5.0, 15.0)]
+    assert wave._source_generation_overlap_seconds(None, runs) == 0.0
+    assert wave._source_generation_overlap_seconds((0.0, 10.0, 10.0, 2.0), runs) == 3.0
+    assert wave._source_generation_overlap_seconds((0.0, 10.0, 1.0, 2.0), runs) == 1.0
+    assert wave._source_generation_overlap_seconds((0.0, 10.0, 3.0, 7.0), runs) == 0.0
     active_delta, wait_delta = wave._source_turn_wave_deltas(
         active_seconds=500.0,
         prior_active_seconds=400.0,
@@ -2013,7 +2015,9 @@ def test_wave_progress_time_uses_interval_union_and_excludes_bounded_wait():
     )
     # Prior-turn wait must not be subtracted again from this wave's overlap.
     assert (active_delta, wait_delta) == (100.0, 50.0)
-    current_overlap = min(max(0.0, 80.0 - wait_delta), active_delta)
+    current_overlap = wave._source_generation_overlap_seconds(
+        (0.0, 150.0, active_delta, wait_delta), [(0.0, 60.0), (40.0, 80.0)]
+    )
     assert current_overlap == 30.0
     progress = {
         "sourceSeconds": 10.0,

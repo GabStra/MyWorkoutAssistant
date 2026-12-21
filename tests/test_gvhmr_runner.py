@@ -206,7 +206,8 @@ def test_run_gvhmr_locally_dispatches_to_warm_worker(monkeypatch, tmp_path: Path
 
 def test_prepare_claim_requires_exact_ready_runtime(tmp_path, monkeypatch):
     from types import SimpleNamespace
-    from exercise_motion_pkg import gvhmr_prepare as prep, gpu_lock
+    from exercise_motion_pkg import gpu_lock
+    from exercise_motion_pkg.reconstruction import gvhmr_prepare as prep
 
     monkeypatch.setattr(gpu_lock, 'exclusive_gpu_device', lambda: None)
     job = SimpleNamespace(root=tmp_path, image='image', image_id='id', gpus='all',

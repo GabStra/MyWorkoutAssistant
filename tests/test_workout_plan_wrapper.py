@@ -287,7 +287,7 @@ def test_background_jobs_load_reconstruction_metadata_helper() -> None:
 def write_fake_motion_cli(tmp_path: Path) -> tuple[Path, Path]:
     fake_cli = tmp_path / "fake_motion_cli.py"
     validator_source = (
-        Path(__file__).resolve().parents[1] / "exercise_motion_pkg" / "bake_and_rank.py"
+        Path(__file__).resolve().parents[1] / "exercise_motion_pkg" / "orchestration" / "bake_and_rank.py"
     ).read_text(encoding="utf-8")
     selection_policy_line = next(
         line for line in validator_source.splitlines()
@@ -1645,7 +1645,7 @@ def test_wrapper_reads_retained_revalidation_version_from_python_authority() -> 
     repo_root = Path(__file__).resolve().parents[1]
     policy_path = repo_root / "scripts" / "motion_validation_policy.ps1"
     wrapper = (repo_root / "scripts/run_exercise_motion_workout_plan.ps1").read_text(encoding="utf-8")
-    python_source = (repo_root / "exercise_motion_pkg" / "bake_and_rank.py").read_text(encoding="utf-8")
+    python_source = (repo_root / "exercise_motion_pkg" / "orchestration" / "bake_and_rank.py").read_text(encoding="utf-8")
     version_line = next(
         line for line in python_source.splitlines()
         if line.startswith("RETAINED_SELECTED_REVALIDATION_VERSION =")

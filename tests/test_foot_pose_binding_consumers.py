@@ -4,7 +4,8 @@ import pytest
 
 
 def test_unbound_foot_patch_cannot_enter_fit_or_calibration(monkeypatch):
-    from exercise_motion_pkg import controlled_motion as motion, fit_runtime
+    from exercise_motion_pkg import controlled_motion as motion
+    from exercise_motion_pkg.infrastructure import fit_slots
 
     payload = {'sourceFootSupportEvidence': {'footPatchEvidence': {
         'available': True, 'source': 'mediapipe_full_heel_forefoot', 'policyVersion': 18}}}
@@ -13,7 +14,7 @@ def test_unbound_foot_patch_cannot_enter_fit_or_calibration(monkeypatch):
     def unexpected_slot(**kwargs):
         raise AssertionError('unbound foot evidence reached the numerical fitter')
 
-    monkeypatch.setattr(fit_runtime, 'cpu_fit_slot', unexpected_slot)
+    monkeypatch.setattr(fit_slots, 'cpu_fit_slot', unexpected_slot)
     result, report = motion.fit_controlled_motion(payload)
     assert report['reason'] == 'source_foot_patch_pose_binding_invalid'
     assert result == payload == original

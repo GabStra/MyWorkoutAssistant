@@ -247,7 +247,8 @@ def test_canonical_pose_vector_rows_match_playback_margins(monkeypatch):
 
     points = np.zeros((2, 1, 3))
     reference = np.array([[[.0003, .0004, 0.]], [[0., .0006, .0008]]])
-    monkeypatch.setattr(controlled, 'canonical_bilateral_reference',
+    from exercise_motion_pkg.fitting.anatomy import fit_geometry
+    monkeypatch.setattr(fit_geometry, 'canonical_bilateral_reference',
                         lambda samples, names, execution: reference)
     vectors = []
     margins = coupled_joint_and_canonical_margins(
@@ -524,7 +525,8 @@ def test_source_aware_sole_direction_can_correct_roll(monkeypatch):
 
     rig, coordinates = Rig(), np.zeros((1, 2))
     points = rig.decode(coordinates)
-    monkeypatch.setattr(motion, 'canonical_bilateral_reference', lambda *args: points)
+    from exercise_motion_pkg import fit_geometry
+    monkeypatch.setattr(fit_geometry, 'canonical_bilateral_reference', lambda *args: points)
     normals = {'left': np.array([0., 2., 0.]), 'right': np.array([0., 2., 0.])}
     direction = coupled_canonical_contact_direction(
         rig, coordinates, {'legs': 'mirrored'}, points, np.ones((1, 5), dtype=bool),
@@ -665,7 +667,7 @@ def test_inferred_timing_restoration_cannot_hide_active_contact():
 
 def test_source_foot_direction_rejects_degenerate_observations(monkeypatch):
     import pytest
-    from exercise_motion_pkg import controlled_motion as motion
+    from exercise_motion_pkg import fit_observations as motion
     monkeypatch.setattr(motion, '_source_foot_pose_constraint', lambda value, **kwargs: value)
     row = {'available': True, 'degenerateObservationCount': 0,
            'absoluteAngularResidualP95Degrees': 10., 'headingToleranceDegrees': 15.}

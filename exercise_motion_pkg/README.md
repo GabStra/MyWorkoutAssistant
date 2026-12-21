@@ -1,5 +1,7 @@
 # Exercise Motion Tooling
 
+[Start here for architecture, local indexing, regression checks and refactoring order](../docs/exercise_motion_architecture.md)
+
 Pipeline for turning an exercise video into a cleaned, reviewable motion clip that can later be rendered in the HTML preview and on Wear.
 
 Current scope:

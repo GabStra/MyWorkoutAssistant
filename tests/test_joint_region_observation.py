@@ -59,7 +59,7 @@ def test_region_adapter_rejects_mismatched_source_before_camera_access():
 
 def test_distinct_region_measurements_on_same_clock_are_not_discarded(monkeypatch):
     from copy import deepcopy
-    from exercise_motion_pkg import pose_fidelity
+    from exercise_motion_pkg.fitting.anatomy import pose_projection as pose_fidelity
 
     monkeypatch.setattr(pose_fidelity, "materialized_camera_placement_transform",
                         lambda *args: dict(available=True, orientation=np.eye(3), scale=1.))

@@ -203,7 +203,7 @@ def test_retained_full_cut_phase_proposes_but_does_not_clear_output(tmp_path, mo
     pose_path, pose_sha = retain("pose.json", {"pose": source, "sourceVideoSha256": video_sha})
     phase = {key: True for key in ("required", "passed", "hasSingleMajorCycle",
                                    "hasCompleteMajorCycle", "hasReturnPhase")}
-    phase.update(sourceVideoSha256=video_sha, sourcePoseReferenceSha256=pose_sha,
+    phase.update(staticCameraProof={"passed": True}, sourceVideoSha256=video_sha, sourcePoseReferenceSha256=pose_sha,
                  validationPolicyVersion=bake.EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION,
                  sourcePoseEndpointEvidencePolicyVersion=bake.SOURCE_POSE_ENDPOINT_EVIDENCE_POLICY_VERSION)
     selection_path, selection_sha = retain("segment_selection.json", {

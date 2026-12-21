@@ -122,7 +122,8 @@ def test_capture_retains_competing_boxes_before_exact_caller_rejects(
     _, video, detections = production_entry
     monkeypatch.delenv(review.REVIEW_DIRECTORY_ENV)
     monkeypatch.setenv(review.CAPTURE_DIRECTORY_ENV, str(tmp_path / "capture"))
-    monkeypatch.setattr(review, "render_target", lambda *args: pytest.fail("capture is not review"))
+    from exercise_motion_pkg.source_validation import person_identity
+    monkeypatch.setattr(person_identity, "render_target", lambda *args: pytest.fail("capture is not review"))
     phase_path = tmp_path / "exact_source_phase_validation.json"
     with pytest.raises(bake.SourceCandidateRejected, match="multiple people"):
         bake.validate_exact_pre_reconstruction_source_video(

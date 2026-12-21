@@ -11,7 +11,7 @@ def test_launchers_read_the_python_validation_policy():
     shell = shutil.which('pwsh')
     if not shell:
         pytest.skip('PowerShell is unavailable')
-    tree = ast.parse((root/'exercise_motion_pkg/bake_and_rank.py').read_text(encoding='utf-8'))
+    tree = ast.parse((root/'exercise_motion_pkg/orchestration/bake_and_rank.py').read_text(encoding='utf-8'))
     expected = next(ast.literal_eval(node.value) for node in tree.body
                     if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name)
                     and target.id == 'SELECTION_VALIDATION_POLICY_VERSION' for target in node.targets))

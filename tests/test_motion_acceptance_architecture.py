@@ -235,12 +235,18 @@ def test_selected_bake_processing_signature_tracks_pipeline_and_chain_depth_code
 
     bake_source = tmp_path / "bake_and_rank.py"
     bake_source.write_text("def bake_preview_loops_with_playwright(): pass\n", encoding="utf-8")
-    pipeline = tmp_path / "pipeline.py"
-    chain_depth = tmp_path / "chain_depth_correction.py"
+    from exercise_motion_pkg.contracts.source_paths import expanded_names
+    for name in expanded_names(("pipeline.py", "chain_depth_correction.py")):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("adapter or implementation", encoding="utf-8")
+    pipeline = tmp_path / "orchestration/pipeline.py"
+    chain_depth = tmp_path / "reconstruction/chain_depth_correction.py"
     pipeline.write_text("pipeline version one\n", encoding="utf-8")
     chain_depth.write_text("chain version one\n", encoding="utf-8")
     monkeypatch.setattr(fit_cache, "fit_cache_source_paths", lambda: ())
     monkeypatch.setattr(bake, "__file__", str(bake_source))
+    monkeypatch.setattr(bake, "PACKAGE_ROOT", tmp_path)
 
     original = bake._selected_section_bake_code_digest()["sha256"]
     pipeline.write_text("pipeline version two\n", encoding="utf-8")

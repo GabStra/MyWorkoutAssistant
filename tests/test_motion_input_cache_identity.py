@@ -195,7 +195,7 @@ def test_stabilization_track_must_belong_to_selected_video(tmp_path):
 
 
 def test_foot_landmark_cache_follows_identical_video_and_current_model(tmp_path, monkeypatch):
-    from exercise_motion_pkg import foot_contact_observation as foot
+    from exercise_motion_pkg.caching import foot_landmarks as foot
 
     source = tmp_path / "source_candidate_A" / "selected_segment.mp4"
     target = tmp_path / "input" / "selected_segment.mp4"
@@ -238,3 +238,38 @@ def test_foot_landmark_cache_follows_identical_video_and_current_model(tmp_path,
     cache.write_text(json.dumps(payload), encoding="utf-8")
     model.write_bytes(b"model v2")
     assert not foot.copy_foot_landmark_cache(source, target)
+
+
+def test_host_memos_recheck_in_place_rewrites_with_restored_mtime(tmp_path, monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from exercise_motion_pkg.discovery import discovery_vision
+
+    path = tmp_path / "source.mp4"
+    reads = []
+
+    class Capture:
+        def __init__(self, filename):
+            reads.append(filename)
+
+        def isOpened(self):
+            return True
+
+        def read(self):
+            return path.read_bytes() == b"good", SimpleNamespace(size=4)
+
+        def release(self):
+            pass
+
+    monkeypatch.setitem(sys.modules, "cv2", SimpleNamespace(VideoCapture=Capture))
+    for content in (b"good", b"bad!", b"good"):
+        path.write_bytes(content)
+        os.utime(path, ns=(1700000000000000000,) * 2)
+        digest = hashlib.sha256(content).hexdigest()
+        assert bake.source_video_bytes_sha256(path) == digest
+        assert bake.vlm_model_file_identity(path)["sha256"] == digest
+        assert bake._skeleton_content_identity(path) == ("sha256", digest)
+        assert discovery_vision.youtube_preview_is_readable(path) == (content == b"good")
+        if content == b"good":
+            assert discovery_vision.youtube_preview_is_readable(path)
+    assert reads == [str(path)] * 3

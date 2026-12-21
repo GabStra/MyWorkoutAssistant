@@ -50,7 +50,7 @@ def test_pre_reconstruction_rejection_without_selected_cut_has_an_identity(tmp_p
 
 @pytest.mark.parametrize("module", ["fit_runtime.py", "wave_admission.py"])
 def test_terminal_identity_tracks_runtime_dependencies(tmp_path, monkeypatch, module):
-    monkeypatch.setattr(bake, "__file__", str(tmp_path / "bake_and_rank.py"))
+    monkeypatch.setattr(bake, "PACKAGE_ROOT", tmp_path)
     runtime = tmp_path / module
     runtime.write_text("before")
     original = _identity(tmp_path, {})

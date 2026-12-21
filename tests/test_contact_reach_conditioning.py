@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from exercise_motion_pkg import contact_interpolation as contact
+from exercise_motion_pkg import contact_sampling as contact
 from exercise_motion_pkg.rig_playback import decode_rig, sample_contact_reach_margins, sample_rig
 
 

@@ -130,7 +130,7 @@ def test_equally_elongated_limbs_are_rejected_without_a_source_reference():
 
 
 def test_support_reference_uses_existing_span_leftover_without_changing_strict_diagnostics(monkeypatch):
-    from exercise_motion_pkg import anatomical_repair
+    from exercise_motion_pkg.fitting.anatomy import repair_residuals
     from exercise_motion_pkg.controlled_motion import support_reference_anatomy_metrics
     points = np.zeros((2, 1, 3))
     reference = points.copy()
@@ -139,7 +139,7 @@ def test_support_reference_uses_existing_span_leftover_without_changing_strict_d
     def measured(pts, names, *, reference):
         assert reference is not None
         return residual, labels
-    monkeypatch.setattr(anatomical_repair, 'repair_residuals', measured)
+    monkeypatch.setattr(repair_residuals, 'repair_residuals', measured)
     result = support_reference_anatomy_metrics(points, ['pelvis'], reference)
     assert result['passed'] and result['violations'] == labels
     assert result['residualByViolation'][labels[0]] == residual[0, 0]
@@ -152,7 +152,7 @@ def test_support_reference_uses_existing_span_leftover_without_changing_strict_d
 
 
 def test_millimetre_anatomical_span_leftover_does_not_void_legal_output(monkeypatch):
-    from exercise_motion_pkg import anatomical_repair
+    from exercise_motion_pkg.fitting.anatomy import repair_residuals
     from exercise_motion_pkg.physical_validation import anatomical_reference_is_usable
     from test_controlled_motion_pipeline import accepted_payload
 
@@ -162,14 +162,14 @@ def test_millimetre_anatomical_span_leftover_does_not_void_legal_output(monkeypa
     def span_leftover(pts, labels, span_targets=None):
         return np.array([[0.0012], [0.0]]), ['anatomy_span_variation:shoulders']
 
-    monkeypatch.setattr(anatomical_repair, 'repair_residuals', span_leftover)
+    monkeypatch.setattr(repair_residuals, 'repair_residuals', span_leftover)
     assert anatomical_reference_is_usable(points, names)
 
     def corrupt(pts, labels, span_targets=None):
         return np.array([[0.0012, 0.05], [0.0, 0.0]]), [
             'anatomy_span_variation:shoulders', 'anatomy_torso_bend:spine1']
 
-    monkeypatch.setattr(anatomical_repair, 'repair_residuals', corrupt)
+    monkeypatch.setattr(repair_residuals, 'repair_residuals', corrupt)
     assert not anatomical_reference_is_usable(points, names)
 
     payload = accepted_payload()
@@ -177,7 +177,7 @@ def test_millimetre_anatomical_span_leftover_does_not_void_legal_output(monkeypa
     for frame in payload['frames']:
         frame['correctedAnatomicalReferenceJoints'] = dict(frame['joints'])
         frame['controlledArticulationReferenceJoints'] = dict(frame['joints'])
-    monkeypatch.setattr(anatomical_repair, 'repair_residuals', span_leftover)
+    monkeypatch.setattr(repair_residuals, 'repair_residuals', span_leftover)
     from exercise_motion_pkg.physical_validation import physical_metrics_from_payload
     assert physical_metrics_from_payload(payload)['passed']
 

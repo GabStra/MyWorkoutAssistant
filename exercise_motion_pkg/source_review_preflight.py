@@ -1,5 +1,6 @@
-"""Source preflight entry point shared with the wave scheduler."""
-from .bake_and_rank import review_prepared_source
-from .source_turn_budget import SourceReviewIncomplete
+"""Historical import path. Share module state with the implementation."""
+import sys
 
-__all__ = ["review_prepared_source", "SourceReviewIncomplete"]
+from .orchestration import source_review_preflight as _implementation
+
+sys.modules[__name__] = _implementation

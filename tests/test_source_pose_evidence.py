@@ -83,7 +83,7 @@ def test_independently_confirmed_real_crossing_is_retained():
 
 
 def test_close_hands_and_smooth_crossing_do_not_trigger_recovery(monkeypatch):
-    from exercise_motion_pkg import foot_contact_observation as observer
+    from exercise_motion_pkg.caching import foot_landmarks as observer
     monkeypatch.setattr(observer, 'observe_foot_landmarks', lambda *a: pytest.fail('Unneeded inference'))
     for close in (True, False):
         source = reference()
@@ -114,7 +114,8 @@ def test_loaded_pose_carries_verified_video_identity_not_a_pose_claim(tmp_path, 
     digest = hashlib.sha256(video.read_bytes()).hexdigest()
     path = tmp_path / 'reference.json'
     path.write_text(json.dumps({'sourceVideoSha256': digest, 'pose': pose}))
-    monkeypatch.setattr(bake, 'read_basic_video_metadata',
+    from exercise_motion_pkg.fitting.anatomy import pose_reference
+    monkeypatch.setattr(pose_reference, 'read_basic_video_metadata',
                         lambda _path: SimpleNamespace(width=600, height=600))
     loaded = bake.load_verified_source_pose_reference(path, video)
     assert loaded['sourceVideoSha256'] == digest

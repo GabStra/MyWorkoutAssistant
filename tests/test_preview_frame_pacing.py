@@ -10,7 +10,7 @@ def run_schedule(tmp_path, timestamps, cap):
     node = shutil.which('node')
     if not node:
         pytest.skip('JavaScript frame pacing regression requires Node')
-    source = (Path(__file__).resolve().parents[1] / 'exercise_motion_pkg/preview.py').read_text(encoding='utf-8')
+    source = (Path(__file__).resolve().parents[1] / 'exercise_motion_pkg/rendering/preview.py').read_text(encoding='utf-8')
     kernel = source[source.index('    function previewDrawSchedule('):source.index('    function animate(timestamp)')]
     kernel = kernel.replace('{{', '{').replace('}}', '}')
     script = tmp_path / 'pacing.js'

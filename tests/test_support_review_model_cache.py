@@ -8,7 +8,7 @@ def test_body_support_cache_reuses_only_matching_review_identity(tmp_path, monke
     import cv2
     import numpy as np
     from exercise_motion_pkg import body_support_observation as module
-    from exercise_motion_pkg import review_questions
+    from exercise_motion_pkg.infrastructure import caption_request
 
     video = tmp_path / 'source.mp4'
     video.write_bytes(b'exact source bytes for review identity')
@@ -50,8 +50,8 @@ def test_body_support_cache_reuses_only_matching_review_identity(tmp_path, monke
     assert reviewer.calls == 2
     assert second['reviewIdentity']['llama_cpp_model'] == 'model-b'
 
-    policy = review_questions.STRUCTURED_RESPONSE_PROMPT_POLICY_VERSION
-    monkeypatch.setattr(review_questions, 'STRUCTURED_RESPONSE_PROMPT_POLICY_VERSION',
+    policy = caption_request.STRUCTURED_RESPONSE_PROMPT_POLICY_VERSION
+    monkeypatch.setattr(caption_request, 'STRUCTURED_RESPONSE_PROMPT_POLICY_VERSION',
                         policy + 1)
     third = module.observe_body_support(video, reviewer.caption, tmp_path)
     assert reviewer.calls == 3
@@ -62,7 +62,7 @@ def test_contact_timeline_cache_reuses_only_matching_review_identity(tmp_path, m
     import cv2
     import numpy as np
     from exercise_motion_pkg.body_support_observation import observe_foot_contact_timeline
-    from exercise_motion_pkg import review_questions
+    from exercise_motion_pkg.infrastructure import caption_request
 
     video = tmp_path / 'source.mp4'
     video.write_bytes(b'exact selected source for timeline identity')
@@ -144,8 +144,8 @@ def test_contact_timeline_cache_reuses_only_matching_review_identity(tmp_path, m
     assert reviewer.calls == 4
     assert second['reviewIdentity']['llama_cpp_model'] == 'model-b'
 
-    policy = review_questions.STRUCTURED_RESPONSE_PROMPT_POLICY_VERSION
-    monkeypatch.setattr(review_questions, 'STRUCTURED_RESPONSE_PROMPT_POLICY_VERSION',
+    policy = caption_request.STRUCTURED_RESPONSE_PROMPT_POLICY_VERSION
+    monkeypatch.setattr(caption_request, 'STRUCTURED_RESPONSE_PROMPT_POLICY_VERSION',
                         policy + 1)
     third = observe_foot_contact_timeline(
         video, pose_reference, evidence, reviewer.caption, cache_dir)

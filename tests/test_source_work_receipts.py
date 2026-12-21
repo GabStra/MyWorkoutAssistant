@@ -56,3 +56,40 @@ def test_disposition_requires_stable_status_and_matching_fingerprint(tmp_path):
     assert swr.read_disposition(tmp_path, "cut", fingerprint="fp2") is None  # new evidence reopens
     with pytest.raises(ValueError):
         swr.write_disposition(tmp_path, "cut", status="timed_out", reason="x", fingerprint="fp1")
+
+
+def test_claim_cannot_be_stolen_during_metadata_write(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    import json
+    from exercise_motion_pkg.source_work_receipts import stage_claim
+
+    started, release, contender, entered = (Event() for _ in range(4))
+    write = json.dump
+
+    def pause_first_write(value, handle, **kwargs):
+        if not started.is_set():
+            started.set()
+            assert release.wait(5)
+        return write(value, handle, **kwargs)
+
+    def acquire(second):
+        if second:
+            contender.set()
+        with stage_claim(tmp_path, "same", poll_seconds=.005):
+            if second:
+                entered.set()
+
+    monkeypatch.setattr(json, "dump", pause_first_write)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(acquire, False)
+        try:
+            assert started.wait(5)
+            second = pool.submit(acquire, True)
+            assert contender.wait(5)
+            assert not entered.wait(.2)
+        finally:
+            release.set()
+        first.result(timeout=5)
+        second.result(timeout=5)
+    assert entered.is_set()

@@ -65,7 +65,7 @@ def test_floor_uses_full_rendered_extent_midpoint_and_padding(tmp_path):
     node = shutil.which('node')
     if not node:
         pytest.skip('Requires Node')
-    source = (ROOT / 'exercise_motion_pkg/preview.py').read_text(encoding='utf-8')
+    source = (ROOT / 'exercise_motion_pkg/rendering/preview.py').read_text(encoding='utf-8')
     kernel = source[source.index('    function bakedWearFloorCenter()'):source.index('      bakedWearGrid.visible = false;', source.index('    function refreshGroundPlacement()'))] + '    }}'
     bounds_kernel = source[source.index('    function computeBakedWearBounds(frames)'):source.index('    function sanitizedPlaybackSpeed(value)')]
     script = tmp_path / 'floor.js'
@@ -109,7 +109,7 @@ def test_contact_side_axes_project_onto_stored_direction(tmp_path):
     if not node or not asset.exists():
         pytest.skip('Requires Node and the locally cached Three.js asset')
     shutil.copyfile(asset, tmp_path / 'three.mjs')
-    source = (ROOT / 'exercise_motion_pkg/preview.py').read_text(encoding='utf-8')
+    source = (ROOT / 'exercise_motion_pkg/rendering/preview.py').read_text(encoding='utf-8')
     start = source.index('            const sideAxes = source.sideAxes.map((row, frame) => {{')
     end = source.index('            }});', start) + len('            }});')
     block = source[start:end].replace('{{', '{').replace('}}', '}')

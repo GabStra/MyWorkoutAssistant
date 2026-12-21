@@ -330,12 +330,14 @@ def test_contract_cache_tracks_definition_and_policy_inputs(tmp_path, target, co
     changed_name = module.ExerciseEntry(exercise_id=target.exercise_id, slug=target.slug, name="Other Press")
     assert module.exercise_motion_contract_cache_path(changed_name, settings) != baseline
 
-    original_policy_version = module.EXERCISE_MOTION_CONTRACT_POLICY_VERSION
+    from exercise_motion_pkg import discovery_vision
+
+    original_policy_version = discovery_vision.EXERCISE_MOTION_CONTRACT_POLICY_VERSION
     try:
-        module.EXERCISE_MOTION_CONTRACT_POLICY_VERSION = original_policy_version + 1
+        discovery_vision.EXERCISE_MOTION_CONTRACT_POLICY_VERSION = original_policy_version + 1
         assert module.exercise_motion_contract_cache_path(target, settings) != baseline
     finally:
-        module.EXERCISE_MOTION_CONTRACT_POLICY_VERSION = original_policy_version
+        discovery_vision.EXERCISE_MOTION_CONTRACT_POLICY_VERSION = original_policy_version
 
 
 def _write_legacy_contract_cache_entry(tmp_path, target, settings, contract_policy_version):

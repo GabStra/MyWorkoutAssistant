@@ -3,7 +3,8 @@ import contextlib
 
 import numpy as np
 
-from exercise_motion_pkg import body_support_observation, controlled_motion as cm
+from exercise_motion_pkg import controlled_motion as cm
+from exercise_motion_pkg.fitting.contacts import sole_support
 
 
 def _floor_dependent_evidence(payload):
@@ -14,18 +15,18 @@ def _floor_dependent_evidence(payload):
 
 
 def test_floor_effect_flags_only_floor_dependent_public_evidence(monkeypatch):
-    monkeypatch.setattr(body_support_observation, 'materialize_stationary_sole_support',
+    monkeypatch.setattr(sole_support, 'materialize_stationary_sole_support',
                         _floor_dependent_evidence)
     floored = {'renderFloorY': -.7, 'renderFloorProvenance': {'observedFloorHeight': False}}
     effect = cm._floor_support_evidence_effect({}, floored)
     assert effect['changed'] and effect['changedEvidenceKeys'] == ['bodySupport']
-    monkeypatch.setattr(body_support_observation, 'materialize_stationary_sole_support',
+    monkeypatch.setattr(sole_support, 'materialize_stationary_sole_support',
                         lambda payload: {'contacts': [], '_private': np.ones(payload.get('n', 1))})
     assert not cm._floor_support_evidence_effect({'n': 1}, {'n': 3, 'renderFloorY': 0.})['changed']
 
 
 def test_wrapper_restarts_once_with_floored_evidence(monkeypatch):
-    monkeypatch.setattr(body_support_observation, 'materialize_stationary_sole_support',
+    monkeypatch.setattr(sole_support, 'materialize_stationary_sole_support',
                         _floor_dependent_evidence)
     import exercise_motion_pkg.contact_constraints as constraints
     import exercise_motion_pkg.foot_geometry as foot_geometry

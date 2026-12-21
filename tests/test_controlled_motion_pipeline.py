@@ -1,5 +1,4 @@
 """Ensure accepted rigs are not sent through positional repairs on reuse."""
-import ast
 import json
 import copy
 from pathlib import Path
@@ -390,8 +389,8 @@ def test_reviewed_bilateral_target_reaches_rig_seed_without_rewriting_source(mon
 
 
 def test_support_wrap_deferral_requires_verified_camera_clock_and_bilateral_endpoint_pins(monkeypatch):
-    from exercise_motion_pkg import body_support_observation, support_geometry
-    from exercise_motion_pkg import sequence_stabilization
+    from exercise_motion_pkg.fitting.contacts import sole_support, support_readiness
+    from exercise_motion_pkg import sequence_geometry
 
     identity = {
         'selectedSegmentSha256': 'selected',
@@ -413,18 +412,18 @@ def test_support_wrap_deferral_requires_verified_camera_clock_and_bilateral_endp
         'frames': [{'joints': {}} for _ in range(3)],
     }
     all_pinned = np.ones((3, 4), dtype=bool)
-    monkeypatch.setattr(body_support_observation, 'materialize_stationary_sole_support',
+    monkeypatch.setattr(sole_support, 'materialize_stationary_sole_support',
                         lambda _payload: {'materialized': True})
-    monkeypatch.setattr(support_geometry, 'support_contact_readiness',
+    monkeypatch.setattr(support_readiness, 'support_contact_readiness',
                         lambda *_args, **_kwargs: {'passed': True})
-    monkeypatch.setattr(sequence_stabilization, 'contact_mask',
+    monkeypatch.setattr(sequence_geometry, 'contact_mask',
                         lambda *_args, **_kwargs: all_pinned.copy())
 
     complete_phase = {'required': True, 'passed': True, 'hasSingleMajorCycle': True}
     assert controlled_motion._verified_support_wrap_deferral(payload, source_phase=complete_phase)
     incomplete = all_pinned.copy()
     incomplete[0, 1] = False
-    monkeypatch.setattr(sequence_stabilization, 'contact_mask',
+    monkeypatch.setattr(sequence_geometry, 'contact_mask',
                         lambda *_args, **_kwargs: incomplete.copy())
     assert not controlled_motion._verified_support_wrap_deferral(
         payload, source_phase=complete_phase)
@@ -438,9 +437,9 @@ def test_support_wrap_deferral_requires_verified_camera_clock_and_bilateral_endp
         'bodySupportObservation': {'sourceVideoSha256': 'selected'},
     }
     payload['jointNames'] += ['left_wrist', 'right_wrist']
-    monkeypatch.setattr(body_support_observation, 'materialize_stationary_sole_support',
+    monkeypatch.setattr(sole_support, 'materialize_stationary_sole_support',
                         lambda _payload: anchored)
-    monkeypatch.setattr(sequence_stabilization, 'contact_mask',
+    monkeypatch.setattr(sequence_geometry, 'contact_mask',
                         lambda *_args, **_kwargs: np.zeros((3, 6), dtype=bool))
     assert controlled_motion._verified_support_wrap_deferral(payload, source_phase=complete_phase)
     assert not controlled_motion._verified_support_wrap_deferral(payload)
@@ -469,7 +468,7 @@ def test_support_wrap_deferral_requires_verified_camera_clock_and_bilateral_endp
 
     payload['sourcePoseCameraReference']['camera']['sourceTimelineMappingIdentity'][
         'selectedFrameClockReceiptSha256'] = 'different-clock'
-    monkeypatch.setattr(sequence_stabilization, 'contact_mask',
+    monkeypatch.setattr(sequence_geometry, 'contact_mask',
                         lambda *_args, **_kwargs: all_pinned.copy())
     assert not controlled_motion._verified_support_wrap_deferral(payload, source_phase=complete_phase)
 
@@ -855,40 +854,24 @@ def test_fit_cache_identity_includes_transitive_motion_constraint_dependencies()
 def test_fit_cache_identity_covers_local_imports_of_tracked_modules():
     from exercise_motion_pkg import fit_runtime
 
-    package_dir = Path(fit_runtime.__file__).parent
-    tracked_names = {Path(name).stem for name in fit_runtime.FIT_CACHE_SOURCE_MODULES}
-    uncovered = set()
-    for module_name in tracked_names:
-        source_path = package_dir / f'{module_name}.py'
-        syntax_tree = ast.parse(source_path.read_text(encoding='utf-8'))
-        imported_names = set()
-        for node in ast.walk(syntax_tree):
-            if isinstance(node, ast.ImportFrom):
-                if node.level == 1:
-                    if node.module:
-                        imported_names.add(node.module.split('.')[0])
-                    else:
-                        imported_names.update(alias.name.split('.')[0] for alias in node.names)
-                elif (
-                    node.level == 0
-                    and node.module
-                    and node.module.startswith('exercise_motion_pkg.')
-                ):
-                    imported_names.add(node.module.split('.')[1])
-            elif isinstance(node, ast.Import):
-                imported_names.update(
-                    alias.name.split('.')[1]
-                    for alias in node.names
-                    if alias.name.startswith('exercise_motion_pkg.')
-                )
-        uncovered.update(
-            name for name in imported_names
-            if (package_dir / f'{name}.py').is_file()
-            and name not in tracked_names
-            and name != 'bake_and_rank'
-        )
+    package_dir = Path(fit_runtime.__file__).parents[1]
+    from scripts.architecture.check_motion_boundaries import imports
 
-    assert uncovered == set()
+    paths = fit_runtime.fit_cache_source_paths()
+    tracked = {'.'.join(path.relative_to(package_dir).with_suffix('').parts) for path in paths}
+    assert len(tracked) == len(paths)
+    graph = imports(package_dir)
+    uncovered = {(caller, target) for caller in tracked for target in graph[caller]
+                 if target not in tracked}
+    assert uncovered == {('orchestration.youtube', 'bake_and_rank')}
+
+    # Python also executes parent packages implicitly on import.
+    for path in paths:
+        for parent in path.relative_to(package_dir).parents:
+            if parent.parts:
+                initializer = package_dir / parent / '__init__.py'
+                assert initializer in paths
+                assert not initializer.read_bytes().strip()
 
 
 def test_modified_contact_evidence_and_incomplete_reports_cannot_reuse():
@@ -1119,7 +1102,7 @@ def test_controlled_fit_receives_remaining_exercise_timeout(monkeypatch):
 
 def test_controlled_fit_queue_wait_uses_exercise_timeout(monkeypatch):
     from contextlib import contextmanager
-    from exercise_motion_pkg import fit_runtime
+    from exercise_motion_pkg.infrastructure import fit_slots
     from exercise_motion_pkg import controlled_motion
 
     captured = {}
@@ -1133,7 +1116,7 @@ def test_controlled_fit_queue_wait_uses_exercise_timeout(monkeypatch):
         captured.update(kwargs)
         return payload, {'applied': False, 'reason': 'fit_timeout'}
 
-    monkeypatch.setattr(fit_runtime, 'cpu_fit_slot', delayed_slot)
+    monkeypatch.setattr(fit_slots, 'cpu_fit_slot', delayed_slot)
     monkeypatch.setattr(controlled_motion, '_fit_candidate_motion', fit)
     controlled_motion.fit_controlled_motion({}, timeout_seconds=10.0)
     assert captured == {
@@ -1266,7 +1249,8 @@ def test_final_validation_catches_whole_body_jump_independently_of_fit_report():
     assert metrics['rootMotion']['frames'] == [2, 3]
 
 def test_complete_source_phase_requires_bilateral_endpoint_pins_for_support_wrap_deferral(monkeypatch):
-    from exercise_motion_pkg import body_support_observation, support_geometry, sequence_stabilization
+    from exercise_motion_pkg import sequence_geometry
+    from exercise_motion_pkg.fitting.contacts import sole_support, support_readiness
     identity = dict(selectedSegmentSha256='source', parentSourceSha256='parent',
                     selectedFrameClockReceiptSha256='clock', sourcePosePayloadSha256='pose')
     payload = {'sourcePoseCameraReference':{
@@ -1279,10 +1263,10 @@ def test_complete_source_phase_requires_bilateral_endpoint_pins_for_support_wrap
         'frames':[{'joints':{}} for _ in range(4)],
         'sourceCyclePreflight':[{'selection':{'startFrame':0,'stopFrameExclusive':4},
                                 'sourcePhase':{'required':True,'passed':True}}]}
-    monkeypatch.setattr(body_support_observation,'materialize_stationary_sole_support',lambda _: {})
-    monkeypatch.setattr(support_geometry,'support_contact_readiness',lambda *a, **k: {'passed':True})
+    monkeypatch.setattr(sole_support,'materialize_stationary_sole_support',lambda _: {})
+    monkeypatch.setattr(support_readiness,'support_contact_readiness',lambda *a, **k: {'passed':True})
     pins=np.zeros((4,4),dtype=bool);pins[1,0]=True
-    monkeypatch.setattr(sequence_stabilization,'contact_mask',lambda *a, **k: pins)
+    monkeypatch.setattr(sequence_geometry,'contact_mask',lambda *a, **k: pins)
     assert not controlled_motion._verified_support_wrap_deferral(payload)
     assert not controlled_motion._verified_support_wrap_deferral(payload,{'startFrame':1,'stopFrameExclusive':3})
     pins[:] = True
@@ -1356,3 +1340,36 @@ def test_corrected_geometry_cannot_bypass_fit_or_declared_mirroring():
     assert selected_fit_receipt_problem(payload, CONTROLLED_MOTION_STRATEGY)
     assert 'canonical_execution_mismatch' in (
         bake_and_rank.compute_kinematic_plausibility_metrics_from_payload(payload)['artifactReasons'])
+
+
+def test_fit_cache_identity_distinguishes_adapter_and_nested_source(tmp_path, monkeypatch):
+    import os
+    from exercise_motion_pkg import fit_cache
+
+    monkeypatch.setattr(fit_cache, '__file__', str(tmp_path / 'caching' / 'fit_cache.py'))
+    monkeypatch.setattr(fit_cache, 'FIT_CACHE_SOURCE_MODULES', ('leaf.py', 'nested/leaf.py'))
+    monkeypatch.chdir(tmp_path.parent)
+    (tmp_path / 'nested').mkdir()
+    adapter, implementation = fit_cache.fit_cache_source_paths()
+    adapter.write_bytes(b'from .nested.leaf import value')
+    implementation.write_bytes(b'value = 1')
+    with pytest.raises(ValueError, match='Duplicate fit source ID'):
+        fit_cache.fit_cache_source_namespace([adapter, adapter])
+
+    def identities():
+        return (fit_cache.fit_cache_source_namespace(),
+                bake_and_rank._selected_section_bake_code_digest()['sha256'])
+
+    baseline = identities()
+    for path in (implementation, adapter):
+        original = path.read_bytes()
+        stat = path.stat()
+        path.write_bytes(original[:-1] + b'2')
+        os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        assert all(a != b for a, b in zip(baseline, identities()))
+        path.write_bytes(original)
+        assert identities() == baseline
+    adapter.write_bytes(implementation.read_bytes())
+    assert fit_cache.fit_cache_source_namespace([adapter]) != (
+        fit_cache.fit_cache_source_namespace([implementation])
+    )

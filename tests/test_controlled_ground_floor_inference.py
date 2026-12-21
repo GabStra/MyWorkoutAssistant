@@ -1,7 +1,7 @@
 import numpy as np
 from unittest import mock
 
-from exercise_motion_pkg import body_support_observation
+from exercise_motion_pkg.fitting.contacts import sole_support
 from exercise_motion_pkg.controlled_motion import (
     _registered_ground_contact_placement,
 )
@@ -95,7 +95,7 @@ def test_mutable_toe_only_ground_reaches_existing_knee_material_calibration():
     assert result['jointNames'] == payload['jointNames']
 
     with mock.patch.object(
-            body_support_observation, 'materialize_stationary_sole_support',
+            sole_support, 'materialize_stationary_sole_support',
             return_value=evidence):
         support = support_evidence(result)
     assert support['_floorMaterialContacts'] == ['right_knee']
@@ -141,7 +141,7 @@ def test_immutable_candidate_validation_cannot_repair_a_missing_floor():
     assert provenance is None
 
     with mock.patch.object(
-            body_support_observation, 'materialize_stationary_sole_support',
+            sole_support, 'materialize_stationary_sole_support',
             return_value=evidence):
         support = support_evidence(result)
     assert not support.get('_floorMaterialContacts')

@@ -78,7 +78,8 @@ def test_stale_classification_preserves_identity_but_not_consumer_readiness():
 
 
 def test_stale_classification_blocks_fit_and_refreshes_only_from_cached_landmarks(monkeypatch, tmp_path):
-    from exercise_motion_pkg import controlled_motion as motion, fit_runtime, source_observability
+    from exercise_motion_pkg import controlled_motion as motion, source_observability
+    from exercise_motion_pkg.infrastructure import fit_slots
     from exercise_motion_pkg.source_support_stage import refresh_cached_foot_pose_binding
 
     pose = _source_pose()
@@ -94,7 +95,7 @@ def test_stale_classification_blocks_fit_and_refreshes_only_from_cached_landmark
     def unexpected_slot(**kwargs):
         raise AssertionError('stale classification reached numerical fitter')
 
-    monkeypatch.setattr(fit_runtime, 'cpu_fit_slot', unexpected_slot)
+    monkeypatch.setattr(fit_slots, 'cpu_fit_slot', unexpected_slot)
     # This one-frame fixture tests classification readiness, not endpoint coverage.
     monkeypatch.setattr(source_observability, 'source_foot_endpoint_readiness',
                         lambda evidence: {'passed': True})

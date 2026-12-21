@@ -358,7 +358,7 @@ def test_native_full_sole_calibrates_suppressed_toe_ankle_from_material():
 def test_native_full_sole_reconciles_only_inferred_ankle_with_flat_material(monkeypatch):
     from copy import deepcopy
     from test_continuous_contact_transition import _fixture_rig
-    from exercise_motion_pkg import contact_constraints, rig_playback
+    from exercise_motion_pkg import support_contacts, rig_playback
 
     rig = _fixture_rig()
     names = rig['jointNames']
@@ -387,8 +387,9 @@ def test_native_full_sole_reconciles_only_inferred_ankle_with_flat_material(monk
                                np.broadcast_to(anchor, (last - first + 1, 3)))
 
     observed = {'jointName': 'left_ankle', 'startFrame': first, 'endFrame': last}
-    monkeypatch.setattr(rig_playback, 'motion_support_contacts', lambda evidence: [observed])
-    monkeypatch.setattr(contact_constraints, 'ankle_contact_owns_observed_world_anchor',
+    from exercise_motion_pkg.fitting.contacts import playback_binding
+    monkeypatch.setattr(playback_binding, 'motion_support_contacts', lambda evidence: [observed])
+    monkeypatch.setattr(support_contacts, 'ankle_contact_owns_observed_world_anchor',
                         lambda contact, evidence: True)
     assert not rig_playback.inferred_full_sole_ankle_episodes(
         names, pinned, tracks, evidence={}, floor=floor)
@@ -636,7 +637,8 @@ def test_playback_uses_temporally_filtered_support_evidence(monkeypatch):
         captured['evidence'] = kwargs['evidence']
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(rig_playback, 'rig_contact_targets', capture_evidence)
+    from exercise_motion_pkg.fitting.contacts import playback_binding
+    monkeypatch.setattr(playback_binding, 'rig_contact_targets', capture_evidence)
     rig_playback.validate_rig_playback(current)
 
     evidence = captured['evidence']
@@ -1444,20 +1446,20 @@ def _loop_discontinuity_event(joint, time_sec):
 
 
 def test_loop_metric_uses_the_leg_length_reference(monkeypatch):
-    from exercise_motion_pkg import temporal_quality
+    from exercise_motion_pkg import motion_metrics
 
     rig = rig_payload(30)
     payload = export(rig)
     seam_time = len(payload['frames']) / payload['fps']
     references = []
 
-    def discontinuity(joint_tracks, *, root_joint, fps=30., body_height=None):
+    def discontinuity(joint_tracks, *, root_joint, fps=30., body_height=None, constraint_out=None):
         references.append(body_height)
         events = [_loop_discontinuity_event('left_hand', .5 * seam_time)]
         return {'available': True, 'severe': bool(events), 'events': events,
                 'policy': 'test', 'referenceFps': 30.}
 
-    monkeypatch.setattr(temporal_quality, 'track_discontinuity_metrics',
+    monkeypatch.setattr(motion_metrics, 'track_discontinuity_metrics',
                         discontinuity)
     report = validate_rig_playback(payload)
     # The cyclic gate must not swap in the ~2x larger joined-limb extent: that
@@ -1478,18 +1480,18 @@ def test_loop_metric_uses_the_leg_length_reference(monkeypatch):
 
 
 def test_seam_event_is_attributed_to_the_wrap_not_to_the_intra_clip(monkeypatch):
-    from exercise_motion_pkg import temporal_quality
+    from exercise_motion_pkg import motion_metrics
 
     rig = rig_payload(30)
     payload = export(rig)
     seam_time = len(payload['frames']) / payload['fps']
 
-    def discontinuity(joint_tracks, *, root_joint, fps=30., body_height=None):
+    def discontinuity(joint_tracks, *, root_joint, fps=30., body_height=None, constraint_out=None):
         events = [_loop_discontinuity_event('left_hand', seam_time)]
         return {'available': True, 'severe': bool(events), 'events': events,
                 'policy': 'test', 'referenceFps': 30.}
 
-    monkeypatch.setattr(temporal_quality, 'track_discontinuity_metrics',
+    monkeypatch.setattr(motion_metrics, 'track_discontinuity_metrics',
                         discontinuity)
     report = validate_rig_playback(payload)
     motion = report['loopMotionDiscontinuity']
@@ -1532,7 +1534,7 @@ def test_dense_intra_clip_jump_still_rejects_playback():
 
 
 def test_playback_uses_source_reference_to_explain_intra_clip_candidates(monkeypatch):
-    from exercise_motion_pkg import temporal_quality
+    from exercise_motion_pkg import motion_metrics
 
     rig = rig_payload(30)
     payload = export(rig)
@@ -1542,7 +1544,7 @@ def test_playback_uses_source_reference_to_explain_intra_clip_candidates(monkeyp
     seam_time = len(payload['frames']) / payload['fps']
     seen = {}
 
-    def discontinuity(joint_tracks, *, root_joint, fps=30., body_height=None,
+    def discontinuity(joint_tracks, *, root_joint, fps=30., body_height=None, constraint_out=None,
                       reference_tracks=None, reference_fps=None):
         seen['reference'] = reference_tracks
         seen['referenceFps'] = reference_fps
@@ -1555,7 +1557,7 @@ def test_playback_uses_source_reference_to_explain_intra_clip_candidates(monkeyp
         return {'available': True, 'severe': True, 'events': events,
                 'policy': 'test', 'referenceFps': 30.}
 
-    monkeypatch.setattr(temporal_quality, 'track_discontinuity_metrics',
+    monkeypatch.setattr(motion_metrics, 'track_discontinuity_metrics',
                         discontinuity)
     report = validate_rig_playback(payload)
     motion = report['loopMotionDiscontinuity']
@@ -1572,7 +1574,7 @@ def test_playback_uses_source_reference_to_explain_intra_clip_candidates(monkeyp
 
 
 def test_source_explained_intra_clip_does_not_reject_but_raw_seam_still_does(monkeypatch):
-    from exercise_motion_pkg import temporal_quality
+    from exercise_motion_pkg import motion_metrics
 
     rig = rig_payload(30)
     payload = export(rig)
@@ -1581,7 +1583,7 @@ def test_source_explained_intra_clip_does_not_reject_but_raw_seam_still_does(mon
                                  for name, point in frame['joints'].items()}
     seam_time = len(payload['frames']) / payload['fps']
 
-    def discontinuity(joint_tracks, *, root_joint, fps=30., body_height=None,
+    def discontinuity(joint_tracks, *, root_joint, fps=30., body_height=None, constraint_out=None,
                       reference_tracks=None, reference_fps=None):
         events = [
             {**_loop_discontinuity_event('left_hand', .5 * seam_time),
@@ -1592,7 +1594,7 @@ def test_source_explained_intra_clip_does_not_reject_but_raw_seam_still_does(mon
         return {'available': True, 'severe': True, 'events': events,
                 'policy': 'test', 'referenceFps': 30.}
 
-    monkeypatch.setattr(temporal_quality, 'track_discontinuity_metrics',
+    monkeypatch.setattr(motion_metrics, 'track_discontinuity_metrics',
                         discontinuity)
     report = validate_rig_playback(payload)
     motion = report['loopMotionDiscontinuity']

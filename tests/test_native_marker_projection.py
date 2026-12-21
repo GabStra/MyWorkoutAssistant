@@ -23,13 +23,21 @@ def test_span_estimate_rejects_end_on_and_inconsistent_observations():
 
 
 def test_source_span_estimate_does_not_count_one_exposure_many_times(monkeypatch):
-    from exercise_motion_pkg import contact_constraints, heel_contacts, pose_fidelity
+    from exercise_motion_pkg.fitting.anatomy import pose_projection as pose_fidelity
+    from exercise_motion_pkg.contracts import exposure_clock
+    from exercise_motion_pkg.fitting.anatomy import foot_side_axes
 
     mapping = {"selectedSegmentSha256": "s", "parentSourceSha256": "p",
                "parentClockOutputSha256": "s"}
-    monkeypatch.setattr(contact_constraints, "_source_timeline_mapping_for_payload", lambda _: mapping)
-    monkeypatch.setattr(contact_constraints, "_foot_patch_times_in_parent_clock", lambda *args: np.array([0.]))
-    monkeypatch.setattr(heel_contacts, "resolved_foot_side_axes",
+    monkeypatch.setattr(exposure_clock, "_source_timeline_mapping_for_payload", lambda _: mapping)
+    joins = []
+
+    def map_exposures(evidence, timeline, times):
+        joins.append(times)
+        return np.asarray(times)
+
+    monkeypatch.setattr(exposure_clock, "_foot_patch_times_in_parent_clock", map_exposures)
+    monkeypatch.setattr(foot_side_axes, "resolved_foot_side_axes",
                         lambda points, names, frames: {side: np.tile([0., 0., 1.], (len(frames), 1))
                                                        for side in ("left", "right")})
     monkeypatch.setattr(pose_fidelity, "materialized_camera_placement_transform",
@@ -49,6 +57,7 @@ def test_source_span_estimate_does_not_count_one_exposure_many_times(monkeypatch
     geometry = {"sides": {"right": {"ankleToFootJointLengthMeters": .1,
                 "heelFromAnkleLocalMeters": [-.05, 0., 0.], "toeFromAnkleLocalMeters": [.2, 0., 0.]}}}
     assert source_foot_span_estimate(payload, geometry) is None
+    assert joins == [[], [0.0]]
 
 
 def _fixture():

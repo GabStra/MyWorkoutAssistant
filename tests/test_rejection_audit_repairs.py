@@ -24,7 +24,7 @@ def test_materialized_camera_override_executes_real_renderer_expression():
     node = shutil.which('node')
     if node is None:
         pytest.skip('Node required for renderer expression execution')
-    source = Path(youtube.__file__).with_name('preview.py').read_text(encoding='utf-8')
+    source = (Path(__file__).resolve().parents[1] / 'exercise_motion_pkg/rendering/preview.py').read_text(encoding='utf-8')
     block = re.search(r'const reviewYaw = .*?Math.PI / 180.0;', source, re.S).group()
     script = '''let yaw; const wearDisplay = {viewYawDegrees: 135};
       const results = [315, 0, undefined, 'invalid'].map(value => {

@@ -45,6 +45,7 @@ SCREEN_STATUS_ELIGIBLE = "eligible_for_full_validation"
 # includes every module directly imported by controlled_motion.py so the code
 # receipt covers the actual fit owners as well as its central coordinator.
 DEFAULT_CODE_MODULES = (
+    "exercise_motion_pkg/contracts/source_paths.py",
     "exercise_motion_pkg/candidate_validation.py",
     "exercise_motion_pkg/discovery_contract.py",
     "exercise_motion_pkg/discovery_vision.py",
@@ -60,6 +61,7 @@ DEFAULT_CODE_MODULES = (
     "exercise_motion_pkg/coupled_feasibility.py",
     "exercise_motion_pkg/coupled_playback.py",
     "exercise_motion_pkg/coupled_solver_worker.py",
+    "exercise_motion_pkg/coupled_solver_execution.py",
     "exercise_motion_pkg/coupled_support_objective.py",
     "exercise_motion_pkg/coupled_support_state.py",
     "exercise_motion_pkg/coupled_symmetric_basis.py",
@@ -124,6 +126,7 @@ DEFAULT_CODE_MODULES = (
     "exercise_motion_pkg/supported_bar.py",
     "exercise_motion_pkg/bench_contact.py",
     "exercise_motion_pkg/fit_runtime.py",
+    "exercise_motion_pkg/fit_serialization.py",
     "exercise_motion_pkg/foot_contact_observation.py",
     "exercise_motion_pkg/support_geometry.py",
     "exercise_motion_pkg/native_foot_geometry.py",
@@ -577,6 +580,21 @@ def _code_identity(relative_paths: Iterable[str]) -> dict[str, Any]:
     }
 
 
+def _expanded_code_paths(paths: Iterable[str]) -> list[str]:
+    """Keep historical IDs and include the implementation behind each flat adapter."""
+    from exercise_motion_pkg.contracts.source_paths import source_names
+
+    package = "exercise_motion_pkg/"
+    expanded = []
+    for path in paths:
+        name = path.removeprefix(package)
+        if path.startswith(package) and "/" not in name and name.endswith(".py"):
+            expanded.extend(package + item for item in source_names(name))
+        else:
+            expanded.append(path)
+    return list(dict.fromkeys(expanded))
+
+
 def _seal_code_baseline(extra_code_files: Iterable[str]) -> dict[str, Any]:
     relative_paths = list(DEFAULT_CODE_MODULES)
     for optional in OPTIONAL_CODE_MODULES:
@@ -590,7 +608,7 @@ def _seal_code_baseline(extra_code_files: Iterable[str]) -> dict[str, Any]:
             relative = str(path)
         if relative not in relative_paths:
             relative_paths.append(relative)
-    identity = _code_identity(relative_paths)
+    identity = _code_identity(_expanded_code_paths(relative_paths))
     missing = [name for name, entry in identity["modules"].items() if entry["sha256"] is None]
     if missing:
         raise ReplayError(f"baseline code files are missing: {', '.join(missing)}")
@@ -601,7 +619,10 @@ def _compare_code_identity(
     baseline_modules: dict[str, Any],
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     relative_paths = list(baseline_modules)
-    current = _code_identity(relative_paths)
+    current = _code_identity(_expanded_code_paths(relative_paths))
+    # A legacy seal cannot attest to a newly introduced implementation. Report
+    # drift, but never let an unrecorded file excuse a pose or source mismatch.
+    unsealed = sorted(current["modules"].keys() - baseline_modules.keys())
     baseline_hashes = {
         relative: entry.get("sha256") for relative, entry in baseline_modules.items()
     }
@@ -619,7 +640,8 @@ def _compare_code_identity(
         "baselineFingerprint": canonical_digest(baseline_hashes),
         "currentFingerprint": canonical_digest(current_hashes),
         "changedModules": changed,
-        "concurrentOrIntentionalCodeChangeDetected": bool(changed),
+        "unsealedModules": unsealed,
+        "concurrentOrIntentionalCodeChangeDetected": bool(changed or unsealed),
     }
     return current, comparison
 
@@ -1220,13 +1242,24 @@ def _load_and_validate_bundle(
         code_comparison["digestUtilityError"] = f"{type(exc).__name__}: {exc}"
 
     changed_modules = set(code_comparison.get("changedModules") or [])
+    # A seal covers every extracted file, but only digest producers can
+    # explain drift. Solver probes and stance masks are unrelated consumers.
+    pose_owners = POSE_DIGEST_CODE_OWNERS | SPLIT_POSE_DIGEST_OWNERS | {
+        "exercise_motion_pkg/fitting/contacts/pose_identity.py",
+        "exercise_motion_pkg/fitting/contacts/support_contacts.py",
+        "exercise_motion_pkg/fitting/contacts/contact_exposures.py",
+        "exercise_motion_pkg/contracts/exposure_clock.py",
+    }
+    source_owners = SOURCE_EVIDENCE_DIGEST_CODE_OWNERS | SPLIT_SOURCE_DIGEST_OWNERS | {
+        "exercise_motion_pkg/fitting/anatomy/fit_source_evidence.py",
+        "exercise_motion_pkg/fitting/anatomy/native_foot_geometry.py",
+        "exercise_motion_pkg/contracts/bounded_lineage.py",
+    }
     pose_digest_mismatch_owner_changed = (
-        pose_digest_matches is False
-        and bool(changed_modules & (POSE_DIGEST_CODE_OWNERS | SPLIT_POSE_DIGEST_OWNERS))
+        pose_digest_matches is False and bool(changed_modules & pose_owners)
     )
     source_digest_mismatch_owner_changed = (
-        source_evidence_matches is False
-        and bool(changed_modules & (SOURCE_EVIDENCE_DIGEST_CODE_OWNERS | SPLIT_SOURCE_DIGEST_OWNERS))
+        source_evidence_matches is False and bool(changed_modules & source_owners)
     )
     code_comparison["poseDigestMismatchOwnerChanged"] = pose_digest_mismatch_owner_changed
     code_comparison["sourceEvidenceMismatchOwnerChanged"] = source_digest_mismatch_owner_changed

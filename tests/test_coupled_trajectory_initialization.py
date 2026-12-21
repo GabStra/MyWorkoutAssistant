@@ -13,7 +13,7 @@ from exercise_motion_pkg.coupled_trajectory_initialization import (
 def test_episode_comparison_requires_current_source_camera_binding(monkeypatch):
     from types import SimpleNamespace
     import pytest
-    from exercise_motion_pkg import pose_fidelity
+    from exercise_motion_pkg.fitting.anatomy import pose_projection as pose_fidelity
     from exercise_motion_pkg.coupled_trajectory_initialization import EpisodeSourceComparison
 
     problem = SimpleNamespace(count=2, observations={"sourceTimesSec": [0., 1.]},
@@ -62,7 +62,7 @@ def test_episode_comparison_does_not_score_unreachable_diagnostic_pose(monkeypat
 def test_episode_comparison_rejects_pose_independent_missing_grip_authority(monkeypatch):
     from types import SimpleNamespace
     import pytest
-    from exercise_motion_pkg import pose_fidelity
+    from exercise_motion_pkg.fitting.anatomy import pose_projection as pose_fidelity
     from exercise_motion_pkg.coupled_trajectory_initialization import EpisodeSourceComparison
     from exercise_motion_pkg.equipment_constraints import validate_grip
 

@@ -15,7 +15,7 @@ torch = pytest.importorskip("torch")
                                          (0, torch.cuda.OutOfMemoryError), (0, RuntimeError)])
 def test_yolo_batch_recovery(monkeypatch, tmp_path, limit, error):
     import cv2
-    from exercise_motion_pkg import person_identity_review
+    from exercise_motion_pkg.source_validation import person_identity as person_identity_review
 
     capture = SimpleNamespace(isOpened=lambda: True, release=lambda: None)
     monkeypatch.setattr(cv2, "VideoCapture", lambda _: capture)

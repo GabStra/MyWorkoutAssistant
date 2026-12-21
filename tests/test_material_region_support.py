@@ -124,8 +124,8 @@ def test_region_material_run_routes_through_native_binder():
 
     from exercise_motion_pkg.contact_interpolation import build_native_foot_contact_tracks
 
-    fixture = json.loads((Path(__file__).parent.parent / '.scratch'
-                          / 'goal-contact-continuation' / 'native-foot-contact-owner-v270'
+    fixture = json.loads((Path(__file__).parent.parent / 'motion-renderer'
+                          / 'src' / 'test' / 'resources'
                           / 'native_material_contact_tracks_v2.json').read_text())
     names = ['left_hip', 'right_hip', 'left_ankle', 'left_foot']
     count = 4

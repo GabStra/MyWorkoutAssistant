@@ -3,7 +3,7 @@ function Get-MotionPythonValidationPolicyConstant {
 
     # Read authoritative validator constants without importing its heavy
     # Python dependencies or keeping manually synchronized copies.
-    $validatorPath = Join-Path $PSScriptRoot '..\exercise_motion_pkg\bake_and_rank.py'
+    $validatorPath = Join-Path $PSScriptRoot '..\exercise_motion_pkg\orchestration\bake_and_rank.py'
     $validatorSource = Get-Content -LiteralPath $validatorPath -Raw -ErrorAction Stop
     $versionMatches = [regex]::Matches(
         $validatorSource,

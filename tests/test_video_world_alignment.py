@@ -11,7 +11,7 @@ def test_gvhmr_scene_depth_checks_clock_before_rejecting_affine_gauge(tmp_path, 
         "frames": [{"sourceFrameIndex": 44, "sourceTimeSec": 1.5}],
     }
     monkeypatch.setattr(
-        "exercise_motion_pkg.source_frame_clock.load_verified_source_frame_clock",
+        "exercise_motion_pkg.infrastructure.verified_frame_clock.load_verified_source_frame_clock",
         lambda *args, **kwargs: clock,
     )
     metadata = {

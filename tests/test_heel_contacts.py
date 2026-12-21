@@ -11,7 +11,7 @@ from exercise_motion_pkg.heel_contacts import heel_contact_tracks
 
 
 def test_cache_only_foot_landmark_loader_reuses_hash_bound_observation_without_inference(tmp_path, monkeypatch):
-    from exercise_motion_pkg import foot_contact_observation as foot
+    from exercise_motion_pkg.caching import foot_landmarks as foot
 
     video = tmp_path / 'source.mp4'
     video.write_bytes(b'exact source bytes')
@@ -37,7 +37,7 @@ def test_cache_only_foot_landmark_loader_reuses_hash_bound_observation_without_i
 
 
 def test_cache_only_foot_landmark_loader_honors_explicit_model_override(tmp_path, monkeypatch):
-    from exercise_motion_pkg import foot_contact_observation as foot
+    from exercise_motion_pkg.caching import foot_landmarks as foot
 
     video = tmp_path / 'source.mp4'
     video.write_bytes(b'exact source bytes')

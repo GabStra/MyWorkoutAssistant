@@ -9614,7 +9614,7 @@ def test_download_youtube_preview_stops_immediately_when_rate_limited(
 
 
 def test_download_youtube_preview_reuses_cached_preview(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr('exercise_motion_pkg.youtube._preview_decodes', lambda *args: True)
+    monkeypatch.setattr('exercise_motion_pkg.discovery_vision._preview_decodes', lambda *args: True)
     cache_dir = tmp_path / "preview-cache"
     cache_dir.mkdir()
     cached = cache_dir / "test-e1c4ada7dfce.mp4"
@@ -9640,7 +9640,7 @@ def test_download_youtube_preview_reuses_cache_during_rate_limit_cooldown(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr('exercise_motion_pkg.youtube._preview_decodes', lambda *args: True)
+    monkeypatch.setattr('exercise_motion_pkg.discovery_vision._preview_decodes', lambda *args: True)
     cache_dir = tmp_path / "preview-cache"
     cache_dir.mkdir()
     cached = cache_dir / "test-e1c4ada7dfce.mp4"
@@ -9852,7 +9852,7 @@ def test_download_youtube_preview_writes_sanitized_preview_to_cache(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("exercise_motion_pkg.youtube._preview_decodes", lambda *args: True)
+    monkeypatch.setattr("exercise_motion_pkg.discovery_vision._preview_decodes", lambda *args: True)
     downloaded = tmp_path / "download" / "candidate.mp4"
     sanitized = tmp_path / "download" / "candidate_sanitized.mp4"
     cache_dir = tmp_path / "preview-cache"
@@ -11472,7 +11472,7 @@ def test_webm_conversion_fails_clearly_instead_of_using_opencv_vp9(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("exercise_motion_pkg.video_utils.resolve_ffmpeg_path", lambda: None)
+    monkeypatch.setattr("exercise_motion_pkg.infrastructure.video_primitives.resolve_ffmpeg_path", lambda: None)
 
     with pytest.raises(RuntimeError, match="FFmpeg is required for reliable VP9/WebM conversion"):
         convert_video_to_webm(

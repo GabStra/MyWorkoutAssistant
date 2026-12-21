@@ -8,6 +8,7 @@ import pytest
 from exercise_motion_pkg import controlled_motion as motion
 from exercise_motion_pkg import anatomical_repair as anatomy
 from exercise_motion_pkg import fit_runtime
+from exercise_motion_pkg.infrastructure import fit_slots
 
 
 @pytest.fixture(autouse=True)
@@ -506,7 +507,7 @@ def test_candidate_fit_can_use_remaining_session_beyond_single_fit_floor(monkeyp
 def test_finalization_priority_prefers_kept_candidate_workspace(tmp_path, monkeypatch):
     import threading
     # Force a single slot so priority ordering is observable under contention.
-    monkeypatch.setattr(fit_runtime, 'cpu_fit_slot_limit', lambda: 1)
+    monkeypatch.setattr(fit_slots, 'cpu_fit_slot_limit', lambda: 1)
     order = []
     blocker = threading.Event()
     prioritized_started = threading.Event()
@@ -549,7 +550,7 @@ def test_finalization_priority_prefers_kept_candidate_workspace(tmp_path, monkey
 def test_finalization_priority_allows_every_listed_candidate_workspace(tmp_path, monkeypatch):
     """Regression for Reverse Hyper hang: only prioritizing candidate 1/N
     left candidate 2 blocked forever inside the same finalize context."""
-    monkeypatch.setattr(fit_runtime, 'cpu_fit_slot_limit', lambda: 1)
+    monkeypatch.setattr(fit_slots, 'cpu_fit_slot_limit', lambda: 1)
     first = tmp_path / 'cand-1'
     second = tmp_path / 'cand-2'
     entered = []
@@ -569,8 +570,8 @@ def test_unowned_finalization_fit_is_not_held_behind_priority_gate(tmp_path, mon
     """A fit without workspace identity cannot be classified as lower priority."""
     import threading
 
-    monkeypatch.setattr(fit_runtime, 'cpu_fit_slot_limit', lambda: 1)
-    monkeypatch.setattr(fit_runtime, 'PRIORITY_BLOCK_GRACE_SECONDS', 5.0)
+    monkeypatch.setattr(fit_slots, 'cpu_fit_slot_limit', lambda: 1)
+    monkeypatch.setattr(fit_slots, 'PRIORITY_BLOCK_GRACE_SECONDS', 5.0)
     entered = threading.Event()
     waited = []
 
@@ -590,7 +591,7 @@ def test_unowned_finalization_fit_is_not_held_behind_priority_gate(tmp_path, mon
 
 def test_speculative_fit_yields_when_any_final_is_prioritized(tmp_path, monkeypatch):
     import threading
-    monkeypatch.setattr(fit_runtime, 'cpu_fit_slot_limit', lambda: 1)
+    monkeypatch.setattr(fit_slots, 'cpu_fit_slot_limit', lambda: 1)
     order = []
     speculative_entered = threading.Event()
     other_priority_armed = threading.Event()
@@ -636,7 +637,7 @@ def test_speculative_fit_yields_when_any_final_is_prioritized(tmp_path, monkeypa
 def test_speculative_fit_waits_while_other_workspace_finalizes(tmp_path, monkeypatch):
     import threading
     from time import sleep
-    monkeypatch.setattr(fit_runtime, 'cpu_fit_slot_limit', lambda: 2)
+    monkeypatch.setattr(fit_slots, 'cpu_fit_slot_limit', lambda: 2)
     order = []
     priority_armed = threading.Event()
     final_entered = threading.Event()
@@ -685,7 +686,7 @@ def test_speculative_fit_waits_while_other_workspace_finalizes(tmp_path, monkeyp
 
 def test_two_cpu_fit_slots_run_concurrently(tmp_path, monkeypatch):
     import threading
-    monkeypatch.setattr(fit_runtime, 'cpu_fit_slot_limit', lambda: 2)
+    monkeypatch.setattr(fit_slots, 'cpu_fit_slot_limit', lambda: 2)
     entered = []
     both_inside = threading.Event()
     release = threading.Event()
@@ -778,7 +779,7 @@ def test_browser_worker_inherits_finalization_priority_exemption(tmp_path, monke
     from exercise_motion_pkg.browser_workers import BrowserWorkers
 
     workers = BrowserWorkers(workers=1)
-    monkeypatch.setattr(fit_runtime, 'PRIORITY_BLOCK_GRACE_SECONDS', 0.1)
+    monkeypatch.setattr(fit_slots, 'PRIORITY_BLOCK_GRACE_SECONDS', 0.1)
     try:
         with fit_runtime.prioritize_fit_workspaces([tmp_path / 'prioritized']):
             def fit():
@@ -871,7 +872,7 @@ def test_cpu_queue_wait_preserves_remaining_candidate_budget(monkeypatch):
             session.started += 20.
         yield 20.
 
-    monkeypatch.setattr(fit_runtime, 'cpu_fit_slot', delayed_slot)
+    monkeypatch.setattr(fit_slots, 'cpu_fit_slot', delayed_slot)
     received = []
     def fit(payload, **kwargs):
         received.append(kwargs['timeout_seconds'])
@@ -889,8 +890,8 @@ def test_cpu_queue_wait_preserves_remaining_candidate_budget(monkeypatch):
 
 
 def test_fit_fails_within_budget_when_local_cpu_fit_lanes_remain_occupied(monkeypatch):
-    monkeypatch.setattr(fit_runtime, "cpu_fit_slot_limit", lambda: 1)
-    monkeypatch.setattr(fit_runtime, "_FIT_IN_USE", 1)
+    monkeypatch.setattr(fit_slots, "cpu_fit_slot_limit", lambda: 1)
+    monkeypatch.setattr(fit_slots, "_FIT_IN_USE", 1)
     monkeypatch.setattr(
         motion,
         "_fit_candidate_motion",

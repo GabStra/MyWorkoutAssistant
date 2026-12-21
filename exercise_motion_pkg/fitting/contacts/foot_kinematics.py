@@ -1,0 +1,451 @@
+"""Rigid feet and temporally coherent leg IK for inferred toe contacts."""
+
+from __future__ import annotations
+
+from exercise_motion_pkg.leg_geometry import (
+    ANKLE_PROPOSAL_STEP_DEGREES, HEEL_BEHIND_ANKLE_RATIO, KNEE_ARTICULATION_TOLERANCE_RADIANS,
+    _contact_knee_bounds, _flat_leg_pose, _knee_angles, _leg_candidates, _source_knee_poles,
+    _transport_knee_poles, _unit, ankle_proposal_angles,
+)
+
+from dataclasses import replace
+from typing import Any
+
+import numpy as np
+
+from exercise_motion_pkg.models import MotionClip
+from exercise_motion_pkg.contact_constraints import (
+    ANGLE_NUMERICAL_TOLERANCE_RADIANS, InfeasibleContactCorrection, reachable_root_track,
+)
+from exercise_motion_pkg.contact_exposures import contact_frame_bounds, is_stationary_contact
+from exercise_motion_pkg.support_contacts import stationary_target_track, motion_support_contacts
+
+from exercise_motion_pkg.fitting.anatomy.leg_motion import (
+    _leg_orientation,
+    blend_contact_transition_rotations,
+    source_knee_angle_bounds,
+    _smooth_track,
+)
+
+
+def stabilize_rigid_feet(clip: MotionClip) -> tuple[MotionClip, dict[str, object]]:
+    frames = [replace(f, joints=dict(f.joints)) for f in clip.frames]
+    corrected = 0
+    for side in ("left", "right"):
+        ankle_name, toe_name = f"{side}_ankle", f"{side}_foot"
+        if not frames or any(ankle_name not in f.joints or toe_name not in f.joints for f in frames):
+            continue
+        ankles = np.array([f.joints[ankle_name] for f in frames])
+        segments = np.array([f.joints[toe_name] for f in frames]) - ankles
+        length = float(np.median(np.linalg.norm(segments, axis=1)))
+        if length <= 1e-8:
+            continue
+        directions = _unit(segments)
+        knee_name = f"{side}_knee"
+        shin_vectors = (np.array([frame.joints[knee_name] for frame in frames]) - ankles
+                        if all(knee_name in frame.joints for frame in frames) else None)
+        if shin_vectors is not None and np.all(np.linalg.norm(shin_vectors, axis=1) > 1e-8):
+            # Foot heading is relative to its shin. Smoothing world vectors
+            # holds the foot back during leg swing and creates ankle snaps.
+            # A transported shin frame removes that swing before fitting.
+            from exercise_motion_pkg.fitting.anatomy.motion_geometry import transport_side
+            axes = _unit(shin_vectors)
+            bases = []
+            lateral = None
+            previous_axis = None
+            for axis in axes:
+                if lateral is not None:
+                    lateral = transport_side(lateral, previous_axis, axis)
+                if lateral is None:
+                    seed = np.eye(3)[int(np.argmin(np.abs(axis)))]
+                    lateral = _unit(seed - axis * np.dot(seed, axis))
+                bases.append(np.column_stack((lateral, axis, np.cross(lateral, axis))))
+                previous_axis = axis
+            bases = np.asarray(bases)
+            local = np.einsum('nji,nj->ni', bases, directions)
+            directions = np.einsum('nij,nj->ni', bases, _unit(_smooth_track(local, clip.fps)))
+        else:
+            directions = _unit(_smooth_track(directions, clip.fps))
+        for index, frame in enumerate(frames):
+            target = ankles[index] + directions[index] * length
+            corrected += int(np.linalg.norm(target - frame.joints[toe_name]) > 1e-8)
+            frame.joints[toe_name] = tuple(float(v) for v in target)
+    return replace(clip, frames=frames), {
+        "applied": corrected > 0,
+        "strategy": "rigid_foot_shin_relative_direction_preservation",
+        "correctedSampleCount": corrected,
+    }
+
+
+def _fit_supported_ankle_root(root_correction, prepared, reach_constraints, fps, source_bounds=None):
+    from exercise_motion_pkg.contact_trajectory import ContactTrajectory
+    if not prepared:
+        return root_correction, {}
+    seed = _initial_contact_root_guess(root_correction, prepared, reach_constraints, fps, source_bounds)
+    return ContactTrajectory(seed, prepared, reach_constraints, fps, source_bounds or {}).solve()
+
+
+def _initial_contact_root_guess(root_correction, prepared, reach_constraints, fps, source_bounds=None):
+    """Generate a starting pose; continuous trajectory constraints decide feasibility."""
+    from scipy.optimize import minimize
+
+    root = root_correction.copy()
+    constraints_by_frame = [[] for _ in root]
+    knee_bounds = {side: _contact_knee_bounds(leg[1], leg[2], leg[3], (source_bounds or {}).get(side))
+                   for side, leg in prepared.items()}
+    for indexes, offsets, radius in reach_constraints:
+        for index, offset in zip(indexes, offsets):
+            constraints_by_frame[index].append((offset, radius))
+
+    def margins(value, index):
+        values = [radius**2 - np.sum((value - offset)**2)
+                  for offset, radius in constraints_by_frame[index]]
+        for side, leg in prepared.items():
+            (names, hips, knees, ankles, targets, headings, reference_angles,
+             thigh, shin, foot, contact, stationary, episodes, full, heel, toe, lift_ratios) = leg
+            if heel[index] or toe[index]:
+                angles = ankle_proposal_angles()
+                trial_knees, trial_ankles, _, valid = _leg_candidates(
+                    hips[index] + value, targets[index], headings[index],
+                    np.tile(angles, 2), np.repeat([1., -1.], len(angles)),
+                    thigh, shin, -HEEL_BEHIND_ANKLE_RATIO * foot if heel[index] else foot,
+                    knee_poles=_source_knee_poles(hips[index], knees[index], ankles[index]),
+                    source_axes=ankles[index] - hips[index],
+                )
+                if heel[index]:
+                    trial_toes = trial_ankles + (targets[index] - trial_ankles) / -HEEL_BEHIND_ANKLE_RATIO
+                    clearance = (trial_toes[:, 1] - targets[index, 1]) / (1 + HEEL_BEHIND_ANKLE_RATIO)
+                else:
+                    clearance = trial_ankles[:, 1] - targets[index, 1]
+                clearance -= foot * lift_ratios[index]
+                trial_angles = _knee_angles(hips[index] + value, trial_knees, trial_ankles)
+                low, high = knee_bounds[side]
+                knee_margin = np.minimum(trial_angles - low[index], high[index] - trial_angles)
+                # Both conditions must hold for the SAME pose. A continuous
+                # margin gives the root optimizer a direction outside feasibility.
+                combined_margin = np.minimum(clearance / max(foot, 1e-8), knee_margin)
+                values.append(float(np.max(np.where(valid, combined_margin, -1.0))))
+            if not full[index]:
+                continue
+            _, _, angle, distance = _flat_leg_pose(
+                hips[index] + value, targets[index], headings[index], thigh, shin, foot,
+                knee_poles=_source_knee_poles(hips[index], knees[index], ankles[index]),
+                    source_axes=ankles[index] - hips[index],
+            )
+            values.append(distance - max(abs(thigh - shin), 1e-8))
+            # Reachability alone permits the solver to invent a squat/extension.
+            # Fit the body translation to the observed knee articulation too.
+            low, high = (bound[index] for bound in knee_bounds[side])
+            values.extend([
+                distance**2 - (thigh**2 + shin**2 - 2 * thigh * shin * np.cos(low)),
+                (thigh**2 + shin**2 - 2 * thigh * shin * np.cos(high)) - distance**2,
+            ])
+        return np.array(values) if values else np.ones(1)
+
+    if all(np.min(margins(value, index)) >= -1e-7 for index, value in enumerate(root)):
+        return root
+    # Alternate smoothing and feasible-pose projection. Only the body moves;
+    # the contact points and bone lengths remain hard constraints.
+    for _ in range(4):
+        reference = _smooth_track(root, fps)
+        for index in range(len(root)):
+            if np.min(margins(reference[index], index)) >= 0:
+                root[index] = reference[index]
+                continue
+            # The partial-contact feasible region is non-convex. A failed
+            # local search does not establish infeasibility; try the adjacent
+            # accepted pose and the uncorrected pose, with the same constraints.
+            seeds = [root[index]] + ([root[index - 1]] if index else []) + [np.zeros(3)]
+            for seed in seeds:
+                fit = minimize(
+                    lambda value: float(np.sum((value - reference[index])**2)), seed,
+                    jac=lambda value: 2 * (value - reference[index]), method="SLSQP",
+                    constraints={"type": "ineq", "fun": lambda value: margins(value, index)},
+                    options={"ftol": 1e-11, "maxiter": 80},
+                )
+                if np.min(margins(fit.x, index)) >= -1e-6:
+                    break
+            root[index] = fit.x
+    return root
+
+
+def solve_rigid_foot_contacts(
+    clip: MotionClip,
+    support_evidence: dict[str, Any] | None,
+) -> tuple[MotionClip, dict[str, object]]:
+    """Select a coherent ankle trajectory; every candidate has rigid bones.
+
+    Height-only toe contacts leave tangential movement and heel lift free.
+    Source-confirmed stationary stances keep a fixed distal anchor. A shared
+    smooth body correction retains reachability without stretching limbs.
+    Heading comes from the directed input trajectory and is never reversed to
+    improve an angle score. Smoothness is scored on whole leg configurations,
+    before selection; no independent joint filtering follows this solver.
+    """
+    if len(clip.frames) < 3:
+        return clip, {"applied": False, "reason": "too_few_frames"}
+    contacts = motion_support_contacts(support_evidence)
+    toe_contacts = [
+        value for value in contacts
+        if isinstance(value, dict)
+        and str(value.get("jointName", "")).endswith(("_foot", "_ankle"))
+    ]
+    if not toe_contacts:
+        return clip, {"applied": False, "reason": "forefoot_contacts_unavailable"}
+    frames = [replace(f, joints=dict(f.joints)) for f in clip.frames]
+    floor = min(
+        f.joints[name][1] for f in clip.frames for name in ("left_foot", "right_foot")
+        if name in f.joints
+    )
+    count = len(frames)
+    observed_surface_heights = []
+    for contact in toe_contacts:
+        state = contact.get("contactState")
+        if state not in {"heel_only", "toe_only", "full_sole"}:
+            continue
+        side = str(contact["jointName"]).split("_")[0]
+        start, end = contact_frame_bounds(contact, count)
+        for frame in frames[start:end + 1]:
+            ankle, toe = frame.joints.get(f"{side}_ankle"), frame.joints.get(f"{side}_foot")
+            if ankle is not None and toe is not None:
+                observed_surface_heights.append(
+                    ankle[1] - HEEL_BEHIND_ANKLE_RATIO * (toe[1] - ankle[1])
+                    if state == "heel_only" else toe[1]
+                )
+    if observed_surface_heights:
+        floor = min(observed_surface_heights)
+    # Post-bake corrections must use the same floor as the exported renderer.
+    render_floor = clip.metadata.get("renderFloorY")
+    if isinstance(render_floor, (int, float)) and np.isfinite(render_floor):
+        floor = float(render_floor)
+    reports: dict[str, object] = {}
+    prepared = {}
+    reach_constraints = []
+    # A foot reach correction must not displace another established support
+    # (a seat, bench, planted hand, knee, etc.). Preserve those body anchors.
+    for contact in contacts:
+        if not isinstance(contact, dict) or not is_stationary_contact(contact):
+            continue
+        name = str(contact.get("jointName", ""))
+        if name.endswith(("_foot", "_ankle")) or name not in clip.joint_names:
+            continue
+        start, end = contact_frame_bounds(contact, count)
+        indexes = np.arange(start, end + 1)
+        if len(indexes):
+            reach_constraints.append((indexes, np.zeros((len(indexes), 3)), 0.0))
+    for side in ("left", "right"):
+        if not any(str(contact["jointName"]).startswith(f"{side}_") for contact in toe_contacts):
+            continue
+        names = [f"{side}_{name}" for name in ("hip", "knee", "ankle", "foot")]
+        if any(any(name not in f.joints for name in names) for f in frames):
+            continue
+        hips, knees, ankles, toes = [
+            np.array([f.joints[name] for f in frames], dtype=float) for name in names
+        ]
+        foot_length = float(np.median(np.linalg.norm(toes - ankles, axis=1)))
+        thigh_length = float(np.median(np.linalg.norm(knees - hips, axis=1)))
+        shin_length = float(np.median(np.linalg.norm(ankles - knees, axis=1)))
+        headings = toes - ankles
+        headings[:, 1] = 0
+        headings = _unit(headings)
+        headings = _unit(_smooth_track(headings, clip.fps))
+        reference_angles = np.arccos(np.clip(
+            np.sum(_unit(knees - ankles) * _unit(toes - ankles), axis=1), -1, 1
+        ))
+        contact_mask = np.zeros(count, dtype=bool)
+        stationary_mask = np.zeros(count, dtype=bool)
+        full_sole_mask = np.zeros(count, dtype=bool)
+        heel_mask = np.zeros(count, dtype=bool)
+        observed_toe_mask = np.zeros(count, dtype=bool)
+        anchor_ids = np.full(count, None, dtype=object)
+        lift_ratios = np.zeros(count)
+        for contact in toe_contacts:
+            if contact["jointName"] not in names[2:]:
+                continue
+            start, end = contact_frame_bounds(contact, count)
+            state = contact.get("contactState")
+            lift_ratios[start:end + 1] = float(contact.get("minimumLiftRatio", 0))
+            if contact.get("verticalOnly") is True or state in {"full_sole", "toe_only", "heel_only"}:
+                contact_mask[start:end + 1] = True
+            if state == "full_sole":
+                full_sole_mask[start:end + 1] = True
+            elif state == "heel_only":
+                heel_mask[start:end + 1] = True
+            elif state == "toe_only":
+                observed_toe_mask[start:end + 1] = True
+            if is_stationary_contact(contact):
+                stationary_mask[start:end + 1] = True
+                anchor_ids[start:end + 1] = contact.get("anchorGroupId")
+        fixed_heading_mask = stationary_mask & full_sole_mask
+        fixed_headings, _ = stationary_target_track(headings, fixed_heading_mask)
+        headings = _unit(_smooth_track(fixed_headings, clip.fps, fixed_heading_mask))
+        maximum_reach = thigh_length + shin_length + foot_length - 1e-4
+        anchor_points = toes.copy()
+        anchor_points[heel_mask] = ankles[heel_mask] - HEEL_BEHIND_ANKLE_RATIO * (toes - ankles)[heel_mask]
+        fixed_targets, anchor_episodes = stationary_target_track(
+            toes, stationary_mask & ~heel_mask, fps=clip.fps, anchor_ids=anchor_ids)
+        heel_points = ankles - HEEL_BEHIND_ANKLE_RATIO * (toes - ankles)
+        heel_targets, heel_episodes = stationary_target_track(heel_points, stationary_mask & heel_mask, fps=clip.fps)
+        fixed_targets[heel_mask] = heel_targets[heel_mask]
+        anchor_episodes = [{**episode, "anchorKind": "toe"} for episode in anchor_episodes]
+        anchor_episodes.extend({**episode, "anchorKind": "heel"} for episode in heel_episodes)
+        targets = _smooth_track(fixed_targets, clip.fps, stationary_mask)
+        # Heel and toe are different material points. Never filter across a
+        # change of pivot as though their coordinates belonged to one point.
+        targets[heel_mask & ~stationary_mask] = anchor_points[heel_mask & ~stationary_mask]
+        target_heights = anchor_points[:, 1].copy()
+        target_heights[stationary_mask] = fixed_targets[stationary_mask, 1]
+        target_heights[contact_mask] = floor
+        targets[:, 1] = np.maximum(floor, _smooth_track(
+            target_heights, clip.fps, contact_mask | stationary_mask
+        ))
+        indexes = np.flatnonzero((contact_mask | stationary_mask) & ~full_sole_mask & ~heel_mask)
+        if len(indexes):
+            reach_constraints.append((indexes, targets[indexes] - hips[indexes], maximum_reach))
+        indexes = np.flatnonzero(full_sole_mask)
+        if len(indexes):
+            ankle_targets = targets[indexes] - headings[indexes] * foot_length
+            reach_constraints.append((indexes, ankle_targets - hips[indexes], thigh_length + shin_length))
+        indexes = np.flatnonzero(heel_mask)
+        if len(indexes):
+            heel_reach = thigh_length + shin_length + HEEL_BEHIND_ANKLE_RATIO * foot_length - 1e-4
+            reach_constraints.append((indexes, targets[indexes] - hips[indexes], heel_reach))
+        prepared[side] = (names, hips, knees, ankles, targets, headings, reference_angles,
+                          thigh_length, shin_length, foot_length, contact_mask, stationary_mask, anchor_episodes,
+                          full_sole_mask, heel_mask, observed_toe_mask, lift_ratios)
+    root_correction = reachable_root_track(count, clip.fps, reach_constraints)
+    source_bounds = clip.metadata.get("contactSourceKneeBounds") or {}
+    root_correction, continuous_angles = _fit_supported_ankle_root(root_correction, prepared, reach_constraints, clip.fps, source_bounds)
+    for index, frame in enumerate(frames):
+        frame.joints.update({name: tuple(float(v) for v in np.asarray(point) + root_correction[index])
+                             for name, point in frame.joints.items()})
+    for side, prepared_leg in prepared.items():
+        (names, hips, knees, ankles, targets, headings, reference_angles,
+         thigh_length, shin_length, foot_length, contact_mask, stationary_mask, anchor_episodes,
+         full_sole_mask, heel_mask, observed_toe_mask, lift_ratios) = prepared_leg
+        supported = contact_mask | stationary_mask | heel_mask | observed_toe_mask
+        if np.all(full_sole_mask | ~supported):
+            # Flat soles have one analytic pose; free frames keep the input.
+            # Hundreds of identical columns only inflate the quadratic DP.
+            ankle_options, knee_branches = np.array([np.pi / 2]), np.array([1.0])
+        else:
+            angles = ankle_proposal_angles()
+            ankle_options = np.tile(angles, 2)
+            knee_branches = np.repeat([1.0, -1.0], len(angles))
+        angle_grid = np.broadcast_to(ankle_options, (count, len(ankle_options)))
+        if np.any(heel_mask | observed_toe_mask):
+            angle_grid = np.column_stack([angle_grid, continuous_angles[side], continuous_angles[side]])
+            knee_branches = np.r_[knee_branches, 1., -1.]
+        hips = hips + root_correction
+        knees = knees + root_correction
+        ankles = ankles + root_correction
+        targets += _smooth_track(
+            np.where((contact_mask | stationary_mask)[:, None], 0, root_correction),
+            clip.fps, contact_mask | stationary_mask,
+        )
+        targets[:, 1] = np.maximum(floor, targets[:, 1])
+        signed_lengths = np.where(heel_mask, -HEEL_BEHIND_ANKLE_RATIO * foot_length, foot_length)
+        candidate_knees, candidate_ankles, _, valid = _leg_candidates(
+            hips[:, None, :], targets[:, None, :], headings[:, None, :],
+            angle_grid, knee_branches[None, :], thigh_length, shin_length, signed_lengths[:, None],
+            knee_poles=_source_knee_poles(hips, knees, ankles)[:, None, :],
+            source_axes=(ankles - hips)[:, None, :],
+        )
+        if np.any(full_sole_mask):
+            flat_knees, flat_ankles, _, distance = _flat_leg_pose(
+                hips, targets, headings, thigh_length, shin_length, foot_length,
+                knee_poles=_source_knee_poles(hips, knees, ankles),
+                source_axes=ankles - hips,
+            )
+            candidate_knees[full_sole_mask] = flat_knees[full_sole_mask, None, :]
+            candidate_ankles[full_sole_mask] = flat_ankles[full_sole_mask, None, :]
+            valid[full_sole_mask] = (distance[full_sole_mask, None] <= thigh_length + shin_length + 1e-8)
+        candidate_toes = candidate_ankles + (
+            targets[:, None, :] - candidate_ankles
+        ) * (foot_length / signed_lengths)[:, None, None]
+        actual_angles = np.arccos(np.clip(np.sum(
+            _unit(candidate_knees - candidate_ankles) * _unit(candidate_toes - candidate_ankles), axis=-1
+        ), -1, 1))
+        knee_low, knee_high = _contact_knee_bounds(hips, knees, ankles, source_bounds.get(side))
+        candidate_angles = _knee_angles(hips[:, None, :], candidate_knees, candidate_ankles)
+        valid &= (candidate_angles >= knee_low[:, None] - ANGLE_NUMERICAL_TOLERANCE_RADIANS) & (
+            candidate_angles <= knee_high[:, None] + ANGLE_NUMERICAL_TOLERANCE_RADIANS)
+        # No contact evidence means no leg IK. Keep free-motion frames exactly
+        # as reconstructed, apart from the common rigid body translation.
+        free = ~supported
+        candidate_knees[free] = knees[free, None, :]
+        candidate_ankles[free] = ankles[free, None, :]
+        original_toes = np.array([f.joints[names[3]] for f in frames])
+        candidate_toes[free] = original_toes[free, None, :]
+        actual_angles[free] = reference_angles[free, None]
+        valid[free] = True
+        valid[observed_toe_mask] &= candidate_ankles[observed_toe_mask, :, 1] >= (
+            targets[observed_toe_mask, None, 1] + foot_length * lift_ratios[observed_toe_mask, None] - 1e-7
+        )
+        valid[heel_mask] &= candidate_toes[heel_mask, :, 1] >= (
+            targets[heel_mask, None, 1] + foot_length * (1 + HEEL_BEHIND_ANKLE_RATIO) * lift_ratios[heel_mask, None] - 1e-7
+        )
+        missing = np.flatnonzero(~np.any(valid, axis=1))
+        if len(missing):
+            raise InfeasibleContactCorrection(f"No reachable rigid {side} toe-contact pose at frames {missing.tolist()}; "
+                             f"ankle angle ranges {np.rad2deg(actual_angles[missing]).min(axis=1).round(1).tolist()}")
+        # All costs are dimensionless and compare trajectories in the same
+        # units. Temporal terms compare corrections to retain exercise motion.
+        ankle_correction = (candidate_ankles - ankles[:, None, :]) / shin_length
+        knee_correction = (candidate_knees - knees[:, None, :]) / thigh_length
+        toe_correction = (candidate_toes - original_toes[:, None, :]) / foot_length
+        angle_correction = actual_angles - reference_angles[:, None]
+        local_cost = (
+            np.sum(ankle_correction**2, axis=-1)
+            + np.sum(knee_correction**2, axis=-1)
+            + np.sum(toe_correction**2, axis=-1)
+            + 0.1 * angle_correction**2
+        )
+        local_cost[~valid] = np.inf
+        costs = local_cost[0].copy()
+        parents = np.zeros((count, angle_grid.shape[1]), dtype=np.int32)
+        temporal_weight = (clip.fps * 0.15) ** 2
+        for index in range(1, count):
+            change = (
+                np.sum((ankle_correction[index, :, None] - ankle_correction[index - 1, None, :])**2, axis=-1)
+                + np.sum((knee_correction[index, :, None] - knee_correction[index - 1, None, :])**2, axis=-1)
+                + np.sum((toe_correction[index, :, None] - toe_correction[index - 1, None, :])**2, axis=-1)
+                + (actual_angles[index, :, None] - actual_angles[index - 1, None, :])**2
+            )
+            transitions = costs[None, :] + temporal_weight * change
+            parents[index] = np.argmin(transitions, axis=1)
+            costs = local_cost[index] + np.min(transitions, axis=1)
+        selected = np.zeros(count, dtype=np.int32)
+        selected[-1] = int(np.argmin(costs))
+        for index in range(count - 1, 0, -1):
+            selected[index - 1] = parents[index, selected[index]]
+        indexes = np.arange(count)
+        original_leg = np.stack([hips, knees, ankles, original_toes], axis=1)
+        solved_leg = np.stack([hips, candidate_knees[indexes, selected],
+                               candidate_ankles[indexes, selected], candidate_toes[indexes, selected]], axis=1)
+        solved_leg = blend_contact_transition_rotations(original_leg, solved_leg, supported, clip.fps,
+                                                        knee_bounds=(knee_low, knee_high))
+        for index in range(count):
+            for joint_index, name in enumerate(names[1:], start=1):
+                frames[index].joints[name] = tuple(float(v) for v in solved_leg[index, joint_index])
+        reports[side] = {
+            "toeContactFrames": np.flatnonzero(contact_mask).tolist(),
+            "stationaryContactEpisodes": anchor_episodes,
+            "fullSoleFrames": np.flatnonzero(full_sole_mask).tolist(),
+            "heelOnlyFrames": np.flatnonzero(heel_mask).tolist(),
+            "observedToeOnlyFrames": np.flatnonzero(observed_toe_mask).tolist(),
+            "footLength": foot_length,
+            "thighLength": thigh_length,
+            "shinLength": shin_length,
+            "maximumAnkleAngleStepDegrees": float(np.max(np.abs(np.diff(np.rad2deg(actual_angles[np.arange(count), selected]))))),
+        }
+    return replace(clip, frames=frames), {
+        "applied": bool(reports),
+        "strategy": "rigid_foot_temporal_leg_ik",
+        "ankleAngleReference": "shin",
+        "ankleProposalStepDegrees": ANKLE_PROPOSAL_STEP_DEGREES,
+        "ankleProposalDomain": "geometric_not_anatomical",
+        "supportPlaneY": floor,
+        "maximumRootReachCorrection": float(np.max(np.linalg.norm(root_correction, axis=1))),
+        "feet": reports,
+    }

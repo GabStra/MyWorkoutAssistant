@@ -17,6 +17,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from exercise_motion_pkg import controlled_motion as motion
+from exercise_motion_pkg.coupled_solver_execution import python_source_inventory
 from exercise_motion_pkg.fit_context import validate_fit_context
 from exercise_motion_pkg.sequence_stabilization import pose_digest
 from scripts.replay_exercise_motion_fit import canonical_digest, file_sha256
@@ -30,7 +31,7 @@ def coupled_vector(report, *, cyclic):
 
 
 def source_identity():
-    paths = sorted((ROOT / 'exercise_motion_pkg').glob('*.py'))
+    paths = [path for _, path in python_source_inventory(ROOT / 'exercise_motion_pkg')]
     paths.extend([Path(__file__).resolve(), ROOT / 'scripts/replay_exercise_motion_fit.py'])
     return {path.relative_to(ROOT).as_posix(): file_sha256(path) for path in paths}
 

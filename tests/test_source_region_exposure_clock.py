@@ -47,11 +47,12 @@ def _payload(*, duplicate=False, verified=True):
 
 
 def test_duplicate_exposure_preserves_playback_cursor_indices(monkeypatch):
-    from exercise_motion_pkg import contact_constraints, pose_fidelity, physical_validation
+    from exercise_motion_pkg import support_contacts, anatomy_constraints
+    from exercise_motion_pkg.fitting.anatomy import pose_projection as pose_fidelity
     monkeypatch.setattr(pose_fidelity, "materialized_camera_placement_transform",
                         lambda *_: {"available": True, "orientation": np.eye(3), "scale": 1.0})
-    monkeypatch.setattr(physical_validation, "immutable_articulation_context", lambda *_: {})
-    monkeypatch.setattr(contact_constraints, "_foot_patch_times_in_parent_clock",
+    monkeypatch.setattr(anatomy_constraints, "immutable_articulation_context", lambda *_: {})
+    monkeypatch.setattr(support_contacts, "_foot_patch_times_in_parent_clock",
                         lambda _, __, times: times)
     result = source_region_observations(_payload(duplicate=True))
     assert result["sourceTimesSec"].tolist() == [0., 1., 1., 3.]

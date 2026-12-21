@@ -498,14 +498,15 @@ def test_retained_cycle_fit_lineage_uses_materialized_frames_not_preflight_bound
         controlled_motion_fit_source_evidence_digest(retained)
     )
 
-    monkeypatch.setattr(bake, "compute_kinematic_plausibility_metrics_from_payload", lambda _: {
+    from exercise_motion_pkg import candidate_validation
+    monkeypatch.setattr(candidate_validation, "compute_kinematic_plausibility_metrics_from_payload", lambda _, **kwargs: {
         "artifactReasons": [], "processingIncompleteReasons": [],
     })
-    monkeypatch.setattr(bake, "materialized_source_pose_fidelity_metrics", lambda **_: {
+    monkeypatch.setattr(candidate_validation, "materialized_source_pose_fidelity_metrics", lambda **_: {
         "rejectionReasons": [],
     })
-    monkeypatch.setattr(bake, "exercise_requires_loop_continuity", lambda *_args, **_kwargs: True)
-    monkeypatch.setattr(bake, "compute_loop_bridge_quality_metrics_from_payload", lambda _: {
+    monkeypatch.setattr(candidate_validation, "exercise_requires_loop_continuity", lambda *_args, **_kwargs: True)
+    monkeypatch.setattr(candidate_validation, "compute_loop_bridge_quality_metrics_from_payload", lambda _, **kwargs: {
         "severeLoopMismatch": True,
     })
     from exercise_motion_pkg import support_geometry

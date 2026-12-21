@@ -97,7 +97,8 @@ def test_repair_detects_constant_span_mismatch_against_observed_clip():
 
 
 def test_priority_yield_during_warm_start_preserves_completed_repair(monkeypatch):
-    from exercise_motion_pkg import anatomical_repair as anatomy, fit_runtime
+    from exercise_motion_pkg import anatomical_repair as anatomy
+    from exercise_motion_pkg.infrastructure import fit_slots
     names, points = stance()
     points = points[:3].copy()
     axis = points[0, names.index('neck')] - points[0, names.index('pelvis')]
@@ -115,7 +116,7 @@ def test_priority_yield_during_warm_start_preserves_completed_repair(monkeypatch
         finally:
             yield_requested[0] = True
     monkeypatch.setattr(anatomy, 'least_squares', solve_first)
-    monkeypatch.setattr(fit_runtime, 'fit_should_yield_for_priority', lambda: yield_requested[0])
+    monkeypatch.setattr(fit_slots, 'fit_should_yield_for_priority', lambda: yield_requested[0])
     corrected, report = repair_rig_anatomy(rig, points, deadline=monotonic()+10.)
     assert report['passed'] is False
     assert report['unrepairedFrameCount'] == 2

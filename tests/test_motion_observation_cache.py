@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from exercise_motion_pkg.observation_cache import ObservationCache
+from exercise_motion_pkg.caching import observation_cache
 from exercise_motion_pkg import bake_and_rank as bake
 
 
@@ -143,3 +144,7 @@ def test_boundary_cache_miss_uses_staged_source_admission(tmp_path, monkeypatch)
     with gate.phase("busy", "final_review", **lane):
         review()
     assert len(calls) == 2
+
+
+def test_observation_cache_imports_share_one_class():
+    assert bake.ObservationCache is ObservationCache is observation_cache.ObservationCache

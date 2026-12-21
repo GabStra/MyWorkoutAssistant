@@ -6,8 +6,8 @@ import pytest
 from exercise_motion_pkg import body_support_observation as bso
 from exercise_motion_pkg import foot_contact_observation as fco
 from exercise_motion_pkg import source_support_stage as stage
-from exercise_motion_pkg import support_geometry
-from exercise_motion_pkg import source_frame_clock
+from exercise_motion_pkg import support_evidence
+from exercise_motion_pkg.infrastructure import verified_frame_clock as source_frame_clock
 from exercise_motion_pkg.source_support_tracking import FOOT_MATERIAL_POLICY_VERSION
 
 
@@ -51,7 +51,7 @@ def test_native_floor_review_vetoes_retained_source_claims(
         },
     }
 
-    result = support_geometry.pre_reconstruction_source_support_readiness(
+    result = support_evidence.pre_reconstruction_source_support_readiness(
         evidence, source_video_path=video, ground_contact_mode="continuous",
     )
 
@@ -106,7 +106,7 @@ def test_timeline_reclassification_refreshes_readiness(
         return {"passed": passed, "status": "ready" if passed else "incomplete",
                 "rejectionReasons": [] if passed else ["stationary_contact_evidence_unavailable"]}
 
-    monkeypatch.setattr(support_geometry, "pre_reconstruction_source_support_readiness", readiness)
+    monkeypatch.setattr(support_evidence, "pre_reconstruction_source_support_readiness", readiness)
     writes = []
 
     def save(*args):

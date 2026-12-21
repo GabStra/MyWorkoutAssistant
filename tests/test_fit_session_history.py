@@ -1,6 +1,6 @@
 import pytest
 
-from exercise_motion_pkg import fit_runtime
+from exercise_motion_pkg import fit_cache, fit_runtime
 
 
 @pytest.mark.parametrize('changed_input', [False, True])
@@ -23,7 +23,7 @@ def test_completed_fit_evidence_follows_shared_spending(tmp_path, monkeypatch, c
             assert resumed.remaining() == 1.
             assert resumed.results['exact-input'][1]['reason'] == 'fit_validation_failed'
             from exercise_motion_pkg.controlled_motion import _fit_candidate_motion
-            monkeypatch.setattr(fit_runtime, 'fit_input_key', lambda payload: 'exact-input')
+            monkeypatch.setattr(fit_cache, 'fit_input_key', lambda payload: 'exact-input')
             _, report = _fit_candidate_motion({'frames': []})
             assert report['reusedCandidateFit'] is True
             assert report['reason'] == 'fit_validation_failed'

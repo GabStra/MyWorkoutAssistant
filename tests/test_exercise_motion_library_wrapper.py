@@ -80,10 +80,10 @@ def _copy_library_wrapper_scripts(scripts_dir: Path) -> None:
         "reconstruction_compat.ps1",
     ):
         shutil.copy2(REPO_ROOT / "scripts" / name, scripts_dir / name)
-    package_dir = scripts_dir.parent / "exercise_motion_pkg"
+    package_dir = scripts_dir.parent / "exercise_motion_pkg" / "orchestration"
     package_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(
-        REPO_ROOT / "exercise_motion_pkg" / "bake_and_rank.py",
+        REPO_ROOT / "exercise_motion_pkg" / "orchestration" / "bake_and_rank.py",
         package_dir / "bake_and_rank.py",
     )
 

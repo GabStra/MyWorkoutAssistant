@@ -595,7 +595,11 @@ def test_gvhmr_command_masks_cuda_to_exclusive_physical_gpu_uuid(
     )
 
     assert command[command.index("--gpus") + 1] == "device=GPU-test-1"
-    assert command[command.index("--env") + 1] == "CUDA_VISIBLE_DEVICES=GPU-test-1"
+    cuda_masks = [
+        value for flag, value in zip(command, command[1:])
+        if flag == "--env" and value.startswith("CUDA_VISIBLE_DEVICES=")
+    ]
+    assert cuda_masks == ["CUDA_VISIBLE_DEVICES=GPU-test-1"]
 
     with pytest.raises(ValueError, match="conflicts with exclusive GPU 1"):
         gvhmr_runner.build_gvhmr_command(

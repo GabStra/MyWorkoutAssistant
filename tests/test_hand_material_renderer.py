@@ -145,7 +145,7 @@ console.log(JSON.stringify(run(THREE,new THREE.Scene(),
             samples=[dict(zip(names, row.tolist())) for row in points])))
         actual = json.loads(subprocess.check_output(
             ["node", str(script), str(three), str(ROOT / "exercise_motion_pkg/wear_exact_mesh.js"),
-             str(data), str(ROOT / "exercise_motion_pkg/preview.py")], text=True, timeout=30))
+             str(data), str(ROOT / "exercise_motion_pkg/rendering/preview.py")], text=True, timeout=30))
         np.testing.assert_allclose(actual, vertices(slice(None)), atol=1e-10)
 
 

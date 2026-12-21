@@ -15,6 +15,7 @@ class _FakeFitSession:
         self.previously_spent = 0.
         self.started = None
         self.results = {}
+        self.articulation_rejections = {}
         self.fit_calls = 0
         self.reused_fits = 0
         self.reused_frames = 0
@@ -50,13 +51,13 @@ def _retained_route_payload():
 
 
 def test_baseline_fit_budget_provisions_one_retained_pot(monkeypatch):
-    from exercise_motion_pkg import fit_runtime
+    from exercise_motion_pkg.infrastructure import fit_slots
     from exercise_motion_pkg.bake_and_rank import (
         baseline_source_articulation_fit_budget,
         baseline_source_articulation_fit_timeout_seconds,
     )
 
-    monkeypatch.setattr(fit_runtime, 'current_fit_session', lambda: _FakeFitSession())
+    monkeypatch.setattr(fit_slots, 'current_fit_session', lambda: _FakeFitSession())
 
     primary, retained = baseline_source_articulation_fit_budget(
         360., variant_id='adaptive-baseline', source_support_evidence={})
@@ -74,10 +75,10 @@ def test_baseline_fit_budget_provisions_one_retained_pot(monkeypatch):
 
 def test_fit_cache_key_includes_only_provisioned_retained_reserve(monkeypatch):
     from exercise_motion_pkg import controlled_motion as motion
-    from exercise_motion_pkg import fit_runtime
+    from exercise_motion_pkg.infrastructure import fit_slots
 
     session = _FakeFitSession()
-    monkeypatch.setattr(fit_runtime, 'current_fit_session', lambda: session)
+    monkeypatch.setattr(fit_slots, 'current_fit_session', lambda: session)
     calls = []
 
     def fake_fit(payload, **kwargs):
@@ -130,6 +131,7 @@ def test_constrain_source_articulation_forwards_reserve_to_fit_and_receipt(tmp_p
         ],
     }
 
+    monkeypatch.setenv("EXERCISE_MOTION_CAPTURE_FIT_RECEIPTS", "1")
     result, _ = bake.constrain_baked_payload_to_source_articulation(
         payload,
         timeout_seconds=240.,
@@ -153,10 +155,11 @@ def test_retained_route_spends_external_pot_and_opens_only_proven_wrap(
     monkeypatch, report_includes_unrepairable_boundary,
 ):
     from exercise_motion_pkg import controlled_motion as motion
-    from exercise_motion_pkg import fit_runtime, loop_cycles
+    from exercise_motion_pkg import loop_cycles
+    from exercise_motion_pkg.infrastructure import fit_slots
 
     session = _FakeFitSession(remaining_seconds=117.578)
-    monkeypatch.setattr(fit_runtime, 'current_fit_session', lambda: session)
+    monkeypatch.setattr(fit_slots, 'current_fit_session', lambda: session)
     monkeypatch.setattr(motion, '_verified_support_wrap_deferral', lambda *args, **kwargs: True)
     monkeypatch.setattr(
         loop_cycles, 'cycle_boundary_motion_metrics',

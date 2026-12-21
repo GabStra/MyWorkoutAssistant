@@ -2,7 +2,7 @@ from exercise_motion_pkg.review_questions import answer_question
 
 
 def test_structured_response_policy_invalidates_cached_answers(tmp_path, monkeypatch):
-    from exercise_motion_pkg import review_questions
+    from exercise_motion_pkg.infrastructure import caption_request
     from exercise_motion_pkg import bake_and_rank as bake
     from types import SimpleNamespace
 
@@ -20,8 +20,8 @@ def test_structured_response_policy_invalidates_cached_answers(tmp_path, monkeyp
     ask()
     ask()
     assert len(calls) == 1
-    monkeypatch.setattr(review_questions, 'STRUCTURED_RESPONSE_PROMPT_POLICY_VERSION',
-                        review_questions.STRUCTURED_RESPONSE_PROMPT_POLICY_VERSION + 1)
+    monkeypatch.setattr(caption_request, 'STRUCTURED_RESPONSE_PROMPT_POLICY_VERSION',
+                        caption_request.STRUCTURED_RESPONSE_PROMPT_POLICY_VERSION + 1)
     ask()
     assert len(calls) == 2
     assert identity != bake.source_review_model_identity(SimpleNamespace(llama_cpp_model='same model'))

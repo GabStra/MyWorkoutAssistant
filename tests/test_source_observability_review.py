@@ -93,15 +93,15 @@ def test_temporary_occlusion_requires_visible_bounds_and_independent_identity():
 @pytest.mark.parametrize(('state', 'eligible'), [('forefoot', False), ('full_sole', True),
                                                ('unknown', True)])
 def test_coarse_fullsole_permission_cannot_override_finer_review_only_contact(monkeypatch, state, eligible):
-    from exercise_motion_pkg import body_support_observation as bso
+    from exercise_motion_pkg import support_answers
     from exercise_motion_pkg.contact_interpolation import _inferred_mesh_sole_ground_eligible
     evidence = {'sourceVideoSha256': 'a' * 64, 'bodySupportObservation': {
         'status': 'observed', 'source': 'exact_source_visual_support_observation',
-        'sourceVideoSha256': 'a' * 64, 'policyVersion': bso.POLICY_VERSION,
+        'sourceVideoSha256': 'a' * 64, 'policyVersion': support_answers.POLICY_VERSION,
         'observation': {'leftFoot': 'stationary_full_sole', 'leftFootSurface': 'ground',
                         'leftFootContactContinuity': 'continuous',
                         'leftFootSurfaceMotion': 'stationary'}}}
-    monkeypatch.setattr(bso, 'validated_body_support_contact_timeline', lambda *args, **kwargs: [{
+    monkeypatch.setattr(support_answers, 'validated_body_support_contact_timeline', lambda *args, **kwargs: [{
         'side': 'left', 'visible': True, 'contactState': state, 'reviewOnly': True}])
     original = deepcopy(evidence)
     assert _inferred_mesh_sole_ground_eligible(evidence, 'left', 'left_foot') is eligible

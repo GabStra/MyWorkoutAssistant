@@ -1,30 +1,30 @@
 """Keep package dependencies acyclic, including function-local and conditional imports."""
-import ast
-from graphlib import TopologicalSorter
-from pathlib import Path
+from graphlib import CycleError, TopologicalSorter
+
+import pytest
+
+from scripts.architecture.check_motion_boundaries import ROOT, imports
+from scripts.motion_navigation.measure import main as measure
 
 
 def test_motion_package_imports_have_a_topological_order():
-    package = Path(__file__).resolve().parents[1] / "exercise_motion_pkg"
-    modules = {path.stem: path for path in package.glob("*.py")}
-    graph = TopologicalSorter()
-    for module, path in modules.items():
-        dependencies = set()
-        for node in ast.walk(ast.parse(path.read_bytes(), filename=str(path))):
-            if isinstance(node, ast.Import):
-                dependencies.update(
-                    alias.name.split(".")[1] for alias in node.names
-                    if alias.name.startswith(package.name + ".")
-                )
-            elif isinstance(node, ast.ImportFrom):
-                source = node.module or ""
-                if node.level == 1 and source:
-                    dependencies.add(source.split(".")[0])
-                elif source == package.name or (node.level == 1 and not source):
-                    dependencies.update(alias.name for alias in node.names)
-                elif source.startswith(package.name + "."):
-                    dependencies.add(source.split(".")[1])
-        graph.add(module, *(dependencies.intersection(modules) - {module}))
-
+    graph = imports(ROOT / "exercise_motion_pkg")
     # CycleError reports a concrete path even for a cycle spanning multiple modules.
-    assert len(tuple(graph.static_order())) == len(modules)
+    assert len(tuple(TopologicalSorter(graph).static_order())) == len(graph)
+
+
+def test_nested_cycle_with_duplicate_basenames(tmp_path, capsys):
+    package = tmp_path / "motion"
+    nested = package / "core"
+    nested.mkdir(parents=True)
+    (package / "__init__.py").write_text("")
+    (nested / "__init__.py").write_text("")
+    (package / "leaf.py").write_text("from .core import leaf as implementation")
+    (nested / "leaf.py").write_text("def f():\n    if False:\n        from .. import leaf")
+    with pytest.raises(CycleError):
+        tuple(TopologicalSorter(imports(package)).static_order())
+    measure(package)
+    report = capsys.readouterr().out.splitlines()
+    assert report[0].endswith(" 4 4 1 0")
+    assert report[1].endswith(" 2 1 [2]")
+    assert "core.leaf <-> leaf" in report

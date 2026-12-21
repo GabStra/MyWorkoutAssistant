@@ -186,7 +186,7 @@ def test_dense_sole_append_keeps_complete_timeline_readable(tmp_path, monkeypatc
         "sourceTimeSec": 0.0,
     }
     monkeypatch.setattr(
-        bso, "_dense_sole_review_timeline_rows", lambda *_a, **_k: [dense_row])
+        "exercise_motion_pkg.fitting.contacts.sole_support._dense_sole_review_timeline_rows", lambda *_a, **_k: [dense_row])
     dense_evidence = _evidence_with(evidence, complete)
     bso._materialize_dense_sole_review_timeline(dense_evidence, None, None)
 

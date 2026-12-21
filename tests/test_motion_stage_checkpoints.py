@@ -144,13 +144,13 @@ def test_generation_checkpoint_tracks_neutral_body_model_bytes(tmp_path, monkeyp
 
 
 def test_gvhmr_runtime_dependencies_include_the_container_worker_entrypoint():
-    expected = Path(pipeline.__file__).resolve().with_name("gvhmr_warm_worker.py")
+    expected = Path(__file__).resolve().parents[1] / "exercise_motion_pkg/gvhmr_warm_worker.py"
     assert expected in pipeline.gvhmr_runtime_dependency_paths()
 
 
 def test_gvhmr_identity_hashes_dirty_source_bytes_without_lru_staleness(tmp_path, monkeypatch):
     repository = tmp_path / "repository"
-    pipeline_file = repository / "exercise_motion_pkg" / "pipeline.py"
+    pipeline_file = repository / "exercise_motion_pkg" / "orchestration" / "pipeline.py"
     pipeline_file.parent.mkdir(parents=True)
     pipeline_file.touch()
     runtime_source = repository / "third_party" / "GVHMR" / "hmr4d" / "configs" / "runtime.py"
@@ -491,7 +491,7 @@ def test_bake_checkpoint_key_scopes_code_hash_to_bake_path(tmp_path, monkeypatch
     digest = captured["settings"]["bakePathCodeDigest"]
     assert digest["version"] == 1
     assert digest["sha256"]
-    assert Path(bake.__file__).with_name("source_frame_clock.py") in captured["inputs"]
+    assert Path(bake.__file__).parents[1] / "source_frame_clock.py" in captured["inputs"]
     original_identity = captured["settings"]["sourceFitInputIdentity"]
     source_camera = {"sourceTimelineMapping": {"verified": True, "originSeconds": 1.5}}
     bake.bake_preview_loops_with_playwright(

@@ -1,6 +1,6 @@
 import numpy as np
 
-from exercise_motion_pkg import support_geometry
+from exercise_motion_pkg.fitting.contacts import support_measurements as support_geometry
 
 
 def test_support_validator_uses_explicit_native_tracks_and_keeps_default(monkeypatch):
@@ -35,7 +35,7 @@ def test_support_validator_uses_explicit_native_tracks_and_keeps_default(monkeyp
         lambda _payload, **_kwargs: stale,
     )
     monkeypatch.setattr(
-        "exercise_motion_pkg.body_support_observation.materialize_stationary_sole_support",
+        "exercise_motion_pkg.fitting.contacts.sole_support.materialize_stationary_sole_support",
         lambda _payload: {},
     )
     monkeypatch.setattr(

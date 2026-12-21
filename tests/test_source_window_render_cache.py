@@ -37,6 +37,7 @@ def test_source_window_cache_ignores_unrelated_bake_edits_and_checks_real_inputs
     extractor.write_text("extractor v1", encoding="utf-8")
     video.write_bytes(b"video v1")
     monkeypatch.setattr(bake, "__file__", str(fake_bake))
+    monkeypatch.setattr(bake, "PACKAGE_ROOT", tmp_path)
 
     render_calls = []
 

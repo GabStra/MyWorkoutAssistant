@@ -212,7 +212,8 @@ def test_derived_cyclic_fit_recovers_verified_selection_and_source_endpoints(mon
     candidate = copy.deepcopy(fit_input)
     candidate["loopCycleSelection"] = {**choice, "inputPoseDigest": motion.pose_digest(fit_input)}
     original_frames = copy.deepcopy(candidate["frames"])
-    monkeypatch.setattr(motion, "_verified_source_owned_cycle_choice",
+    from exercise_motion_pkg import fit_geometry
+    monkeypatch.setattr(fit_geometry, "_verified_source_owned_cycle_choice",
                         lambda payload, selection: payload is fit_input and selection is choice)
     stale_parent = copy.deepcopy(parent)
     stale_parent["frames"][0]["joints"]["pelvis"][1] += .1

@@ -1,10 +1,6 @@
-"""Shared kinematic acceptance policy used by repair and validation."""
+"""Historical import path. Share module state with the implementation."""
+import sys
 
-DISTAL_STEP_SPIKE_RATIO = 3.0
-DISTAL_STEP_BODY_RATIO = 0.03
+from .contracts import kinematic_policy as _implementation
 
-
-# Distinct limits for playback, observed support and fit proposals.
-PLAYBACK_FLOOR_LIMIT_METERS = .002
-SUPPORT_TOLERANCE_METERS = .005
-ANATOMY_FIT_MARGIN = .0001
+sys.modules[__name__] = _implementation
