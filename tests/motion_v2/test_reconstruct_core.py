@@ -1,0 +1,103 @@
+"""Reconstruct stage: pure conversion, alignment, ground, spine fusion, identity. No models are run."""
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from exercise_motion_v2.contracts import PoseTrack
+from exercise_motion_v2.reconstruct import (SMPL_JOINTS, fit_plane, fit_rigid, fuse_spine, ground_metadata,
+                                            level_to_floor, reconstruction_key, to_track)
+from exercise_motion_v2.reconstruct.convert import raw_document
+
+RAW = Path(__file__).resolve().parents[1] / "fixtures/motion_v2/pair/dumbbell-lateral-raise-001-c-54btu2cic-window-02-10983-20983/raw/motion.raw.json"
+
+
+def _joints():
+    doc = json.loads(RAW.read_text())
+    return doc, np.array([[f["joints"][n] for n in SMPL_JOINTS] for f in doc["frames"]])
+
+
+def test_to_track_and_raw_document_roundtrip():
+    doc, joints = _joints()
+    ids = [f["inferenceFrameIndex"] for f in doc["frames"]]
+    track, clock = to_track(joints, ids, 30.0)
+    out = raw_document(track, clock, 30.0, {"extractor": "GVHMR"})
+    assert np.allclose([[f["joints"][n] for n in SMPL_JOINTS] for f in out["frames"]], joints)
+    assert [f["inferenceFrameIndex"] for f in out["frames"]] == ids
+    assert set(out) >= {"schemaVersion", "fps", "jointNames", "frames", "source", "metadata"}
+    assert out["source"]["coordinateSpace"] == "world"
+
+
+def test_to_track_rejects_bad_input_and_rotates_about_z():
+    _, joints = _joints()
+    with pytest.raises(ValueError):
+        to_track(joints[:, :5], range(len(joints)), 30.0)
+    rotated, _ = to_track(joints, range(len(joints)), 30.0, rotation_deg=90.0)
+    assert np.allclose(rotated.joints[..., 2], joints[..., 2])
+    assert np.allclose(rotated.joints[..., 0], -joints[..., 1]) and np.allclose(rotated.joints[..., 1], joints[..., 0])
+
+
+def test_level_to_floor_recovers_a_tilted_floor():
+    rng = np.random.default_rng(0)
+    floor = np.c_[rng.uniform(-1, 1, (200, 2)), np.zeros(200)][:, [0, 2, 1]]  # y = 0 plane
+    tilt = np.array([[1, 0, 0], [0, np.cos(.3), -np.sin(.3)], [0, np.sin(.3), np.cos(.3)]])
+    body = np.array([[0.0, 1.0, 0.0]]) @ tilt.T + [0, 0.2, 0]
+    pts = floor @ tilt.T + [0, 0.2, 0]
+    n, off = fit_plane(pts)
+    names = ("a",)
+    track = PoseTrack(np.array([0.0]), body[None], names, np.ones((1, 1)))
+    out = level_to_floor(track, n, off)
+    assert out.joints[0, 0, 1] == pytest.approx(1.0, abs=1e-6)
+    assert np.allclose(level_to_floor(PoseTrack(np.array([0.0]), pts[None], ("p",) * 200, np.ones((1, 200))),
+                                      n, off).joints[0, :, 1], 0, atol=1e-9)
+
+
+def test_fit_rigid_recovers_transform():
+    rng = np.random.default_rng(1)
+    src = rng.normal(size=(30, 3))
+    q, _ = np.linalg.qr(rng.normal(size=(3, 3)))
+    q *= np.sign(np.linalg.det(q))
+    r, t = fit_rigid(src, src @ q.T + [1, 2, 3])
+    assert np.allclose(r, q) and np.allclose(t, [1, 2, 3])
+
+
+def test_ground_metadata_format_on_retained_clip():
+    _, joints = _joints()
+    track, _ = to_track(joints, range(len(joints)), 30.0)
+    doc = ground_metadata(track)
+    assert {"motionGroundPlane", "motionGroundOrigin", "renderSource", "unidepth", "notes"} <= set(doc)
+    assert doc["renderSource"] == "motion_bounds_only" and "renderGroundPlane" not in doc
+    seen = {"left_ankle": np.ones(len(joints), bool)}
+    observed = ground_metadata(PoseTrack(track.times_s, track.joints, track.joint_names, track.confidence, seen))
+    assert observed["renderSource"] == "motion_contact_authoritative" and "renderGroundPlane" in observed
+    assert abs(doc["motionGroundPlane"]["offset"]) < 0.3
+
+
+def test_spine_fusion_is_identity_when_curves_agree():
+    _, joints = _joints()
+    track, _ = to_track(joints, range(len(joints)), 30.0)
+    i = [SMPL_JOINTS.index(n) for n in ("pelvis", "spine2", "neck")]
+    curve = np.stack([joints[:, i[0]], joints[:, i[0]], joints[:, i[1]], joints[:, i[1]], joints[:, i[1]],
+                      joints[:, i[2]], joints[:, i[2]], joints[:, i[2]], joints[:, i[2]]], axis=1)
+    assert np.allclose(fuse_spine(track, curve).joints, joints)
+
+
+@dataclass
+class _B:
+    name: str = "gvhmr"
+    export_version: str = "1"
+    d: tuple = (("image", "a"),)
+
+    def deps(self):
+        return dict(self.d)
+
+
+def test_reconstruction_identity_changes_with_every_input():
+    base = reconstruction_key("v", 0.0, _B())
+    assert base == reconstruction_key("v", 0.0, _B())
+    for other in (reconstruction_key("w", 0.0, _B()), reconstruction_key("v", 90.0, _B()),
+                  reconstruction_key("v", 0.0, _B(name="x")), reconstruction_key("v", 0.0, _B(export_version="2")),
+                  reconstruction_key("v", 0.0, _B(d=(("image", "b"),)))):
+        assert other != base

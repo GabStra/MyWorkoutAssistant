@@ -19,23 +19,6 @@ def _outside_distances(vertices, observations, projection, offset):
                              + hull.equations[:, 2], axis=1), 0.)
 
 
-def head_material_reference_span(coordinate_reference, names, camera):
-    """Immutable local material scale in the original retained camera frame."""
-    frames = (coordinate_reference or {}).get('frames') or []
-    points = np.asarray([[frame['joints'][name] for name in names] for frame in frames])
-    if not len(points):
-        raise ValueError('Retained head material reference is unavailable')
-    rotation = np.asarray(camera['cameraRotation'], dtype=float)
-    a, b, *_ = camera['cameraImageTransform']
-    projection = np.asarray([a*rotation[0]-b*rotation[1],
-                             b*rotation[0]+a*rotation[1]])
-    vertices = head_material_vertices(points, names)
-    spans = np.linalg.norm(np.ptp(vertices @ projection.T, axis=1), axis=1)
-    if not np.isfinite(spans).all() or np.any(spans <= 1e-9):
-        raise ValueError('Retained projected head material scale is unavailable')
-    return float(np.median(spans))
-
-
 def prepare_head_material_observations(points, names, times, source_frames,
                                        projection, offset, *, time_tolerance, reference_part_span=None):
     """Bind observations to the same verified clock and fixed camera as body rows."""

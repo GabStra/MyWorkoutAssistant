@@ -5517,10 +5517,62 @@ def _shared_height_row_groups(problem):
     return lambda rows: owner[np.asarray(rows, dtype=int) % width]
 
 
+def _active_foot_columns(problem, active):
+    """Project pose and anchor ownership into this reduced solve's column order."""
+    full_columns = np.flatnonzero(active)
+    column_map = np.full(len(active), -1, dtype=np.int32)
+    column_map[active] = np.arange(len(full_columns), dtype=np.int32)
+    pose_columns = column_map[:problem.pose_size].reshape(problem.count, problem.width)
+    foot_chain = problem._foot_chain_joint_indices()
+    foot_mask = np.r_[np.ones(3, dtype=bool), np.repeat([j in foot_chain for j in problem.joints], 3)]
+    foot_pose_columns = np.where(foot_mask[None, :], pose_columns, -1)
+    anchors = column_map[problem.pose_size:problem.anchor_end]
+    return foot_pose_columns, anchors[anchors >= 0]
+
+
+def _foot_probe_pattern(problem, columns, frames, width, *, interpolate=True):
+    """Color each exposure's Hermite stencil or each stored key's own columns."""
+    from scipy.optimize._numdiff import group_columns
+    from scipy.sparse import csr_matrix
+
+    pose, anchors = columns
+    indptr, rows = [0], []
+    for frame in frames:
+        if interpolate:
+            stencil = frame + np.arange(-1, 3)
+            frame = stencil % problem.count if problem.cyclic else np.clip(stencil, 0, problem.count - 1)
+        cols = np.unique(np.r_[pose[frame].ravel(), anchors])
+        rows.append(cols[cols >= 0])
+        indptr.append(indptr[-1] + len(rows[-1]))
+    indices = np.concatenate(rows) if rows else np.empty(0, dtype=np.int32)
+    pattern = csr_matrix(
+        (np.ones(len(indices), dtype=bool), indices, np.asarray(indptr, dtype=np.int32)),
+        shape=(len(rows), width))
+    csc = pattern.tocsc()
+    relevant = np.flatnonzero(np.diff(csc.indptr) > 0)
+    if not relevant.size:
+        return pattern, csc, []
+    groups = group_columns(pattern[:, relevant])
+    colors = [relevant[groups == color] for color in range(int(groups.max()) + 1)]
+    return pattern, csc, [cols for cols in colors if cols.size]
+
+
+def _foot_probe_steps(reduced, base_margins, bounds):
+    from scipy.optimize._numdiff import _adjust_scheme_to_bounds, _compute_absolute_step
+
+    steps = _compute_absolute_step(None, reduced, base_margins, "2-point")
+    return _adjust_scheme_to_bounds(reduced, steps, 1, "1-sided", *bounds)[0]
+
+
+def _foot_probe_trial(reduced, steps, columns):
+    trial = reduced.copy()
+    trial[columns] += steps[columns]
+    return trial
+
+
 def _foot_ray_per_frame_restoration(problem, initial, bounds, active, base, deadline,
                                     evidence, *, subdivisions, margin_pool=None):
     """Expose individual failing foot-ray exposures in unused p95 column slots."""
-    from scipy.optimize._numdiff import _adjust_scheme_to_bounds, _compute_absolute_step, group_columns
     from scipy.sparse import csr_matrix
     from exercise_motion_pkg.coupled_parallel_margins import selected_rows_with_ray_exposures
     from exercise_motion_pkg.coupled_solver_execution import SolverEvidence, restore_feasibility
@@ -5580,15 +5632,7 @@ def _foot_ray_per_frame_restoration(problem, initial, bounds, active, base, dead
         return selected_rows_with_ray_exposures(
             problem, full_value(reduced), subdivisions, row_indices, side_obs)
 
-    full_cols = np.flatnonzero(local)
-    col_map = np.full(len(local), -1, dtype=np.int32)
-    col_map[local] = np.arange(len(full_cols), dtype=np.int32)
-    pose_cols = col_map[:problem.pose_size].reshape(problem.count, problem.width)
-    foot_chain = problem._foot_chain_joint_indices()
-    foot_mask = np.r_[np.ones(3, dtype=bool), np.repeat([j in foot_chain for j in problem.joints], 3)]
-    foot_pose_cols = np.where(foot_mask[None, :], pose_cols, -1)
-    anchors = col_map[problem.pose_size:problem.anchor_end]
-    anchors = anchors[anchors >= 0]
+    foot_columns = _active_foot_columns(problem, local)
 
     def aug_dense_jacobian(reduced, base_margins, row_indices, bnds):
         row_arr = np.asarray(row_indices, dtype=int)
@@ -5612,52 +5656,27 @@ def _foot_ray_per_frame_restoration(problem, initial, bounds, active, base, dead
         ]
         if slot_k_rows:
             handled_parts.append(np.asarray(slot_k_rows, dtype=int))
-            steps = _compute_absolute_step(None, reduced, base_margins, "2-point")
-            steps, _ = _adjust_scheme_to_bounds(reduced, steps, 1, "1-sided", *bnds)
-            s_indptr, s_cols = [0], []
-            for r in slot_k_rows:
-                col_idx = int(r % width)
-                obs_i = int(side_obs[col_idx][int(r // width) - 1])
-                f_k = int(obs_rows[obs_i]["leftFrame"])
-                frames = (
-                    (f_k + np.arange(-1, 3)) % problem.count
-                    if problem.cyclic else np.clip(f_k + np.arange(-1, 3), 0, problem.count - 1)
-                )
-                cols = np.unique(np.r_[foot_pose_cols[frames].ravel(), anchors])
-                cols = cols[cols >= 0]
-                s_cols.append(cols)
-                s_indptr.append(s_indptr[-1] + len(cols))
-            s_flat = np.concatenate(s_cols) if s_cols else np.empty(0, dtype=np.int32)
-            s_pat = csr_matrix(
-                (np.ones(len(s_flat), dtype=bool), s_flat, np.asarray(s_indptr, dtype=np.int32)),
-                shape=(len(slot_k_rows), len(reduced)),
-            )
-            s_csc = s_pat.tocsc()
-            s_rel = np.flatnonzero(np.diff(s_csc.indptr) > 0)
+            steps = _foot_probe_steps(reduced, base_margins, bnds)
+            observations = [int(side_obs[int(r % width)][int(r // width) - 1]) for r in slot_k_rows]
+            _, s_csc, colors = _foot_probe_pattern(
+                problem, foot_columns, (int(obs_rows[i]["leftFrame"]) for i in observations), len(reduced))
             out_r, out_c, out_d = [], [], []
-            if s_rel.size:
-                s_groups = group_columns(s_pat[:, s_rel])
-                for color in range(int(s_groups.max()) + 1):
-                    g_cols = s_rel[s_groups == color]
-                    if not g_cols.size:
+            for g_cols in colors:
+                trial = _foot_probe_trial(reduced, steps, g_cols)
+                a_deg, a_degen, a_tol = problem.foot_ray_exposure_angles(full_value(trial))
+                for col in g_cols:
+                    dx = float(trial[col] - reduced[col])
+                    if dx == 0.:
                         continue
-                    trial = reduced.copy()
-                    trial[g_cols] += steps[g_cols]
-                    a_deg, a_degen, a_tol = problem.foot_ray_exposure_angles(full_value(trial))
-                    for col in g_cols:
-                        dx = float(trial[col] - reduced[col])
-                        if dx == 0.:
-                            continue
-                        for k_idx in s_csc.indices[s_csc.indptr[col]:s_csc.indptr[col + 1]]:
-                            r = slot_k_rows[k_idx]
-                            col_idx = int(r % width)
-                            obs_i = int(side_obs[col_idx][int(r // width) - 1])
-                            pert = -np.pi if a_degen[obs_i] else float(np.deg2rad((a_tol - 0.05) - a_deg[obs_i]))
-                            deriv = (pert - float(base_margins[r])) / dx
-                            if deriv != 0.:
-                                out_r.append(r)
-                                out_c.append(int(col))
-                                out_d.append(deriv)
+                    for k_idx in s_csc.indices[s_csc.indptr[col]:s_csc.indptr[col + 1]]:
+                        r = slot_k_rows[k_idx]
+                        obs_i = observations[k_idx]
+                        pert = -np.pi if a_degen[obs_i] else float(np.deg2rad((a_tol - 0.05) - a_deg[obs_i]))
+                        deriv = (pert - float(base_margins[r])) / dx
+                        if deriv != 0.:
+                            out_r.append(r)
+                            out_c.append(int(col))
+                            out_d.append(deriv)
             jk = csr_matrix((out_d, (out_r, out_c)), shape=(len(base_margins), len(reduced)))
             jac_total = jk if jac_total is None else (jac_total + jk)
         handled = np.unique(np.concatenate(handled_parts)) if handled_parts else np.empty(0, dtype=int)
@@ -6488,9 +6507,6 @@ def _assemble_ankle_height_derivatives(active_rows, height_episodes, base_sample
 def _ankle_height_csr_jacobian(problem, active, expand, reduced, base_margins,
                                bounds, row_indices, subdivisions, margin_pool=None):
     """Exact 1-frame + 4-frame colored Jacobian for relative ankle_height:* rows."""
-    from scipy.optimize._numdiff import (
-        _adjust_scheme_to_bounds, _compute_absolute_step, group_columns,
-    )
     from scipy.sparse import csr_matrix
     from exercise_motion_pkg.sole_orientation import _resolve_ankle_height_episodes
 
@@ -6512,21 +6528,9 @@ def _ankle_height_csr_jacobian(problem, active, expand, reduced, base_margins,
     height_episodes = (_resolve_ankle_height_episodes(problem.heights, base_points)
                        if problem.regions else problem.heights)
 
-    full_columns = np.flatnonzero(active)
-    column_map = np.full(len(active), -1, dtype=np.int32)
-    column_map[active] = np.arange(len(full_columns), dtype=np.int32)
-    pose_columns = column_map[:problem.pose_size].reshape(problem.count, problem.width)
-    foot_chain = problem._foot_chain_joint_indices()
-    foot_mask = np.r_[np.ones(3, dtype=bool), np.repeat([j in foot_chain for j in problem.joints], 3)]
-    foot_pose_columns = np.where(foot_mask[None, :], pose_columns, -1)
-    anchors = column_map[problem.pose_size:problem.anchor_end]
-    anchors = anchors[anchors >= 0]
-
-    steps = _compute_absolute_step(None, reduced, base_margins, "2-point")
-    steps, _ = _adjust_scheme_to_bounds(reduced, steps, 1, "1-sided", *bounds)
-    actual_dx = np.empty(len(reduced), dtype=float)
-    for col in range(len(reduced)):
-        actual_dx[col] = (reduced[col] + steps[col]) - reduced[col]
+    foot_columns = _active_foot_columns(problem, active)
+    steps = _foot_probe_steps(reduced, base_margins, bounds)
+    actual_dx = (reduced + steps) - reduced
 
     active_rows = []
     for row_idx in handled_rows:
@@ -6552,30 +6556,10 @@ def _ankle_height_csr_jacobian(problem, active, expand, reduced, base_margins,
             for frame in range(height_episodes[ep_idx]["startFrame"],
                                height_episodes[ep_idx]["endFrame"] + 1)
         })
-        frame_to_p_row = {f: i for i, f in enumerate(all_frames)}
-        p_indptr, p_cols = [0], []
-        for frame in all_frames:
-            cols = np.unique(np.r_[foot_pose_columns[frame], anchors])
-            cols = cols[cols >= 0]
-            p_cols.append(cols)
-            p_indptr.append(p_indptr[-1] + len(cols))
-        p_flat = np.concatenate(p_cols) if p_cols else np.empty(0, dtype=np.int32)
-        p_pattern = csr_matrix(
-            (np.ones(len(p_flat), dtype=bool), p_flat, np.asarray(p_indptr, dtype=np.int32)),
-            shape=(len(all_frames), len(reduced)),
-        )
-        p_csc = p_pattern.tocsc()
-        p_relevant = np.flatnonzero(np.diff(p_csc.indptr) > 0)
-        if p_relevant.size:
-            p_groups = group_columns(p_pattern[:, p_relevant])
-            p_colors = [p_relevant[p_groups == color]
-                        for color in range(int(p_groups.max()) + 1)]
-            p_colors = [cols for cols in p_colors if cols.size]
-            p_trials = []
-            for g_cols in p_colors:
-                trial = reduced.copy()
-                trial[g_cols] += steps[g_cols]
-                p_trials.append(expand(trial))
+        _, p_csc, p_colors = _foot_probe_pattern(
+            problem, foot_columns, all_frames, len(reduced), interpolate=False)
+        if p_colors:
+            p_trials = [expand(_foot_probe_trial(reduced, steps, cols)) for cols in p_colors]
             joint_list = sorted({height_episodes[e]["jointIndex"] for e in unfixed_eps})
             joint_slot = {joint: slot for slot, joint in enumerate(joint_list)}
             for g_cols, pert_y in zip(p_colors, _color_payloads(
@@ -6598,35 +6582,11 @@ def _ankle_height_csr_jacobian(problem, active, expand, reduced, base_margins,
     unique_cursors = np.asarray([c for _, _, c, _ in active_rows], dtype=float)
     base_sampled, _, _ = _sample_playback_domain(
         base_payload, unique_cursors, cyclic=problem.cyclic)
-    s_indptr, s_cols = [0], []
-    for _, _, cursor, _ in active_rows:
-        f_k = int(np.floor(cursor))
-        stencil_frames = (
-            (f_k + np.arange(-1, 3)) % problem.count
-            if problem.cyclic else np.clip(f_k + np.arange(-1, 3), 0, problem.count - 1)
-        )
-        cols = np.unique(np.r_[foot_pose_columns[stencil_frames].ravel(), anchors])
-        cols = cols[cols >= 0]
-        s_cols.append(cols)
-        s_indptr.append(s_indptr[-1] + len(cols))
-    s_flat = np.concatenate(s_cols) if s_cols else np.empty(0, dtype=np.int32)
-    s_pattern = csr_matrix(
-        (np.ones(len(s_flat), dtype=bool), s_flat, np.asarray(s_indptr, dtype=np.int32)),
-        shape=(len(active_rows), len(reduced)),
-    )
-    s_csc = s_pattern.tocsc()
-    s_relevant = np.flatnonzero(np.diff(s_csc.indptr) > 0)
-    s_colors = []
+    s_pattern, _, s_colors = _foot_probe_pattern(
+        problem, foot_columns, (int(np.floor(c)) for c in unique_cursors), len(reduced))
     sampled_slabs = None
-    if s_relevant.size:
-        s_groups = group_columns(s_pattern[:, s_relevant])
-        s_colors = [s_relevant[s_groups == color] for color in range(int(s_groups.max()) + 1)]
-        s_colors = [cols for cols in s_colors if cols.size]
-        s_trials = []
-        for g_cols in s_colors:
-            trial = reduced.copy()
-            trial[g_cols] += steps[g_cols]
-            s_trials.append(expand(trial))
+    if s_colors:
+        s_trials = [expand(_foot_probe_trial(reduced, steps, cols)) for cols in s_colors]
         sample_joints = sorted({height_episodes[ep_idx]["jointIndex"]
                                 for _, _, _, ep_idx in active_rows})
         sample_slot = {joint: slot for slot, joint in enumerate(sample_joints)}
@@ -6634,38 +6594,28 @@ def _ankle_height_csr_jacobian(problem, active, expand, reduced, base_margins,
                                   for _, _, _, ep_idx in active_rows], dtype=np.intp)
         row_range = np.arange(len(active_rows))
 
-        def cpu_slabs(colors):
-            # One compact [color, active row] slab holding each row's own joint Y. (Sampling only
-            # each color's touched cursors was measured at 84% of all rows: not worth a new path.)
-            return np.stack([
-                np.asarray(pert_y)[row_range, slot_of_row]
-                for pert_y in _color_payloads(
-                    problem, margin_pool, "sampled_y", [s_trials[i] for i in colors],
-                    (sample_joints, unique_cursors))])
+        # Keep each row's own joint height. Sampling every cursor avoids indexing
+        # overhead when most rows are touched by each color.
+        sampled_slabs = np.stack([
+            np.asarray(pert_y)[row_range, slot_of_row]
+            for pert_y in _color_payloads(
+                problem, margin_pool, "sampled_y", s_trials, (sample_joints, unique_cursors))])
 
-        sampled_slabs = cpu_slabs(range(len(s_colors)))
-
-    def build(slabs):
-        rows, cols, data = _assemble_ankle_height_derivatives(
-            active_rows, height_episodes, base_sampled, s_pattern, s_colors, slabs,
-            pert_mean_by_ep, actual_dx, base_margins)
-        jac = csr_matrix(
-            (np.asarray(data, dtype=float),
-             (np.asarray(rows, dtype=np.int32), np.asarray(cols, dtype=np.int32))),
-            shape=(len(base_margins), len(reduced)),
-        )
-        jac.eliminate_zeros()
-        return jac
-
-    return handled_rows, build(sampled_slabs)
+    rows, cols, data = _assemble_ankle_height_derivatives(
+        active_rows, height_episodes, base_sampled, s_pattern, s_colors, sampled_slabs,
+        pert_mean_by_ep, actual_dx, base_margins)
+    jac = csr_matrix(
+        (np.asarray(data, dtype=float),
+         (np.asarray(rows, dtype=np.int32), np.asarray(cols, dtype=np.int32))),
+        shape=(len(base_margins), len(reduced)),
+    )
+    jac.eliminate_zeros()
+    return handled_rows, jac
 
 
 def _foot_ray_p95_csr_jacobian(problem, active, expand, reduced, base_margins,
                                bounds, row_indices, margin_pool=None):
     """Exact local-exposure colored finite-difference Jacobian for p95 foot rays."""
-    from scipy.optimize._numdiff import (
-        _adjust_scheme_to_bounds, _compute_absolute_step, group_columns,
-    )
     from scipy.sparse import csr_matrix
 
     width = len(problem.labels)
@@ -6697,51 +6647,16 @@ def _foot_ray_p95_csr_jacobian(problem, active, expand, reduced, base_margins,
             -np.pi if base_degen[side_mask].any()
             else float(np.deg2rad(tolerance - np.percentile(base_angles[side_mask], 95))))
 
-    full_columns = np.flatnonzero(active)
-    column_map = np.full(len(active), -1, dtype=np.int32)
-    column_map[active] = np.arange(len(full_columns), dtype=np.int32)
-    pose_columns = column_map[:problem.pose_size].reshape(problem.count, problem.width)
-    foot_chain = problem._foot_chain_joint_indices()
-    foot_mask = np.r_[np.ones(3, dtype=bool), np.repeat([j in foot_chain for j in problem.joints], 3)]
-    foot_pose_columns = np.where(foot_mask[None, :], pose_columns, -1)
-    anchors = column_map[problem.pose_size:problem.anchor_end]
-    anchors = anchors[anchors >= 0]
-
-    n_obs = len(obs_rows)
-    indptr = [0]
-    exp_cols = []
-    for obs in obs_rows:
-        f_k = int(obs["leftFrame"])
-        stencil_frames = (
-            (f_k + np.arange(-1, 3)) % problem.count
-            if problem.cyclic else np.clip(f_k + np.arange(-1, 3), 0, problem.count - 1)
-        )
-        cols = np.unique(np.r_[foot_pose_columns[stencil_frames].ravel(), anchors])
-        cols = cols[cols >= 0]
-        exp_cols.append(cols)
-        indptr.append(indptr[-1] + len(cols))
-    flat_cols = np.concatenate(exp_cols) if exp_cols else np.empty(0, dtype=np.int32)
-    e_pattern = csr_matrix(
-        (np.ones(len(flat_cols), dtype=bool), flat_cols, np.asarray(indptr, dtype=np.int32)),
-        shape=(n_obs, len(reduced)),
-    )
-    e_csc = e_pattern.tocsc()
-    relevant_cols = np.flatnonzero(np.diff(e_csc.indptr) > 0)
-    if not relevant_cols.size:
+    _, e_csc, ray_colors = _foot_probe_pattern(
+        problem, _active_foot_columns(problem, active),
+        (int(obs["leftFrame"]) for obs in obs_rows), len(reduced))
+    if not ray_colors:
         return handled_rows, csr_matrix((len(base_margins), len(reduced)))
-    ray_groups = group_columns(e_pattern[:, relevant_cols])
-    steps = _compute_absolute_step(None, reduced, base_margins, "2-point")
-    steps, _ = _adjust_scheme_to_bounds(reduced, steps, 1, "1-sided", *bounds)
+    steps = _foot_probe_steps(reduced, base_margins, bounds)
 
     out_rows, out_cols, out_data = [], [], []
     side_masks = {side: (obs_sides == side) for _, side in sample0_rows}
-    ray_colors = [relevant_cols[ray_groups == color] for color in range(int(ray_groups.max()) + 1)]
-    ray_colors = [cols for cols in ray_colors if cols.size]
-    ray_trials = []
-    for group_cols in ray_colors:
-        trial = reduced.copy()
-        trial[group_cols] += steps[group_cols]
-        ray_trials.append(trial)
+    ray_trials = [_foot_probe_trial(reduced, steps, cols) for cols in ray_colors]
     ray_payloads = _color_payloads(
         problem, margin_pool, "ray", [expand(trial) for trial in ray_trials], None)
     for group_cols, trial, (pert_angles, pert_degen) in zip(ray_colors, ray_trials, ray_payloads):

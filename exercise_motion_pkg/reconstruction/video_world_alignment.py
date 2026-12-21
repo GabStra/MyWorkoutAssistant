@@ -741,18 +741,6 @@ def plane_signed_distance(
     return float(np.dot(normal, vector) + plane.offset)
 
 
-def collect_video_floor_distances(
-    depth_samples: list[DepthFrameSample],
-    *,
-    pose_payload: dict[str, Any],
-    plane: PlaneEstimate,
-    support_mode_hint: str | None,
-) -> dict[str, float]:
-    measurements = _sample_video_floor_distances(
-        depth_samples, pose_payload=pose_payload, plane=plane,
-    )
-    return _floor_distance_medians(_floor_distance_values(measurements))
-
 
 def _floor_distance_values(
     measurements: dict[str, list[tuple[float, float]]],

@@ -1229,7 +1229,6 @@ def classify_foot_contacts(
     # a body-level camera fit has no measured per-foot registration error.
     # Keep relative articulation available, but do not use the supplied normal
     # for absolute pitch, calibration, or image tangent projection.
-    ground_referenced = False
     normal = np.array([0., -1., 0.])
     try:
         source_pose_digest = _source_pose_digest(source_pose)
@@ -1281,7 +1280,6 @@ def classify_foot_contacts(
         world_toe_points = np.zeros((count, 3))
         world_heel_points = np.zeros((count, 3))
         world_ankle_points = np.zeros((count, 3))
-        world_foot_lengths = np.zeros(count)
         ankle_image_pitch = np.zeros(count)
         ankle_world_pitch = np.zeros(count)
         foot_sizes = np.zeros(count)
@@ -1356,7 +1354,6 @@ def classify_foot_contacts(
             image_delta = np.asarray(toe["image"]) - heel["image"]
             world_delta = np.asarray(toe["world"]) - heel["world"]
             image_length, world_length = np.linalg.norm(image_delta), np.linalg.norm(world_delta)
-            world_foot_lengths[index] = float(world_length)
             if image_length < 0.005 or world_length < 0.02:
                 continue
             pixel_delta = image_delta * image_axes
@@ -1377,101 +1374,47 @@ def classify_foot_contacts(
                 ankle_image_pitch[index] = np.arcsin(np.clip(-ankle_image_delta[1] / ankle_image_length, -1, 1))
             if ankle_world_length > 1e-9:
                 ankle_world_pitch[index] = np.arcsin(np.clip(np.dot(ankle_world_delta, normal) / ankle_world_length, -1, 1))
-            if ground_referenced:
-                # A stationary tilted foot is not a neutral sole. Project its
-                # ground-tangent direction into the image, then measure the
-                # observed toe/heel ray toward the projected ground normal.
-                # This follows camera orientation instead of assuming image-up.
-                tangent = world_delta - normal * np.dot(world_delta, normal)
-                projected_length = np.linalg.norm(tangent[:2])
-                if projected_length < .1 * world_length:
-                    continue  # Nearly end-on: image evidence cannot resolve pitch.
-                ground_direction = tangent[:2] / projected_length
-                lift_direction = normal[:2] - ground_direction * np.dot(normal[:2], ground_direction)
-                lift_length = np.linalg.norm(lift_direction)
-                if lift_length < .1:
-                    continue
-                lift_direction /= lift_length
-                image_pitch[index] = np.arctan2(
-                    np.dot(pixel_delta, lift_direction), np.dot(pixel_delta, ground_direction))
             toe_points[index], heel_points[index], ankle_points[index] = toe["image"], heel["image"], ankle["image"]
             world_toe_points[index], world_heel_points[index], world_ankle_points[index] = (
                 toe['world'], heel['world'], ankle['world'])
             foot_sizes[index] = image_length
             pixel_foot_sizes[index] = pixel_length
             valid[index] = True
-        hip_world = np.full((count, 3), np.nan)
-        ankle_world = np.full((count, 3), np.nan)
-        for index, frame in enumerate(frames):
-            joints = frame.get("joints") or {}
-            if not isinstance(joints, dict):
-                continue
-            for name, target in ((f"{side}_hip", hip_world), (f"{side}_ankle", ankle_world)):
-                point = joints.get(name)
-                world = point.get("world") if isinstance(point, dict) else None
-                if world is None:
-                    continue
-                world = np.asarray(world, dtype=float)
-                if world.shape == (3,) and np.isfinite(world).all():
-                    target[index] = world
-        ground_heel_up = None
-        ground_heel_up_valid = None
-        if ground_referenced:
-            ground_heel_up, ground_heel_up_valid = _calibrated_ground_heel_up(
-                world_pitch=world_pitch, world_foot_lengths=world_foot_lengths,
-                normal=normal, hip_world=hip_world, ankle_world=ankle_world,
-            )
-        observed_ground_measurement = (
-            "calibrated_ground_pitch" if ground_heel_up is not None
-            else "image_heel_toe_ground_line_tracking")
         possible_contact = np.zeros(count, dtype=bool)
-        calibration = np.zeros(count, dtype=bool)
-        forefoot_contact = np.zeros(count, dtype=bool)
-        whole_foot_contact = np.zeros(count, dtype=bool)
         for record in contacts:
             if str(record.get("jointName", "")) not in {f"{side}_ankle", f"{side}_foot"}:
                 continue
             start, end = contact_frame_bounds(record, count)
             possible_contact[start:end + 1] = True
-            if record.get('supportKind') == 'forefoot':
-                forefoot_contact[start:end + 1] = True
-            elif not record.get('verticalOnly'):
-                whole_foot_contact[start:end + 1] = True
-            if not record.get("verticalOnly"):
-                calibration[start:end + 1] = True
         sole_mode_conflicts = []
-        authoritative_forefoot = np.zeros(count, dtype=bool)
         (reviewed_neutral, reviewed_contact, reviewed_forefoot,
          reviewed_heel_only, stationary_review, exact_fullsole_review,
          exact_heel_only_review) = _reviewed_sole_mode_masks(
-            evidence, observations, side, source_pose, conflicts=sole_mode_conflicts,
-            authoritative_forefoot=authoritative_forefoot)
+            evidence, observations, side, source_pose, conflicts=sole_mode_conflicts)
         if sole_mode_conflicts:
             result.setdefault('soleModeReviewConflicts', []).extend(sole_mode_conflicts)
-        conflict_mask = np.zeros(count, dtype=bool)
-        if not ground_referenced:
-            conflict_mask, conflict_diagnostics = _relative_neutral_conflicts(
-                neutral=reviewed_neutral, contact=reviewed_contact,
-                forefoot_only=reviewed_forefoot, heel_only=reviewed_heel_only,
-                stationary=stationary_review, valid=valid,
-                image_pitch=image_pitch, world_pitch=world_pitch,
-                ankle_image_pitch=ankle_image_pitch, ankle_world_pitch=ankle_world_pitch,
-                image_heel_points=heel_points, image_toe_points=toe_points,
-                image_ankle_points=ankle_points, world_heel_points=world_heel_points,
-                world_toe_points=world_toe_points, world_ankle_points=world_ankle_points,
-                image_axes=image_axes,
-            )
-            if conflict_diagnostics:
-                result['neutralCalibrationComparisons'].extend(
-                    {'side': side, **row} for row in conflict_diagnostics)
-            if np.any(conflict_mask):
-                reviewed_neutral[conflict_mask] = False
-                result['neutralCalibrationConflicts'].extend(
-                    {'side': side, **row} for row in conflict_diagnostics
-                    if row.get('indistinguishable') is True)
+        conflict_mask, conflict_diagnostics = _relative_neutral_conflicts(
+            neutral=reviewed_neutral, contact=reviewed_contact,
+            forefoot_only=reviewed_forefoot, heel_only=reviewed_heel_only,
+            stationary=stationary_review, valid=valid,
+            image_pitch=image_pitch, world_pitch=world_pitch,
+            ankle_image_pitch=ankle_image_pitch, ankle_world_pitch=ankle_world_pitch,
+            image_heel_points=heel_points, image_toe_points=toe_points,
+            image_ankle_points=ankle_points, world_heel_points=world_heel_points,
+            world_toe_points=world_toe_points, world_ankle_points=world_ankle_points,
+            image_axes=image_axes,
+        )
+        if conflict_diagnostics:
+            result['neutralCalibrationComparisons'].extend(
+                {'side': side, **row} for row in conflict_diagnostics)
+        if np.any(conflict_mask):
+            reviewed_neutral[conflict_mask] = False
+            result['neutralCalibrationConflicts'].extend(
+                {'side': side, **row} for row in conflict_diagnostics
+                if row.get('indistinguishable') is True)
         # A nonvertical support candidate does not observe the heel or neutral
         # sole. Relative marker calibration needs independent visual flatness.
-        calibration = (calibration if ground_referenced else reviewed_neutral) & valid
+        calibration = reviewed_neutral & valid
         possible_contact |= reviewed_contact
         # Distinguish per-side contact candidates from coarse observation seeds.
         # Neither establishes a physical heel's projection onto the floor.
@@ -1479,14 +1422,12 @@ def classify_foot_contacts(
             np.count_nonzero(possible_contact & toe_valid)
             >= OBSERVED_GROUND_MIN_RUN_FRAMES)
         seeded_possible_contact = False
-        forefoot_contact |= reviewed_forefoot & ~reviewed_neutral
         states = ["unknown"] * count
         image_only_toe = np.zeros(count, dtype=bool)
         unresolved_heel_recontact = np.zeros(count, dtype=bool)
         neutral_pitch_forefoot_only = np.zeros(count, dtype=bool)
         uncalibrated_toe = (np.count_nonzero(calibration) < 4
-                            or (not ground_referenced
-                                and _heel_raised_within_contact(image_pitch, valid, possible_contact)))
+                            or _heel_raised_within_contact(image_pitch, valid, possible_contact))
         observed = evidence.get('bodySupportObservation') or {}
         from exercise_motion_pkg.support_answers import validated_body_support_answer
         answer = validated_body_support_answer(observed)
@@ -1546,9 +1487,9 @@ def classify_foot_contacts(
         tolerances = []
         for track in (image_pitch, world_pitch):
             samples = track[calibration]
-            center = 0.0 if ground_referenced or uncalibrated_toe else float(np.median(samples))
+            center = 0.0 if uncalibrated_toe else float(np.median(samples))
             references.append(center)
-            tolerances.append(np.deg2rad(8) if ground_referenced or uncalibrated_toe else
+            tolerances.append(np.deg2rad(8) if uncalibrated_toe else
                               max(np.deg2rad(8), 3 * 1.4826 * float(np.median(np.abs(samples - center)))))
         for index in range(count):
             if not valid[index]:
@@ -1584,12 +1525,9 @@ def classify_foot_contacts(
                 # contact. Keep its toe anchor without inventing an ankle lock.
                 if reviewed_neutral[index]:
                     states[index] = 'full_sole'
-                elif not ground_referenced:
+                else:
                     states[index] = 'toe_only' if toe_contact_observed or reviewed_forefoot[index] else 'unknown'
                     neutral_pitch_forefoot_only[index] = bool(reviewed_forefoot[index])
-                else:
-                    states[index] = ("toe_only" if forefoot_contact[index] and not whole_foot_contact[index]
-                                     else "full_sole")
             elif all(value < -tolerance for value, tolerance in zip(differences, tolerances)):
                 states[index] = "toe_only"
             elif all(value > tolerance for value, tolerance in zip(differences, tolerances)):
@@ -1607,47 +1545,18 @@ def classify_foot_contacts(
             if exact_fullsole_review[index]:
                 states[index] = 'full_sole'
                 neutral_pitch_forefoot_only[index] = False
-        # A horizontal image line through a supported toe does not measure the
-        # heel's ground projection. Foot azimuth, perspective and a hidden heel
-        # can all reverse this heuristic. An ankle contact candidate is not an
-        # independent flat-sole observation. Preserve image rays and explicit
-        # frame-bound reviews, but do not manufacture sole authority from it.
-        observed_full_sole, observed_reject_full_sole = _observed_ground_full_sole(
-            frames=frames, side=side, count=count, toe_valid=toe_valid,
-            toe_points=toe_points, heel_points=heel_points,
-            possible_contact=possible_contact, image_axes=image_axes,
-            ground_heel_up=ground_heel_up, ground_heel_up_valid=ground_heel_up_valid,
-            allow_legacy_image=False,
-        )
+        # This producer stores unregistered world landmarks: it has no
+        # calibrated camera ground normal and cannot use the ambiguous image
+        # heel-toe slope as a flat-sole verdict. Both ground-derived masks stay
+        # empty; explicit frame-bound reviews and observed toe geometry remain.
+        observed_full_sole = np.zeros(count, dtype=bool)
+        observed_reject_full_sole = np.zeros(count, dtype=bool)
         _observed_occluded_toe, occluded_toe_detail = observed_occluded_toe_support(
             frames=frames, side=side, count=count, toe_valid=toe_valid,
             toe_points=toe_points, heel_points=heel_points,
             possible_contact=possible_contact, image_axes=image_axes,
             full=observed_full_sole, reject=observed_reject_full_sole, states=states,
         )
-        # An explicit visual forefoot claim or an unresolved neutral-calibration
-        # conflict outranks the derived ground line for *toe* states; only an
-        # unknown frame can be promoted without contesting a recorded decision.
-        promote_observed_toe_full = bool(
-            not sole_mode_conflicts
-            and not any(row.get('side') == side
-                        for row in result['neutralCalibrationConflicts']))
-
-        def apply_observed_ground_states(states):
-            for index in np.flatnonzero(observed_full_sole):
-                if authoritative_forefoot[index]:
-                    continue
-                if states[index] == 'unknown' or (
-                        promote_observed_toe_full and states[index] == 'toe_only'):
-                    states[index] = 'full_sole'
-            for index in np.flatnonzero(observed_reject_full_sole):
-                # A reliable, visibly heel-up frame cannot be a full sole. Drop
-                # a coarse review promotion to unknown rather than assert a toe
-                # state the per-frame geometry did not itself classify.
-                if states[index] == 'full_sole':
-                    states[index] = 'unknown'
-
-        apply_observed_ground_states(states)
         # Observed toe-on-ground geometry is the generic vertical-forefoot
         # support evidence: it does not require a stationary ankle and never
         # resolves a horizontal position. Reuse the same inputs the occluded
@@ -1668,7 +1577,6 @@ def classify_foot_contacts(
             references=references, tolerances=tolerances, uncalibrated_toe=uncalibrated_toe,
             uncalibrated_surface_kind=uncalibrated_surface_kind,
             support_contacts=contacts, observed_ground_full_sole=observed_full_sole,
-            observed_ground_measurement=observed_ground_measurement,
             observed_toe_grounded=observed_toe_grounded,
             independent_surface_kind=independent_surface_kind,
         )
@@ -1695,7 +1603,6 @@ def classify_foot_contacts(
             unresolved_heel_recontact[index] = False
         for index in np.flatnonzero(exact_heel_only_review & valid):
             states[index] = 'heel_only'
-        apply_observed_ground_states(states)
         patch_contacts = _materialize_foot_patch_contacts(
             side=side, states=states, valid=valid, toe_valid=toe_valid, heel_points=heel_points,
             toe_points=toe_points, foot_sizes=foot_sizes, image_pitch=image_pitch,
@@ -1704,7 +1611,6 @@ def classify_foot_contacts(
             references=references, tolerances=tolerances, uncalibrated_toe=uncalibrated_toe,
             uncalibrated_surface_kind=uncalibrated_surface_kind,
             support_contacts=contacts, observed_ground_full_sole=observed_full_sole,
-            observed_ground_measurement=observed_ground_measurement,
             observed_toe_grounded=observed_toe_grounded,
             independent_surface_kind=independent_surface_kind,
         )
@@ -1740,10 +1646,6 @@ def classify_foot_contacts(
             stationary_groups_by_frame=stationary_groups_by_frame,
             neutral_forefoot_only=neutral_pitch_forefoot_only,
         )
-        sole_grounded = _mask_minimum_runs(
-            (observed_full_sole | observed_reject_full_sole)
-            & np.asarray([state != "airborne" for state in states]),
-            OBSERVED_GROUND_MIN_RUN_FRAMES)
         result["feet"][side] = {"states": states, "validObservationCount": int(valid.sum()),
                                 # Plane presence is independent of material stationarity.
                                 # In particular a visible heel-up shoe may rest on the
@@ -1752,21 +1654,10 @@ def classify_foot_contacts(
                                     "version": 1,
                                     "source": "observed_toe_ground_line_visible_heel",
                                     "sourceVideoSha256": observed_video_sha,
-                                    "grounded": [
-                                        bool(sole_grounded[i]
-                                             and str(source_pose.get(
-                                                 "sourceVideoSha256") or "").casefold()
-                                             == observed_video_sha
-                                             and states[i] != "airborne")
-                                        for i in range(count)],
+                                    "grounded": [False] * count,
                                     "heelUp": observed_reject_full_sole.tolist(),
-                                    "measurementBasis": (
-                                        "calibrated_ground_pitch"
-                                        if ground_heel_up is not None
-                                        else "unavailable_fail_closed"),
-                                    "unresolvedReason": (
-                                        "absolute_sole_pitch_not_identified"
-                                        if ground_heel_up is None else None),
+                                    "measurementBasis": "unavailable_fail_closed",
+                                    "unresolvedReason": "absolute_sole_pitch_not_identified",
                                     "possibleContactSeeded": bool(
                                         seeded_possible_contact),
                                 },
@@ -1779,8 +1670,8 @@ def classify_foot_contacts(
                                 "rayObservationCount": len(ray_observations),
                                 "rayObservations": ray_observations,
                                 "heelImageObservations": heel_image_observations,
-                                "pitchReferenceSource": ("heel_unobserved" if uncalibrated_toe else
-                                                         "observed_ground_plane" if ground_referenced else "relative_stance"),
+                                "pitchReferenceSource": (
+                                    "heel_unobserved" if uncalibrated_toe else "relative_stance"),
                                 "imagePitchReference": references[0], "worldPitchReference": references[1],
                                 "pitchTolerances": tolerances}
     return result

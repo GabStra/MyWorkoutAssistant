@@ -14,6 +14,7 @@ AcceptanceStatus = Literal["valid", "invalid", "needs_manual_review"]
 SOURCE_SELECTION_CLEARANCE_POLICY_VERSION = 2
 
 
+
 def validate_demonstration_bundle_receipts(
     bundle: dict[str, Any], *, approved_contract: dict[str, Any],
 ) -> list[dict[str, Any]]:

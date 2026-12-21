@@ -1,0 +1,6 @@
+[
+  {"video_sha": "", "start_s": 0.4666666666666667, "end_s": 4.0, "fps": 30.0, "exercise_key": "incline-dumbbell-bench-press-001-luxwvgrpwrk",
+   "raw_motion_path": "tests/fixtures/motion_v2/pair/incline-dumbbell-bench-press-001-luxwvgrpwrk/raw/motion.raw.json"},
+  {"video_sha": "", "start_s": 0.0, "end_s": 0.0, "fps": 30.0, "exercise_key": "dumbbell-lateral-raise-001-c-54btu2cic-window-02-10983-20983",
+   "raw_motion_path": "tests/fixtures/motion_v2/pair/dumbbell-lateral-raise-001-c-54btu2cic-window-02-10983-20983/raw/motion.raw.json"}
+]

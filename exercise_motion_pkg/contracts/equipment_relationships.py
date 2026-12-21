@@ -5,11 +5,15 @@ from ..contract_authority import contract_field_authority
 HAND_RELATIONSHIPS = {'rigid_pair', 'independent', 'single', 'none', 'unknown'}
 
 
-def normalized_equipment_relationships(contract):
-    """Resolve only explicit equipment facts and structural field dependencies."""
+def _primary_equipment_kind(contract):
     context = contract.get('motionContext')
     primary = context.get('primaryEquipment') if isinstance(context, dict) else None
-    kind = str(primary.get('type') or '').upper() if isinstance(primary, dict) else ''
+    return str(primary.get('type') or '').upper() if isinstance(primary, dict) else ''
+
+
+def normalized_equipment_relationships(contract):
+    """Resolve only explicit equipment facts and structural field dependencies."""
+    kind = _primary_equipment_kind(contract)
     required = contract.get('requiredEquipment')
     required = [required] if isinstance(required, str) else required
     required = required if isinstance(required, (list, tuple, set)) else []
@@ -48,10 +52,7 @@ def declared_hand_relationship(contract):
     relationship = normalized_equipment_relationships(contract).get('handRelationship', contract.get('handRelationship'))
     if isinstance(relationship, str) and relationship in HAND_RELATIONSHIPS and relationship != 'unknown':
         return relationship
-    context = contract.get('motionContext') or {}
-    primary = context.get('primaryEquipment') or {}
-    kind = str(primary.get('type') or '').upper()
-    if kind in {'DUMBBELLS', 'KETTLEBELLS'}:
+    if _primary_equipment_kind(contract) in {'DUMBBELLS', 'KETTLEBELLS'}:
         # Separate implements do not imply symmetric hand trajectories.
         return 'independent'
     return 'unknown'
@@ -66,11 +67,8 @@ def contract_requires_single_object_two_hand_grasp(contract):
     rigid-pair contract is the explicit one-object/two-hand declaration.
     """
     contract = contract if isinstance(contract, dict) else {}
-    context = contract.get("motionContext")
-    primary = context.get("primaryEquipment") if isinstance(context, dict) else None
-    kind = str(primary.get("type") or "").strip().upper() if isinstance(primary, dict) else ""
     return bool(
-        kind in {"BARBELL", "DUMBBELL", "KETTLEBELL", "MEDICINE_BALL"}
+        _primary_equipment_kind(contract).strip() in {"BARBELL", "DUMBBELL", "KETTLEBELL", "MEDICINE_BALL"}
         and declared_hand_relationship(contract) == "rigid_pair"
         and str(contract.get("implementSupportMode") or "").casefold() == "hands_only"
     )

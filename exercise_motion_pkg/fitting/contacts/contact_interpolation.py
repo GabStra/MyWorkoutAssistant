@@ -2287,6 +2287,21 @@ def _native_pose_material_point(ankle, foot, side_axis, episode, bone_length):
     return np.asarray(ankle, dtype=float) + offset
 
 
+def _native_material_batch_inputs(ankles, toes, side_axes, episodes, label):
+    ankles = np.asarray(ankles, dtype=float)
+    toes = np.asarray(toes, dtype=float)
+    side_axes = np.asarray(side_axes, dtype=float)
+    episodes = list(episodes)
+    count = ankles.shape[0] if ankles.ndim == 2 else -1
+    if (count < 1 or ankles.ndim != 2 or ankles.shape[1] != 3
+            or toes.shape != ankles.shape or side_axes.shape != ankles.shape
+            or len(episodes) != count
+            or not np.isfinite(ankles).all() or not np.isfinite(toes).all()
+            or not np.isfinite(side_axes).all()):
+        raise ValueError(f'{label} inputs are malformed')
+    return ankles, toes, side_axes, episodes, count
+
+
 def _native_material_points_at_poses(ankles, toes, side_axes, episodes,
                                      side_geometry, foot_scale):
     """Batched material triangle point on the calibrated shoe at many poses.
@@ -2299,17 +2314,8 @@ def _native_material_points_at_poses(ankles, toes, side_axes, episodes,
     from exercise_motion_pkg.shoe_geometry import shoe_vertices
     from exercise_motion_pkg.shoe_regions import shoe_triangles
 
-    ankles = np.asarray(ankles, dtype=float)
-    toes = np.asarray(toes, dtype=float)
-    side_axes = np.asarray(side_axes, dtype=float)
-    episodes = list(episodes)
-    count = ankles.shape[0] if ankles.ndim == 2 else -1
-    if (count < 1 or ankles.ndim != 2 or ankles.shape[1] != 3
-            or toes.shape != ankles.shape or side_axes.shape != ankles.shape
-            or len(episodes) != count
-            or not np.isfinite(ankles).all() or not np.isfinite(toes).all()
-            or not np.isfinite(side_axes).all()):
-        raise ValueError('native material point inputs are malformed')
+    ankles, toes, side_axes, episodes, count = _native_material_batch_inputs(
+        ankles, toes, side_axes, episodes, 'native material point')
     vertices = shoe_vertices(ankles, toes, side_axes, None,
                              float(foot_scale), native_geometry=side_geometry)
     if (vertices.ndim != 3 or vertices.shape[-1] != 3
@@ -2377,17 +2383,8 @@ def _native_pose_material_points(ankles, toes, side_axes, episodes, bone_length)
     """
     from exercise_motion_pkg.supported_contact_rig import _material_frame
 
-    ankles = np.asarray(ankles, dtype=float)
-    toes = np.asarray(toes, dtype=float)
-    side_axes = np.asarray(side_axes, dtype=float)
-    episodes = list(episodes)
-    count = ankles.shape[0] if ankles.ndim == 2 else -1
-    if (count < 1 or ankles.ndim != 2 or ankles.shape[1] != 3
-            or toes.shape != ankles.shape or side_axes.shape != ankles.shape
-            or len(episodes) != count
-            or not np.isfinite(ankles).all() or not np.isfinite(toes).all()
-            or not np.isfinite(side_axes).all()):
-        raise ValueError('native material pose inputs are malformed')
+    ankles, toes, side_axes, episodes, count = _native_material_batch_inputs(
+        ankles, toes, side_axes, episodes, 'native material pose')
     frame, _ = _material_frame(ankles, toes, side_axes)
     points = np.empty((count, 3), dtype=float)
     for index, episode in enumerate(episodes):
@@ -3048,17 +3045,10 @@ def native_support_material_stationarity(points, names, tracks, side_axes, evide
     return metrics
 
 
-def native_material_key_sample_requirements(tracks):
-    """Exact keyframe counts by native material authority mode.
-
-    Every active integer key is a stored keyframe that playback preserves, so
-    its material anchor must be measured explicitly. Returns the required
-    stationary-XYZ and height-only-plane key sample counts for the calibrated
-    actual-shoe half of the native material contract.
-    """
-    required = {'keyframeStationarySampleCount': 0, 'keyframeHeightSampleCount': 0}
+def _native_material_required_counts_by_side(tracks):
+    required_by_side = {}
     if not isinstance(tracks, dict) or tracks.get('version') != 2:
-        return required
+        return required_by_side
     for side in ('left', 'right'):
         track = tracks.get(side)
         if not isinstance(track, dict):
@@ -3069,13 +3059,30 @@ def native_material_key_sample_requirements(tracks):
         except (KeyError, TypeError, ValueError, IndexError):
             continue
         episode_by_frame = _native_episode_by_frame(track)
+        counts = {'keyframeStationarySampleCount': 0, 'keyframeHeightSampleCount': 0}
         for frame in np.flatnonzero(active):
             episode = episode_by_frame.get(int(frame))
             if episode is None:
                 continue
             mode = str(episode.get('mode'))
             if mode == 'stationary':
-                required['keyframeStationarySampleCount'] += 1
+                counts['keyframeStationarySampleCount'] += 1
             elif mode == 'verticalOnly':
-                required['keyframeHeightSampleCount'] += 1
+                counts['keyframeHeightSampleCount'] += 1
+        required_by_side[side] = counts
+    return required_by_side
+
+
+def native_material_key_sample_requirements(tracks):
+    """Exact keyframe counts by native material authority mode.
+
+    Every active integer key is a stored keyframe that playback preserves, so
+    its material anchor must be measured explicitly. Returns the required
+    stationary-XYZ and height-only-plane key sample counts for the calibrated
+    actual-shoe half of the native material contract.
+    """
+    required = {'keyframeStationarySampleCount': 0, 'keyframeHeightSampleCount': 0}
+    for counts in _native_material_required_counts_by_side(tracks).values():
+        for key, value in counts.items():
+            required[key] += value
     return required

@@ -1,0 +1,240 @@
+"""Residual terms of the fit with lazy analytic Jacobians. Pure functions of arrays.
+
+``Kinematics`` carries joints (T, J, 3) and ``jac`` (T, J, 3, N): d joint / d solver unknown.
+A term returns ``(residual (R,), jacobian_fn)``; ``jacobian_fn()`` builds the (R, N) matrix only when
+the solver accepts a step. An inapplicable term returns zero rows. Terms whose sigma is 0 are off.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import cached_property
+from typing import Callable
+
+import numpy as np
+
+from exercise_motion_v2.fit.body import body_basis, hold_weights, settling_speed
+
+# Values below come from the legacy fitting/anatomy package (anatomy_constraints.py, articulation_bounds.py):
+HINGE_TOLERANCE_RAD = {"knee": np.deg2rad(10.0), "elbow": np.deg2rad(15.0)}  # ARTICULATIONS tolerances
+SPAN_SUFFIXES = ("hip", "shoulder")      # SPAN_JOINT_PAIRS
+SPAN_TOLERANCE_RATIO, SPAN_TOLERANCE_M = 0.12, 0.03  # SPAN_TOLERANCE_RATIO / SPAN_TOLERANCE_METERS
+SPAN_ACTIVATION = 0.8                    # SPAN_FIT_ACTIVATION_FRACTION
+SETTLING_GROWTH, SETTLING_FLOOR = 1.1, 0.003  # settling_limit = max(1.1 * source, .003)
+TORSO_JOINTS = ("spine1", "spine2", "spine3", "neck", "head")
+
+
+@dataclass(frozen=True)
+class Weights:
+    sigma_data_m: float = 0.01         # observation noise scale
+    sigma_accel_m: float = 0.05        # tolerated second difference of a joint position
+    sigma_contact_m: float = 0.001     # hinge strictness for penetration / gap
+    sigma_hold_m: float = 0.005        # tolerated horizontal drift of a joint inside one contact span
+    sigma_mirror: float = 0.0          # >0 softly ties left/right bone elevation (mirrored canonical rigs)
+    sigma_bend_rad: float = 0.02       # hinge envelope strictness (0 = off)
+    sigma_span_m: float = 0.005        # span stability strictness (0 = off)
+    settling_weight: float = 50.0      # legacy settling row weight (0 = off)
+    sigma_sagittal_m: float = 0.0      # >0 pulls the spine/neck/head into the sagittal plane (0 = off)
+
+
+class Kinematics:
+    """Joint positions plus a Jacobian that is built on first use (residual-only trials never pay for it)."""
+
+    def __init__(self, joints: np.ndarray, jac_fn: Callable[[], np.ndarray], unknowns: int):
+        self.joints, self.unknowns, self._jac_fn = joints, unknowns, jac_fn
+
+    @cached_property
+    def jac(self) -> np.ndarray:
+        return self._jac_fn()
+
+
+@dataclass(frozen=True)
+class Constraints:
+    """Index sets and source-derived targets for the structural terms (built once per fit)."""
+    hinges: np.ndarray        # (H, 3) parent, joint, child indices
+    bend_range: np.ndarray    # (H, 2) allowed bend angle [lo, hi]: source envelope widened by the hinge tolerance
+    span_pairs: np.ndarray    # (S, 2) left, right joint indices
+    span_targets: np.ndarray  # (S,) source median distance
+    torso: np.ndarray         # joint indices
+    root: int
+    normals: np.ndarray       # (T, 3) source sagittal-plane normals (hip axis)
+    body_basis: np.ndarray    # (T, 3, 3) source body frame used to express settling motion
+    holds: np.ndarray         # (T-1, J, 1) source quiet-interval weights
+    settling_scale: float     # 1 / (limit * sqrt(3 * sum(holds))): legacy settling row normalisation
+
+
+Term = tuple[np.ndarray, Callable[[], np.ndarray]]
+
+
+def _term(kin: Kinematics, res: np.ndarray, jac_fn: Callable[[], np.ndarray]) -> Term:
+    return res.ravel(), lambda: jac_fn().reshape(-1, kin.unknowns)
+
+
+def _none(kin: Kinematics) -> Term:
+    return np.zeros(0), lambda: np.zeros((0, kin.unknowns))
+
+
+def _unit(v):
+    norm = np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
+    return v / norm, norm[..., 0]
+
+
+def _bend(points: np.ndarray, hinges: np.ndarray) -> np.ndarray:
+    """(T, H) angle between the parent->joint and joint->child directions (0 = straight)."""
+    p, h, c = hinges.T
+    cosine = np.sum(_unit(points[:, h] - points[:, p])[0] * _unit(points[:, c] - points[:, h])[0], axis=-1)
+    return np.arccos(np.clip(cosine, -1.0, 1.0))
+
+
+def build_constraints(observed: np.ndarray, names: tuple[str, ...], parents: tuple[int, ...], fps: float) -> Constraints:
+    """Derive structural index sets and source-relative targets from the observation; no exercise knowledge."""
+    index = {n: i for i, n in enumerate(names)}
+    hinge_list = [(parents[j], j, c) for j, n in enumerate(names) if n.endswith(tuple(HINGE_TOLERANCE_RAD))
+                  for c in [next((k for k, p in enumerate(parents) if p == j), None)] if c is not None and parents[j] >= 0]
+    hinges = np.array(hinge_list, dtype=int).reshape(-1, 3)
+    tolerance = np.array([HINGE_TOLERANCE_RAD[names[j].rsplit("_", 1)[-1]] for j in hinges[:, 1]])
+    bend = _bend(observed, hinges) if len(hinges) else np.zeros((len(observed), 0))
+    bend_range = np.stack([np.maximum(bend.min(axis=0) - tolerance, 0.0), bend.max(axis=0) + tolerance], axis=1)
+    pair_arr = np.array([(index[n], index["right_" + n[5:]]) for n in names
+                         if n.startswith("left_") and n.endswith(SPAN_SUFFIXES) and "right_" + n[5:] in index],
+                        dtype=int).reshape(-1, 2)
+    targets = np.median(np.linalg.norm(observed[:, pair_arr[:, 0]] - observed[:, pair_arr[:, 1]], axis=2), axis=0)
+    hip = (index["right_hip"], index["left_hip"]) if "left_hip" in index and "right_hip" in index else None
+    normals = _unit(observed[:, hip[0]] - observed[:, hip[1]])[0] if hip else np.zeros((len(observed), 3))
+    holds = hold_weights(observed, names, fps)
+    limit = max(settling_speed(observed, names, fps, holds) * SETTLING_GROWTH, SETTLING_FLOOR)
+    return Constraints(hinges, bend_range, pair_arr, targets,
+                       np.array([index[n] for n in TORSO_JOINTS if n in index], dtype=int), parents.index(-1), normals,
+                       body_basis(observed, names), holds, 1.0 / (limit * np.sqrt(max(3.0 * holds.sum(), 1.0))))
+
+
+def data_term(kin: Kinematics, observed, confidence, w: Weights) -> Term:
+    """Confidence-weighted distance to the observed joints."""
+    scale = confidence / w.sigma_data_m
+    return _term(kin, (kin.joints - observed) * scale[..., None], lambda: kin.jac * scale[..., None, None])
+
+
+def smoothness_term(kin: Kinematics, w: Weights) -> Term:
+    """Second temporal difference of every joint (nothing for fewer than three frames)."""
+    if kin.joints.shape[0] < 3:
+        return _none(kin)
+    j = kin.joints
+
+    def jac():
+        d = kin.jac
+        return (d[2:] - 2 * d[1:-1] + d[:-2]) / w.sigma_accel_m
+    return _term(kin, (j[2:] - 2 * j[1:-1] + j[:-2]) / w.sigma_accel_m, jac)
+
+
+def _contact_blocks(kin: Kinematics, c, joint: int, height: float, w: Weights):
+    """(residual, jacobian_fn) blocks for one contact: penetration, gap and horizontal hold."""
+    span = kin.joints[c.start:c.end + 1, joint]
+    above, sigma = span[:, 1] - height, w.sigma_contact_m
+    d = lambda: kin.jac[c.start:c.end + 1, joint]
+    return [(np.minimum(above, 0.0) / sigma, lambda: (above < 0)[:, None] * d()[:, 1] / sigma),
+            (np.maximum(above - c.max_gap_m, 0.0) / sigma, lambda: (above > c.max_gap_m)[:, None] * d()[:, 1] / sigma),
+            ((span - span[0])[1:, [0, 2]].ravel() / w.sigma_hold_m,
+             lambda: ((d()[1:, [0, 2]] - d()[0, [0, 2]]) / w.sigma_hold_m).reshape(-1, kin.unknowns))]
+
+
+def contact_term(kin: Kinematics, contacts, names, surfaces, clearance, w: Weights) -> Term:
+    """Hinges keep a joint inside [surface + clearance, +max_gap]; x/z hold it still over the span."""
+    blocks = [b for c in contacts for b in _contact_blocks(
+        kin, c, names.index(c.joint), surfaces[c.surface] + clearance.get(c.joint, 0.0), w)]
+    if not blocks:
+        return _none(kin)
+    return (np.concatenate([b[0] for b in blocks]), lambda: np.concatenate([b[1]() for b in blocks]))
+
+
+def _elevation(kin: Kinematics, joint: int, parent: int):
+    """Bone elevation (unit-direction y, per frame) and a function giving its derivative."""
+    unit, norm = _unit(kin.joints[:, joint] - kin.joints[:, parent])
+
+    def derivative():
+        db = kin.jac[:, joint] - kin.jac[:, parent]
+        along = np.einsum("tx,txn->tn", unit, db)
+        return (db[:, 1] - unit[:, 1:2] * along) / norm[:, None]
+    return unit[:, 1], derivative
+
+
+def mirror_term(kin: Kinematics, parents, pairs, w: Weights) -> Term:
+    """Left/right bone elevation difference. Off unless ``sigma_mirror`` > 0 (real asymmetry is kept)."""
+    usable = [(l, r) for l, r in pairs if parents[l] >= 0 and parents[r] >= 0]
+    if w.sigma_mirror <= 0 or not usable:
+        return _none(kin)
+    parts = [(_elevation(kin, l, parents[l]), _elevation(kin, r, parents[r])) for l, r in usable]
+    res = np.concatenate([(a[0] - b[0]) / w.sigma_mirror for a, b in parts])
+    return res, lambda: np.concatenate([(a[1]() - b[1]()) / w.sigma_mirror for a, b in parts])
+
+
+def _unit_derivative(a: np.ndarray, da: np.ndarray) -> np.ndarray:
+    """d(a/|a|) for vectors ``a`` (T,H,3) with derivative ``da`` (T,H,3,N)."""
+    unit, norm = _unit(a)
+    along = np.einsum("thx,thxn->thn", unit, da)
+    return (da - unit[..., None] * along[:, :, None, :]) / norm[..., None, None]
+
+
+def bend_term(kin: Kinematics, c: Constraints, w: Weights) -> Term:
+    """Hinge flexion stays inside the source envelope widened by the legacy knee/elbow tolerance."""
+    if w.sigma_bend_rad <= 0 or not len(c.hinges):
+        return _none(kin)
+    p, h, ch = c.hinges.T
+    j = kin.joints
+    ua, ub = _unit(j[:, h] - j[:, p])[0], _unit(j[:, ch] - j[:, h])[0]
+    cosine = np.clip(np.sum(ua * ub, axis=-1), -1 + 1e-9, 1 - 1e-9)
+    theta = np.arccos(cosine)
+    low, high = c.bend_range[:, 0], c.bend_range[:, 1]
+    excess = np.maximum(theta - high, 0.0) - np.maximum(low - theta, 0.0)  # signed, 0 inside the envelope
+
+    def jac():
+        d = kin.jac
+        dua = _unit_derivative(j[:, h] - j[:, p], d[:, h] - d[:, p])
+        dub = _unit_derivative(j[:, ch] - j[:, h], d[:, ch] - d[:, h])
+        dcos = np.einsum("thx,thxn->thn", ub, dua) + np.einsum("thx,thxn->thn", ua, dub)
+        return (excess != 0)[..., None] * (-dcos / np.sqrt(1 - cosine ** 2)[..., None]) / w.sigma_bend_rad
+    return _term(kin, excess / w.sigma_bend_rad, jac)
+
+
+def span_term(kin: Kinematics, c: Constraints, w: Weights) -> Term:
+    """Bilateral spans (hips, shoulders) may drift only to a fraction of their tolerance from the source."""
+    if w.sigma_span_m <= 0 or not len(c.span_pairs):
+        return _none(kin)
+    left, right = c.span_pairs.T
+    offset = kin.joints[:, left] - kin.joints[:, right]
+    unit, span = _unit(offset)
+    free = SPAN_ACTIVATION * np.maximum(SPAN_TOLERANCE_M, SPAN_TOLERANCE_RATIO * c.span_targets)
+    error = span - c.span_targets
+    excess = np.maximum(np.abs(error) - free, 0.0)
+    jac = lambda: (np.sign(error) * (excess > 0))[..., None] * np.einsum(
+        "tsx,tsxn->tsn", unit, kin.jac[:, left] - kin.jac[:, right]) / w.sigma_span_m
+    return _term(kin, excess / w.sigma_span_m, jac)
+
+
+def sagittal_term(kin: Kinematics, c: Constraints, w: Weights) -> Term:
+    """Torso joints stay in the source sagittal plane through the root (optional canonical constraint)."""
+    if w.sigma_sagittal_m <= 0 or not len(c.torso):
+        return _none(kin)
+    offset = kin.joints[:, c.torso] - kin.joints[:, c.root][:, None]
+    res = np.einsum("tx,tjx->tj", c.normals, offset) / w.sigma_sagittal_m
+    jac = lambda: np.einsum("tx,tjxn->tjn", c.normals, kin.jac[:, c.torso] - kin.jac[:, c.root][:, None]) / w.sigma_sagittal_m
+    return _term(kin, res, jac)
+
+
+def settling_term(kin: Kinematics, c: Constraints, fps: float, w: Weights) -> Term:
+    """Legacy settling rows: body-frame joint velocity in quiet source intervals, normalised by the gate limit.
+
+    The body frame is the source's (fixed), which keeps the term linear in the joints; the gate itself uses
+    the fit's own frame, and the two agree to the extent the fit keeps the source body orientation.
+    """
+    if w.settling_weight <= 0:
+        return _none(kin)
+    root, k = c.root, w.settling_weight * c.settling_scale * fps
+
+    def relative(x):  # (T, J, 3, M) -> body-frame coordinates relative to the root, one batched matmul
+        frames, joints, _, width = x.shape
+        flat = (x - x[:, root:root + 1]).transpose(0, 2, 1, 3).reshape(frames, 3, joints * width)
+        out = np.matmul(c.body_basis.transpose(0, 2, 1), flat)
+        return out.reshape(frames, 3, joints, width).transpose(0, 2, 1, 3)
+    active = np.broadcast_to(c.holds > 0, (len(c.holds), kin.joints.shape[1], 3)).ravel()  # zero-weight rows are inert
+    res = (np.diff(relative(kin.joints[..., None])[..., 0], axis=0) * c.holds * k).ravel()[active]
+    jac = lambda: (np.diff(relative(kin.jac), axis=0) * c.holds[..., None] * k).reshape(-1, kin.unknowns)[active]
+    return res, jac

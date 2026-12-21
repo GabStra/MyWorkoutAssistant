@@ -249,7 +249,7 @@ import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
 from functools import lru_cache
 from dataclasses import replace as dataclass_replace
 from datetime import datetime, timezone
@@ -445,7 +445,7 @@ from exercise_motion_pkg.discovery_vision import (
     contract_pose_support_mode, find_cached_youtube_preview, normalize_exercise_motion_contract,
     normalize_definition_exercise_motion_contract_response, normalize_exercise_motion_contract_response,
     normalize_ground_contact_mode, normalize_implement_support_mode, pose_prefilter_blocking_issues,
-    stop_llama_cpp_servers_for_base_url, youtube_preview_cache_stem,
+    stop_llama_cpp_servers_for_base_url, write_critical_vlm_report, youtube_preview_cache_stem,
 )
 from exercise_motion_pkg.discovery_contract import (
     EXERCISE_MOTION_CONTRACT_POLICY_VERSION, ExerciseEntry, download_youtube,
@@ -2199,6 +2199,23 @@ def source_chunk_hint_manifest(hint: SourceChunkHint | None) -> dict[str, Any] |
     }
 
 
+def _segment_chunk_hint(hint: SourceChunkHint | None) -> dict[str, Any] | None:
+    manifest = source_chunk_hint_manifest(hint)
+    return {"source": "visionPayload.bestChunk", **manifest} if manifest is not None else None
+
+
+def _segment_chunk_estimate(estimate: Any) -> dict[str, Any]:
+    return {
+        "repDurationMinSec": estimate.rep_duration_min_sec,
+        "repDurationMaxSec": estimate.rep_duration_max_sec,
+        "movementComplexity": estimate.movement_complexity,
+        "chunkSeconds": estimate.chunk_seconds,
+        "chunkOverlapSeconds": estimate.chunk_overlap_seconds,
+        "source": estimate.source,
+        "reason": estimate.reason,
+    }
+
+
 def source_window_attempt_manifest(ranked_candidate: RankedCandidate) -> dict[str, Any]:
     hint = ranked_candidate.source_chunk_hint
     return {
@@ -3548,16 +3565,6 @@ def reconstruction_priority_score(ranked_candidate: RankedCandidate) -> float | 
         + support_adjustment))
 
 
-def candidate_requires_depth_observable_lying_support(
-    candidate: RankedCandidate,
-) -> bool:
-    contract = source_window_motion_contract_from_candidate(candidate.candidate)
-    return exercise_support_mode_hint(
-        exercise_name=candidate.exercise_name,
-        exercise_motion_contract=contract,
-    ) in {"lying", "supine", "prone"}
-
-
 def yolo_trackability_score(ranked_candidate: RankedCandidate) -> float | None:
     """How cleanly YOLO can track the person, independent of side-vs-front view.
 
@@ -4487,6 +4494,19 @@ class BakeAndRankRequest:
             "qwen-chat",
         }:
             raise ValueError("Production motion review is Qwen-only.")
+
+
+# Forward only the settings owned by each stage. Candidate-specific overrides,
+# server ownership and validation policy remain explicit at the call sites.
+_VISION_REQUEST_FIELDS = tuple(
+    option.name for option in fields(BakeAndRankRequest)
+    if option.name.startswith(("llama_cpp_", "text_llama_cpp_", "exercise_contract_llama_cpp_"))
+    or option.name == "keep_llama_cpp_server"
+)
+_RECONSTRUCTION_REQUEST_FIELDS = tuple(
+    option.name for option in fields(BakeAndRankRequest)
+    if option.name.startswith(("reconstruction_docker_", "gvhmr_", "structural_refinement_", "spinepose_"))
+)
 
 
 def effective_final_output_review_backend(request: BakeAndRankRequest) -> str:
@@ -6431,6 +6451,25 @@ def source_confirmed_support_lock_selection_priority(item: ReviewItem) -> int:
     )
 
 
+def _materialize_ranked_candidates(
+    paired: list[tuple[int, SelectedArtifact]],
+    rankings: list[LoopRanking],
+    request: BakeAndRankRequest,
+    final_output_caption_images: Callable[..., str] | None,
+) -> Iterable[tuple[SelectedArtifact | None, SelectedArtifact | None]]:
+    sources = {(item.exercise_index, item.candidate_rank) for _, (item, _) in paired}
+    kwargs: dict[str, Any] = {"request": request, "materialized_quality_rescore_enabled": len(sources) > 1}
+    if final_output_caption_images is not None:
+        kwargs["final_output_caption_images"] = final_output_caption_images
+    for index, pair in paired:
+        accepted, rejected = materialize_selection_candidate(pair, **kwargs)
+        materialized = accepted or rejected
+        if materialized is not None and materialized[1] is not None:
+            # Keep each visited candidate's gate result, including early rejections.
+            rankings[index] = materialized[1]
+        yield accepted, rejected
+
+
 def choose_best_materialized_review_item(
     items: list[ReviewItem],
     rankings: list[LoopRanking],
@@ -6455,22 +6494,8 @@ def choose_best_materialized_review_item(
 
     accepted_best: SelectedArtifact | None = None
     rejected_best: SelectedArtifact | None = None
-    materialized_quality_rescore_enabled = (
-        len({(item.exercise_index, item.candidate_rank) for _index, (item, _ranking) in paired}) > 1
-    )
-    for pair_index, (ranking_index, pair) in enumerate(paired):
-        materialize_kwargs: dict[str, Any] = {
-            "request": request,
-            "materialized_quality_rescore_enabled": materialized_quality_rescore_enabled,
-        }
-        if final_output_caption_images is not None:
-            materialize_kwargs["final_output_caption_images"] = final_output_caption_images
-        accepted, rejected = materialize_selection_candidate(pair, **materialize_kwargs)
-        materialized = accepted or rejected
-        if materialized is not None and materialized[1] is not None:
-            # Persist each visited candidate's gate result, not only the winning
-            # rejection, so the manifest records why materialization stopped.
-            rankings[ranking_index] = materialized[1]
+    candidates = _materialize_ranked_candidates(paired, rankings, request, final_output_caption_images)
+    for pair_index, (accepted, rejected) in enumerate(candidates):
         if accepted is not None:
             if accepted_best is None or selected_artifact_sort_key(accepted) > selected_artifact_sort_key(accepted_best):
                 accepted_best = accepted
@@ -6508,22 +6533,9 @@ def choose_top_materialized_review_items(
         return [], None
 
     limit = max(1, int(max_results or max_selected_results_for_request(request)))
-    materialized_quality_rescore_enabled = (
-        len({(item.exercise_index, item.candidate_rank) for _index, (item, _ranking) in paired}) > 1
-    )
     accepted_by_source_window: dict[str, SelectedArtifact] = {}
     rejected_best: SelectedArtifact | None = None
-    for ranking_index, pair in paired:
-        materialize_kwargs: dict[str, Any] = {
-            "request": request,
-            "materialized_quality_rescore_enabled": materialized_quality_rescore_enabled,
-        }
-        if final_output_caption_images is not None:
-            materialize_kwargs["final_output_caption_images"] = final_output_caption_images
-        accepted, rejected = materialize_selection_candidate(pair, **materialize_kwargs)
-        materialized = accepted or rejected
-        if materialized is not None and materialized[1] is not None:
-            rankings[ranking_index] = materialized[1]
+    for accepted, rejected in _materialize_ranked_candidates(paired, rankings, request, final_output_caption_images):
         if accepted is not None:
             attempt_key = review_item_attempt_key(accepted[0])
             existing = accepted_by_source_window.get(attempt_key)
@@ -6543,6 +6555,26 @@ def choose_top_materialized_review_items(
     if accepted:
         return accepted[:limit], None
     return [], rejected_best
+
+
+def _select_materialized_results(
+    items: list[ReviewItem],
+    rankings: list[LoopRanking],
+    request: BakeAndRankRequest,
+    caption_images: Callable[..., str] | None,
+    *,
+    max_selected_results: int,
+    accepted_count: int | None = None,
+) -> tuple[list[SelectedArtifact], SelectedArtifact | None]:
+    kwargs: dict[str, Any] = {"request": request}
+    if caption_images is not None:
+        kwargs["final_output_caption_images"] = caption_images
+    if max_selected_results > 1:
+        if accepted_count is not None:
+            kwargs["max_results"] = max(1, max_selected_results - accepted_count)
+        return choose_top_materialized_review_items(items, rankings, **kwargs)
+    selected, rejected = choose_best_materialized_review_item(items, rankings, **kwargs)
+    return [selected] if selected is not None else [], rejected
 
 
 def selected_artifact_score(selected: SelectedArtifact) -> float:
@@ -7593,8 +7625,7 @@ def final_output_validation_metrics(
                       hardRejectionReasons=["final_render_evidence_unavailable"],
                       rejectionReasons=["final_render_evidence_unavailable"], error=f"{type(exc).__name__}: {exc}")
         return result
-    clef_final_review = effective_final_output_review_backend(request) == "clef-systemone"
-    if caption_images is None and (not clef_final_review or request.two_scale_source_validation):
+    if caption_images is None:
         result["visualReview"] = {"advisoryOnly": True, "status": "unavailable", "findings": []}
         if request.two_scale_source_validation:
             result.update(passed=False, failureOwner="source", reviewStatus="needs_manual_review",
@@ -7631,36 +7662,6 @@ def final_output_validation_metrics(
         result["sourceEvidence"] = {"required": True, "available": True, "passed": True,
                                     "validation": observations.get("twoScaleSourceValidation")}
     return result
-
-
-def final_output_visual_review_risk_reasons(
-    item: ReviewItem,
-    ranking: LoopRanking,
-    deterministic_metrics: dict[str, Any],
-) -> list[str]:
-    reasons: list[str] = []
-    if not bool(deterministic_metrics.get("passed", True)):
-        reasons.append("deterministic_warning")
-    if item.duration_sec < 1.5:
-        reasons.append("short_materialized_clip")
-    if parse_optional_bool(item.candidate.get("bakeFallbackCandidate")) is True:
-        reasons.append("expanded_candidate")
-    target_terms = set(normalize_identity_terms(item.exercise_name))
-    title_terms = set(normalize_identity_terms(item.candidate_title))
-    variant_terms = {
-        "seated", "standing", "incline", "decline", "supported", "machine",
-        "smith", "single", "press", "jerk", "mobility", "stretch",
-    }
-    if (title_terms - target_terms).intersection(variant_terms):
-        reasons.append("candidate_title_adds_variant")
-    payload = ranking.payload if isinstance(ranking.payload, dict) else {}
-    contract = payload.get("exerciseMotionContract") if isinstance(payload.get("exerciseMotionContract"), dict) else {}
-    if exercise_motion_contract_requires_rigid_paired_hands(
-        contract,
-        exercise_name=item.exercise_name,
-    ):
-        reasons.append("rigid_two_hand_equipment_reconstruction")
-    return dedupe_text(reasons)
 
 
 def phase_completeness_failure_is_intrinsically_blocking(
@@ -8453,25 +8454,20 @@ def validate_final_output_with_caption_images(
                 for reason in two_scale_source_validation.get("rejectionReasons", [])
                 if str(reason)
             ] or ["two_scale_source_validation_failed"]
-            if two_scale_small_motion_failure_is_independent_outlier(
-                item=item,
-                validation=two_scale_source_validation,
-                rejection_reasons=rejection_reasons,
-                deterministic_metrics=deterministic_metrics,
-            ):
-                semantic_source_warning_reasons.extend(
-                    ["two_scale_source_small_motion_outlier", *rejection_reasons]
-                )
-            elif two_scale_completeness_failure_is_independent_outlier(
-                item=item,
-                validation=two_scale_source_validation,
-                rejection_reasons=rejection_reasons,
-                deterministic_metrics=deterministic_metrics,
-            ):
-                semantic_source_warning_reasons.extend(
-                    ["two_scale_source_completeness_outlier", *rejection_reasons]
-                )
+            check = {
+                "item": item,
+                "rejection_reasons": rejection_reasons,
+                "deterministic_metrics": deterministic_metrics,
+            }
+            outlier = None
+            repair_applied = False
+            repair_attempted = False
+            if two_scale_small_motion_failure_is_independent_outlier(validation=two_scale_source_validation, **check):
+                outlier = "two_scale_source_small_motion_outlier"
+            elif two_scale_completeness_failure_is_independent_outlier(validation=two_scale_source_validation, **check):
+                outlier = "two_scale_source_completeness_outlier"
             elif two_scale_source_validation_needs_repair(two_scale_source_validation):
+                repair_attempted = True
                 repair = repair_two_scale_source_disagreement(
                     two_scale_source_validation,
                     item=item,
@@ -8479,71 +8475,33 @@ def validate_final_output_with_caption_images(
                     output_dir=output_dir / "two-scale-source",
                 )
                 two_scale_source_validation["disagreementRepair"] = repair
-                repair_applied = (
-                    cache_repaired_source_review(two_scale_source_validation, repair)
-                    if repair.get("resolved") is True
-                    else False
-                )
-                if repair.get("resolved") is True and not repair_applied:
-                    repair = {
-                        **repair,
-                        "valid": False,
-                        "resolved": False,
-                        "blockingReason": "required_equipment_quantity_not_independently_verified",
-                    }
-                    two_scale_source_validation["disagreementRepair"] = repair
+                if repair.get("resolved") is True:
+                    repair_applied = cache_repaired_source_review(two_scale_source_validation, repair)
+                    if not repair_applied:
+                        two_scale_source_validation["disagreementRepair"] = {
+                            **repair,
+                            "valid": False,
+                            "resolved": False,
+                            "blockingReason": "required_equipment_quantity_not_independently_verified",
+                        }
                 if repair_applied:
                     two_scale_source_validation["passed"] = True
                     two_scale_source_validation["originalRejectionReasons"] = rejection_reasons
                     two_scale_source_validation["rejectionReasons"] = []
-                    semantic_source_warning_reasons.append(
-                        "two_scale_source_disagreement_repaired"
-                    )
-                    (output_dir / "two-scale-source" / "two_scale_source_validation.json").write_text(
-                        json.dumps(two_scale_source_validation, indent=2),
-                        encoding="utf-8",
-                    )
-                else:
-                    (output_dir / "two-scale-source" / "two_scale_source_validation.json").write_text(
-                        json.dumps(two_scale_source_validation, indent=2),
-                        encoding="utf-8",
-                    )
-                    return {
-                        "enabled": True,
-                        "backend": "llama_cpp_vision_two_scale_source",
-                        "passed": False,
-                        "score": 0.0,
-                        "rejectionReasons": rejection_reasons,
-                        "hardRejectionReasons": rejection_reasons,
-                        "sourceContactSheetPaths": [str(path) for path in source_sheet_paths],
-                        "previewContactSheetPaths": [],
-                        "twoScaleSourceValidation": two_scale_source_validation,
-                        "evidenceDecision": {
-                            "status": "artifact_rejected",
-                            "reason": "semantic_disagreement_unresolved",
-                            "originGroups": ["two_scale_disagreement_repair"],
-                        },
-                        "skippedReasons": ["final_output_preview_validation_skipped_source_rejection"],
-                    }
-            elif two_scale_identity_failure_is_independent_outlier(
-                item=item,
-                rejection_reasons=rejection_reasons,
-                deterministic_metrics=deterministic_metrics,
-            ):
-                semantic_source_warning_reasons.extend(
-                    ["two_scale_source_identity_outlier", *rejection_reasons]
+                    semantic_source_warning_reasons.append("two_scale_source_disagreement_repaired")
+                (output_dir / "two-scale-source" / "two_scale_source_validation.json").write_text(
+                    json.dumps(two_scale_source_validation, indent=2),
+                    encoding="utf-8",
                 )
-            elif two_scale_topology_failure_is_independent_outlier(
-                item=item,
-                validation=two_scale_source_validation,
-                rejection_reasons=rejection_reasons,
-                deterministic_metrics=deterministic_metrics,
-            ):
-                semantic_source_warning_reasons.extend(
-                    ["two_scale_source_topology_outlier", *rejection_reasons]
-                )
-            else:
-                return {
+            elif two_scale_identity_failure_is_independent_outlier(**check):
+                outlier = "two_scale_source_identity_outlier"
+            elif two_scale_topology_failure_is_independent_outlier(validation=two_scale_source_validation, **check):
+                outlier = "two_scale_source_topology_outlier"
+
+            if outlier:
+                semantic_source_warning_reasons.extend([outlier, *rejection_reasons])
+            elif not repair_applied:
+                rejection = {
                     "enabled": True,
                     "backend": "llama_cpp_vision_two_scale_source",
                     "passed": False,
@@ -8553,8 +8511,15 @@ def validate_final_output_with_caption_images(
                     "sourceContactSheetPaths": [str(path) for path in source_sheet_paths],
                     "previewContactSheetPaths": [],
                     "twoScaleSourceValidation": two_scale_source_validation,
-                    "skippedReasons": ["final_output_preview_validation_skipped_source_rejection"],
                 }
+                if repair_attempted:
+                    rejection["evidenceDecision"] = {
+                        "status": "artifact_rejected",
+                        "reason": "semantic_disagreement_unresolved",
+                        "originGroups": ["two_scale_disagreement_repair"],
+                    }
+                rejection["skippedReasons"] = ["final_output_preview_validation_skipped_source_rejection"]
+                return rejection
     preview_sheet_paths = final_output_preview_contact_sheets(
         item,
         output_dir=output_dir / "preview",
@@ -8564,17 +8529,15 @@ def validate_final_output_with_caption_images(
     # gate.  Feeding those source images into the final render classifier makes
     # it solve a second comparison task and can cause it to describe one image
     # group as the other.  Keep this stage focused on the artifact it owns.
-    has_source_context = False
     frame_paths = [*preview_sheet_paths]
     if not preview_sheet_paths:
         raise ReviewFrameCaptureError(f"No review frames rendered for {item.exercise_name}")
     prompt = build_final_output_validation_prompt(
         item=item,
         ranking=ranking,
-        has_source_context=has_source_context,
+        has_source_context=False,
         min_score=request.final_output_validation_min_score,
     )
-    from exercise_motion_pkg.visual_evidence import parse_visual_observations
     export = loads_reconstruction_metadata(item.skeleton_path.read_text(encoding="utf-8"))
     sampled_indices = final_output_review_frame_indices(
         export,
@@ -8584,27 +8547,10 @@ def validate_final_output_with_caption_images(
     prompt += "\nCell-to-frame manifest (same in both views): " + json.dumps(
         {str(cell): index for cell, index in enumerate(sampled_indices, 1)})
     final_output_review_backend = effective_final_output_review_backend(request)
-    use_clef_systemone = final_output_review_backend == "clef-systemone"
-    if final_output_review_backend not in {"qwen-chat", "clef-systemone"}:
+    if final_output_review_backend != "qwen-chat":
         raise ValueError(
             f"Unsupported final-output review backend: {final_output_review_backend!r}"
         )
-    if use_clef_systemone:
-        from exercise_motion_pkg.clef_systemone import (
-            CLEF_FINAL_REVIEW_POLICY_VERSION,
-            final_preview_review_contract,
-            managed_clef_server_profile,
-        )
-
-        clef_request_identity = {
-            "model": request.clef_systemone_model,
-            **final_preview_review_contract(sampled_indices),
-        }
-        cache_prompt = json.dumps(clef_request_identity, sort_keys=True)
-        review_prompt_artifact = json.dumps(clef_request_identity, indent=2)
-    else:
-        cache_prompt = prompt
-        review_prompt_artifact = prompt
     prompt_path = output_dir / "final_output_validation_prompt.txt"
     raw_response_path = output_dir / "final_output_validation_raw_response.txt"
     parsed_response_path = output_dir / "final_output_validation_parsed.json"
@@ -8613,13 +8559,6 @@ def validate_final_output_with_caption_images(
                       if key.startswith("llama_cpp_")}
     model_settings["visualDecisionBackend"] = request.visual_decision_backend
     model_settings["finalOutputReviewBackend"] = final_output_review_backend
-    if use_clef_systemone:
-        model_settings.update(
-            finalOutputReviewModel=request.clef_systemone_model,
-            finalOutputReviewBaseUrl=request.clef_systemone_base_url,
-            finalOutputReviewPolicyVersion=CLEF_FINAL_REVIEW_POLICY_VERSION,
-            clefManagedServerProfile=managed_clef_server_profile(),
-        )
     model_settings["validationEvidenceIdentity"] = {
         "skeleton": file_sha256(item.skeleton_path),
         "contract": exercise_motion_contract_for_review_item(item, ranking),
@@ -8629,7 +8568,7 @@ def validate_final_output_with_caption_images(
             "pose_fidelity.py", "clef_systemone.py"))},
     }
     cache_key = final_output_validation_cache_key(
-        prompt=cache_prompt,
+        prompt=prompt,
         frame_paths=frame_paths,
         min_score=request.final_output_validation_min_score,
         model_settings=model_settings,
@@ -8645,47 +8584,31 @@ def validate_final_output_with_caption_images(
         return cached
     debug_artifact_errors: list[str] = []
     try:
-        prompt_path.write_text(review_prompt_artifact, encoding="utf-8")
+        prompt_path.write_text(prompt, encoding="utf-8")
     except Exception as exc:
         debug_artifact_errors.append(f"prompt_write_failed:{type(exc).__name__}: {exc}")
     preparation_seconds = elapsed_seconds(preparation_started)
     started = time.perf_counter()
     try:
-        if use_clef_systemone:
-            from exercise_motion_pkg.clef_systemone import request_final_preview_review_with_managed_server
+        if caption_images is None:
+            raise RuntimeError("Qwen final review is configured without a chat vision client.")
+        raw = call_caption_images_json(
+            caption_images,
+            frame_paths=frame_paths,
+            prompt=prompt,
+            max_tokens=min(max(1, request.llama_cpp_n_predict), 512),
+            request_timeout_seconds=request.final_review_timeout_seconds,
+            disable_reasoning=False,
+            json_response=True,
+            temperature=0.0,
+            top_p=1.0,
+        )
+        from exercise_motion_pkg.visual_evidence import parse_visual_observations
 
-            clef_response = request_final_preview_review_with_managed_server(
-                base_url=request.clef_systemone_base_url,
-                model=request.clef_systemone_model,
-                frame_paths=frame_paths,
-                sampled_frame_indices=sampled_indices,
-                timeout_seconds=request.final_review_timeout_seconds,
-                caption_source=caption_images,
-                conflicting_base_urls=(request.llama_cpp_base_url,),
-                startup_timeout_seconds=request.llama_cpp_server_startup_timeout_seconds,
-            )
-            raw = json.dumps(clef_response.pop("rawSystemOneResponse"), indent=2)
-            parsed = clef_response
-        else:
-            if caption_images is None:
-                raise RuntimeError("Qwen final review is configured without a chat vision client.")
-            raw = call_caption_images_json(
-                caption_images,
-                frame_paths=frame_paths,
-                prompt=prompt,
-                max_tokens=min(max(1, request.llama_cpp_n_predict), 512),
-                request_timeout_seconds=request.final_review_timeout_seconds,
-                disable_reasoning=False,
-                json_response=True,
-                temperature=0.0,
-                top_p=1.0,
-            )
-            from exercise_motion_pkg.visual_evidence import parse_visual_observations
-
-            parsed = parse_visual_observations(
-                extract_complete_visual_observation_payload(raw.rsplit("</think>", 1)[-1]),
-                sampled_indices,
-            )
+        parsed = parse_visual_observations(
+            extract_complete_visual_observation_payload(raw.rsplit("</think>", 1)[-1]),
+            sampled_indices,
+        )
     except Exception as exc:
         return {"advisoryOnly": True, "status": "unavailable", "findings": [],
                 "twoScaleSourceValidation": two_scale_source_validation,
@@ -8697,18 +8620,14 @@ def validate_final_output_with_caption_images(
     parsed.update(
         {
             "enabled": True,
-            "backend": "clef_flash_systemone" if use_clef_systemone else "llama_cpp_vision",
+            "backend": "llama_cpp_vision",
             "exerciseMotionContract": exercise_motion_contract_for_review_item(item, ranking),
             "rawResponse": raw,
             "sourceContactSheetPaths": [str(path) for path in source_sheet_paths],
             "previewContactSheetPaths": [str(path) for path in preview_sheet_paths],
-            "sourceContextProvidedToValidator": has_source_context,
+            "sourceContextProvidedToValidator": False,
             "twoScaleSourceValidation": two_scale_source_validation,
-            "validatorImageOrder": (
-                ["source_contact_sheets", "preview_contact_sheets"]
-                if has_source_context
-                else ["preview_contact_sheets"]
-            ),
+            "validatorImageOrder": ["preview_contact_sheets"],
             "sourceContactSheetCount": len(source_sheet_paths),
             "previewContactSheetCount": len(preview_sheet_paths),
             "elapsedSeconds": elapsed_seconds(started),
@@ -9135,83 +9054,6 @@ def two_scale_payload_invents_precise_frame_references(payload: dict[str, Any] |
     )
 
 
-def two_scale_target_aware_equipment_support_count(
-    observations: Iterable[dict[str, Any] | None],
-) -> int:
-    return sum(
-        1
-        for observation in observations
-        if isinstance(observation, dict)
-        and observation.get("targetExerciseActionVisible") is True
-        and observation.get("namedEquipmentEngagedStatus") == "engaged"
-    )
-
-
-def call_two_scale_source_gate(
-    caption_images: Callable[..., str],
-    *,
-    frame_paths: list[Path],
-    prompt: str,
-    max_tokens: int = 256,
-) -> tuple[str, dict[str, Any] | None]:
-    raw = call_caption_images_json(
-        caption_images,
-        frame_paths=frame_paths,
-        prompt=prompt,
-        max_tokens=max(1, int(max_tokens)),
-        request_timeout_seconds=300.0,
-        disable_reasoning=True,
-        json_response=True,
-        temperature=0.0,
-        top_p=1.0,
-        top_k=1,
-    )
-    return raw, extract_json_object(raw)
-
-
-def build_target_blind_source_observation_prompt(
-    *, motion_focused: bool = False, completion_mode: str | None = None,
-) -> str:
-    completion_guidance = (
-        "The interval type is a sustained static hold. Describe the visibly maintained body configuration, "
-        "support and effort across time. Entry, release, joint travel and direction reversal are not required. "
-        "For this interval type, startStateVisible and returnOrFinishVisible describe its first and last hold "
-        "postures; actionPhaseVisible means visibly sustained effort, and turningPointVisible means the hold "
-        "configuration remains established through the intervening interval. A single still image or unrelated "
-        "idle posture is insufficient. "
-        if completion_mode == "stable_hold" else
-        "A complete execution visibly shows its meaningful initial state, ordered action phases, turning point, "
-        "and return or stable finish. "
-    )
-    prompt = (
-        "Make a target-blind observation of chronological contact sheets. You are deliberately not told the "
-        "requested exercise. Never name or classify the exercise. Ignore titles, captions, diagrams, and written "
-        "labels. Describe only raw body positions, implement positions, physical actions, and equipment visibly "
-        "engaged by the performer. Do not infer an implement from hand position or from equipment sitting in the "
-        "background. visibleEquipment must contain normalized physical names such as barbell, dumbbell, kettlebell, "
-        "cable, ab wheel, resistance band, bench, box, or none. "
-        f"{completion_guidance}"
-        "Summarize orderedPhases in at most eight distinct phases, combining repeated cycles, never one entry per tile or repeated copies of "
-        "the same posture. For an unchanged hold, use one sustained-hold phase. Limit each phase to eight words, "
-        "each posture to twelve words and evidence to twenty words so the entire JSON can be completed. "
-        "The boolean visibility fields "
-        "must describe the same evidence as orderedPhases and evidence: do not describe a visible phase while setting "
-        "actionPhaseVisible false, and set complete true exactly when all four visibility fields are true. Do not invent "
-        "timestamps or refer to frame or tile numbers. Return a JSON object with exactly these fields: "
-        "visibleEquipment (array of normalized equipment names), startState (string describing raw posture), "
-        "orderedPhases (array of raw visible actions), endState (string describing raw posture), "
-        "startStateVisible, actionPhaseVisible, turningPointVisible, returnOrFinishVisible, complete "
-        "(all five are JSON booleans, independently determined from the evidence), and evidence (string). "
-        "There are no default boolean answers. If no action is visible, orderedPhases must be an empty array."
-    )
-    if motion_focused:
-        prompt += (
-            "\nThese sheets emphasize the frames with the most visible motion. Independently report the same raw "
-            "observation schema; do not copy or assume another review's result."
-        )
-    return prompt
-
-
 def source_equipment_detail_frames(uniform_sheet_paths: list[Path]) -> list[Path]:
     """Reuse at most three original frames without shrinking implements into tiles."""
     frames: list[Path] = []
@@ -9234,17 +9076,6 @@ def source_equipment_detail_frames(uniform_sheet_paths: list[Path]) -> list[Path
     return [frames[0], frames[len(frames) // 2], frames[-1]]
 
 
-def build_source_equipment_detail_prompt() -> str:
-    return (
-        "Inspect only equipment physically held by the performer. Ignore equipment in the background. "
-        "Describe the visible object shape, its count and how it is held. "
-        "Do not infer an exercise or required equipment. "
-        "If the implement type is not visually clear, use unknown. "
-        "Return JSON with heldEquipment (array of names), objectCount (integer or null), "
-        "visibleShape (short string), holdingPattern (short string), uncertain (boolean)."
-    )
-
-
 def source_equipment_detail_is_clear(payload: Any) -> bool:
     return bool(
         isinstance(payload, dict)
@@ -9257,150 +9088,6 @@ def source_equipment_detail_is_clear(payload: Any) -> bool:
         and isinstance(payload.get("visibleShape"), str) and payload["visibleShape"].strip()
         and isinstance(payload.get("holdingPattern"), str) and payload["holdingPattern"].strip()
     )
-
-
-def two_scale_required_equipment_quantity_evidence(
-    payload: Any,
-    requirements: list[dict[str, Any]],
-) -> tuple[bool, bool]:
-    """Return whether paired active implements meet their explicit count evidence."""
-    quantity_requirements = [
-        requirement for requirement in requirements
-        if requirement.get("role") == "active_implement"
-        and int(requirement.get("minimumObjectCount", 1)) > 1
-    ]
-    if not quantity_requirements:
-        return True, False
-    if not source_equipment_detail_is_clear(payload):
-        return False, True
-    for requirement in quantity_requirements:
-        if int(payload["objectCount"]) < int(requirement["minimumObjectCount"]):
-            return False, False
-        if not two_scale_required_equipment_observed(
-            {"visibleEquipment": payload["heldEquipment"]},
-            equipment=str(requirement["normalizedName"]),
-        ):
-            return False, False
-    return True, False
-
-
-def build_two_scale_evidence_consistency_prompt(
-    *,
-    exercise_name: str,
-    equipment: str,
-    contract: dict[str, Any] | None,
-    identity: dict[str, Any] | None,
-    uniform_results: list[dict[str, Any] | None],
-    motion_results: list[dict[str, Any] | None],
-    completeness: dict[str, Any] | None,
-    motion_observation: dict[str, Any] | None,
-    equipment_detail: dict[str, Any] | None = None,
-) -> str:
-    evidence = {
-        "identity": identity,
-        "uniform": uniform_results,
-        "motion": motion_results,
-        "completeness": completeness,
-        "targetBlindMotionObservation": motion_observation,
-        "targetBlindFullResolutionEquipment": equipment_detail,
-    }
-    topology = movement_topology_from_contract(contract)
-    topology_guidance = (
-        "Candidate movement topology: "
-        + json.dumps(topology, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
-        + "\n"
-        if topology is not None else ""
-    )
-    return (
-        "Audit only the consistency of independent written visual observations. Do not inspect or imagine images, "
-        "and do not repair conflicting evidence in favor of the requested exercise.\n"
-        f"Exact target exercise: {exercise_name}\n"
-        "Required equipment role policy:\n"
-        + two_scale_equipment_role_policy(exercise_name, contract)
-        + "\n"
-        + two_scale_contract_authority_guidance(contract)
-        + topology_guidance
-        + "Independent observation evidence: "
-        + json.dumps(evidence, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
-        + "\nTarget-blind observations are intentionally independent and may be noisy. A missing qualifier is not a "
-        "contradiction. A loose posture description is not a contradiction when the visible action sequence otherwise "
-        "matches. Mark a contradiction as corroborated only when the same incompatible action, equipment, phase, or "
-        "boundary is stated by at least two independent observations, or when one target-aware observation explicitly "
-        "rejects the target. Do not let one outlying target-blind description override several mutually consistent "
-        "observations. Set a supported field to uncertain when the written observations do not prove it. For required "
-        "equipment, require written evidence that each role condition in the policy is satisfied; primary implements "
-        "must be visibly engaged during action, support surfaces must show body contact in the relevant phase, and "
-        "setup fixtures require direct evidence of appropriate setup use when shown. A fixture in the background alone "
-        "does not prove the setup role. "
-        "Full-resolution equipment evidence concerns only the held implement; it cannot establish action, "
-        "complete execution, or override an unresolved action conflict. Uncertain equipment detail is not proof. "
-        "When required named equipment is none, this means no named-implement restriction, not forbidden equipment. "
-        "A visible support surface alone cannot establish an equipment contradiction. "
-        "completeExecutionSupported requires the target-specific meaningful start, all required phases in order, "
-        "and its natural return or finish.\n"
-        "Return JSON only with exactly: "
-        '{"corroboratedConflict":false,"targetIdentitySupported":"true|false|uncertain",'
-        '"requiredEquipmentSupported":"true|false|uncertain|not_applicable",'
-        '"completeExecutionSupported":"true|false|uncertain",'
-        '"corroboratedContradictions":["short contradiction with supporting observations"]}'
-    )
-
-
-def two_scale_evidence_consistency_passed(
-    payload: dict[str, Any] | None,
-    *,
-    equipment: str,
-) -> bool:
-    return not two_scale_evidence_consistency_rejection_reasons(payload, equipment=equipment)
-
-
-def two_scale_evidence_consistency_rejection_reasons(
-    payload: dict[str, Any] | None,
-    *,
-    equipment: str,
-) -> list[str]:
-    if not isinstance(payload, dict):
-        payload = {}
-    contradictions = payload.get("corroboratedContradictions")
-    reasons: list[str] = []
-    if (
-        payload.get("corroboratedConflict") is not False
-        or not isinstance(contradictions, list)
-        or contradictions
-    ):
-        reasons.append("two_scale_source_evidence_consistency_incomplete")
-
-    identity = parse_optional_bool(payload.get("targetIdentitySupported"))
-    if identity is False:
-        reasons.append("two_scale_source_identity_failed")
-    elif identity is not True:
-        reasons.extend((
-            "two_scale_source_identity_review_incomplete",
-            "two_scale_source_evidence_consistency_incomplete",
-        ))
-
-    equipment_value = str(payload.get("requiredEquipmentSupported") or "").strip().casefold()
-    if equipment == "none" and equipment_value in {"true", "not_applicable"}:
-        pass
-    elif equipment == "none":
-        reasons.append("two_scale_source_evidence_consistency_incomplete")
-    elif parse_optional_bool(equipment_value) is False:
-        reasons.append("two_scale_source_required_equipment_not_observed")
-    elif parse_optional_bool(equipment_value) is not True:
-        reasons.extend((
-            "two_scale_source_required_equipment_not_observed",
-            "two_scale_source_evidence_consistency_incomplete",
-        ))
-
-    complete = parse_optional_bool(payload.get("completeExecutionSupported"))
-    if complete is False:
-        reasons.append("two_scale_source_incomplete_movement")
-    elif complete is not True:
-        reasons.extend((
-            "two_scale_source_completeness_observation_inconsistent",
-            "two_scale_source_evidence_consistency_incomplete",
-        ))
-    return dedupe_text(reasons)
 
 
 def generate_specific_exercise_motion_contract(
@@ -9504,56 +9191,6 @@ def resolve_two_scale_exercise_motion_contract(
         request_timeout_seconds=300.0,
     )
     return resolved if error is None else None, raw, error
-
-
-def build_two_scale_topology_verification_prompt(
-    *,
-    exercise_name: str,
-    equipment: str,
-    contract: dict[str, Any],
-) -> str:
-    topology = movement_topology_from_contract(contract)
-    ongoing_action_interval = movement_topology_accepts_ongoing_action_interval(topology)
-    endpoint_evidence_required = bool(topology and topology.get("endpointEvidenceRequired", True))
-    return (
-        "Verify an exact exercise-specific movement topology in chronological contact sheets. Judge only visible "
-        "frames and ignore titles, captions, diagrams, and written labels.\n"
-        f"Target exercise: {exercise_name}\n"
-        "Required equipment role policy:\n"
-        + two_scale_equipment_role_policy(exercise_name, contract)
-        + "\n"
-        + two_scale_contract_authority_guidance(contract)
-        + "Candidate topology to verify: "
-        + json.dumps(topology, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
-        + "\nFor every mandatory phase, return its exact phaseId once, visible true only when that distinct phase is "
-        "actually shown. Return visible phases in their order in the chronological contact sheets. Do not infer a phase "
-        "from the exercise name, and do not return timestamps, frame numbers, tile numbers, or numeric positions. "
-        + (
-            "Start and finish posture evidence is not part of this action-only contract; report both state matches as uncertain. "
-            if not endpoint_evidence_required else
-            "Set startStateMatch and endStateMatch to uncertain when the exact contract posture is not visible. "
-        )
-        + "Set requiredEquipmentMatch=match only when every role condition in the "
-        "equipment policy is visibly supported, mismatch only for a clear contradiction, and uncertain when any role "
-        "is not established. A setup fixture is not required to be contacted during the repetition, but presence alone "
-        "does not prove appropriate setup use. Set requiredEquipmentMatch to not_applicable only when no equipment roles are listed. "
-        + (
-            "For this ongoing-action topology, complete is true when every required sustained-action phase is visibly "
-            "proven; startStateMatch and endStateMatch may be uncertain, but never mismatch.\n"
-            if ongoing_action_interval
-            else (
-                "complete is true only when every required action phase is visibly proven in order.\n"
-                if not endpoint_evidence_required else
-                "complete is true only when the start, every phase in order, and the required finish are visibly proven.\n"
-            )
-        )
-        + "Return JSON only with exactly: "
-        '{"startStateMatch":"match|mismatch|uncertain","phaseEvidence":['
-        '{"phaseId":"exact id","visible":false,"evidence":"short visible fact"}],'
-        '"endStateMatch":"match|mismatch|uncertain",'
-        '"requiredEquipmentMatch":"match|mismatch|uncertain|not_applicable",'
-        '"complete":false,"evidence":"short sequence evidence"}'
-    )
 
 
 def normalize_two_scale_topology_positions(
@@ -10546,6 +10183,21 @@ def validate_two_scale_source_with_caption_images(
             raise SourceReviewCacheMiss("The exact source-review cache is not a complete pass.")
         return cached
     output_dir.mkdir(parents=True, exist_ok=True)
+
+    def stage_output_paths(payload: dict[str, Any]) -> list[Path]:
+        outputs = [Path(path) for name in ("uniformContactSheetPaths", "motionContactSheetPaths")
+                   for path in payload.get(name, [])]
+        if payload.get("sourceEvidencePolicyVersion") is not None:
+            outputs.extend(dict.fromkeys(
+                Path(path).parent / "contact_sheet_evidence.json"
+                for name in ("uniformContactSheetPaths", "motionContactSheetPaths")
+                for path in payload.get(name, [])
+            ))
+        outputs.extend(Path(path) for path in payload.get("sourceCycleRoleImagePaths", []))
+        outputs.extend(Path(path) for path in payload.get("sourceActionReviewImagePaths", []))
+        outputs.extend(Path(path) for path in payload.get("sourceCleanIntervalContextImagePaths", []))
+        return outputs
+
     with stage_lock(checkpoint):
         cached = load_stage(checkpoint, key)
         if (cached is not None and cached.get("reviewStatus") in {"passed", "rejected"}
@@ -10598,15 +10250,7 @@ def validate_two_scale_source_with_caption_images(
                     "derivedFromLegacyStage": True,
                     "legacyStageKey": legacy_key,
                 }
-                outputs = [Path(path) for name in ("uniformContactSheetPaths", "motionContactSheetPaths")
-                           for path in migrated.get(name, [])]
-                if migrated.get("sourceEvidencePolicyVersion") is not None:
-                    outputs.extend(dict.fromkeys(Path(path).parent / "contact_sheet_evidence.json"
-                        for name in ("uniformContactSheetPaths", "motionContactSheetPaths")
-                        for path in migrated.get(name, [])))
-                outputs.extend(Path(path) for path in migrated.get("sourceCycleRoleImagePaths", []))
-                outputs.extend(Path(path) for path in migrated.get("sourceActionReviewImagePaths", []))
-                outputs.extend(Path(path) for path in migrated.get("sourceCleanIntervalContextImagePaths", []))
+                outputs = stage_output_paths(migrated)
                 if outputs and all(path.is_file() for path in outputs):
                     save_stage(checkpoint, key, migrated, list(dict.fromkeys(outputs)))
                     verified_migration = load_stage(checkpoint, key)
@@ -10643,15 +10287,7 @@ def validate_two_scale_source_with_caption_images(
             and ((result.get("gates", {}).get("structuredEvidence", {}).get("correction") or {})
                  .get("mode") != "retained_child_transition_review")
         ):
-            outputs = [Path(path) for name in ("uniformContactSheetPaths", "motionContactSheetPaths")
-                       for path in result.get(name, [])]
-            if result.get("sourceEvidencePolicyVersion") is not None:
-                outputs.extend(dict.fromkeys(Path(path).parent / "contact_sheet_evidence.json"
-                    for name in ("uniformContactSheetPaths", "motionContactSheetPaths")
-                    for path in result.get(name, [])))
-            outputs.extend(Path(path) for path in result.get('sourceCycleRoleImagePaths', []))
-            outputs.extend(Path(path) for path in result.get('sourceActionReviewImagePaths', []))
-            outputs.extend(Path(path) for path in result.get('sourceCleanIntervalContextImagePaths', []))
+            outputs = stage_output_paths(result)
             save_stage(checkpoint, key, result, outputs)
         return result
 
@@ -12693,6 +12329,33 @@ def enforce_final_output_source_comparison_contract(
     return updated
 
 
+def _repaired_visual_review(
+    parsed: dict[str, Any],
+    *,
+    warning: str,
+    reconciliation_key: str,
+    reconciliation: dict[str, Any],
+) -> dict[str, Any]:
+    updated = dict(parsed)
+    updated.update({
+        "passed": False,
+        "approved": False,
+        "retry": False,
+        "needsRetry": False,
+        "reject": [],
+        "rejectionReasons": ["visual_review_contradicted"],
+        "hardRejectionReasons": ["visual_review_contradicted"],
+        "warningReasons": dedupe_text(
+            [*payload_string_list(parsed.get("warningReasons")), warning]
+        ),
+        "failureOwner": "review",
+        "reviewStatus": "needs_manual_review",
+        "underlyingMotionRejected": False,
+        reconciliation_key: reconciliation,
+    })
+    return updated
+
+
 def reconcile_omitted_support_render_contradiction(
     parsed: dict[str, Any],
     *,
@@ -12738,31 +12401,16 @@ def reconcile_omitted_support_render_contradiction(
     if str(skeleton_payload.get("groundContactMode") or "").casefold() != "none":
         return parsed
 
-    warning = "final_output_omitted_support_context_repaired"
-    updated = dict(parsed)
-    updated.update(
-        {
-            "passed": False,
-            "approved": False,
-            "retry": False,
-            "needsRetry": False,
-            "reject": [],
-            "rejectionReasons": ["visual_review_contradicted"],
-            "hardRejectionReasons": ["visual_review_contradicted"],
-            "warningReasons": dedupe_text(
-                [*payload_string_list(parsed.get("warningReasons")), warning]
-            ),
-            "failureOwner": "review",
-            "reviewStatus": "needs_manual_review",
-            "underlyingMotionRejected": False,
-            "supportContextReconciliation": {
-                "status": "repaired",
-                "reason": "validator_inferred_floor_contact_from_prop_omitting_render",
-                "originalReject": sorted(reject_tags),
-            },
-        }
+    return _repaired_visual_review(
+        parsed,
+        warning="final_output_omitted_support_context_repaired",
+        reconciliation_key="supportContextReconciliation",
+        reconciliation={
+            "status": "repaired",
+            "reason": "validator_inferred_floor_contact_from_prop_omitting_render",
+            "originalReject": sorted(reject_tags),
+        },
     )
-    return updated
 
 
 def reconcile_source_confirmed_contract_contradiction(
@@ -12823,33 +12471,16 @@ def reconcile_source_confirmed_contract_contradiction(
     if not approved_with_inconsistent_fields:
         return parsed
 
-    warning = "final_output_source_confirmed_contract_contradiction_repaired"
-    updated = dict(parsed)
-    updated.update(
-        {
-            "passed": False,
-            "approved": False,
-            "retry": False,
-            "needsRetry": False,
-            "reject": [],
-            "rejectionReasons": ["visual_review_contradicted"],
-            "hardRejectionReasons": ["visual_review_contradicted"],
-            "warningReasons": dedupe_text(
-                [*payload_string_list(parsed.get("warningReasons")), warning]
-            ),
-            "failureOwner": "review",
-            "reviewStatus": "needs_manual_review",
-            "underlyingMotionRejected": False,
-            "contractContradictionReconciliation": {
-                "status": "repaired",
-                "reason": (
-                    "exact_source_and_output_metrics_confirm_visible_motion"
-                ),
-                "originalReject": sorted(reject_tags),
-            },
-        }
+    return _repaired_visual_review(
+        parsed,
+        warning="final_output_source_confirmed_contract_contradiction_repaired",
+        reconciliation_key="contractContradictionReconciliation",
+        reconciliation={
+            "status": "repaired",
+            "reason": "exact_source_and_output_metrics_confirm_visible_motion",
+            "originalReject": sorted(reject_tags),
+        },
     )
-    return updated
 
 
 def normalize_final_output_validator_score(value: Any) -> float:
@@ -16647,22 +16278,29 @@ def materialized_hinged_upper_limb_pull_observability_metrics(
     }
 
 
-def torso_lean_degrees_for_frames(frames: list[dict[str, Any]]) -> float:
-    lean_degrees: list[float] = []
+_UPPER_BODY_CENTER_JOINTS = ("head", "neck", "spine3", "left_shoulder", "right_shoulder")
+_PELVIS_CENTER_JOINTS = ("pelvis", "root", "hips", "left_hip", "right_hip")
+_LOWER_BODY_CENTER_JOINTS = ("left_foot", "right_foot", "left_ankle", "right_ankle")
+
+
+def _body_center_pairs(
+    frames: list[dict[str, Any]],
+    lower_joints: tuple[str, ...],
+):
     for frame in frames:
         joints = frame.get("joints")
         if not isinstance(joints, dict):
             continue
-        upper = representative_joint_center(
-            joints,
-            ("head", "neck", "spine3", "left_shoulder", "right_shoulder"),
-        )
-        lower = representative_joint_center(
-            joints,
-            ("pelvis", "root", "hips", "left_hip", "right_hip"),
-        )
+        upper = representative_joint_center(joints, _UPPER_BODY_CENTER_JOINTS)
+        lower = representative_joint_center(joints, lower_joints)
         if upper is None or lower is None:
             continue
+        yield joints, upper, lower
+
+
+def torso_lean_degrees_for_frames(frames: list[dict[str, Any]]) -> float:
+    lean_degrees: list[float] = []
+    for _joints, upper, lower in _body_center_pairs(frames, _PELVIS_CENTER_JOINTS):
         vector = [upper[axis] - lower[axis] for axis in range(3)]
         length = vector3_length(vector)
         if length <= 1e-6:
@@ -18702,26 +18340,7 @@ def write_critical_vlm_error_report(
     critical = add_vlm_context(exc, **(context or {}))
     if critical is None:
         return None
-    report_path = output_dir / "vlm_critical_error.json"
-    try:
-        output_dir.mkdir(parents=True, exist_ok=True)
-        report_path.write_text(
-            json.dumps(
-                {
-                    "schemaVersion": 1,
-                    "error": vlm_error_payload(critical),
-                    "context": context or {},
-                    "traceback": "".join(traceback.format_exception(type(exc), exc, exc.__traceback__)),
-                },
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-        critical.add_details(criticalErrorReportPath=str(report_path))
-        return report_path
-    except Exception as report_exc:
-        critical.add_details(criticalErrorReportWriteError=str(report_exc))
-        return None
+    return write_critical_vlm_report(output_dir, exc, critical, context)
 
 
 def build_exercise_motion_contract_resolver(
@@ -19079,14 +18698,7 @@ def run_bake_and_rank_pipeline(
             or request.adaptive_preview_settings
             or request.pre_reconstruction_source_validation
             or request.two_scale_source_validation
-            or (
-                request.comparative_segment_selection_enabled
-                and request.visual_decision_backend == "clef-systemone"
-            )
-            or (
-                request.final_output_validation
-                and effective_final_output_review_backend(request) == "qwen-chat"
-            )
+            or request.final_output_validation
         ):
             if vision_session is None and loop_ranker is None:
                 vision_session = LazyLlamaCppVisionSession(request)
@@ -19191,26 +18803,11 @@ def run_bake_and_rank_pipeline(
                     rankings = effective_ranker(review_items, request)
                     pipeline_timings["reviewRankingSeconds"] = elapsed_seconds(stage_started)
                 stage_started = time.perf_counter()
-                if max_selected_results_for_request(request) > 1:
-                    choose_kwargs: dict[str, Any] = {"request": request}
-                    if final_output_caption_images is not None:
-                        choose_kwargs["final_output_caption_images"] = final_output_caption_images
-                    selected_results, rejected_best = choose_top_materialized_review_items(
-                        review_items,
-                        rankings,
-                        **choose_kwargs,
-                    )
-                    selected = selected_results[0] if selected_results else None
-                else:
-                    choose_kwargs = {"request": request}
-                    if final_output_caption_images is not None:
-                        choose_kwargs["final_output_caption_images"] = final_output_caption_images
-                    selected, rejected_best = choose_best_materialized_review_item(
-                        review_items,
-                        rankings,
-                        **choose_kwargs,
-                    )
-                    selected_results = [selected] if selected is not None else []
+                selected_results, rejected_best = _select_materialized_results(
+                    review_items, rankings, request, final_output_caption_images,
+                    max_selected_results=max_selected_results_for_request(request),
+                )
+                selected = selected_results[0] if selected_results else None
                 pipeline_timings["selectionMaterializationSeconds"] = elapsed_seconds(stage_started)
                 mark_parallel_candidate_final_selection_statuses(
                     candidate_results,
@@ -19526,40 +19123,6 @@ def materialized_source_family_block_reason(
     return None
 
 
-def source_family_failure_stage(
-    result: dict[str, Any],
-    *,
-    materialized_rejection_reasons: Iterable[str] = (),
-) -> str | None:
-    """Classify failed windows by the pipeline layer that owned the failure.
-
-    Window-local failures do not establish that an entire source video is
-    unusable; another observed interval can contain the requested movement.
-    """
-    if any(str(reason).strip() for reason in materialized_rejection_reasons):
-        # A materialized verdict belongs to this exact source window. It must
-        # not poison sibling windows that may contain a complete, trackable
-        # repetition.
-        return None
-    status = str(result.get("status") or "").strip()
-    if status in {
-        "rejected_raw_reconstruction_validation",
-        "rejected_incomplete_reconstruction_tracking",
-        "rejected_reconstruction_validation",
-    }:
-        # Reconstruction failures are pipeline/configuration dependent and
-        # recoverable through another window or track.
-        return None
-    if status in {
-        "skipped_source_gate",
-        "skipped_pre_reconstruction_source_validation",
-    } or candidate_result_source_segment_detection_no_span(result):
-        return None
-    if status == "failed":
-        return None
-    return None
-
-
 _SYSTEMIC_CONTROLLED_FIT_REASONS = frozenset(
     {
         "source_support_validation_unresolved",
@@ -19642,6 +19205,15 @@ def _systemic_multi_window_failure_signature(
 
 
 _SourceFailureWindows = dict[tuple[str, str, str], dict[tuple[int, int], str]]
+
+
+def source_family_failure_stage(
+    result: dict[str, Any],
+    *,
+    materialized_rejection_reasons: Iterable[str] = (),
+) -> str | None:
+    """Window-local failures never disqualify a whole source video."""
+    return None
 
 
 def _record_converged_source_failure(
@@ -19855,6 +19427,19 @@ def should_queue_parent_source_window_fallback(
     return False, None
 
 
+def _review_item_and_ranking_from_manifest_entry(
+    entry: dict[str, Any],
+    motion_context: dict[str, Any] | None = None,
+) -> tuple[ReviewItem, LoopRanking] | None:
+    ranking_payload = entry.get("ranking")
+    if not isinstance(ranking_payload, dict):
+        return None
+    return (
+        review_item_from_manifest(entry),
+        ranking_with_motion_context(ranking_from_manifest(ranking_payload), motion_context),
+    )
+
+
 def run_bake_and_rank_reselection(
     *,
     workspace: Path,
@@ -19892,13 +19477,11 @@ def run_bake_and_rank_reselection(
         if not isinstance(entry, dict):
             continue
         entry = with_revalidation_contract(entry, current_exercise_contract)
-        ranking_payload = entry.get("ranking")
-        ranking = ranking_from_manifest(ranking_payload) if isinstance(ranking_payload, dict) else None
-        if ranking is None:
+        item_ranking = _review_item_and_ranking_from_manifest_entry(entry, motion_context)
+        if item_ranking is None:
             ranked_review_entries.append(entry)
             continue
-        item = review_item_from_manifest(entry)
-        ranking = ranking_with_motion_context(ranking, motion_context)
+        item, ranking = item_ranking
         review_items.append(item)
         rankings.append(ranking)
         ranked_review_entries.append({**entry, "ranking": ranking_to_manifest(ranking)})
@@ -19908,11 +19491,11 @@ def run_bake_and_rank_reselection(
         if not isinstance(selected_payload, dict):
             continue
         selected_payload = with_revalidation_contract(selected_payload, current_exercise_contract)
-        ranking_payload = selected_payload.get("ranking")
-        if not isinstance(ranking_payload, dict):
+        item_ranking = _review_item_and_ranking_from_manifest_entry(selected_payload, motion_context)
+        if item_ranking is None:
             continue
-        ranking = ranking_with_motion_context(ranking_from_manifest(ranking_payload), motion_context)
-        review_items.append(review_item_from_manifest(selected_payload))
+        item, ranking = item_ranking
+        review_items.append(item)
         rankings.append(ranking)
 
     if not review_items:
@@ -20136,6 +19719,22 @@ def revalidate_library_workspace(
             return bake_manifest_path
         return exercise_workspace / "selected" / "selection_manifest.json"
 
+    def load_selection_manifests(
+        exercise_workspace: Path,
+    ) -> tuple[dict[str, Any], dict[str, Any] | None]:
+        manifest = loads_reconstruction_metadata(
+            workspace_manifest_path(exercise_workspace).read_text(encoding="utf-8")
+        )
+        selected_path = exercise_workspace / "selected" / "selection_manifest.json"
+        selected = None
+        if selected_path.exists():
+            try:
+                loaded = loads_reconstruction_metadata(selected_path.read_text(encoding="utf-8"))
+                selected = loaded if isinstance(loaded, dict) else None
+            except (OSError, json.JSONDecodeError):
+                selected = None
+        return manifest, selected
+
     def exercise_identity(
         manifest: dict[str, Any],
         exercise_workspace: Path,
@@ -20272,7 +19871,6 @@ def revalidate_library_workspace(
             or marker.get("status") not in {"valid", "invalid", "needs_manual_review"}
         ):
             return None
-        manifest_path = workspace_manifest_path(exercise_workspace)
         selected_manifest_path = exercise_workspace / "selected" / "selection_manifest.json"
         if (
             selected_manifest_path.exists()
@@ -20280,16 +19878,9 @@ def revalidate_library_workspace(
             < RETAINED_SELECTED_REVALIDATION_VERSION
         ):
             return None
-        manifest = loads_reconstruction_metadata(manifest_path.read_text(encoding="utf-8"))
-        if selected_manifest_path.exists():
-            try:
-                selected_manifest = loads_reconstruction_metadata(
-                    selected_manifest_path.read_text(encoding="utf-8")
-                )
-                if isinstance(selected_manifest, dict):
-                    manifest = selected_manifest
-            except (OSError, json.JSONDecodeError):
-                pass
+        manifest, selected_manifest = load_selection_manifests(exercise_workspace)
+        if selected_manifest is not None:
+            manifest = selected_manifest
         exercise_id, exercise_name = exercise_identity(manifest, exercise_workspace)
         return {
             **marker,
@@ -20328,14 +19919,15 @@ def revalidate_library_workspace(
             else existing
         )
         selected_payload = retained_selected_payload(selected_manifest, exercise_workspace)
-        if not isinstance(selected_payload, dict) or not isinstance(selected_payload.get("ranking"), dict):
+        if not isinstance(selected_payload, dict):
             return None
         exercise_id, _exercise_name = exercise_identity(selected_manifest, exercise_workspace)
-        ranking = ranking_with_motion_context(
-            ranking_from_manifest(selected_payload["ranking"]),
-            motion_context_by_exercise_id.get(exercise_id, {}),
+        item_ranking = _review_item_and_ranking_from_manifest_entry(
+            selected_payload, motion_context_by_exercise_id.get(exercise_id, {}),
         )
-        item = review_item_from_manifest(selected_payload)
+        if item_ranking is None:
+            return None
+        item, ranking = item_ranking
         ranking = apply_loop_continuity_adjustment(item, ranking)
         return (
             exercise_workspace,
@@ -20414,18 +20006,16 @@ def revalidate_library_workspace(
         starting_identity = current_artifact_identity(exercise_workspace)
         bake_workspace = exercise_workspace / "bake"
         selection_path = workspace_manifest_path(exercise_workspace)
-        existing = loads_reconstruction_metadata(selection_path.read_text(encoding="utf-8"))
         selected_manifest_path = exercise_workspace / "selected" / "selection_manifest.json"
+        existing, selected_manifest = load_selection_manifests(exercise_workspace)
         previous_selected_entry: dict[str, Any] | None = None
-        selected_manifest: dict[str, Any] | None = None
-        if selected_manifest_path.exists():
+        if selected_manifest is not None:
             try:
-                selected_manifest = loads_reconstruction_metadata(selected_manifest_path.read_text(encoding="utf-8"))
                 selected_payload = retained_selected_payload(selected_manifest, exercise_workspace)
-                if isinstance(selected_payload, dict):
-                    previous_selected_entry = selected_payload
             except (OSError, json.JSONDecodeError):
-                previous_selected_entry = None
+                selected_payload = None
+            if isinstance(selected_payload, dict):
+                previous_selected_entry = selected_payload
         exercise_id, exercise_name = exercise_identity(
             selected_manifest if isinstance(selected_manifest, dict) else existing,
             exercise_workspace,
@@ -20440,15 +20030,13 @@ def revalidate_library_workspace(
 
         def validate_retained_selected_artifact() -> tuple[str, list[str]]:
             nonlocal validation_diagnostics
-            if previous_selected_entry is None or not isinstance(
-                previous_selected_entry.get("ranking"), dict
-            ):
-                raise ValueError("Retained selected artifact has no ranking evidence")
-            item = review_item_from_manifest(previous_selected_entry)
-            ranking = ranking_with_motion_context(
-                ranking_from_manifest(previous_selected_entry["ranking"]),
-                context,
+            item_ranking = (
+                _review_item_and_ranking_from_manifest_entry(previous_selected_entry, context)
+                if isinstance(previous_selected_entry, dict) else None
             )
+            if item_ranking is None:
+                raise ValueError("Retained selected artifact has no ranking evidence")
+            item, ranking = item_ranking
             if item.skeleton_path.exists():
                 try:
                     selected_payload = loads_reconstruction_metadata(
@@ -22299,7 +21887,6 @@ def process_ranked_candidates_until_final_selection(
     review_item_entries: list[dict[str, Any]] = []
     rankings: list[LoopRanking] = []
     selection_attempts: list[dict[str, Any]] = []
-    accepted_best: SelectedArtifact | None = None
     accepted_results: list[SelectedArtifact] = []
     rejected_best: SelectedArtifact | None = None
     max_selected_results = max_selected_results_for_request(request)
@@ -22542,30 +22129,11 @@ def process_ranked_candidates_until_final_selection(
                 (final_output_caption_images,),
                 candidate_deadline,
             ):
-                if max_selected_results > 1:
-                    remaining_result_slots = max(1, max_selected_results - len(accepted_results))
-                    choose_kwargs: dict[str, Any] = {
-                        "request": request,
-                        "max_results": remaining_result_slots,
-                    }
-                    if final_output_caption_images is not None:
-                        choose_kwargs["final_output_caption_images"] = final_output_caption_images
-                    local_selected_results, local_rejected_best = choose_top_materialized_review_items(
-                        local_review_items,
-                        local_rankings,
-                        **choose_kwargs,
-                    )
-                    selected = local_selected_results[0] if local_selected_results else None
-                else:
-                    choose_kwargs = {"request": request}
-                    if final_output_caption_images is not None:
-                        choose_kwargs["final_output_caption_images"] = final_output_caption_images
-                    selected, local_rejected_best = choose_best_materialized_review_item(
-                        local_review_items,
-                        local_rankings,
-                        **choose_kwargs,
-                    )
-                    local_selected_results = [selected] if selected is not None else []
+                local_selected_results, local_rejected_best = _select_materialized_results(
+                    local_review_items, local_rankings, request, final_output_caption_images,
+                    max_selected_results=max_selected_results,
+                    accepted_count=len(accepted_results),
+                )
             timings["selectionMaterializationSeconds"] = round(
                 float(timings["selectionMaterializationSeconds"]) + elapsed_seconds(stage_started),
                 3,
@@ -22664,204 +22232,116 @@ def process_ranked_candidates_until_final_selection(
             timings["stopReason"] = "needs_definition_review"
             timings["terminalOutcome"] = "definition_review_required"
             break
-        if not local_review_items:
+        # Both failure paths share source blocking, parent scheduling and retry order.
+        # Only a completed materialized rejection can spend the final review budget.
+        reviewed = bool(local_review_items)
+        if reviewed:
+            if primary_selection is None:
+                primary_selection = evaluate_interval(local_review_items)
+            local_rankings, local_selected_results, local_rejected_best = primary_selection
+            rankings.extend(local_rankings)
+            if local_selected_results:
+                attempt_payload["accepted"] = True
+                attempt_payload["selectionScore"] = selected_artifact_score(local_selected_results[0])
+                result["finalSelectionStatus"] = "accepted_after_materialized_review"
+                result["finalSelectionScore"] = selected_artifact_score(local_selected_results[0])
+                bake_and_rank_progress(
+                    "candidate "
+                    f"{processed_new_candidate_count}: {ranked_candidate_progress_label(ranked_candidate)} "
+                    f"accepted score={selected_artifact_score(local_selected_results[0]):.3f}"
+                )
+                accepted_results.extend(local_selected_results)
+                accepted_results = sorted(
+                    accepted_results,
+                    key=selected_artifact_sort_key,
+                    reverse=True,
+                )[:max_selected_results]
+                if len(accepted_results) >= max_selected_results:
+                    break
+                continue
+
+            result["finalSelectionStatus"] = "rejected_after_materialized_review"
+            rejection_reasons: list[str] = []
+            if local_rejected_best is not None:
+                rejected_score = selected_artifact_score(local_rejected_best)
+                rejection_reasons = materialized_rejection_reason_tags(local_rejected_best)
+                attempt_payload["rejectedBestScore"] = rejected_score
+                attempt_payload["rejectionReasons"] = rejection_reasons
+                result["finalRejectedBestScore"] = rejected_score
+                result["finalOutputRejectionIndex"] = final_output_rejection_count + 1
+                result["finalOutputRejectionReasons"] = rejection_reasons
+                final_output_rejection_count += 1
+                timings["finalOutputRejectionCount"] = final_output_rejection_count
+                if (
+                    rejected_best is None
+                    or selected_artifact_score(local_rejected_best) > selected_artifact_score(rejected_best)
+                ):
+                    rejected_best = local_rejected_best
+            acceptance_decision, missing_evidence = _interval_review_outcome(local_rejected_best, rejection_reasons)
+            if acceptance_decision.get("failure_owner"):
+                result["failureOwner"] = acceptance_decision["failure_owner"]
+            if missing_evidence:
+                result["status"] = (
+                    "needs_manual_review" if acceptance_decision.get("failure_owner") == "review"
+                    else "needs_source_review"
+                )
+                result["finalSelectionStatus"] = "review_incomplete"
+                result["missingEvidenceReasons"] = missing_evidence
+                result.pop("finalOutputRejectionIndex", None)
+                final_output_rejection_count -= 1
+                timings["finalOutputRejectionCount"] = final_output_rejection_count
+                bake_and_rank_progress(
+                    f"Validation incomplete: {ranked_candidate.exercise_name} | "
+                    + ", ".join(missing_evidence)
+                )
+                # Keep the attempt for diagnostics and the next bounded review pass;
+                # missing evidence must not blacklist the source or trigger recuts.
+                continue
+            source_family_block_reason = materialized_source_family_block_reason(
+                rejection_reasons,
+                allow_soft_reasons=False,
+            )
+        else:
             if result.get("status") != "failed":
                 result["finalSelectionStatus"] = "not_reviewable"
             result_timings = result.get("timings") if isinstance(result.get("timings"), dict) else {}
-            total_seconds = result_timings.get("totalSeconds") if isinstance(result_timings, dict) else None
+            total_seconds = result_timings.get("totalSeconds")
             source_family_block_reason = terminal_source_family_block_reason(result)
-            converged_source_family_block = _record_converged_source_failure(
-                source_family_failure_attempts,
-                source_family_key=source_family_key,
-                ranked_candidate=ranked_candidate,
-                attempt_key=attempt_key,
-                result=result,
-            )
-            if source_family_block_reason is None and converged_source_family_block is not None:
-                source_family_block_reason = str(converged_source_family_block["reason"])
-            if source_family_key is not None and source_family_block_reason is not None:
-                source_family_block_payload = converged_source_family_block or {
-                    "sourceFamilyKey": source_family_key,
-                    "reason": source_family_block_reason,
-                    "sourceWindowAttemptKey": attempt_key,
-                    "candidateRank": ranked_candidate.candidate_rank,
-                    "exerciseName": ranked_candidate.exercise_name,
-                    "candidateTitle": ranked_candidate.title,
-                    "videoId": ranked_candidate.candidate.get("videoId"),
-                    "sourceWindow": source_chunk_hint_manifest(ranked_candidate.source_chunk_hint),
-                }
-                blocked_source_families.setdefault(source_family_key, source_family_block_payload)
-                timings["blockedSourceFamilyCount"] = len(blocked_source_families)
-                timings["blockedSourceFamilies"] = list(blocked_source_families.values())
-                result["sourceFamilyBlockedAfterTerminalFailure"] = True
-                result["sourceFamilyBlockKey"] = source_family_key
-                result["sourceFamilyBlockReason"] = source_family_block_reason
-                attempt_payload["sourceFamilyBlockedAfterTerminalFailure"] = True
-                attempt_payload["sourceFamilyBlockKey"] = source_family_key
-                attempt_payload["sourceFamilyBlockReason"] = source_family_block_reason
-                bake_and_rank_progress(
-                    "source family blocked after terminal failure: "
-                    f"{ranked_candidate_progress_label(ranked_candidate)} "
-                    f"reason={source_family_block_reason}"
-                )
-            if allow_parent_source_window_fallback and source_family_block_reason is None:
-                (
-                    should_queue_parent,
-                    parent_fallback_reason,
-                ) = should_queue_parent_source_window_fallback_after_pre_reconstruction_rejection(
-                    ranked_candidate,
-                    result,
-                    request=request,
-                )
-            else:
-                should_queue_parent = False
-                parent_fallback_reason = None
-            if should_queue_parent and parent_fallback_reason is not None:
-                parent_fallback_candidate = ranked_candidate_with_parent_source_window_fallback(
-                    ranked_candidate,
-                    reason=parent_fallback_reason,
-                    request=request,
-                    prefer_broader_parent=True,
-                )
-                if parent_fallback_candidate is not None:
-                    parent_fallback_key = ranked_candidate_attempt_key(parent_fallback_candidate)
-                    if parent_fallback_key not in queued_attempt_keys:
-                        queued_attempt_keys.add(parent_fallback_key)
-                        candidate_queue.append(parent_fallback_candidate)
-                        parent_source_window_fallback_budget += 1
-                        timings["parentSourceWindowFallbackQueuedCount"] = int(
-                            timings["parentSourceWindowFallbackQueuedCount"]
-                        ) + 1
-                        result["parentSourceWindowFallbackQueued"] = True
-                        result["parentSourceWindowFallbackReason"] = parent_fallback_reason
-                        result["parentSourceWindowFallbackAttemptKey"] = parent_fallback_key
-                        attempt_payload["parentSourceWindowFallbackQueued"] = True
-                        attempt_payload["parentSourceWindowFallbackReason"] = parent_fallback_reason
-                        attempt_payload["parentSourceWindowFallbackAttemptKey"] = parent_fallback_key
-            bake_and_rank_progress(
-                "candidate "
-                f"{processed_new_candidate_count}: {ranked_candidate_progress_label(ranked_candidate)} "
-                f"status={result.get('status')} review_items=0 total_seconds={total_seconds}"
-                + "".join(
-                    f"\n[bake-and-rank]   failure: {line}"
-                    for line in candidate_result_failure_summaries(result)
-                )
-            )
-            if result.get("failureOwner") == "infrastructure":
-                # The environment failed, not the candidate: trying the remaining
-                # windows repeats the same fault, so let the scheduler retry the
-                # exercise once the environment is healthy.
-                timings["stopReason"] = "infrastructure_failure"
-                timings["terminalOutcome"] = "infrastructure_failure"
-                break
-            candidate_queue[candidate_queue_index:] = reprioritize_candidates_after_failure(
-                candidate_queue[candidate_queue_index:],
-                failed_candidate=ranked_candidate,
-                failed_result=result,
-            )
-            if candidate_queue_index < len(candidate_queue):
-                timings["adaptiveRetryReorderCount"] = int(
-                    timings["adaptiveRetryReorderCount"]
-                ) + 1
-            continue
+            rejection_reasons = []
+            local_rejected_best = None
 
-        if primary_selection is None:
-            primary_selection = evaluate_interval(local_review_items)
-        local_rankings, local_selected_results, local_rejected_best = primary_selection
-        rankings.extend(local_rankings)
-        if local_selected_results:
-            attempt_payload["accepted"] = True
-            attempt_payload["selectionScore"] = selected_artifact_score(local_selected_results[0])
-            result["finalSelectionStatus"] = "accepted_after_materialized_review"
-            result["finalSelectionScore"] = selected_artifact_score(local_selected_results[0])
-            bake_and_rank_progress(
-                "candidate "
-                f"{processed_new_candidate_count}: {ranked_candidate_progress_label(ranked_candidate)} "
-                f"accepted score={selected_artifact_score(local_selected_results[0]):.3f}"
-            )
-            accepted_results.extend(local_selected_results)
-            accepted_results = sorted(
-                accepted_results,
-                key=selected_artifact_sort_key,
-                reverse=True,
-            )[:max_selected_results]
-            accepted_best = accepted_results[0]
-            if len(accepted_results) >= max_selected_results:
-                break
-            continue
-
-        result["finalSelectionStatus"] = "rejected_after_materialized_review"
-        parent_fallback_queued_for_attempt = False
-        rejection_reasons: list[str] = []
-        if local_rejected_best is not None:
-            rejected_score = selected_artifact_score(local_rejected_best)
-            rejection_reasons = materialized_rejection_reason_tags(local_rejected_best)
-            attempt_payload["rejectedBestScore"] = rejected_score
-            attempt_payload["rejectionReasons"] = rejection_reasons
-            result["finalRejectedBestScore"] = rejected_score
-            result["finalOutputRejectionIndex"] = final_output_rejection_count + 1
-            result["finalOutputRejectionReasons"] = rejection_reasons
-            final_output_rejection_count += 1
-            timings["finalOutputRejectionCount"] = final_output_rejection_count
-            if (
-                rejected_best is None
-                or selected_artifact_score(local_rejected_best) > selected_artifact_score(rejected_best)
-            ):
-                rejected_best = local_rejected_best
-        acceptance_decision, missing_evidence = _interval_review_outcome(local_rejected_best, rejection_reasons)
-        if acceptance_decision.get("failure_owner"):
-            result["failureOwner"] = acceptance_decision["failure_owner"]
-        if missing_evidence:
-            result["status"] = (
-                "needs_manual_review" if acceptance_decision.get("failure_owner") == "review"
-                else "needs_source_review"
-            )
-            result["finalSelectionStatus"] = "review_incomplete"
-            result["missingEvidenceReasons"] = missing_evidence
-            result.pop("finalOutputRejectionIndex", None)
-            final_output_rejection_count -= 1
-            timings["finalOutputRejectionCount"] = final_output_rejection_count
-            bake_and_rank_progress(
-                f"Validation incomplete: {ranked_candidate.exercise_name} | "
-                + ", ".join(missing_evidence)
-            )
-            # Keep the attempt for diagnostics and the next bounded review pass;
-            # missing evidence must not blacklist the source or trigger recuts.
-            continue
-        source_family_block_reason = materialized_source_family_block_reason(
-            rejection_reasons,
-            allow_soft_reasons=False,
-        )
         converged_source_family_block = _record_converged_source_failure(
             source_family_failure_attempts,
             source_family_key=source_family_key,
             ranked_candidate=ranked_candidate,
             attempt_key=attempt_key,
             result=result,
-            materialized_rejection_reasons=rejection_reasons,
+            materialized_rejection_reasons=rejection_reasons if reviewed else (),
         )
         if source_family_block_reason is None and converged_source_family_block is not None:
             source_family_block_reason = str(converged_source_family_block["reason"])
+        should_queue_parent = False
+        parent_fallback_reason = None
         if source_family_block_reason is None and allow_parent_source_window_fallback:
-            should_queue_parent, parent_fallback_reason = should_queue_parent_source_window_fallback(
-                ranked_candidate,
-                result,
-                local_rejected_best,
-                request=request,
-            )
-            if not should_queue_parent:
-                source_family_block_reason = materialized_source_family_block_reason(
-                    rejection_reasons,
-                    allow_soft_reasons=True,
+            if reviewed:
+                should_queue_parent, parent_fallback_reason = should_queue_parent_source_window_fallback(
+                    ranked_candidate, result, local_rejected_best, request=request,
                 )
-        else:
-            should_queue_parent = False
-            parent_fallback_reason = None
+                if not should_queue_parent:
+                    source_family_block_reason = materialized_source_family_block_reason(
+                        rejection_reasons, allow_soft_reasons=True,
+                    )
+            else:
+                should_queue_parent, parent_fallback_reason = (
+                    should_queue_parent_source_window_fallback_after_pre_reconstruction_rejection(
+                        ranked_candidate, result, request=request,
+                    )
+                )
         if source_family_key is not None and source_family_block_reason is not None:
             source_family_block_payload = converged_source_family_block or {
                 "sourceFamilyKey": source_family_key,
                 "reason": source_family_block_reason,
-                "rejectionReasons": rejection_reasons,
+                **({"rejectionReasons": rejection_reasons} if reviewed else {}),
                 "sourceWindowAttemptKey": attempt_key,
                 "candidateRank": ranked_candidate.candidate_rank,
                 "exerciseName": ranked_candidate.exercise_name,
@@ -22872,14 +22352,18 @@ def process_ranked_candidates_until_final_selection(
             blocked_source_families.setdefault(source_family_key, source_family_block_payload)
             timings["blockedSourceFamilyCount"] = len(blocked_source_families)
             timings["blockedSourceFamilies"] = list(blocked_source_families.values())
-            result["sourceFamilyBlockedAfterFinalOutputRejection"] = True
-            result["sourceFamilyBlockKey"] = source_family_key
-            result["sourceFamilyBlockReason"] = source_family_block_reason
-            attempt_payload["sourceFamilyBlockedAfterFinalOutputRejection"] = True
-            attempt_payload["sourceFamilyBlockKey"] = source_family_key
-            attempt_payload["sourceFamilyBlockReason"] = source_family_block_reason
+            if reviewed:
+                block_field = "sourceFamilyBlockedAfterFinalOutputRejection"
+                block_stage = "materialized rejection"
+            else:
+                block_field = "sourceFamilyBlockedAfterTerminalFailure"
+                block_stage = "terminal failure"
+            for record in (result, attempt_payload):
+                record[block_field] = True
+                record["sourceFamilyBlockKey"] = source_family_key
+                record["sourceFamilyBlockReason"] = source_family_block_reason
             bake_and_rank_progress(
-                "source family blocked after materialized rejection: "
+                f"source family blocked after {block_stage}: "
                 f"{ranked_candidate_progress_label(ranked_candidate)} "
                 f"reason={source_family_block_reason}"
             )
@@ -22915,12 +22399,13 @@ def process_ranked_candidates_until_final_selection(
                     "queued terminal-settle boundary trim retry for "
                     f"{ranked_candidate_progress_label(ranked_candidate)}"
                 )
-        if allow_parent_source_window_fallback and should_queue_parent and parent_fallback_reason is not None:
+        parent_fallback_queued_for_attempt = False
+        if should_queue_parent and parent_fallback_reason is not None:
             parent_fallback_candidate = ranked_candidate_with_parent_source_window_fallback(
                 ranked_candidate,
                 reason=parent_fallback_reason,
                 request=request,
-                prefer_broader_parent=not candidate_result_used_pre_reconstruction_child_source_cut(result),
+                prefer_broader_parent=not reviewed or not candidate_result_used_pre_reconstruction_child_source_cut(result),
             )
             if parent_fallback_candidate is not None:
                 parent_fallback_key = ranked_candidate_attempt_key(parent_fallback_candidate)
@@ -22931,19 +22416,35 @@ def process_ranked_candidates_until_final_selection(
                     timings["parentSourceWindowFallbackQueuedCount"] = int(
                         timings["parentSourceWindowFallbackQueuedCount"]
                     ) + 1
-                    result["parentSourceWindowFallbackQueued"] = True
-                    result["parentSourceWindowFallbackReason"] = parent_fallback_reason
-                    result["parentSourceWindowFallbackAttemptKey"] = parent_fallback_key
-                    attempt_payload["parentSourceWindowFallbackQueued"] = True
-                    attempt_payload["parentSourceWindowFallbackReason"] = parent_fallback_reason
-                    attempt_payload["parentSourceWindowFallbackAttemptKey"] = parent_fallback_key
+                    for record in (result, attempt_payload):
+                        record["parentSourceWindowFallbackQueued"] = True
+                        record["parentSourceWindowFallbackReason"] = parent_fallback_reason
+                        record["parentSourceWindowFallbackAttemptKey"] = parent_fallback_key
                     parent_fallback_queued_for_attempt = True
-        bake_and_rank_progress(
-            "candidate "
-            f"{processed_new_candidate_count}: {ranked_candidate_progress_label(ranked_candidate)} "
-            f"rejected_after_materialized_review rejections={final_output_rejection_count}/"
-            f"{max_final_output_rejections or 'disabled'}"
-        )
+        if reviewed:
+            bake_and_rank_progress(
+                "candidate "
+                f"{processed_new_candidate_count}: {ranked_candidate_progress_label(ranked_candidate)} "
+                f"rejected_after_materialized_review rejections={final_output_rejection_count}/"
+                f"{max_final_output_rejections or 'disabled'}"
+            )
+        else:
+            bake_and_rank_progress(
+                "candidate "
+                f"{processed_new_candidate_count}: {ranked_candidate_progress_label(ranked_candidate)} "
+                f"status={result.get('status')} review_items=0 total_seconds={total_seconds}"
+                + "".join(
+                    f"\n[bake-and-rank]   failure: {line}"
+                    for line in candidate_result_failure_summaries(result)
+                )
+            )
+            if result.get("failureOwner") == "infrastructure":
+                # The environment failed, not the candidate: trying the remaining
+                # windows repeats the same fault, so let the scheduler retry the
+                # exercise once the environment is healthy.
+                timings["stopReason"] = "infrastructure_failure"
+                timings["terminalOutcome"] = "infrastructure_failure"
+                break
         candidate_queue[candidate_queue_index:] = reprioritize_candidates_after_failure(
             candidate_queue[candidate_queue_index:],
             failed_candidate=ranked_candidate,
@@ -22956,6 +22457,7 @@ def process_ranked_candidates_until_final_selection(
         if (
             max_final_output_rejections > 0
             and final_output_rejection_count >= max_final_output_rejections
+            and reviewed
             and not parent_fallback_queued_for_attempt
         ):
             timings["stopReason"] = "max_final_output_rejections"
@@ -22973,7 +22475,7 @@ def process_ranked_candidates_until_final_selection(
     timings["finalOutputRejectionCount"] = final_output_rejection_count
     if timings.get("stopReason") == "needs_definition_review":
         timings["terminalOutcome"] = "definition_review_required"
-    elif accepted_results or accepted_best is not None:
+    elif accepted_results:
         timings["terminalOutcome"] = "accepted"
     elif timings.get("stopReason") in {
         "exercise_timeout",
@@ -23030,48 +22532,15 @@ def process_ranked_candidates_until_final_selection(
                 result["finalSelectionStatus"] = "selected" if selected_index == 0 else "selected_alternative"
                 result["finalSelectionScore"] = selected_artifact_score(selected_artifact)
                 result["selectedResultIndex"] = selected_index
-        return (
-            candidate_results,
-            review_items,
-            review_item_entries,
-            rankings,
-            accepted_results[0],
-            accepted_results,
-            None,
-            selection_attempts,
-            timings,
-        )
-    if accepted_best is not None:
-        accepted_item, _accepted_ranking = accepted_best
-        accepted_attempt_key = review_item_attempt_key(accepted_item)
-        for attempt in selection_attempts:
-            if attempt.get("sourceWindowAttemptKey") == accepted_attempt_key:
-                attempt["selected"] = True
-                break
-        for result in candidate_results:
-            if candidate_result_attempt_key(result) == accepted_attempt_key:
-                result["finalSelectionStatus"] = "selected"
-                break
-        return (
-            candidate_results,
-            review_items,
-            review_item_entries,
-            rankings,
-            accepted_best,
-            [accepted_best],
-            None,
-            selection_attempts,
-            timings,
-        )
 
     return (
         candidate_results,
         review_items,
         review_item_entries,
         rankings,
-        None,
-        [],
-        rejected_best,
+        accepted_results[0] if accepted_results else None,
+        accepted_results,
+        None if accepted_results else rejected_best,
         selection_attempts,
         timings,
     )
@@ -23129,29 +22598,22 @@ def process_ranked_candidates_for_selection(
         processed_by_original_index: dict[int, tuple[dict[str, Any], list[ReviewItem], list[dict[str, Any]]]] = {}
         ready_candidate_count = 0
         for original_index, ranked_candidate in candidates_to_process:
-            local_review_items: list[ReviewItem] = []
-            local_review_item_entries: list[dict[str, Any]] = []
-            process_kwargs = {
-                "request": request,
-                "preview_baker": preview_baker,
-                "review_items": local_review_items,
-                "review_item_entries": local_review_item_entries,
-                "support_dominance_classifier": support_dominance_classifier,
-                "source_cut_caption_images": source_cut_caption_images,
-                "run_reconstruction_exclusive": run_reconstruction_exclusive,
-                "deadline": next_candidate_deadline(),
-            }
-            if exercise_motion_contract_resolver is not None:
-                process_kwargs["exercise_motion_contract_resolver"] = exercise_motion_contract_resolver
-            if prepared_candidate_video_paths is not None:
-                prepared_video_path = prepared_candidate_video_paths.get(
-                    ranked_candidate.workspace_slug
-                )
-                if prepared_video_path is not None:
-                    process_kwargs["prepared_video_path"] = prepared_video_path
-            result = process_ranked_candidate(ranked_candidate, **process_kwargs)
-            processed_by_original_index[original_index] = (result, local_review_items, local_review_item_entries)
-            if result.get("status") == "ready_for_selection":
+            processed = process_ranked_candidate_isolated(
+                ranked_candidate,
+                request,
+                preview_baker,
+                support_dominance_classifier,
+                source_cut_caption_images,
+                exercise_motion_contract_resolver,
+                run_reconstruction_exclusive,
+                deadline=next_candidate_deadline(),
+                prepared_video_path=(
+                    prepared_candidate_video_paths.get(ranked_candidate.workspace_slug)
+                    if prepared_candidate_video_paths is not None else None
+                ),
+            )
+            processed_by_original_index[original_index] = processed
+            if processed[0].get("status") == "ready_for_selection":
                 ready_candidate_count += 1
             if not request.pre_reconstruction_source_validation and ready_candidate_count >= fallback_ready_target:
                 break
@@ -23621,6 +23083,11 @@ def process_ranked_candidate(
         result_payload["artifactLifecycle"] = lifecycle
         write_candidate_bake_manifest(candidate_workspace, result_payload)
 
+    def finish_candidate() -> dict[str, Any]:
+        record_timing_seconds(result_payload, "totalSeconds", candidate_started)
+        write_candidate_bake_manifest(candidate_workspace, result_payload)
+        return result_payload
+
     checkpoint_candidate_stage(active_stage)
     stage_started = time.perf_counter()
     try:
@@ -23630,9 +23097,7 @@ def process_ranked_candidate(
         result_payload["sourceGate"] = source_gate
         if not bool(source_gate["passed"]):
             result_payload["status"] = "skipped_source_gate"
-            record_timing_seconds(result_payload, "totalSeconds", candidate_started)
-            write_candidate_bake_manifest(candidate_workspace, result_payload)
-            return result_payload
+            return finish_candidate()
         preview_exercise_motion_contract = (
             exercise_motion_contract_resolver(ranked_candidate)
             if exercise_motion_contract_resolver is not None
@@ -23688,9 +23153,7 @@ def process_ranked_candidate(
                 "reason": f"source_support_contract_{source_support_preflight['status']}",
                 "details": source_support_preflight.get("failures", []),
             })
-            record_timing_seconds(result_payload, "totalSeconds", candidate_started)
-            write_candidate_bake_manifest(candidate_workspace, result_payload)
-            return result_payload
+            return finish_candidate()
         if source_support_preflight_evidence is not None:
             result_payload["sourceFootSupportEvidence"] = source_support_preflight_evidence
             result_payload["sourceSupportContractEvidence"] = source_support_preflight
@@ -23750,9 +23213,7 @@ def process_ranked_candidate(
                     "rejectionReasons": raw_reconstruction_gate.get("rejectionReasons", []),
                 }
             )
-            record_timing_seconds(result_payload, "totalSeconds", candidate_started)
-            write_candidate_bake_manifest(candidate_workspace, result_payload)
-            return result_payload
+            return finish_candidate()
         if pending_support_inference:
             from exercise_motion_pkg.inferred_foot_support import infer_foot_material_support
 
@@ -23792,9 +23253,7 @@ def process_ranked_candidate(
                 result_payload["sourceSupportContractEvidence"] = source_support_preflight
                 result_payload["failures"].append(pending_support_inference_failure(
                     result_payload["pendingSupportInference"]))
-                record_timing_seconds(result_payload, "totalSeconds", candidate_started)
-                write_candidate_bake_manifest(candidate_workspace, result_payload)
-                return result_payload
+                return finish_candidate()
             inference = infer_foot_material_support(
                 candidate_workspace, selected, preview_exercise_motion_contract,
                 source_support_preflight_evidence, plan, generate_result.raw_motion_json_path,
@@ -23864,9 +23323,7 @@ def process_ranked_candidate(
                 candidate_workspace, selected, preview_exercise_motion_contract,
                 result_payload["pendingSupportInference"])
             result_payload["sourceSupportContractEvidence"] = source_support_preflight
-            record_timing_seconds(result_payload, "totalSeconds", candidate_started)
-            write_candidate_bake_manifest(candidate_workspace, result_payload)
-            return result_payload
+            return finish_candidate()
         raw_motion_fallback_evidence = {
             "schemaVersion": 1,
             "rawReconstructionMotionGatePassed": True,
@@ -23932,9 +23389,7 @@ def process_ranked_candidate(
                 "reason": f"source_support_contract_{support_contract_evidence['status']}",
                 "details": support_contract_evidence.get("failures", []),
             })
-            record_timing_seconds(result_payload, "totalSeconds", candidate_started)
-            write_candidate_bake_manifest(candidate_workspace, result_payload)
-            return result_payload
+            return finish_candidate()
         if ((support_contract_evidence["status"] == "not_required"
                 and "sourceContactReadiness" in source_support_preflight)
                 or "reviewedNegativeSupport" in (source_foot_support_evidence or {})):
@@ -23968,11 +23423,7 @@ def process_ranked_candidate(
                         retained_readiness.get("rejectionReasons") or []
                     ),
                 })
-                record_timing_seconds(
-                    result_payload, "totalSeconds", candidate_started,
-                )
-                write_candidate_bake_manifest(candidate_workspace, result_payload)
-                return result_payload
+                return finish_candidate()
         eligible = build_candidate_review_eligible_loops(
             cleaned_clip,
             source_interval_authority=source_interval_authority,
@@ -24347,9 +23798,7 @@ def process_ranked_candidate(
                 result_payload["status"] = "skipped_no_baked_clip"
                 result_payload["failureStage"] = "baked_motion_validation"
                 result_payload["failures"].append({"reason": "no_baked_review_clip"})
-        record_timing_seconds(result_payload, "totalSeconds", candidate_started)
-        write_candidate_bake_manifest(candidate_workspace, result_payload)
-        return result_payload
+        return finish_candidate()
     except ExerciseDefinitionReviewRequired as exc:
         result_payload.update(
             status="needs_definition_review",
@@ -24359,9 +23808,7 @@ def process_ranked_candidate(
             exerciseMotionContract=exc.contract,
         )
         result_payload["failures"].append({"reason": exc.reason, "failureOwner": "definition"})
-        record_timing_seconds(result_payload, "totalSeconds", candidate_started)
-        write_candidate_bake_manifest(candidate_workspace, result_payload)
-        return result_payload
+        return finish_candidate()
     except SourceCandidateRejected as exc:
         failure: dict[str, Any] = {
             "reason": "pre_reconstruction_source_validation_rejected",
@@ -24379,9 +23826,7 @@ def process_ranked_candidate(
         result_payload["reviewRequired"] = needs_review
         failure["reason"] = "source_review_required" if needs_review else "pre_reconstruction_source_validation_rejected"
         result_payload["failures"].append(failure)
-        record_timing_seconds(result_payload, "totalSeconds", candidate_started)
-        write_candidate_bake_manifest(candidate_workspace, result_payload)
-        return result_payload
+        return finish_candidate()
     except RawMotionRejected as exc:
         result_payload["status"] = "rejected_raw_reconstruction_validation"
         result_payload["failureStage"] = "raw_reconstruction_validation"
@@ -24392,9 +23837,7 @@ def process_ranked_candidate(
             result_payload["effectiveInputReuse"] = {"schemaVersion": 1, "reusedReceiptFrom": exc.reused_from}
         result_payload["failures"].append({"reason": "raw_reconstruction_motion_validation_failed",
                                            "rejectionReasons": exc.gate.get("rejectionReasons", [])})
-        record_timing_seconds(result_payload, "totalSeconds", candidate_started)
-        write_candidate_bake_manifest(candidate_workspace, result_payload)
-        return result_payload
+        return finish_candidate()
     except IncompleteReconstructionTrackingError as exc:
         result_payload["status"] = "rejected_incomplete_reconstruction_tracking"
         result_payload["failures"].append(
@@ -24408,9 +23851,7 @@ def process_ranked_candidate(
                 "recoverableByAnotherSource": True,
             }
         )
-        record_timing_seconds(result_payload, "totalSeconds", candidate_started)
-        write_candidate_bake_manifest(candidate_workspace, result_payload)
-        return result_payload
+        return finish_candidate()
     except Exception as exc:
         if is_critical_vlm_interaction_error(exc):
             write_critical_vlm_error_report(
@@ -24456,9 +23897,7 @@ def process_ranked_candidate(
                 "processingRetryPolicy"
             ]
         result_payload["failures"].append(failure)
-        record_timing_seconds(result_payload, "totalSeconds", candidate_started)
-        write_candidate_bake_manifest(candidate_workspace, result_payload)
-        return result_payload
+        return finish_candidate()
 
 
 def exercise_support_mode_hint(
@@ -24514,15 +23953,6 @@ def contract_uses_knee_floor_support(contract: dict[str, Any] | None) -> bool:
         exercise_name="",
         exercise_motion_contract=contract,
     ) == "kneeling"
-
-
-def contract_allows_support_transitions(contract: dict[str, Any] | None) -> bool:
-    if not isinstance(contract, dict):
-        return False
-    return bool(
-        str(contract.get("groundContactMode") or "").casefold() == "intermittent"
-        or str(contract.get("movementType") or "").casefold() == "transition_sequence"
-    )
 
 
 def evaluate_generated_motion_recovery_gate(
@@ -24921,32 +24351,11 @@ def generate_candidate_motion(
         body_model_root=request.body_model_root,
         reuse_reconstruction_cache=request.reuse_reconstruction_cache,
         use_reconstruction_docker=request.use_reconstruction_docker,
-        reconstruction_docker_image=request.reconstruction_docker_image,
-        reconstruction_docker_gpus=request.reconstruction_docker_gpus,
-        reconstruction_docker_shm_size=request.reconstruction_docker_shm_size,
+        **{name: getattr(request, name) for name in _RECONSTRUCTION_REQUEST_FIELDS},
         use_warm_gvhmr_worker=request.use_warm_gvhmr_worker,
-        gvhmr_stage_split=request.gvhmr_stage_split,
-        gvhmr_worker_session_dir=request.gvhmr_worker_session_dir,
-        gvhmr_worker_mount_root=request.gvhmr_worker_mount_root,
-        gvhmr_worker_timeout_seconds=request.gvhmr_worker_timeout_seconds,
         reconstruction_timeout_seconds=request.reconstruction_timeout_seconds,
         require_reconstruction_cache=request.require_reconstruction_cache,
         motion_reconstruction_backend=request.motion_reconstruction_backend,
-        structural_refinement_enabled=request.structural_refinement_enabled,
-        structural_refinement_vertical_only=request.structural_refinement_vertical_only,
-        spinepose_enabled=request.spinepose_enabled,
-        spinepose_json_dir=request.spinepose_json_dir,
-        spinepose_command=request.spinepose_command,
-        spinepose_output_dir=request.spinepose_output_dir,
-        spinepose_mode=request.spinepose_mode,
-        spinepose_model_version=request.spinepose_model_version,
-        spinepose_device=request.spinepose_device,
-        spinepose_reuse_cache=request.spinepose_reuse_cache,
-        spinepose_gain=request.spinepose_gain,
-        spinepose_max_degrees=request.spinepose_max_degrees,
-        spinepose_invert=request.spinepose_invert,
-        spinepose_smoothing_window=request.spinepose_smoothing_window,
-        spinepose_merge_mode=request.spinepose_merge_mode,
         motion_tuning_enabled=request.motion_tuning_enabled,
         ground_contact_mode=ground_contact_mode,
         support_mode_hint=support_mode_hint,
@@ -26777,6 +26186,14 @@ def cached_discovery_context_is_current(
     return selection.get("sourceDiscoveryContextVersion") == SOURCE_DISCOVERY_CONTEXT_VERSION
 
 
+def _ranked_candidate_exercise_entry(ranked_candidate: RankedCandidate) -> ExerciseEntry:
+    return ExerciseEntry(
+        exercise_id=ranked_candidate.exercise_id,
+        name=ranked_candidate.exercise_name,
+        slug=ranked_candidate.exercise_slug,
+    )
+
+
 def prepare_candidate_input_video(
     ranked_candidate: RankedCandidate,
     *,
@@ -26830,11 +26247,7 @@ def prepare_candidate_input_video(
             cached_segment_selection,
             pre_reconstruction_source_validation=True,
             exercise_motion_contract_enabled=True,
-            exercise=ExerciseEntry(
-                exercise_id=ranked_candidate.exercise_id,
-                name=ranked_candidate.exercise_name,
-                slug=ranked_candidate.exercise_slug,
-            ),
+            exercise=_ranked_candidate_exercise_entry(ranked_candidate),
             expected_contract=exercise_motion_contract,
         ):
             raise ValueError("Imported source interval is unresolved under the current source policy")
@@ -26906,8 +26319,7 @@ def prepare_candidate_input_video(
             cached_segment_selection,
             pre_reconstruction_source_validation=pre_reconstruction_validation_enabled,
             exercise_motion_contract_enabled=request.exercise_motion_contract_enabled,
-            exercise=ExerciseEntry(exercise_id=ranked_candidate.exercise_id,
-                name=ranked_candidate.exercise_name, slug=ranked_candidate.exercise_slug),
+            exercise=_ranked_candidate_exercise_entry(ranked_candidate),
             expected_contract=exercise_motion_contract,
         )
         and cached_source_selection_meets_minimum_duration(
@@ -26970,31 +26382,35 @@ def prepare_candidate_input_video(
         PARENT_SOURCE_WINDOW_FALLBACK_ATTEMPT_MODE,
         TERMINAL_SETTLE_TRIM_ATTEMPT_MODE,
     }
+    def review_source_window(
+        video: Path, start: float, end: float, offset: float, **detection: Any,
+    ) -> Path:
+        return choose_pre_reconstruction_source_cut_or_reject(
+            ranked_candidate=ranked_candidate,
+            candidate_workspace=candidate_workspace,
+            source_video_path=source_video_path,
+            detection_source_video_path=video,
+            source_window=DetectionWindow(index=0, start_seconds=start, end_seconds=end),
+            detection_source_offset_seconds=offset,
+            source_chunk_hint=source_chunk_hint,
+            caption_images=pre_reconstruction_caption_images,
+            exercise_motion_contract=exercise_motion_contract,
+            source_reference_mapping=getattr(request, "source_reference_mapping", None),
+            min_segment_seconds=explicit_segment_min_seconds(request.segment_min_seconds),
+            max_vlm_workers=request.review_llm_workers,
+            request_timeout_seconds=resolve_source_review_request_timeout_seconds(request),
+            visual_decision_backend=request.visual_decision_backend,
+            clef_systemone_base_url=request.clef_systemone_base_url,
+            clef_systemone_model=request.clef_systemone_model,
+            **detection,
+        )
+
     if parent_fallback or (
         authoritative_attempt_mode and should_use_ranked_source_chunk_directly(source_chunk_hint, request=request)
     ):
         if pre_reconstruction_caption_images is not None:
-            return choose_pre_reconstruction_source_cut_or_reject(
-                ranked_candidate=ranked_candidate,
-                candidate_workspace=candidate_workspace,
-                source_video_path=source_video_path,
-                detection_source_video_path=source_video_path,
-                source_window=DetectionWindow(
-                    index=0,
-                    start_seconds=source_chunk_hint.start_seconds,
-                    end_seconds=source_chunk_hint.end_seconds,
-                ),
-                detection_source_offset_seconds=0.0,
-                source_chunk_hint=source_chunk_hint,
-                caption_images=pre_reconstruction_caption_images,
-                exercise_motion_contract=exercise_motion_contract,
-                source_reference_mapping=getattr(request, "source_reference_mapping", None),
-                min_segment_seconds=explicit_segment_min_seconds(request.segment_min_seconds),
-                max_vlm_workers=request.review_llm_workers,
-                request_timeout_seconds=resolve_source_review_request_timeout_seconds(request),
-                visual_decision_backend=request.visual_decision_backend,
-                clef_systemone_base_url=request.clef_systemone_base_url,
-                clef_systemone_model=request.clef_systemone_model,
+            return review_source_window(
+                source_video_path, source_chunk_hint.start_seconds, source_chunk_hint.end_seconds, 0.0,
             )
         if parent_fallback:
             return trim_ranked_source_chunk_hint(
@@ -27052,16 +26468,6 @@ def prepare_candidate_input_video(
     segment_model = request.segment_model or request.llama_cpp_model
     segment_server: LlamaCppVisionRanker | None = None
     segment_caption_images = pre_reconstruction_caption_images
-    if (
-        segment_caption_images is None
-        and request.visual_decision_backend == "clef-systemone"
-        and request.comparative_segment_selection_enabled
-        and clef_exclusive_runner is not None
-    ):
-        exclusive_owner = getattr(clef_exclusive_runner, "__self__", None)
-        candidate_caption_images = getattr(exclusive_owner, "caption_images", None)
-        if callable(candidate_caption_images):
-            segment_caption_images = candidate_caption_images
     detection_settings = DetectionSettings(
         base_url=segment_base_url,
         model=segment_model,
@@ -27218,29 +26624,11 @@ def prepare_candidate_input_video(
         reject_missing_source_span(detection_result, confidence_threshold=request.segment_confidence_threshold)
     selected_span = detection_result.detected_span
     if pre_reconstruction_caption_images is not None:
-        return choose_pre_reconstruction_source_cut_or_reject(
-            ranked_candidate=ranked_candidate,
-            candidate_workspace=candidate_workspace,
-            source_video_path=source_video_path,
-            detection_source_video_path=detection_source_video_path,
-            source_window=DetectionWindow(
-                index=0,
-                start_seconds=selected_span.start_seconds,
-                end_seconds=selected_span.end_seconds,
-            ),
-            detection_source_offset_seconds=detection_source_offset_seconds,
-            source_chunk_hint=source_chunk_hint,
-            caption_images=pre_reconstruction_caption_images,
-            exercise_motion_contract=exercise_motion_contract,
-            source_reference_mapping=getattr(request, "source_reference_mapping", None),
+        return review_source_window(
+            detection_source_video_path, selected_span.start_seconds, selected_span.end_seconds,
+            detection_source_offset_seconds,
             source_detection_result=detection_result,
             source_chunk_estimate=chunk_estimate,
-            min_segment_seconds=explicit_segment_min_seconds(request.segment_min_seconds),
-            max_vlm_workers=request.review_llm_workers,
-            request_timeout_seconds=resolve_source_review_request_timeout_seconds(request),
-            visual_decision_backend=request.visual_decision_backend,
-            clef_systemone_base_url=request.clef_systemone_base_url,
-            clef_systemone_model=request.clef_systemone_model,
             segment_settings={
                 "windowSeconds": segment_window_seconds,
                 "overlapSeconds": segment_overlap_seconds,
@@ -27252,17 +26640,6 @@ def prepare_candidate_input_video(
         )
     source_selected_start_seconds = detection_source_offset_seconds + selected_span.start_seconds
     source_selected_end_seconds = detection_source_offset_seconds + selected_span.end_seconds
-    source_chunk_hint_payload = (
-        {
-            "source": "visionPayload.bestChunk",
-            "startSeconds": source_chunk_hint.start_seconds,
-            "endSeconds": source_chunk_hint.end_seconds,
-            "durationSeconds": source_chunk_hint.duration_seconds,
-            "score": source_chunk_hint.score,
-        }
-        if source_chunk_hint is not None
-        else None
-    )
     segment_selection_path = segment_dir / "segment_selection.json"
     segment_selection_path.write_text(
         json.dumps(
@@ -27273,17 +26650,9 @@ def prepare_candidate_input_video(
                 "sourcePrepReason": "segment_detection",
                 "sourceVideoPath": str(source_video_path),
                 "detectionSourceVideoPath": str(detection_source_video_path),
-                "sourceChunkHint": source_chunk_hint_payload,
+                "sourceChunkHint": _segment_chunk_hint(source_chunk_hint),
                 "exerciseName": ranked_candidate.exercise_name,
-                "chunkEstimate": {
-                    "repDurationMinSec": chunk_estimate.rep_duration_min_sec,
-                    "repDurationMaxSec": chunk_estimate.rep_duration_max_sec,
-                    "movementComplexity": chunk_estimate.movement_complexity,
-                    "chunkSeconds": chunk_estimate.chunk_seconds,
-                    "chunkOverlapSeconds": chunk_estimate.chunk_overlap_seconds,
-                    "source": chunk_estimate.source,
-                    "reason": chunk_estimate.reason,
-                },
+                "chunkEstimate": _segment_chunk_estimate(chunk_estimate),
                 "segmentSettings": {
                     "windowSeconds": segment_window_seconds,
                     "overlapSeconds": segment_overlap_seconds,
@@ -27535,11 +26904,7 @@ def materialize_retained_source_interval(
             selection_path,
             pre_reconstruction_source_validation=True,
             exercise_motion_contract_enabled=True,
-            exercise=ExerciseEntry(
-                exercise_id=ranked_candidate.exercise_id,
-                name=ranked_candidate.exercise_name,
-                slug=ranked_candidate.exercise_slug,
-            ),
+            exercise=_ranked_candidate_exercise_entry(ranked_candidate),
             expected_contract=exercise_motion_contract,
         ),
         "source selection or exact pose validation is stale or incomplete",
@@ -30912,11 +30277,6 @@ def source_selection_plan_components(**kwargs: Any) -> dict[str, Any] | None:
     return identity
 
 
-def source_selection_plan_key(**kwargs: Any) -> str | None:
-    components = source_selection_plan_components(**kwargs)
-    return None if components is None else digest_json(components)
-
-
 def _selection_receipt_dirs(candidate_workspace: Path) -> tuple[Path, Path]:
     root = candidate_workspace.parent / "source-review-cache"
     return root / "selection-bundles", root / "stage-claims"
@@ -31277,6 +30637,11 @@ def _choose_pre_reconstruction_source_cut_or_reject_uncached(
         source_window,
         source_chunk_hint,
     )
+    frame_count = max(
+        12, min(DEFAULT_LLM_REVIEW_FRAMES, frames_for_chunk_seconds(
+            max(0.5, source_window.end_seconds - source_window.start_seconds)
+        )),
+    )
     source_choice = rank_source_video_cut_candidates_with_caption_images(
         video_path=detection_source_video_path,
         source_identity_video_path=source_video_path,
@@ -31285,7 +30650,7 @@ def _choose_pre_reconstruction_source_cut_or_reject_uncached(
         timeline_window=source_window,
         chunk_estimate=chunk_estimate,
         output_dir=selection_dir,
-        frame_count=max(12, min(DEFAULT_LLM_REVIEW_FRAMES, frames_for_chunk_seconds(max(0.5, source_window.end_seconds - source_window.start_seconds)))),
+        frame_count=frame_count,
         caption_images=caption_images,
         exercise_motion_contract=exercise_motion_contract,
         source_reference_mapping=source_reference_mapping,
@@ -31346,15 +30711,7 @@ def _choose_pre_reconstruction_source_cut_or_reject_uncached(
                     exercise_motion_contract=exercise_motion_contract,
                     caption_images=caption_images,
                     output_dir=selection_dir / "deterministic_confirmation",
-                    frame_count=max(
-                        12,
-                        min(
-                            DEFAULT_LLM_REVIEW_FRAMES,
-                            frames_for_chunk_seconds(
-                                max(0.5, source_window.end_seconds - source_window.start_seconds)
-                            ),
-                        ),
-                    ),
+                    frame_count=frame_count,
                     request_timeout_seconds=request_timeout_seconds,
                     visual_decision_backend=visual_decision_backend,
                     clef_systemone_base_url=clef_systemone_base_url,
@@ -32378,35 +31735,18 @@ def write_pre_reconstruction_source_selection_manifest(
     payload = ranking.payload if ranking is not None and isinstance(ranking.payload, dict) else {}
     start_seconds = parse_optional_float(payload.get("selected_section_start_seconds"))
     end_seconds = parse_optional_float(payload.get("selected_section_end_seconds"))
-    selected_span = (
-        {
+    selected_span = selected_span_in_original_source = None
+    if start_seconds is not None and end_seconds is not None:
+        selected_span = {
             "startSeconds": start_seconds,
             "endSeconds": end_seconds,
             "confidence": ranking.score if ranking is not None else 0.0,
         }
-        if start_seconds is not None and end_seconds is not None
-        else None
-    )
-    selected_span_in_original_source = (
-        {
+        selected_span_in_original_source = {
+            **selected_span,
             "startSeconds": detection_source_offset_seconds + start_seconds,
             "endSeconds": detection_source_offset_seconds + end_seconds,
-            "confidence": ranking.score if ranking is not None else 0.0,
         }
-        if start_seconds is not None and end_seconds is not None
-        else None
-    )
-    source_chunk_hint_payload = (
-        {
-            "source": "visionPayload.bestChunk",
-            "startSeconds": source_chunk_hint.start_seconds,
-            "endSeconds": source_chunk_hint.end_seconds,
-            "durationSeconds": source_chunk_hint.duration_seconds,
-            "score": source_chunk_hint.score,
-        }
-        if source_chunk_hint is not None
-        else None
-    )
     prompt_contract_present = exercise_motion_contract_for_prompt(exercise_motion_contract) is not None
     contract_status = None
     if isinstance(exercise_motion_contract, dict):
@@ -32437,7 +31777,7 @@ def write_pre_reconstruction_source_selection_manifest(
         "selectedSegmentPath": str(selected_segment_path),
         "selectedSegmentSha256": selected_segment_sha256,
         "exerciseName": ranked_candidate.exercise_name,
-        "sourceChunkHint": source_chunk_hint_payload,
+        "sourceChunkHint": _segment_chunk_hint(source_chunk_hint),
         "candidateSourceWindow": {
             "startSeconds": source_window.start_seconds,
             "endSeconds": source_window.end_seconds,
@@ -33084,22 +32424,8 @@ def write_source_chunk_hint_segment_fallback(
         "fallbackReason": "source_segment_detection_failed_inside_strong_source_chunk",
         "fallbackErrorType": type(error).__name__,
         "fallbackError": str(error)[:500],
-        "sourceChunkHint": {
-            "source": "visionPayload.bestChunk",
-            "startSeconds": source_chunk_hint.start_seconds,
-            "endSeconds": source_chunk_hint.end_seconds,
-            "durationSeconds": source_chunk_hint.duration_seconds,
-            "score": source_chunk_hint.score,
-        },
-        "chunkEstimate": {
-            "repDurationMinSec": chunk_estimate.rep_duration_min_sec,
-            "repDurationMaxSec": chunk_estimate.rep_duration_max_sec,
-            "movementComplexity": chunk_estimate.movement_complexity,
-            "chunkSeconds": chunk_estimate.chunk_seconds,
-            "chunkOverlapSeconds": chunk_estimate.chunk_overlap_seconds,
-            "source": chunk_estimate.source,
-            "reason": chunk_estimate.reason,
-        },
+        "sourceChunkHint": _segment_chunk_hint(source_chunk_hint),
+        "chunkEstimate": _segment_chunk_estimate(chunk_estimate),
         "segmentSettings": {
             "windowSeconds": segment_window_seconds,
             "overlapSeconds": segment_overlap_seconds,
@@ -37784,13 +37110,6 @@ def plan_adaptive_preview_settings_variants(
             preview_settings_hint=preview_settings_hint,
             motion_tuning_enabled=motion_tuning_enabled,
         )
-        planned_variants = append_final_scene_inversion_trial_variants(
-            planned_variants,
-            base_options=base_options,
-            orientation_hint=orientation_hint,
-            preview_settings_hint=preview_settings_hint,
-            motion_tuning_enabled=motion_tuning_enabled,
-        )
         planned_variants = append_final_support_lock_trial_variants(
             planned_variants,
             base_options=base_options,
@@ -37946,6 +37265,36 @@ def adaptive_preview_trial_diagnostic_priority(variant: dict[str, Any]) -> int:
     return 0
 
 
+def _preview_trial(
+    baseline: dict[str, Any],
+    *,
+    variant_id: str,
+    label: str,
+    options: dict[str, Any],
+    cleanup: str,
+    source: str,
+    reason: str,
+    preview_settings_hint: dict[str, Any],
+    orientation_hint: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    settings = baseline.get("adaptivePreviewSettings")
+    settings = dict(settings) if isinstance(settings, dict) else {}
+    previous = str(settings.get("reason") or "").strip()
+    settings["source"] = source
+    settings["reason"] = f"{previous}; {reason}" if previous else reason
+    settings["baselineVariantId"] = str(baseline.get("id") or "")
+    if orientation_hint is not None:
+        settings["deterministicSceneOrientation"] = orientation_hint
+    settings["deterministicPreviewSettings"] = preview_settings_hint
+    return {
+        "id": variant_id,
+        "label": label,
+        "options": options,
+        "adaptivePreviewSettings": settings,
+        "cleanupInterpretation": cleanup,
+    }
+
+
 def append_final_orientation_trial_variants(
     variants: list[dict[str, Any]],
     *,
@@ -37958,18 +37307,11 @@ def append_final_orientation_trial_variants(
         return variants
 
     baseline_variant = variants[0]
-    baseline_options = dict(
-        baseline_variant.get("options")
-        if isinstance(baseline_variant.get("options"), dict)
-        else {}
-    )
-    effective_options = {
-        **base_options,
-        **baseline_options,
-    }
-    current_auto_alignment = parse_optional_bool(effective_options.get("autoWorldAlignment"))
-    if current_auto_alignment is None:
-        current_auto_alignment = True
+    options = baseline_variant.get("options")
+    trial_options = dict(options) if isinstance(options, dict) else {}
+    effective_options = {**base_options, **trial_options}
+    current_auto_alignment = parse_optional_bool(effective_options.get("autoWorldAlignment")) is not False
+    trial_id = "adaptive-no-auto-alignment-trial" if current_auto_alignment else "adaptive-auto-alignment-trial"
     if not adaptive_auto_alignment_toggle_trial_recommended(
         current_auto_alignment=current_auto_alignment,
         orientation_hint=orientation_hint,
@@ -37977,11 +37319,7 @@ def append_final_orientation_trial_variants(
     ):
         record_adaptive_skipped_variant_trial(
             baseline_variant,
-            trial_id=(
-                "adaptive-no-auto-alignment-trial"
-                if current_auto_alignment
-                else "adaptive-auto-alignment-trial"
-            ),
+            trial_id=trial_id,
             reason=adaptive_auto_alignment_toggle_skip_reason(
                 current_auto_alignment=current_auto_alignment,
                 orientation_hint=orientation_hint,
@@ -37996,62 +37334,25 @@ def append_final_orientation_trial_variants(
             },
         )
         return variants
-    toggled_auto_alignment = not current_auto_alignment
-    if toggled_auto_alignment == current_auto_alignment:
-        return variants
-
-    trial_options = dict(baseline_options)
-    trial_options["autoWorldAlignment"] = toggled_auto_alignment
+    trial_options["autoWorldAlignment"] = not current_auto_alignment
     scene_inverted = parse_optional_bool(effective_options.get("sceneInverted"))
     if scene_inverted is not None:
         trial_options["sceneInverted"] = scene_inverted
 
-    adaptive_settings = dict(
-        baseline_variant.get("adaptivePreviewSettings")
-        if isinstance(baseline_variant.get("adaptivePreviewSettings"), dict)
-        else {}
+    trial = _preview_trial(
+        baseline_variant,
+        variant_id=trial_id,
+        label="Adaptive no auto alignment trial" if current_auto_alignment else "Adaptive auto alignment trial",
+        options=trial_options,
+        cleanup=str(effective_options.get("cleanupInterpretation")
+                    or baseline_variant.get("cleanupInterpretation") or "support_lock"),
+        source="deterministic_orientation_trial",
+        reason=f"final orientation trial with autoWorldAlignment {str(not current_auto_alignment).lower()}",
+        orientation_hint=orientation_hint,
+        preview_settings_hint=preview_settings_hint,
     )
-    existing_reason = str(adaptive_settings.get("reason") or "").strip()
-    trial_reason = (
-        "final orientation trial with autoWorldAlignment false"
-        if not toggled_auto_alignment
-        else "final orientation trial with autoWorldAlignment true"
-    )
-    adaptive_settings["source"] = "deterministic_orientation_trial"
-    adaptive_settings["reason"] = (
-        f"{existing_reason}; {trial_reason}" if existing_reason else trial_reason
-    )
-    adaptive_settings["baselineVariantId"] = str(baseline_variant.get("id") or "")
-    adaptive_settings["deterministicSceneOrientation"] = orientation_hint
-    adaptive_settings["deterministicPreviewSettings"] = preview_settings_hint
-
-    variant_id = (
-        "adaptive-no-auto-alignment-trial"
-        if not toggled_auto_alignment
-        else "adaptive-auto-alignment-trial"
-    )
-    variant_label = (
-        "Adaptive no auto alignment trial"
-        if not toggled_auto_alignment
-        else "Adaptive auto alignment trial"
-    )
-    planned_variants = [
-        *variants,
-        {
-            "id": variant_id,
-            "label": variant_label,
-            "options": trial_options,
-            "adaptivePreviewSettings": adaptive_settings,
-            "cleanupInterpretation": str(
-                trial_options.get("cleanupInterpretation")
-                or effective_options.get("cleanupInterpretation")
-                or baseline_variant.get("cleanupInterpretation")
-                or "support_lock"
-            ),
-        },
-    ]
     return deduplicate_preview_setting_variants(
-        planned_variants,
+        [*variants, trial],
         base_options=base_options,
         motion_tuning_enabled=motion_tuning_enabled,
     )
@@ -38097,15 +37398,8 @@ def append_final_scene_inversion_trial_variants(
     preview_settings_hint: dict[str, Any],
     motion_tuning_enabled: bool,
 ) -> list[dict[str, Any]]:
-    if not motion_tuning_enabled or not variants:
-        return variants
-    # Scene inversion changes the gravity direction.  It is safe only when the
-    # deterministic orientation probe positively requires it; that case has
-    # already been applied to the baseline variant.  Horizontal posture alone
-    # is not evidence that a person is upside down, so never create an
-    # inversion trial from the weaker readability/support heuristic.
-    if not bool(orientation_hint.get("forceSceneInverted")):
-        return variants
+    # Only the deterministic probe can change gravity. The baseline already
+    # applies its decision, so a separate inversion trial is never safe.
     return variants
 
 
@@ -38129,77 +37423,27 @@ def append_final_support_lock_trial_variants(
         )
         return variants
 
-    def support_trial(
-        base_variant: dict[str, Any],
-        *,
-        variant_id: str,
-        label: str,
-        lock_feet: bool,
-        lock_hands: bool,
-        reason: str,
-    ) -> dict[str, Any]:
-        baseline_options = dict(
-            base_variant.get("options")
-            if isinstance(base_variant.get("options"), dict)
-            else {}
-        )
-        effective_options = {
-            **base_options,
-            **baseline_options,
-        }
-        trial_options = dict(baseline_options)
-        trial_options["lockPlantedFeet"] = lock_feet
-        trial_options["lockPlantedHands"] = lock_hands
-        trial_options["cleanupInterpretation"] = str(
-            effective_options.get("cleanupInterpretation") or "support_lock"
-        )
-        adaptive_settings = dict(
-            base_variant.get("adaptivePreviewSettings")
-            if isinstance(base_variant.get("adaptivePreviewSettings"), dict)
-            else {}
-        )
-        existing_reason = str(adaptive_settings.get("reason") or "").strip()
-        adaptive_settings["source"] = "deterministic_support_lock_trial"
-        adaptive_settings["reason"] = (
-            f"{existing_reason}; {reason}" if existing_reason else reason
-        )
-        adaptive_settings["baselineVariantId"] = str(base_variant.get("id") or "")
-        adaptive_settings["deterministicPreviewSettings"] = preview_settings_hint
-        return {
-            "id": variant_id,
-            "label": label,
-            "options": trial_options,
-            "adaptivePreviewSettings": adaptive_settings,
-            "cleanupInterpretation": trial_options["cleanupInterpretation"],
-        }
-
+    has_foot_support_data = (
+        preview_settings_hint.get("leftFootMotionRatio") is not None
+        and preview_settings_hint.get("rightFootMotionRatio") is not None
+    )
+    has_hand_support_data = (
+        preview_settings_hint.get("leftHandMotionRatio") is not None
+        and preview_settings_hint.get("rightHandMotionRatio") is not None
+    )
+    foot_lock_recommended = bool(
+        preview_settings_hint.get("forceLockPlantedFeet")
+        or preview_settings_hint.get("footSupportLockTrialRecommended")
+    ) and not contract_uses_knee_floor_support(exercise_motion_contract)
+    hand_lock_recommended = bool(
+        preview_settings_hint.get("forceLockPlantedHands")
+        or preview_settings_hint.get("handSupportLockTrialRecommended")
+    )
     planned_variants = list(variants)
     for index, variant in enumerate(variants):
-        baseline_options = dict(
-            variant.get("options")
-            if isinstance(variant.get("options"), dict)
-            else {}
-        )
-        effective_options = {
-            **base_options,
-            **baseline_options,
-        }
-        has_foot_support_data = (
-            preview_settings_hint.get("leftFootMotionRatio") is not None
-            and preview_settings_hint.get("rightFootMotionRatio") is not None
-        )
-        has_hand_support_data = (
-            preview_settings_hint.get("leftHandMotionRatio") is not None
-            and preview_settings_hint.get("rightHandMotionRatio") is not None
-        )
-        foot_lock_recommended = bool(
-            preview_settings_hint.get("forceLockPlantedFeet")
-            or preview_settings_hint.get("footSupportLockTrialRecommended")
-        ) and not contract_uses_knee_floor_support(exercise_motion_contract)
-        hand_lock_recommended = bool(
-            preview_settings_hint.get("forceLockPlantedHands")
-            or preview_settings_hint.get("handSupportLockTrialRecommended")
-        )
+        options = variant.get("options")
+        baseline_options = options if isinstance(options, dict) else {}
+        effective_options = {**base_options, **baseline_options}
         lock_feet = (
             has_foot_support_data
             and foot_lock_recommended
@@ -38236,42 +37480,26 @@ def append_final_support_lock_trial_variants(
             continue
         base_id = str(variant.get("id") or f"adaptive-{index + 1}")
         base_label = str(variant.get("label") or base_id)
-        if lock_feet:
+        cleanup = str(effective_options.get("cleanupInterpretation") or "support_lock")
+        for limb, recommended in (("feet", lock_feet), ("hands", lock_hands)):
+            if not recommended:
+                continue
+            trial_options = {
+                **baseline_options,
+                "lockPlantedFeet": limb == "feet" or bool(effective_options.get("lockPlantedFeet")),
+                "lockPlantedHands": limb == "hands" or bool(effective_options.get("lockPlantedHands")),
+                "cleanupInterpretation": cleanup,
+            }
             planned_variants.append(
-                support_trial(
+                _preview_trial(
                     variant,
-                    variant_id=(
-                        "adaptive-feet-lock-trial"
-                        if index == 0
-                        else f"{base_id}-feet-lock-trial"
-                    ),
-                    label=(
-                        "Adaptive feet lock trial"
-                        if index == 0
-                        else f"{base_label} + feet lock"
-                    ),
-                    lock_feet=True,
-                    lock_hands=bool(effective_options.get("lockPlantedHands")),
-                    reason="final feet-lock trial after orientation planning",
-                )
-            )
-        if lock_hands:
-            planned_variants.append(
-                support_trial(
-                    variant,
-                    variant_id=(
-                        "adaptive-hands-lock-trial"
-                        if index == 0
-                        else f"{base_id}-hands-lock-trial"
-                    ),
-                    label=(
-                        "Adaptive hands lock trial"
-                        if index == 0
-                        else f"{base_label} + hands lock"
-                    ),
-                    lock_feet=bool(effective_options.get("lockPlantedFeet")),
-                    lock_hands=True,
-                    reason="final hands-lock trial after orientation planning",
+                    variant_id=f"{base_id if index else 'adaptive'}-{limb}-lock-trial",
+                    label=f"{base_label} + {limb} lock" if index else f"Adaptive {limb} lock trial",
+                    options=trial_options,
+                    cleanup=cleanup,
+                    source="deterministic_support_lock_trial",
+                    reason=f"final {limb}-lock trial after orientation planning",
+                    preview_settings_hint=preview_settings_hint,
                 )
             )
     return deduplicate_preview_setting_variants(
@@ -38508,20 +37736,7 @@ def head_to_lower_body_screen_order_ratios(
     invert_scene: bool,
 ) -> list[float]:
     ratios: list[float] = []
-    for frame in frames:
-        joints = frame.get("joints")
-        if not isinstance(joints, dict):
-            continue
-        upper = representative_joint_center(
-            joints,
-            ("head", "neck", "spine3", "left_shoulder", "right_shoulder"),
-        )
-        lower = representative_joint_center(
-            joints,
-            ("left_foot", "right_foot", "left_ankle", "right_ankle"),
-        )
-        if upper is None or lower is None:
-            continue
+    for joints, upper, lower in _body_center_pairs(frames, _LOWER_BODY_CENTER_JOINTS):
         transformed_points = [
             apply_scene_inversion_to_point(point3_to_float_list(point), invert_scene)
             for point in joints.values()
@@ -38871,38 +38086,6 @@ def overhead_hand_support_frame_ratio(
         if float(left_hand[1]) < float(head[1]) - margin and float(right_hand[1]) < float(head[1]) - margin:
             overhead += 1
     return overhead / observed if observed else None
-
-
-def smooth_translation_track(
-    translations: list[list[float]],
-    active_weights: list[float],
-) -> list[list[float]]:
-    """Smooth contact correction without leaking it through contact gaps."""
-    if len(translations) < 3:
-        return [list(value) for value in translations]
-    smoothed = [list(value) for value in translations]
-    for _ in range(2):
-        previous = [list(value) for value in smoothed]
-        for index in range(1, len(previous) - 1):
-            if active_weights[index] <= 0.0:
-                continue
-            neighbors = [
-                neighbor
-                for neighbor in (index - 1, index, index + 1)
-                if active_weights[neighbor] > 0.0
-            ]
-            total_weight = sum(active_weights[neighbor] for neighbor in neighbors)
-            if total_weight <= 1e-8:
-                continue
-            smoothed[index] = [
-                sum(
-                    previous[neighbor][axis] * active_weights[neighbor]
-                    for neighbor in neighbors
-                )
-                / total_weight
-                for axis in range(3)
-            ]
-    return smoothed
 
 
 def fill_contact_translation_gaps(
@@ -40715,20 +39898,7 @@ def torso_upright_ratio(frames: list[dict[str, Any]], *, body_span: float) -> fl
     ratios: list[float] = []
     if body_span <= 1e-6:
         return None
-    for frame in frames:
-        joints = frame.get("joints")
-        if not isinstance(joints, dict):
-            continue
-        upper = representative_joint_center(
-            joints,
-            ("head", "neck", "spine3", "left_shoulder", "right_shoulder"),
-        )
-        lower = representative_joint_center(
-            joints,
-            ("pelvis", "root", "hips", "left_hip", "right_hip"),
-        )
-        if upper is None or lower is None:
-            continue
+    for _joints, upper, lower in _body_center_pairs(frames, _PELVIS_CENTER_JOINTS):
         ratios.append((upper[1] - lower[1]) / body_span)
     if len(ratios) < DETERMINISTIC_SUPPORT_MIN_SAMPLE_COUNT:
         return None
@@ -40747,11 +39917,8 @@ def apply_deterministic_preview_settings_hints_to_variant(
         base_options=base_options,
         orientation_hint=orientation_hint,
     )
-    effective_options = {
-        **base_options,
-        **dict(corrected.get("options") if isinstance(corrected.get("options"), dict) else {}),
-    }
-    corrected_options = dict(corrected.get("options") if isinstance(corrected.get("options"), dict) else {})
+    corrected_options = corrected["options"]
+    effective_options = {**base_options, **corrected_options}
     correction_reasons: list[str] = []
     # Support locks alter the actual joint motion and can introduce distortions.
     # Keep the baseline untouched; append_final_support_lock_trial_variants owns
@@ -40767,13 +39934,7 @@ def apply_deterministic_preview_settings_hints_to_variant(
         correction_reasons.append("deterministic root motion set lockYDrift false")
     if not correction_reasons:
         return corrected
-    corrected = dict(corrected)
-    corrected["options"] = corrected_options
-    adaptive_settings = dict(
-        corrected.get("adaptivePreviewSettings")
-        if isinstance(corrected.get("adaptivePreviewSettings"), dict)
-        else {}
-    )
+    adaptive_settings = corrected["adaptivePreviewSettings"]
     existing_reason = str(adaptive_settings.get("reason") or "").strip()
     correction_reason = "; ".join(correction_reasons)
     adaptive_settings["reason"] = (
@@ -40782,7 +39943,6 @@ def apply_deterministic_preview_settings_hints_to_variant(
         else correction_reason
     )
     adaptive_settings["deterministicPreviewSettings"] = preview_settings_hint
-    corrected["adaptivePreviewSettings"] = adaptive_settings
     corrected["cleanupInterpretation"] = str(
         corrected_options.get("cleanupInterpretation")
         or effective_options.get("cleanupInterpretation")
@@ -41052,79 +40212,56 @@ def bake_kinematically_safe_preview_time_range(
     lineage_parent_state: dict[str, Any] | None = None,
     lineage_parent_payload: dict[str, Any] | None = None,
 ) -> KinematicSafeBakeResult:
-    artifact = bake_preview_time_range_with_playwright(
-        preview_html_path=preview_html_path,
-        start_seconds=start_seconds,
-        end_seconds=end_seconds,
-        options=options,
-        candidate_workspace=candidate_workspace,
-        review_frames=review_frames,
-        artifact_id=artifact_id,
-        artifact_label=artifact_label,
-        selection_class=selection_class,
-        exercise_motion_contract=exercise_motion_contract,
-        source_pose_reference=source_pose_reference,
-        lineage_parent_state=lineage_parent_state,
-        lineage_parent_payload=lineage_parent_payload,
-    )
-    original_metrics = optional_kinematic_plausibility_metrics(artifact.skeleton_path)
-    original_loop_bridge_metrics = optional_loop_bridge_quality_metrics(artifact.skeleton_path)
-    if not should_rebake_without_support_locks(options, original_metrics, original_loop_bridge_metrics):
-        return KinematicSafeBakeResult(
-            artifact=artifact,
-            selected_kinematic_metrics=original_metrics,
-            selected_loop_bridge_metrics=original_loop_bridge_metrics,
-            original_kinematic_metrics=original_metrics,
-            original_loop_bridge_metrics=original_loop_bridge_metrics,
+    def bake(bake_options: dict[str, Any], identifier: str, label: str):
+        artifact = bake_preview_time_range_with_playwright(
+            preview_html_path=preview_html_path,
+            start_seconds=start_seconds,
+            end_seconds=end_seconds,
+            options=bake_options,
+            candidate_workspace=candidate_workspace,
+            review_frames=review_frames,
+            artifact_id=identifier,
+            artifact_label=label,
+            selection_class=selection_class,
+            exercise_motion_contract=exercise_motion_contract,
+            source_pose_reference=source_pose_reference,
+            lineage_parent_state=lineage_parent_state,
+            lineage_parent_payload=lineage_parent_payload,
+        )
+        return (
+            artifact,
+            optional_kinematic_plausibility_metrics(artifact.skeleton_path),
+            optional_loop_bridge_quality_metrics(artifact.skeleton_path),
         )
 
-    safe_options = support_lock_disabled_options(options)
-    safe_artifact = bake_preview_time_range_with_playwright(
-        preview_html_path=preview_html_path,
-        start_seconds=start_seconds,
-        end_seconds=end_seconds,
-        options=safe_options,
-        candidate_workspace=candidate_workspace,
-        review_frames=review_frames,
-        artifact_id=f"{artifact_id}-no-support-lock",
-        artifact_label=f"{artifact_label} without support locks",
-        selection_class=selection_class,
-        exercise_motion_contract=exercise_motion_contract,
-        source_pose_reference=source_pose_reference,
-        lineage_parent_state=lineage_parent_state,
-        lineage_parent_payload=lineage_parent_payload,
-    )
-    safe_metrics = optional_kinematic_plausibility_metrics(safe_artifact.skeleton_path)
-    safe_loop_bridge_metrics = optional_loop_bridge_quality_metrics(safe_artifact.skeleton_path)
-    if safe_metrics is not None and is_support_lock_rebake_better(
-        original_metrics=original_metrics,
-        safe_metrics=safe_metrics,
-        original_loop_bridge_metrics=original_loop_bridge_metrics,
-        safe_loop_bridge_metrics=safe_loop_bridge_metrics,
-    ):
-        return KinematicSafeBakeResult(
-            artifact=safe_artifact,
-            selected_kinematic_metrics=safe_metrics,
-            selected_loop_bridge_metrics=safe_loop_bridge_metrics,
-            original_kinematic_metrics=original_metrics,
-            original_loop_bridge_metrics=original_loop_bridge_metrics,
-            support_lock_rebake_attempted=True,
-            support_lock_rebake_applied=True,
-            support_lock_rebake_options=safe_options,
-            support_lock_rebake_metrics=safe_metrics,
-            support_lock_rebake_loop_bridge_metrics=safe_loop_bridge_metrics,
+    artifact, original_metrics, original_bridge = bake(options, artifact_id, artifact_label)
+    attempted = should_rebake_without_support_locks(options, original_metrics, original_bridge)
+    applied = False
+    safe_options = safe_metrics = safe_bridge = None
+    if attempted:
+        safe_options = support_lock_disabled_options(options)
+        safe_artifact, safe_metrics, safe_bridge = bake(
+            safe_options, f"{artifact_id}-no-support-lock", f"{artifact_label} without support locks"
         )
+        if safe_metrics is not None and is_support_lock_rebake_better(
+            original_metrics=original_metrics,
+            safe_metrics=safe_metrics,
+            original_loop_bridge_metrics=original_bridge,
+            safe_loop_bridge_metrics=safe_bridge,
+        ):
+            artifact = safe_artifact
+            applied = True
     return KinematicSafeBakeResult(
         artifact=artifact,
-        selected_kinematic_metrics=original_metrics,
-        selected_loop_bridge_metrics=original_loop_bridge_metrics,
+        selected_kinematic_metrics=safe_metrics if applied else original_metrics,
+        selected_loop_bridge_metrics=safe_bridge if applied else original_bridge,
         original_kinematic_metrics=original_metrics,
-        original_loop_bridge_metrics=original_loop_bridge_metrics,
-        support_lock_rebake_attempted=True,
-        support_lock_rebake_applied=False,
+        original_loop_bridge_metrics=original_bridge,
+        support_lock_rebake_attempted=attempted,
+        support_lock_rebake_applied=applied,
         support_lock_rebake_options=safe_options,
         support_lock_rebake_metrics=safe_metrics,
-        support_lock_rebake_loop_bridge_metrics=safe_loop_bridge_metrics,
+        support_lock_rebake_loop_bridge_metrics=safe_bridge,
     )
 
 
@@ -42283,99 +41420,35 @@ def preview_settings_variants(*, motion_tuning_enabled: bool = True) -> list[dic
                 "cleanupInterpretation": "support_lock",
             },
         ]
-    support_presets = [
-        (
-            "lock-feet-hands",
-            "Lock feet and hands",
-            {
-                "lockPlantedFeet": True,
-                "lockPlantedHands": True,
-                "cleanupInterpretation": "support_lock",
+    support_presets = (
+        ("lock-feet-hands", "Lock feet and hands", True, True, "support_lock"),
+        ("no-foot-lock", "No foot lock", False, True, "support_lock"),
+        ("no-hand-lock", "No hand lock", True, False, "support_lock"),
+        ("paired-hands", "Paired moving hands", True, False, "paired_hands"),
+        ("no-support-lock", "No support lock", False, False, "support_lock"),
+    )
+    transform_profiles = (
+        ("", "", True, True),
+        ("no-auto-alignment", "No auto alignment", True, False),
+        ("free-root", "Free global root drift", False, True),
+    )
+    return [
+        {
+            "id": f"{support_id}-{profile_id}" if profile_id else support_id,
+            "label": f"{label}, {profile_label}" if profile_label else label,
+            "options": {
+                "lockPlantedFeet": feet,
+                "lockPlantedHands": hands,
+                "cleanupInterpretation": cleanup,
+                "fixedRoot": fixed_root,
+                "autoWorldAlignment": auto_align,
+                "sceneInverted": False,
             },
-        ),
-        (
-            "no-foot-lock",
-            "No foot lock",
-            {
-                "lockPlantedFeet": False,
-                "lockPlantedHands": True,
-                "cleanupInterpretation": "support_lock",
-            },
-        ),
-        (
-            "no-hand-lock",
-            "No hand lock",
-            {
-                "lockPlantedFeet": True,
-                "lockPlantedHands": False,
-                "cleanupInterpretation": "support_lock",
-            },
-        ),
-        (
-            "paired-hands",
-            "Paired moving hands",
-            {
-                "lockPlantedFeet": True,
-                "lockPlantedHands": False,
-                "cleanupInterpretation": "paired_hands",
-            },
-        ),
-        (
-            "no-support-lock",
-            "No support lock",
-            {
-                "lockPlantedFeet": False,
-                "lockPlantedHands": False,
-                "cleanupInterpretation": "support_lock",
-            },
-        ),
+            "cleanupInterpretation": cleanup,
+        }
+        for support_id, label, feet, hands, cleanup in support_presets
+        for profile_id, profile_label, fixed_root, auto_align in transform_profiles
     ]
-    transform_profiles = [
-        (
-            "",
-            "",
-            {
-                "fixedRoot": True,
-                "autoWorldAlignment": True,
-                "sceneInverted": False,
-            },
-        ),
-        (
-            "no-auto-alignment",
-            "No auto alignment",
-            {
-                "fixedRoot": True,
-                "autoWorldAlignment": False,
-                "sceneInverted": False,
-            },
-        ),
-        (
-            "free-root",
-            "Free global root drift",
-            {
-                "fixedRoot": False,
-                "autoWorldAlignment": True,
-                "sceneInverted": False,
-            },
-        ),
-    ]
-    variants: list[dict[str, Any]] = []
-    for support_id, support_label, support_options in support_presets:
-        for profile_id, profile_label, profile_options in transform_profiles:
-            variant_id = support_id if not profile_id else f"{support_id}-{profile_id}"
-            variant_label = support_label if not profile_label else f"{support_label}, {profile_label}"
-            variants.append(
-                {
-                    "id": variant_id,
-                    "label": variant_label,
-                    "options": {
-                        **support_options,
-                        **profile_options,
-                    },
-                    "cleanupInterpretation": support_options.get("cleanupInterpretation", "support_lock"),
-                }
-            )
-    return variants
 
 
 def final_output_review_frame_indices(
@@ -43531,6 +42604,22 @@ def source_cut_candidate_specs_meeting_min_duration_floor(
     ]
 
 
+def _renumbered_source_window_specs(
+    specs: Iterable[SourceWindowCandidateSpec],
+) -> list[SourceWindowCandidateSpec]:
+    return [
+        SourceWindowCandidateSpec(
+            window=DetectionWindow(
+                index=index,
+                start_seconds=spec.window.start_seconds,
+                end_seconds=spec.window.end_seconds,
+            ),
+            chunking=spec.chunking,
+        )
+        for index, spec in enumerate(specs)
+    ]
+
+
 def build_source_video_pyramid_candidate_windows(
     *,
     window: DetectionWindow,
@@ -43725,17 +42814,7 @@ def build_source_video_pyramid_candidate_windows(
                 boundary_anchor="end",
             )
 
-    return [
-        SourceWindowCandidateSpec(
-            window=DetectionWindow(
-                index=index,
-                start_seconds=spec.window.start_seconds,
-                end_seconds=spec.window.end_seconds,
-            ),
-            chunking=spec.chunking,
-        )
-        for index, spec in enumerate(specs)
-    ]
+    return _renumbered_source_window_specs(specs)
 
 
 def build_source_cut_candidate_windows(
@@ -43835,10 +42914,6 @@ def build_source_cut_candidate_windows(
     ]
 
 
-def contract_action_definition_is_trusted(contract: dict[str, Any] | None) -> bool:
-    return exercise_motion_action_definition_is_trusted(contract)
-
-
 def contract_accepts_ongoing_action_interval(contract: dict[str, Any] | None) -> bool:
     return contract_completion_mode(contract) in {
         "active_travel",
@@ -43909,22 +42984,6 @@ def build_source_cut_candidate_batch_choice_prompt(
         f"Return JSON only with exactly {len(candidates)} rows, one for each listed candidate in the same order, using this schema:",
     )
     return prompt
-
-
-def build_source_cut_exercise_contract_prompt_section(contract: dict[str, Any] | None) -> str:
-    prompt_contract = exercise_motion_contract_for_prompt(contract)
-    if prompt_contract is None:
-        return ""
-    return (
-        "Exercise-specific source movement contract. Use this to judge whether the full visible window is a clean movement-only segment for the requested exercise. "
-        "The exercise name and equipment define identity. Generated pose constraints are advisory expectations, not mandatory exact positions. "
-        "Do not reject solely for a torso angle, hand height, knee bend, or stance that differs from those expectations. "
-        "Judge the action and its natural boundaries from the full sequence; compare observed start and finish for return movements. "
-        "Reject windows that show a wrong variant, setup-only content, unclear evidence, partial movement, bad start boundary, bad finish boundary, or setup/reset/equipment transition according to this guidance. "
-        "Generated Boundary guidance is advisory; determine clean boundaries from the visible action and explicit target requirements. "
-        "Do not add camera, crop, person-count, or exact timestamp duties.\n"
-        f"{exercise_motion_contract_prompt_body(prompt_contract)}\n"
-    )
 
 
 def source_cut_candidate_id_for_index(index: int) -> str:
@@ -45047,17 +44106,7 @@ def build_scene_aware_source_video_candidate_windows(
                     ),
                 )
             )
-    return [
-        SourceWindowCandidateSpec(
-            window=DetectionWindow(
-                index=index,
-                start_seconds=spec.window.start_seconds,
-                end_seconds=spec.window.end_seconds,
-            ),
-            chunking=spec.chunking,
-        )
-        for index, spec in enumerate(specs)
-    ]
+    return _renumbered_source_window_specs(specs)
 
 
 def source_cut_scene_integrity_metrics(
@@ -46724,10 +45773,6 @@ def movement_cut_candidate_hard_motion_rejection_reasons(candidate: SourceCutCan
     ]
 
 
-def movement_cut_candidate_has_hard_motion_rejection(candidate: SourceCutCandidate) -> bool:
-    return bool(movement_cut_candidate_hard_motion_rejection_reasons(candidate))
-
-
 SOURCE_CUT_CLASSIFIER_REQUIRED_FIELDS = (
     "approved",
     "confidence",
@@ -46779,15 +45824,6 @@ def extract_complete_visual_observation_payload(raw: str) -> dict[str, Any] | No
             break
         cursor += 1
     return {"findings": findings} if findings else None
-
-
-def cut_candidate_meets_duration_floor(
-    candidate: SourceCutCandidate,
-    min_duration_seconds: float | None,
-) -> bool:
-    if min_duration_seconds is None or min_duration_seconds <= 0.0:
-        return True
-    return source_cut_candidate_duration(candidate) + 1e-6 >= min_duration_seconds
 
 
 def cut_candidate_contact_sheet_frame_count(requested_frame_count: int) -> int:
@@ -47095,120 +46131,59 @@ def rank_cut_candidates_with_caption_images(
     batch_prompt_builder: Callable[[list[SourceCutCandidate]], str] | None = None,
 ) -> CutCandidateReviewResult:
     effective_batch_size = max(1, int(batch_size)) if batch_prompt_builder is not None else 1
-    if effective_batch_size > 1:
-        groups = [
-            candidates[index:index + effective_batch_size]
-            for index in range(0, len(candidates), effective_batch_size)
-        ]
-        if max(1, int(max_workers)) <= 1 or len(groups) <= 1:
-            return combine_cut_candidate_review_results(
-                rank_cut_candidate_batch_with_caption_images(
-                    candidates=group,
-                    caption_images=caption_images,
-                    prompt_builder=batch_prompt_builder,
-                    single_candidate_prompt_builder=prompt_builder,
-                    parser=parser,
-                    caption_image_kwargs=caption_image_kwargs,
-                )
-                if len(group) > 1
-                else rank_cut_candidate_with_caption_images(
-                    candidate=group[0], caption_images=caption_images,
-                    prompt_builder=prompt_builder, parser=parser,
-                    caption_image_kwargs=caption_image_kwargs,
-                )
-                for group in groups
-            )
-        results_by_index: list[CutCandidateReviewResult | None] = [None] * len(groups)
-        with ThreadPoolExecutor(max_workers=min(max(1, int(max_workers)), len(groups))) as executor:
-            futures = {
-                executor.submit(
-                    rank_cut_candidate_batch_with_caption_images,
-                    candidates=group,
-                    caption_images=caption_images,
-                    prompt_builder=batch_prompt_builder,
-                    single_candidate_prompt_builder=prompt_builder,
-                    parser=parser,
-                    caption_image_kwargs=caption_image_kwargs,
-                ) if len(group) > 1 else executor.submit(
-                    rank_cut_candidate_with_caption_images,
-                    candidate=group[0], caption_images=caption_images,
-                    prompt_builder=prompt_builder, parser=parser,
-                    caption_image_kwargs=caption_image_kwargs,
-                ): index
-                for index, group in enumerate(groups)
-            }
-            for future in as_completed(futures):
-                index = futures[future]
-                try:
-                    results_by_index[index] = future.result()
-                except SourceReviewIncomplete:
-                    raise
-                except Exception as exc:
-                    if is_critical_vlm_interaction_error(exc):
-                        add_vlm_context(exc, stage="cut_candidate_parallel_batch_review",
-                                        candidateIds=[c.candidate_id for c in groups[index]])
-                        raise
-                    group = groups[index]
-                    results_by_index[index] = CutCandidateReviewResult(
-                        rankings=[], raw_responses=[],
-                        errors=[cut_candidate_error_payload([c.candidate_id for c in group], exc)],
-                        reviewed_candidate_ids=[c.candidate_id for c in group],
-                        request_count=1,
-                    )
-        return combine_cut_candidate_review_results(
-            result for result in results_by_index if result is not None
-        )
+    groups = (
+        [candidates[index:index + effective_batch_size]
+         for index in range(0, len(candidates), effective_batch_size)]
+        if effective_batch_size > 1 else [[candidate] for candidate in candidates]
+    )
 
-    if max(1, int(max_workers)) <= 1 or len(candidates) <= 1:
-        return combine_cut_candidate_review_results(
-            rank_cut_candidate_with_caption_images(
-                candidate=candidate,
+    def run_group(group: list[SourceCutCandidate]) -> CutCandidateReviewResult:
+        if len(group) > 1:
+            return rank_cut_candidate_batch_with_caption_images(
+                candidates=group,
                 caption_images=caption_images,
-                prompt_builder=prompt_builder,
+                prompt_builder=batch_prompt_builder,
+                single_candidate_prompt_builder=prompt_builder,
                 parser=parser,
                 caption_image_kwargs=caption_image_kwargs,
             )
-            for candidate in candidates
+        return rank_cut_candidate_with_caption_images(
+            candidate=group[0],
+            caption_images=caption_images,
+            prompt_builder=prompt_builder,
+            parser=parser,
+            caption_image_kwargs=caption_image_kwargs,
         )
 
-    results_by_index: list[CutCandidateReviewResult | None] = [None] * len(candidates)
-    with ThreadPoolExecutor(max_workers=min(max(1, int(max_workers)), len(candidates))) as executor:
-        futures = {
-            executor.submit(
-                rank_cut_candidate_with_caption_images,
-                candidate=candidate,
-                caption_images=caption_images,
-                prompt_builder=prompt_builder,
-                parser=parser,
-                caption_image_kwargs=caption_image_kwargs,
-            ): index
-            for index, candidate in enumerate(candidates)
-        }
+    workers = max(1, int(max_workers))
+    if workers <= 1 or len(groups) <= 1:
+        return combine_cut_candidate_review_results(run_group(group) for group in groups)
+
+    results_by_index: list[CutCandidateReviewResult | None] = [None] * len(groups)
+    with ThreadPoolExecutor(max_workers=min(workers, len(groups))) as executor:
+        futures = {executor.submit(run_group, group): index for index, group in enumerate(groups)}
         for future in as_completed(futures):
             index = futures[future]
-            candidate = candidates[index]
+            group = groups[index]
+            candidate_ids = [candidate.candidate_id for candidate in group]
             try:
                 results_by_index[index] = future.result()
             except SourceReviewIncomplete:
                 raise
             except Exception as exc:
                 if is_critical_vlm_interaction_error(exc):
-                    add_vlm_context(
-                        exc,
-                        stage="cut_candidate_parallel_review",
-                        candidateId=candidate.candidate_id,
-                    )
+                    if len(group) > 1:
+                        add_vlm_context(exc, stage="cut_candidate_parallel_batch_review",
+                                        candidateIds=candidate_ids)
+                    else:
+                        add_vlm_context(exc, stage="cut_candidate_parallel_review",
+                                        candidateId=group[0].candidate_id)
                     raise
                 results_by_index[index] = CutCandidateReviewResult(
-                    rankings=[],
-                    raw_responses=[],
-                    errors=[
-                        cut_candidate_error_payload(
-                            [candidate.candidate_id],
-                            exc,
-                        )
-                    ],
-                    reviewed_candidate_ids=[candidate.candidate_id],
+                    rankings=[], raw_responses=[],
+                    errors=[cut_candidate_error_payload(candidate_ids, exc)],
+                    reviewed_candidate_ids=candidate_ids,
+                    request_count=1 if len(group) > 1 else 0,
                 )
     return combine_cut_candidate_review_results(
         result for result in results_by_index if result is not None
@@ -47365,60 +46340,17 @@ def rank_cut_candidate_batch_with_caption_images(
         candidate_prompt = single_candidate_prompt_builder(candidate)
         try:
             candidate_raw = json.dumps({"candidates": [candidate_rows[normalize_source_cut_candidate_id(candidate.candidate_id)]]})
-            ranking, evidence_raw = correct_source_cut_evidence(
+            ranking, review_raw = _complete_source_cut_candidate_review(
                 candidate=candidate, ranking=ranking, raw=candidate_raw, parser=parser,
-                caption_images=caption_images, request_kwargs=dict(caption_image_kwargs or {}),
+                caption_images=caption_images, request_kwargs=request_kwargs,
                 original_prompt=candidate_prompt,
             )
-            secondary_raw_responses.extend(evidence_raw)
-            secondary_request_count += len(evidence_raw)
-            if (
-                (ranking.payload or {}).get("sourceReviewAuthorityVersion")
-                and not (ranking.payload or {}).get("sourceCutActionDefinitionUnresolved")
-                and not source_cut_ranking_has_vlm_approval(ranking)
-                and review_source_cut_is_negative(candidate_raw)
-            ):
-                from exercise_motion_pkg.source_review_authority import assess_source_rejection, review_observation
-
-                def independent_source_review() -> tuple[dict[str, Any], str]:
-                    nonlocal secondary_request_count
-                    secondary_request_count += 1
-                    independent_raw = invoke_cut_caption_images(
-                        caption_images, frame_paths=list(candidate.frame_paths),
-                        prompt=("Independent source review. First assess the visible exercise identity, then the cut boundaries. "
-                                "No previous review or generated exercise contract is supplied.\n" + candidate_prompt),
-                        request_kwargs=dict(caption_image_kwargs or {}),
-                    )
-                    secondary_raw_responses.append(independent_raw)
-                    return review_observation(extract_json_object_with_trailing_repair(independent_raw)), independent_raw
-
-                ranking = assess_source_rejection(
-                    ranking,
-                    review_observation({
-                        "candidates": [candidate_rows[normalize_source_cut_candidate_id(candidate.candidate_id)]]
-                    }),
-                    independent_review=independent_source_review,
-                )
-            ranking, boundary_raw = review_source_cut_boundaries(
-                candidate=candidate, ranking=ranking, original_prompt=candidate_prompt,
-                caption_images=caption_images, request_kwargs=dict(caption_image_kwargs or {}),
-            )
-            secondary_raw_responses.extend(boundary_raw)
-            secondary_request_count += len(boundary_raw)
-            ranking, action_raw = review_source_cut_measured_action(
-                candidate=candidate, ranking=ranking, original_prompt=candidate_prompt,
-                caption_images=caption_images, request_kwargs=dict(caption_image_kwargs or {}))
-            secondary_raw_responses.extend(action_raw)
-            secondary_request_count += len(action_raw)
-            independent_raw = (ranking.payload or {}).get("sourceReviewAssessment", {}).get("independentRawResponse")
-            if independent_raw and independent_raw not in secondary_raw_responses:
-                secondary_raw_responses.append(independent_raw)
-                secondary_request_count += 1
+            secondary_raw_responses.extend(review_raw)
+            secondary_request_count += len(review_raw)
             result_rankings.append(ranking)
             write_cut_candidate_vlm_review_debug(
                 candidate=candidate, prompt=candidate_prompt,
-                request_kwargs=dict(caption_image_kwargs or {}),
-                raw_response=json.dumps({"candidates": [candidate_rows[normalize_source_cut_candidate_id(candidate.candidate_id)]]}),
+                request_kwargs=request_kwargs, raw_response=candidate_raw,
                 ranking=ranking,
             )
         except SourceReviewIncomplete:
@@ -48666,6 +47598,75 @@ def correct_source_cut_evidence(
     return ranking, [correction_raw]
 
 
+def _complete_source_cut_candidate_review(
+    *,
+    candidate: SourceCutCandidate,
+    ranking: LoopRanking,
+    raw: str,
+    parser: Callable[[str, SourceCutCandidate], LoopRanking | None],
+    caption_images: Callable[..., str],
+    request_kwargs: dict[str, Any],
+    original_prompt: str,
+    request_record_update: Callable[[dict[str, Any]], None] | None = None,
+    boundary_request_record_update: Callable[[dict[str, Any]], None] | None = None,
+    stage_callback: Callable[[str], None] | None = None,
+) -> tuple[LoopRanking, list[str]]:
+    """Run evidence correction, authority, boundary and action reviews for one candidate."""
+    raw_responses: list[str] = []
+    ranking, evidence_raw = correct_source_cut_evidence(
+        candidate=candidate, ranking=ranking, raw=raw, parser=parser,
+        caption_images=caption_images, request_kwargs=dict(request_kwargs),
+        original_prompt=original_prompt, request_record_update=request_record_update,
+    )
+    raw_responses.extend(evidence_raw)
+    if (
+        (ranking.payload or {}).get("sourceReviewAuthorityVersion")
+        and not (ranking.payload or {}).get("sourceCutActionDefinitionUnresolved")
+        and not source_cut_ranking_has_vlm_approval(ranking)
+        and review_source_cut_is_negative(raw)
+    ):
+        from exercise_motion_pkg.source_review_authority import assess_source_rejection, review_observation
+
+        def independent_source_review() -> tuple[dict[str, Any], str]:
+            independent_raw = invoke_cut_caption_images(
+                caption_images, frame_paths=list(candidate.frame_paths),
+                prompt=("Independent source review. First assess the visible exercise identity, then the cut boundaries. "
+                        "No previous review or generated exercise contract is supplied.\n" + original_prompt),
+                request_kwargs=dict(request_kwargs),
+            )
+            raw_responses.append(independent_raw)
+            return review_observation(extract_json_object_with_trailing_repair(independent_raw)), independent_raw
+
+        ranking = assess_source_rejection(
+            ranking,
+            review_observation(extract_json_object_with_trailing_repair(raw)),
+            independent_review=independent_source_review,
+        )
+    if stage_callback is not None:
+        stage_callback("source_cut_boundary_review")
+    ranking, boundary_raw = review_source_cut_boundaries(
+        candidate=candidate, ranking=ranking, original_prompt=original_prompt,
+        caption_images=caption_images, request_kwargs=dict(request_kwargs),
+        request_record_update=(
+            boundary_request_record_update
+            if boundary_request_record_update is not None
+            else request_record_update
+        ),
+    )
+    raw_responses.extend(boundary_raw)
+    if stage_callback is not None:
+        stage_callback("source_cut_action_review")
+    ranking, action_raw = review_source_cut_measured_action(
+        candidate=candidate, ranking=ranking, original_prompt=original_prompt,
+        caption_images=caption_images, request_kwargs=dict(request_kwargs),
+    )
+    raw_responses.extend(action_raw)
+    independent_raw = (ranking.payload or {}).get("sourceReviewAssessment", {}).get("independentRawResponse")
+    if independent_raw and independent_raw not in raw_responses:
+        raw_responses.append(independent_raw)
+    return ranking, raw_responses
+
+
 def rank_cut_candidate_with_caption_images(
     *,
     candidate: SourceCutCandidate,
@@ -48803,49 +47804,25 @@ def rank_cut_candidate_with_caption_images(
                         candidate=candidate, request_id=last_request_id, updates=updates,
                     )
 
-            ranking, evidence_raw = correct_source_cut_evidence(
+            def update_current_request_record(updates: dict[str, Any]) -> None:
+                update_cut_candidate_caption_request_record(
+                    candidate=candidate, request_id=last_request_id, updates=updates,
+                )
+
+            def stage_callback(stage: str) -> None:
+                nonlocal active_stage, active_unresolved_groups
+                if stage == "source_cut_action_review":
+                    active_unresolved_groups = []
+                active_stage = stage
+
+            ranking, review_raw = _complete_source_cut_candidate_review(
                 candidate=candidate, ranking=ranking, raw=raw or "", parser=parser,
                 caption_images=recorded_caption_images, request_kwargs=request_kwargs,
-                original_prompt=prompt,
-                request_record_update=update_latest_correction_record,
+                original_prompt=prompt, request_record_update=update_latest_correction_record,
+                boundary_request_record_update=update_current_request_record,
+                stage_callback=stage_callback,
             )
-            boundary_raw.extend(evidence_raw)
-            if (
-                (ranking.payload or {}).get("sourceReviewAuthorityVersion")
-                and not (ranking.payload or {}).get("sourceCutActionDefinitionUnresolved")
-                and not source_cut_ranking_has_vlm_approval(ranking)
-                and review_source_cut_is_negative(raw or "")
-            ):
-                from exercise_motion_pkg.source_review_authority import assess_source_rejection, review_observation
-                def independent_source_review() -> tuple[dict[str, Any], str]:
-                    independent_raw = invoke_cut_caption_images(
-                        recorded_caption_images, frame_paths=list(candidate.frame_paths),
-                        prompt=("Independent source review. First assess the visible exercise identity, then the cut boundaries. "
-                                "No previous review or generated exercise contract is supplied.\n" + prompt),
-                        request_kwargs=request_kwargs,
-                    )
-                    return review_observation(extract_json_object_with_trailing_repair(independent_raw)), independent_raw
-                ranking = assess_source_rejection(
-                    ranking, review_observation(extract_json_object_with_trailing_repair(raw or "")),
-                    independent_review=independent_source_review,
-                )
-            active_stage = "source_cut_boundary_review"
-            ranking, boundary_raw = review_source_cut_boundaries(
-                candidate=candidate, ranking=ranking, original_prompt=prompt,
-                caption_images=recorded_caption_images, request_kwargs=request_kwargs,
-                request_record_update=lambda updates: update_cut_candidate_caption_request_record(
-                    candidate=candidate, request_id=last_request_id, updates=updates,
-                ),
-            )
-            active_unresolved_groups = []
-            active_stage = "source_cut_action_review"
-            ranking, action_raw = review_source_cut_measured_action(
-                candidate=candidate, ranking=ranking, original_prompt=prompt,
-                caption_images=recorded_caption_images, request_kwargs=request_kwargs)
-            boundary_raw.extend(action_raw)
-            independent_raw = (ranking.payload or {}).get("sourceReviewAssessment", {}).get("independentRawResponse")
-            if independent_raw:
-                boundary_raw.append(independent_raw)
+            boundary_raw.extend(review_raw)
     except SourceReviewIncomplete:
         raise
     except Exception as exc:
@@ -48999,29 +47976,23 @@ def rank_progressive_source_cut_candidates_with_caption_images(
         for level_index, level_candidates in candidates_by_level.items()
     }
 
+    # When all levels fit in one wave, preserve the batch reviewer's own
+    # request count and IDs. Sequential reviews combine feedback across levels.
+    parallel = max(1, int(max_workers)) >= len(candidates)
+    batches = [review_level_indices] if parallel else [[level] for level in review_level_indices]
     reviewed_level_indices: list[int] = []
     partial_results: list[CutCandidateReviewResult] = []
-    reviewed_request_count = 0
-
-    # Source-cut requests are independent and the production shortlist is
-    # intentionally smaller than the configured llama.cpp slot count. Review
-    # every shortlisted scale in one wave when all requests fit. This preserves
-    # the exact scorecards and cross-scale selection policy while avoiding a
-    # full model-latency round trip per progressive level.
-    if max(1, int(max_workers)) >= len(candidates):
+    early_stopped = False
+    for levels in batches:
         ordered_candidates = [
             candidate
-            for level_index in review_level_indices
+            for level in levels
             for candidate in sorted(
-                candidates_by_level[level_index],
-                key=lambda item: (
-                    item.window.start_seconds,
-                    item.window.end_seconds,
-                    item.candidate_id,
-                ),
+                candidates_by_level[level],
+                key=lambda item: (item.window.start_seconds, item.window.end_seconds, item.candidate_id),
             )
         ]
-        combined = rank_cut_candidates_with_caption_images(
+        result = rank_cut_candidates_with_caption_images(
             candidates=ordered_candidates,
             caption_images=caption_images,
             prompt_builder=prompt_builder,
@@ -49031,6 +48002,18 @@ def rank_progressive_source_cut_candidates_with_caption_images(
             batch_size=batch_size,
             batch_prompt_builder=batch_prompt_builder,
         )
+        reviewed_level_indices.extend(levels)
+        if parallel:
+            combined = result
+        else:
+            partial_results.append(result)
+            combined = combine_cut_candidate_review_results(partial_results)
+            stable_levels, _ = progressive_source_cut_stable_levels(
+                combined.rankings, candidates, stop_at_first_unstable_after_stable=False,
+            )
+            early_stopped = early_stop_after_stable_levels and len(stable_levels) >= 2
+            if not early_stopped and len(reviewed_level_indices) < len(review_level_indices):
+                continue
         best_ranking = select_progressive_source_cut_ranking(
             combined.rankings,
             candidates,
@@ -49039,104 +48022,24 @@ def rank_progressive_source_cut_candidates_with_caption_images(
             exercise_motion_contract=exercise_motion_contract,
         )
         if best_ranking is not None:
-            best_ranking = annotate_progressive_source_cut_review_payload(
-                best_ranking,
-                all_level_indices=all_level_indices,
-                reviewed_level_indices=review_level_indices,
-                level_candidate_counts=level_candidate_counts,
-                early_stopped=False,
-                pad_one_stable_level=pad_one_stable_level,
-                review_scheduling="all_shortlisted_levels_parallel",
-            )
-        return CutCandidateReviewChoice(
-            ranking=best_ranking,
-            raw_responses=combined.raw_responses,
-            errors=combined.errors,
-            reviewed_candidate_ids=combined.reviewed_candidate_ids,
-            reviewed_request_count=combined.request_count,
-            elapsed_seconds=elapsed_seconds(started),
-            rankings=combined.rankings,
-        )
+            break
 
-    for level_index in review_level_indices:
-        level_candidates = sorted(
-            candidates_by_level[level_index],
-            key=lambda candidate: (
-                candidate.window.start_seconds,
-                candidate.window.end_seconds,
-                candidate.candidate_id,
-            ),
-        )
-        result = rank_cut_candidates_with_caption_images(
-            candidates=level_candidates,
-            caption_images=caption_images,
-            prompt_builder=prompt_builder,
-            parser=parser,
-            max_workers=max_workers,
-            caption_image_kwargs=caption_image_kwargs,
-            batch_size=batch_size,
-            batch_prompt_builder=batch_prompt_builder,
-        )
-        partial_results.append(result)
-        reviewed_request_count += result.request_count
-        reviewed_level_indices.append(level_index)
-        combined = combine_cut_candidate_review_results(partial_results)
-        stable_levels, _stopped_at_unstable_level = progressive_source_cut_stable_levels(
-            combined.rankings,
-            candidates,
-            stop_at_first_unstable_after_stable=False,
-        )
-        if not early_stop_after_stable_levels or len(stable_levels) < 2:
-            continue
-        best_ranking = select_progressive_source_cut_ranking(
-            combined.rankings,
-            candidates,
-            pad_one_stable_level=pad_one_stable_level,
-            stop_at_first_unstable_after_stable=False,
-            exercise_motion_contract=exercise_motion_contract,
-        )
-        if best_ranking is None:
-            continue
-        return CutCandidateReviewChoice(
-            ranking=annotate_progressive_source_cut_review_payload(
-                best_ranking,
-                all_level_indices=all_level_indices,
-                reviewed_level_indices=reviewed_level_indices,
-                level_candidate_counts=level_candidate_counts,
-                early_stopped=True,
-                pad_one_stable_level=pad_one_stable_level,
-            ),
-            raw_responses=combined.raw_responses,
-            errors=combined.errors,
-            reviewed_candidate_ids=combined.reviewed_candidate_ids,
-            reviewed_request_count=max(reviewed_request_count, combined.request_count),
-            elapsed_seconds=elapsed_seconds(started),
-            rankings=combined.rankings,
-        )
-
-    combined = combine_cut_candidate_review_results(partial_results)
-    best_ranking = select_progressive_source_cut_ranking(
-        combined.rankings,
-        candidates,
-        pad_one_stable_level=pad_one_stable_level,
-        stop_at_first_unstable_after_stable=False,
-        exercise_motion_contract=exercise_motion_contract,
-    )
     if best_ranking is not None:
         best_ranking = annotate_progressive_source_cut_review_payload(
             best_ranking,
             all_level_indices=all_level_indices,
             reviewed_level_indices=reviewed_level_indices,
             level_candidate_counts=level_candidate_counts,
-            early_stopped=False,
+            early_stopped=early_stopped,
             pad_one_stable_level=pad_one_stable_level,
+            review_scheduling="all_shortlisted_levels_parallel" if parallel else "progressive_levels_sequential",
         )
     return CutCandidateReviewChoice(
         ranking=best_ranking,
         raw_responses=combined.raw_responses,
         errors=combined.errors,
         reviewed_candidate_ids=combined.reviewed_candidate_ids,
-        reviewed_request_count=max(reviewed_request_count, combined.request_count),
+        reviewed_request_count=combined.request_count,
         elapsed_seconds=elapsed_seconds(started),
         rankings=combined.rankings,
     )
@@ -49955,13 +48858,8 @@ def rank_movement_cut_candidates_with_caption_images(
     eligible_vlm_candidates, hard_motion_rejection_reasons = _partition_movement_cut_candidates(candidates)
     hard_motion_rejected_count = len(candidates) - len(eligible_vlm_candidates)
     target_motion_gate_failed = "movement_cut_low_target_region_motion" in hard_motion_rejection_reasons
-    duration_eligible_vlm_candidates = [
-        candidate
-        for candidate in eligible_vlm_candidates
-        if cut_candidate_meets_duration_floor(candidate, min_selected_duration_seconds)
-    ]
-    duration_floor_filtered_count = len(eligible_vlm_candidates) - len(duration_eligible_vlm_candidates)
-    vlm_candidates = shortlist_movement_cut_vlm_candidates(duration_eligible_vlm_candidates)
+    duration_floor_filtered_count = 0
+    vlm_candidates = shortlist_movement_cut_vlm_candidates(eligible_vlm_candidates)
     coverage_evidence = {
         "movementCutMotionCoverageFallback": any(
             not source_cut_candidate_passes_motion_coverage(candidate) for candidate in eligible_vlm_candidates
@@ -50010,46 +48908,44 @@ def rank_movement_cut_candidates_with_caption_images(
             0.0,
         )
     movement_scorecard_has_contract = exercise_motion_contract_for_prompt(exercise_motion_contract) is not None
-    review_choice = rank_cut_candidates_shortest_first_with_caption_images(
-        candidates=vlm_candidates,
-        caption_images=caption_images,
-        prompt_builder=lambda candidate: build_movement_cut_candidate_choice_prompt(
-            exercise_name=item.exercise_name,
-            candidate_title=item.candidate_title,
-            candidate=candidate,
-            exercise_motion_contract=exercise_motion_contract,
-            minimum_complete_duration_seconds=min_selected_duration_seconds,
-        ),
-        parser=lambda raw, candidate: parse_movement_cut_candidate_choice(
-            raw,
-            [candidate],
-            min_duration_seconds=min_selected_duration_seconds,
-            has_contract=movement_scorecard_has_contract,
-            exercise_motion_contract=exercise_motion_contract,
-        ),
-        max_workers=max_vlm_workers,
-        caption_image_kwargs=cut_candidate_vlm_caption_kwargs(),
-    )
+
+    def review(batch: list[SourceCutCandidate]) -> CutCandidateReviewChoice:
+        return rank_cut_candidates_shortest_first_with_caption_images(
+            candidates=batch,
+            caption_images=caption_images,
+            prompt_builder=lambda candidate: build_movement_cut_candidate_choice_prompt(
+                exercise_name=item.exercise_name,
+                candidate_title=item.candidate_title,
+                candidate=candidate,
+                exercise_motion_contract=exercise_motion_contract,
+                minimum_complete_duration_seconds=min_selected_duration_seconds,
+            ),
+            parser=lambda raw, candidate: parse_movement_cut_candidate_choice(
+                raw,
+                [candidate],
+                min_duration_seconds=min_selected_duration_seconds,
+                has_contract=movement_scorecard_has_contract,
+                exercise_motion_contract=exercise_motion_contract,
+            ),
+            max_workers=max_vlm_workers,
+            caption_image_kwargs=cut_candidate_vlm_caption_kwargs(),
+        )
+
+    review_choice = review(vlm_candidates)
     vlm_seconds = review_choice.elapsed_seconds
     all_review_rankings = list(review_choice.rankings)
     all_raw_responses = list(review_choice.raw_responses)
     all_errors = list(review_choice.errors)
-    all_reviewed_candidate_ids: list[str] = []
-    seen_reviewed_candidate_ids: set[str] = set()
-    for reviewed_candidate_id in review_choice.reviewed_candidate_ids:
-        if reviewed_candidate_id in seen_reviewed_candidate_ids:
-            continue
-        seen_reviewed_candidate_ids.add(reviewed_candidate_id)
-        all_reviewed_candidate_ids.append(reviewed_candidate_id)
+    all_reviewed_candidate_ids = list(review_choice.reviewed_candidate_ids)
     ranking = review_choice.ranking
-    initial_movement_cut_scorecard_rows = collect_ranking_payload_rows(
+    movement_cut_scorecard_rows = collect_ranking_payload_rows(
         all_review_rankings,
         "movementCutScorecardCandidates",
     )
     targeted_refinement_allowed = shortest_passing_cut_ranking(all_review_rankings) is None
     targeted_refinement_specs = (
         movement_cut_targeted_refinement_specs(
-            rows=initial_movement_cut_scorecard_rows,
+            rows=movement_cut_scorecard_rows,
             candidates_by_id={
                 normalize_source_cut_candidate_id(candidate.candidate_id): candidate
                 for candidate in vlm_candidates
@@ -50062,7 +48958,7 @@ def rank_movement_cut_candidates_with_caption_images(
     )
     targeted_all_candidates: list[SourceCutCandidate] = []
     targeted_candidates: list[SourceCutCandidate] = []
-    targeted_review_choice: CutCandidateReviewChoice | None = None
+    targeted_refinement_reviewed_request_count = 0
     for spec in targeted_refinement_specs:
         targeted_candidate = build_movement_cut_review_candidate(
             item=item,
@@ -50089,35 +48985,16 @@ def rank_movement_cut_candidates_with_caption_images(
         if source_cut_candidate_passes_visual_integrity(targeted_candidate):
             targeted_candidates.append(targeted_candidate)
     if targeted_candidates:
-        targeted_review_choice = rank_cut_candidates_shortest_first_with_caption_images(
-            candidates=targeted_candidates,
-            caption_images=caption_images,
-            prompt_builder=lambda candidate: build_movement_cut_candidate_choice_prompt(
-                exercise_name=item.exercise_name,
-                candidate_title=item.candidate_title,
-                candidate=candidate,
-                exercise_motion_contract=exercise_motion_contract,
-                minimum_complete_duration_seconds=min_selected_duration_seconds,
-            ),
-            parser=lambda raw, candidate: parse_movement_cut_candidate_choice(
-                raw,
-                [candidate],
-                min_duration_seconds=min_selected_duration_seconds,
-                has_contract=movement_scorecard_has_contract,
-                exercise_motion_contract=exercise_motion_contract,
-            ),
-            max_workers=max_vlm_workers,
-            caption_image_kwargs=cut_candidate_vlm_caption_kwargs(),
-        )
+        targeted_review_choice = review(targeted_candidates)
+        targeted_refinement_reviewed_request_count = targeted_review_choice.reviewed_request_count
         vlm_seconds += targeted_review_choice.elapsed_seconds
         all_review_rankings.extend(targeted_review_choice.rankings)
         all_raw_responses.extend(targeted_review_choice.raw_responses)
         all_errors.extend(targeted_review_choice.errors)
-        for reviewed_candidate_id in targeted_review_choice.reviewed_candidate_ids:
-            if reviewed_candidate_id in seen_reviewed_candidate_ids:
-                continue
-            seen_reviewed_candidate_ids.add(reviewed_candidate_id)
-            all_reviewed_candidate_ids.append(reviewed_candidate_id)
+        all_reviewed_candidate_ids.extend(targeted_review_choice.reviewed_candidate_ids)
+        movement_cut_scorecard_rows = collect_ranking_payload_rows(
+            all_review_rankings, "movementCutScorecardCandidates",
+        )
         best_combined_ranking = shortest_passing_cut_ranking(all_review_rankings)
         if best_combined_ranking is not None:
             ranking = best_combined_ranking
@@ -50128,16 +49005,7 @@ def rank_movement_cut_candidates_with_caption_images(
     all_filter_candidates = [*candidates, *targeted_candidates]
     all_vlm_candidates = [*vlm_candidates, *targeted_candidates]
     reviewed_vlm_candidates = cut_candidates_with_ids(all_vlm_candidates, all_reviewed_candidate_ids)
-    movement_cut_vlm_shortlist_filtered_count = len(duration_eligible_vlm_candidates) - len(vlm_candidates)
-    movement_cut_scorecard_rows = collect_ranking_payload_rows(
-        all_review_rankings,
-        "movementCutScorecardCandidates",
-    )
-    targeted_refinement_reviewed_request_count = (
-        targeted_review_choice.reviewed_request_count
-        if targeted_review_choice is not None
-        else 0
-    )
+    movement_cut_vlm_shortlist_filtered_count = len(eligible_vlm_candidates) - len(vlm_candidates)
     if ranking is None:
         ranking_payload = {"score": 0.0, "modelScore": 0.0}
     else:
@@ -50840,17 +49708,7 @@ def build_kinematic_source_cut_plan(
         else timeline_window
     )
     return KinematicSourceCutPlan(
-        specs=tuple(
-            SourceWindowCandidateSpec(
-                window=DetectionWindow(
-                    index=index,
-                    start_seconds=spec.window.start_seconds,
-                    end_seconds=spec.window.end_seconds,
-                ),
-                chunking=spec.chunking,
-            )
-            for index, spec in enumerate(specs)
-        ),
+        specs=tuple(_renumbered_source_window_specs(specs)),
         timeline_window=expanded_window,
         expanded_parent=expanded,
         policy=str(specs[0].chunking.get("policy") or "") or None,
@@ -51331,17 +50189,7 @@ def rank_source_video_cut_candidates_with_caption_images(
             *kinematic_specs,
             *shortlisted_grid,
         ]
-    candidate_window_specs = [
-        SourceWindowCandidateSpec(
-            window=DetectionWindow(
-                index=index,
-                start_seconds=spec.window.start_seconds,
-                end_seconds=spec.window.end_seconds,
-            ),
-            chunking=spec.chunking,
-        )
-        for index, spec in enumerate(candidate_window_specs)
-    ]
+    candidate_window_specs = _renumbered_source_window_specs(candidate_window_specs)
     source_frame_cache_requested = (
         os.environ.get("EXERCISE_MOTION_SOURCE_FRAME_CACHE", "on").strip().lower() == "on"
     )
@@ -51613,8 +50461,30 @@ def rank_source_video_cut_candidates_with_caption_images(
         if incomplete_expansion_specs:
             candidate_window_specs = [*candidate_window_specs, *incomplete_expansion_specs]
     render_seconds = elapsed_seconds(render_started)
+
+    def materialization_evidence() -> dict[str, Any]:
+        return {
+            "sourceCutProgressiveDisabledReason": (
+                "source_pose_samples_unavailable" if progressive_without_pose else None
+            ),
+            "sourceCutProgressiveWithoutPoseAllowed": bool(allow_progressive_without_pose),
+            "sourceCutBoundaryAuditEnabled": bool(include_boundary_audit),
+            "sourceCutProposedCandidateCount": original_candidate_window_spec_count,
+            "sourceCutMaterializedCandidateCount": len(candidate_window_specs),
+            "sourceCutCandidateRenderSkippedCount": sum(
+                1 for candidate in all_candidates
+                if source_cut_candidate_render_was_skipped(candidate)
+            ),
+            "sourceCutMaterializedCandidateLimit": (
+                SOURCE_CUT_MAX_MATERIALIZED_CANDIDATES
+                + SOURCE_CUT_MAX_INCOMPLETE_PHASE_EXPANSIONS
+            ),
+            "sourceCutIncompletePhaseExpansionCount": len(incomplete_expansion_specs),
+        }
+
     if not candidates:
         counts = _source_cut_filter_counts(all_candidates, include_skipped_visual=False)
+        materialized = materialization_evidence()
         from exercise_motion_pkg.source_review_authority import source_cut_pose_evidence_needs_review
 
         pose_evidence_review_candidate_ids = [
@@ -51643,10 +50513,8 @@ def rank_source_video_cut_candidates_with_caption_images(
                     "score": 0.0,
                     "modelScore": 0.0,
                     "sourceCutCandidates": source_cut_candidates_payload(all_candidates),
-                    "sourceCutCandidateRenderSkippedCount": sum(
-                        1 for candidate in all_candidates
-                        if source_cut_candidate_render_was_skipped(candidate)
-                    ),
+                    # Reserve this key's original position in the serialized receipt.
+                    "sourceCutCandidateRenderSkippedCount": materialized["sourceCutCandidateRenderSkippedCount"],
                     "sourceCutDeterministicCandidateFilterFailed": True,
                     "sourceCutPoseEvidenceReviewCandidateIds": pose_evidence_review_candidate_ids,
                     "sourceCutVisualIntegrityFilteredCount": counts["sourceCutVisualIntegrityFilteredCount"],
@@ -51657,22 +50525,7 @@ def rank_source_video_cut_candidates_with_caption_images(
                     "sourceCutPosePrefilterFilteredCount": counts["sourceCutPosePrefilterFilteredCount"],
                     "sourceCutSourcePoseSampleCount": source_pose_sample_count,
                     "sourceCutFrameDecodeCache": source_frame_cache_diagnostics,
-                    "sourceCutProgressiveDisabledReason": (
-                        "source_pose_samples_unavailable" if progressive_without_pose else None
-                    ),
-                    "sourceCutProgressiveWithoutPoseAllowed": bool(allow_progressive_without_pose),
-                    "sourceCutBoundaryAuditEnabled": bool(include_boundary_audit),
-                    "sourceCutProposedCandidateCount": original_candidate_window_spec_count,
-                    "sourceCutMaterializedCandidateCount": len(candidate_window_specs),
-                    "sourceCutCandidateRenderSkippedCount": sum(
-                        1 for candidate in all_candidates
-                        if source_cut_candidate_render_was_skipped(candidate)
-                    ),
-                    "sourceCutMaterializedCandidateLimit": (
-                        SOURCE_CUT_MAX_MATERIALIZED_CANDIDATES
-                        + SOURCE_CUT_MAX_INCOMPLETE_PHASE_EXPANSIONS
-                    ),
-                    "sourceCutIncompletePhaseExpansionCount": len(incomplete_expansion_specs),
+                    **materialized,
                     "exerciseMotionContract": exercise_motion_contract,
                     **kinematic_cut_debug_payload(
                         kinematic_plan,
@@ -51872,6 +50725,21 @@ def rank_source_video_cut_candidates_with_caption_images(
         or not source_cut_scorecard_rows
         or source_cut_scorecard_rows_need_review(source_cut_scorecard_rows)
     )
+    review_metrics = {
+        "sourceCutVlmReviewedCandidateCount": len(reviewed_vlm_candidates),
+        "sourceCutVlmReviewedRequestCount": review_choice.reviewed_request_count,
+        "sourceCutVlmRequestPolicy": scorecard_request_policy,
+        "sourceCutVlmCandidateBatchSize": scorecard_batch_size,
+        "sourceCutVlmRequestTimeoutSeconds": request_timeout_seconds,
+        "sourceCutMaxVlmWorkers": SOURCE_CUT_MAX_VLM_WORKERS,
+        "sourceCutEffectiveVlmWorkers": scorecard_effective_workers,
+        "sourceCutScorecardBackend": scorecard_review_backend,
+        "sourceCutScorecardPolicyVersion": (
+            CLEF_SOURCE_CUT_SCORECARD_POLICY_VERSION if scorecard_uses_clef else None
+        ),
+        "sourceCutVlmRecoveries": review_recoveries,
+        "sourceCutVlmRequestErrors": review_choice.errors,
+    }
     if ranking is None:
         no_selection_reasons = ["source_candidate_window_choice_failed"]
         from exercise_motion_pkg.source_review_authority import SOURCE_REVIEW_AUTHORITY_VERSION
@@ -51898,19 +50766,7 @@ def rank_source_video_cut_candidates_with_caption_images(
                     "sourceCutVlmInputCandidates": source_cut_candidates_payload(reviewed_vlm_candidates),
                     **_source_cut_filter_counts(all_candidates, include_skipped_visual=True),
                     "sourceChoiceInvalidResponse": not bool(source_cut_scorecard_rows),
-                    "sourceCutVlmReviewedCandidateCount": len(reviewed_vlm_candidates),
-                    "sourceCutVlmReviewedRequestCount": review_choice.reviewed_request_count,
-                    "sourceCutVlmRequestPolicy": scorecard_request_policy,
-                    "sourceCutVlmCandidateBatchSize": scorecard_batch_size,
-                    "sourceCutVlmRequestTimeoutSeconds": request_timeout_seconds,
-                    "sourceCutMaxVlmWorkers": SOURCE_CUT_MAX_VLM_WORKERS,
-                    "sourceCutEffectiveVlmWorkers": scorecard_effective_workers,
-                    "sourceCutScorecardBackend": scorecard_review_backend,
-                    "sourceCutScorecardPolicyVersion": (
-                        CLEF_SOURCE_CUT_SCORECARD_POLICY_VERSION if scorecard_uses_clef else None
-                    ),
-                    "sourceCutVlmRecoveries": review_recoveries,
-                    "sourceCutVlmRequestErrors": review_choice.errors,
+                    **review_metrics,
                     "sourceCutScorecardCandidates": source_cut_scorecard_rows,
                     "sourceReviewAuthorityVersion": SOURCE_REVIEW_AUTHORITY_VERSION,
                     "sourceReviewAssessments": source_assessments,
@@ -51920,22 +50776,7 @@ def rank_source_video_cut_candidates_with_caption_images(
                     **({"sourceCutPairedActionReviews": pair_reviews} if pair_reviews else {}),
                     "sourceCutScorecardContractPresent": source_scorecard_has_contract,
                     "sourceCutSourcePoseSampleCount": source_pose_sample_count,
-                    "sourceCutProgressiveDisabledReason": (
-                        "source_pose_samples_unavailable" if progressive_without_pose else None
-                    ),
-                    "sourceCutProgressiveWithoutPoseAllowed": bool(allow_progressive_without_pose),
-                    "sourceCutBoundaryAuditEnabled": bool(include_boundary_audit),
-                    "sourceCutProposedCandidateCount": original_candidate_window_spec_count,
-                    "sourceCutMaterializedCandidateCount": len(candidate_window_specs),
-                    "sourceCutCandidateRenderSkippedCount": sum(
-                        1 for candidate in all_candidates
-                        if source_cut_candidate_render_was_skipped(candidate)
-                    ),
-                    "sourceCutMaterializedCandidateLimit": (
-                        SOURCE_CUT_MAX_MATERIALIZED_CANDIDATES
-                        + SOURCE_CUT_MAX_INCOMPLETE_PHASE_EXPANSIONS
-                    ),
-                    "sourceCutIncompletePhaseExpansionCount": len(incomplete_expansion_specs),
+                    **materialization_evidence(),
                     "sourceCutScorecardThresholds": source_cut_scorecard_thresholds(
                         has_contract=source_scorecard_has_contract,
                     ),
@@ -51954,45 +50795,20 @@ def rank_source_video_cut_candidates_with_caption_images(
     ranking_payload.update(review_video_evidence)
     ranking_payload["sourceCutCandidates"] = source_cut_candidates_payload(all_candidates)
     ranking_payload["sourceCutFrameDecodeCache"] = source_frame_cache_diagnostics
-    ranking_payload["sourceCutCandidateRenderSkippedCount"] = sum(
-        1 for candidate in all_candidates
-        if source_cut_candidate_render_was_skipped(candidate)
-    )
+    materialized = materialization_evidence()
+    ranking_payload["sourceCutCandidateRenderSkippedCount"] = materialized["sourceCutCandidateRenderSkippedCount"]
     ranking_payload["sourceCutBoundaryReviews"] = boundary_reviews
     if pending_boundary_review and not source_cut_ranking_has_vlm_approval(ranking):
         ranking = replace(ranking, reasons=dedupe_text([*ranking.reasons, "source_cut_boundary_review_required"]))
     ranking_payload["sourceCutVlmInputCandidates"] = source_cut_candidates_payload(reviewed_vlm_candidates)
     ranking_payload["sourceCutDeterministicDirectSelection"] = False
     ranking_payload.update(_source_cut_filter_counts(all_candidates, include_skipped_visual=False))
-    ranking_payload["sourceCutVlmReviewedCandidateCount"] = len(reviewed_vlm_candidates)
-    ranking_payload["sourceCutVlmReviewedRequestCount"] = review_choice.reviewed_request_count
-    ranking_payload["sourceCutVlmRequestPolicy"] = scorecard_request_policy
-    ranking_payload["sourceCutVlmCandidateBatchSize"] = scorecard_batch_size
-    ranking_payload["sourceCutVlmRequestTimeoutSeconds"] = request_timeout_seconds
-    ranking_payload["sourceCutMaxVlmWorkers"] = SOURCE_CUT_MAX_VLM_WORKERS
-    ranking_payload["sourceCutEffectiveVlmWorkers"] = scorecard_effective_workers
-    ranking_payload["sourceCutScorecardBackend"] = scorecard_review_backend
-    ranking_payload["sourceCutScorecardPolicyVersion"] = (
-        CLEF_SOURCE_CUT_SCORECARD_POLICY_VERSION if scorecard_uses_clef else None
-    )
-    ranking_payload["sourceCutVlmRecoveries"] = review_recoveries
-    ranking_payload["sourceCutVlmRequestErrors"] = review_choice.errors
+    ranking_payload.update(review_metrics)
     ranking_payload["sourceCutUnreviewedCandidateCount"] = max(0, len(candidates) - len(reviewed_vlm_candidates))
     ranking_payload["sourceCutScorecardCandidates"] = source_cut_scorecard_rows
     ranking_payload["sourceCutScorecardContractPresent"] = source_scorecard_has_contract
     ranking_payload["sourceCutSourcePoseSampleCount"] = source_pose_sample_count
-    ranking_payload["sourceCutProgressiveDisabledReason"] = (
-        "source_pose_samples_unavailable" if progressive_without_pose else None
-    )
-    ranking_payload["sourceCutProgressiveWithoutPoseAllowed"] = bool(allow_progressive_without_pose)
-    ranking_payload["sourceCutBoundaryAuditEnabled"] = bool(include_boundary_audit)
-    ranking_payload["sourceCutProposedCandidateCount"] = original_candidate_window_spec_count
-    ranking_payload["sourceCutMaterializedCandidateCount"] = len(candidate_window_specs)
-    ranking_payload["sourceCutMaterializedCandidateLimit"] = (
-        SOURCE_CUT_MAX_MATERIALIZED_CANDIDATES
-        + SOURCE_CUT_MAX_INCOMPLETE_PHASE_EXPANSIONS
-    )
-    ranking_payload["sourceCutIncompletePhaseExpansionCount"] = len(incomplete_expansion_specs)
+    ranking_payload.update(materialized)
     ranking_payload["sourceCutScorecardThresholds"] = source_cut_scorecard_thresholds(
         has_contract=source_scorecard_has_contract,
     )
@@ -52158,48 +50974,8 @@ def build_prefilter_skipped_ranking(item: ReviewItem, request: BakeAndRankReques
 def build_llama_cpp_vision_settings(request: BakeAndRankRequest) -> YouTubeRankingSettings:
     return YouTubeRankingSettings(
         vision_llm_workers=max(1, request.review_llm_workers),
-        llama_cpp_base_url=request.llama_cpp_base_url,
-        llama_cpp_model=request.llama_cpp_model,
-        llama_cpp_server_command=request.llama_cpp_server_command,
-        llama_cpp_mmproj=request.llama_cpp_mmproj,
-        llama_cpp_mtp_model=request.llama_cpp_mtp_model,
-        llama_cpp_spec_draft_n_max=request.llama_cpp_spec_draft_n_max,
-        llama_cpp_backend=request.llama_cpp_backend,
-        llama_cpp_n_predict=request.llama_cpp_n_predict,
-        llama_cpp_temperature=request.llama_cpp_temperature,
-        llama_cpp_top_p=request.llama_cpp_top_p,
-        llama_cpp_top_k=request.llama_cpp_top_k,
-        llama_cpp_disable_reasoning=request.llama_cpp_disable_reasoning,
-        llama_cpp_reasoning_budget=request.llama_cpp_reasoning_budget,
-        llama_cpp_reasoning_budget_message=request.llama_cpp_reasoning_budget_message,
-        llama_cpp_ctx_size=request.llama_cpp_ctx_size,
-        llama_cpp_batch_size=request.llama_cpp_batch_size,
-        llama_cpp_ubatch_size=request.llama_cpp_ubatch_size,
-        llama_cpp_flash_attn=request.llama_cpp_flash_attn,
-        llama_cpp_cache_type_k=request.llama_cpp_cache_type_k,
-        llama_cpp_cache_type_v=request.llama_cpp_cache_type_v,
-        llama_cpp_parallel=request.llama_cpp_parallel,
-        llama_cpp_threads_http=request.llama_cpp_threads_http,
-        llama_cpp_cache_reuse=request.llama_cpp_cache_reuse,
-        llama_cpp_fit=request.llama_cpp_fit,
-        llama_cpp_fit_ctx=request.llama_cpp_fit_ctx,
-        llama_cpp_fit_target=request.llama_cpp_fit_target,
-        llama_cpp_mmap=request.llama_cpp_mmap,
-        llama_cpp_mlock=request.llama_cpp_mlock,
-        llama_cpp_mmproj_offload=request.llama_cpp_mmproj_offload,
-        llama_cpp_cont_batching=request.llama_cpp_cont_batching,
-        llama_cpp_image_min_tokens=request.llama_cpp_image_min_tokens,
-        llama_cpp_image_max_tokens=request.llama_cpp_image_max_tokens,
-        llama_cpp_mtmd_batch_max_tokens=request.llama_cpp_mtmd_batch_max_tokens,
-        llama_cpp_auto_start_server=request.llama_cpp_auto_start_server,
-        keep_llama_cpp_server=request.keep_llama_cpp_server,
         llama_cpp_shared_server=request.shared_llama_server,
-        llama_cpp_server_startup_timeout_seconds=request.llama_cpp_server_startup_timeout_seconds,
-        llama_cpp_request_timeout_seconds=request.llama_cpp_request_timeout_seconds,
-        text_llama_cpp_model=request.text_llama_cpp_model,
-        text_llama_cpp_mmproj=request.text_llama_cpp_mmproj,
-        exercise_contract_llama_cpp_model=request.exercise_contract_llama_cpp_model,
-        exercise_contract_llama_cpp_mmproj=request.exercise_contract_llama_cpp_mmproj,
+        **{name: getattr(request, name) for name in _VISION_REQUEST_FIELDS},
     )
 
 

@@ -1157,11 +1157,10 @@ def _pending_required_foot_ground_material_inference(
             or source_pose_reference.get("pose") != pose
             or source_pose.get("sourceVideoSha256") not in (None, video_sha)):
         return []
-    reference_path, _ = _pose_reference_receipt_from_workspace(candidate_workspace)
+    reference_path, recorded_reference_sha = _pose_reference_receipt_from_workspace(candidate_workspace)
     if not reference_path.is_file():
         return []
     reference_sha = hashlib.sha256(reference_path.read_bytes()).hexdigest()
-    _, recorded_reference_sha = _pose_reference_receipt_from_workspace(candidate_workspace)
     if recorded_reference_sha != reference_sha:
         return []
 
@@ -2063,6 +2062,13 @@ def _observe_source_support_stage_impl(
         if isinstance(source_foot_support_evidence, dict)
         else {}
     )
+
+    def current_contract_status() -> dict[str, Any]:
+        return contract_status_fn(
+            contract, evidence, source_pose=source_pose,
+            selected_video_path=selected_video,
+        )
+
     review_step = _attach_selected_negative_support_review(candidate_workspace, evidence)
     if review_step:
         steps.append(review_step)
@@ -2070,10 +2076,7 @@ def _observe_source_support_stage_impl(
             and "reviewedNegativeSupport" not in evidence):
         # No source observation is owned or requested. Preserve the legacy
         # behavior of proceeding without inventing support evidence.
-        contract_status = contract_status_fn(
-            contract, evidence, source_pose=source_pose,
-            selected_video_path=selected_video,
-        )
+        contract_status = current_contract_status()
         return _stage_result(
             evidence=evidence,
             readiness={
@@ -2108,10 +2111,7 @@ def _observe_source_support_stage_impl(
         if veto:
             return _stage_result(
                 evidence=evidence, readiness=reviewed_readiness,
-                contract_status=contract_status_fn(
-                    contract, evidence, source_pose=source_pose,
-                    selected_video_path=selected_video,
-                ),
+                contract_status=current_contract_status(),
                 refreshed=refreshed, persisted=persisted,
                 steps=[*steps, "reviewed_negative_support_veto"],
             )
@@ -2134,19 +2134,14 @@ def _observe_source_support_stage_impl(
             refreshed = True
             steps.append("source_identity_reset")
 
-    contract_status = contract_status_fn(
-        contract, evidence, source_pose=source_pose,
-        selected_video_path=selected_video,
-    )
+    contract_status = current_contract_status()
     landmarks_ready = finalize_foot_landmarks(selected_video, contract=contract, steps=steps)
     evidence = ensure_foot_endpoint_review(
         candidate_workspace, selected_video, contract=contract, caption_images=caption_images,
         evidence=evidence, source_digest=source_digest, steps=steps,
         landmarks_ready=landmarks_ready,
     )
-    contract_status = contract_status_fn(
-        contract, evidence, source_pose=source_pose, selected_video_path=selected_video,
-    )
+    contract_status = current_contract_status()
     existing_observation = evidence.get("bodySupportObservation")
     prior_answer = bso.validated_body_support_answer(existing_observation)
     if (contract_status.get("status") != "contradicted"
@@ -2245,10 +2240,7 @@ def _observe_source_support_stage_impl(
         refreshed = True
         steps.append("dense_sole_review_refresh")
 
-    contract_status = contract_status_fn(
-        contract, evidence, source_pose=source_pose,
-        selected_video_path=selected_video,
-    )
+    contract_status = current_contract_status()
     if (contract_status.get("status") == "contradicted"
             and not _unresolved_required_legacy_requirements(requirements, contract_status)):
         if refreshed and persist_evidence:
@@ -2409,10 +2401,7 @@ def _observe_source_support_stage_impl(
                 timeline_status=timeline_status, timeline_error=timeline_error,
             )
 
-    contract_status = contract_status_fn(
-        contract, evidence, source_pose=source_pose,
-        selected_video_path=selected_video,
-    )
+    contract_status = current_contract_status()
     legacy_followup_requirements = _unresolved_required_legacy_requirements(
         requirements, contract_status,
     )
@@ -2597,10 +2586,7 @@ def _observe_source_support_stage_impl(
                     evidence["bodySurfaceContactEvidence"]["status"] = "insufficient_evidence"
                     evidence["bodySurfaceContactEvidence"]["persistenceAvailable"] = False
 
-    contract_status = contract_status_fn(
-        contract, evidence, source_pose=source_pose,
-        selected_video_path=selected_video,
-    )
+    contract_status = current_contract_status()
     if contract_status.get("status") == "contradicted":
         if refreshed and not persisted and persist_evidence:
             persisted = persist_fn(candidate_workspace, source_digest, evidence)
@@ -2676,10 +2662,7 @@ def _observe_source_support_stage_impl(
 
     # Foot-interval evidence is independent of an unresolved body-region
     # requirement; do not short-circuit before the bounded review above.
-    contract_status = contract_status_fn(
-        contract, evidence, source_pose=source_pose,
-        selected_video_path=selected_video,
-    )
+    contract_status = current_contract_status()
     if contract_status.get("status") == "contradicted":
         if refreshed and not persisted and persist_evidence:
             persisted = persist_fn(candidate_workspace, source_digest, evidence)

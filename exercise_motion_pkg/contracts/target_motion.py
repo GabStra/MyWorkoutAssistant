@@ -264,6 +264,15 @@ def observable_target_motion_range(
     return max(primary_motion_range, flexion_evidence)
 
 
+CONTRACT_PLAIN_TEXT_KEYS = (
+    "advisoryText", "guidance", "text", "contract", "plainText", "movementType",
+    "requiresReturnToStart", "validStartState", "validEndState", "boundaryRule",
+    "allowedExerciseTransitions", "excludedSetupOrCleanup", "Source", "Complete",
+    "Boundary", "Reject", "Notes", "source", "complete", "boundary", "reject", "notes",
+    "requiredPhases", "reviewNotes",
+)
+
+
 def contract_plain_text_for_return_detection(contract: dict[str, Any] | None) -> str:
     if not isinstance(contract, dict):
         return ""
@@ -283,60 +292,10 @@ def contract_plain_text_for_return_detection(contract: dict[str, Any] | None) ->
                 add_text(item)
             return
         if isinstance(value, dict):
-            for nested_key in (
-                "advisoryText",
-                "guidance",
-                "text",
-                "contract",
-                "plainText",
-                "movementType",
-                "requiresReturnToStart",
-                "validStartState",
-                "validEndState",
-                "boundaryRule",
-                "allowedExerciseTransitions",
-                "excludedSetupOrCleanup",
-                "Source",
-                "Complete",
-                "Boundary",
-                "Reject",
-                "Notes",
-                "source",
-                "complete",
-                "boundary",
-                "reject",
-                "notes",
-                "requiredPhases",
-                "reviewNotes",
-            ):
+            for nested_key in CONTRACT_PLAIN_TEXT_KEYS:
                 add_text(value.get(nested_key))
 
-    for key in (
-        "advisoryText",
-        "guidance",
-        "text",
-        "contract",
-        "plainText",
-        "movementType",
-        "requiresReturnToStart",
-        "validStartState",
-        "validEndState",
-        "boundaryRule",
-        "allowedExerciseTransitions",
-        "excludedSetupOrCleanup",
-        "Source",
-        "Complete",
-        "Boundary",
-        "Reject",
-        "Notes",
-        "source",
-        "complete",
-        "boundary",
-        "reject",
-        "notes",
-        "requiredPhases",
-        "reviewNotes",
-    ):
+    for key in CONTRACT_PLAIN_TEXT_KEYS:
         add_text(contract.get(key))
 
     return "\n".join(parts)

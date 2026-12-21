@@ -1000,11 +1000,8 @@ def vertical_only_contact_targets(points, evidence, names, *, floor=None):
     return mask, targets
 
 
-HEIGHT_CONTRACT_VERSION_LEGACY_ABSOLUTE = 1
-HEIGHT_CONTRACT_VERSION_ANKLE_EPISODE_RELATIVE = 2
 HEIGHT_CONTRACT_VERSION_FINAL_POSE_EPISODE = 3
 HEIGHT_CONTRACT_KIND = "ankle_episode_relative_final_pose_plus_resolved_absolute"
-HEIGHT_CONTRACT_KIND_RELATIVE_ONLY = "ankle_episode_relative_plus_resolved_absolute"
 # The evaluation rule is part of the contract, not an implementation detail.
 # Every consumer (objective, playback helper, capture and validation) must
 # sample the same production final pose F at keys and qualified quarter

@@ -14,23 +14,11 @@ def cuda_available():
         return False
 
 
-def clipped_triangle_minima(corners, signed, polygon, first, second, tolerance):
-    """Apply the CPU clip's ordered half-planes in float64 on CUDA."""
+def _clip_polygons(positions, values, polygon, tolerance):
+    """Clip batched 2D polygons against a convex polygon and return minimum values."""
     import torch
 
-    if not torch.cuda.is_available():
-        raise RuntimeError('CUDA clipping requested but no CUDA device is available')
-    device = 'cuda'
-    corners = torch.as_tensor(np.ascontiguousarray(corners), device=device, dtype=torch.float64)
-    signed = torch.as_tensor(np.ascontiguousarray(signed), device=device, dtype=torch.float64)
-    polygon = torch.as_tensor(np.ascontiguousarray(polygon), device=device, dtype=torch.float64)
-    first = torch.as_tensor(np.ascontiguousarray(first), device=device, dtype=torch.float64)
-    second = torch.as_tensor(np.ascontiguousarray(second), device=device, dtype=torch.float64)
-    count, capacity = len(corners), 3 + 2 * len(polygon)
-    positions = torch.zeros((count, capacity, 2), dtype=torch.float64, device=device)
-    values = torch.zeros((count, capacity), dtype=torch.float64, device=device)
-    positions[:, :3] = torch.stack((corners @ first, corners @ second), dim=-1)
-    values[:, :3] = signed
+    device, count, capacity = positions.device, positions.shape[0], positions.shape[1]
     lengths = torch.full((count,), 3, dtype=torch.long, device=device)
     rows = torch.arange(count, device=device)[:, None]
     slots = torch.arange(capacity, device=device)[None, :]
@@ -64,7 +52,27 @@ def clipped_triangle_minima(corners, signed, polygon, first, second, tolerance):
     if bool(torch.any(lengths > capacity)):
         raise ValueError('clipped native triangle exceeds vertex capacity')
     values = torch.where(slots < lengths[:, None], values, float('inf'))
-    return values.min(dim=1).values.cpu().numpy()
+    return values.min(dim=1).values
+
+
+def clipped_triangle_minima(corners, signed, polygon, first, second, tolerance):
+    """Apply the CPU clip's ordered half-planes in float64 on CUDA."""
+    import torch
+
+    if not torch.cuda.is_available():
+        raise RuntimeError('CUDA clipping requested but no CUDA device is available')
+    device = 'cuda'
+    corners = torch.as_tensor(np.ascontiguousarray(corners), device=device, dtype=torch.float64)
+    signed = torch.as_tensor(np.ascontiguousarray(signed), device=device, dtype=torch.float64)
+    polygon = torch.as_tensor(np.ascontiguousarray(polygon), device=device, dtype=torch.float64)
+    first = torch.as_tensor(np.ascontiguousarray(first), device=device, dtype=torch.float64)
+    second = torch.as_tensor(np.ascontiguousarray(second), device=device, dtype=torch.float64)
+    count, capacity = len(corners), 3 + 2 * len(polygon)
+    positions = torch.zeros((count, capacity, 2), dtype=torch.float64, device=device)
+    values = torch.zeros((count, capacity), dtype=torch.float64, device=device)
+    positions[:, :3] = torch.stack((corners @ first, corners @ second), dim=-1)
+    values[:, :3] = signed
+    return _clip_polygons(positions, values, polygon, tolerance).cpu().numpy()
 
 
 def native_min_signed_distance_cuda(vertices, triangles, normal, offset, polygon_2d, first, second, tolerance):
@@ -109,36 +117,6 @@ def native_min_signed_distance_cuda(vertices, triangles, normal, offset, polygon
         values = torch.zeros((count, capacity), dtype=torch.float64, device=device)
         positions[:, :3] = b_proj
         values[:, :3] = b_signed
-        lengths = torch.full((count,), 3, dtype=torch.long, device=device)
-        rows = torch.arange(count, device=device)[:, None]
-        slots = torch.arange(capacity, device=device)[None, :]
-        for index in range(len(polygon_2d)):
-            start, end = poly_t[index], poly_t[(index + 1) % len(polygon_2d)]
-            edge = end - start
-            valid = slots < lengths[:, None]
-            previous = torch.where(slots == 0, (lengths[:, None] - 1).clamp(min=0), slots - 1)
-            prior_positions, prior_values = positions[rows, previous], values[rows, previous]
-            distance = edge[0] * (positions[..., 1] - start[1]) - edge[1] * (positions[..., 0] - start[0])
-            prior_distance = edge[0] * (prior_positions[..., 1] - start[1]) - edge[1] * (prior_positions[..., 0] - start[0])
-            in_half = distance >= -tolerance
-            crossing, keep = valid & (in_half != (prior_distance >= -tolerance)), valid & in_half
-            alpha = torch.where(crossing, prior_distance / (prior_distance - distance), 0.)
-            intersection = prior_positions + alpha[..., None] * (positions - prior_positions)
-            intersection_values = prior_values + alpha * (values - prior_values)
-            event_mask = torch.stack((crossing, keep), dim=-1).reshape(count, -1)
-            event_positions = torch.stack((intersection, positions), dim=2).reshape(count, -1, 2)
-            event_values = torch.stack((intersection_values, values), dim=2).reshape(count, -1)
-            lengths = event_mask.sum(dim=1)
-            output_slots = (event_mask.cumsum(dim=1) - 1).clamp(min=0, max=capacity - 1)
-            pos_buf = torch.zeros((count, capacity + 1, 2), dtype=torch.float64, device=device)
-            val_buf = torch.zeros((count, capacity + 1), dtype=torch.float64, device=device)
-            dst = torch.where(event_mask, output_slots, capacity)
-            pos_buf.scatter_(1, dst.unsqueeze(-1).expand(-1, -1, 2), event_positions)
-            val_buf.scatter_(1, dst, event_values)
-            positions = pos_buf[:, :capacity]
-            values = val_buf[:, :capacity]
-        if bool(torch.any(lengths > capacity)):
-            raise ValueError('clipped native triangle exceeds vertex capacity')
-        clipped_min = torch.where(slots < lengths[:, None], values, inf_val).min(dim=1).values
+        clipped_min = _clip_polygons(positions, values, poly_t, tolerance)
         minimum.scatter_reduce_(0, bf, clipped_min, reduce='amin', include_self=True)
     return minimum.cpu().numpy()

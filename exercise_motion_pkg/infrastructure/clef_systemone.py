@@ -156,21 +156,13 @@ def request_choice_decisions(
         "questions": questions,
         "images": _images_as_data_urls(frame_paths),
     }
-    endpoint = f"{base_url.rstrip('/')}/v1/systemone"
-    wait_for_gpu_cooling("clef_choice_decisions")
-    with httpx.Client(timeout=max(1.0, float(timeout_seconds))) as client:
-        response = client.post(endpoint, json=request_payload)
-    if response.status_code >= 400:
-        body = response.text.strip()
-        if len(body) > 1200:
-            body = body[:1200] + "...[truncated]"
-        raise RuntimeError(
-            f"Clef SystemOne request failed ({response.status_code}) at {endpoint}: {body}"
-        )
-    payload = response.json()
-    answers = payload.get("answers") if isinstance(payload, dict) else None
-    if not isinstance(answers, dict):
-        raise ValueError("Clef SystemOne response is missing its answers object.")
+    payload = _post_systemone_request(
+        base_url,
+        request_payload,
+        timeout_seconds=timeout_seconds,
+        stage="clef_choice_decisions",
+    )
+    answers = payload["answers"]
 
     decisions: dict[str, dict[str, Any]] = {}
     for question_id, question in questions.items():
@@ -203,81 +195,6 @@ def choice_question(
     if len(options) < 2:
         raise ValueError("A Clef choice question needs at least two options.")
     return {"type": "choice", "instructions": instructions, "criteria": options}
-
-
-def request_window_selection(
-    *,
-    base_url: str,
-    model: str,
-    exercise_name: str | None,
-    candidates: list[dict[str, Any]],
-    timeout_seconds: float,
-) -> dict[str, Any]:
-    """Compare one contact sheet per candidate; return a window index or None."""
-    labels = "ABCDEFGH"
-    if not 2 <= len(candidates) <= len(labels):
-        raise ValueError("Clef window selection supports 2 to 8 candidates.")
-    frame_paths: list[Path] = []
-    options: dict[str, str] = {}
-    candidate_manifest: list[dict[str, Any]] = []
-    label_to_index: dict[str, int] = {}
-    for label, candidate in zip(labels, candidates):
-        paths = candidate.get("frame_paths")
-        if not isinstance(paths, list) or not paths:
-            raise ValueError("Each Clef window candidate requires at least one contact sheet.")
-        frame_paths.append(Path(paths[0]))
-        window_index = int(candidate["window_index"])
-        options[label] = (
-            f"Candidate {label}: window index {window_index}, "
-            f"{float(candidate['start_seconds']):.2f}s to {float(candidate['end_seconds']):.2f}s."
-        )
-        label_to_index[label] = window_index
-        candidate_manifest.append(
-            {
-                "choice": label,
-                "windowIndex": window_index,
-                "startSeconds": float(candidate["start_seconds"]),
-                "endSeconds": float(candidate["end_seconds"]),
-                "imageIndex": len(frame_paths) - 1,
-            }
-        )
-    options["Z"] = "None of the candidates clearly shows one complete execution of the target exercise."
-    result = request_choice_decisions(
-        base_url=base_url,
-        model=model,
-        frame_paths=frame_paths,
-        state={
-            "purpose": "Choose which source window to keep for downstream motion reconstruction.",
-            "targetExercise": exercise_name or "unknown",
-            "candidateImageOrder": "Each attached contact sheet corresponds to the candidate with the same imageIndex.",
-            "candidateWindows": candidate_manifest,
-            "limits": [
-                "Use only the visible images; do not infer missing phases from other windows.",
-                "Prefer one complete execution with its full action path and controlled return or end posture.",
-                "Choose Z if no candidate clearly contains a complete target execution.",
-            ],
-        },
-        questions={
-            "window": choice_question(
-                instructions=(
-                    "Which candidate contact sheet best contains one complete, real execution of the target exercise? "
-                    "Reject setup transitions, holds, similar exercises, partial repetitions, and embedded screens. "
-                    "Choose Z when no candidate is clearly suitable."
-                ),
-                options=options,
-            )
-        },
-        timeout_seconds=timeout_seconds,
-    )
-    decision = result["decisions"]["window"]
-    choice = decision["choice"]
-    return {
-        "windowIndex": label_to_index.get(choice),
-        "choice": choice,
-        "confidence": decision["confidence"],
-        "confidenceAccepted": decision["confidence"] >= CLEF_WINDOW_SELECTION_CONFIDENCE_THRESHOLD,
-        "rawSystemOneResponse": result["rawSystemOneResponse"],
-    }
 
 
 def request_support_dominance_decision(
@@ -416,6 +333,30 @@ def request_endpoint_posture_observation(
     }
 
 
+def _post_systemone_request(
+    base_url: str,
+    request_payload: dict[str, Any],
+    *,
+    timeout_seconds: float,
+    stage: str,
+) -> dict[str, Any]:
+    endpoint = f"{base_url.rstrip('/')}/v1/systemone"
+    wait_for_gpu_cooling(stage)
+    with httpx.Client(timeout=max(1.0, float(timeout_seconds))) as client:
+        response = client.post(endpoint, json=request_payload)
+    if response.status_code >= 400:
+        body = response.text.strip()
+        if len(body) > 1200:
+            body = body[:1200] + "...[truncated]"
+        raise RuntimeError(
+            f"Clef SystemOne request failed ({response.status_code}) at {endpoint}: {body}"
+        )
+    payload = response.json()
+    if not isinstance(payload, dict) or not isinstance(payload.get("answers"), dict):
+        raise ValueError("Clef SystemOne response is missing its answers object.")
+    return payload
+
+
 def _images_as_data_urls(frame_paths: list[Path]) -> list[str]:
     if not frame_paths:
         raise ValueError("Clef image decisions require at least one image.")
@@ -444,20 +385,12 @@ def request_final_preview_review(
         frame_paths=frame_paths,
         sampled_frame_indices=sampled_frame_indices,
     )
-    endpoint = f"{base_url.rstrip('/')}/v1/systemone"
-    wait_for_gpu_cooling("clef_final_preview_review")
-    with httpx.Client(timeout=max(1.0, float(timeout_seconds))) as client:
-        response = client.post(endpoint, json=request_payload)
-    if response.status_code >= 400:
-        body = response.text.strip()
-        if len(body) > 1200:
-            body = body[:1200] + "...[truncated]"
-        raise RuntimeError(
-            f"Clef SystemOne request failed ({response.status_code}) at {endpoint}: {body}"
-        )
-    payload = response.json()
-    if not isinstance(payload, dict) or not isinstance(payload.get("answers"), dict):
-        raise ValueError("Clef SystemOne response is missing its answers object.")
+    payload = _post_systemone_request(
+        base_url,
+        request_payload,
+        timeout_seconds=timeout_seconds,
+        stage="clef_final_preview_review",
+    )
 
     decisions: dict[str, dict[str, float]] = {}
     for question_id in _FINAL_REVIEW_QUESTIONS:
@@ -493,35 +426,6 @@ def request_final_preview_review(
         "typedDecisions": decisions,
         "rawSystemOneResponse": payload,
     }
-
-
-def request_final_preview_review_with_managed_server(
-    *,
-    base_url: str,
-    model: str,
-    frame_paths: list[Path],
-    sampled_frame_indices: list[int],
-    timeout_seconds: float,
-    caption_source: Any = None,
-    exclusive_runner: Callable[[Callable[[], Any]], Any] | None = None,
-    conflicting_base_urls: tuple[str | None, ...] = (),
-    startup_timeout_seconds: float = _MANAGED_SERVER_STARTUP_TIMEOUT_SECONDS,
-) -> dict[str, Any]:
-    """Start Clef only for this review and release its GPU before returning."""
-    return run_clef_visual_decision_exclusively(
-        base_url=base_url,
-        caption_source=caption_source,
-        exclusive_runner=exclusive_runner,
-        conflicting_base_urls=conflicting_base_urls,
-        startup_timeout_seconds=startup_timeout_seconds,
-        operation=lambda: request_final_preview_review(
-            base_url=base_url,
-            model=model,
-            frame_paths=frame_paths,
-            sampled_frame_indices=sampled_frame_indices,
-            timeout_seconds=timeout_seconds,
-        ),
-    )
 
 
 def run_clef_visual_decision_exclusively(
@@ -642,7 +546,7 @@ def _run_with_managed_clef_server(
                         process_owner.close()
 
 
-def _exclusive_runner_from_source(source: Any) -> Callable[[Callable[[], Any]], Any] | None:
+def _source_object_candidates(source: Any):
     pending = [source]
     visited: set[int] = set()
     while pending:
@@ -651,10 +555,7 @@ def _exclusive_runner_from_source(source: Any) -> Callable[[Callable[[], Any]], 
             continue
         visited.add(id(current))
         owner = getattr(current, "__self__", None)
-        for candidate in (current, owner):
-            runner = getattr(candidate, "run_without_llama_overlap", None)
-            if callable(runner):
-                return runner
+        yield current, owner
         for attribute in ("_caption_images", "caption_images", "recovery_callback"):
             nested = getattr(current, attribute, None)
             if (
@@ -665,19 +566,20 @@ def _exclusive_runner_from_source(source: Any) -> Callable[[Callable[[], Any]], 
                 pending.append(nested)
         if owner is not None:
             pending.append(owner)
+
+
+def _exclusive_runner_from_source(source: Any) -> Callable[[Callable[[], Any]], Any] | None:
+    for current, owner in _source_object_candidates(source):
+        for candidate in (current, owner):
+            runner = getattr(candidate, "run_without_llama_overlap", None)
+            if callable(runner):
+                return runner
     return None
 
 
 def _local_base_urls_from_source(source: Any) -> tuple[str, ...]:
-    pending = [source]
-    visited: set[int] = set()
     base_urls: list[str] = []
-    while pending:
-        current = pending.pop()
-        if current is None or id(current) in visited:
-            continue
-        visited.add(id(current))
-        owner = getattr(current, "__self__", None)
+    for current, owner in _source_object_candidates(source):
         for candidate in (current, owner):
             settings = getattr(candidate, "settings", None)
             url = getattr(settings, "llama_cpp_base_url", None)
@@ -686,16 +588,6 @@ def _local_base_urls_from_source(source: Any) -> tuple[str, ...]:
             url = getattr(candidate, "base_url", None)
             if url:
                 base_urls.append(str(url))
-        for attribute in ("_caption_images", "caption_images", "recovery_callback"):
-            nested = getattr(current, attribute, None)
-            if (
-                nested is not None
-                and nested is not current
-                and getattr(nested, "__self__", None) is not current
-            ):
-                pending.append(nested)
-        if owner is not None:
-            pending.append(owner)
     return tuple(dict.fromkeys(base_urls))
 
 

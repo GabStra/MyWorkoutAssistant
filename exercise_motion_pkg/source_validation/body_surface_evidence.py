@@ -16,18 +16,6 @@ from exercise_motion_pkg.fitting.contacts.surface_evidence import (
 )
 
 
-def _contact_prompt(region: dict[str, str], surface_id: str) -> str:
-    target = f"{region['side']} {region['name']}" if region["side"] != "center" else region["name"]
-    return (
-        f"Inspect the full source frame. Is the {target} body surface visibly touching "
-        f"the named candidate surface {surface_id!r}? Judge physical body-region contact, "
-        "not joint-center proximity or inferred geometry. Return exactly one JSON object "
-        'with choice equal to "direct_contact", "no_contact", or "unresolved". '
-        "Use no_contact only for visible separation; use unresolved if the interface is "
-        "hidden, cropped, ambiguous, or cannot be seen."
-    )
-
-
 def _contact_batch_prompt(body_region: dict[str, str], surface_id: str,
                           batch: list[dict[str, Any]]) -> str:
     target = (f"{body_region['side']} {body_region['name']}"

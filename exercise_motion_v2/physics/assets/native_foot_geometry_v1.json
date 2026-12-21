@@ -1,0 +1,46 @@
+{
+ "schema": "native_foot_geometry_v1",
+ "note": "Named SMPL rest heel/toe marker offsets in the ankle->foot bone frame (forward, lateral, up = lateral x forward), copied from the retained Phase 8 skeleton nativeFootGeometry. Lengths in metres.",
+ "source": "named_smpl_rest_heel_and_toe_vertices",
+ "modelSha256": "98e65c74ad9b998783132f00880d1025a8d64b158e040e6ef13a557e5098bc42",
+ "sides": {
+  "left": {
+   "ankleToFootJointLengthMeters": 0.13456085860654188,
+   "heelFromAnkleLocalMeters": [
+    -0.03706014114611401,
+    -0.02111921628585793,
+    -0.057157468799701475
+   ],
+   "toeFromAnkleLocalMeters": [
+    0.18139150112123062,
+    0.010442778224357118,
+    0.012806945570662006
+   ],
+   "footProfile": {
+    "version": 4,
+    "widthMeters": 0.10862403347456123,
+    "widthMethod": "model_region_lateral_extent_v1",
+    "confidence": "model-derived"
+   }
+  },
+  "right": {
+   "ankleToFootJointLengthMeters": 0.13456085860654188,
+   "heelFromAnkleLocalMeters": [
+    -0.03706014114611401,
+    0.02111921628585793,
+    -0.057157468799701475
+   ],
+   "toeFromAnkleLocalMeters": [
+    0.18139150112123062,
+    -0.010442778224357118,
+    0.012806945570662006
+   ],
+   "footProfile": {
+    "version": 4,
+    "widthMeters": 0.10862403347456123,
+    "widthMethod": "model_region_lateral_extent_v1",
+    "confidence": "model-derived"
+   }
+  }
+ }
+}

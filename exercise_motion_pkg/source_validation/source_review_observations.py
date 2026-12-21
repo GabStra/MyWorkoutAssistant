@@ -106,26 +106,6 @@ def source_observation_schema(*, observation_first: bool) -> dict:
             "required": list(properties), "additionalProperties": False}
 
 
-def source_observation_prompt(*, observation_first: bool) -> str:
-    ordering = (
-        "First describe beginning, middle and ending observations; then adjudicate."
-        if observation_first else
-        "First adjudicate; then describe beginning, middle and ending observations."
-    )
-    return (
-        "These full-body images are supplied in chronological order. "
-        "Do not infer an exercise name or expected action. " + ordering +
-        " In each observation describe visible hands, torso and shoes together. "
-        "Report returnVisible (yes/no/unclear): whether a visible excursion returns "
-        "near its starting pose; objectShape: visible held-object geometry; "
-        "heelBehavior: heel elevation relative to forefoot for each visible shoe, "
-        "using screen sides, not anatomical sides; uncertainty: occlusion or other "
-        "limits. A repeated still is not an excursion. Do not infer force, stationary "
-        "material contacts, floor anchors or hidden anatomy. "
-        "Use the bounded JSON schema; each text field is a short qualitative "
-        "description. No frame numbers, measurements or invented observations."
-    )
-
 
 def parse_source_observation(raw: str, *, finish_reason: str | None) -> dict:
     """Reject incomplete/extra/oversized evidence without repairs or truncation."""

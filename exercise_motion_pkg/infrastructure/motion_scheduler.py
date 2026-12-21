@@ -386,19 +386,6 @@ def get_motion_resource_scheduler() -> MotionResourceScheduler:
         return _DEFAULT_SCHEDULER
 
 
-def submit_gpu_stage(
-    operation: Callable[[], T],
-    *,
-    task_name: str,
-    deadline: float | None = None,
-) -> Future[T]:
-    return get_motion_resource_scheduler().submit_gpu(
-        operation,
-        task_name=task_name,
-        deadline=deadline,
-    )
-
-
 def run_gpu_stage(
     operation: Callable[[], T],
     *,

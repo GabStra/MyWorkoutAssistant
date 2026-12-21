@@ -1186,13 +1186,14 @@ def _build_wear_transformed_frames(
     return transformed_frames
 
 
-def _compute_root_anchor(
+def _root_anchor(
     frames: list[MotionFrame],
     root_joint: str | None,
+    point_for_frame,
 ) -> tuple[float, float, float] | None:
     root_points = [
         root_point
-        for root_point in (_frame_root_point(frame, root_joint) for frame in frames)
+        for root_point in (point_for_frame(frame, root_joint) for frame in frames)
         if root_point is not None
     ]
     if not root_points:
@@ -1204,22 +1205,12 @@ def _compute_root_anchor(
     )
 
 
-def _compute_stable_root_anchor(
-    frames: list[MotionFrame],
-    root_joint: str | None,
-) -> tuple[float, float, float] | None:
-    root_points = [
-        root_point
-        for root_point in (_frame_stable_root_point(frame, root_joint) for frame in frames)
-        if root_point is not None
-    ]
-    if not root_points:
-        return None
-    return (
-        sum(point[0] for point in root_points) / len(root_points),
-        sum(point[1] for point in root_points) / len(root_points),
-        sum(point[2] for point in root_points) / len(root_points),
-    )
+def _compute_root_anchor(frames: list[MotionFrame], root_joint: str | None):
+    return _root_anchor(frames, root_joint, _frame_root_point)
+
+
+def _compute_stable_root_anchor(frames: list[MotionFrame], root_joint: str | None):
+    return _root_anchor(frames, root_joint, _frame_stable_root_point)
 
 
 def _fixed_root_translation(
@@ -1256,7 +1247,11 @@ def _clamp_preview_root_translation(value: float, limit: float) -> float:
     return value
 
 
-def _compute_transformed_joint_bounds(frames: list[dict[str, object]]) -> dict[str, float]:
+def _compute_transformed_joint_bounds(
+    frames: list[dict[str, object]],
+    *,
+    field_name: str = "joints",
+) -> dict[str, float]:
     min_x = math.inf
     min_y = math.inf
     min_z = math.inf
@@ -1264,7 +1259,7 @@ def _compute_transformed_joint_bounds(frames: list[dict[str, object]]) -> dict[s
     max_y = -math.inf
     max_z = -math.inf
     for frame in frames:
-        joints = frame.get("joints")
+        joints = frame.get(field_name)
         if not isinstance(joints, dict):
             continue
         for point in joints.values():
@@ -2556,25 +2551,6 @@ def _stabilize_horizontal_rendered_torso_plane(
 
 
 
-def _nearest_signed_world_axis(
-    direction: tuple[float, float, float],
-) -> tuple[float, float, float]:
-    normalized = _normalize(direction)
-    if _vector_length(normalized) <= 1e-8:
-        return (0.0, 1.0, 0.0)
-    axes = (
-        (1.0, 0.0, 0.0),
-        (-1.0, 0.0, 0.0),
-        (0.0, 1.0, 0.0),
-        (0.0, -1.0, 0.0),
-        (0.0, 0.0, 1.0),
-        (0.0, 0.0, -1.0),
-    )
-    return max(axes, key=lambda candidate: _dot(normalized, candidate))
-
-
-
-
 def _normalize_signed_angle(angle: float) -> float:
     while angle <= -math.pi:
         angle += math.tau
@@ -2589,43 +2565,12 @@ def _normalize_signed_angle(angle: float) -> float:
 
 
 
-def _nearest_signed_world_axis(
-    direction: tuple[float, float, float],
-) -> tuple[float, float, float]:
-    normalized = _normalize(direction)
-    axes = (
-        (1.0, 0.0, 0.0),
-        (0.0, 1.0, 0.0),
-        (0.0, 0.0, 1.0),
-    )
-    axis = max(axes, key=lambda candidate: abs(_dot(normalized, candidate)))
-    return axis if _dot(normalized, axis) >= 0.0 else _scale_vector(axis, -1.0)
-
-
-
-
-
-
-
-
 def _average_preview_points(points: list[tuple[float, float, float]]) -> tuple[float, float, float]:
     return (
         sum(point[0] for point in points) / len(points),
         sum(point[1] for point in points) / len(points),
         sum(point[2] for point in points) / len(points),
     )
-
-
-def _axis_angle_degrees(
-    left: tuple[float, float, float],
-    right: tuple[float, float, float],
-) -> float:
-    normalized_left = _normalize(left)
-    normalized_right = _normalize(right)
-    if _vector_length(normalized_left) <= 1e-6 or _vector_length(normalized_right) <= 1e-6:
-        return 90.0
-    alignment = abs(max(-1.0, min(1.0, _dot(normalized_left, normalized_right))))
-    return math.degrees(math.acos(alignment))
 
 
 
@@ -4329,8 +4274,6 @@ def _build_html(
       }});
     }})();
     const wearHumanoidGeometry = payload.wearHumanoidGeometry ?? {{}};
-    const wearHumanoidParityEnabled =
-      wearHumanoidGeometry.style === "wear_filament_low_poly_humanoid";
     const viewport = document.getElementById("viewport");
     const speedInput = document.getElementById("speed");
     const pauseToggleButton = document.getElementById("pauseToggle");
@@ -4378,7 +4321,6 @@ def _build_html(
     let fixedRoot = Boolean(payload.defaultFixedRoot);
     let paused = false;
     let frameCursor = 0;
-    let playbackDirection = 1;
     // Source sampling rate controls playback time, not display refresh. Joint
     // interpolation supplies the intermediate poses on faster displays.
     const previewMaxRenderFps = Math.max(12, Math.min(60, Number(payload.previewMaxRenderFps) || 60));
@@ -4409,7 +4351,6 @@ def _build_html(
     let motionSpaceSupportEvidence = null;
     let activeSourceFootSupportEvidence = null;
     let activeRenderFrame = null;
-    let activeHandSupportAnchor = null;
     let activeVerticalMovementAnchor = null;
     let footLockCorrectionsKey = null;
     let footLockCorrections = new Map();
@@ -4417,19 +4358,12 @@ def _build_html(
     let lockedJointPositions = new Map();
     let stableLegPoleVectorsKey = null;
     let stableLegPoleVectors = new Map();
-    let frameShoulderLevelingKey = null;
-    let frameShoulderLevelingTransform = null;
-    let lockedHandMovementAlignmentKey = null;
-    let lockedHandMovementAlignmentTransform = null;
-    let lockedHandBodyDriftAnchorKey = null;
-    let lockedHandBodyDriftAnchor = null;
     const cameraTarget = new THREE.Vector3();
     const defaultAutoAlignment = Array.isArray(payload.defaultAutoAlignment) ? payload.defaultAutoAlignment : [];
     const detectedLoops = Array.isArray(payload.detectedLoops) ? payload.detectedLoops : [];
     const comparisonFrames = Array.isArray(payload.comparisonFrames) ? payload.comparisonFrames : [];
     const rawComparisonFrames = Array.isArray(payload.rawComparisonFrames) ? payload.rawComparisonFrames : [];
     const horizontalTorsoProfile = Boolean(payload.horizontalTorsoProfile);
-    const customModelUsesFusedSpine = Boolean(payload.spineposeMotionFusion && Number(payload.spineposeMotionFusion.appliedFrames) > 0);
     let selectedLoopIndex = -1;
     let customTimeRange = null;
     let currentLoop = null;
@@ -4556,156 +4490,12 @@ def _build_html(
     );
     scene.add(mergedBoundsHelper);
 
-    function createHumanoidMaterial(options) {{
-      if (wearHumanoidParityEnabled) {{
-        return new THREE.MeshLambertMaterial({{
-          color: options.color,
-          flatShading: true,
-          polygonOffset: options.polygonOffset,
-          polygonOffsetFactor: options.polygonOffsetFactor,
-          polygonOffsetUnits: options.polygonOffsetUnits,
-        }});
-      }}
-      return new THREE.MeshStandardMaterial(options);
-    }}
-
-    const limbMaterial = createHumanoidMaterial({{
-        color: 0x081317,
-        emissive: 0x35f2ff,
-        emissiveIntensity: 0.62,
-        roughness: 0.28,
-        metalness: 0.2,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1,
-        flatShading: true,
-      }});
-    const torsoMaterial = createHumanoidMaterial({{
-        color: 0x0a1519,
-        emissive: 0x47f6ff,
-        emissiveIntensity: 0.78,
-        roughness: 0.22,
-        metalness: 0.24,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1,
-        flatShading: true,
-      }});
-    const headMaterial = createHumanoidMaterial({{
-        color: 0x0d1a1f,
-        emissive: 0x8afbff,
-        emissiveIntensity: 0.9,
-        roughness: 0.16,
-        metalness: 0.3,
-        polygonOffset: true,
-        polygonOffsetFactor: 1,
-        polygonOffsetUnits: 1,
-        flatShading: true,
-      }});
-    const limbOutlineMaterial = new THREE.LineBasicMaterial({{
-        color: 0x44f7ff,
-        transparent: true,
-        opacity: 0.95,
-      }});
-    const torsoOutlineMaterial = new THREE.LineBasicMaterial({{
-        color: 0x8bfdff,
-        transparent: true,
-        opacity: 0.98,
-      }});
-    const headOutlineMaterial = new THREE.LineBasicMaterial({{
-        color: 0xe9ffff,
-        transparent: true,
-        opacity: 1.0,
-      }});
-    function createStackedPrismGeometry(levels) {{
-      const vertices = [];
-      const indices = [];
-      for (const level of levels) {{
-        const halfWidth = level.width * 0.5;
-        const halfDepth = level.depth * 0.5;
-        const bevelWidth = halfWidth * 0.72;
-        const bevelDepth = halfDepth * 0.72;
-        vertices.push(
-          -bevelWidth, level.y, -halfDepth,
-          bevelWidth, level.y, -halfDepth,
-          halfWidth, level.y, -bevelDepth,
-          halfWidth, level.y, bevelDepth,
-          bevelWidth, level.y, halfDepth,
-          -bevelWidth, level.y, halfDepth,
-          -halfWidth, level.y, bevelDepth,
-          -halfWidth, level.y, -bevelDepth
-        );
-      }}
-      for (let index = 0; index < levels.length - 1; index += 1) {{
-        const base = index * 8;
-        const next = base + 8;
-        for (let side = 0; side < 8; side += 1) {{
-          const sideNext = (side + 1) % 8;
-          indices.push(base + side, base + sideNext, next + sideNext, base + side, next + sideNext, next + side);
-        }}
-      }}
-      const top = (levels.length - 1) * 8;
-      for (let side = 1; side < 7; side += 1) {{
-        indices.push(0, side + 1, side);
-        indices.push(top, top + side, top + side + 1);
-      }}
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
-      geometry.setIndex(indices);
-      geometry.computeVertexNormals();
-      return geometry;
-    }}
-
-    function createFacetedHeadGeometry() {{
-      return new THREE.IcosahedronGeometry(0.5, 1);
-    }}
-
-    const limbGeometry = createStackedPrismGeometry([
-      {{ y: -0.5, width: 0.74, depth: 0.68 }},
-      {{ y: -0.12, width: 0.96, depth: 0.82 }},
-      {{ y: 0.24, width: 0.84, depth: 0.74 }},
-      {{ y: 0.5, width: 0.62, depth: 0.58 }},
-    ]);
-    const torsoSegmentGeometry = createStackedPrismGeometry([
-      {{ y: -0.5, width: 0.7, depth: 0.76 }},
-      {{ y: 0.05, width: 0.52, depth: 0.6 }},
-      {{ y: 0.5, width: 0.64, depth: 0.66 }},
-    ]);
-    const pelvisGeometry = createStackedPrismGeometry([
-      {{ y: -0.5, width: 0.88, depth: 0.72 }},
-      {{ y: -0.08, width: 1.0, depth: 0.84 }},
-      {{ y: 0.5, width: 0.62, depth: 0.64 }},
-    ]);
-    const ribcageGeometry = createStackedPrismGeometry([
-      {{ y: -0.5, width: 0.58, depth: 0.64 }},
-      {{ y: -0.08, width: 0.78, depth: 0.82 }},
-      {{ y: 0.32, width: 1.0, depth: 0.78 }},
-      {{ y: 0.5, width: 0.84, depth: 0.68 }},
-    ]);
-    const clavicleGeometry = createStackedPrismGeometry([
-      {{ y: -0.5, width: 1.0, depth: 0.7 }},
-      {{ y: 0.5, width: 0.86, depth: 0.58 }},
-    ]);
-    const shoulderGeometry = createStackedPrismGeometry([
-      {{ y: -0.5, width: 0.72, depth: 0.7 }},
-      {{ y: 0.0, width: 1.0, depth: 1.0 }},
-      {{ y: 0.5, width: 0.72, depth: 0.7 }},
-    ]);
-    const spineGeometry = createStackedPrismGeometry([
-      {{ y: -0.5, width: 0.42, depth: 0.52 }},
-      {{ y: 0.0, width: 0.32, depth: 0.4 }},
-      {{ y: 0.5, width: 0.38, depth: 0.46 }},
-    ]);
-    const headGeometry = createFacetedHeadGeometry();
     const axisX = new THREE.Vector3(1, 0, 0);
     const axisY = new THREE.Vector3(0, 1, 0);
     const axisZ = new THREE.Vector3(0, 0, 1);
     const tempVector = new THREE.Vector3();
-    const tempMidpoint = new THREE.Vector3();
     const tempQuaternion = new THREE.Quaternion();
-    const tempScale = new THREE.Vector3();
     const tempPivotedPoint = new THREE.Vector3();
-    const tempMatrix = new THREE.Matrix4();
     const tempBoundsBox = new THREE.Box3();
     const tempUnionBox = new THREE.Box3();
     const tempBoundsCorner = new THREE.Vector3();
@@ -4779,76 +4569,6 @@ def _build_html(
         || key === "right_collar->right_shoulder";
     }}
 
-    function isLegCapsule(capsule) {{
-      const key = `${{capsule.start}}->${{capsule.end}}`;
-      return key === "left_hip->left_knee"
-        || key === "left_knee->left_ankle"
-        || key === "left_ankle->left_foot"
-        || key === "right_hip->right_knee"
-        || key === "right_knee->right_ankle"
-        || key === "right_ankle->right_foot";
-    }}
-
-    function isFootCapsule(capsule) {{
-      const key = `${{capsule.start}}->${{capsule.end}}`;
-      return key === "left_ankle->left_foot" || key === "right_ankle->right_foot";
-    }}
-
-    function isArmCapsule(capsule) {{
-      const key = `${{capsule.start}}->${{capsule.end}}`;
-      return key === "left_shoulder->left_elbow"
-        || key === "left_elbow->left_wrist"
-        || key === "left_wrist->left_hand"
-        || key === "right_shoulder->right_elbow"
-        || key === "right_elbow->right_wrist"
-        || key === "right_wrist->right_hand";
-    }}
-
-    function isForearmCapsule(capsule) {{
-      const key = `${{capsule.start}}->${{capsule.end}}`;
-      return key === "left_elbow->left_wrist" || key === "right_elbow->right_wrist";
-    }}
-
-    function limbProfileForCapsule(capsule, radius) {{
-      const key = `${{capsule.start}}->${{capsule.end}}`;
-      const profiles = wearHumanoidGeometry.limbs ?? {{}};
-      const resolvedProfile = key.includes("hip->") && key.includes("knee")
-        ? profiles.hipToKnee
-        : key.includes("knee->") && key.includes("ankle")
-          ? profiles.kneeToAnkle
-          : key.includes("shoulder->") && key.includes("elbow")
-            ? profiles.shoulderToElbow
-            : key.includes("elbow->") && key.includes("wrist")
-              ? profiles.elbowToWrist
-              : null;
-      if (resolvedProfile) {{
-        const width = (Number(resolvedProfile.startWidth) + Number(resolvedProfile.endWidth)) * 0.5;
-        return {{
-          width,
-          depth: width * Number(resolvedProfile.depthScale) * 2.0,
-        }};
-      }}
-      if (key.includes("hip->") && key.includes("knee")) {{
-        return {{ width: radius * 1.95, depth: radius * 1.42 }};
-      }}
-      if (key.includes("knee->") && key.includes("ankle")) {{
-        return {{ width: radius * 1.55, depth: radius * 1.12 }};
-      }}
-      if (key.includes("ankle->") && key.includes("foot")) {{
-        return {{ width: radius * 1.28, depth: radius * 0.82 }};
-      }}
-      if (key.includes("shoulder->") && key.includes("elbow")) {{
-        return {{ width: radius * 1.62, depth: radius * 1.08 }};
-      }}
-      if (key.includes("elbow->") && key.includes("wrist")) {{
-        return {{ width: radius * 1.28, depth: radius * 0.88 }};
-      }}
-      if (key.includes("collar->") && key.includes("shoulder")) {{
-        return {{ width: radius * 1.18, depth: radius * 0.82 }};
-      }}
-      return {{ width: radius * 1.18, depth: radius * 0.9 }};
-    }}
-
     function projectedAxis(axis, planeNormal) {{
       if (!axis || !planeNormal) {{
         return null;
@@ -4862,115 +4582,6 @@ def _build_html(
       return projected.normalize();
     }}
 
-    function attachOutline(mesh, outlineMaterial) {{
-      const outline = new THREE.LineSegments(
-        new THREE.EdgesGeometry(mesh.geometry),
-        outlineMaterial
-      );
-      outline.renderOrder = 2;
-      mesh.userData.outline = outline;
-      mesh.userData.outlineMaterial = outlineMaterial;
-      mesh.add(outline);
-      return mesh;
-    }}
-
-    const limbNodes = payload.capsules
-        .filter((capsule) => !isTorsoCapsule(capsule))
-        .map((capsule) => {{
-        const mesh = attachOutline(new THREE.Mesh(limbGeometry, limbMaterial), limbOutlineMaterial);
-        scene.add(mesh);
-        return {{
-          capsule,
-          mesh,
-        }};
-      }});
-
-    const pelvisMesh = attachOutline(new THREE.Mesh(pelvisGeometry, torsoMaterial), torsoOutlineMaterial);
-    const coreShellMesh = attachOutline(new THREE.Mesh(torsoSegmentGeometry.clone(), torsoMaterial), torsoOutlineMaterial);
-    coreShellMesh.visible = false;
-    const spineMeshes = [0, 1, 2, 3].map(() => attachOutline(new THREE.Mesh(spineGeometry, torsoMaterial), torsoOutlineMaterial));
-    const abdomenMesh = attachOutline(new THREE.Mesh(torsoSegmentGeometry, torsoMaterial), torsoOutlineMaterial);
-    const chestMesh = attachOutline(new THREE.Mesh(ribcageGeometry, torsoMaterial), torsoOutlineMaterial);
-    const upperChestMesh = attachOutline(new THREE.Mesh(spineGeometry, torsoMaterial), torsoOutlineMaterial);
-    const leftShoulderMassMesh = attachOutline(new THREE.Mesh(shoulderGeometry, torsoMaterial), torsoOutlineMaterial);
-    const rightShoulderMassMesh = attachOutline(new THREE.Mesh(shoulderGeometry, torsoMaterial), torsoOutlineMaterial);
-    const clavicleMesh = attachOutline(new THREE.Mesh(clavicleGeometry, torsoMaterial), torsoOutlineMaterial);
-    scene.add(pelvisMesh);
-    scene.add(coreShellMesh);
-    for (const mesh of spineMeshes) {{
-      scene.add(mesh);
-    }}
-    scene.add(abdomenMesh);
-    scene.add(chestMesh);
-    scene.add(upperChestMesh);
-    scene.add(leftShoulderMassMesh);
-    scene.add(rightShoulderMassMesh);
-    scene.add(clavicleMesh);
-
-    const headMesh = attachOutline(new THREE.Mesh(headGeometry, headMaterial), headOutlineMaterial);
-    scene.add(headMesh);
-    const proceduralBodyMeshes = [
-      pelvisMesh,
-      coreShellMesh,
-      ...spineMeshes,
-      abdomenMesh,
-      chestMesh,
-      upperChestMesh,
-      leftShoulderMassMesh,
-      rightShoulderMassMesh,
-      clavicleMesh,
-      headMesh,
-      ...limbNodes.map((node) => node.mesh),
-    ];
-    function createTransparentOriginalMaterial(sourceMaterial) {{
-      const material = sourceMaterial.clone();
-      if (material.color) {{
-        material.color.setHex(0xffb000);
-      }}
-      if (material.emissive) {{
-        material.emissive.setHex(0xff5a00);
-        material.emissiveIntensity = 1.15;
-      }}
-      material.transparent = true;
-      material.opacity = 0.54;
-      material.depthWrite = false;
-      material.depthTest = false;
-      material.polygonOffset = true;
-      material.polygonOffsetFactor = -1.5;
-      material.polygonOffsetUnits = -1.5;
-      return material;
-    }}
-    const comparisonBodyMeshes = proceduralBodyMeshes.map((sourceMesh) => {{
-      const mesh = new THREE.Mesh(
-        sourceMesh.geometry.clone(),
-        createTransparentOriginalMaterial(sourceMesh.material)
-      );
-      mesh.visible = false;
-      mesh.renderOrder = 9;
-      scene.add(mesh);
-      return {{ sourceMesh, mesh }};
-    }});
-    const skeletonLineMaterial = new THREE.LineBasicMaterial({{
-      color: 0x64f7ff,
-      transparent: true,
-      opacity: 0.22,
-    }});
-    const skeletonSurfaceMaterial = new THREE.MeshStandardMaterial({{
-      color: 0x071014,
-      emissive: 0x4ff7ff,
-      emissiveIntensity: 0.58,
-      roughness: 0.18,
-      metalness: 0.22,
-      flatShading: true,
-    }});
-    const jointNodeMaterial = createHumanoidMaterial({{
-      color: 0x0d171c,
-      emissive: 0xc7ffff,
-      emissiveIntensity: 0.72,
-      roughness: 0.14,
-      metalness: 0.18,
-      flatShading: true,
-    }});
     const jointNodeGeometry = new THREE.SphereGeometry(1, 7, 6);
     const skeletonChains = [
       ["left_foot", "left_ankle", "left_knee", "left_hip", "pelvis", "right_hip", "right_knee", "right_ankle", "right_foot"],
@@ -4978,33 +4589,7 @@ def _build_html(
       ["neck", "left_collar", "left_shoulder", "left_elbow", "left_wrist", "left_hand"],
       ["neck", "right_collar", "right_shoulder", "right_elbow", "right_wrist", "right_hand"],
     ];
-    const skeletonLines = skeletonChains.map((jointNames) => {{
-      const geometry = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(0, 0, 0),
-      ]);
-      const line = new THREE.Line(geometry, skeletonLineMaterial);
-      scene.add(line);
-      return {{ jointNames, line }};
-    }});
-    const skeletonSurfaces = skeletonChains.map((jointNames) => {{
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(0, 1, 0),
-      ]);
-      const mesh = new THREE.Mesh(
-        new THREE.ExtrudeGeometry(new THREE.Shape(), {{ steps: 1, depth: 0.01, bevelEnabled: false }}),
-        skeletonSurfaceMaterial
-      );
-      scene.add(mesh);
-      return {{ jointNames, mesh }};
-    }});
     const jointNodeNames = Array.from(new Set(skeletonChains.flat()));
-    const jointNodeMeshes = jointNodeNames.map((jointName) => {{
-      const mesh = new THREE.Mesh(jointNodeGeometry, jointNodeMaterial);
-      scene.add(mesh);
-      return {{ jointName, mesh }};
-    }});
     const comparisonLineMaterial = new THREE.LineBasicMaterial({{
       color: 0xff6b4a,
       transparent: true,
@@ -5036,30 +4621,9 @@ def _build_html(
       return {{ jointName, mesh }};
     }});
 
-    function setLitMaterial(material, color, emissive, emissiveIntensity, roughness, metalness) {{
-      if (material.color) {{
-        material.color.setHex(color);
-      }}
-      if (material.emissive) {{
-        material.emissive.setHex(emissive);
-        material.emissiveIntensity = emissiveIntensity;
-      }}
-      material.roughness = roughness;
-      material.metalness = metalness;
-      material.needsUpdate = true;
-    }}
-
-    function setLineMaterial(material, color, opacity) {{
-      material.color.setHex(color);
-      material.opacity = opacity;
-      material.needsUpdate = true;
-    }}
-
     function applyVlmReviewStyle() {{
-      if (wearHumanoidParityEnabled && !vlmReviewStyle) {{
+      if (!vlmReviewStyle) {{
         const appearance = wearHumanoidGeometry.appearance ?? {{}};
-        const primaryFill = new THREE.Color(appearance.primaryFill ?? "#fe6a07").getHex();
-        const jointFill = new THREE.Color(appearance.jointFill ?? "#5a5a5a").getHex();
         renderer.setClearColor(appearance.background ?? "#000000", 1);
         renderer.toneMapping = THREE.NoToneMapping;
         renderer.toneMappingExposure = 1.0;
@@ -5085,77 +4649,34 @@ def _build_html(
           Math.sin(lightElevation),
           Math.cos(lightYaw) * Math.cos(lightElevation)
         );
-        for (const material of [limbMaterial, torsoMaterial, headMaterial]) {{
-          setLitMaterial(material, primaryFill, 0x000000, 0.0, 1.0, 0.0);
-        }}
-        setLitMaterial(jointNodeMaterial, jointFill, 0x000000, 0.0, 1.0, 0.0);
-        setLineMaterial(limbOutlineMaterial, primaryFill, 0.0);
-        setLineMaterial(torsoOutlineMaterial, primaryFill, 0.0);
-        setLineMaterial(headOutlineMaterial, primaryFill, 0.0);
         grid.visible = false;
         bakedWearGrid.visible = shouldShowBakedWearGrid();
         refreshMergedBoundsHelper();
         return;
       }}
-      renderer.setClearColor(vlmReviewStyle ? 0xf8fafc : 0x101418, 1);
-      renderer.toneMappingExposure = vlmReviewStyle ? 1.18 : 1.05;
-      ambientLight.color.setHex(vlmReviewStyle ? 0xffffff : 0x29404b);
-      ambientLight.intensity = vlmReviewStyle ? 1.25 : 0.5;
-      hemiLight.color.setHex(vlmReviewStyle ? 0xffffff : 0x9ff7ff);
-      hemiLight.groundColor.setHex(vlmReviewStyle ? 0xd6dde3 : 0x03070a);
-      hemiLight.intensity = vlmReviewStyle ? 1.15 : 0.95;
-      directionalLight.color.setHex(vlmReviewStyle ? 0xffffff : 0xeaffff);
-      directionalLight.intensity = vlmReviewStyle ? 1.45 : 1.8;
-      rimLight.color.setHex(vlmReviewStyle ? 0x35526f : 0x2df0ff);
-      rimLight.intensity = vlmReviewStyle ? 0.55 : 1.35;
-      grid.visible = !renderingBakedWearPayload && !vlmReviewStyle;
+      renderer.setClearColor(0xf8fafc, 1);
+      renderer.toneMappingExposure = 1.18;
+      ambientLight.color.setHex(0xffffff);
+      ambientLight.intensity = 1.25;
+      hemiLight.color.setHex(0xffffff);
+      hemiLight.groundColor.setHex(0xd6dde3);
+      hemiLight.intensity = 1.15;
+      directionalLight.color.setHex(0xffffff);
+      directionalLight.intensity = 1.45;
+      rimLight.color.setHex(0x35526f);
+      rimLight.intensity = 0.55;
+      grid.visible = false;
       bakedWearGrid.visible = shouldShowBakedWearGrid();
-
-      if (vlmReviewStyle) {{
-        setLitMaterial(limbMaterial, 0x2563eb, 0x000000, 0.0, 0.74, 0.0);
-        setLitMaterial(torsoMaterial, 0x334155, 0x000000, 0.0, 0.78, 0.0);
-        setLitMaterial(headMaterial, 0x7c3aed, 0x000000, 0.0, 0.72, 0.0);
-        setLineMaterial(limbOutlineMaterial, 0x0f172a, 1.0);
-        setLineMaterial(torsoOutlineMaterial, 0x0f172a, 1.0);
-        setLineMaterial(headOutlineMaterial, 0x3b0764, 1.0);
-        setLitMaterial(skeletonSurfaceMaterial, 0x2563eb, 0x000000, 0.0, 0.74, 0.0);
-        setLitMaterial(jointNodeMaterial, 0xf97316, 0x000000, 0.0, 0.68, 0.0);
-        setLineMaterial(skeletonLineMaterial, 0x0f172a, 0.72);
-      }} else {{
-        setLitMaterial(limbMaterial, 0x081317, 0x35f2ff, 0.62, 0.28, 0.2);
-        setLitMaterial(torsoMaterial, 0x0a1519, 0x47f6ff, 0.78, 0.22, 0.24);
-        setLitMaterial(headMaterial, 0x0d1a1f, 0x8afbff, 0.9, 0.16, 0.3);
-        setLineMaterial(limbOutlineMaterial, 0x44f7ff, 0.95);
-        setLineMaterial(torsoOutlineMaterial, 0x8bfdff, 0.98);
-        setLineMaterial(headOutlineMaterial, 0xe9ffff, 1.0);
-        setLitMaterial(skeletonSurfaceMaterial, 0x071014, 0x4ff7ff, 0.58, 0.18, 0.22);
-        setLitMaterial(jointNodeMaterial, 0x0d171c, 0xc7ffff, 0.72, 0.14, 0.18);
-        setLineMaterial(skeletonLineMaterial, 0x64f7ff, 0.22);
-      }}
       refreshMergedBoundsHelper();
     }}
 
     const previewBoundsObjects = [
-      ...proceduralBodyMeshes,
-      ...skeletonLines.map((entry) => entry.line),
-      ...skeletonSurfaces.map((entry) => entry.mesh),
-      ...jointNodeMeshes.map((entry) => entry.mesh),
       ...comparisonLines.map((entry) => entry.line),
       ...comparisonNodeMeshes.map((entry) => entry.mesh),
     ];
 
-    function computeBaseSceneBounds(currentFixedRoot) {{
+    function computeSceneBounds(currentFixedRoot) {{
       const frames = playbackState.boundsFrames;
-      if (frames.length === 0) {{
-        return {{
-          minX: -0.8,
-          maxX: 0.8,
-          minY: -0.2,
-          maxY: 1.4,
-          minZ: -0.8,
-          maxZ: 0.8,
-        }};
-      }}
       let minX = Number.POSITIVE_INFINITY;
       let maxX = Number.NEGATIVE_INFINITY;
       let minY = Number.POSITIVE_INFINITY;
@@ -5188,62 +4709,6 @@ def _build_html(
           minZ: -0.8,
           maxZ: 0.8,
         }};
-      }}
-      return {{ minX, maxX, minY, maxY, minZ, maxZ }};
-    }}
-
-    function buildProfileShape(width, depth) {{
-      const shape = new THREE.Shape();
-      const halfWidth = width * 0.5;
-      const halfDepth = depth * 0.5;
-      shape.moveTo(-halfWidth, -halfDepth);
-      shape.lineTo(halfWidth, -halfDepth);
-      shape.quadraticCurveTo(halfWidth * 1.08, 0, halfWidth, halfDepth);
-      shape.lineTo(-halfWidth, halfDepth);
-      shape.quadraticCurveTo(-halfWidth * 1.08, 0, -halfWidth, -halfDepth);
-      return shape;
-    }}
-
-    function chainProfileDimensions(jointNames) {{
-      if (jointNames.length >= 8) {{
-        return {{ width: 0.14, depth: 0.09 }};
-      }}
-      if (jointNames.includes("head")) {{
-        return {{ width: 0.1, depth: 0.08 }};
-      }}
-      return {{ width: 0.08, depth: 0.055 }};
-    }}
-
-    function computeSceneBounds(currentFixedRoot) {{
-      const frames = playbackState.boundsFrames;
-      if (frames.length === 0) {{
-        return computeBaseSceneBounds(currentFixedRoot);
-      }}
-      let minX = Number.POSITIVE_INFINITY;
-      let maxX = Number.NEGATIVE_INFINITY;
-      let minY = Number.POSITIVE_INFINITY;
-      let maxY = Number.NEGATIVE_INFINITY;
-      let minZ = Number.POSITIVE_INFINITY;
-      let maxZ = Number.NEGATIVE_INFINITY;
-      for (const frame of frames) {{
-        activeRenderFrame = frame;
-        const frameTranslation = currentFixedRoot ? getFrameTranslation(frame) : [0, 0, 0];
-        for (const jointName of payload.jointNames) {{
-          const point = frame.joints[jointName];
-          if (!Array.isArray(point) || point.length < 3) {{
-            continue;
-          }}
-          const worldPoint = toWorldPoint(point, frameTranslation, currentFixedRoot, false, jointName);
-          minX = Math.min(minX, worldPoint.x);
-          maxX = Math.max(maxX, worldPoint.x);
-          minY = Math.min(minY, worldPoint.y);
-          maxY = Math.max(maxY, worldPoint.y);
-          minZ = Math.min(minZ, worldPoint.z);
-          maxZ = Math.max(maxZ, worldPoint.z);
-        }}
-      }}
-      if (!Number.isFinite(minX) || !Number.isFinite(maxX)) {{
-        return computeBaseSceneBounds(currentFixedRoot);
       }}
       return {{ minX, maxX, minY, maxY, minZ, maxZ }};
     }}
@@ -5310,31 +4775,6 @@ def _build_html(
       return bounds;
     }}
 
-    function getFrameBounds(frame) {{
-      let minX = Number.POSITIVE_INFINITY;
-      let maxX = Number.NEGATIVE_INFINITY;
-      let minY = Number.POSITIVE_INFINITY;
-      let maxY = Number.NEGATIVE_INFINITY;
-      let minZ = Number.POSITIVE_INFINITY;
-      let maxZ = Number.NEGATIVE_INFINITY;
-      for (const jointName of payload.jointNames) {{
-        const point = frame.joints[jointName];
-        if (!Array.isArray(point) || point.length < 3) {{
-          continue;
-        }}
-        minX = Math.min(minX, point[0]);
-        maxX = Math.max(maxX, point[0]);
-        minY = Math.min(minY, point[1]);
-        maxY = Math.max(maxY, point[1]);
-        minZ = Math.min(minZ, point[2]);
-        maxZ = Math.max(maxZ, point[2]);
-      }}
-      if (!Number.isFinite(minX) || !Number.isFinite(maxX)) {{
-        return null;
-      }}
-      return {{ minX, maxX, minY, maxY, minZ, maxZ }};
-    }}
-
     function getFrameRootPoint(frame, preferredRootJoint) {{
       const rootCandidates = [
         preferredRootJoint,
@@ -5367,12 +4807,6 @@ def _build_html(
       refreshSceneBasis();
       localCenter.applyQuaternion(sceneRotationQuaternion);
       return localCenter;
-    }}
-
-    function estimateSceneOrigin(currentFixedRoot) {{
-      const bounds = getCachedSceneBounds(currentFixedRoot);
-      const worldCenter = boundsCenterToWorld(bounds);
-      return [worldCenter.x, worldCenter.y, worldCenter.z];
     }}
 
     function shouldShowBakedWearGrid() {{
@@ -5611,16 +5045,6 @@ def _build_html(
       updateCamera();
     }}
 
-    function scheduleSceneReframe() {{
-      if (pendingReframeHandle != null) {{
-        return;
-      }}
-      pendingReframeHandle = requestAnimationFrame(() => {{
-        pendingReframeHandle = null;
-        applySceneReframe();
-      }});
-    }}
-
     function buildPlaybackFrames(frames, loop) {{
       if (!loop) {{
         return frames;
@@ -5689,40 +5113,6 @@ def _build_html(
       }};
     }}
 
-    function interpolateSyntheticLoopFrame(startFrame, endFrame, alpha, bridgeIndex) {{
-      const joints = {{}};
-      for (const jointName of payload.jointNames) {{
-        const startPoint = startFrame?.joints?.[jointName];
-        const endPoint = endFrame?.joints?.[jointName];
-        if (!Array.isArray(startPoint) || startPoint.length < 3 || !Array.isArray(endPoint) || endPoint.length < 3) {{
-          continue;
-        }}
-        joints[jointName] = [
-          startPoint[0] * (1 - alpha) + endPoint[0] * alpha,
-          startPoint[1] * (1 - alpha) + endPoint[1] * alpha,
-          startPoint[2] * (1 - alpha) + endPoint[2] * alpha,
-        ];
-      }}
-      const startTime = Number(startFrame?.timeSec) || 0;
-      const endTime = Number(endFrame?.timeSec) || startTime;
-      return {{
-        ...startFrame,
-        frameIndex: `bridge-${{bridgeIndex}}`,
-        sourceIndexA: frameSourceIndexForMotionTuning(startFrame),
-        sourceIndexB: frameSourceIndexForMotionTuning(endFrame),
-        sourceAlpha: alpha,
-        timeSec: startTime * (1 - alpha) + endTime * alpha,
-        syntheticLoopBridge: true,
-        joints,
-        shoeOrientation: interpolateShoeOrientation(startFrame, endFrame, alpha),
-      }};
-    }}
-
-    function frameSourceIndexForMotionTuning(frame) {{
-      const value = frame?.sourceIndexA ?? frame?.frameIndex;
-      return resolveSourceFrameIndex(value, 0);
-    }}
-
     function computeActiveRootAnchor(frames) {{
       if (!frames || frames.length === 0) {{
         return null;
@@ -5761,20 +5151,6 @@ def _build_html(
       points.forEach((point) => center.add(point));
       center.multiplyScalar(1 / points.length);
       return center;
-    }}
-
-    function isHorizontalTorsoFrame(frame) {{
-      const pelvis = frame.joints.pelvis;
-      const neck = frame.joints.neck ?? frame.joints.spine3 ?? frame.joints.head;
-      if (!Array.isArray(pelvis) || !Array.isArray(neck)) {{
-        return false;
-      }}
-      const spine = new THREE.Vector3(neck[0] - pelvis[0], neck[1] - pelvis[1], neck[2] - pelvis[2]);
-      if (spine.lengthSq() <= 1e-8) {{
-        return false;
-      }}
-      spine.normalize();
-      return Math.abs(spine.y) < 0.55;
     }}
 
     function populateLoopSelect() {{
@@ -6265,11 +5641,9 @@ def _build_html(
       comparisonPlaybackState = buildPlaybackState(comparisonFrames, currentLoop);
       rawComparisonPlaybackState = buildPlaybackState(rawComparisonFrames, currentLoop);
       activeRootAnchor = computeActiveRootAnchor(playbackState.boundsFrames);
-      activeHandSupportAnchor = computeActiveHandSupportAnchor(playbackState.boundsFrames);
       activeVerticalMovementAnchor = computeActiveVerticalMovementAnchor(playbackState.boundsFrames);
       invalidateSceneBoundsCache();
       frameCursor = findFrameCursorClosestToBoundsCenter();
-      playbackDirection = 1;
       refreshActiveLoopLabel();
       syncSectionRangeControlsToActiveRange();
       applySceneReframe();
@@ -6301,40 +5675,6 @@ def _build_html(
         rootPoint.z - activeRootAnchor.z,
       ];
       return clampFrameRootTranslation(frame, translation, lockYRoot);
-    }}
-
-    function computeActiveHandSupportAnchor(frames) {{
-      if (!frames || frames.length === 0) {{
-        return null;
-      }}
-      const points = frames
-        .map((frame) => getFrameHandSupportPoint(frame))
-        .filter((point) => point != null);
-      if (points.length === 0) {{
-        return null;
-      }}
-      return {{
-        x: points.reduce((total, point) => total + point.x, 0) / points.length,
-        y: points.reduce((total, point) => total + point.y, 0) / points.length,
-        z: points.reduce((total, point) => total + point.z, 0) / points.length,
-      }};
-    }}
-
-    function getFrameHandSupportPoint(frame) {{
-      const points = [];
-      for (const jointName of ["left_wrist", "right_wrist", "left_hand", "right_hand"]) {{
-        const point = frame?.joints?.[jointName];
-        if (Array.isArray(point) && point.length >= 3) {{
-          points.push(new THREE.Vector3(point[0], point[1], point[2]));
-        }}
-      }}
-      if (points.length === 0) {{
-        return null;
-      }}
-      const center = new THREE.Vector3();
-      points.forEach((point) => center.add(point));
-      center.multiplyScalar(1 / points.length);
-      return center;
     }}
 
     function computeActiveHandJointAnchors(frames) {{
@@ -6516,38 +5856,6 @@ def _build_html(
         return 0;
       }}
       return Math.max(-limit, Math.min(limit, value));
-    }}
-
-    function getFrameFloorMotionPoint(frame) {{
-      const primarySupportJointNames = ["left_foot", "right_foot", "left_hand", "right_hand"];
-      const fallbackSupportJointNames = ["left_ankle", "right_ankle", "left_wrist", "right_wrist"];
-      const collectPoints = (jointNames) => {{
-        const collected = [];
-        for (const jointName of jointNames) {{
-          const point = frame.joints[jointName];
-          if (!Array.isArray(point) || point.length < 3) {{
-            continue;
-          }}
-          collected.push(toBaseWorldPoint(point, [0, 0, 0], false));
-        }}
-        return collected;
-      }};
-      let points = collectPoints(primarySupportJointNames);
-      if (points.length === 0) {{
-        points = collectPoints(fallbackSupportJointNames);
-      }}
-      if (points.length === 0) {{
-        const rootPoint = getFrameRootPoint(frame, payload.rootJoint);
-        if (!rootPoint) {{
-          return null;
-        }}
-        const worldPoint = toBaseWorldPoint([rootPoint.x, rootPoint.y, rootPoint.z], [0, 0, 0], false);
-        return {{ x: worldPoint.x, z: worldPoint.z }};
-      }}
-      return {{
-        x: points.reduce((total, point) => total + point.x, 0) / points.length,
-        z: points.reduce((total, point) => total + point.z, 0) / points.length,
-      }};
     }}
 
     function refreshSceneBasis() {{
@@ -6810,261 +6118,6 @@ def _build_html(
       return applySceneTransform(toRootAdjustedPoint(point, frameTranslation));
     }}
 
-    function computeLockedHandBodyDriftCorrection(frame) {{
-      if (!lockPlantedHands || !frame) {{
-        return null;
-      }}
-      const anchor = computeLockedHandBodyDriftAnchor();
-      if (!anchor) {{
-        return null;
-      }}
-      const bodyPoint = getFrameBodyMotionPointForHandLock(frame);
-      const handSupportPoint = getFrameHandSupportPoint(frame);
-      if (!bodyPoint || !handSupportPoint || !activeHandSupportAnchor) {{
-        return null;
-      }}
-      const handLockedBodyPoint = new THREE.Vector3(
-        bodyPoint.x - (handSupportPoint.x - activeHandSupportAnchor.x),
-        bodyPoint.y - (handSupportPoint.y - activeHandSupportAnchor.y),
-        bodyPoint.z - (handSupportPoint.z - activeHandSupportAnchor.z)
-      );
-      const alignedBodyPoint = applySceneTransform(handLockedBodyPoint);
-      return {{
-        x: alignedBodyPoint.x - anchor.x,
-        z: alignedBodyPoint.z - anchor.z,
-      }};
-    }}
-
-    function computeLockedHandBodyDriftAnchor() {{
-      if (!lockPlantedHands || !activeHandSupportAnchor) {{
-        return null;
-      }}
-      const cacheKey = `${{selectedLoopIndex}}|${{playbackState.frames?.length ?? 0}}|${{activeHandSupportAnchor.x}},${{activeHandSupportAnchor.y}},${{activeHandSupportAnchor.z}}|${{autoWorldAlignmentEnabled}}|${{sceneInverted}}|${{manualModelRotationCacheKey()}}`;
-      if (lockedHandBodyDriftAnchorKey === cacheKey) {{
-        return lockedHandBodyDriftAnchor;
-      }}
-      lockedHandBodyDriftAnchorKey = cacheKey;
-      lockedHandBodyDriftAnchor = null;
-      const xValues = [];
-      const zValues = [];
-      for (const frame of playbackState.frames ?? []) {{
-        const bodyPoint = getFrameBodyMotionPointForHandLock(frame);
-        const handSupportPoint = getFrameHandSupportPoint(frame);
-        if (!bodyPoint || !handSupportPoint) {{
-          continue;
-        }}
-        const handLockedBodyPoint = new THREE.Vector3(
-          bodyPoint.x - (handSupportPoint.x - activeHandSupportAnchor.x),
-          bodyPoint.y - (handSupportPoint.y - activeHandSupportAnchor.y),
-          bodyPoint.z - (handSupportPoint.z - activeHandSupportAnchor.z)
-        );
-        const alignedBodyPoint = applySceneTransform(handLockedBodyPoint);
-        xValues.push(alignedBodyPoint.x);
-        zValues.push(alignedBodyPoint.z);
-      }}
-      if (xValues.length < 3 || zValues.length < 3) {{
-        return null;
-      }}
-      lockedHandBodyDriftAnchor = {{
-        x: medianValue(xValues),
-        z: medianValue(zValues),
-      }};
-      return lockedHandBodyDriftAnchor;
-    }}
-
-    function applyLockedHandMovementAlignment(point) {{
-      const transform = computeLockedHandMovementAlignmentTransform();
-      if (!transform) {{
-        return point;
-      }}
-      point.sub(transform.pivot);
-      point.applyQuaternion(transform.quaternion);
-      point.add(transform.pivot);
-      return point;
-    }}
-
-    function computeLockedHandMovementAlignmentTransform() {{
-      if (!lockPlantedHands || !activeHandSupportAnchor) {{
-        return null;
-      }}
-      const cacheKey = `${{selectedLoopIndex}}|${{playbackState.frames?.length ?? 0}}|${{activeHandSupportAnchor.x}},${{activeHandSupportAnchor.y}},${{activeHandSupportAnchor.z}}|${{autoWorldAlignmentEnabled}}|${{sceneInverted}}|${{manualModelRotationCacheKey()}}`;
-      if (lockedHandMovementAlignmentKey === cacheKey) {{
-        return lockedHandMovementAlignmentTransform;
-      }}
-      lockedHandMovementAlignmentKey = cacheKey;
-      lockedHandMovementAlignmentTransform = null;
-      const points = [];
-      for (const frame of playbackState.frames ?? []) {{
-        const handSupportPoint = getFrameHandSupportPoint(frame);
-        const bodyPoint = getFrameBodyMotionPointForHandLock(frame);
-        if (!handSupportPoint || !bodyPoint) {{
-          continue;
-        }}
-        points.push(applySceneTransform(new THREE.Vector3(
-          bodyPoint.x - (handSupportPoint.x - activeHandSupportAnchor.x),
-          bodyPoint.y - (handSupportPoint.y - activeHandSupportAnchor.y),
-          bodyPoint.z - (handSupportPoint.z - activeHandSupportAnchor.z)
-        )));
-      }}
-      if (points.length < 3) {{
-        return null;
-      }}
-      const direction = visibleMovementDirectionFromPoints(points);
-      if (!direction || direction.lengthSq() <= 1e-8) {{
-        return null;
-      }}
-      direction.normalize();
-      const target = direction.y >= 0 ? axisY.clone() : axisY.clone().multiplyScalar(-1);
-      const rotationAxis = new THREE.Vector3().crossVectors(direction, target);
-      rotationAxis.y = 0;
-      if (rotationAxis.lengthSq() <= 1e-8) {{
-        return null;
-      }}
-      rotationAxis.normalize();
-      const horizontalError = Math.hypot(direction.x, direction.z);
-      const angle = Math.atan2(horizontalError, Math.max(1e-8, Math.abs(direction.y)));
-      if (!Number.isFinite(angle) || angle <= THREE.MathUtils.degToRad(0.5)) {{
-        return null;
-      }}
-      lockedHandMovementAlignmentTransform = {{
-        pivot: applySceneTransform(new THREE.Vector3(activeHandSupportAnchor.x, activeHandSupportAnchor.y, activeHandSupportAnchor.z)),
-        quaternion: new THREE.Quaternion().setFromAxisAngle(rotationAxis, angle),
-      }};
-      return lockedHandMovementAlignmentTransform;
-    }}
-
-    function getFrameBodyMotionPointForHandLock(frame) {{
-      const jointNames = [
-        "pelvis",
-        "spine1",
-        "spine2",
-        "spine3",
-        "neck",
-        "head",
-        "left_hip",
-        "right_hip",
-        "left_shoulder",
-        "right_shoulder",
-      ];
-      const points = [];
-      for (const jointName of jointNames) {{
-        const point = frame?.joints?.[jointName];
-        if (Array.isArray(point) && point.length >= 3) {{
-          points.push(new THREE.Vector3(point[0], point[1], point[2]));
-        }}
-      }}
-      if (points.length === 0) {{
-        return null;
-      }}
-      const center = new THREE.Vector3();
-      points.forEach((point) => center.add(point));
-      center.multiplyScalar(1 / points.length);
-      return center;
-    }}
-
-    function principalDirectionFromPoints(points) {{
-      if (!Array.isArray(points) || points.length < 3) {{
-        return null;
-      }}
-      const center = new THREE.Vector3();
-      points.forEach((point) => center.add(point));
-      center.multiplyScalar(1 / points.length);
-      let direction = points[points.length - 1].clone().sub(points[0]);
-      if (direction.lengthSq() <= 1e-8) {{
-        direction.set(0, 1, 0);
-      }} else {{
-        direction.normalize();
-      }}
-      for (let iteration = 0; iteration < 8; iteration += 1) {{
-        const next = new THREE.Vector3();
-        for (const point of points) {{
-          const centered = point.clone().sub(center);
-          next.addScaledVector(centered, centered.dot(direction));
-        }}
-        if (next.lengthSq() <= 1e-8) {{
-          return null;
-        }}
-        direction.copy(next.normalize());
-      }}
-      const displacement = points[points.length - 1].clone().sub(points[0]);
-      if (direction.dot(displacement) < 0) {{
-        direction.multiplyScalar(-1);
-      }}
-      return direction;
-    }}
-
-    function visibleMovementDirectionFromPoints(points) {{
-      if (!Array.isArray(points) || points.length < 2) {{
-        return null;
-      }}
-      const displacement = points[points.length - 1].clone().sub(points[0]);
-      if (displacement.lengthSq() > 1e-8) {{
-        return displacement.normalize();
-      }}
-      return principalDirectionFromPoints(points);
-    }}
-
-    function applyFrameShoulderLeveling(point, frame, frameTranslation) {{
-      const transform = computeFrameShoulderLevelingTransform(frame, frameTranslation);
-      if (!transform) {{
-        return point;
-      }}
-      point.sub(transform.pivot);
-      point.applyQuaternion(transform.quaternion);
-      point.add(transform.pivot);
-      return point;
-    }}
-
-    function computeFrameShoulderLevelingTransform(frame, frameTranslation) {{
-      if (
-        manualModelRotationOverridesAutoOrientation()
-        || lockPlantedFeet
-        || lockPlantedHands
-        || availableGenericSupportJoints().length > 0
-        || !autoWorldAlignmentEnabled
-        || !frame
-      ) {{
-        return null;
-      }}
-      const cacheKey = `${{frameFootLockKey(frame)}}|${{frameTranslation?.join(",") ?? ""}}|${{autoWorldAlignmentEnabled}}|${{sceneInverted}}|${{manualModelRotationCacheKey()}}`;
-      if (frameShoulderLevelingKey === cacheKey) {{
-        return frameShoulderLevelingTransform;
-      }}
-      frameShoulderLevelingKey = cacheKey;
-      frameShoulderLevelingTransform = null;
-      const left = frame.joints?.left_shoulder;
-      const right = frame.joints?.right_shoulder;
-      if (!Array.isArray(left) || left.length < 3 || !Array.isArray(right) || right.length < 3) {{
-        return null;
-      }}
-      const tx = frameTranslation?.[0] ?? 0;
-      const ty = frameTranslation?.[1] ?? 0;
-      const tz = frameTranslation?.[2] ?? 0;
-      const leftPoint = applySceneTransform(new THREE.Vector3(left[0] - tx, left[1] - ty, left[2] - tz));
-      const rightPoint = applySceneTransform(new THREE.Vector3(right[0] - tx, right[1] - ty, right[2] - tz));
-      const shoulderAxis = rightPoint.clone().sub(leftPoint);
-      const horizontalAxis = new THREE.Vector3(shoulderAxis.x, 0, shoulderAxis.z);
-      if (shoulderAxis.lengthSq() <= 1e-8 || horizontalAxis.lengthSq() <= 1e-8) {{
-        return null;
-      }}
-      shoulderAxis.normalize();
-      horizontalAxis.normalize();
-      const angle = shoulderAxis.angleTo(horizontalAxis);
-      if (!Number.isFinite(angle) || angle <= THREE.MathUtils.degToRad(0.25)) {{
-        return null;
-      }}
-      const rotationAxis = new THREE.Vector3().crossVectors(shoulderAxis, horizontalAxis);
-      if (rotationAxis.lengthSq() <= 1e-8) {{
-        return null;
-      }}
-      rotationAxis.normalize();
-      frameShoulderLevelingTransform = {{
-        pivot: leftPoint.clone().add(rightPoint).multiplyScalar(0.5),
-        quaternion: new THREE.Quaternion().setFromAxisAngle(rotationAxis, angle),
-      }};
-      return frameShoulderLevelingTransform;
-    }}
-
     function frameFootLockKey(frame) {{
       return Number.isInteger(frame?.frameIndex) ? `frame:${{frame.frameIndex}}` : `time:${{frame?.timeSec ?? 0}}`;
     }}
@@ -7099,18 +6152,6 @@ def _build_html(
           && (contact?.continuousSupport || contact?.sourceStationarySupportCandidate))
         .map((contact) => String(contact.jointName || ""))
         .filter((jointName) => payload.jointNames.includes(jointName)))];
-    }}
-
-    function isFootLockTarget(target) {{
-      return lockPlantedFeet
-        && String(payload.groundContactMode ?? "unknown").trim().toLowerCase() !== "none"
-        && typeof target?.jointName === "string"
-        && (
-          target.jointName === "left_ankle"
-          || target.jointName === "left_foot"
-          || target.jointName === "right_ankle"
-          || target.jointName === "right_foot"
-        );
     }}
 
     function computeLockedFootBodyTranslation(activeTargets, basePositions) {{
@@ -7787,7 +6828,6 @@ def _build_html(
           continue;
         }}
         const originalAnkle = basePositions.get(ankleName);
-        const originalHip = basePositions.get(`${{side}}_hip`);
         const originalKnee = basePositions.get(`${{side}}_knee`);
         let desiredAnkle = ankleTarget
           ? new THREE.Vector3(ankleTarget.anchorX, ankleTarget.anchorY, ankleTarget.anchorZ)
@@ -8138,69 +7178,6 @@ def _build_html(
       }};
     }}
 
-    function sagittalAlignmentPayloadFrom3dNormal(frames, basePayload, normal, coherence, extra = {{}}) {{
-      const source = new THREE.Vector3(
-        Number(normal?.[0]),
-        Number(normal?.[1]),
-        Number(normal?.[2])
-      );
-      if (![source.x, source.y, source.z].every(Number.isFinite) || source.length() <= 1e-5) {{
-        return {{ ...basePayload, status: "ambiguous_alignment_normal", coherence, ...extra }};
-      }}
-      source.normalize();
-      // A plane normal has no direction: n and -n identify the same plane.
-      // Resolve to the nearest antipode so alignment cannot needlessly rotate
-      // an upright athlete onto their side.
-      const targetSign = source.z >= 0.0 ? 1.0 : -1.0;
-      const target = new THREE.Vector3(0.0, 0.0, targetSign);
-      const alignment = Math.max(-1.0, Math.min(1.0, source.dot(target)));
-      const rotationRadians = Math.acos(alignment);
-      const levelingApplied = Math.abs(rotationRadians * 180 / Math.PI) >= 0.5;
-      const facingYawRadians = targetSign < 0.0 ? Math.PI : 0.0;
-      const applied = levelingApplied || facingYawRadians !== 0.0;
-      const rotationAxis = new THREE.Vector3().crossVectors(source, target);
-      if (rotationAxis.length() <= 1e-6) {{
-        rotationAxis.set(0.0, 1.0, 0.0);
-      }} else {{
-        rotationAxis.normalize();
-      }}
-      const horizontalLength = Math.hypot(source.x, source.z);
-      const horizontalNormal = horizontalLength > 1e-5
-        ? [source.x / horizontalLength, 0.0, source.z / horizontalLength]
-        : [0.0, 0.0, 0.0];
-      const horizontalForward = [horizontalNormal[2], 0.0, -horizontalNormal[0]];
-      const yawRadians = normalizeSignedRadians(Math.atan2(horizontalForward[2], horizontalForward[0]));
-      const bounds = computeBakedWearBounds(frames);
-      return {{
-        ...basePayload,
-        applied,
-        status: applied ? "applied" : "already_aligned",
-        targetDirection: "+x",
-        resolvedTargetNormal: [target.x, target.y, target.z],
-        targetNormalSign: targetSign,
-        rotationSequence: [
-          ...(levelingApplied ? [{{ axis: [rotationAxis.x, rotationAxis.y, rotationAxis.z], radians: rotationRadians, reason: "level_sagittal_plane" }}] : []),
-          ...(facingYawRadians !== 0.0 ? [{{ axis: [0.0, 1.0, 0.0], radians: facingYawRadians, reason: "resolve_positive_x_facing" }}] : []),
-        ],
-        facingYawRadians,
-        facingYawDegrees: facingYawRadians * 180 / Math.PI,
-        rotationAxis: [rotationAxis.x, rotationAxis.y, rotationAxis.z],
-        rotationRadians: applied ? rotationRadians : 0.0,
-        rotationDegrees: applied ? rotationRadians * 180 / Math.PI : 0.0,
-        yawRadians,
-        yawDegrees: yawRadians * 180 / Math.PI,
-        normalBefore: [source.x, source.y, source.z],
-        normalAfter: applied ? [0.0, 0.0, 1.0] : [source.x, source.y, source.z],
-        horizontalNormalBefore: horizontalNormal,
-        horizontalForwardBefore: horizontalForward,
-        horizontalNormalAfter: applied ? [0.0, 0.0, 1.0] : horizontalNormal,
-        horizontalForwardAfter: applied ? [1.0, 0.0, 0.0] : horizontalForward,
-        pivot: bounds.center ?? [0, 0, 0],
-        coherence,
-        ...extra,
-      }};
-    }}
-
     function medianNumber(values) {{
       const sorted = values.filter((value) => Number.isFinite(value)).sort((left, right) => left - right);
       if (sorted.length === 0) {{
@@ -8210,121 +7187,6 @@ def _build_html(
       return sorted.length % 2 === 1
         ? sorted[middle]
         : (sorted[middle - 1] + sorted[middle]) * 0.5;
-    }}
-
-    function averageSerializedPoints(points) {{
-      if (!Array.isArray(points) || points.length === 0) {{
-        return null;
-      }}
-      return [
-        points.reduce((total, point) => total + Number(point[0]), 0) / points.length,
-        points.reduce((total, point) => total + Number(point[1]), 0) / points.length,
-        points.reduce((total, point) => total + Number(point[2]), 0) / points.length,
-      ];
-    }}
-
-    function subtractSerializedPoints(left, right) {{
-      return [
-        Number(left[0]) - Number(right[0]),
-        Number(left[1]) - Number(right[1]),
-        Number(left[2]) - Number(right[2]),
-      ];
-    }}
-
-    function smoothSerializedPointPath(points) {{
-      if (!Array.isArray(points) || points.length < 3) {{
-        return points;
-      }}
-      return points.map((point, index) => {{
-        if (!point) {{
-          return null;
-        }}
-        const window = [];
-        for (let neighborIndex = Math.max(0, index - 2); neighborIndex < Math.min(points.length, index + 3); neighborIndex += 1) {{
-          const neighbor = points[neighborIndex];
-          if (neighbor) {{
-            window.push(neighbor);
-          }}
-        }}
-        return window.length > 0 ? averageSerializedPoints(window) : point;
-      }});
-    }}
-
-    function principalDirection2dAlignment(samples) {{
-      if (!Array.isArray(samples) || samples.length < 2) {{
-        return null;
-      }}
-      const meanX = samples.reduce((total, sample) => total + Number(sample[0]), 0) / samples.length;
-      const meanZ = samples.reduce((total, sample) => total + Number(sample[1]), 0) / samples.length;
-      const centered = samples.map((sample) => [Number(sample[0]) - meanX, Number(sample[1]) - meanZ]);
-      const covarianceXX = centered.reduce((total, sample) => total + sample[0] * sample[0], 0) / centered.length;
-      const covarianceZZ = centered.reduce((total, sample) => total + sample[1] * sample[1], 0) / centered.length;
-      const covarianceXZ = centered.reduce((total, sample) => total + sample[0] * sample[1], 0) / centered.length;
-      const trace = covarianceXX + covarianceZZ;
-      const determinant = covarianceXX * covarianceZZ - covarianceXZ * covarianceXZ;
-      const discriminant = Math.max(0.0, trace * trace * 0.25 - determinant);
-      const largestEigenvalue = trace * 0.5 + Math.sqrt(discriminant);
-      let direction = [covarianceXZ, largestEigenvalue - covarianceXX];
-      if (Math.abs(direction[0]) <= 1e-8 && Math.abs(direction[1]) <= 1e-8) {{
-        direction = [largestEigenvalue - covarianceZZ, covarianceXZ];
-      }}
-      const length = Math.hypot(direction[0], direction[1]);
-      if (!Number.isFinite(length) || length <= 1e-8) {{
-        return null;
-      }}
-      return [direction[0] / length, direction[1] / length];
-    }}
-
-    function pointTrackRange2dAlignment(samples) {{
-      if (!Array.isArray(samples) || samples.length < 2) {{
-        return 0.0;
-      }}
-      const centerX = samples.reduce((total, sample) => total + Number(sample[0]), 0) / samples.length;
-      const centerZ = samples.reduce((total, sample) => total + Number(sample[1]), 0) / samples.length;
-      return Math.max(...samples.map((sample) => Math.hypot(Number(sample[0]) - centerX, Number(sample[1]) - centerZ))) * 2.0;
-    }}
-
-    function pointTrackRangeAlongDirection2dAlignment(samples, direction) {{
-      const length = Math.hypot(Number(direction?.[0]), Number(direction?.[1]));
-      if (!Array.isArray(samples) || samples.length < 2 || !Number.isFinite(length) || length <= 1e-8) {{
-        return 0.0;
-      }}
-      const normalized = [Number(direction[0]) / length, Number(direction[1]) / length];
-      const projections = samples.map((sample) => Number(sample[0]) * normalized[0] + Number(sample[1]) * normalized[1]);
-      return Math.max(...projections) - Math.min(...projections);
-    }}
-
-    function movementPlaneGroupTrack(frames, jointNames, rootRelative) {{
-      const rawPoints = [];
-      for (const frame of frames) {{
-        const points = [];
-        for (const jointName of jointNames) {{
-          const point = serializedJointPoint(frame, jointName);
-          if (point) {{
-            points.push(point);
-          }}
-        }}
-        let averaged = averageSerializedPoints(points);
-        const root = rootRelative ? serializedJointPoint(frame, "pelvis") : null;
-        if (averaged && root) {{
-          averaged = subtractSerializedPoints(averaged, root);
-        }}
-        rawPoints.push(averaged);
-      }}
-      return smoothSerializedPointPath(rawPoints).filter(Boolean);
-    }}
-
-    function movementPlaneJointTrack(frames, jointName, rootRelative) {{
-      const rawPoints = [];
-      for (const frame of frames) {{
-        let point = serializedJointPoint(frame, jointName);
-        const root = rootRelative ? serializedJointPoint(frame, "pelvis") : null;
-        if (point && root) {{
-          point = subtractSerializedPoints(point, root);
-        }}
-        rawPoints.push(point);
-      }}
-      return smoothSerializedPointPath(rawPoints).filter(Boolean);
     }}
 
     function estimateAlignmentSkeletonScale(frames) {{
@@ -8357,100 +7219,6 @@ def _build_html(
         }}
       }}
       return Math.max(0.25, medianNumber(lengths) * 4.0 || 1.0);
-    }}
-
-    function scoreMovementPlaneTrack(points, label, priority, scale) {{
-      if (!Array.isArray(points) || points.length < 4) {{
-        return null;
-      }}
-      const horizontalSamples = points.map((point) => [Number(point[0]), Number(point[2])]);
-      const direction = principalDirection2dAlignment(horizontalSamples);
-      if (!direction) {{
-        return null;
-      }}
-      const horizontalRange = pointTrackRange2dAlignment(horizontalSamples);
-      if (!Number.isFinite(horizontalRange) || horizontalRange <= 1e-6) {{
-        return null;
-      }}
-      const rangeRatio = horizontalRange / Math.max(Number(scale) || 1.0, 1e-6);
-      if (rangeRatio < movementPlaneAlignmentMinRangeRatio) {{
-        return null;
-      }}
-      const axisRange = pointTrackRangeAlongDirection2dAlignment(horizontalSamples, direction);
-      const coherence = axisRange / Math.max(horizontalRange, 1e-6);
-      if (coherence < movementPlaneAlignmentMinCoherence) {{
-        return null;
-      }}
-      const confidence = Math.min(1.0, (rangeRatio / 0.16) * 0.55 + coherence * 0.45);
-      return {{
-        label,
-        sampleCount: points.length,
-        direction,
-        horizontalRange,
-        rangeRatio,
-        coherence: Math.min(1.0, coherence),
-        confidence,
-        score: horizontalRange * coherence * Math.max(0.0, Number(priority) || 0.0),
-      }};
-    }}
-
-    function estimateMovementPlaneSagittalAlignment(frames) {{
-      const scale = estimateAlignmentSkeletonScale(frames);
-      const candidates = [];
-      for (const [label, jointNames, rootRelative, priority] of movementPlaneAlignmentGroups) {{
-        const candidate = scoreMovementPlaneTrack(
-          movementPlaneGroupTrack(frames, jointNames, rootRelative),
-          label,
-          priority,
-          scale
-        );
-        if (candidate) {{
-          candidates.push(candidate);
-        }}
-      }}
-      for (const [jointName, rootRelative, priority] of movementPlaneAlignmentJoints) {{
-        const candidate = scoreMovementPlaneTrack(
-          movementPlaneJointTrack(frames, jointName, rootRelative),
-          jointName,
-          priority,
-          scale
-        );
-        if (candidate) {{
-          candidates.push(candidate);
-        }}
-      }}
-      candidates.sort((left, right) => right.score - left.score);
-      const best = candidates[0];
-      if (!best || best.confidence < movementPlaneAlignmentMinConfidence) {{
-        return null;
-      }}
-      const directionX = Number(best.direction[0]);
-      const directionZ = Number(best.direction[1]);
-      const directionLength = Math.hypot(directionX, directionZ);
-      if (!Number.isFinite(directionLength) || directionLength <= 1e-5) {{
-        return null;
-      }}
-      const basePayload = previewSagittalPlaneAlignmentBasePayload(
-        best.sampleCount,
-        "dominant_movement_plane",
-        "not_enough_movement_plane_evidence"
-      );
-      return sagittalAlignmentPayloadFromNormal(
-        frames,
-        basePayload,
-        directionX / directionLength,
-        directionZ / directionLength,
-        best.coherence,
-        {{
-          alignmentAxisSource: "dominant_movement_direction",
-          movementPlaneConfidence: best.confidence,
-          movementPlaneTrack: best.label,
-          movementPlaneRangeRatio: best.rangeRatio,
-          movementPlaneHorizontalRange: best.horizontalRange,
-          movementPlaneDirection: [directionX / directionLength, 0.0, directionZ / directionLength],
-          fallbackNormalSource: "robust_torso_bilateral_axis",
-        }}
-      );
     }}
 
     function estimatePreviewSagittalPlaneAlignment(currentFixedRoot = fixedRoot) {{
@@ -8786,38 +7554,6 @@ def _build_html(
       ["left_shoulder", "right_shoulder", 2.0],
       ["left_collar", "right_collar", 1.5],
       ["left_hip", "right_hip", 1.8],
-    ];
-
-    const movementPlaneAlignmentMinRangeRatio = 0.035;
-    const movementPlaneAlignmentMinCoherence = 0.55;
-    const movementPlaneAlignmentMinConfidence = 0.58;
-    const movementPlaneAlignmentGroups = [
-      ["shoulder_center", ["left_shoulder", "right_shoulder", "left_collar", "right_collar", "neck", "spine3"], false, 1.35],
-      ["torso", ["pelvis", "spine1", "spine2", "spine3", "neck", "left_hip", "right_hip", "left_shoulder", "right_shoulder"], false, 1.25],
-      ["hip_center", ["pelvis", "left_hip", "right_hip"], false, 1.10],
-      ["upper_body_relative", ["left_shoulder", "right_shoulder", "left_collar", "right_collar", "neck", "spine3"], true, 1.05],
-      ["left_arm_relative", ["left_shoulder", "left_elbow", "left_wrist", "left_hand"], true, 0.95],
-      ["right_arm_relative", ["right_shoulder", "right_elbow", "right_wrist", "right_hand"], true, 0.95],
-      ["left_leg_relative", ["left_hip", "left_knee", "left_ankle", "left_foot"], true, 0.92],
-      ["right_leg_relative", ["right_hip", "right_knee", "right_ankle", "right_foot"], true, 0.92],
-      ["hand_center_relative", ["left_hand", "right_hand", "left_wrist", "right_wrist"], true, 0.86],
-      ["foot_center_relative", ["left_foot", "right_foot", "left_ankle", "right_ankle"], true, 0.80],
-    ];
-    const movementPlaneAlignmentJoints = [
-      ["left_shoulder", true, 0.90],
-      ["right_shoulder", true, 0.90],
-      ["left_elbow", true, 0.86],
-      ["right_elbow", true, 0.86],
-      ["left_wrist", true, 0.82],
-      ["right_wrist", true, 0.82],
-      ["left_hand", true, 0.82],
-      ["right_hand", true, 0.82],
-      ["left_knee", true, 0.84],
-      ["right_knee", true, 0.84],
-      ["left_ankle", true, 0.78],
-      ["right_ankle", true, 0.78],
-      ["left_foot", true, 0.76],
-      ["right_foot", true, 0.76],
     ];
 
     function normalizeSignedRadians(angle) {{
@@ -9506,7 +8242,6 @@ def _build_html(
       // under the previous page state: bakeLoop() selects the range before
       // applying options, which otherwise leaks a stale vertical-movement
       // anchor into the exported poses.
-      activeHandSupportAnchor = computeActiveHandSupportAnchor(playbackState.boundsFrames);
       activeVerticalMovementAnchor = computeActiveVerticalMovementAnchor(playbackState.boundsFrames);
       applySceneReframe();
       if (Number.isFinite(Number(options.cameraYawDegrees))) {{
@@ -9653,7 +8388,6 @@ def _build_html(
       currentAutoAlignment = [];
       sceneOriginOffset.set(0.0, 0.0, 0.0);
       activeRootAnchor = null;
-      activeHandSupportAnchor = null;
       activeVerticalMovementAnchor = null;
       const nextVlmReviewStyle = Boolean(options.vlmReviewStyle);
       if (vlmReviewStyle !== nextVlmReviewStyle) {{
@@ -9982,19 +8716,16 @@ def _build_html(
         frameCursor = boundedFrameIndex;
         const frame = getInterpolatedFrame();
         updateSceneForFrame(frame);
-        return limbNodes.map((node) => {{
-          const localX = new THREE.Vector3(1, 0, 0).applyQuaternion(node.mesh.quaternion);
-          const localY = new THREE.Vector3(0, 1, 0).applyQuaternion(node.mesh.quaternion);
-          const localZ = new THREE.Vector3(0, 0, 1).applyQuaternion(node.mesh.quaternion);
-          return {{
-            start: node.capsule.start,
-            end: node.capsule.end,
-            localX: [localX.x, localX.y, localX.z],
-            localY: [localY.x, localY.y, localY.z],
-            localZ: [localZ.x, localZ.y, localZ.z],
-            quaternion: node.mesh.quaternion.toArray(),
-          }};
-        }});
+        // The legacy capsule API reported the untransformed local basis.
+        // inspectWearExactLimbOrientations reads the actual rendered pose.
+        return payload.capsules.filter((capsule) => !isTorsoCapsule(capsule)).map((capsule) => ({{
+          start: capsule.start,
+          end: capsule.end,
+          localX: [1, 0, 0],
+          localY: [0, 1, 0],
+          localZ: [0, 0, 1],
+          quaternion: new THREE.Quaternion().toArray(),
+        }}));
       }},
       inspectWearExactLimbOrientations(frameIndex, options = {{}}) {{
         applyAutomationSettings(options);
@@ -10086,310 +8817,6 @@ def _build_html(
       }}
       return value;
     }}
-
-    function setOrientedEllipsoid(mesh, center, xAxis, yAxis, width, height, depth) {{
-        if (!center || !xAxis || !yAxis) {{
-          mesh.visible = false;
-          return;
-      }}
-      const xDir = xAxis.clone().normalize();
-      const yDir = yAxis.clone().normalize();
-      const zDir = new THREE.Vector3().crossVectors(xDir, yDir);
-      if (xDir.lengthSq() <= 1e-8 || yDir.lengthSq() <= 1e-8 || zDir.lengthSq() <= 1e-8) {{
-        mesh.visible = false;
-        return;
-      }}
-      zDir.normalize();
-      yDir.copy(new THREE.Vector3().crossVectors(zDir, xDir)).normalize();
-      mesh.visible = true;
-      mesh.position.copy(center);
-      applyStableMeshOrientation(mesh, xDir, yDir, zDir);
-        mesh.scale.set(
-          Math.max(0.001, width),
-          Math.max(0.001, height),
-          Math.max(0.001, depth)
-        );
-      }}
-
-      function setOrientedCylinder(mesh, start, end, radius, lateralAxis = null) {{
-        if (!start || !end) {{
-          mesh.visible = false;
-          return;
-        }}
-        tempVector.subVectors(end, start);
-        const length = tempVector.length();
-        if (length <= 1e-6) {{
-          mesh.visible = false;
-          return;
-        }}
-        const yDir = tempVector.clone().normalize();
-        let xDir = lateralAxis
-          ? projectedAxis(lateralAxis, yDir)
-          : null;
-        if (!xDir) {{
-          xDir = projectedAxis(sceneRight, yDir) ?? projectedAxis(sceneForward, yDir);
-        }}
-        if (!xDir) {{
-          mesh.visible = false;
-          return;
-        }}
-        const zDir = new THREE.Vector3().crossVectors(xDir, yDir).normalize();
-        if (zDir.lengthSq() <= 1e-8) {{
-          mesh.visible = false;
-          return;
-        }}
-        xDir = new THREE.Vector3().crossVectors(yDir, zDir).normalize();
-        tempMidpoint.copy(start).add(end).multiplyScalar(0.5);
-        mesh.visible = true;
-        mesh.position.copy(tempMidpoint);
-        tempMatrix.makeBasis(xDir, yDir, zDir);
-        mesh.quaternion.setFromRotationMatrix(tempMatrix);
-        mesh.userData.previousQuaternion = null;
-        mesh.scale.set(Math.max(0.001, radius), Math.max(0.001, length), Math.max(0.001, radius));
-      }}
-
-      function chooseRollStableQuaternion(previousQuaternion, xDir, yDir, zDir) {{
-        const candidateMatrixA = new THREE.Matrix4().makeBasis(xDir, yDir, zDir);
-        const candidateMatrixB = new THREE.Matrix4().makeBasis(
-          xDir.clone().multiplyScalar(-1),
-          yDir,
-          zDir.clone().multiplyScalar(-1)
-        );
-        const candidateA = new THREE.Quaternion().setFromRotationMatrix(candidateMatrixA);
-        const candidateB = new THREE.Quaternion().setFromRotationMatrix(candidateMatrixB);
-        if (!previousQuaternion) {{
-          return candidateA;
-        }}
-        const dotA = Math.abs(candidateA.dot(previousQuaternion));
-        const dotB = Math.abs(candidateB.dot(previousQuaternion));
-        return dotB > dotA ? candidateB : candidateA;
-      }}
-
-      function applyStableMeshOrientation(mesh, xDir, yDir, zDir) {{
-        const previousQuaternion = mesh.userData.previousQuaternion ?? null;
-        const resolvedQuaternion = chooseRollStableQuaternion(previousQuaternion, xDir, yDir, zDir);
-        mesh.quaternion.copy(resolvedQuaternion);
-        mesh.userData.previousQuaternion = resolvedQuaternion.clone();
-      }}
-
-      function setOrientedLimbBox(mesh, start, end, lateralAxis, width, depth) {{
-        if (!start || !end) {{
-          mesh.visible = false;
-          return;
-        }}
-        const yDir = end.clone().sub(start);
-        const length = yDir.length();
-        if (length <= 1e-6) {{
-          mesh.visible = false;
-          return;
-        }}
-        yDir.normalize();
-        let xDir = projectedAxis(lateralAxis, yDir);
-        if (!xDir) {{
-          xDir = projectedAxis(sceneRight, yDir) ?? projectedAxis(sceneForward, yDir);
-        }}
-        if (!xDir) {{
-          mesh.visible = false;
-          return;
-        }}
-        const zDir = new THREE.Vector3().crossVectors(xDir, yDir).normalize();
-        if (zDir.lengthSq() <= 1e-8) {{
-          mesh.visible = false;
-          return;
-        }}
-        xDir = new THREE.Vector3().crossVectors(yDir, zDir).normalize();
-        tempMidpoint.copy(start).add(end).multiplyScalar(0.5);
-        mesh.visible = true;
-        mesh.position.copy(tempMidpoint);
-        applyStableMeshOrientation(mesh, xDir, yDir, zDir);
-        mesh.scale.set(
-          Math.max(0.001, width),
-          Math.max(0.001, length),
-          Math.max(0.001, depth)
-        );
-      }}
-
-      function setOrientedFrameVolume(mesh, center, xAxis, yAxis, width, height, depth) {{
-        if (!center || !xAxis || !yAxis) {{
-          mesh.visible = false;
-          return;
-        }}
-        const xDir = xAxis.clone().normalize();
-        const yDir = yAxis.clone().normalize();
-        const zDir = new THREE.Vector3().crossVectors(xDir, yDir);
-        if (xDir.lengthSq() <= 1e-8 || yDir.lengthSq() <= 1e-8 || zDir.lengthSq() <= 1e-8) {{
-          mesh.visible = false;
-          return;
-        }}
-        zDir.normalize();
-        yDir.copy(new THREE.Vector3().crossVectors(zDir, xDir)).normalize();
-        mesh.visible = true;
-        mesh.position.copy(center);
-        applyStableMeshOrientation(mesh, xDir, yDir, zDir);
-        mesh.scale.set(
-          Math.max(0.001, width),
-          Math.max(0.001, height),
-          Math.max(0.001, depth)
-        );
-      }}
-
-      function setOrientedBar(mesh, center, xAxis, yAxis, width, height, depth) {{
-        if (!center || !xAxis || !yAxis) {{
-          mesh.visible = false;
-          return;
-        }}
-        const xDir = xAxis.clone().normalize();
-        const yDir = yAxis.clone().normalize();
-        const zDir = new THREE.Vector3().crossVectors(xDir, yDir);
-        if (xDir.lengthSq() <= 1e-8 || yDir.lengthSq() <= 1e-8 || zDir.lengthSq() <= 1e-8) {{
-          mesh.visible = false;
-          return;
-        }}
-        zDir.normalize();
-        yDir.copy(new THREE.Vector3().crossVectors(zDir, xDir)).normalize();
-        mesh.visible = true;
-        mesh.position.copy(center);
-        applyStableMeshOrientation(mesh, xDir, yDir, zDir);
-        mesh.scale.set(
-          Math.max(0.001, width),
-          Math.max(0.001, height),
-          Math.max(0.001, depth)
-        );
-      }}
-
-      function quaternionFromBodyAxes(xAxis, yAxis) {{
-        const xDir = xAxis.clone().normalize();
-        const yDir = yAxis.clone().normalize();
-        const zDir = new THREE.Vector3().crossVectors(xDir, yDir);
-        if (xDir.lengthSq() <= 1e-8 || yDir.lengthSq() <= 1e-8 || zDir.lengthSq() <= 1e-8) {{
-          return null;
-        }}
-        zDir.normalize();
-        yDir.copy(new THREE.Vector3().crossVectors(zDir, xDir)).normalize();
-        tempMatrix.makeBasis(xDir, yDir, zDir);
-        return new THREE.Quaternion().setFromRotationMatrix(tempMatrix);
-      }}
-
-      const rotationMinimizingReferenceCache = new WeakMap();
-
-      function initialLimbCrossSectionReference(frame, startJointName, axis) {{
-        const joints = frame?.joints ?? {{}};
-        const bodyReferenceNames = startJointName.includes("shoulder")
-          || startJointName.includes("elbow")
-          || startJointName.includes("wrist")
-          ? ["left_shoulder", "right_shoulder"]
-          : ["left_hip", "right_hip"];
-        const from = joints[bodyReferenceNames[0]];
-        const to = joints[bodyReferenceNames[1]];
-        if (Array.isArray(from) && Array.isArray(to)) {{
-          const bodyReference = new THREE.Vector3(...to.map(Number)).sub(
-            new THREE.Vector3(...from.map(Number))
-          );
-          const projectedBodyReference = projectedAxis(bodyReference, axis);
-          if (projectedBodyReference) {{
-            return projectedBodyReference;
-          }}
-        }}
-        const fallbackAxes = [
-          new THREE.Vector3(1, 0, 0),
-          new THREE.Vector3(0, 1, 0),
-          new THREE.Vector3(0, 0, 1),
-        ].sort((left, right) => Math.abs(left.dot(axis)) - Math.abs(right.dot(axis)));
-        for (const fallbackAxis of fallbackAxes) {{
-          const projectedFallback = projectedAxis(fallbackAxis, axis);
-          if (projectedFallback) {{
-            return projectedFallback;
-          }}
-        }}
-        return null;
-      }}
-
-      function rotationMinimizingBoneCrossSectionReference(
-        frame,
-        startJointName,
-        endJointName,
-        frameTranslation
-      ) {{
-        const activeFrames = playbackState.frames;
-        if (!Array.isArray(activeFrames) || activeFrames.length === 0) {{
-          return null;
-        }}
-        const targetIndex = Number.isInteger(frame.playbackIndex)
-          ? frame.playbackIndex : activeFrames.indexOf(frame);
-        if (targetIndex < 0) {{
-          return null;
-        }}
-        let frameCache = rotationMinimizingReferenceCache.get(activeFrames);
-        if (!frameCache) {{
-          frameCache = new Map();
-          rotationMinimizingReferenceCache.set(activeFrames, frameCache);
-        }}
-        const cacheKey = `${{startJointName}}->${{endJointName}}`;
-        let references = frameCache.get(cacheKey);
-        if (!references) {{
-          references = [];
-          frameCache.set(cacheKey, references);
-        }}
-        for (let index = references.length; index <= targetIndex; index += 1) {{
-          const candidateFrame = activeFrames[index];
-          const start = candidateFrame?.joints?.[startJointName];
-          const end = candidateFrame?.joints?.[endJointName];
-          if (!Array.isArray(start) || !Array.isArray(end)) {{
-            references.push(index > 0 ? references[index - 1]?.clone() ?? null : null);
-            continue;
-          }}
-          const axis = new THREE.Vector3(...end.map(Number)).sub(
-            new THREE.Vector3(...start.map(Number))
-          );
-          if (axis.lengthSq() <= 1e-8) {{
-            references.push(index > 0 ? references[index - 1]?.clone() ?? null : null);
-            continue;
-          }}
-          axis.normalize();
-          const previousReference = index > 0 ? references[index - 1] : null;
-          let reference = previousReference
-            ? projectedAxis(previousReference, axis)
-            : initialLimbCrossSectionReference(candidateFrame, startJointName, axis);
-          if (!reference) {{
-            reference = initialLimbCrossSectionReference(candidateFrame, startJointName, axis);
-          }}
-          if (reference && previousReference && reference.dot(previousReference) < 0) {{
-            reference.multiplyScalar(-1);
-          }}
-          references.push(reference?.clone() ?? null);
-        }}
-        let sourceReference = references[targetIndex]?.clone();
-        if (sourceReference) {{
-          const baseJoints = activeFrames[targetIndex].joints;
-          const oldAxis = new THREE.Vector3(...baseJoints[endJointName]).sub(new THREE.Vector3(...baseJoints[startJointName])).normalize();
-          const newAxis = new THREE.Vector3(...frame.joints[endJointName]).sub(new THREE.Vector3(...frame.joints[startJointName])).normalize();
-          sourceReference.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(oldAxis, newAxis));
-        }}
-        const sourcePoint = frame.joints[endJointName];
-        if (!sourceReference || !Array.isArray(sourcePoint)) {{
-          return null;
-        }}
-        const referencePoint = [
-          Number(sourcePoint[0]) + sourceReference.x,
-          Number(sourcePoint[1]) + sourceReference.y,
-          Number(sourcePoint[2]) + sourceReference.z,
-        ];
-        const worldOrigin = toWorldPoint(
-          sourcePoint,
-          frameTranslation,
-          fixedRoot,
-          true,
-          endJointName
-        );
-        const worldReference = toWorldPoint(
-          referencePoint,
-          frameTranslation,
-          fixedRoot,
-          true,
-          endJointName
-        ).sub(worldOrigin);
-        return worldReference.lengthSq() > 1e-8 ? worldReference.normalize() : null;
-      }}
 
       function smplBoneCrossSectionReference(frame, startJointName, endJointName, frameTranslation) {{
         const dynamicAxialTwistAllowed = (
@@ -10520,44 +8947,7 @@ def _build_html(
         return direction.lengthSq() > 1e-8 ? direction.normalize() : null;
       }}
 
-      function hideProceduralBody() {{
-        pelvisMesh.visible = false;
-        coreShellMesh.visible = false;
-        for (const mesh of spineMeshes) {{
-          mesh.visible = false;
-        }}
-        abdomenMesh.visible = false;
-        chestMesh.visible = false;
-        upperChestMesh.visible = false;
-        leftShoulderMassMesh.visible = false;
-        rightShoulderMassMesh.visible = false;
-        clavicleMesh.visible = false;
-        headMesh.visible = false;
-        for (const node of limbNodes) {{
-          node.mesh.visible = false;
-        }}
-      }}
-
-      let connectedSkeletonHidden = false;
       let comparisonOverlayHidden = false;
-
-      function hideConnectedSkeleton() {{
-        if (connectedSkeletonHidden) {{
-          hideComparisonOverlay();
-          return;
-        }}
-        for (const entry of skeletonLines) {{
-          entry.line.visible = false;
-        }}
-        for (const entry of skeletonSurfaces) {{
-          entry.mesh.visible = false;
-        }}
-        for (const entry of jointNodeMeshes) {{
-          entry.mesh.visible = false;
-        }}
-        connectedSkeletonHidden = true;
-        hideComparisonOverlay();
-      }}
 
       function hideComparisonOverlay() {{
         if (comparisonOverlayHidden) {{
@@ -10569,93 +8959,7 @@ def _build_html(
         for (const entry of comparisonNodeMeshes) {{
           entry.mesh.visible = false;
         }}
-        for (const entry of comparisonBodyMeshes) {{
-          entry.mesh.visible = false;
-        }}
         comparisonOverlayHidden = true;
-      }}
-
-      function updateConnectedSkeleton(frame, frameTranslation) {{
-        connectedSkeletonHidden = false;
-        for (const entry of skeletonLines) {{
-          if (wearHumanoidParityEnabled) {{
-            entry.line.visible = false;
-            continue;
-          }}
-          const points = entry.jointNames
-            .map((jointName) => frame.joints[jointName]
-              ? toWorldPoint(frame.joints[jointName], frameTranslation, fixedRoot, true, jointName)
-              : null)
-            .filter((point) => point != null);
-          if (points.length < 2) {{
-            entry.line.visible = false;
-            continue;
-          }}
-          entry.line.visible = true;
-          entry.line.geometry.setFromPoints(points);
-          entry.line.geometry.computeBoundingSphere();
-        }}
-        for (const entry of skeletonSurfaces) {{
-          if (wearHumanoidParityEnabled) {{
-            entry.mesh.visible = false;
-            continue;
-          }}
-          const points = entry.jointNames
-            .map((jointName) => frame.joints[jointName]
-              ? toWorldPoint(frame.joints[jointName], frameTranslation, fixedRoot, true, jointName)
-              : null)
-            .filter((point) => point != null);
-          if (points.length < 2) {{
-            entry.mesh.visible = false;
-            continue;
-          }}
-          const curve = new THREE.CatmullRomCurve3(points);
-          const profile = chainProfileDimensions(entry.jointNames);
-          const nextGeometry = new THREE.ExtrudeGeometry(
-            buildProfileShape(profile.width, profile.depth),
-            {{
-              steps: Math.max(8, points.length * 4),
-              bevelEnabled: false,
-              extrudePath: curve,
-            }}
-          );
-          entry.mesh.visible = true;
-          entry.mesh.geometry.dispose();
-          entry.mesh.geometry = nextGeometry;
-        }}
-        for (const entry of jointNodeMeshes) {{
-          const point = frame.joints[entry.jointName]
-            ? toWorldPoint(frame.joints[entry.jointName], frameTranslation, fixedRoot, true, entry.jointName)
-            : null;
-          if (!point) {{
-            entry.mesh.visible = false;
-            continue;
-          }}
-          const jointCaps = wearHumanoidGeometry.jointCaps ?? {{}};
-          const capScale = entry.jointName.includes("hip")
-            ? Number(jointCaps.hip)
-            : entry.jointName.includes("knee")
-              ? Number(jointCaps.knee)
-              : entry.jointName.includes("elbow")
-                ? Number(jointCaps.elbow)
-                : entry.jointName.includes("ankle")
-                  ? Number(jointCaps.ankle)
-                  : Number.NaN;
-          if (wearHumanoidParityEnabled && !Number.isFinite(capScale)) {{
-            entry.mesh.visible = false;
-            continue;
-          }}
-          entry.mesh.visible = true;
-          entry.mesh.position.copy(point);
-          const scale = wearHumanoidParityEnabled
-            ? capScale
-            : entry.jointName === "head"
-            ? 0.028
-            : entry.jointName === "pelvis"
-              ? 0.022
-              : 0.011;
-          entry.mesh.scale.setScalar(scale);
-        }}
       }}
 
       function updateComparisonOverlay(frame, frameTranslation) {{
@@ -10669,18 +8973,6 @@ def _build_html(
         showComparisonOverlay = false;
         showRawComparisonOverlay = false;
         updateSceneForFrame(frame);
-        for (const entry of comparisonBodyMeshes) {{
-          const source = entry.sourceMesh;
-          const target = entry.mesh;
-          target.visible = source.visible;
-          target.position.copy(source.position);
-          target.quaternion.copy(source.quaternion);
-          target.scale.copy(source.scale);
-          if (target.geometry) {{
-            target.geometry.dispose();
-          }}
-          target.geometry = source.geometry.clone();
-        }}
         showComparisonOverlay = savedShowComparisonOverlay;
         showRawComparisonOverlay = savedShowRawComparisonOverlay;
         comparisonOverlayHidden = false;
@@ -10711,11 +9003,6 @@ def _build_html(
           entry.mesh.scale.setScalar(entry.jointName === "head" ? 0.022 : 0.009);
         }}
       }}
-
-    function getFrameJointWorld(frame, frameTranslation, jointName) {{
-      const point = frame.joints[jointName];
-      return point ? toWorldPoint(point, frameTranslation, fixedRoot, true, jointName) : null;
-    }}
 
     function getCameraFitDistance() {{
       const bounds = getCachedSceneBounds(fixedRoot);
@@ -12063,7 +10350,6 @@ def _build_html(
       if (hasPhaseMirrorOwner && (!sampleIsExactKey || mirrorAtKey) && rig._canonicalExecutionForSampling?.legs === 'mirrored'
           && leftDrives !== rightDrives) {{
         const activeSide = leftDrives ? 'left' : 'right';
-        const driverTrack = spline.contactFeet[activeSide];
         if (mirroredLegAuthority || nativeContactWeight(activeSide) > 0) {{
           const oppositeSide = activeSide === 'left' ? 'right' : 'left';
           const oppositeTrack = spline.contactFeet[oppositeSide];
@@ -12673,385 +10959,13 @@ def _build_html(
         }}
       }}
 
-      function updateSceneForFrame(frame) {{
-        activeRenderFrame = frame;
-        const frameTranslation = getFrameTranslation(frame);
-        updateInferredSharedObject(frameTranslation);
-        hideConnectedSkeleton();
-        if (wearHumanoidParityEnabled) {{
-          proceduralBodyMeshes.forEach((mesh) => {{
-            mesh.visible = false;
-          }});
-          updateComparisonOverlay(getInterpolatedComparisonFrame(), frameTranslation);
-          updateWearExactMesh(frame, frameTranslation);
-          return;
-        }}
-        wearExactMesh.visible = false;
-        proceduralBodyMeshes.forEach((mesh) => {{
-          mesh.visible = true;
-        }});
-        updateComparisonOverlay(getInterpolatedComparisonFrame(), frameTranslation);
-        activeRenderFrame = frame;
-      const pelvisJoint = getFrameJointWorld(frame, frameTranslation, "pelvis");
-      const spine1Joint = getFrameJointWorld(frame, frameTranslation, "spine1");
-      const spine2Joint = getFrameJointWorld(frame, frameTranslation, "spine2");
-      const spine3Joint = getFrameJointWorld(frame, frameTranslation, "spine3");
-      const neckJoint = getFrameJointWorld(frame, frameTranslation, "neck");
-      const leftHipJoint = getFrameJointWorld(frame, frameTranslation, "left_hip");
-      const rightHipJoint = getFrameJointWorld(frame, frameTranslation, "right_hip");
-      const leftShoulderJoint = getFrameJointWorld(frame, frameTranslation, "left_shoulder");
-      const rightShoulderJoint = getFrameJointWorld(frame, frameTranslation, "right_shoulder");
-      const hipAxis = leftHipJoint && rightHipJoint
-        ? rightHipJoint.clone().sub(leftHipJoint)
-        : null;
-      const shoulderAxis = leftShoulderJoint && rightShoulderJoint
-        ? rightShoulderJoint.clone().sub(leftShoulderJoint)
-        : null;
-      const pelvisTwistAxis = smplBoneCrossSectionReference(
-        frame, "pelvis", "spine1", frameTranslation
-      );
-      const abdomenTwistAxis = smplBoneCrossSectionReference(
-        frame, "spine1", "spine2", frameTranslation
-      );
-      const chestTwistAxis = smplBoneCrossSectionReference(
-        frame, "spine2", "spine3", frameTranslation
-      );
-      const upperChestTwistAxis = smplBoneCrossSectionReference(
-        frame, "spine3", "neck", frameTranslation
-      );
-
-      if (pelvisJoint && leftHipJoint && rightHipJoint && spine1Joint) {{
-        const hipCenter = leftHipJoint.clone().add(rightHipJoint).multiplyScalar(0.5);
-          const pelvisCenter = hipCenter.clone().lerp(pelvisJoint, 0.44);
-          const hipAxis = rightHipJoint.clone().sub(leftHipJoint);
-          const pelvisHeight = Math.max(0.105, pelvisJoint.distanceTo(hipCenter) * 1.32);
-          const pelvisWidth = Math.max(0.165, hipAxis.length() * 1.08);
-            setOrientedFrameVolume(
-              pelvisMesh,
-              pelvisCenter,
-              pelvisTwistAxis || hipAxis,
-              spine1Joint.clone().sub(hipCenter),
-              pelvisWidth,
-              pelvisHeight,
-              pelvisWidth * 0.78
-            );
-        }} else {{
-          pelvisMesh.visible = false;
-        }}
-
-        let coreShellVisible = false;
-        if (!customModelUsesFusedSpine && pelvisJoint && spine1Joint && spine2Joint && neckJoint && hipAxis && shoulderAxis) {{
-          const hipCenter = leftHipJoint && rightHipJoint
-            ? leftHipJoint.clone().add(rightHipJoint).multiplyScalar(0.5)
-            : pelvisJoint;
-          const shoulderCenter = leftShoulderJoint.clone().add(rightShoulderJoint).multiplyScalar(0.5);
-          const spineAxis = neckJoint.clone().sub(pelvisJoint);
-          const shellForwardAxis = new THREE.Vector3().crossVectors(shoulderAxis, spineAxis);
-          if (shellForwardAxis.lengthSq() > 1e-8) {{
-            shellForwardAxis.normalize();
-            const hipWidth = hipAxis.length();
-            const shoulderWidth = shoulderAxis.length();
-            const torsoCenter = hipCenter.clone().lerp(shoulderCenter, 0.54);
-            const torsoHeight = Math.max(0.24, hipCenter.distanceTo(shoulderCenter));
-            const torsoWidth = Math.max(0.18, Math.max(hipWidth * 0.92, shoulderWidth * 0.78));
-            const torsoDepth = Math.max(0.1, Math.max(hipWidth * 0.58, shoulderWidth * 0.4));
-            setOrientedFrameVolume(
-              coreShellMesh,
-              torsoCenter,
-              chestTwistAxis || shoulderAxis,
-              spineAxis,
-              torsoWidth,
-              torsoHeight,
-              torsoDepth
-            );
-            coreShellVisible = true;
-          }}
-        }}
-        if (!coreShellVisible) {{
-          coreShellMesh.visible = false;
-        }}
-
-          const spineSegments = [
-            [pelvisJoint, spine1Joint],
-            [spine1Joint, spine2Joint],
-            [spine2Joint, spine3Joint ?? neckJoint],
-            [spine3Joint, neckJoint],
-          ].filter(([segmentStart, segmentEnd]) => segmentStart && segmentEnd && segmentStart !== segmentEnd);
-          const spineLateralAxes = [
-            pelvisTwistAxis,
-            abdomenTwistAxis,
-            chestTwistAxis,
-            upperChestTwistAxis,
-          ];
-        spineSegments.forEach((segment, index) => {{
-          const [segmentStart, segmentEnd] = segment;
-          const mesh = spineMeshes[index];
-          if (coreShellVisible) {{
-            mesh.visible = false;
-            return;
-          }}
-          const spineLateralAxis = spineLateralAxes[index] ?? shoulderAxis ?? hipAxis;
-          if (!segmentStart || !segmentEnd || !spineLateralAxis) {{
-            mesh.visible = false;
-            return;
-          }}
-          const segmentAxis = segmentEnd.clone().sub(segmentStart);
-          const segmentLength = segmentAxis.length();
-          if (segmentLength < 1e-4) {{
-            mesh.visible = false;
-            return;
-          }}
-          const spineWidth = Math.max(0.055, (index === 0 ? hipAxis?.length() ?? 0 : shoulderAxis?.length() ?? 0) * 0.2);
-          setOrientedFrameVolume(
-            mesh,
-            segmentStart.clone().lerp(segmentEnd, 0.5),
-            spineLateralAxis,
-            segmentAxis,
-            spineWidth,
-            Math.max(0.055, segmentLength * 0.82),
-            spineWidth * 0.84
-          );
-        }});
-        if (spineSegments.length < spineMeshes.length) {{
-          spineMeshes.slice(spineSegments.length).forEach((mesh) => {{
-            mesh.visible = false;
-          }});
-        }}
-
-          if (spine1Joint && spine2Joint && leftShoulderJoint && rightShoulderJoint) {{
-            const shoulderAxis = rightShoulderJoint.clone().sub(leftShoulderJoint);
-            const abdomenHeight = spine1Joint.distanceTo(spine2Joint);
-            const abdomenWidth = Math.max(0.11, shoulderAxis.length() * 0.28);
-          if (coreShellVisible) {{
-            abdomenMesh.visible = false;
-          }} else {{
-          setOrientedFrameVolume(
-            abdomenMesh,
-            spine1Joint.clone().lerp(spine2Joint, 0.42),
-            abdomenTwistAxis || shoulderAxis,
-            spine2Joint.clone().sub(spine1Joint),
-            abdomenWidth,
-            Math.max(0.12, abdomenHeight * 0.86),
-            abdomenWidth * 0.84
-          );
-          }}
-        }} else {{
-          abdomenMesh.visible = false;
-        }}
-  
-          if (spine2Joint && neckJoint && leftShoulderJoint && rightShoulderJoint) {{
-            const shoulderCenter = leftShoulderJoint.clone().add(rightShoulderJoint).multiplyScalar(0.5);
-            const chestCenter = shoulderCenter.clone().lerp(spine2Joint, 0.52);
-            const shoulderAxis = rightShoulderJoint.clone().sub(leftShoulderJoint);
-            const chestAxis = neckJoint.clone().sub(spine2Joint);
-            const shoulderSpan = shoulderAxis.length();
-            const chestWidth = Math.max(0.18, shoulderSpan * 0.76);
-            const chestHeight = Math.max(0.18, chestAxis.length() * 0.96);
-            const chestDepth = Math.max(0.105, chestWidth * 0.56);
-          setOrientedFrameVolume(
-            chestMesh,
-            chestCenter,
-            chestTwistAxis || shoulderAxis,
-            chestAxis,
-            chestWidth,
-            chestHeight,
-            chestDepth
-          );
-          setOrientedCylinder(
-            upperChestMesh,
-            spine3Joint ? spine3Joint.clone().lerp(neckJoint, 0.35) : chestCenter.clone().lerp(neckJoint, 0.55),
-            neckJoint,
-              Math.max(0.045, chestWidth * 0.11),
-              upperChestTwistAxis || shoulderAxis
-            );
-            setOrientedBar(
-              clavicleMesh,
-              shoulderCenter.clone().lerp(neckJoint, 0.08),
-              upperChestTwistAxis || shoulderAxis,
-              chestAxis,
-              Math.max(0.15, shoulderSpan * 0.72),
-              Math.max(0.03, chestHeight * 0.09),
-              Math.max(0.06, chestDepth * 0.38)
-            );
-            setOrientedEllipsoid(
-              leftShoulderMassMesh,
-              leftShoulderJoint.clone().lerp(neckJoint, 0.08),
-              shoulderAxis,
-              chestAxis,
-              Math.max(0.075, shoulderSpan * 0.14),
-              Math.max(0.07, chestHeight * 0.24),
-              Math.max(0.07, chestDepth * 0.78)
-            );
-            setOrientedEllipsoid(
-              rightShoulderMassMesh,
-              rightShoulderJoint.clone().lerp(neckJoint, 0.08),
-              shoulderAxis,
-              chestAxis,
-              Math.max(0.075, shoulderSpan * 0.14),
-              Math.max(0.07, chestHeight * 0.24),
-              Math.max(0.07, chestDepth * 0.78)
-            );
-          }} else {{
-            chestMesh.visible = false;
-            upperChestMesh.visible = false;
-            leftShoulderMassMesh.visible = false;
-            rightShoulderMassMesh.visible = false;
-            clavicleMesh.visible = false;
-          }}
-
-      for (const node of limbNodes) {{
-          const start = frame.joints[node.capsule.start];
-          const end = frame.joints[node.capsule.end];
-          if (!start || !end) {{
-          node.mesh.visible = false;
-            continue;
-          }}
-          const startVector = toWorldPoint(start, frameTranslation, fixedRoot, true, node.capsule.start);
-          const endVector = toWorldPoint(end, frameTranslation, fixedRoot, true, node.capsule.end);
-          tempVector.subVectors(endVector, startVector);
-          const fullLength = tempVector.length();
-          const direction = tempVector.clone().normalize();
-          if (fullLength < 1e-4) {{
-          node.mesh.visible = false;
-            continue;
-          }}
-          const radius = node.capsule.radius;
-        const limbProfile = limbProfileForCapsule(node.capsule, radius);
-        const jointInset = Math.min(radius * 0.35, fullLength * 0.08);
-        const startInset = startVector.clone().addScaledVector(direction, jointInset);
-        const endInset = endVector.clone().addScaledVector(direction, -jointInset);
-          tempVector.subVectors(endInset, startInset);
-          const length = tempVector.length();
-          if (length < 1e-4) {{
-          node.mesh.visible = false;
-            continue;
-          }}
-        node.mesh.visible = true;
-        const reconciledCrossSectionReference = smplBoneCrossSectionReference(
-          frame,
-          node.capsule.start,
-          node.capsule.end,
-          frameTranslation
-        );
-        const rotationMinimizingCrossSectionReference = reconciledCrossSectionReference
-          || rotationMinimizingBoneCrossSectionReference(
-            frame,
-            node.capsule.start,
-            node.capsule.end,
-            frameTranslation
-          );
-        if (isFootCapsule(node.capsule)) {{
-          const shoe = wearHumanoidGeometry.shoe ?? {{}};
-          const shoeLength = fullLength * Number(shoe.lengthScale ?? 1.45);
-          const shoeStart = startVector.clone().addScaledVector(direction, -shoeLength * 0.12);
-          const shoeEnd = shoeStart.clone().addScaledVector(direction, shoeLength);
-          const soleLateralAxis = new THREE.Vector3().crossVectors(direction, sceneUp);
-          setOrientedLimbBox(
-            node.mesh,
-            shoeStart,
-            shoeEnd,
-            soleLateralAxis.lengthSq() > 1e-8
-              ? soleLateralAxis.normalize()
-              : hipAxis || sceneRight,
-            fullLength * Number(shoe.widthScale ?? 0.32) * 2.0,
-            fullLength * Number(shoe.heightScale ?? 0.28) * 2.0
-          );
-          continue;
-        }}
-        if (isLegCapsule(node.capsule) && (rotationMinimizingCrossSectionReference || hipAxis)) {{
-          setOrientedLimbBox(
-            node.mesh,
-            startInset,
-            endInset,
-            rotationMinimizingCrossSectionReference || hipAxis,
-            limbProfile.width,
-            limbProfile.depth
-          );
-          continue;
-        }}
-        if ((rotationMinimizingCrossSectionReference || shoulderAxis) && isArmCapsule(node.capsule)) {{
-          setOrientedLimbBox(
-            node.mesh,
-            startInset,
-            endInset,
-            rotationMinimizingCrossSectionReference || shoulderAxis,
-            limbProfile.width,
-            limbProfile.depth
-          );
-          continue;
-        }}
-        if (rotationMinimizingCrossSectionReference) {{
-          setOrientedLimbBox(
-            node.mesh,
-            startInset,
-            endInset,
-            rotationMinimizingCrossSectionReference,
-            limbProfile.width,
-            limbProfile.depth
-          );
-          continue;
-        }}
-        setOrientedCylinder(
-          node.mesh,
-          startInset,
-          endInset,
-          Math.max(limbProfile.width, limbProfile.depth) * 0.5,
-          shoulderAxis ?? hipAxis ?? sceneRight
-        );
-        }}
-
-      const headJointName = frame.joints.head ? "head" : frame.joints.neck ? "neck" : null;
-      const headJoint = headJointName ? getFrameJointWorld(frame, frameTranslation, headJointName) : null;
-      if (headJoint) {{
-        headMesh.visible = true;
-        const neckSourceJoint = getFrameJointWorld(frame, frameTranslation, "neck");
-        const upperSpineJoint = getFrameJointWorld(frame, frameTranslation, "spine3")
-          ?? getFrameJointWorld(frame, frameTranslation, "spine2");
-        const measuredHeadAxis = neckSourceJoint ? headJoint.clone().sub(neckSourceJoint) : axisY.clone();
-        const torsoHeadAxis = neckSourceJoint && upperSpineJoint
-          ? neckSourceJoint.clone().sub(upperSpineJoint)
-          : measuredHeadAxis;
-        // Remove the same fixed SMPL rest offset as the exact browser/app mesh.
-        const rawHeadAxis = measuredHeadAxis.lengthSq() > 1e-8 ? measuredHeadAxis : torsoHeadAxis;
-        let headAxis = rawHeadAxis;
-        const leftHeadShoulder = getFrameJointWorld(frame, frameTranslation, "left_shoulder");
-        const rightHeadShoulder = getFrameJointWorld(frame, frameTranslation, "right_shoulder");
-        if (neckSourceJoint && upperSpineJoint && leftHeadShoulder && rightHeadShoulder
-            && rawHeadAxis.lengthSq() > 1e-8 && torsoHeadAxis.lengthSq() > 1e-8) {{
-          const torsoDirection = torsoHeadAxis.clone().normalize();
-          const pitchAxis = leftHeadShoulder.clone().sub(rightHeadShoulder);
-          pitchAxis.addScaledVector(torsoDirection, -pitchAxis.dot(torsoDirection));
-          if (pitchAxis.lengthSq() > 1e-12) {{
-            headAxis = rawHeadAxis.clone().applyAxisAngle(pitchAxis.normalize(), -Math.PI / 6);
-          }}
-        }}
-        const headDistance = neckSourceJoint ? headJoint.distanceTo(neckSourceJoint) : 0.135;
-        const headScale = neckSourceJoint
-            ? Math.max(0.115, Math.min(0.165, headDistance * 0.68))
-            : 0.135;
-        const headCenter = neckSourceJoint
-          ? neckSourceJoint.clone().add(
-              headAxis.clone().normalize().multiplyScalar(Math.max(headDistance * 0.70, headScale * 0.54))
-            )
-          : headJoint.clone();
-        const headTwistAxis = smplBoneCrossSectionReference(
-          frame,
-          "neck",
-          "head",
-          frameTranslation
-        );
-        setOrientedFrameVolume(
-          headMesh,
-          headCenter,
-          headTwistAxis ?? shoulderAxis ?? hipAxis ?? sceneRight,
-          headAxis.lengthSq() > 1e-8 ? headAxis : axisY,
-          headScale * 0.86,
-          headScale * 1.16,
-          headScale * 0.78
-        );
-      }} else {{
-        headMesh.visible = false;
-      }}
+    function updateSceneForFrame(frame) {{
+      activeRenderFrame = frame;
+      const frameTranslation = getFrameTranslation(frame);
+      updateInferredSharedObject(frameTranslation);
+      hideComparisonOverlay();
+      updateComparisonOverlay(getInterpolatedComparisonFrame(), frameTranslation);
+      updateWearExactMesh(frame, frameTranslation);
     }}
 
     function draw() {{
@@ -13176,7 +11090,6 @@ def _build_html(
     }});
     lockPlantedHandsInput.addEventListener("change", () => {{
       lockPlantedHands = lockPlantedHandsInput.checked;
-      activeHandSupportAnchor = computeActiveHandSupportAnchor(playbackState.boundsFrames);
       activeVerticalMovementAnchor = computeActiveVerticalMovementAnchor(playbackState.boundsFrames);
       invalidateSceneBoundsCache();
       applySceneReframe();
@@ -13274,7 +11187,6 @@ def _build_html(
     window.addEventListener("resize", resize);
     refreshPauseLabel();
     activeRootAnchor = computeActiveRootAnchor(playbackState.boundsFrames);
-    activeHandSupportAnchor = computeActiveHandSupportAnchor(playbackState.boundsFrames);
     activeVerticalMovementAnchor = computeActiveVerticalMovementAnchor(playbackState.boundsFrames);
     syncPreviewTuningControls();
     applyUrlPreviewParameters();

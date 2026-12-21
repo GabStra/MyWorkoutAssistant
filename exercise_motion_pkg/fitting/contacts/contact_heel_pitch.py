@@ -1202,54 +1202,40 @@ def propose_source_heel_pitch(rig, coordinates, payload, source_projection_const
     if pinned.shape != points.shape[:2]:
         raise ValueError('pinned mask must have shape (frames, joints)')
 
+    def base_directions(strict=False):
+        directions = np.zeros((frame_count, 2, 3), dtype=float)
+        for side_index, side in enumerate(('left', 'right')):
+            ankle, toe = f'{side}_ankle', f'{side}_foot'
+            if ankle not in names or toe not in names:
+                if strict:
+                    names.index(toe)
+                continue
+            directions[:, side_index] = _unit(
+                points[:, names.index(toe)] - points[:, names.index(ankle)])
+        return directions
+
+    def unavailable(reason):
+        empty_mask = np.zeros(frame_count, dtype=bool).tolist()
+        return {
+            'available': False, 'passed': False, 'reason': reason,
+            'eventCount': 0, 'inversionFailureCount': 0,
+            'observationCountBySide': {'left': 0, 'right': 0},
+            'pitchAuthorityMaskBySide': {side: list(empty_mask) for side in ('left', 'right')},
+            'pitchTrajectoryMaskBySide': {side: list(empty_mask) for side in ('left', 'right')},
+        }
+
     if 'sourceTimeOriginSec' in source_projection_constraint:
         try:
             declared_origin = float(source_projection_constraint['sourceTimeOriginSec'])
         except (TypeError, ValueError, OverflowError):
             declared_origin = float('nan')
         if not np.isfinite(declared_origin):
-            base_directions = np.zeros((frame_count, 2, 3), dtype=float)
-            name_set = set(names)
-            for side_index, side in enumerate(('left', 'right')):
-                if not {f'{side}_ankle', f'{side}_foot'} <= name_set:
-                    continue
-                ankle, toe = names.index(f'{side}_ankle'), names.index(f'{side}_foot')
-                base_directions[:, side_index] = _unit(points[:, toe] - points[:, ankle])
-            return base_directions, {
-                'available': False, 'passed': False,
-                'reason': 'invalid_source_time_origin',
-                'eventCount': 0, 'inversionFailureCount': 0,
-                'observationCountBySide': {'left': 0, 'right': 0},
-                'pitchAuthorityMaskBySide': {
-                    side: np.zeros(frame_count, dtype=bool).tolist()
-                    for side in ('left', 'right')
-                },
-                'pitchTrajectoryMaskBySide': {
-                    side: np.zeros(frame_count, dtype=bool).tolist()
-                    for side in ('left', 'right')
-                },
-            }
+            return base_directions(), unavailable('invalid_source_time_origin')
 
     observations = source_projection_constraint.get('sourceFootHeelTrajectoryObservations') or []
     image_observations = source_projection_constraint.get('sourceFootHeelImageObservations') or []
     if not observations or not image_observations:
-        base_directions = np.zeros((frame_count, 2, 3), dtype=float)
-        for side_index, side in enumerate(('left', 'right')):
-            ankle, toe = names.index(f'{side}_ankle'), names.index(f'{side}_foot')
-            base_directions[:, side_index] = _unit(points[:, toe] - points[:, ankle])
-        return base_directions, {
-            'available': False, 'passed': False, 'reason': 'native_heel_observations_unavailable',
-            'eventCount': 0, 'inversionFailureCount': 0,
-            'observationCountBySide': {'left': 0, 'right': 0},
-            'pitchAuthorityMaskBySide': {
-                side: np.zeros(frame_count, dtype=bool).tolist()
-                for side in ('left', 'right')
-            },
-            'pitchTrajectoryMaskBySide': {
-                side: np.zeros(frame_count, dtype=bool).tolist()
-                for side in ('left', 'right')
-            },
-        }
+        return base_directions(strict=True), unavailable('native_heel_observations_unavailable')
 
     _check_deadline(deadline)
     if contact_targets is not None:

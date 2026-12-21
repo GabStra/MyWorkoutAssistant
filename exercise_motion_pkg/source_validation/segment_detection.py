@@ -12,10 +12,9 @@ import sys
 import tempfile
 import threading
 import time
-import re
 from fractions import Fraction
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 import dataclasses
 import os
 import uuid
@@ -63,6 +62,94 @@ from exercise_motion_pkg.source_frame_clock import (
 LOGGER = logging.getLogger(__name__)
 
 
+def _decode_selected_ordinal_frames(
+    *,
+    video_path: Path,
+    output_dir: Path,
+    selected_ordinals: set[int],
+    partial_frame_error: str,
+    exit_error: str,
+    exit_error_type: type[Exception],
+    write_error: str,
+    write_error_type: type[Exception],
+    missing_ffmpeg_error: str,
+) -> tuple[list[tuple[int, Path, str]], int, str]:
+    """Decode presentation-order raw frames and write only selected exact ordinals."""
+    import cv2
+
+    metadata = read_basic_video_metadata(video_path)
+    width, height = metadata.width, metadata.height
+    if width <= 0 or height <= 0:
+        raise ValueError("review video has invalid dimensions")
+    ffmpeg = resolve_ffmpeg_path()
+    if ffmpeg is None:
+        raise RuntimeError(missing_ffmpeg_error)
+    log_path = output_dir / "decoder.stderr"
+    command = [
+        ffmpeg, "-hide_banner", "-loglevel", "info", "-copyts", "-i", str(video_path),
+        "-map", "0:v:0", "-vf", "showinfo", "-an", "-sn", "-dn",
+        "-fps_mode", "passthrough", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1",
+    ]
+    frames: list[tuple[int, Path, str]] = []
+    ordinal = 0
+    with log_path.open("wb") as error_log:
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=error_log)
+        assert process.stdout is not None
+        frame_bytes = width * height * 3
+        try:
+            while True:
+                buffer = bytearray()
+                while len(buffer) < frame_bytes:
+                    chunk = process.stdout.read(frame_bytes - len(buffer))
+                    if not chunk:
+                        break
+                    buffer.extend(chunk)
+                if not buffer:
+                    break
+                if len(buffer) != frame_bytes:
+                    raise ValueError(partial_frame_error)
+                if ordinal in selected_ordinals:
+                    rgb = np.frombuffer(buffer, dtype=np.uint8).reshape((height, width, 3))
+                    image_path = output_dir / f"frame_{ordinal:08d}.png"
+                    if not cv2.imwrite(str(image_path), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)):
+                        raise write_error_type(write_error.format(ordinal=ordinal))
+                    frames.append((ordinal, image_path, sha256_file(image_path)))
+                ordinal += 1
+        finally:
+            process.stdout.close()
+            return_code = process.wait()
+    if return_code != 0:
+        raise exit_error_type(exit_error)
+    return frames, ordinal, log_path.read_text(encoding="utf-8", errors="replace")
+
+
+def _decoder_pts_ledger(
+    *,
+    log_text: str,
+    frame_count: int,
+    video_path: Path,
+    video_role: str,
+    ledger_error: str,
+    mismatch_error: str,
+) -> tuple[list[int], list[int], Fraction, Fraction]:
+    """Bind the decoder's ordered PTS log to an independent integer PTS ledger."""
+    pts_rows = re.findall(
+        r"\bn:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)",
+        log_text,
+    )
+    if [int(row[0]) for row in pts_rows] != list(range(frame_count)):
+        raise ValueError(ledger_error)
+    probed_ticks, probed_base = _read_decoded_frame_pts_ticks(video_path, video_role=video_role)
+    match = re.search(r"config in time_base:\s*(\d+/\d+)", log_text)
+    decoded_base = Fraction(match.group(1)) if match else probed_base
+    decoded_ticks = [int(row[1]) for row in pts_rows]
+    if len(probed_ticks) != frame_count or [Fraction(tick) * decoded_base for tick in decoded_ticks] != [
+        Fraction(tick) * probed_base for tick in probed_ticks
+    ]:
+        raise ValueError(mismatch_error)
+    return decoded_ticks, probed_ticks, decoded_base, probed_base
+
+
 def extract_exact_review_frames(
     *,
     video_path: Path,
@@ -78,11 +165,6 @@ def extract_exact_review_frames(
     post-decode compaction is performed. Excluded ordinals are removed from the
     verified selection before opening or writing any image.
     """
-    try:
-        import cv2
-    except ImportError as exc:
-        raise RuntimeError("opencv-python is required for exact review frame extraction") from exc
-
     rows = verified_review_frame_rows(
         clock_receipt,
         expected_video_path=video_path,
@@ -106,81 +188,29 @@ def extract_exact_review_frames(
     ))
     selected = {row["outputFrameOrdinal"]: row for row in rows}
     try:
-        metadata = read_basic_video_metadata(video_path)
-    except Exception:
-        shutil.rmtree(staging_dir, ignore_errors=True)
-        raise
-    width, height = metadata.width, metadata.height
-    if width <= 0 or height <= 0:
-        shutil.rmtree(staging_dir, ignore_errors=True)
-        raise ValueError("review video has invalid dimensions")
-    ffmpeg = resolve_ffmpeg_path()
-    if ffmpeg is None:
-        shutil.rmtree(staging_dir, ignore_errors=True)
-        raise RuntimeError("ffmpeg is required for presentation-order pixels with matching PTS")
-    manifest = []
-    ordinal = 0
-    log_path = staging_dir / "decoder.stderr"
-    command = [
-        ffmpeg, "-hide_banner", "-loglevel", "info", "-copyts", "-i", str(video_path),
-        "-map", "0:v:0", "-vf", "showinfo", "-an", "-sn", "-dn",
-        "-fps_mode", "passthrough", "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1",
-    ]
-    try:
-        with log_path.open("wb") as error_log:
-            process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=error_log)
-            assert process.stdout is not None
-            frame_bytes = width * height * 3
-            try:
-                while True:
-                    buffer = bytearray()
-                    while len(buffer) < frame_bytes:
-                        chunk = process.stdout.read(frame_bytes - len(buffer))
-                        if not chunk:
-                            break
-                        buffer.extend(chunk)
-                    if not buffer:
-                        break
-                    if len(buffer) != frame_bytes:
-                        raise ValueError("decoder ended with a partial raw frame")
-                    row = selected.pop(ordinal, None)
-                    if row is not None:
-                        rgb = np.frombuffer(buffer, dtype=np.uint8).reshape((height, width, 3))
-                        image_path = staging_dir / f"frame_{ordinal:08d}.png"
-                        if not cv2.imwrite(str(image_path), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)):
-                            raise RuntimeError(f"could not write exact review frame ordinal {ordinal}")
-                        manifest.append({
-                            **row,
-                            "imagePath": str(image_path.resolve()),
-                            "imageSha256": sha256_file(image_path),
-                        })
-                    ordinal += 1
-            finally:
-                process.stdout.close()
-                return_code = process.wait()
-        if return_code != 0:
-            raise RuntimeError("presentation-order ffmpeg decoder failed")
-        if selected:
-            raise ValueError(f"decoded video ended before requested output ordinal {min(selected)}")
-        logs = log_path.read_text(encoding="utf-8", errors="replace")
-        time_base_match = re.search(r"config in time_base:\s*(\d+/\d+)", logs)
-        pts_rows = re.findall(
-            r"\bn:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)",
-            logs,
+        frames, ordinal, log_text = _decode_selected_ordinal_frames(
+            video_path=video_path,
+            output_dir=staging_dir,
+            selected_ordinals=set(selected),
+            partial_frame_error="decoder ended with a partial raw frame",
+            exit_error="presentation-order ffmpeg decoder failed",
+            exit_error_type=RuntimeError,
+            write_error="could not write exact review frame ordinal {ordinal}",
+            write_error_type=RuntimeError,
+            missing_ffmpeg_error="ffmpeg is required for presentation-order pixels with matching PTS",
         )
-        if [int(row[0]) for row in pts_rows] != list(range(ordinal)):
-            raise ValueError("decoder did not provide a complete ordered PTS ledger")
-        decoded_ticks = [int(row[1]) for row in pts_rows]
-        probed_ticks, probed_time_base = _read_decoded_frame_pts_ticks(
-            video_path, video_role="review decoder",
+        missing = sorted(set(selected) - {frame_ordinal for frame_ordinal, _, _ in frames})
+        if missing:
+            raise ValueError(f"decoded video ended before requested output ordinal {min(missing)}")
+        decoded_ticks, probed_ticks, decoded_base, probed_base = _decoder_pts_ledger(
+            log_text=log_text,
+            frame_count=ordinal,
+            video_path=video_path,
+            video_role="review decoder",
+            ledger_error="decoder did not provide a complete ordered PTS ledger",
+            mismatch_error="review decoder integer PTS differ from the verified source clock",
         )
-        decoded_time_base = Fraction(time_base_match.group(1)) if time_base_match else probed_time_base
-        decoded_pts_exact = [Fraction(tick) * decoded_time_base for tick in decoded_ticks]
-        probed_pts_exact = [Fraction(tick) * probed_time_base for tick in probed_ticks]
-        if (len(probed_ticks) != ordinal or len(decoded_ticks) != ordinal
-                or decoded_pts_exact != probed_pts_exact):
-            raise ValueError("review decoder integer PTS differ from the verified source clock")
-        decoded_pts = [float(value) for value in decoded_pts_exact]
+        decoded_pts = [float(Fraction(tick) * decoded_base) for tick in decoded_ticks]
         receipt = load_verified_source_frame_clock(
             source_frame_clock_path_for_video(video_path), expected_video_path=video_path,
         )
@@ -188,20 +218,29 @@ def extract_exact_review_frames(
         # Older schema-v2 receipts did not persist this optional derived array.
         # The verified loader has independently decoded and checked the current video.
         if not isinstance(expected_pts, list):
-            expected_pts = [float(Fraction(tick) * probed_time_base) for tick in probed_ticks]
+            expected_pts = [float(Fraction(tick) * probed_base) for tick in probed_ticks]
         if len(expected_pts) != ordinal:
             raise ValueError("verified source clock has an incomplete output PTS table")
         _verify_timestamp_rows(
-            decoded_pts, float(Fraction(time_base_match.group(1))),
+            decoded_pts, float(decoded_base),
             expected_fps=float(receipt["outputFps"]), expected_frame_count=ordinal,
             video_role="review decoder",
         )
-        if any(abs(actual - float(expected)) > max(float(decoded_time_base), float(probed_time_base)) * 1.1
+        if any(abs(actual - float(expected)) > max(float(decoded_base), float(probed_base)) * 1.1
                for actual, expected in zip(decoded_pts, expected_pts)):
             raise ValueError("review decoder PTS differ from the verified source clock")
-        for item in manifest:
-            item["outputPtsSec"] = decoded_pts[item["outputFrameOrdinal"]]
-        log_path.unlink()
+        manifest = [
+            {
+                **selected[frame_ordinal],
+                "imagePath": str(image_path.resolve()),
+                "imageSha256": image_sha,
+                "outputPtsSec": decoded_pts[frame_ordinal],
+            }
+            for frame_ordinal, image_path, image_sha in frames
+        ]
+        log_path = staging_dir / "decoder.stderr"
+        if log_path.exists():
+            log_path.unlink()
     except Exception:
         shutil.rmtree(staging_dir, ignore_errors=True)
         raise
@@ -285,8 +324,7 @@ def extract_strict_decoded_exposure_frames(
     *, video_path: Path, plan: dict, output_dir: Path,
 ) -> list[dict]:
     """Sequentially decode exact planned pixels and verify the full PTS ledger."""
-    import cv2
-    from exercise_motion_pkg.source_frame_clock import _read_decoded_frame_pts_ticks, sha256_file
+    from exercise_motion_pkg.source_frame_clock import sha256_file
 
     expected_plan = dict(plan)
     digest = expected_plan.pop("planSha256", None)
@@ -305,73 +343,37 @@ def extract_strict_decoded_exposure_frames(
         raise ValueError("strict decoded exposure ordinals are malformed")
     if sorted(set(ordinals)) != ordinals:
         raise ValueError("strict decoded exposure ordinals are unordered")
-    metadata = read_basic_video_metadata(video_path)
     output_dir.parent.mkdir(parents=True, exist_ok=True)
     staging_dir = Path(tempfile.mkdtemp(prefix=f".{output_dir.name}.strict-", dir=output_dir.parent))
-    result = []
-    log = staging_dir / "decoder.stderr"
+    log_path = staging_dir / "decoder.stderr"
     try:
-        ffmpeg = resolve_ffmpeg_path()
-        if ffmpeg is None:
-            raise RuntimeError("ffmpeg required for strict exposure pixels")
-        chosen = set(ordinals)
-        command = [ffmpeg, "-hide_banner", "-loglevel", "info", "-copyts", "-i", str(video_path),
-               "-map", "0:v:0", "-vf", "showinfo", "-an", "-sn", "-dn", "-fps_mode", "passthrough",
-               "-pix_fmt", "rgb24", "-f", "rawvideo", "pipe:1"]
-        with log.open("wb") as error_log:
-            process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=error_log)
-            assert process.stdout is not None
-            frame_size = metadata.width * metadata.height * 3
-            ordinal = 0
-            try:
-                while True:
-                    data = bytearray()
-                    while len(data) < frame_size:
-                        chunk = process.stdout.read(frame_size - len(data))
-                        if not chunk:
-                            break
-                        data.extend(chunk)
-                    if not data:
-                        break
-                    if len(data) != frame_size:
-                        raise ValueError("partial frame in strict decoded extraction")
-                    if ordinal in chosen:
-                        image = np.frombuffer(data, np.uint8).reshape(
-                            metadata.height, metadata.width, 3,
-                        )
-                        path = staging_dir / f"frame_{ordinal:08d}.png"
-                        if not cv2.imwrite(str(path), cv2.cvtColor(image, cv2.COLOR_RGB2BGR)):
-                            raise ValueError("failed to write strict review pixels")
-                        result.append((ordinal, path, sha256_file(path)))
-                    ordinal += 1
-            finally:
-                process.stdout.close()
-                code = process.wait()
-        if code:
-            raise ValueError("strict decoded exposure ffmpeg failed")
-        log_text = log.read_text(encoding="utf-8", errors="replace")
-        pts_rows = re.findall(
-            r"\bn:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)",
-            log_text,
+        frames, ordinal, log_text = _decode_selected_ordinal_frames(
+            video_path=video_path,
+            output_dir=staging_dir,
+            selected_ordinals=set(ordinals),
+            partial_frame_error="partial frame in strict decoded extraction",
+            exit_error="strict decoded exposure ffmpeg failed",
+            exit_error_type=ValueError,
+            write_error="failed to write strict review pixels",
+            write_error_type=ValueError,
+            missing_ffmpeg_error="ffmpeg required for strict exposure pixels",
         )
-        ticks, time_base = _read_decoded_frame_pts_ticks(video_path, video_role="strict review decoder")
-        time_base = Fraction(str(time_base))
-        match = re.search(r"config in time_base:\s*(\d+/\d+)", log_text)
-        decoded_base = Fraction(match.group(1)) if match else time_base
-        if len(pts_rows) != ordinal or [int(row[0]) for row in pts_rows] != list(range(ordinal)):
-            raise ValueError("strict decoder PTS ledger is incomplete")
-        if len(ticks) != ordinal or [Fraction(int(row[1])) * decoded_base for row in pts_rows] != [
-            Fraction(tick) * time_base for tick in ticks
-        ]:
-            raise ValueError("strict decoder PTS differ from independent decoded PTS")
-        if time_base != Fraction(plan["ptsTimeBaseNumerator"], plan["ptsTimeBaseDenominator"]):
+        ticks, decoded_base, probed_base = None, None, None
+        decoded_ticks, probed_ticks, decoded_base, probed_base = _decoder_pts_ledger(
+            log_text=log_text,
+            frame_count=ordinal,
+            video_path=video_path,
+            video_role="strict review decoder",
+            ledger_error="strict decoder PTS ledger is incomplete",
+            mismatch_error="strict decoder PTS differ from independent decoded PTS",
+        )
+        if probed_base != Fraction(plan["ptsTimeBaseNumerator"], plan["ptsTimeBaseDenominator"]):
             raise ValueError("strict plan time base differs from decoded PTS")
-        origin = ticks[0]
-        local_ticks = [tick - origin for tick in ticks]
+        origin = probed_ticks[0]
+        local_ticks = [tick - origin for tick in probed_ticks]
         start_tick, end_tick = plan["windowStartTicks"], plan["windowEndTicks"]
-        first = next((i for i, value in enumerate(local_ticks) if value >= start_tick), len(ticks))
-        after_last = next((i for i, value in enumerate(local_ticks) if value >= end_tick), len(ticks))
-        planned_ordinals = list(range(first, after_last))
+        first = next((i for i, value in enumerate(local_ticks) if value >= start_tick), len(probed_ticks))
+        after_last = next((i for i, value in enumerate(local_ticks) if value >= end_tick), len(probed_ticks))
         expected_rows = plan["selected"]
         if (
             plan["ptsOriginTicks"] != origin
@@ -379,35 +381,33 @@ def extract_strict_decoded_exposure_frames(
             or ordinals[0] != first or ordinals[-1] != after_last - 1
             or any(not first <= i < after_last for i in ordinals)
             or any(
-                row.get("ptsTicks") != ticks[row["ordinal"]]
+                row.get("ptsTicks") != probed_ticks[row["ordinal"]]
                 or row.get("localTicks") != local_ticks[row["ordinal"]]
                 for row in expected_rows
             )
         ):
             raise ValueError("strict selected exposures do not match exact half-open plan bounds")
-        if not planned_ordinals:
-            raise ValueError("strict plan has no included exposures")
-        if [row[0] for row in result] != ordinals:
+        if [row[0] for row in frames] != ordinals:
             raise ValueError("strict extraction omitted selected exposures")
-        log.unlink(missing_ok=True)
+        log_path.unlink(missing_ok=True)
         if output_dir.exists():
             shutil.rmtree(output_dir)
         staging_dir.rename(output_dir)
         return [
-            {"ordinal": ordinal, "ptsTicks": ticks[ordinal], "localTicks": local_ticks[ordinal],
-             "ptsSeconds": float(Fraction(ticks[ordinal]) * time_base),
-             "localSeconds": float(Fraction(local_ticks[ordinal]) * time_base),
-             "imagePath": str((output_dir / path.name).resolve()), "imageSha256": image_sha,
+            {"ordinal": frame_ordinal, "ptsTicks": probed_ticks[frame_ordinal],
+             "localTicks": local_ticks[frame_ordinal],
+             "ptsSeconds": float(Fraction(probed_ticks[frame_ordinal]) * probed_base),
+             "localSeconds": float(Fraction(local_ticks[frame_ordinal]) * probed_base),
+             "imagePath": str((output_dir / image_path.name).resolve()), "imageSha256": image_sha,
              "sourceVideoSha256": plan["sourceVideoSha256"], "planSha256": digest}
-            for ordinal, path, image_sha in result
+            for frame_ordinal, image_path, image_sha in frames
         ]
     except Exception:
         shutil.rmtree(staging_dir, ignore_errors=True)
         raise
     finally:
-        if log.exists():
-            log.unlink()
-
+        if log_path.exists():
+            log_path.unlink()
 
 @dataclass(frozen=True)
 class DetectionSettings:
@@ -809,26 +809,7 @@ def _detect_exercise_segment_uncached(
         )
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    def classify_window(window: DetectionWindow, *, tier_dir: Path) -> WindowDetection:
-        frame_paths = extract_window_frames(
-            video_path=sanitized_video_path,
-            window=window,
-            frames_per_window=settings.frames_per_window,
-            max_frame_width=settings.max_frame_width,
-            contact_sheet_enabled=settings.contact_sheet_enabled,
-            contact_sheet_columns=settings.contact_sheet_columns,
-            contact_sheet_tile_width=settings.contact_sheet_tile_width,
-            contact_sheet_frames_per_sheet=settings.contact_sheet_frames_per_sheet,
-            contact_sheet_jpeg_quality=settings.contact_sheet_jpeg_quality,
-            contact_sheet_sequence_labels=settings.contact_sheet_sequence_labels,
-            output_dir=tier_dir / f"window_{window.index:04d}",
-        )
-        return active_client.detect_window(
-            frame_paths=frame_paths,
-            window=window,
-            exercise_name=exercise_name,
-            require_complete_execution=True,
-        )
+    review = _WindowReview(sanitized_video_path, active_client, settings, exercise_name)
 
     motion_intervals = (
         detect_motion_candidate_intervals(
@@ -874,7 +855,9 @@ def _detect_exercise_segment_uncached(
         }
         new_detections = _classify_detection_windows_parallel(
             windows=list(pending_intervals.values()),
-            classify_window=lambda window, current_tier_dir=tier_dir: classify_window(window, tier_dir=current_tier_dir),
+            classify_window=lambda window, directory=tier_dir: review.classify(
+                window, directory / f"window_{window.index:04d}", refinement=False,
+            ),
             classification_workers=settings.classification_workers,
         )
         detections.extend(new_detections)
@@ -930,19 +913,6 @@ def _detect_exercise_segment_uncached(
             else []
         )
 
-        def refine_static_challenge_whole_body(
-            coarse_span: DetectedSpan,
-        ) -> tuple[DetectedSpan, list[WindowDetection]]:
-            return refine_detected_span_with_smaller_windows(
-                video_path=sanitized_video_path,
-                output_dir=challenge_dir / "refinement",
-                client=active_client,
-                metadata=metadata,
-                coarse_span=coarse_span,
-                settings=settings,
-                exercise_name=exercise_name,
-            )
-
         def refine_static_challenge_window(
             coarse_span: DetectedSpan,
             focus: StaticChallengeFocus | None,
@@ -959,7 +929,11 @@ def _detect_exercise_segment_uncached(
                 )
                 if focused_result is not None:
                     return focused_result
-            return refine_static_challenge_whole_body(coarse_span)
+            return refine_detected_span_with_smaller_windows(
+                video_path=sanitized_video_path, output_dir=challenge_dir / "refinement",
+                client=active_client, metadata=metadata, coarse_span=coarse_span,
+                settings=settings, exercise_name=exercise_name,
+            )
 
         def static_challenge_focus_provider(
             coarse_span: DetectedSpan,
@@ -994,30 +968,18 @@ def _detect_exercise_segment_uncached(
             json.dumps(static_challenge_info, indent=2),
             encoding="utf-8",
         )
-    if detected_span is not None and settings.active_refinement_max_rounds > 0:
-        active_span, active_detections = refine_detected_span_with_active_search(
-            video_path=sanitized_video_path,
-            output_dir=output_dir / "active_refinement",
-            client=active_client,
-            metadata=metadata,
-            coarse_span=detected_span,
-            settings=settings,
-            exercise_name=exercise_name,
-        )
-        detected_span = active_span
-        detections.extend(active_detections)
-    if detected_span is not None and settings.enable_final_refinement:
-        refined_span, refinement_detections = refine_detected_span_with_smaller_windows(
-            video_path=sanitized_video_path,
-            output_dir=output_dir / "refinement",
-            client=active_client,
-            metadata=metadata,
-            coarse_span=detected_span,
-            settings=settings,
-            exercise_name=exercise_name,
-        )
-        detected_span = refined_span
-        detections.extend(refinement_detections)
+    if detected_span is not None:
+        for enabled, directory, refine in (
+            (settings.active_refinement_max_rounds > 0, "active_refinement", refine_detected_span_with_active_search),
+            (settings.enable_final_refinement, "refinement", refine_detected_span_with_smaller_windows),
+        ):
+            if enabled:
+                detected_span, additional = refine(
+                    video_path=sanitized_video_path, output_dir=output_dir / directory,
+                    client=active_client, metadata=metadata, coarse_span=detected_span,
+                    settings=settings, exercise_name=exercise_name,
+                )
+                detections.extend(additional)
     if detected_span is not None and settings.enable_boundary_refinement:
         detected_span = refine_selected_chunk_boundaries(
             video_path=sanitized_video_path,
@@ -1271,8 +1233,19 @@ def parse_support_dominance_payload(
     )
 
 
+def _canonicalize_aliased_payload(
+    payload: dict[str, object], aliases: dict[str, str],
+) -> dict[str, object]:
+    canonical = dict(payload)
+    for key, value in list(payload.items()):
+        target_key = aliases.get(re.sub(r"[^a-z0-9]+", "", str(key).lower()))
+        if target_key:
+            canonical[target_key] = value
+    return canonical
+
+
 def canonicalize_support_dominance_payload(payload: dict[str, object]) -> dict[str, object]:
-    aliases = {
+    return _canonicalize_aliased_payload(payload, {
         "supportdominance": "supportDominance",
         "supportdominancelabel": "supportDominance",
         "dominance": "supportDominance",
@@ -1280,14 +1253,7 @@ def canonicalize_support_dominance_payload(payload: dict[str, object]) -> dict[s
         "support": "supportDominance",
         "dominanceconfidence": "confidence",
         "supportDominanceevidence": "supportDominanceEvidence",
-    }
-    canonical = dict(payload)
-    for key, value in list(payload.items()):
-        normalized_key = re.sub(r"[^a-z0-9]+", "", str(key).lower())
-        target_key = aliases.get(normalized_key)
-        if target_key:
-            canonical[target_key] = value
-    return canonical
+    })
 
 
 def extract_support_dominance_payload_loose(raw: str) -> dict[str, object] | None:
@@ -1340,6 +1306,66 @@ def normalize_support_dominance_label(value: str) -> str:
     return "mixed_support"
 
 
+@dataclass(frozen=True)
+class _WindowReview:
+    video_path: Path
+    client: VisionClient
+    settings: DetectionSettings
+    exercise_name: str | None
+
+    def frames(self, window: DetectionWindow, directory: Path, *,
+               count: int, refinement: bool) -> list[Path]:
+        settings = self.settings
+        return extract_window_frames(
+            video_path=self.video_path,
+            window=window,
+            frames_per_window=count,
+            max_frame_width=settings.max_frame_width,
+            contact_sheet_enabled=settings.contact_sheet_enabled,
+            contact_sheet_columns=settings.contact_sheet_columns,
+            contact_sheet_tile_width=(settings.refinement_contact_sheet_tile_width
+                                      if refinement else settings.contact_sheet_tile_width),
+            contact_sheet_frames_per_sheet=settings.contact_sheet_frames_per_sheet,
+            contact_sheet_jpeg_quality=settings.contact_sheet_jpeg_quality,
+            contact_sheet_sequence_labels=settings.contact_sheet_sequence_labels,
+            output_dir=directory,
+        )
+
+    def classify(self, window: DetectionWindow, directory: Path, *, refinement: bool) -> WindowDetection:
+        count = self.settings.refinement_frames_per_window if refinement else self.settings.frames_per_window
+        return self.client.detect_window(
+            frame_paths=self.frames(window, directory, count=count, refinement=refinement),
+            window=window,
+            exercise_name=self.exercise_name,
+            require_complete_execution=True,
+        )
+
+    def refinement(self, detection: WindowDetection, parent: DetectedSpan, *,
+                   active: bool) -> DetectedSpan | None:
+        settings = self.settings
+        duration = parent.end_seconds - parent.start_seconds
+        refined = choose_detected_span(
+            detections=[detection],
+            confidence_threshold=settings.confidence_threshold,
+            merge_gap_seconds=min(settings.merge_gap_seconds, duration if active else settings.refinement_window_seconds),
+            min_segment_seconds=settings.min_segment_seconds,
+            max_segment_seconds=min(settings.max_segment_seconds, duration) if active else settings.max_segment_seconds,
+            settings=settings,
+        )
+        if refined is None:
+            return None
+        if not active and not refined_span_overlaps_coarse_span(refined_span=refined, coarse_span=parent):
+            return None
+        constrained = constrain_refined_span_to_coarse_span(
+            refined_span=refined, coarse_span=parent, settings=settings,
+        )
+        if constrained is not None and should_accept_refined_span(
+            parent_span=parent, refined_span=constrained, settings=settings,
+        ):
+            return constrained
+        return None
+
+
 def refine_detected_span_with_smaller_windows(
     *,
     video_path: Path,
@@ -1361,60 +1387,10 @@ def refine_detected_span_with_smaller_windows(
     if refinement_end <= refinement_start:
         return coarse_span, []
 
-    refinement_detections: list[WindowDetection] = []
-    window = DetectionWindow(
-        index=10_000,
-        start_seconds=refinement_start,
-        end_seconds=refinement_end,
-    )
-    frame_paths = extract_window_frames(
-        video_path=video_path,
-        window=window,
-        frames_per_window=settings.refinement_frames_per_window,
-        max_frame_width=settings.max_frame_width,
-        contact_sheet_enabled=settings.contact_sheet_enabled,
-        contact_sheet_columns=settings.contact_sheet_columns,
-        contact_sheet_tile_width=settings.refinement_contact_sheet_tile_width,
-        contact_sheet_frames_per_sheet=settings.contact_sheet_frames_per_sheet,
-        contact_sheet_jpeg_quality=settings.contact_sheet_jpeg_quality,
-        contact_sheet_sequence_labels=settings.contact_sheet_sequence_labels,
-        output_dir=output_dir / "window_0000",
-    )
-    refinement_detections.append(
-        client.detect_window(
-            frame_paths=frame_paths,
-            window=window,
-            exercise_name=exercise_name,
-            require_complete_execution=True,
-        )
-    )
-
-    refined_span = choose_detected_span(
-        detections=refinement_detections,
-        confidence_threshold=settings.confidence_threshold,
-        merge_gap_seconds=min(settings.merge_gap_seconds, settings.refinement_window_seconds),
-        min_segment_seconds=settings.min_segment_seconds,
-        max_segment_seconds=settings.max_segment_seconds,
-        settings=settings,
-    )
-    if refined_span is None:
-        return coarse_span, refinement_detections
-    if not refined_span_overlaps_coarse_span(refined_span=refined_span, coarse_span=coarse_span):
-        return coarse_span, refinement_detections
-    constrained_span = constrain_refined_span_to_coarse_span(
-        refined_span=refined_span,
-        coarse_span=coarse_span,
-        settings=settings,
-    )
-    if constrained_span is None:
-        return coarse_span, refinement_detections
-    if not should_accept_refined_span(
-        parent_span=coarse_span,
-        refined_span=constrained_span,
-        settings=settings,
-    ):
-        return coarse_span, refinement_detections
-    return constrained_span, refinement_detections
+    review = _WindowReview(video_path, client, settings, exercise_name)
+    window = DetectionWindow(index=10_000, start_seconds=refinement_start, end_seconds=refinement_end)
+    detection = review.classify(window, output_dir / "window_0000", refinement=True)
+    return review.refinement(detection, coarse_span, active=False) or coarse_span, [detection]
 
 
 STATIC_CHALLENGE_MAX_MODEL_CALLS = 1
@@ -1906,6 +1882,7 @@ def refine_detected_span_with_active_search(
     settings: DetectionSettings,
     exercise_name: str | None,
 ) -> tuple[DetectedSpan, list[WindowDetection]]:
+    review = _WindowReview(video_path, client, settings, exercise_name)
     current_span = coarse_span
     detections: list[WindowDetection] = []
     for round_index in range(max(0, settings.active_refinement_max_rounds)):
@@ -1921,56 +1898,14 @@ def refine_detected_span_with_active_search(
         if not subwindows:
             break
 
-        def classify_subwindow(window: DetectionWindow) -> WindowDetection:
-            frame_paths = extract_window_frames(
-                video_path=video_path,
-                window=window,
-                frames_per_window=settings.refinement_frames_per_window,
-                max_frame_width=settings.max_frame_width,
-                contact_sheet_enabled=settings.contact_sheet_enabled,
-                contact_sheet_columns=settings.contact_sheet_columns,
-                contact_sheet_tile_width=settings.refinement_contact_sheet_tile_width,
-                contact_sheet_frames_per_sheet=settings.contact_sheet_frames_per_sheet,
-                contact_sheet_jpeg_quality=settings.contact_sheet_jpeg_quality,
-                contact_sheet_sequence_labels=settings.contact_sheet_sequence_labels,
-                output_dir=output_dir / f"round_{round_index:02d}" / f"window_{window.index:04d}",
-            )
-            return client.detect_window(
-                frame_paths=frame_paths,
-                window=window,
-                exercise_name=exercise_name,
-                require_complete_execution=True,
-            )
-
-        accepted_span: DetectedSpan | None = None
-        for subwindow in order_active_refinement_windows(subwindows=subwindows, parent_span=current_span):
-            round_detection = classify_subwindow(subwindow)
-            detections.append(round_detection)
-            refined_span = choose_detected_span(
-                detections=[round_detection],
-                confidence_threshold=settings.confidence_threshold,
-                merge_gap_seconds=min(settings.merge_gap_seconds, current_duration),
-                min_segment_seconds=settings.min_segment_seconds,
-                max_segment_seconds=min(settings.max_segment_seconds, current_duration),
-                settings=settings,
-            )
-            if refined_span is None:
-                continue
-            constrained_span = constrain_refined_span_to_coarse_span(
-                refined_span=refined_span,
-                coarse_span=current_span,
-                settings=settings,
-            )
-            if constrained_span is None:
-                continue
-            if not should_accept_refined_span(
-                parent_span=current_span,
-                refined_span=constrained_span,
-                settings=settings,
-            ):
-                continue
-            accepted_span = constrained_span
-            break
+        accepted_span = None
+        round_dir = output_dir / f"round_{round_index:02d}"
+        for window in order_active_refinement_windows(subwindows=subwindows, parent_span=current_span):
+            detection = review.classify(window, round_dir / f"window_{window.index:04d}", refinement=True)
+            detections.append(detection)
+            accepted_span = review.refinement(detection, current_span, active=True)
+            if accepted_span is not None:
+                break
         if accepted_span is None:
             break
         if (accepted_span.end_seconds - accepted_span.start_seconds) >= current_duration - 0.05:
@@ -3591,19 +3526,12 @@ def build_unusable_window_detection(
 
 
 def canonicalize_detection_payload(payload: dict[str, object]) -> dict[str, object]:
-    aliases = {
+    return _canonicalize_aliased_payload(payload, {
         "movementstartseconds": "movement_start_seconds",
         "movementendseconds": "movement_end_seconds",
         "containsmovementstart": "contains_movement_start",
         "containsmovementend": "contains_movement_end",
-    }
-    canonical = dict(payload)
-    for key, value in list(payload.items()):
-        normalized_key = re.sub(r"[^a-z0-9]+", "", key.lower())
-        target_key = aliases.get(normalized_key)
-        if target_key:
-            canonical[target_key] = value
-    return canonical
+    })
 
 
 def canonicalize_execution_payload(payload: dict[str, object]) -> dict[str, object]:
@@ -3637,13 +3565,7 @@ def canonicalize_execution_payload(payload: dict[str, object]) -> dict[str, obje
         "titleorinstructionscreen": "title_or_instruction_screen",
         "screenwithembeddedvideo": "screen_with_embedded_video",
     }
-    canonical = dict(payload)
-    for key, value in list(payload.items()):
-        normalized_key = re.sub(r"[^a-z0-9]+", "", str(key).lower())
-        target_key = aliases.get(normalized_key)
-        if target_key:
-            canonical[target_key] = value
-    return canonical
+    return _canonicalize_aliased_payload(payload, aliases)
 
 
 def normalize_execution_timestamp(value: object, *, window: DetectionWindow) -> float | None:
@@ -3873,74 +3795,41 @@ def choose_detected_span(
     if model_candidates:
         return _select_best_model_execution_span(model_candidates)
 
-    interval_candidates = []
-    for index in positive_indices:
-        detection_window_interval = detection_to_interval(
-            detections[index],
-            confidence_threshold=confidence_threshold,
+    def valid(span: DetectedSpan) -> bool:
+        return _span_has_reasonable_length(
+            span, min_segment_seconds=min_segment_seconds, max_segment_seconds=max_segment_seconds,
         )
-        if detection_window_interval is not None:
-            interval_candidates.append(
-                _apply_boundary_hints_to_interval(
-                    interval=detection_window_interval,
-                    detection=detections[index],
-                )
-            )
-    interval_candidates = [
-        interval
-        for interval in interval_candidates
-        if _span_has_reasonable_length(
-            interval,
-            min_segment_seconds=min_segment_seconds,
-            max_segment_seconds=max_segment_seconds,
-        )
-    ]
-    if interval_candidates:
-        merged_intervals = merge_detection_intervals(
-            interval_candidates,
-            merge_gap_seconds=merge_gap_seconds,
-        )
-        merged_intervals = [
-            interval
-            for interval in merged_intervals
-            if _span_has_reasonable_length(
-                interval,
-                min_segment_seconds=min_segment_seconds,
-                max_segment_seconds=max_segment_seconds,
-            )
-        ]
-        if merged_intervals:
-            return _select_best_single_execution_span(merged_intervals)
 
-    interval_candidates = [
-        interval
-        for interval in _collect_cluster_boundaries_as_intervals(
-            detections=detections,
-            positive_indices=positive_indices,
-            min_segment_seconds=min_segment_seconds,
-            max_segment_seconds=max_segment_seconds,
-        )
-        if interval is not None
-    ]
-    if interval_candidates:
-        return _select_best_single_execution_span(interval_candidates)
+    intervals = []
+    for index in positive_indices:
+        detection = detections[index]
+        interval = detection_to_interval(detection, confidence_threshold=confidence_threshold)
+        if interval is not None:
+            interval = _apply_boundary_hints_to_interval(interval=interval, detection=detection)
+            if valid(interval):
+                intervals.append(interval)
+    if intervals:
+        merged = merge_detection_intervals(intervals, merge_gap_seconds=merge_gap_seconds)
+        candidates = [span for span in merged if valid(span)]
+        if candidates:
+            return _select_best_single_execution_span(candidates)
 
     clusters = cluster_positive_detections(detections, positive_indices=positive_indices)
-    if not clusters:
-        return None
-    merged = [
-        _collect_best_cluster_span(detections, cluster=cluster)
-        for cluster in clusters
+    candidates = [
+        span for cluster in clusters
+        for span in _cluster_boundary_spans(detections, cluster)
+        if valid(span)
     ]
-    merged = [
-        item
-        for item in merged
-        if _span_has_reasonable_length(
-            item,
-            min_segment_seconds=min_segment_seconds,
-            max_segment_seconds=max_segment_seconds,
-        )
-    ]
+    if candidates:
+        return _select_best_single_execution_span(candidates)
+
+    merged = []
+    for cluster in clusters:
+        span = _cluster_span(detections, cluster)
+        if span.end_seconds <= span.start_seconds:
+            span = build_cluster_span(detections, cluster=cluster)
+        if valid(span):
+            merged.append(span)
     if not merged:
         return None
     best = min(
@@ -4028,38 +3917,6 @@ def select_best_candidate_window_with_vlm(
     exercise_name: str | None,
     settings: DetectionSettings,
 ) -> int | None:
-    if settings.visual_decision_backend == "clef-systemone":
-        from exercise_motion_pkg.clef_systemone import request_window_selection, run_clef_visual_decision_exclusively
-
-        try:
-            result = run_clef_visual_decision_exclusively(
-                base_url=settings.clef_systemone_base_url,
-                caption_source=client,
-                exclusive_runner=settings.clef_gpu_exclusive_runner,
-                conflicting_base_urls=(settings.base_url,),
-                operation=lambda: request_window_selection(
-                    base_url=settings.clef_systemone_base_url,
-                    model=settings.clef_systemone_model,
-                    exercise_name=exercise_name,
-                    candidates=[
-                        {
-                            "window_index": detection.window.index,
-                            "start_seconds": detection.window.start_seconds,
-                            "end_seconds": detection.window.end_seconds,
-                            "frame_paths": [Path(path) for path in detection.frame_paths],
-                        }
-                        for detection in detections
-                    ],
-                    timeout_seconds=settings.request_timeout_seconds,
-                ),
-            )
-        except Exception:
-            LOGGER.warning("Clef comparative window choice failed; retaining the deterministic span.", exc_info=True)
-            return None
-        if not result["confidenceAccepted"]:
-            return None
-        selected_index = result["windowIndex"]
-        return int(selected_index) if selected_index is not None else None
     if settings.visual_decision_backend != "qwen-chat":
         raise ValueError(f"Unsupported visual-decision backend: {settings.visual_decision_backend!r}")
     frame_paths: list[Path] = []
@@ -4143,18 +4000,9 @@ def refine_selected_chunk_boundaries(
         start_seconds=selected_span.start_seconds,
         end_seconds=selected_span.end_seconds,
     )
-    frame_paths = extract_window_frames(
-        video_path=video_path,
-        window=window,
-        frames_per_window=max(2, settings.boundary_refinement_frames_per_window),
-        max_frame_width=settings.max_frame_width,
-        contact_sheet_enabled=settings.contact_sheet_enabled,
-        contact_sheet_columns=settings.contact_sheet_columns,
-        contact_sheet_tile_width=settings.refinement_contact_sheet_tile_width,
-        contact_sheet_frames_per_sheet=settings.contact_sheet_frames_per_sheet,
-        contact_sheet_jpeg_quality=settings.contact_sheet_jpeg_quality,
-        contact_sheet_sequence_labels=settings.contact_sheet_sequence_labels,
-        output_dir=output_dir / "window_0000",
+    frame_paths = _WindowReview(video_path, client, settings, exercise_name).frames(
+        window, output_dir / "window_0000",
+        count=max(2, settings.boundary_refinement_frames_per_window), refinement=True,
     )
     output_dir.mkdir(parents=True, exist_ok=True)
     raw = client.caption_images(
@@ -4167,94 +4015,43 @@ def refine_selected_chunk_boundaries(
     )
     (output_dir / "boundary_refinement_raw.txt").write_text(raw, encoding="utf-8")
     payload = extract_json_object(raw)
-    if payload is None:
+
+    def record_decision(**decision: object) -> None:
         (output_dir / "boundary_refinement_decision.json").write_text(
-            json.dumps(
-                {
-                    "accepted": False,
-                    "reason": "invalid_json",
-                    "selected_span": asdict(selected_span),
-                },
-                indent=2,
-            ),
-            encoding="utf-8",
+            json.dumps(decision, indent=2), encoding="utf-8",
         )
+
+    if payload is None:
+        record_decision(accepted=False, reason="invalid_json", selected_span=asdict(selected_span))
         return selected_span
     refined = parse_boundary_refinement_payload(
         payload=payload, selected_span=selected_span, verified_exposure_times=exposures,
     )
     if refined is None:
-        (output_dir / "boundary_refinement_decision.json").write_text(
-            json.dumps(
-                {
-                    "accepted": False,
-                    "reason": "invalid_or_low_confidence_refinement",
-                    "refinement_verified": False,
-                    "fallback": "unchanged_selected_span",
-                    "payload": payload,
-                    "selected_span": asdict(selected_span),
-                },
-                indent=2,
-            ),
-            encoding="utf-8",
+        record_decision(
+            accepted=False, reason="invalid_or_low_confidence_refinement",
+            refinement_verified=False, fallback="unchanged_selected_span",
+            payload=payload, selected_span=asdict(selected_span),
         )
         return selected_span
+    evidence = dict(payload=payload, selected_span=asdict(selected_span), refined_span=asdict(refined))
     parent_duration = selected_span.end_seconds - selected_span.start_seconds
-    refined_duration = refined.end_seconds - refined.start_seconds
     if parent_duration <= 0.0:
-        (output_dir / "boundary_refinement_decision.json").write_text(
-            json.dumps(
-                {
-                    "accepted": False,
-                    "reason": "invalid_parent_duration",
-                    "payload": payload,
-                    "selected_span": asdict(selected_span),
-                    "refined_span": asdict(refined),
-                },
-                indent=2,
-            ),
-            encoding="utf-8",
+        record_decision(accepted=False, reason="invalid_parent_duration", **evidence)
+        return selected_span
+    minimum = boundary_refinement_min_duration_seconds(parent_duration=parent_duration, settings=settings)
+    if refined.end_seconds - refined.start_seconds < minimum:
+        record_decision(
+            accepted=False, reason="refined_span_too_short", **evidence,
+            min_duration_ratio=settings.min_boundary_refinement_duration_ratio,
+            min_segment_seconds=settings.min_segment_seconds,
+            minimum_refined_duration_seconds=minimum,
         )
         return selected_span
-    minimum_refined_duration = boundary_refinement_min_duration_seconds(
-        parent_duration=parent_duration,
-        settings=settings,
-    )
-    if refined_duration < minimum_refined_duration:
-        (output_dir / "boundary_refinement_decision.json").write_text(
-            json.dumps(
-                {
-                    "accepted": False,
-                    "reason": "refined_span_too_short",
-                    "payload": payload,
-                    "selected_span": asdict(selected_span),
-                    "refined_span": asdict(refined),
-                    "min_duration_ratio": settings.min_boundary_refinement_duration_ratio,
-                    "min_segment_seconds": settings.min_segment_seconds,
-                    "minimum_refined_duration_seconds": minimum_refined_duration,
-                },
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
-        return selected_span
-    unchanged_span = (
-        refined.start_seconds == selected_span.start_seconds
-        and refined.end_seconds == selected_span.end_seconds
-    )
-    (output_dir / "boundary_refinement_decision.json").write_text(
-        json.dumps(
-            {
-                "accepted": not unchanged_span,
-                "refinement_verified": True,
-                "reason": "verified_refinement" if not unchanged_span else "verified_no_boundary_change",
-                "payload": payload,
-                "selected_span": asdict(selected_span),
-                "refined_span": asdict(refined),
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
+    changed = refined.start_seconds != selected_span.start_seconds or refined.end_seconds != selected_span.end_seconds
+    record_decision(
+        accepted=changed, refinement_verified=True,
+        reason="verified_refinement" if changed else "verified_no_boundary_change", **evidence,
     )
     return refined
 
@@ -4430,107 +4227,22 @@ def _apply_boundary_hints_to_interval(
     )
 
 
-def _collect_cluster_boundaries_as_intervals(
-    *,
-    detections: list[WindowDetection],
-    positive_indices: list[int],
-    min_segment_seconds: float,
-    max_segment_seconds: float,
-) -> list[DetectedSpan]:
-    clusters = cluster_positive_detections(detections, positive_indices=positive_indices)
-    if not clusters:
-        return []
-    interval_candidates: list[DetectedSpan] = []
-    for cluster in clusters:
-        cluster_intervals = _collect_cluster_boundary_candidates(
-            detections=detections,
-            cluster=cluster,
-            min_segment_seconds=min_segment_seconds,
-            max_segment_seconds=max_segment_seconds,
-        )
-        interval_candidates.extend(cluster_intervals)
-    return interval_candidates
-
-
-def _collect_cluster_boundary_candidates(
-    *,
-    detections: list[WindowDetection],
-    cluster: list[int],
-    min_segment_seconds: float,
-    max_segment_seconds: float,
-) -> list[DetectedSpan]:
-    effective_cluster = trim_cluster_to_rep_boundaries(detections, cluster=cluster)
-    if not effective_cluster:
-        return []
-    start_candidates = [
-        index
-        for index in effective_cluster
-        if detections[index].contains_movement_start
-        or detections[index].movement_start_seconds is not None
+def _cluster_boundary_spans(
+    detections: list[WindowDetection], cluster: list[int],
+) -> Iterator[DetectedSpan]:
+    trimmed = trim_cluster_to_rep_boundaries(detections, cluster=cluster)
+    ends = [
+        index for index in trimmed
+        if detections[index].contains_movement_end or detections[index].movement_end_seconds is not None
     ]
-    end_candidates = [
-        index
-        for index in effective_cluster
-        if detections[index].contains_movement_end
-        or detections[index].movement_end_seconds is not None
-    ]
-    intervals: list[DetectedSpan] = []
-    if start_candidates and end_candidates:
-        for start_index in start_candidates:
-            for end_index in end_candidates:
-                if end_index < start_index:
-                    continue
-                span_indices = [index for index in effective_cluster if start_index <= index <= end_index]
-                if not span_indices:
-                    continue
-                interval = _build_cluster_span_with_optional_hints(
-                    detections=detections,
-                    cluster=span_indices,
-                )
-                if interval is None or not _span_has_reasonable_length(
-                    interval,
-                    min_segment_seconds=min_segment_seconds,
-                    max_segment_seconds=max_segment_seconds,
-                ):
-                    continue
-                intervals.append(interval)
-    return intervals
-
-
-def _build_cluster_span_with_optional_hints(
-    *,
-    detections: list[WindowDetection],
-    cluster: list[int],
-) -> DetectedSpan | None:
-    cluster_detections = [detections[index] for index in cluster]
-    first = cluster_detections[0]
-    last = cluster_detections[-1]
-    start_seconds = first.window.start_seconds
-    end_seconds = last.window.end_seconds
-    if end_seconds <= start_seconds:
-        return None
-    return DetectedSpan(
-        start_seconds=start_seconds,
-        end_seconds=end_seconds,
-        confidence=max(item.confidence for item in cluster_detections),
-        average_camera_variation=(
-            sum(item.camera_variation for item in cluster_detections) / len(cluster_detections)
-        ),
-        contributing_windows=[item.window.index for item in cluster_detections],
-    )
-
-
-def _collect_best_cluster_span(
-    detections: list[WindowDetection],
-    *,
-    cluster: list[int],
-) -> DetectedSpan:
-    interval = _build_cluster_span_with_optional_hints(detections=detections, cluster=cluster)
-    if interval is not None:
-        return interval
-    return build_cluster_span(detections=detections, cluster=cluster)
-
-
+    for start in trimmed:
+        first = detections[start]
+        if not first.contains_movement_start and first.movement_start_seconds is None:
+            continue
+        for end in ends:
+            if end < start or detections[end].window.end_seconds <= first.window.start_seconds:
+                continue
+            yield _cluster_span(detections, [index for index in trimmed if start <= index <= end])
 
 
 def _collect_model_execution_candidates(
@@ -4689,7 +4401,11 @@ def cluster_positive_detections(
 
 def build_cluster_span(detections: list[WindowDetection], *, cluster: list[int]) -> DetectedSpan:
     effective_cluster = trim_cluster_to_rep_boundaries(detections, cluster=cluster)
-    cluster_detections = [detections[index] for index in effective_cluster]
+    return _cluster_span(detections, effective_cluster)
+
+
+def _cluster_span(detections: list[WindowDetection], cluster: list[int]) -> DetectedSpan:
+    cluster_detections = [detections[index] for index in cluster]
     first = cluster_detections[0]
     last = cluster_detections[-1]
     start_seconds = first.window.start_seconds

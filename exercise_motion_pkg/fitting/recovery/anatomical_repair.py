@@ -46,26 +46,6 @@ def _body_axis_second_differences(points, names):
     return np.rad2deg(np.sqrt(np.sum(differences ** 2, axis=(-2, -1))))
 
 
-def _spike_frames(second_differences):
-    """Frames whose axis jump is both locally isolated and absolutely large.
-
-    Returns middle-frame indices (the second-difference alignment), sorted
-    worst first. Legitimate fast motion raises the neighborhood too, so its
-    contrast test never fires.
-    """
-    if second_differences is None or len(second_differences) < 3:
-        return []
-    spikes = []
-    for i in range(1, len(second_differences) - 1):
-        neighbors = max(second_differences[i - 1], second_differences[i + 1])
-        if (second_differences[i] > ANATOMY_SPIKE_FLOOR_DEGREES
-                and second_differences[i] > ANATOMY_SPIKE_CONTRAST * neighbors):
-            spikes.append(i)
-    spikes.sort(key=lambda i: second_differences[i], reverse=True)
-    # Middle-frame index -> frame index in the points array.
-    return [i + 1 for i in spikes]
-
-
 # Cap pathological pre-solve burn, but leave room for hard multi-frame repairs.
 # Short clips stay near the historical 480 floor. Long clips with widespread
 # source violations need ~12–15 evals per bad frame (measured); a fixed 480

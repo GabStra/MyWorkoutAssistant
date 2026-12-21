@@ -152,6 +152,30 @@ def _source_pose_measurement_summary(values: list[float]) -> dict[str, Any] | No
     }
 
 
+def _source_torso_geometry(shoulder, hip):
+    torso_dx = abs(float(shoulder[0]) - float(hip[0]))
+    torso_dy = abs(float(shoulder[1]) - float(hip[1]))
+    torso_length = max(1e-6, math.hypot(torso_dx, torso_dy))
+    vertical_fraction = torso_dy / torso_length
+    hinge_ratio = torso_dx / max(torso_dy, 1e-6)
+    return torso_dx, torso_dy, vertical_fraction, hinge_ratio
+
+
+def _source_knee_angles(joints):
+    return [
+        angle
+        for angle in (
+            source_pose_joint_angle_2d(
+                joints.get("left_hip"), joints.get("left_knee"), joints.get("left_ankle")
+            ),
+            source_pose_joint_angle_2d(
+                joints.get("right_hip"), joints.get("right_knee"), joints.get("right_ankle")
+            ),
+        )
+        if angle is not None
+    ]
+
+
 def source_pose_endpoint_sample_geometry(
     frames: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
@@ -191,11 +215,8 @@ def source_pose_endpoint_sample_geometry(
         lower_y = max((float(point[1]) for point in ankles), default=float(hip[1]))
         upper_y = float(nose[1]) if is_point3(nose) else float(shoulder[1])
         body_span = max(1e-6, lower_y - upper_y)
-        torso_dx = abs(float(shoulder[0]) - float(hip[0]))
-        torso_dy = abs(float(shoulder[1]) - float(hip[1]))
-        torso_length = max(1e-6, math.hypot(torso_dx, torso_dy))
-        vertical_fraction = torso_dy / torso_length
-        hinge_ratio = torso_dx / max(torso_dy, 1e-6)
+        torso_dx, torso_dy, vertical_fraction, hinge_ratio = _source_torso_geometry(
+            shoulder, hip)
         wrist_y = (
             statistics.median(float(point[1]) for point in wrists)
             if wrists
@@ -204,18 +225,7 @@ def source_pose_endpoint_sample_geometry(
         nose_y = (
             float(nose[1]) if is_point3(nose) else float(shoulder[1]) - body_span * 0.12
         )
-        knee_angles = [
-            angle
-            for angle in (
-                source_pose_joint_angle_2d(
-                    joints.get("left_hip"), joints.get("left_knee"), joints.get("left_ankle")
-                ),
-                source_pose_joint_angle_2d(
-                    joints.get("right_hip"), joints.get("right_knee"), joints.get("right_ankle")
-                ),
-            )
-            if angle is not None
-        ]
+        knee_angles = _source_knee_angles(joints)
         knee_angle = statistics.median(knee_angles) if knee_angles else None
         left_shoulder = joints.get("left_shoulder")
         right_shoulder = joints.get("right_shoulder")
@@ -323,21 +333,11 @@ def source_pose_endpoint_features(frames: list[dict[str, Any]]) -> dict[str, Any
         body_span=body_span,
     )
 
-    torso_dx = abs(shoulder[0] - hip[0])
-    torso_dy = abs(shoulder[1] - hip[1])
-    torso_length = max(1e-6, math.hypot(torso_dx, torso_dy))
-    vertical_fraction = torso_dy / torso_length
-    hinge_ratio = torso_dx / max(torso_dy, 1e-6)
+    _torso_dx, _torso_dy, vertical_fraction, hinge_ratio = _source_torso_geometry(
+        shoulder, hip)
     torso_orientation = source_pose_torso_orientation(vertical_fraction, hinge_ratio)
 
-    knee_angles = [
-        angle
-        for angle in (
-            source_pose_joint_angle_2d(joints["left_hip"], joints["left_knee"], joints["left_ankle"]),
-            source_pose_joint_angle_2d(joints["right_hip"], joints["right_knee"], joints["right_ankle"]),
-        )
-        if angle is not None
-    ]
+    knee_angles = _source_knee_angles(joints)
     knee_angle = statistics.median(knee_angles) if knee_angles else None
     knee_state = source_pose_knee_state(knee_angle)
 
@@ -402,33 +402,16 @@ def source_pose_endpoint_features(frames: list[dict[str, Any]]) -> dict[str, Any
         "medianJointPositions": {name: point for name, point in joints.items() if point is not None},
         "sampleGeometry": {
             "sampleCount": len(sample_rows),
-            "torsoVerticalFraction": _source_pose_measurement_summary(
-                [row["torsoVerticalFraction"] for row in sample_rows]
-            ),
-            "torsoHingeRatio": _source_pose_measurement_summary(
-                [row["torsoHingeRatio"] for row in sample_rows]
-            ),
-            "torsoAxisAngleDegrees": _source_pose_measurement_summary(
-                [row["torsoAxisAngleDegrees"] for row in sample_rows]
-            ),
-            "handHeightRatio": _source_pose_measurement_summary(
-                [row["handHeightRatio"] for row in sample_rows]
-            ),
-            "kneeAngleDegrees": _source_pose_measurement_summary(
-                [row["kneeAngleDegrees"] for row in sample_rows]
-            ),
-            "stanceToShoulderWidthRatio": _source_pose_measurement_summary(
-                [row["stanceToShoulderWidthRatio"] for row in sample_rows]
-            ),
-            "pelvisX": _source_pose_measurement_summary(
-                [row["pelvisX"] for row in sample_rows]
-            ),
-            "pelvisY": _source_pose_measurement_summary(
-                [row["pelvisY"] for row in sample_rows]
-            ),
-            "bodySpan": _source_pose_measurement_summary(
-                [row["bodySpan"] for row in sample_rows]
-            ),
+            **{
+                field: _source_pose_measurement_summary(
+                    [row[field] for row in sample_rows]
+                )
+                for field in (
+                    "torsoVerticalFraction", "torsoHingeRatio", "torsoAxisAngleDegrees",
+                    "handHeightRatio", "kneeAngleDegrees", "stanceToShoulderWidthRatio",
+                    "pelvisX", "pelvisY", "bodySpan",
+                )
+            },
         },
         "labelSamples": label_samples,
         "ambiguousLabels": ambiguous_labels,

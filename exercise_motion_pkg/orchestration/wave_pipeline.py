@@ -14,7 +14,7 @@ from contextlib import nullcontext
 from contextvars import ContextVar, copy_context
 from queue import Empty, Queue
 from types import MethodType, SimpleNamespace
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -84,7 +84,7 @@ from exercise_motion_pkg.source_support_stage import (
     persist_exact_source_support_evidence as _persist_exact_source_support_evidence,
     refresh_source_foot_contacts_from_dense_sole_review as _refresh_source_foot_contacts_from_dense_sole_review,
     reclassify_source_foot_contacts_from_timeline as _reclassify_source_foot_contacts_from_timeline,
-    source_support_readiness_route as _shared_source_support_readiness_route,
+    source_support_readiness_route,
     write_json_atomic as _write_json_atomic,
 )
 
@@ -169,6 +169,26 @@ class StagedWaveItem:
     source_review_turn_id: str | None = None
     source_reference_target: dict[str, Any] | None = None
     allow_alternate_video_discovery: bool = False
+
+
+@dataclass
+class _FinalJob:
+    """One ready exercise, shared only across its own sequential fit passes."""
+
+    item: StagedWaveItem
+    sources: list[tuple[RankedCandidate, Path]]
+    attempts: list[dict[str, Any]] = field(default_factory=list)
+    timings: dict[str, float] = field(default_factory=dict)
+    queued_at: float = 0.0
+    admitted: bool = False
+    available_seconds: float = float("inf")
+
+    @property
+    def spent(self) -> float:
+        # Waiting for the executor does not spend the candidate's fit budget.
+        return self.timings.get("renderPrefetchWaitSeconds", 0.) + self.timings.get(
+            "pipelineProcessingSeconds", 0.
+        )
 
 
 def _source_review_request(item: StagedWaveItem) -> BakeAndRankRequest | SimpleNamespace:
@@ -375,80 +395,61 @@ def _validated_source_review_input_supersession(
     record = (explicit_supersessions or {}).get(candidate_key)
     if not isinstance(record, dict):
         return None
-    expected_prior = record.get("priorInputIdentitySha256")
-    expected_current = record.get("currentInputIdentitySha256")
-    expected_context = record.get("sourceReferenceReviewContextSha256")
-    expected_spec = record.get("sourceReferenceVisualReviewSpecSha256")
-    expected_target = record.get("targetExerciseId")
-    expected_policy = record.get("sourceReferenceVisualReviewSpecPolicyVersion")
-    stored_supersession = (
-        prior_reservation_details.get("supersession")
-        if isinstance(prior_reservation_details, dict) else None
-    )
-    prior_details_match = (
-        not prior_details_present
-        or (
-            isinstance(prior_reservation_details, dict)
-            and isinstance(stored_supersession, dict)
-            and str(prior_reservation_details.get("inputIdentitySha256") or "").casefold()
-            == str(prior_identity or "").casefold()
-            and str(prior_reservation_details.get("sourceReferenceReviewContextSha256") or "").casefold()
-            == str(current_context_sha256 or "").casefold()
-            and prior_reservation_details.get("sourceReferenceVisualReviewSpecPolicyVersion")
-            == visual_spec_policy_version
-            and str(prior_reservation_details.get("sourceReferenceVisualReviewSpecSha256") or "").casefold()
-            == str(visual_spec_sha256 or "").casefold()
-            and any(
-                isinstance(value, str)
-                and value.casefold() == str(stored_supersession.get("priorInputIdentitySha256") or "").casefold()
-                for value in input_history
-            )
-            and str(stored_supersession.get("currentInputIdentitySha256") or "").casefold()
-            == str(prior_identity or "").casefold()
-            and str(stored_supersession.get("sourceReferenceReviewContextSha256") or "").casefold()
-            == str(current_context_sha256 or "").casefold()
-            and stored_supersession.get("sourceReferenceVisualReviewSpecPolicyVersion")
-            == visual_spec_policy_version
-            and str(stored_supersession.get("sourceReferenceVisualReviewSpecSha256") or "").casefold()
-            == str(visual_spec_sha256 or "").casefold()
-            and stored_supersession.get("targetExerciseId") == target_exercise_id
-            and stored_supersession.get("sourceApprovalGranted") is False
-            and any(
-                isinstance(value, str) and value.casefold() == str(prior_identity or "").casefold()
-                for value in input_history
-            )
-        )
-    )
-    if (
-        not historical_attempt
-        or acknowledged
-        or current_validated_pass
-        or not prior_details_match
-        or not _source_review_authority._is_sha256_identity(prior_identity)
-        or not _source_review_authority._is_sha256_identity(current_identity)
-        or not _source_review_authority._is_sha256_identity(expected_prior)
-        or not _source_review_authority._is_sha256_identity(expected_current)
-        or not _source_review_authority._is_sha256_identity(expected_context)
-        or not _source_review_authority._is_sha256_identity(expected_spec)
-        or str(expected_prior).casefold() != str(prior_identity).casefold()
-        or str(expected_current).casefold() != str(current_identity).casefold()
-        or str(expected_context).casefold() != current_context_sha256.casefold()
-        or str(expected_spec).casefold() != visual_spec_sha256.casefold()
-        or type(expected_policy) is not int
-        or expected_policy != visual_spec_policy_version
-        or not isinstance(target_exercise_id, str)
-        or expected_target != target_exercise_id
-        or record.get("reason") != _EXPLICIT_VISUAL_SPEC_SUPERSESSION_REASON
-        or current_identity.casefold() == str(prior_identity).casefold()
-        or any(
-            isinstance(value, str) and value.casefold() == current_identity.casefold()
-            for value in input_history
-        )
-    ):
+    if not historical_attempt or acknowledged or current_validated_pass:
         return None
+    if not isinstance(target_exercise_id, str) or record.get("targetExerciseId") != target_exercise_id:
+        return None
+    if record.get("reason") != _EXPLICIT_VISUAL_SPEC_SUPERSESSION_REASON:
+        return None
+    is_digest = _source_review_authority._is_sha256_identity
+    if not is_digest(prior_identity) or not is_digest(current_identity):
+        return None
+    history = {value.casefold() for value in input_history if isinstance(value, str)}
+    prior = str(prior_identity).casefold()
+    current = current_identity.casefold()
+    if current == prior or current in history:
+        return None
+
+    context_key = "sourceReferenceReviewContextSha256"
+    spec_key = "sourceReferenceVisualReviewSpecSha256"
+    policy_key = "sourceReferenceVisualReviewSpecPolicyVersion"
+    expected = {
+        "priorInputIdentitySha256": prior,
+        "currentInputIdentitySha256": current,
+        context_key: current_context_sha256.casefold(),
+        spec_key: visual_spec_sha256.casefold(),
+    }
+    for key, digest in expected.items():
+        value = record.get(key)
+        if not is_digest(value) or str(value).casefold() != digest:
+            return None
+    if type(record.get(policy_key)) is not int or record[policy_key] != visual_spec_policy_version:
+        return None
+
+    if prior_details_present:
+        if not isinstance(prior_reservation_details, dict):
+            return None
+        stored = prior_reservation_details.get("supersession")
+        if not isinstance(stored, dict):
+            return None
+        # Both the reservation and its embedded audit must bind the same prior
+        # request and visual spec. Neither can grant source approval.
+        for row, identity_key in (
+            (prior_reservation_details, "inputIdentitySha256"),
+            (stored, "currentInputIdentitySha256"),
+        ):
+            if (str(row.get(identity_key) or "").casefold() != prior
+                    or str(row.get(context_key) or "").casefold() != expected[context_key]
+                    or str(row.get(spec_key) or "").casefold() != expected[spec_key]
+                    or row.get(policy_key) != visual_spec_policy_version):
+                return None
+        if (str(stored.get("priorInputIdentitySha256") or "").casefold() not in history
+                or prior not in history or stored.get("targetExerciseId") != target_exercise_id
+                or stored.get("sourceApprovalGranted") is not False):
+            return None
     return {
-        "priorInputIdentitySha256": str(prior_identity).casefold(),
-        "currentInputIdentitySha256": current_identity.casefold(),
+        "priorInputIdentitySha256": prior,
+        "currentInputIdentitySha256": current,
         "reason": _EXPLICIT_VISUAL_SPEC_SUPERSESSION_REASON,
         "sourceReferenceReviewContextSha256": current_context_sha256.casefold(),
         "sourceReferenceVisualReviewSpecPolicyVersion": visual_spec_policy_version,
@@ -621,25 +622,15 @@ def wave_retry_disposition(state: dict[str, Any]) -> str:
                 )
             )
 
-        evidence_gaps = [
-            attempt for attempt in attempts
-            if isinstance(attempt, dict) and candidate_support_gap(attempt)
-        ]
-        # An exact source that cannot prove required contact evidence is not
-        # approved, but it also should not block trying another source. Keep
-        # true review/infrastructure failures on the human review path.
-        if evidence_gaps and all(
-            bool(attempt.get("candidateKey"))
-            for attempt in evidence_gaps
-        ):
-            unresolved_reviews = [
-                attempt for attempt in attempts
-                if isinstance(attempt, dict)
-                and attempt.get("status") == "needs_source_review"
-                and not candidate_support_gap(attempt)
-            ]
-            if not unresolved_reviews:
-                return "next_source"
+        # Only candidate-specific support gaps may advance to another source.
+        reviews = []
+        for attempt in attempts:
+            if isinstance(attempt, dict):
+                support_gap = candidate_support_gap(attempt)
+                if attempt.get("status") == "needs_source_review":
+                    reviews.append(support_gap and bool(attempt.get("candidateKey")))
+        if reviews and all(reviews):
+            return "next_source"
         return "retry_review"
     if state.get("source", {}).get("failureReason") == "source_turn_deferred":
         return "continue_source"
@@ -751,16 +742,6 @@ def wave_retry_disposition(state: dict[str, Any]) -> str:
         # are reserved for states that carry an actual error or no exhaustion proof.
         return "source_work_parked"
     return "retry_infrastructure"
-
-
-def source_support_readiness_route(readiness: dict[str, Any]) -> tuple[str, list[str]]:
-    """Route contact-evidence gaps to retained-source review.
-
-    Even a same-time disagreement between contact observers is a conflict in
-    evidence, not a verified contract violation. Source rejection remains owned
-    by the independent source/contract gates. Older payloads are unresolved.
-    """
-    return _shared_source_support_readiness_route(readiness)
 
 
 def finalize_with_bounded_review_retry(operation: Callable[[], dict[str, Any]]) -> dict[str, Any]:
@@ -1869,13 +1850,21 @@ def run_staged_bake_wave(
     from exercise_motion_pkg.gvhmr_prepare import start_for_wave
     preparation = start_for_wave(items, build_gvhmr_command)
     try:
-        if render_executor is not None:
+        executor_scope = (
+            nullcontext(render_executor)
+            if render_executor is not None
+            else ThreadPoolExecutor(
+                max_workers=render_prefetch_worker_count,
+                thread_name_prefix="motion-render-prefetch",
+            )
+        )
+        with executor_scope as executor:
             report = _run_staged_bake_wave(
                 items,
                 workspace=workspace,
                 wave_id=wave_id,
                 progress=progress,
-                render_executor=render_executor,
+                render_executor=executor,
                 accelerator_phase=accelerator_phase,
                 render_prefetch_workers=active_render_prefetch_workers,
                 render_prefetch_enabled=render_prefetch_enabled,
@@ -1884,25 +1873,6 @@ def run_staged_bake_wave(
                 heartbeat_stop=heartbeat_stop,
                 source_review_input_supersessions=source_review_input_supersessions,
             )
-        else:
-            with ThreadPoolExecutor(
-                max_workers=render_prefetch_worker_count,
-                thread_name_prefix="motion-render-prefetch",
-            ) as owned_render_executor:
-                report = _run_staged_bake_wave(
-                    items,
-                    workspace=workspace,
-                    wave_id=wave_id,
-                    progress=progress,
-                    render_executor=owned_render_executor,
-                    accelerator_phase=accelerator_phase,
-                    render_prefetch_workers=active_render_prefetch_workers,
-                    render_prefetch_enabled=render_prefetch_enabled,
-                    render_futures=render_futures,
-                    render_workspaces=render_workspaces,
-                    heartbeat_stop=heartbeat_stop,
-                    source_review_input_supersessions=source_review_input_supersessions,
-                )
     except BaseException:
         _drain_render_prefetch_futures(
             render_futures,
@@ -2053,14 +2023,107 @@ class _SourceReviewCursor:
             for key, values in history.items() if str(key).strip() and isinstance(values, list)
         } if isinstance(history, dict) else {}
 
-    def reserve_input(self, key: str, identity: str, details: dict[str, Any]) -> None:
-        history = list(self.history.get(key, []))
-        for value in (self.inputs.get(key), identity):
-            if isinstance(value, str) and value not in history:
-                history.append(value)
-        self.history[key] = history
-        self.inputs[key] = identity
-        self.details[key] = details
+    def select_candidates(
+        self, candidates: list[RankedCandidate], request: BakeAndRankRequest | SimpleNamespace,
+        caption_images: Callable[..., str], validated_identity: Callable[[RankedCandidate], str | None],
+        supersessions: dict[str, dict[str, Any]] | None,
+    ) -> list[RankedCandidate]:
+        """Resolve evidence before reserving any new review or charging its budget."""
+        keyed = [(_candidate_key(candidate), candidate) for candidate in candidates]
+        self.validated: dict[str, str] = {}
+        for key, candidate in keyed:
+            if key in self.prior_keys or key in self.acknowledged:
+                identity = validated_identity(candidate)
+                if identity is not None:
+                    self.validated[key] = identity
+        workspaces = {key: request.workspace / candidate.workspace_slug for key, candidate in keyed}
+        self.legacy: dict[str, str] = {}
+        for key, _ in keyed:
+            replay = _source_review_authority.candidate_source_review_replay_identity(workspaces[key])
+            if replay is not None:
+                self.legacy[key] = replay
+
+        self.pending_inputs: dict[str, dict[str, Any]] = {}
+        upgrades = set()
+        for key, candidate in keyed:
+            if (key not in self.prior_keys or key in self.acknowledged or key in self.validated
+                    or (key in self.details and key not in (supersessions or {}))):
+                continue
+            result = _source_review_request_input_identity(candidate, request, caption_images=caption_images)
+            if result is None:
+                continue
+            identity, context, version, spec, legacy = result
+            prior = self.inputs.get(key)
+            upgrade = (
+                isinstance(prior, str) and prior.casefold() == legacy.casefold()
+                and identity.casefold() != legacy.casefold() and key not in self.details
+                and version > 0 and len(spec) == 64
+            )
+            audit = _validated_source_review_input_supersession(
+                key, supersessions,
+                prior_identity=prior, current_identity=identity, current_context_sha256=context,
+                visual_spec_policy_version=version, visual_spec_sha256=spec,
+                target_exercise_id=getattr(request, "source_reference_target_exercise_id", None),
+                historical_attempt=key in self.prior_keys, acknowledged=key in self.acknowledged,
+                current_validated_pass=key in self.validated, prior_details_present=key in self.details,
+                prior_reservation_details=self.details.get(key), input_history=self.history.get(key, []),
+            )
+            if key in self.inputs and not upgrade and audit is None:
+                continue
+            if not _legacy_source_review_mapping_context_is_new(workspaces[key], context):
+                continue
+            self.pending_inputs[key] = {
+                "inputIdentitySha256": identity,
+                "legacyInputIdentitySha256": legacy,
+                "sourceReferenceReviewContextSha256": context,
+                "sourceReferenceVisualReviewSpecPolicyVersion": version,
+                "sourceReferenceVisualReviewSpecSha256": spec,
+                **({"supersession": audit} if audit is not None else {}),
+            }
+            if upgrade or audit is not None:
+                upgrades.add(key)
+
+        blocked = set(retained_source_attempt_keys(
+            self.prior_keys, workspaces,
+            current_validated_review_identities=self.validated,
+            acknowledged_review_identities=self.acknowledged,
+            legacy_replay_reservations=self.replays,
+            current_source_review_input_identities={
+                key: details["inputIdentitySha256"] for key, details in self.pending_inputs.items()
+            },
+            source_review_input_reservations=self.inputs,
+            source_review_input_reservation_history=self.history,
+            eligible_legacy_input_keys=set(self.pending_inputs),
+            allow_visual_spec_upgrade_keys=upgrades,
+        ))
+        blocked.update(
+            key for key in self.acknowledged
+            if _source_review_authority.source_review_evidence_blocks_attempt(
+                key, self.validated, self.acknowledged,
+                candidate_workspace=workspaces.get(key), legacy_replay_reservations=self.replays,
+            )
+        )
+        return [candidate for key, candidate in keyed if key not in blocked]
+
+    def begin_attempt(self, attempt: dict[str, Any], budget: _SourceTurnBudget, budget_path: Path) -> None:
+        budget.begin_attempt()
+        key = attempt["candidateKey"]
+        if key in self.pending_inputs:
+            # Persist the charged migration before any review or acknowledgement.
+            details = self.pending_inputs[key]
+            identity = details["inputIdentitySha256"]
+            history = self.history.setdefault(key, [])
+            for value in (self.inputs.get(key), identity):
+                if isinstance(value, str) and value not in history:
+                    history.append(value)
+            self.inputs[key] = identity
+            self.details[key] = details
+            self.save(budget, key, [attempt])
+            _write_json_atomic(budget_path, budget.resume_fields())
+        if key in self.validated:
+            self.acknowledged[key] = self.validated[key]
+        elif key in self.legacy:
+            self.replays[key] = self.legacy[key]
 
     def save(
         self,
@@ -2095,6 +2158,78 @@ class _SourceReviewCursor:
             "attemptedVideoIds": list(dict.fromkeys(videos)),
             **budget.resume_fields(),
         })
+
+
+def _record_support_decision(
+    stage: dict[str, Any], attempt: dict[str, Any], budget: _SourceTurnBudget, *, pending: bool,
+) -> tuple[str | None, str | None]:
+    """Record the contact gate and return its event and any new turn blocker."""
+    contract = stage["contractStatus"]
+    readiness = stage["readiness"]
+    if stage["contradiction"]:
+        raise SourceCandidateRejected(
+            "Exact-source support evidence contradicts the exercise contract.",
+            reason_tags=["body_support_contract_contradicted", *contract.get("failures", [])],
+            evidence={"bodySupportContract": contract},
+        )
+    if stage["timelineError"] is not None:
+        raise stage["timelineError"]
+
+    insufficient = stage["contractInsufficient"]
+    if not pending and not insufficient and readiness.get("passed"):
+        return None, None
+    disposition = stage.get("cutDisposition") or {}
+    reused = disposition.get("reused")
+    blocker = None
+    if pending:
+        if not (reused and disposition.get("status") == "pending_inference_terminal"):
+            attempt["sourceSupportQualification"] = {
+                "status": "pending_inference",
+                "passed": False,
+                "ready": False,
+                "reconstructionOnly": True,
+                "acceptanceEligible": False,
+                "pendingInferenceRequirements": contract.get("pendingInferenceRequirements"),
+                "footReconstructionHypotheses": stage.get("footReconstructionHypotheses"),
+                "independentReadiness": readiness,
+            }
+            return "source-bound support is pending geometry inference; allowing reconstruction only.", None
+        reasons = disposition.get("reasons", [])
+        attempt.update(status="needs_source_review", failureOwner="source_evidence",
+                       reasonTags=["pending_inference_terminal", *reasons])
+        event = ("pending support inference already ended for this exact cut and "
+                 f"dependencies ({', '.join(reasons)}); not reconstructing it again.")
+    elif insufficient:
+        reasons = list(contract.get("failures", []))
+        if not stage["persisted"] and stage["refreshed"]:
+            reasons.append("source_support_evidence_persistence_unavailable")
+        attempt.update(
+            status="needs_source_review", failureOwner="source_evidence", reasonTags=reasons,
+            error="Exact-source support evidence is missing or inconclusive; reconstruction was not started.",
+            bodySupportContract=contract,
+        )
+        if not reused:
+            blocker = "source_support_contract_evidence_incomplete"
+        event = "required support evidence remains unresolved; retaining source for review."
+    else:
+        _, reasons = source_support_readiness_route(readiness)
+        attempt.update(
+            status="needs_source_review",
+            error="Source support evidence remains unresolved after one bounded exact-cut observation.",
+            failureOwner="source_evidence", reasonTags=reasons, sourceContactReadiness=readiness,
+        )
+        if {"source_support_observation_invalid",
+                "source_support_evidence_persistence_unavailable"}.intersection(reasons):
+            blocker = "source_support_readiness_incomplete"
+        event = ("support evidence remains unresolved after the bounded exact-cut observation; "
+                 f"retaining source for review: {reasons}")
+
+    if disposition:
+        attempt["cutDisposition"] = disposition
+    if reused:
+        budget.refund_attempt(attempt["candidateKey"])
+        attempt["attemptRefunded"] = True
+    return event, blocker
 
 
 def _source_preparation_failure(exc: Exception) -> tuple[dict[str, Any], str]:
@@ -2355,15 +2490,10 @@ def _run_staged_bake_wave(
     else:
         source_phase_gate = accelerator_phase(wave_id, "source_and_generation")
     source_ready_queue = Queue(maxsize=len(items) + 1)
-    source_phase_completed = False
-    source_phase_started = 0.0
     source_session = None
-    source_session_retained_for_empty_handoff = False
-    source_sentinel_emitted = False
 
     def run_source_phase() -> None:
-        nonlocal source_phase_completed, source_phase_started, source_session
-        nonlocal source_session_retained_for_empty_handoff, source_sentinel_emitted
+        nonlocal source_session
         with source_phase_gate:
             _stop_warm_reconstruction_worker_before_vlm(items)
             if getattr(items[0].request, "shared_llama_server", False) and not separate_gpu_residency:
@@ -2378,7 +2508,6 @@ def _run_staged_bake_wave(
                     source_session.settings = source_session.settings.for_source_review()
             source_phase_started = time.perf_counter()
             source_phase_completed = False
-            source_session_retained_for_empty_handoff = False
             metrics["acceleratorTransitions"].append(
                 {"stage": "source_vlm_and_exact_validation", "at": _utc_now()}
             )
@@ -2406,7 +2535,7 @@ def _run_staged_bake_wave(
                     checkpoint("source_validation")
                     attempts: list[dict[str, Any]] = []
                     selected_sources: list[tuple[RankedCandidate, Path]] = []
-                    selected_source_identities: set[str] = set()
+                    source_state = item_states[item.exercise_id]["source"]
                     progress_path, progress_state, progress_turn = wave_progress_by_exercise[item.exercise_id]
                     exercise_limit = configured_exercise_timeouts[item.exercise_id]
                     if progress_turn is not None:
@@ -2416,7 +2545,7 @@ def _run_staged_bake_wave(
                             exercise_timeout_seconds=exercise_limit,
                         )
                         if not allowed:
-                            item_states[item.exercise_id]["source"].update({
+                            source_state.update({
                                 "status": "deferred",
                                 "failureReason": stop_reason,
                                 "noNewWork": True,
@@ -2470,7 +2599,7 @@ def _run_staged_bake_wave(
                         _wave_candidates_for_item(item),
                         preferred_keys=previous_selected_candidate_keys.get(item.exercise_id, []),
                     )
-                    source_progress_stop_reasons: list[str] = []
+                    first_progress_blocker = None
                     # When an exact cut is already materialized, use the same
                     # content-bound decision identity as bake terminal reuse to
                     # avoid repeating unchanged terminal work across waves.
@@ -2495,8 +2624,8 @@ def _run_staged_bake_wave(
                             )
                             if allowed:
                                 reusable_candidates.append(candidate)
-                            elif _reason:
-                                source_progress_stop_reasons.append(str(_reason))
+                            elif _reason and first_progress_blocker is None:
+                                first_progress_blocker = str(_reason)
                         candidates = reusable_candidates
                     resume_path = item.request.workspace / "source_turn_resume.json"
                     budget_path = item.request.workspace / "source_turn_budget.json"
@@ -2524,137 +2653,26 @@ def _run_staged_bake_wave(
                         source_review_turn_id=source_review_turn_id,
                     ) or {}
                     cursor = _SourceReviewCursor(resume_path, resume)
-                    current_validated_review_identities: dict[str, str] = {}
                     cached_review_identity = getattr(
                         _bake_and_rank, "cached_source_review_resume_identity", None
                     )
-                    if callable(cached_review_identity):
-                        for candidate in candidates:
-                            candidate_key = _candidate_key(candidate)
-                            if (candidate_key not in cursor.prior_keys
-                                    and candidate_key not in cursor.acknowledged):
-                                continue
-                            try:
-                                identity = cached_review_identity(
-                                    candidate, source_review_request, caption_images=source_caption_images,
-                                )
-                            except Exception:
-                                # Cache admission is fail-closed. The ordinary
-                                # source-review path remains responsible for any
-                                # new request after a candidate is otherwise eligible.
-                                continue
-                            if isinstance(identity, str) and len(identity) == 64:
-                                current_validated_review_identities[candidate_key] = identity
-                    current_legacy_review_identities = {
-                        _candidate_key(candidate): identity
-                        for candidate in candidates
-                        if (identity := _source_review_authority.candidate_source_review_replay_identity(
-                            item.request.workspace / candidate.workspace_slug
-                        )) is not None
-                    }
-                    current_source_review_input_identities: dict[str, str] = {}
-                    current_source_review_input_details: dict[str, dict[str, Any]] = {}
-                    eligible_legacy_input_keys: set[str] = set()
-                    allow_visual_spec_upgrade_keys: set[str] = set()
-                    for candidate in candidates:
-                        candidate_key = _candidate_key(candidate)
-                        if (
-                            candidate_key not in cursor.prior_keys
-                            or candidate_key in cursor.acknowledged
-                            or candidate_key in current_validated_review_identities
-                            or (
-                                candidate_key in cursor.details
-                                and candidate_key not in (source_review_input_supersessions or {})
+
+                    def validated_review_identity(candidate: RankedCandidate) -> str | None:
+                        if not callable(cached_review_identity):
+                            return None
+                        try:
+                            identity = cached_review_identity(
+                                candidate, source_review_request, caption_images=source_caption_images,
                             )
-                        ):
-                            continue
-                        input_result = _source_review_request_input_identity(
-                            candidate, source_review_request, caption_images=source_caption_images,
-                        )
-                        if input_result is None:
-                            continue
-                        (
-                            request_identity, mapping_context_sha256,
-                            visual_spec_policy_version, visual_spec_sha256, legacy_input_identity,
-                        ) = input_result
-                        candidate_workspace = item.request.workspace / candidate.workspace_slug
-                        prior_input_identity = cursor.inputs.get(candidate_key)
-                        visual_spec_upgrade = (
-                            isinstance(prior_input_identity, str)
-                            and prior_input_identity.casefold() == legacy_input_identity.casefold()
-                            and request_identity.casefold() != legacy_input_identity.casefold()
-                            and candidate_key not in cursor.details
-                            and visual_spec_policy_version > 0
-                            and len(visual_spec_sha256) == 64
-                        )
-                        explicit_supersession = _validated_source_review_input_supersession(
-                            candidate_key,
-                            source_review_input_supersessions,
-                            prior_identity=prior_input_identity,
-                            current_identity=request_identity,
-                            current_context_sha256=mapping_context_sha256,
-                            visual_spec_policy_version=visual_spec_policy_version,
-                            visual_spec_sha256=visual_spec_sha256,
-                            target_exercise_id=getattr(
-                                source_review_request,
-                                "source_reference_target_exercise_id",
-                                None,
-                            ),
-                            historical_attempt=candidate_key in cursor.prior_keys,
-                            acknowledged=candidate_key in cursor.acknowledged,
-                            current_validated_pass=candidate_key in current_validated_review_identities,
-                            prior_details_present=candidate_key in cursor.details,
-                            prior_reservation_details=cursor.details.get(candidate_key),
-                            input_history=cursor.history.get(candidate_key, []),
-                        )
-                        if explicit_supersession is not None:
-                            visual_spec_upgrade = True
-                        if candidate_key in cursor.inputs and not visual_spec_upgrade:
-                            continue
-                        if not _legacy_source_review_mapping_context_is_new(
-                            candidate_workspace, mapping_context_sha256,
-                        ):
-                            continue
-                        current_source_review_input_identities[candidate_key] = request_identity
-                        current_source_review_input_details[candidate_key] = {
-                            "inputIdentitySha256": request_identity,
-                            "legacyInputIdentitySha256": legacy_input_identity,
-                            "sourceReferenceReviewContextSha256": mapping_context_sha256,
-                            "sourceReferenceVisualReviewSpecPolicyVersion": visual_spec_policy_version,
-                            "sourceReferenceVisualReviewSpecSha256": visual_spec_sha256,
-                            **({"supersession": explicit_supersession}
-                               if explicit_supersession is not None else {}),
-                        }
-                        eligible_legacy_input_keys.add(candidate_key)
-                        if visual_spec_upgrade:
-                            allow_visual_spec_upgrade_keys.add(candidate_key)
-                    candidate_workspaces = {
-                        _candidate_key(candidate): item.request.workspace / candidate.workspace_slug
-                        for candidate in candidates
-                    }
-                    retained_attempt_keys = retained_source_attempt_keys(
-                        cursor.prior_keys, candidate_workspaces,
-                        current_validated_review_identities=current_validated_review_identities,
-                        acknowledged_review_identities=cursor.acknowledged,
-                        legacy_replay_reservations=cursor.replays,
-                        current_source_review_input_identities=current_source_review_input_identities,
-                        source_review_input_reservations=cursor.inputs,
-                        source_review_input_reservation_history=cursor.history,
-                        eligible_legacy_input_keys=eligible_legacy_input_keys,
-                        allow_visual_spec_upgrade_keys=allow_visual_spec_upgrade_keys)
-                    blocked_acknowledged_keys = {
-                        key for key in cursor.acknowledged
-                        if _source_review_authority.source_review_evidence_blocks_attempt(
-                            key, current_validated_review_identities, cursor.acknowledged,
-                            candidate_workspace=candidate_workspaces.get(key),
-                            legacy_replay_reservations=cursor.replays,
-                        )
-                    }
-                    blocked_candidate_keys = set(retained_attempt_keys)
-                    blocked_candidate_keys.update(blocked_acknowledged_keys)
-                    candidates = [
-                        candidate for candidate in candidates if _candidate_key(candidate) not in blocked_candidate_keys
-                    ]
+                        except Exception:
+                            # Cache admission fails closed. Normal review remains available.
+                            return None
+                        return identity if isinstance(identity, str) and len(identity) == 64 else None
+
+                    candidates = cursor.select_candidates(
+                        candidates, source_review_request, source_caption_images,
+                        validated_review_identity, source_review_input_supersessions,
+                    )
                     preferred_keys = [str(resume.get("nextCandidateKey") or "")]
                     if resume.get("preferUntriedVideo") is True:
                         # Give each new video one chance before the saved fallback,
@@ -2668,15 +2686,6 @@ def _run_staged_bake_wave(
                             *fresh.values(), *preferred_keys,
                         ]))
                     candidates = _prioritize_previously_prepared_sources(candidates, preferred_keys=preferred_keys)
-                    if not candidates:
-                        if source_progress_stop_reasons:
-                            source_filter_exhaustion_reason = source_progress_stop_reasons[0]
-                        elif cursor.prior_keys or cursor.acknowledged:
-                            source_filter_exhaustion_reason = "source_attempt_history_exhausted"
-                        else:
-                            source_filter_exhaustion_reason = "no_source_candidates_available"
-                    else:
-                        source_filter_exhaustion_reason = None
                     retained_candidate_by_key = {
                         _candidate_key(candidate): candidate for candidate in candidates
                     }
@@ -2718,18 +2727,16 @@ def _run_staged_bake_wave(
                         len([key for key in cursor.prior_keys
                              if key not in source_turn_budget.refunded_keys]),
                     )
-                    source_turn_incomplete = False
                     source_turn_stop_reason: str | None = None
-                    resume_candidate_key: str | None = None
+                    candidate_key: str | None = None
                     with checkpoint_lock:
-                        item_states[item.exercise_id]["source"]["sourceSelectionPolicyVersion"] = SOURCE_SELECTION_POLICY_VERSION
-                        item_states[item.exercise_id]["source"]["priorAttemptedCandidateKeys"] = list(cursor.prior_keys)
-                        item_states[item.exercise_id]["source"]["priorAttemptedVideoIds"] = cursor.prior_video_ids
+                        source_state["sourceSelectionPolicyVersion"] = SOURCE_SELECTION_POLICY_VERSION
+                        source_state["priorAttemptedCandidateKeys"] = list(cursor.prior_keys)
+                        source_state["priorAttemptedVideoIds"] = cursor.prior_video_ids
                     for candidate_number, candidate in enumerate(candidates, start=1):
-                        resume_candidate_key = _candidate_key(candidate)
+                        candidate_key = _candidate_key(candidate)
                         stop_reason = source_turn_budget.stop_reason()
                         if stop_reason is not None:
-                            source_turn_incomplete = True
                             source_turn_stop_reason = stop_reason
                             source_event(
                                 f"Source review: {item.exercise_name} | needs review: "
@@ -2737,29 +2744,26 @@ def _run_staged_bake_wave(
                             )
                             break
                         source_identity = _candidate_source_identity(candidate)
-                        if source_identity in selected_source_identities:
-                            continue
                         with checkpoint_lock:
                             # Only a sequential wave has to release the source lane
                             # for a ready movement to start generation.
                             yield_source_turn = (
-                                not stream_source_handoffs and not selected_sources and bool(ready_source_ids)
+                                not stream_source_handoffs and bool(ready_source_ids)
                             )
                         request_alternate = (
-                            item.allow_alternate_video_discovery and not selected_sources
+                            item.allow_alternate_video_discovery
                             and not cursor.prior_video_ids and not source_turn_budget.attempts_before
                             and source_turn_budget.attempts_used == 1 and len(attempts) == 1
                             and _needs_alternate_video(attempts[0], candidates)
                         )
                         if yield_source_turn or request_alternate:
-                            source_turn_incomplete = False
                             source_turn_stop_reason = None
                             cursor.save(
-                                source_turn_budget, _candidate_key(candidate), attempts,
+                                source_turn_budget, candidate_key, attempts,
                                 prefer_untried_video=request_alternate,
                             )
                             with checkpoint_lock:
-                                item_states[item.exercise_id]["source"].update({
+                                source_state.update({
                                     "deferred": True, "failureReason": "source_turn_deferred",
                                     "requestAlternateVideo": request_alternate,
                                 })
@@ -2771,36 +2775,14 @@ def _run_staged_bake_wave(
                             request=source_review_request,
                         )
                         attempt = {
-                            "candidateKey": _candidate_key(candidate),
+                            "candidateKey": candidate_key,
                             "videoId": candidate.video_id,
                             "workspaceSlug": candidate.workspace_slug,
                             "status": "pending",
                             "firstAttemptReadiness": readiness,
                         }
                         attempts.append(attempt)
-                        source_turn_budget.begin_attempt()
-                        candidate_key = _candidate_key(candidate)
-                        request_input_identity = current_source_review_input_identities.get(candidate_key)
-                        if (
-                            request_input_identity is not None
-                            and candidate_key in eligible_legacy_input_keys
-                        ):
-                            # Reserve the sole legacy/current-input migration and
-                            # persist the charged attempt before any source review.
-                            cursor.reserve_input(
-                                candidate_key, request_input_identity, current_source_review_input_details[candidate_key],
-                            )
-                            cursor.save(source_turn_budget, candidate_key, [attempt])
-                            _write_json_atomic(budget_path, source_turn_budget.resume_fields())
-                        candidate_review_identity = current_validated_review_identities.get(
-                            candidate_key
-                        )
-                        if candidate_review_identity is not None:
-                            cursor.acknowledged[candidate_key] = candidate_review_identity
-                        else:
-                            legacy_identity = current_legacy_review_identities.get(candidate_key)
-                            if legacy_identity is not None:
-                                cursor.replays[candidate_key] = legacy_identity
+                        cursor.begin_attempt(attempt, source_turn_budget, budget_path)
                         if not bool(readiness.get("eligible")):
                             attempt["status"] = "rejected_first_attempt_readiness"
                             attempt["reasons"] = readiness.get("reasons", [])
@@ -2822,7 +2804,7 @@ def _run_staged_bake_wave(
                                 "operationStartedEpoch": time.time(),
                                 "operation": "preparing and validating source video",
                                 "videoId": candidate.video_id,
-                                "candidateKey": _candidate_key(candidate),
+                                "candidateKey": candidate_key,
                                 "threadId": threading.get_ident(),
                             }
                             activity = item_states[item.exercise_id]["sourceActivity"]
@@ -2888,10 +2870,10 @@ def _run_staged_bake_wave(
                                 write_json_fn=_write_json_atomic,
                             )
                             _record_attempt_support_observability(item.request, candidate, selected_video)
-                            source_support_evidence = support_stage['evidence']
-                            support_contract_status = support_stage['contractStatus']
-                            support_evidence_refreshed = support_stage['refreshed']
-                            support_evidence_persisted = support_stage['persisted']
+                            # Even an inconclusive stage must carry its observation and persistence fields.
+                            for required in ("evidence", "contractStatus", "refreshed", "persisted"):
+                                if required not in support_stage:
+                                    raise KeyError(required)
                             readiness = support_stage['readiness']
                             reconstruction_only_pending = (
                                 _reconstruction_only_pending_support_is_valid(
@@ -2901,114 +2883,15 @@ def _run_staged_bake_wave(
                                     contract=contract,
                                 )
                             )
-                            if support_stage['contradiction']:
-                                raise SourceCandidateRejected(
-                                    'Exact-source support evidence contradicts the exercise contract.',
-                                    reason_tags=[
-                                        'body_support_contract_contradicted',
-                                        *support_contract_status.get('failures', []),
-                                    ],
-                                    evidence={'bodySupportContract': support_contract_status},
-                                )
-                            if support_stage['timelineError'] is not None:
-                                # Let the source-stage owner classify VLM,
-                                # decoder, or tool failures. They are not
-                                # source-quality evidence.
-                                raise support_stage['timelineError']
-                            if support_stage['contractInsufficient'] and not reconstruction_only_pending:
-                                attempt['status'] = 'needs_source_review'
-                                attempt['failureOwner'] = 'source_evidence'
-                                attempt['reasonTags'] = list(
-                                    support_contract_status.get('failures', []))
-                                if (not support_evidence_persisted
-                                        and support_evidence_refreshed):
-                                    attempt['reasonTags'].append(
-                                        'source_support_evidence_persistence_unavailable')
-                                attempt['error'] = (
-                                    'Exact-source support evidence is missing or inconclusive; '
-                                    'reconstruction was not started.'
-                                )
-                                attempt['bodySupportContract'] = support_contract_status
-                                cut_disposition = support_stage.get('cutDisposition')
-                                if cut_disposition:
-                                    attempt['cutDisposition'] = cut_disposition
-                                if (cut_disposition or {}).get('reused'):
-                                    source_turn_budget.refund_attempt(attempt['candidateKey'])
-                                    attempt['attemptRefunded'] = True
-                                if not (cut_disposition or {}).get('reused'):
-                                    # Exhausted evidence already recorded for this exact cut and
-                                    # dependencies is not new work: advance to distinct cuts.
-                                    source_turn_incomplete = True
-                                    source_turn_stop_reason = (
-                                        'source_support_contract_evidence_incomplete')
-                                source_event(
-                                    f"Source attempt: {item.exercise_name} | video {candidate.video_id} | "
-                                    "required support evidence remains unresolved; retaining source for review."
-                                )
+                            message, blocker = _record_support_decision(
+                                support_stage, attempt, source_turn_budget, pending=reconstruction_only_pending,
+                            )
+                            if blocker:
+                                source_turn_stop_reason = blocker
+                            if message:
+                                source_event(f"Source attempt: {item.exercise_name} | video {candidate.video_id} | {message}")
+                            if attempt["status"] == "needs_source_review":
                                 continue
-                            if not readiness.get('passed') and not reconstruction_only_pending:
-                                _, rejection_reasons = source_support_readiness_route(readiness)
-                                attempt['status'] = 'needs_source_review'
-                                attempt['error'] = (
-                                    'Source support evidence remains unresolved after one '
-                                    'bounded exact-cut observation.'
-                                )
-                                attempt['failureOwner'] = 'source_evidence'
-                                attempt['reasonTags'] = rejection_reasons
-                                attempt['sourceContactReadiness'] = readiness
-                                if support_stage.get('cutDisposition'):
-                                    attempt['cutDisposition'] = support_stage['cutDisposition']
-                                    if support_stage['cutDisposition'].get('reused'):
-                                        source_turn_budget.refund_attempt(attempt['candidateKey'])
-                                        attempt['attemptRefunded'] = True
-                                if {'source_support_observation_invalid',
-                                        'source_support_evidence_persistence_unavailable'}.intersection(
-                                            rejection_reasons):
-                                    source_turn_incomplete = True
-                                    source_turn_stop_reason = 'source_support_readiness_incomplete'
-                                source_event(
-                                    f"Source attempt: {item.exercise_name} | video {candidate.video_id} | "
-                                    "support evidence remains unresolved after the bounded exact-cut observation; "
-                                    f"retaining source for review: {attempt['reasonTags']}"
-                                )
-                                continue
-                            pending_disposition = support_stage.get('cutDisposition') or {}
-                            if (reconstruction_only_pending
-                                    and pending_disposition.get('status') == 'pending_inference_terminal'
-                                    and pending_disposition.get('reused')):
-                                # The same cut, evidence, policies and inference code already
-                                # ended pending with no publishable path: not new work.
-                                attempt['status'] = 'needs_source_review'
-                                attempt['failureOwner'] = 'source_evidence'
-                                attempt['reasonTags'] = [
-                                    'pending_inference_terminal', *pending_disposition.get('reasons', [])]
-                                attempt['cutDisposition'] = pending_disposition
-                                source_turn_budget.refund_attempt(attempt['candidateKey'])
-                                attempt['attemptRefunded'] = True
-                                source_event(
-                                    f"Source attempt: {item.exercise_name} | video {candidate.video_id} | "
-                                    "pending support inference already ended for this exact cut and "
-                                    f"dependencies ({', '.join(pending_disposition.get('reasons', []))}); "
-                                    "not reconstructing it again.")
-                                continue
-                            if reconstruction_only_pending:
-                                attempt['sourceSupportQualification'] = {
-                                    'status': 'pending_inference',
-                                    'passed': False,
-                                    'ready': False,
-                                    'reconstructionOnly': True,
-                                    'acceptanceEligible': False,
-                                    'pendingInferenceRequirements': (
-                                        support_contract_status.get('pendingInferenceRequirements')
-                                    ),
-                                    'footReconstructionHypotheses': support_stage.get(
-                                        'footReconstructionHypotheses'),
-                                    'independentReadiness': readiness,
-                                }
-                                source_event(
-                                    f"Source attempt: {item.exercise_name} | video {candidate.video_id} | "
-                                    "source-bound support is pending geometry inference; allowing reconstruction only."
-                                )
                             review_prepared_source(
                                 candidate, request=source_review_request,
                                 selected_video=selected_video, contract=contract,
@@ -3022,22 +2905,15 @@ def _run_staged_bake_wave(
                                     "source_review_approved_split_sha256", None,
                                 ),
                             )
-                            if callable(cached_review_identity):
-                                try:
-                                    identity = cached_review_identity(
-                                        candidate, source_review_request, caption_images=source_caption_images,
-                                    )
-                                except Exception:
-                                    identity = None
-                                if isinstance(identity, str) and len(identity) == 64:
-                                    cursor.acknowledged[_candidate_key(candidate)] = identity
+                            identity = validated_review_identity(candidate)
+                            if identity is not None:
+                                cursor.acknowledged[candidate_key] = identity
                         except Exception as exc:
                             if is_storage_failure(exc):
                                 raise
                             if isinstance(exc, SourceReviewIncomplete):
                                 attempt["status"] = "needs_source_review"
                                 attempt["error"] = str(exc)
-                                source_turn_incomplete = True
                                 source_turn_stop_reason = "source_review_incomplete"
                                 source_event(f"Source review: {item.exercise_name} | needs review: {exc}")
                                 # Retain this unresolved window while considering independent sources.
@@ -3073,7 +2949,6 @@ def _run_staged_bake_wave(
                             if stop_reason in {"source_turn_deadline", "source_turn_wait_budget"}:
                                 attempt["status"] = "needs_source_review"
                                 attempt["error"] = f"{type(exc).__name__}: {exc}"
-                                source_turn_incomplete = True
                                 source_turn_stop_reason = stop_reason
                                 source_event(
                                     f"Source review: {item.exercise_name} | needs review: "
@@ -3089,7 +2964,6 @@ def _run_staged_bake_wave(
                                     attempt["retryableInfrastructureFailure"] = True
                                     retry_same_turn = source_turn_budget.record_recoverable_failure()
                                     if not retry_same_turn:
-                                        source_turn_incomplete = True
                                         source_turn_stop_reason = "recoverable_vlm_retry_budget_exhausted"
                                         source_event(
                                             f"Source review: {item.exercise_name} | repeated recoverable model failures; "
@@ -3110,9 +2984,8 @@ def _run_staged_bake_wave(
                                         attempts, retry_statuses=("needs_source_review",),
                                     )
                                     with checkpoint_lock:
-                                        source = item_states[item.exercise_id]["source"]
-                                        source.update({"deferred": True, "failureReason": "source_turn_deferred"})
-                                        source["turn"] = source_turn_budget.report(
+                                        source_state.update({"deferred": True, "failureReason": "source_turn_deferred"})
+                                        source_state["turn"] = source_turn_budget.report(
                                             stop_reason="recoverable_vlm_failure"
                                         )
                                     source_event(
@@ -3125,7 +2998,6 @@ def _run_staged_bake_wave(
                                         )
                                     )
                                     break
-                                source_turn_incomplete = True
                                 source_turn_stop_reason = "source_review_vlm_timeout"
                                 source_event(
                                     f"Source review: {item.exercise_name} | needs review: "
@@ -3146,7 +3018,6 @@ def _run_staged_bake_wave(
                                 if exc.evidence:
                                     attempt["evidence"] = exc.evidence
                                 if attempt["status"] == "needs_source_review":
-                                    source_turn_incomplete = True
                                     source_turn_stop_reason = "source_review_incomplete"
                             event_prefix = (
                                 f"Source attempt: {item.exercise_name} | video {candidate.video_id} | "
@@ -3159,7 +3030,7 @@ def _run_staged_bake_wave(
                                         exc,
                                         event_prefix=event_prefix,
                                         attempts=attempts,
-                                        source_state=item_states[item.exercise_id]["source"],
+                                        source_state=source_state,
                                     )
                             else:
                                 event = f"{event_prefix} | {attempt['status']}: {attempt['error']}"
@@ -3193,53 +3064,37 @@ def _run_staged_bake_wave(
                                         f"skipped unchanged work: {stop_reason}."
                                     )
                                     continue
-                        source_turn_incomplete = False
                         source_turn_stop_reason = None
                         attempt["status"] = "prepared"
-                        prepared_contracts[_candidate_key(candidate)] = contract
+                        prepared_contracts[candidate_key] = contract
                         if reconstruction_only_pending:
-                            reconstruction_only_candidates.add(_candidate_key(candidate))
+                            reconstruction_only_candidates.add(candidate_key)
                         attempt["selectedVideoPath"] = str(selected_video)
                         selected_sources.append((candidate, selected_video))
-                        next_candidate = next(
-                            (
-                                remaining
-                                for remaining in candidates[candidate_number:]
-                                if _candidate_source_identity(remaining) not in selected_source_identities
-                            ),
-                            None,
-                        )
+                        # The first success ends this handoff. The cursor points to
+                        # the next window, even when it belongs to the same video.
+                        next_candidate = candidates[candidate_number] if candidate_number < len(candidates) else None
                         with checkpoint_lock:
                             ready_source_ids.add(item.exercise_id)
-                            item_states[item.exercise_id]["source"]["nextCandidateKey"] = (
+                            source_state["nextCandidateKey"] = (
                                 _candidate_key(next_candidate) if next_candidate is not None else None
                             )
-                        selected_source_identities.add(source_identity)
-                        if requested_portfolio_size is None:
-                            requested_portfolio_size = staged_source_portfolio_size(
-                                item.request, readiness
-                            )
+                        requested_portfolio_size = staged_source_portfolio_size(item.request, readiness)
                         # Keep the validated source as this handoff's candidate;
                         # do not wait for optional portfolio members before GPU work.
                         break
-                    if (
-                        not selected_sources
-                        and not source_turn_incomplete
-                    ):
+                    if not selected_sources and source_turn_stop_reason is None:
                         source_turn_stop_reason = source_turn_budget.stop_reason()
-                        if source_turn_stop_reason is not None:
-                            source_turn_incomplete = True
-                    if source_turn_incomplete:
+                    if source_turn_stop_reason is not None:
                         cursor.save(
-                            source_turn_budget, resume_candidate_key, attempts,
+                            source_turn_budget, candidate_key, attempts,
                             retry_statuses=("needs_source_review",),
                         )
                         with checkpoint_lock:
-                            source_state = item_states[item.exercise_id]["source"]
                             source_state["turn"] = source_turn_budget.report(stop_reason=source_turn_stop_reason)
                             source_state["status"] = "needs_source_review"
                             source_state["failureReason"] = "source_review_incomplete"
-                    elif not selected_sources and not item_states[item.exercise_id]["source"].get("deferred"):
+                    elif not selected_sources and not source_state.get("deferred"):
                         review_attempts = [a for a in attempts if a.get("status") == "needs_source_review"]
                         if review_attempts and all(
                                 (a.get("cutDisposition") or {}).get("reused") for a in review_attempts):
@@ -3247,7 +3102,6 @@ def _run_staged_bake_wave(
                             # these exact dependencies: end with the named blockers, not a generic
                             # "no usable source".
                             with checkpoint_lock:
-                                source_state = item_states[item.exercise_id]["source"]
                                 source_state["status"] = "needs_source_review"
                                 source_state["failureReason"] = "source_evidence_exhausted"
                                 source_state["blockers"] = [
@@ -3266,19 +3120,17 @@ def _run_staged_bake_wave(
                     for attempt in attempts:
                         attempt.setdefault("requestedPortfolioSize", requested_portfolio_size)
                     if (not selected_sources and not attempts and progress_turn is not None
-                            and not item_states[item.exercise_id]["source"].get("deferred")):
-                        no_work_reason = (
-                            source_turn_stop_reason
-                            or source_filter_exhaustion_reason
-                            or "source_candidates_already_processed"
-                        )
-                        item_states[item.exercise_id]["source"].update({
+                            and not source_state.get("deferred")):
+                        no_work_reason = source_turn_stop_reason or first_progress_blocker
+                        if not no_work_reason:
+                            no_work_reason = ("source_attempt_history_exhausted" if cursor.prior_keys or cursor.acknowledged
+                                              else "no_source_candidates_available")
+                        source_state.update({
                             "status": "deferred",
                             "failureReason": no_work_reason,
                             "noNewWork": True,
                         })
                     with checkpoint_lock:
-                        source_state = item_states[item.exercise_id]["source"]
                         source_state.setdefault(
                             "turn",
                             source_turn_budget.report(
@@ -3367,28 +3219,19 @@ def _run_staged_bake_wave(
                             state["source"]["selectedCandidateKey"] = state["source"][
                                 "selectedCandidateKeys"
                             ][0]
-                            selected_attempts = [
-                                attempt for attempt in attempts if attempt.get("status") == "prepared"
-                            ]
-                            state["source"]["requestedPortfolioSize"] = (
-                                selected_attempts[0].get("requestedPortfolioSize")
-                                if selected_attempts
-                                else None
-                            )
+                            # Every attempt receives this handoff's requested size before return.
+                            state["source"]["requestedPortfolioSize"] = attempts[-1]["requestedPortfolioSize"]
                             state["source"]["actualPortfolioSize"] = len(selected_sources)
                             prepared[item.exercise_id] = (item, selected_sources)
-                        if stream_source_handoffs and selected_sources:
-                            source_ready_queue.put((item.exercise_id, item, selected_sources))
-                        if not selected_sources:
+                            if stream_source_handoffs:
+                                source_ready_queue.put((item.exercise_id, item, selected_sources))
+                        else:
                             if state["source"].get("status") != "needs_source_review":
                                 state["source"]["status"] = "failed"
-                            eligible_attempts = [
-                                attempt
+                            eligible = any(
+                                (attempt.get("firstAttemptReadiness") or {}).get("eligible")
                                 for attempt in attempts
-                                if bool(
-                                    (attempt.get("firstAttemptReadiness") or {}).get("eligible")
-                                )
-                            ]
+                            )
                             state["source"].setdefault("failureReason", (
                                 "needs_definition_review"
                                 if any(attempt.get("status") == "needs_definition_review" for attempt in attempts)
@@ -3405,7 +3248,7 @@ def _run_staged_bake_wave(
                                 else "source_turn_deferred"
                                 if state["source"].get("deferred")
                                 else "no_reconstruction_ready_source"
-                                if not eligible_attempts
+                                if not eligible
                                 else "no_source_passed_exact_window_validation"
                             ))
                             state["source"]["noNewWork"] = not attempts
@@ -3427,10 +3270,7 @@ def _run_staged_bake_wave(
                 # Only a nonempty reconstruction stage conflicts with this model's GPU
                 # residency. Keep one owner through empty reconstruction/final phases;
                 # exceptions and real reconstruction still release it here.
-                source_session_retained_for_empty_handoff = (
-                    source_phase_completed and not prepared
-                )
-                if not source_session_retained_for_empty_handoff or stream_source_handoffs:
+                if stream_source_handoffs or not source_phase_completed or prepared:
                     source_session.close(force_stop_server=(
                         not separate_gpu_residency and not stream_source_handoffs
                     ))
@@ -3439,9 +3279,6 @@ def _run_staged_bake_wave(
                     time.perf_counter() - source_phase_started,
                     3,
                 )
-                if stream_source_handoffs:
-                    source_ready_queue.put(None)
-                    source_sentinel_emitted = True
 
     if not stream_source_handoffs:
         run_source_phase()
@@ -3463,10 +3300,8 @@ def _run_staged_bake_wave(
         else None
     )
     generation_session = (
-        LazyLlamaCppVisionSession(items[0].request)
-        if stream_source_handoffs
-        else source_session
-        if source_session_retained_for_empty_handoff
+        source_session
+        if not stream_source_handoffs and not prepared
         else LazyLlamaCppVisionSession(items[0].request)
     )
 
@@ -3514,6 +3349,29 @@ def _run_staged_bake_wave(
 
             setattr(session, method_name, MethodType(guarded, session))
 
+    def generation_cost(
+        exercise_id: str, sources: list[tuple[RankedCandidate, Path]],
+    ) -> tuple[float, float]:
+        runs = [
+            generation_intervals[key]
+            for candidate, _video_path in sources
+            if (key := _candidate_key(candidate)) in generation_intervals
+        ]
+        overlap = _source_generation_overlap_seconds(source_intervals.get(exercise_id), runs)
+        return max(0.0, _interval_union_seconds(runs) - overlap), overlap
+
+    def record_wave_times(
+        exercise_id: str, sources: list[tuple[RankedCandidate, Path]], final_seconds: float = 0.0,
+    ) -> None:
+        generation_seconds, overlap = generation_cost(exercise_id, sources)
+        progress = wave_progress_by_exercise[exercise_id][1]
+        progress.setdefault("waves", {})[str(wave_id)] = {
+            "generationSeconds": round(generation_seconds, 3),
+            "finalProcessingSeconds": round(final_seconds, 3),
+            "sourceGenerationOverlapSeconds": round(overlap, 3),
+            "processingSeconds": round(generation_seconds + final_seconds, 3),
+        }
+
     generation_start_times: dict[str, float] = {}
 
     def generate_item_motion(
@@ -3521,7 +3379,7 @@ def _run_staged_bake_wave(
         item: StagedWaveItem,
         candidate: RankedCandidate,
         selected_video_path: Path,
-    ) -> tuple[str, StagedWaveItem, Any, float]:
+    ) -> tuple[Any, float]:
         item = _request_with_remaining_exercise_budget(
             item,
             wave_progress_by_exercise[exercise_id][1],
@@ -3531,7 +3389,7 @@ def _run_staged_bake_wave(
         check_run_cancelled()
         reconstruction_started = time.perf_counter()
         candidate_identity = _candidate_key(candidate)
-        generation_start_times[_candidate_key(candidate)] = reconstruction_started
+        generation_start_times[candidate_identity] = reconstruction_started
         if source_lane_kwargs:
             key = json.dumps([exercise_id, candidate_identity], separators=(",", ":"))
             metrics["earlyReconstructionOverlap"][key] = {"status": "running", "startedAt": _utc_now()}
@@ -3544,7 +3402,7 @@ def _run_staged_bake_wave(
             "runId": str(item.run_id or str(wave_id).partition("-wave-")[0] or wave_id),
             "waveId": str(wave_id),
             "exerciseId": str(exercise_id),
-            "candidateId": str(_candidate_key(candidate)),
+            "candidateId": candidate_identity,
         }
         if callable_accepts_keyword(generate_candidate_motion, "stage_identity"):
             generate_kwargs["stage_identity"] = stage_identity
@@ -3558,7 +3416,7 @@ def _run_staged_bake_wave(
             generate_kwargs["run_reconstruction_exclusive"] = run_reconstruction_gpu
         try:
             result = generate_candidate_motion(candidate, **generate_kwargs)
-            return exercise_id, item, result, time.perf_counter() - reconstruction_started
+            return result, time.perf_counter() - reconstruction_started
         finally:
             generation_intervals[candidate_identity] = (
                 reconstruction_started,
@@ -3578,12 +3436,11 @@ def _run_staged_bake_wave(
         max(1, len(items) if stream_source_handoffs else len(prepared_candidates)),
     )
     metrics["generationCpuWorkers"] = reconstruction_worker_count
-    reconstruction_completed_count = 0
-    reconstruction_attempts: dict[str, list[dict[str, Any]]] = {
-        item.exercise_id: [] for item in items
-    }
     def run_generation_jobs() -> None:
-        nonlocal reconstruction_completed_count
+        reconstruction_completed_count = 0
+        reconstruction_attempts: dict[str, list[dict[str, Any]]] = {
+            item.exercise_id: [] for item in items
+        }
         with (nullcontext(pools[1]) if pools else ThreadPoolExecutor(max_workers=reconstruction_worker_count)) as executor:
             pending_candidates = deque(prepared_candidates)
             future_items = {}
@@ -3605,9 +3462,6 @@ def _run_staged_bake_wave(
                     exercise_id, item, sources = ready
                     for candidate, selected_video_path in sources:
                         pending_candidates.append((
-                            exercise_id, item, candidate, selected_video_path,
-                        ))
-                        prepared_candidates.append((
                             exercise_id, item, candidate, selected_video_path,
                         ))
                         total_candidate_count += 1
@@ -3655,7 +3509,7 @@ def _run_staged_bake_wave(
                     state = item_states[exercise_id]
                     reconstruction_started = generation_start_times.get(_candidate_key(candidate), time.perf_counter())
                     try:
-                        _result_exercise_id, _result_item, result, generation_seconds = future.result()
+                        result, generation_seconds = future.result()
                         attempt = {
                             "status": "prepared",
                             "candidateKey": _candidate_key(candidate),
@@ -3740,22 +3594,7 @@ def _run_staged_bake_wave(
                                     status=attempt["status"],
                                     retry_disposition=retry_disposition,
                                 )
-                            generation_runs = [
-                                generation_intervals[_candidate_key(candidate)]
-                                for candidate, _video_path in prepared[exercise_id][1]
-                                if _candidate_key(candidate) in generation_intervals
-                            ]
-                            generation_seconds = _interval_union_seconds(generation_runs)
-                            source_interval_row = source_intervals.get(exercise_id)
-                            overlap_seconds = _source_generation_overlap_seconds(
-                                source_interval_row, generation_runs
-                            )
-                            progress_state.setdefault("waves", {})[str(wave_id)] = {
-                                "generationSeconds": round(max(0.0, generation_seconds - overlap_seconds), 3),
-                                "finalProcessingSeconds": 0.0,
-                                "sourceGenerationOverlapSeconds": round(overlap_seconds, 3),
-                                "processingSeconds": round(max(0.0, generation_seconds - overlap_seconds), 3),
-                            }
+                            record_wave_times(exercise_id, prepared[exercise_id][1])
                             _refresh_wave_progress_elapsed(progress_state)
                             _write_json_atomic(progress_path, progress_state)
                     if state["reconstruction"]["status"] != "pending" and exercise_id in reconstruction_ready:
@@ -3766,7 +3605,7 @@ def _run_staged_bake_wave(
                         if pools:
                             downstream_ready.set()
                             pools[2]()
-                        final_ready.put((exercise_id, ready_item, list(ready_sources)))
+                        final_ready.put(_FinalJob(ready_item, list(ready_sources)))
                     checkpoint("reconstruction_generation", item.exercise_name)
                     announce(
                         f"{'Extracted motion' if attempt['status'] == 'prepared' else 'Extraction failed'} for {item.exercise_name} "
@@ -3792,22 +3631,14 @@ def _run_staged_bake_wave(
         final_worker_count = final_validation_worker_limit(ready_count, overlap_review=True)
         metrics["finalValidationWorkers"] = final_worker_count
         metrics["finalValidationFitSlots"] = heavy_fit_slot_limit()
-        validation_start_times: dict[str, float] = {}
-        validation_queued_times: dict[str, float] = {}
-        validation_scheduling_times: dict[str, dict[str, float]] = {}
 
-        pass_history = {}
-        available_seconds = {}
-        spent = {}
-
-        def run_pass(exercise_id, item, ready_sources, stage):
+        def run_pass(job: _FinalJob, stage: int):
             from exercise_motion_pkg.stage_cache import processing_attempt_scope
 
             with progressive_fit_pass(stage) as progress, processing_attempt_scope(resume=stage > 0):
                 with final_validation_lane():
-                    manifest = finalize_item(exercise_id, item, ready_sources)
-                attempts = pass_history.setdefault(exercise_id, [])
-                _record_fit_pass_attempts(manifest, attempts, stage=stage, reason=progress.reason)
+                    manifest = finalize_item(job, stage)
+                _record_fit_pass_attempts(manifest, job.attempts, stage=stage, reason=progress.reason)
                 if (progress.next_stage is not None and not manifest.get("selected")
                         and _processing_retry_disposition(manifest) != "needs_definition_review"):
                     if not stage < progress.next_stage <= 2:
@@ -3815,48 +3646,33 @@ def _run_staged_bake_wave(
                     return manifest, progress.next_stage
                 return manifest, None
 
-        def finalize_item(
-            exercise_id: str,
-            item: StagedWaveItem,
-            ready_sources: list[tuple[RankedCandidate, Path]],
-        ) -> dict[str, Any]:
+        def finalize_item(job: _FinalJob, stage: int) -> dict[str, Any]:
+            exercise_id, ready_sources = job.item.exercise_id, job.sources
             progress_state = wave_progress_by_exercise[exercise_id][1]
-            generation_runs = [
-                generation_intervals[_candidate_key(candidate)]
-                for candidate, _video_path in ready_sources
-                if _candidate_key(candidate) in generation_intervals
-            ]
-            source_interval_row = source_intervals.get(exercise_id)
-            current_generation_seconds = _interval_union_seconds(generation_runs)
-            if source_interval_row:
-                current_generation_seconds = max(
-                    0.0,
-                    current_generation_seconds - _source_generation_overlap_seconds(
-                        source_interval_row, generation_runs
-                    ),
-                )
+            current_generation_seconds, _ = generation_cost(exercise_id, ready_sources)
             remaining_budget_progress = {
                 **progress_state,
                 "elapsedSeconds": (
                     float(progress_state.get("elapsedSeconds") or 0.0)
-                    + current_generation_seconds + spent.get(exercise_id, 0.)
+                    + current_generation_seconds + job.spent
                 ),
             }
             item = _request_with_remaining_exercise_budget(
-                item,
+                job.item,
                 remaining_budget_progress,
                 configured_limit_seconds=configured_exercise_timeouts[exercise_id],
             )
-            limits = (item.request.exercise_timeout_seconds, item.request.candidate_timeout_seconds)
-            available_seconds.setdefault(exercise_id, min(
-                (limit for limit in limits if limit and limit > 0), default=float("inf"),
-            ))
+            if stage == 0:
+                limits = (item.request.exercise_timeout_seconds, item.request.candidate_timeout_seconds)
+                job.available_seconds = min(
+                    (limit for limit in limits if limit and limit > 0), default=float("inf"),
+                )
             final_exercise_deadline = (
                 time.perf_counter() + float(item.request.exercise_timeout_seconds)
                 if float(item.request.exercise_timeout_seconds or 0.0) > 0.0
                 else None
             )
-            validation_start_times[exercise_id] = time.perf_counter()
+            job.admitted = True
             with checkpoint_lock:
                 existing = item_states[exercise_id].get("finalValidationActivity")
             activity_started_at = (
@@ -3939,7 +3755,7 @@ def _run_staged_bake_wave(
                     release_final_validation_lane()
                     expires = min(
                         final_exercise_deadline or float("inf"),
-                        time.perf_counter() + min(available_seconds[exercise_id], DEFAULT_CANDIDATE_FIT_BUDGET_SECONDS),
+                        time.perf_counter() + min(job.available_seconds, DEFAULT_CANDIDATE_FIT_BUDGET_SECONDS),
                     )
                     with prioritize_fit_workspaces([workspace]):
                         try:
@@ -3959,11 +3775,10 @@ def _run_staged_bake_wave(
                             abandon_speculative_workspace(item.request.workspace / candidate.workspace_slug)
                             raise
                         except Exception:
-                            collect_prefetch_result(candidate)
-                            continue
-                        else:
-                            collect_prefetch_result(candidate)
-                            continue
+                            # The collector records speculative failures and propagates storage errors.
+                            pass
+                        collect_prefetch_result(candidate)
+
             def process():
                 set_final_activity(
                     "bake/fit/review",
@@ -3971,9 +3786,9 @@ def _run_staged_bake_wave(
                 )
                 with bake_progress_activity(on_bake_progress):
                     request = item.request
-                    if request.candidate_timeout_seconds and spent.get(exercise_id):
+                    if request.candidate_timeout_seconds and job.spent:
                         request = replace(request, candidate_timeout_seconds=max(
-                            .001, request.candidate_timeout_seconds - spent[exercise_id]))
+                            .001, request.candidate_timeout_seconds - job.spent))
                     if final_exercise_deadline is not None:
                         request = replace(
                             request,
@@ -4008,36 +3823,33 @@ def _run_staged_bake_wave(
             timings = {}
             try:
                 return run_timed_final_processing(
-                    queued_at=validation_queued_times[exercise_id],
-                    wait_for_prefetch=join_or_abandon_prefetch if exercise_id not in spent else lambda: None,
+                    queued_at=job.queued_at,
+                    wait_for_prefetch=join_or_abandon_prefetch if stage == 0 else lambda: None,
                     operation=process_with_priority,
                     timings=timings,
                 )
             finally:
-                totals = validation_scheduling_times[exercise_id]
                 for key, seconds in timings.items():
-                    totals[key] = totals.get(key, 0.) + seconds
-                spent[exercise_id] = totals.get("renderPrefetchWaitSeconds", 0.) + totals.get("pipelineProcessingSeconds", 0.)
+                    job.timings[key] = job.timings.get(key, 0.) + seconds
                 clear_final_activity()
 
         final_executor = ThreadPoolExecutor(max_workers=final_worker_count)
         try:
             final_futures = {}
 
-            def submit_ready(exercise_id, item, ready_sources, stage=0):
-                validation_queued_times[exercise_id] = time.perf_counter()
-                validation_start_times.pop(exercise_id, None)
-                validation_scheduling_times.setdefault(exercise_id, {})
+            def submit_ready(job: _FinalJob, stage: int = 0):
+                job.queued_at = time.perf_counter()
+                job.admitted = False
                 with checkpoint_lock:
-                    item_states[exercise_id]["finalValidationActivity"] = {
+                    item_states[job.item.exercise_id]["finalValidationActivity"] = {
                         "startedAt": _utc_now(),
                         "updatedAt": _utc_now(),
                         "operation": "wait lane" if not stage else "wait for resumed fit",
                         "fitPass": stage,
-                        "candidateCount": len(ready_sources),
+                        "candidateCount": len(job.sources),
                     }
-                future = final_executor.submit(copy_context().run, run_pass, exercise_id, item, ready_sources, stage)
-                final_futures[future] = (exercise_id, item, ready_sources)
+                future = final_executor.submit(copy_context().run, run_pass, job, stage)
+                final_futures[future] = job
 
             def completed_futures():
                 generation_finished = False
@@ -4050,7 +3862,7 @@ def _run_staged_bake_wave(
                         if ready is None:
                             generation_finished = True
                         else:
-                            submit_ready(*ready)
+                            submit_ready(ready)
                     if final_futures:
                         done, _pending = wait(final_futures, timeout=0.05, return_when=FIRST_COMPLETED)
                         for future in done:
@@ -4058,24 +3870,26 @@ def _run_staged_bake_wave(
                             del final_futures[future]
 
             for future in completed_futures():
-                exercise_id, item, ready_sources = final_futures[future]
+                job = final_futures[future]
+                item, ready_sources = job.item, job.sources
+                exercise_id = item.exercise_id
                 state = item_states[exercise_id]
-                validation_started = validation_start_times.get(exercise_id, validation_queued_times[exercise_id])
-                if exercise_id not in validation_start_times:
+                if not job.admitted:
                     # Admission can time out before finalize_item starts.
-                    totals = validation_scheduling_times[exercise_id]
-                    totals["executorQueueWaitSeconds"] = (
-                        totals.get("executorQueueWaitSeconds", 0.0) + time.perf_counter() - validation_started
+                    job.timings["executorQueueWaitSeconds"] = (
+                        job.timings.get("executorQueueWaitSeconds", 0.0) + time.perf_counter() - job.queued_at
                     )
                     with checkpoint_lock:
                         state.pop("finalValidationActivity", None)
+                # Completion handling and manifest writes are outside the worker.
+                elapsed = round(sum(job.timings.values()), 3)
                 try:
                     manifest, stage = future.result()
                     if stage is not None:
-                        if spent[exercise_id] >= available_seconds[exercise_id]:
+                        if job.spent >= job.available_seconds:
                             manifest["processingRetrySkippedReason"] = "processing_time_exhausted"
                         else:
-                            submit_ready(exercise_id, item, ready_sources, stage)
+                            submit_ready(job, stage)
                             checkpoint("final_validation", item.exercise_name)
                             continue
                     disposition = artifact_disposition(manifest)
@@ -4124,7 +3938,7 @@ def _run_staged_bake_wave(
                             _candidate_key(candidate) for candidate, _path in ready_sources
                         ],
                         "candidateKey": _candidate_key(selected_candidate),
-                        "elapsedSeconds": round(time.perf_counter() - validation_started, 3),
+                        "elapsedSeconds": elapsed,
                         "selectionManifestPath": str(decision_path),
                         "currentSelectionManifestPath": str(item.request.workspace / "selection_manifest.json"),
                         "selectedWearSkeletonPath": exported_skeleton,
@@ -4139,55 +3953,18 @@ def _run_staged_bake_wave(
                     )
                     state["finalValidation"] = {
                         "status": "failed",
-                        "elapsedSeconds": round(time.perf_counter() - validation_started, 3),
+                        "elapsedSeconds": elapsed,
                         "error": f"{type(exc).__name__}: {exc}",
                     }
                     state["status"] = "retry_required"
                 final_state = state["finalValidation"]
                 final_state["schedulingTimings"] = {
                     key: round(value, 3)
-                    for key, value in validation_scheduling_times[exercise_id].items()
+                    for key, value in job.timings.items()
                 }
-                # Completion handling and manifest writes are outside the worker.
-                # Report its actual queue + wait + processing intervals, not the
-                # time at which the coordinator happened to collect the result.
-                final_state["elapsedSeconds"] = round(sum(
-                    validation_scheduling_times[exercise_id].values()
-                ), 3)
                 progress_path, progress_state, progress_turn = wave_progress_by_exercise[exercise_id]
                 if progress_turn is not None:
-                    generation_runs = [
-                        generation_intervals[_candidate_key(candidate)]
-                        for candidate, _video_path in ready_sources
-                        if _candidate_key(candidate) in generation_intervals
-                    ]
-                    generation_seconds = _interval_union_seconds(generation_runs)
-                    source_interval_row = source_intervals.get(exercise_id)
-                    source_active_overlap_seconds = _source_generation_overlap_seconds(
-                        source_interval_row, generation_runs
-                    )
-                    generation_seconds = max(
-                        0.0,
-                        generation_seconds - source_active_overlap_seconds,
-                    )
-                    final_processing_seconds = max(0.0, sum(
-                        float(validation_scheduling_times[exercise_id].get(key, 0.0))
-                        for key in (
-                            "renderPrefetchWaitSeconds",
-                            "pipelineProcessingSeconds",
-                        )
-                    ))
-                    waves = progress_state.setdefault("waves", {})
-                    waves[str(wave_id)] = {
-                        "generationSeconds": round(generation_seconds, 3),
-                        "finalProcessingSeconds": round(final_processing_seconds, 3),
-                        "sourceGenerationOverlapSeconds": round(
-                            source_active_overlap_seconds, 3,
-                        ),
-                        "processingSeconds": round(
-                            generation_seconds + final_processing_seconds, 3,
-                        ),
-                    }
+                    record_wave_times(exercise_id, ready_sources, max(0.0, job.spent))
                     retry_disposition = wave_retry_disposition(state)
                     for candidate, video_path in ready_sources:
                         identity = candidate_decision_identity(
@@ -4272,14 +4049,12 @@ def _run_staged_bake_wave(
     source_thread = None
     if stream_source_handoffs:
         def run_source_phase_thread() -> None:
-            nonlocal source_sentinel_emitted
             try:
                 source_context.run(run_source_phase)
             except BaseException as exc:
                 source_phase_errors.append(exc)
-                if not source_sentinel_emitted:
-                    source_ready_queue.put(None)
-                    source_sentinel_emitted = True
+            finally:
+                source_ready_queue.put(None)
 
         source_context = copy_context()
         source_thread = threading.Thread(
@@ -4313,14 +4088,8 @@ def _run_staged_bake_wave(
     for exercise_id in prepared:
         state = item_states[exercise_id]
         if exercise_id in reconstruction_ready:
-            item, ready_sources = reconstruction_ready[exercise_id]
-            source_priority = {
-                candidate.workspace_slug: index
-                for index, (candidate, _path) in enumerate(prepared[exercise_id][1])
-            }
-            ready_sources.sort(
-                key=lambda source: source_priority[source[0].workspace_slug]
-            )
+            # The generation coordinator ordered these before queuing a copy.
+            _item, ready_sources = reconstruction_ready[exercise_id]
             state["reconstruction"]["status"] = "prepared"
             state["reconstruction"]["candidateKey"] = _candidate_key(ready_sources[0][0])
         else:

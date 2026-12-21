@@ -170,15 +170,17 @@ def extract_exercise_equipment_name(
     return None
 
 
-def extract_exercise_equipment_id(node: dict[str, Any]) -> str | None:
-    for key in ("equipmentId", "equipment_id", "primaryEquipmentId"):
+def _extract_string_field(node: dict[str, Any], keys: tuple[str, ...]) -> str | None:
+    for key in keys:
         value = node.get(key)
         if isinstance(value, str) and value.strip():
             return value.strip()
     exercise = node.get("exercise")
-    if isinstance(exercise, dict):
-        return extract_exercise_equipment_id(exercise)
-    return None
+    return _extract_string_field(exercise, keys) if isinstance(exercise, dict) else None
+
+
+def extract_exercise_equipment_id(node: dict[str, Any]) -> str | None:
+    return _extract_string_field(node, ("equipmentId", "equipment_id", "primaryEquipmentId"))
 
 
 def extract_equipment_record_search_label(record: dict[str, Any]) -> str | None:
@@ -197,17 +199,26 @@ def extract_equipment_record_search_label(record: dict[str, Any]) -> str | None:
     return None
 
 
-def normalize_equipment_type_search_prefix(equipment_type: str | None) -> str | None:
-    if equipment_type is None:
+def _normalized_equipment_tokens(value: str | None) -> tuple[str, str] | None:
+    if value is None:
         return None
-    cleaned = re.sub(r"[_-]+", " ", str(equipment_type)).strip()
+    cleaned = re.sub(r"[_-]+", " ", str(value)).strip()
     if not cleaned:
         return None
     normalized = normalize_exercise_name(cleaned)
     compact = re.sub(r"[^a-z0-9]+", "", cleaned.lower())
     if normalized in BODYWEIGHT_EQUIPMENT_NAMES or compact in {"bodyweight", "none", "noequipment"}:
         return None
+    return normalized, compact
+
+
+def _mapped_equipment_prefix(normalized: str, compact: str) -> str | None:
     return EQUIPMENT_PREFIX_BY_TYPE.get(compact) or EQUIPMENT_PREFIX_BY_TYPE.get(normalized.replace(" ", ""))
+
+
+def normalize_equipment_type_search_prefix(equipment_type: str | None) -> str | None:
+    tokens = _normalized_equipment_tokens(equipment_type)
+    return _mapped_equipment_prefix(*tokens) if tokens else None
 
 
 def equipment_qualified_exercise_name(name: str, equipment_name: str | None) -> str:
@@ -228,22 +239,13 @@ def equipment_qualified_exercise_name(name: str, equipment_name: str | None) -> 
 
 
 def normalize_equipment_search_prefix(equipment_name: str | None) -> str | None:
-    if equipment_name is None:
+    tokens = _normalized_equipment_tokens(equipment_name)
+    if tokens is None:
         return None
-    cleaned = re.sub(r"[_-]+", " ", str(equipment_name)).strip()
-    if not cleaned:
-        return None
-    normalized = normalize_exercise_name(cleaned)
-    compact = re.sub(r"[^a-z0-9]+", "", cleaned.lower())
-    if normalized in BODYWEIGHT_EQUIPMENT_NAMES or compact in {"bodyweight", "none", "noequipment"}:
-        return None
-    mapped = EQUIPMENT_PREFIX_BY_TYPE.get(compact)
-    if mapped:
-        return mapped
-    mapped = EQUIPMENT_PREFIX_BY_TYPE.get(normalized.replace(" ", ""))
-    if mapped:
-        return mapped
-    return " ".join(part.capitalize() for part in normalized.split())
+    normalized, compact = tokens
+    return _mapped_equipment_prefix(normalized, compact) or " ".join(
+        part.capitalize() for part in normalized.split()
+    )
 
 
 def equipment_prefix_normalized_variants(equipment_prefix: str) -> set[str]:
@@ -263,47 +265,19 @@ def equipment_prefix_normalized_variants(equipment_prefix: str) -> set[str]:
 
 
 def extract_exercise_name(node: dict[str, Any]) -> str | None:
-    for key in ("exerciseName", "name", "title"):
-        value = node.get(key)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-    exercise = node.get("exercise")
-    if isinstance(exercise, dict):
-        return extract_exercise_name(exercise)
-    return None
+    return _extract_string_field(node, ("exerciseName", "name", "title"))
 
 
 def extract_source_exercise_name(node: dict[str, Any]) -> str | None:
-    for key in ("sourceExerciseName", "originalExerciseName", "planExerciseName"):
-        value = node.get(key)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-    exercise = node.get("exercise")
-    if isinstance(exercise, dict):
-        return extract_source_exercise_name(exercise)
-    return None
+    return _extract_string_field(node, ("sourceExerciseName", "originalExerciseName", "planExerciseName"))
 
 
 def extract_equipment_qualified_exercise_name(node: dict[str, Any]) -> str | None:
-    for key in ("equipmentQualifiedExerciseName", "qualifiedExerciseName"):
-        value = node.get(key)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-    exercise = node.get("exercise")
-    if isinstance(exercise, dict):
-        return extract_equipment_qualified_exercise_name(exercise)
-    return None
+    return _extract_string_field(node, ("equipmentQualifiedExerciseName", "qualifiedExerciseName"))
 
 
 def extract_exercise_id(node: dict[str, Any]) -> str | None:
-    for key in ("exerciseId", "id", "uuid"):
-        value = node.get(key)
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-    exercise = node.get("exercise")
-    if isinstance(exercise, dict):
-        return extract_exercise_id(exercise)
-    return None
+    return _extract_string_field(node, ("exerciseId", "id", "uuid"))
 
 
 def normalize_exercise_name(name: str) -> str:

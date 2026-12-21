@@ -605,6 +605,53 @@ POSE_QUALITY_REASON_CAPS = {
 YOUTUBE_FAILURE_SEARCH_EXPANSION_MIN_INCREMENT = 10
 YOUTUBE_FAILURE_SEARCH_EXPANSION_MULTIPLIER = 2
 YOUTUBE_FAILURE_SEARCH_EXPANSION_MAX_RESULTS_PER_QUERY = 100
+def _text_caption_kwargs(
+    client: Any,
+    *,
+    prompt: str,
+    max_tokens: int,
+    settings: YouTubeRankingSettings,
+) -> dict[str, Any]:
+    caption_kwargs: dict[str, Any] = {
+        "frame_paths": [],
+        "prompt": prompt,
+        "max_tokens": max_tokens,
+    }
+    if callable_accepts_keyword(client.caption_images, "disable_reasoning"):
+        caption_kwargs["disable_reasoning"] = True
+    if callable_accepts_keyword(client.caption_images, "request_timeout_seconds"):
+        caption_kwargs["request_timeout_seconds"] = max(
+            1.0,
+            float(settings.llama_cpp_request_timeout_seconds),
+        )
+    return caption_kwargs
+
+
+def _ranked_caption_kwargs(
+    client: Any,
+    *,
+    settings: YouTubeRankingSettings,
+    max_tokens: int,
+    prompt: str | None = None,
+    disable_reasoning: bool = True,
+) -> dict[str, Any]:
+    caption_kwargs: dict[str, Any] = {"frame_paths": [], "max_tokens": max_tokens}
+    if prompt is not None:
+        caption_kwargs["prompt"] = prompt
+    optional_values = (
+        ("disable_reasoning", disable_reasoning),
+        ("json_response", True),
+        ("temperature", 0.0),
+        ("top_p", 1.0),
+        ("top_k", 0),
+        ("request_timeout_seconds", max(1.0, float(settings.llama_cpp_request_timeout_seconds))),
+    )
+    for keyword, value in optional_values:
+        if callable_accepts_keyword(client.caption_images, keyword):
+            caption_kwargs[keyword] = value
+    return caption_kwargs
+
+
 def resolve_exercise_name_rewrite(
     exercise: ExerciseEntry,
     settings: YouTubeRankingSettings,
@@ -634,19 +681,12 @@ def resolve_exercise_name_rewrite(
         try:
             from exercise_motion_pkg.segment_detection import extract_json_object
 
-            caption_kwargs: dict[str, Any] = {
-                "frame_paths": [],
-                "prompt": build_exercise_name_rewrite_prompt(exercise),
-                "max_tokens": capped_llama_cpp_text_tokens(text_settings),
-            }
-            if callable_accepts_keyword(ranker.client.caption_images, "disable_reasoning"):
-                caption_kwargs["disable_reasoning"] = True
-            if callable_accepts_keyword(ranker.client.caption_images, "request_timeout_seconds"):
-                caption_kwargs["request_timeout_seconds"] = max(
-                    1.0,
-                    float(text_settings.llama_cpp_request_timeout_seconds),
-                )
-            raw = ranker.client.caption_images(**caption_kwargs)
+            raw = ranker.client.caption_images(**_text_caption_kwargs(
+                ranker.client,
+                prompt=build_exercise_name_rewrite_prompt(exercise),
+                max_tokens=capped_llama_cpp_text_tokens(text_settings),
+                settings=text_settings,
+            ))
             model_payload = extract_json_object(raw)
             if not isinstance(model_payload, dict):
                 raise RuntimeError("exercise-name rewrite returned no JSON object.")
@@ -765,19 +805,12 @@ class LlamaCppYouTubeQueryPlanner(_TextRankerOwner):
             motion_context=exercise.motion_context,
             motion_contract=motion_contract,
         )
-        caption_kwargs: dict[str, Any] = {
-            "frame_paths": [],
-            "prompt": prompt,
-            "max_tokens": capped_llama_cpp_text_tokens(self.settings, cap=QUERY_PLANNER_LLAMA_MAX_TOKENS),
-        }
-        if callable_accepts_keyword(self._ranker.client.caption_images, "disable_reasoning"):
-            caption_kwargs["disable_reasoning"] = True
-        if callable_accepts_keyword(self._ranker.client.caption_images, "request_timeout_seconds"):
-            caption_kwargs["request_timeout_seconds"] = max(
-                1.0,
-                float(self.settings.llama_cpp_request_timeout_seconds),
-            )
-        raw = self._ranker.client.caption_images(**caption_kwargs)
+        raw = self._ranker.client.caption_images(**_text_caption_kwargs(
+            self._ranker.client,
+            prompt=prompt,
+            max_tokens=capped_llama_cpp_text_tokens(self.settings, cap=QUERY_PLANNER_LLAMA_MAX_TOKENS),
+            settings=self.settings,
+        ))
         return parse_youtube_query_planner_payload(
             raw,
             exercise_name=exercise.name,
@@ -2081,6 +2114,24 @@ def rank_candidates_with_semantic_gate(
             active_gate.close()
 
 
+def _finalize_scored_candidate(
+    candidate: YouTubeCandidate,
+    *,
+    final_score: float,
+    score_reasons: list[str],
+    payload: dict[str, Any],
+) -> YouTubeCandidate:
+    final_score, cap_reasons = apply_source_quality_caps(final_score, score_reasons)
+    score_reasons = dedupe_reasons(score_reasons + cap_reasons)
+    return replace_candidate(
+        candidate,
+        final_score=final_score,
+        status=status_for_score(final_score),
+        score_reasons=score_reasons,
+        vision_payload=payload,
+    )
+
+
 def apply_semantic_gate_score(
     candidate: YouTubeCandidate,
     *,
@@ -2189,14 +2240,11 @@ def apply_semantic_gate_score(
         score_reasons = dedupe_reasons([*score_reasons, "semantic_gate_passed"])
     else:
         score_reasons = dedupe_reasons([*score_reasons, "semantic_gate_rejected"])
-    final_score = 0.0 if blocking_model_variants else clamped_score
-    final_score, cap_reasons = apply_source_quality_caps(final_score, score_reasons)
-    return replace_candidate(
+    return _finalize_scored_candidate(
         candidate,
-        final_score=final_score,
-        status=status_for_score(final_score),
-        score_reasons=dedupe_reasons(score_reasons + cap_reasons),
-        vision_payload=payload,
+        final_score=0.0 if blocking_model_variants else clamped_score,
+        score_reasons=score_reasons,
+        payload=payload,
     )
 
 
@@ -2445,26 +2493,11 @@ def _contract_critic_caption_kwargs(
 ) -> dict[str, Any]:
     from exercise_motion_pkg.discovery.contract_critic import CONTRACT_CRITIC_MAX_TOKENS
 
-    caption_kwargs: dict[str, Any] = {
-        "frame_paths": [],
-        "max_tokens": CONTRACT_CRITIC_MAX_TOKENS,
-    }
-    if callable_accepts_keyword(ranker.client.caption_images, "disable_reasoning"):
-        caption_kwargs["disable_reasoning"] = True
-    if callable_accepts_keyword(ranker.client.caption_images, "json_response"):
-        caption_kwargs["json_response"] = True
-    if callable_accepts_keyword(ranker.client.caption_images, "temperature"):
-        caption_kwargs["temperature"] = 0.0
-    if callable_accepts_keyword(ranker.client.caption_images, "top_p"):
-        caption_kwargs["top_p"] = 1.0
-    if callable_accepts_keyword(ranker.client.caption_images, "top_k"):
-        caption_kwargs["top_k"] = 0
-    if callable_accepts_keyword(ranker.client.caption_images, "request_timeout_seconds"):
-        caption_kwargs["request_timeout_seconds"] = max(
-            1.0,
-            float(settings.llama_cpp_request_timeout_seconds),
-        )
-    return caption_kwargs
+    return _ranked_caption_kwargs(
+        ranker.client,
+        settings=settings,
+        max_tokens=CONTRACT_CRITIC_MAX_TOKENS,
+    )
 
 
 def _record_contract_critic_advice(
@@ -2545,29 +2578,16 @@ def generate_exercise_motion_contract_with_ranker(
                 f"{json.dumps(exercise_motion_contract_for_prompt(repair_draft), ensure_ascii=False)}\n"
                 "Return one corrected minified JSON object using the original required keys."
             )
-        caption_kwargs: dict[str, Any] = {
-            "frame_paths": [],
-            "prompt": prompt,
-            # A complete structured contract needs more room than the generic
-            # 512-token response default, especially when Qwen emits a bounded
-            # thinking trace before the JSON answer.
-            "max_tokens": EXERCISE_MOTION_CONTRACT_LLAMA_MAX_TOKENS,
-        }
-        if callable_accepts_keyword(ranker.client.caption_images, "disable_reasoning"):
-            caption_kwargs["disable_reasoning"] = disable_reasoning
-        if callable_accepts_keyword(ranker.client.caption_images, "json_response"):
-            caption_kwargs["json_response"] = True
-        if callable_accepts_keyword(ranker.client.caption_images, "temperature"):
-            caption_kwargs["temperature"] = 0.0
-        if callable_accepts_keyword(ranker.client.caption_images, "top_p"):
-            caption_kwargs["top_p"] = 1.0
-        if callable_accepts_keyword(ranker.client.caption_images, "top_k"):
-            caption_kwargs["top_k"] = 0
-        if callable_accepts_keyword(ranker.client.caption_images, "request_timeout_seconds"):
-            caption_kwargs["request_timeout_seconds"] = max(
-                1.0,
-                float(settings.llama_cpp_request_timeout_seconds),
-            )
+        # A complete structured contract needs more room than the generic
+        # 512-token response default, especially when Qwen emits a bounded
+        # thinking trace before the JSON answer.
+        caption_kwargs = _ranked_caption_kwargs(
+            ranker.client,
+            settings=settings,
+            max_tokens=EXERCISE_MOTION_CONTRACT_LLAMA_MAX_TOKENS,
+            prompt=prompt,
+            disable_reasoning=disable_reasoning,
+        )
         raw: Any = None
         try:
             raw = ranker.client.caption_images(**caption_kwargs)
@@ -2705,6 +2725,17 @@ def exercise_payload_matches_entry(payload: dict[str, Any], exercise: ExerciseEn
     return bool(payload_slug) and payload_slug == exercise.slug
 
 
+def _contract_prefetch_failure(exercise: ExerciseEntry, exc: Exception) -> dict[str, Any]:
+    return {
+        "exerciseId": exercise.exercise_id,
+        "exerciseName": exercise.name,
+        "status": "failed",
+        "cachePath": None,
+        "error": str(exc),
+        "vlmError": vlm_error_payload(exc),
+    }
+
+
 def prefetch_exercise_motion_contracts(
     *,
     workout_plan_json: Path,
@@ -2807,14 +2838,7 @@ def prefetch_exercise_motion_contracts(
                     try:
                         result = future.result()
                     except Exception as exc:
-                        result = {
-                            "exerciseId": exercise.exercise_id,
-                            "exerciseName": exercise.name,
-                            "status": "failed",
-                            "cachePath": None,
-                            "error": str(exc),
-                            "vlmError": vlm_error_payload(exc),
-                        }
+                        result = _contract_prefetch_failure(exercise, exc)
                     results_by_id[exercise.exercise_id] = result
                     completed += 1
                     if progress_callback is not None:
@@ -2823,14 +2847,7 @@ def prefetch_exercise_motion_contracts(
             for exercise in missing:
                 if exercise.exercise_id in results_by_id:
                     continue
-                result = {
-                    "exerciseId": exercise.exercise_id,
-                    "exerciseName": exercise.name,
-                    "status": "failed",
-                    "cachePath": None,
-                    "error": str(exc),
-                    "vlmError": vlm_error_payload(exc),
-                }
+                result = _contract_prefetch_failure(exercise, exc)
                 results_by_id[exercise.exercise_id] = result
                 completed += 1
                 if progress_callback is not None:
@@ -3103,15 +3120,11 @@ def apply_pose_prefilter_score(
         score_reasons = dedupe_reasons([*score_reasons, *pose_prefilter_hard_reject_reasons(pose_payload)])
     if not passed:
         score_reasons = dedupe_reasons([*score_reasons, "pose_prefilter_rejected", "pose_prefilter_below_threshold"])
-    final_score = 0.0 if not passed else clamped_pose_score
-    final_score, cap_reasons = apply_source_quality_caps(final_score, score_reasons)
-    score_reasons = dedupe_reasons(score_reasons + cap_reasons)
-    return replace_candidate(
+    return _finalize_scored_candidate(
         candidate,
-        final_score=final_score,
-        status=status_for_score(final_score),
+        final_score=0.0 if not passed else clamped_pose_score,
         score_reasons=score_reasons,
-        vision_payload=payload,
+        payload=payload,
     )
 
 
@@ -3878,6 +3891,36 @@ def expanded_youtube_candidate_review_settings(
     return dataclass_replace(settings, **changes)
 
 
+def _review_limits(settings: YouTubeRankingSettings, phase: str) -> dict[str, int | None]:
+    return {
+        f"{phase}SemanticGateCandidatesPerExercise": (
+            settings.resolved_semantic_gate_candidates_per_exercise()
+            if settings.semantic_gate_enabled
+            else None
+        ),
+        f"{phase}SemanticGateMaxCandidatesPerExercise": (
+            settings.resolved_semantic_gate_max_candidates_per_exercise()
+            if settings.semantic_gate_enabled
+            else None
+        ),
+        f"{phase}SemanticGateTargetPassCount": (
+            settings.resolved_semantic_gate_target_pass_count()
+            if settings.semantic_gate_enabled
+            else None
+        ),
+        f"{phase}PosePrefilterCandidatesPerExercise": (
+            settings.resolved_pose_prefilter_candidates_per_exercise()
+            if settings.pose_prefilter_enabled
+            else None
+        ),
+        f"{phase}VisionCandidatesPerExercise": (
+            settings.vision_candidates_per_exercise
+            if settings.rank_with_vision
+            else None
+        ),
+    }
+
+
 def build_youtube_candidate_expansion_payload(
     *,
     settings: YouTubeRankingSettings,
@@ -3894,31 +3937,7 @@ def build_youtube_candidate_expansion_payload(
         "reviewBatchSize": settings.resolved_candidate_review_batch_size(),
         "reviewTargetSuitableCandidateCount": settings.resolved_candidate_review_target_suitable_count(),
         "reviewBatchingEnabled": settings.resolved_candidate_review_batch_size() < available_count,
-        "initialSemanticGateCandidatesPerExercise": (
-            settings.resolved_semantic_gate_candidates_per_exercise()
-            if settings.semantic_gate_enabled
-            else None
-        ),
-        "initialSemanticGateMaxCandidatesPerExercise": (
-            settings.resolved_semantic_gate_max_candidates_per_exercise()
-            if settings.semantic_gate_enabled
-            else None
-        ),
-        "initialSemanticGateTargetPassCount": (
-            settings.resolved_semantic_gate_target_pass_count()
-            if settings.semantic_gate_enabled
-            else None
-        ),
-        "initialPosePrefilterCandidatesPerExercise": (
-            settings.resolved_pose_prefilter_candidates_per_exercise()
-            if settings.pose_prefilter_enabled
-            else None
-        ),
-        "initialVisionCandidatesPerExercise": (
-            settings.vision_candidates_per_exercise
-            if settings.rank_with_vision
-            else None
-        ),
+        **_review_limits(settings, "initial"),
     }
 
 
@@ -4623,13 +4642,20 @@ def discover_and_rank_youtube_candidates(
         owns_semantic_gate = True
         semantic_gate = semantic_gate_ranker
     exercise_payloads: list[dict[str, Any]] = []
+
+    def progress_event(event: str, **fields: Any) -> None:
+        append_youtube_discovery_progress(
+            progress_path,
+            event=event,
+            started_at=run_started,
+            **fields,
+        )
+
     try:
         for source_exercise in exercises:
             exercise_turn_started = time.monotonic()
-            append_youtube_discovery_progress(
-                progress_path,
-                event="exercise_started",
-                started_at=run_started,
+            progress_event(
+                "exercise_started",
                 exercise=source_exercise,
                 sourceExerciseName=source_exercise.source_name,
                 equipmentQualifiedExerciseName=source_exercise.equipment_qualified_name,
@@ -4651,31 +4677,19 @@ def discover_and_rank_youtube_candidates(
                 else:
                     exercise_name_rewrite_ranker = LlamaCppVisionRanker(rewrite_settings)
                     owns_exercise_name_rewrite_ranker = True
-            if exercise_name_rewriter is not None:
-                try:
-                    exercise, exercise_name_rewrite_payload = exercise_name_rewriter(
-                        source_exercise,
-                        settings,
-                        exercise_name_rewrite_ranker,
-                    )
-                finally:
-                    if owns_exercise_name_rewrite_ranker and exercise_name_rewrite_ranker is not None:
-                        exercise_name_rewrite_ranker.close(force_stop_server=True)
-            else:
-                try:
-                    exercise, exercise_name_rewrite_payload = resolve_exercise_name_rewrite(
-                        source_exercise,
-                        settings,
-                        exercise_name_rewrite_ranker,
-                    )
-                finally:
-                    if owns_exercise_name_rewrite_ranker and exercise_name_rewrite_ranker is not None:
-                        exercise_name_rewrite_ranker.close(force_stop_server=True)
+            rewrite = exercise_name_rewriter or resolve_exercise_name_rewrite
+            try:
+                exercise, exercise_name_rewrite_payload = rewrite(
+                    source_exercise,
+                    settings,
+                    exercise_name_rewrite_ranker,
+                )
+            finally:
+                if owns_exercise_name_rewrite_ranker and exercise_name_rewrite_ranker is not None:
+                    exercise_name_rewrite_ranker.close(force_stop_server=True)
             exercise_name_rewrite_elapsed_total += time.monotonic() - rewrite_started
-            append_youtube_discovery_progress(
-                progress_path,
-                event="exercise_name_rewrite_completed",
-                started_at=run_started,
+            progress_event(
+                "exercise_name_rewrite_completed",
                 exercise=exercise,
                 stageElapsedSeconds=round_elapsed(time.monotonic() - rewrite_started),
                 status=exercise_name_rewrite_payload.get("status"),
@@ -4792,51 +4806,36 @@ def discover_and_rank_youtube_candidates(
                         "reason": "no_llama_cpp_vision_ranker",
                     }
                 exercise_motion_contract_elapsed_total += time.monotonic() - contract_started
-                append_youtube_discovery_progress(
-                    progress_path,
-                    event="exercise_motion_contract_completed",
-                    started_at=run_started,
+                contract_payload = exercise_motion_contract if isinstance(exercise_motion_contract, dict) else {}
+                progress_event(
+                    "exercise_motion_contract_completed",
                     exercise=exercise,
                     stageElapsedSeconds=round_elapsed(time.monotonic() - contract_started),
-                    status=exercise_motion_contract.get("status") if isinstance(exercise_motion_contract, dict) else None,
-                    source=exercise_motion_contract.get("source") if isinstance(exercise_motion_contract, dict) else None,
-                    targetMotionProfile=(
-                        exercise_motion_contract.get("targetMotionProfile")
-                        if isinstance(exercise_motion_contract, dict)
-                        else None
-                    ),
-                    aliasCount=(
-                        len(exercise_motion_contract.get("youtubeQueryAliases") or [])
-                        if isinstance(exercise_motion_contract, dict)
-                        else None
-                    ),
-                    error=(
-                        exercise_motion_contract.get("error")
-                        if isinstance(exercise_motion_contract, dict)
-                        else None
-                    ),
-                    reason=(
-                        exercise_motion_contract.get("reason")
-                        if isinstance(exercise_motion_contract, dict)
-                        else None
-                    ),
+                    status=contract_payload.get("status"),
+                    source=contract_payload.get("source"),
+                    targetMotionProfile=contract_payload.get("targetMotionProfile"),
+                    aliasCount=len(contract_payload.get("youtubeQueryAliases") or []),
+                    error=contract_payload.get("error"),
+                    reason=contract_payload.get("reason"),
                 )
                 if isinstance(exercise_motion_contract, dict):
                     exercise_motion_contract["motionContext"] = exercise.motion_context
-            review_motion_contract = exercise_motion_contract
+            exercise_header = {
+                "exerciseId": exercise.exercise_id,
+                "exerciseName": exercise.name,
+                "sourceExerciseName": exercise.source_name,
+                "equipmentQualifiedExerciseName": exercise.equipment_qualified_name,
+                "motionContext": exercise.motion_context,
+                "exerciseNameRewrite": exercise_name_rewrite_payload,
+                "slug": exercise.slug,
+            }
 
             definition_review_reason = exercise_motion_action_definition_review_reason(
-                review_motion_contract
+                exercise_motion_contract
             )
             if definition_review_reason is not None:
                 exercise_payloads.append({
-                    "exerciseId": exercise.exercise_id,
-                    "exerciseName": exercise.name,
-                    "sourceExerciseName": exercise.source_name,
-                    "equipmentQualifiedExerciseName": exercise.equipment_qualified_name,
-                    "motionContext": exercise.motion_context,
-                    "exerciseNameRewrite": exercise_name_rewrite_payload,
-                    "slug": exercise.slug,
+                    **exercise_header,
                     "status": "needs_definition_review",
                     "reason": definition_review_reason,
                     "failureStage": "exercise_definition",
@@ -4847,10 +4846,8 @@ def discover_and_rank_youtube_candidates(
                     "candidates": [],
                     "debugCandidates": [],
                 })
-                append_youtube_discovery_progress(
-                    progress_path,
-                    event="exercise_definition_review_required",
-                    started_at=run_started,
+                progress_event(
+                    "exercise_definition_review_required",
                     exercise=exercise,
                     reason=definition_review_reason,
                 )
@@ -4866,7 +4863,7 @@ def discover_and_rank_youtube_candidates(
                 "version": 4,
                 "contractVersion": EXERCISE_MOTION_CONTRACT_CACHE_VERSION,
                 "prompt": build_exercise_motion_contract_prompt(exercise),
-                "contract": {key: value for key, value in (review_motion_contract or {}).items()
+                "contract": {key: value for key, value in (exercise_motion_contract or {}).items()
                              if key not in {"cacheStatus", "cachePath", "generationElapsedSeconds"}},
                 "settings": signature_settings,
             }, sort_keys=True, default=str).encode()).hexdigest()
@@ -4889,10 +4886,8 @@ def discover_and_rank_youtube_candidates(
                 query_planner_backend=query_planner_backend,
                 owns_query_planner=owns_query_planner,
             )
-            append_youtube_discovery_progress(
-                progress_path,
-                event="query_planning_completed",
-                started_at=run_started,
+            progress_event(
+                "query_planning_completed",
                 exercise=exercise,
                 status=query_planning_payload.get("status"),
                 queryCount=len(queries),
@@ -4945,7 +4940,7 @@ def discover_and_rank_youtube_candidates(
             unreviewed_prefetch_available = any(
                 not youtube_candidate_is_excluded(candidate, set(settings.excluded_candidate_keys))
                 and candidate_is_duration_eligible_for_review(candidate, settings)
-                and (review_budget is None or key not in review_budget.reviewed)
+                and key not in review_budget.reviewed
                 for key, candidate in prefetched_candidates.items()
             )
 
@@ -4966,10 +4961,8 @@ def discover_and_rank_youtube_candidates(
             search_attempts = search_result.search_attempts
             search_elapsed_total += search_result.elapsed_seconds
             excluded_candidate_total += search_result.excluded_candidate_count
-            append_youtube_discovery_progress(
-                progress_path,
-                event="search_completed",
-                started_at=run_started,
+            progress_event(
+                "search_completed",
                 exercise=exercise,
                 stageElapsedSeconds=round_elapsed(search_result.elapsed_seconds),
                 queryCount=len(queries),
@@ -4979,72 +4972,66 @@ def discover_and_rank_youtube_candidates(
                 searchErrorCount=len(search_errors),
             )
 
-            review_pool_started = time.monotonic()
-            prepared_ranked = [
-                prepare_candidate_for_review(
-                    exercise,
-                    candidate,
-                    min_duration_seconds=settings.min_duration_seconds,
-                    max_duration_seconds=settings.max_duration_seconds,
+            def prepare_pool(candidates, pool_settings, **progress):
+                started = time.monotonic()
+                prepared = [
+                    prepare_candidate_for_review(
+                        exercise, candidate,
+                        min_duration_seconds=settings.min_duration_seconds,
+                        max_duration_seconds=settings.max_duration_seconds,
+                    )
+                    for candidate in candidates
+                ]
+                pool = rank_youtube_review_pool(exercise, prepared, pool_settings)
+                elapsed = time.monotonic() - started
+                debug = {candidate.key(): candidate for candidate in prepared}
+                progress_event(
+                    "review_pool_selected",
+                    exercise=exercise,
+                    **progress,
+                    stageElapsedSeconds=round_elapsed(time.monotonic() - started),
+                    totalSearchCandidateCount=len(prepared),
+                    reviewCandidateCount=len(pool),
+                    skippedReviewCandidateCount=max(0, len(prepared) - len(pool)),
+                    durationEligibleCandidateCount=sum(
+                        1 for candidate in prepared if candidate_is_duration_eligible_for_review(candidate, pool_settings)
+                    ),
                 )
-                for candidate in by_key.values()
-            ]
-            ranked = rank_youtube_review_pool(exercise, prepared_ranked, settings)
-            review_pool_elapsed_total += time.monotonic() - review_pool_started
-            review_pool_ranked = ranked
-            debug_candidates_by_key: dict[str, YouTubeCandidate] = {
-                candidate.key(): candidate
-                for candidate in prepared_ranked
-            }
-            append_youtube_discovery_progress(
-                progress_path,
-                event="review_pool_selected",
-                started_at=run_started,
-                exercise=exercise,
-                stageElapsedSeconds=round_elapsed(time.monotonic() - review_pool_started),
-                totalSearchCandidateCount=len(prepared_ranked),
-                reviewCandidateCount=len(review_pool_ranked),
-                skippedReviewCandidateCount=max(0, len(prepared_ranked) - len(review_pool_ranked)),
-                durationEligibleCandidateCount=sum(
-                    1 for candidate in prepared_ranked if candidate_is_duration_eligible_for_review(candidate, settings)
-                ),
-            )
+                return pool, debug, elapsed
 
-            def log_review_batch(phase: str) -> Callable[[dict[str, Any]], None]:
-                def _log(batch_payload: dict[str, Any]) -> None:
-                    append_youtube_discovery_progress(
-                        progress_path,
-                        event="candidate_review_batch_completed",
-                        started_at=run_started,
+            def review_pool(phase: str, pool, debug, review_settings) -> CandidateReviewPassResult:
+                def log_batch(batch_payload: dict[str, Any]) -> None:
+                    progress_event(
+                        "candidate_review_batch_completed",
                         exercise=exercise,
                         phase=phase,
                         **batch_payload,
                     )
 
-                return _log
+                return run_youtube_candidate_review_batches(
+                    exercise=exercise,
+                    ranked=pool,
+                    settings=review_settings,
+                    debug_candidates_by_key=debug,
+                    semantic_gate=semantic_gate,
+                    pose_ranker=pose_ranker,
+                    vision_ranker=vision_ranker,
+                    exercise_motion_contract=exercise_motion_contract,
+                    progress_callback=log_batch,
+                    budget=review_budget,
+                )
 
+            review_pool_ranked, debug_candidates_by_key, elapsed = prepare_pool(by_key.values(), settings)
+            review_pool_elapsed_total += elapsed
             # Search and GPU review use different resources. Stop lookahead before
             # any foreground expansion, and never speculate with injected providers.
             with (_search_lookahead(out_json.parent.parent, exercise.exercise_id, settings)
                   if search_fn is None and not review_budget.exhausted else nullcontext()):
-                review_result = run_youtube_candidate_review_batches(
-                    exercise=exercise,
-                    ranked=review_pool_ranked,
-                    settings=settings,
-                    debug_candidates_by_key=debug_candidates_by_key,
-                    semantic_gate=semantic_gate,
-                    pose_ranker=pose_ranker,
-                    vision_ranker=vision_ranker,
-                    exercise_motion_contract=review_motion_contract,
-                    progress_callback=log_review_batch("initial"),
-                    budget=review_budget,
-                )
+                review_result = review_pool("initial", review_pool_ranked, debug_candidates_by_key, settings)
+            passes = [review_result]
             ranked = review_result.ranked
             debug_candidates_by_key = review_result.debug_candidates_by_key
             by_key.update(debug_candidates_by_key)
-            semantic_gate_elapsed_total += review_result.semantic_elapsed_seconds
-            pose_elapsed_total += review_result.pose_elapsed_seconds
-            vision_elapsed_total += review_result.vision_elapsed_seconds
             # Candidate evidence evaluates this target; it never rewrites its requirements.
             initial_suitable_count = youtube_suitable_candidate_count(ranked, settings)
             initial_review_hard_cap = youtube_candidate_review_hard_cap(settings)
@@ -5075,13 +5062,11 @@ def discover_and_rank_youtube_candidates(
             if (
                 initial_suitable_count
                 < settings.resolved_candidate_review_target_suitable_count()
-                and (review_budget is None or not review_budget.exhausted)
+                and not review_budget.exhausted
                 and youtube_candidate_review_can_expand(settings, len(review_pool_ranked))
             ):
-                append_youtube_discovery_progress(
-                    progress_path,
-                    event="review_expansion_started",
-                    started_at=run_started,
+                progress_event(
+                    "review_expansion_started",
                     exercise=exercise,
                     reason="insufficient_suitable_candidates_after_initial_review",
                     initialSuitableCandidateCount=initial_suitable_count,
@@ -5089,24 +5074,13 @@ def discover_and_rank_youtube_candidates(
                 )
                 expanded_settings = expanded_youtube_candidate_review_settings(settings, len(review_pool_ranked))
                 current_review_settings = expanded_settings
-                expanded_result = run_youtube_candidate_review_batches(
-                    exercise=exercise,
-                    ranked=review_pool_ranked,
-                    settings=expanded_settings,
-                    debug_candidates_by_key=debug_candidates_by_key,
-                    semantic_gate=semantic_gate,
-                    pose_ranker=pose_ranker,
-                    vision_ranker=vision_ranker,
-                    exercise_motion_contract=review_motion_contract,
-                    progress_callback=log_review_batch("expanded_review"),
-                    budget=review_budget,
+                expanded_result = review_pool(
+                    "expanded_review", review_pool_ranked, debug_candidates_by_key, expanded_settings,
                 )
+                passes.append(expanded_result)
                 ranked = expanded_result.ranked
                 debug_candidates_by_key = expanded_result.debug_candidates_by_key
                 by_key.update(debug_candidates_by_key)
-                semantic_gate_elapsed_total += expanded_result.semantic_elapsed_seconds
-                pose_elapsed_total += expanded_result.pose_elapsed_seconds
-                vision_elapsed_total += expanded_result.vision_elapsed_seconds
                 candidate_expansion_payload.update(
                     {
                         "triggered": True,
@@ -5118,31 +5092,7 @@ def discover_and_rank_youtube_candidates(
                         ),
                         "expandedReviewedBatchCount": len(expanded_result.review_batches),
                         "expandedReviewBatches": expanded_result.review_batches,
-                        "expandedSemanticGateCandidatesPerExercise": (
-                            expanded_settings.resolved_semantic_gate_candidates_per_exercise()
-                            if expanded_settings.semantic_gate_enabled
-                            else None
-                        ),
-                        "expandedSemanticGateMaxCandidatesPerExercise": (
-                            expanded_settings.resolved_semantic_gate_max_candidates_per_exercise()
-                            if expanded_settings.semantic_gate_enabled
-                            else None
-                        ),
-                        "expandedSemanticGateTargetPassCount": (
-                            expanded_settings.resolved_semantic_gate_target_pass_count()
-                            if expanded_settings.semantic_gate_enabled
-                            else None
-                        ),
-                        "expandedPosePrefilterCandidatesPerExercise": (
-                            expanded_settings.resolved_pose_prefilter_candidates_per_exercise()
-                            if expanded_settings.pose_prefilter_enabled
-                            else None
-                        ),
-                        "expandedVisionCandidatesPerExercise": (
-                            expanded_settings.vision_candidates_per_exercise
-                            if expanded_settings.rank_with_vision
-                            else None
-                        ),
+                        **_review_limits(expanded_settings, "expanded"),
                     }
                 )
             else:
@@ -5151,10 +5101,10 @@ def discover_and_rank_youtube_candidates(
             expanded_results_per_query = expanded_youtube_search_results_per_query(settings)
             search_expansion_queries = build_youtube_search_expansion_queries(
                 exercise.name,
-                review_motion_contract,
+                exercise_motion_contract,
                 existing_queries=queries,
             )
-            if (review_budget is None or not review_budget.exhausted) and youtube_candidate_search_should_expand(
+            if not review_budget.exhausted and youtube_candidate_search_should_expand(
                 suitable_count=youtube_suitable_candidate_count(ranked, current_review_settings),
                 settings=settings,
                 expanded_results_per_query=expanded_results_per_query,
@@ -5187,10 +5137,8 @@ def discover_and_rank_youtube_candidates(
                 search_attempts.extend(expanded_search_result.search_attempts)
                 search_elapsed_total += expanded_search_result.elapsed_seconds
                 excluded_candidate_total += expanded_search_result.excluded_candidate_count
-                append_youtube_discovery_progress(
-                    progress_path,
-                    event="search_expansion_completed",
-                    started_at=run_started,
+                progress_event(
+                    "search_expansion_completed",
                     exercise=exercise,
                     stageElapsedSeconds=round_elapsed(expanded_search_result.elapsed_seconds),
                     queryCount=len(search_expansion_query_list),
@@ -5199,140 +5147,62 @@ def discover_and_rank_youtube_candidates(
                     excludedCandidateCount=expanded_search_result.excluded_candidate_count,
                 )
 
+                candidate_expansion_payload.update({
+                    "triggered": True,
+                    "reason": candidate_expansion_payload.get("reason")
+                    or "insufficient_suitable_candidates_after_initial_review",
+                    "searchExpansionTriggered": True,
+                    "searchExpansionReason": "insufficient_suitable_candidates_after_expanded_review",
+                    "searchExpansionInitialResultsPerQuery": settings.results_per_query,
+                    "searchExpansionResultsPerQuery": search_expansion_results_per_query,
+                    "searchExpansionQueryCount": len(search_expansion_query_list),
+                    "searchExpansionAddedQueries": search_expansion_queries,
+                    "searchExpansionNewCandidateCount": expanded_search_result.new_candidate_count,
+                })
                 if expanded_search_result.new_candidate_count > 0:
-                    review_pool_started = time.monotonic()
-                    prepared_ranked = [
-                        prepare_candidate_for_review(
-                            exercise,
-                            candidate,
-                            min_duration_seconds=settings.min_duration_seconds,
-                            max_duration_seconds=settings.max_duration_seconds,
-                        )
-                        for key, candidate in by_key.items()
-                        if key not in pre_expansion_candidate_keys
-                    ]
-                    ranked = rank_youtube_review_pool(exercise, prepared_ranked, search_expanded_settings)
-                    review_pool_elapsed_total += time.monotonic() - review_pool_started
-                    review_pool_ranked = ranked
-                    debug_candidates_by_key = {
-                        candidate.key(): candidate
-                        for candidate in prepared_ranked
-                    }
-                    append_youtube_discovery_progress(
-                        progress_path,
-                        event="review_pool_selected",
-                        started_at=run_started,
-                        exercise=exercise,
-                        phase="expanded_search",
-                        stageElapsedSeconds=round_elapsed(time.monotonic() - review_pool_started),
-                        totalSearchCandidateCount=len(prepared_ranked),
-                        reviewCandidateCount=len(review_pool_ranked),
-                        skippedReviewCandidateCount=max(0, len(prepared_ranked) - len(review_pool_ranked)),
-                        durationEligibleCandidateCount=sum(
-                            1
-                            for candidate in prepared_ranked
-                            if candidate_is_duration_eligible_for_review(candidate, search_expanded_settings)
-                        ),
-                    )
-                    search_review_settings = expanded_youtube_candidate_review_settings(
+                    review_pool_ranked, debug_candidates_by_key, elapsed = prepare_pool(
+                        (candidate for key, candidate in by_key.items() if key not in pre_expansion_candidate_keys),
                         search_expanded_settings,
-                        len(review_pool_ranked),
+                        phase="expanded_search",
                     )
-                    search_review_result = run_youtube_candidate_review_batches(
-                        exercise=exercise,
-                        ranked=review_pool_ranked,
-                        settings=search_review_settings,
-                        debug_candidates_by_key=debug_candidates_by_key,
-                        semantic_gate=semantic_gate,
-                        pose_ranker=pose_ranker,
-                        vision_ranker=vision_ranker,
-                        exercise_motion_contract=review_motion_contract,
-                        progress_callback=log_review_batch("expanded_search"),
-                        budget=review_budget,
+                    review_pool_elapsed_total += elapsed
+                    search_review_settings = expanded_youtube_candidate_review_settings(
+                        search_expanded_settings, len(review_pool_ranked),
                     )
+                    search_review_result = review_pool(
+                        "expanded_search", review_pool_ranked, debug_candidates_by_key, search_review_settings,
+                    )
+                    passes.append(search_review_result)
                     ranked = search_review_result.ranked
                     debug_candidates_by_key = search_review_result.debug_candidates_by_key
-                    semantic_gate_elapsed_total += search_review_result.semantic_elapsed_seconds
-                    pose_elapsed_total += search_review_result.pose_elapsed_seconds
-                    vision_elapsed_total += search_review_result.vision_elapsed_seconds
-                    search_expanded_suitable_count = youtube_suitable_candidate_count(
-                        ranked,
-                        search_review_settings,
-                    )
-                    candidate_expansion_payload.update(
-                        {
-                            "triggered": True,
-                            "reason": candidate_expansion_payload.get("reason")
-                            or "insufficient_suitable_candidates_after_initial_review",
-                            "searchExpansionTriggered": True,
-                            "searchExpansionReason": "insufficient_suitable_candidates_after_expanded_review",
-                            "searchExpansionInitialResultsPerQuery": settings.results_per_query,
-                            "searchExpansionResultsPerQuery": search_expansion_results_per_query,
-                            "searchExpansionQueryCount": len(search_expansion_query_list),
-                            "searchExpansionAddedQueries": search_expansion_queries,
-                            "searchExpansionNewCandidateCount": expanded_search_result.new_candidate_count,
-                            "searchExpandedAvailableReviewCandidates": len(review_pool_ranked),
-                            "searchExpandedSuitableCandidateCount": search_expanded_suitable_count,
-                            "searchExpandedReviewedBatchCount": len(search_review_result.review_batches),
-                            "searchExpandedReviewBatches": search_review_result.review_batches,
-                            "searchExpandedSemanticGateCandidatesPerExercise": (
-                                search_review_settings.resolved_semantic_gate_candidates_per_exercise()
-                                if search_review_settings.semantic_gate_enabled
-                                else None
-                            ),
-                            "searchExpandedSemanticGateMaxCandidatesPerExercise": (
-                                search_review_settings.resolved_semantic_gate_max_candidates_per_exercise()
-                                if search_review_settings.semantic_gate_enabled
-                                else None
-                            ),
-                            "searchExpandedSemanticGateTargetPassCount": (
-                                search_review_settings.resolved_semantic_gate_target_pass_count()
-                                if search_review_settings.semantic_gate_enabled
-                                else None
-                            ),
-                            "searchExpandedPosePrefilterCandidatesPerExercise": (
-                                search_review_settings.resolved_pose_prefilter_candidates_per_exercise()
-                                if search_review_settings.pose_prefilter_enabled
-                                else None
-                            ),
-                            "searchExpandedVisionCandidatesPerExercise": (
-                                search_review_settings.vision_candidates_per_exercise
-                                if search_review_settings.rank_with_vision
-                                else None
-                            ),
-                        }
-                    )
+                    candidate_expansion_payload.update({
+                        "searchExpandedAvailableReviewCandidates": len(review_pool_ranked),
+                        "searchExpandedSuitableCandidateCount": youtube_suitable_candidate_count(
+                            ranked, search_review_settings,
+                        ),
+                        "searchExpandedReviewedBatchCount": len(search_review_result.review_batches),
+                        "searchExpandedReviewBatches": search_review_result.review_batches,
+                        **_review_limits(search_review_settings, "searchExpanded"),
+                    })
                 else:
-                    candidate_expansion_payload.update(
-                        {
-                            "triggered": True,
-                            "reason": candidate_expansion_payload.get("reason")
-                            or "insufficient_suitable_candidates_after_initial_review",
-                            "searchExpansionTriggered": True,
-                            "searchExpansionReason": "insufficient_suitable_candidates_after_expanded_review",
-                            "searchExpansionInitialResultsPerQuery": settings.results_per_query,
-                            "searchExpansionResultsPerQuery": search_expansion_results_per_query,
-                            "searchExpansionQueryCount": len(search_expansion_query_list),
-                            "searchExpansionAddedQueries": search_expansion_queries,
-                            "searchExpansionNewCandidateCount": 0,
-                            "searchExpandedAvailableReviewCandidates": len(review_pool_ranked),
-                            "searchExpandedSuitableCandidateCount": youtube_suitable_candidate_count(
-                                ranked,
-                                current_review_settings,
-                            ),
-                        }
+                    candidate_expansion_payload["searchExpandedAvailableReviewCandidates"] = len(review_pool_ranked)
+                    candidate_expansion_payload["searchExpandedSuitableCandidateCount"] = youtube_suitable_candidate_count(
+                        ranked, current_review_settings,
                     )
 
-            if review_budget is not None:
-                candidate_expansion_payload["discoveryTurn"] = {
-                    "reviewedThisTurn": review_budget.consumed,
-                    "reviewedTotal": len(review_budget.reviewed),
-                    "budgetExhausted": review_budget.exhausted,
-                    "stopReason": review_budget.stop_reason,
-                    "candidateBudget": review_budget.candidate_limit,
-                    "timeBudgetSeconds": review_budget.seconds_limit,
-                    "remainingTimeSeconds": review_budget.remaining_seconds(ignore_scheduler_yield=True),
-                }
+            for review_pass in passes:
+                semantic_gate_elapsed_total += review_pass.semantic_elapsed_seconds
+                pose_elapsed_total += review_pass.pose_elapsed_seconds
+                vision_elapsed_total += review_pass.vision_elapsed_seconds
+            candidate_expansion_payload["discoveryTurn"] = {
+                "reviewedThisTurn": review_budget.consumed,
+                "reviewedTotal": len(review_budget.reviewed),
+                "budgetExhausted": review_budget.exhausted,
+                "stopReason": review_budget.stop_reason,
+                "candidateBudget": review_budget.candidate_limit,
+                "timeBudgetSeconds": review_budget.seconds_limit,
+                "remainingTimeSeconds": review_budget.remaining_seconds(ignore_scheduler_yield=True),
+            }
             final_suitable_count = youtube_suitable_candidate_count(
                 ranked,
                 current_review_settings,
@@ -5356,7 +5226,7 @@ def discover_and_rank_youtube_candidates(
                 )
                 if final_suitable_count > 0:
                     terminal_reason = "insufficient_reconstruction_ready_sources"
-                elif review_budget is not None and review_budget.stop_reason is not None:
+                elif review_budget.stop_reason is not None:
                     terminal_reason = "discovery_" + review_budget.stop_reason
                 elif settings.semantic_gate_enabled and semantic_pass_count <= 0:
                     terminal_reason = "semantic_candidates_exhausted"
@@ -5386,17 +5256,10 @@ def discover_and_rank_youtube_candidates(
                 ),
                 reverse=True,
             )
-            debug_limit = len(debug_ranked)
 
             exercise_payloads.append(
                 {
-                    "exerciseId": exercise.exercise_id,
-                    "exerciseName": exercise.name,
-                    "sourceExerciseName": exercise.source_name,
-                    "equipmentQualifiedExerciseName": exercise.equipment_qualified_name,
-                    "motionContext": exercise.motion_context,
-                    "exerciseNameRewrite": exercise_name_rewrite_payload,
-                    "slug": exercise.slug,
+                    **exercise_header,
                     "queries": queries,
                     "queryPlanning": query_planning_payload,
                     "exerciseMotionContract": exercise_motion_contract,
@@ -5406,14 +5269,12 @@ def discover_and_rank_youtube_candidates(
                     "candidates": [candidate.to_manifest_dict() for candidate in ranked],
                     "debugCandidates": [
                         candidate.to_manifest_dict()
-                        for candidate in debug_ranked[:debug_limit]
+                        for candidate in debug_ranked
                     ],
                 }
             )
-            append_youtube_discovery_progress(
-                progress_path,
-                event="exercise_completed",
-                started_at=run_started,
+            progress_event(
+                "exercise_completed",
                 exercise=exercise,
                 selectedCandidateCount=len(ranked[: settings.max_candidates]),
                 suitableCandidateCount=final_suitable_count,
@@ -5466,60 +5327,50 @@ def discover_and_rank_youtube_candidates(
             "exerciseMotionContractEnabled": settings.exercise_motion_contract_enabled and vision_enabled,
             "exerciseMotionContractBackend": exercise_motion_contract_backend,
             "semanticGateEnabled": settings.semantic_gate_enabled,
-            "semanticGateBackend": "llama-cpp" if settings.semantic_gate_enabled else None,
-            "semanticGateModel": (
-                text_llama_cpp_settings(settings).llama_cpp_model
+            **(
+                {
+                    "semanticGateBackend": "llama-cpp",
+                    "semanticGateModel": text_llama_cpp_settings(settings).llama_cpp_model,
+                    "semanticGateCandidatesPerExercise":
+                        settings.resolved_semantic_gate_candidates_per_exercise(),
+                    "semanticGateMaxCandidatesPerExercise":
+                        settings.resolved_semantic_gate_max_candidates_per_exercise(),
+                    "semanticGateTargetPassCount": settings.resolved_semantic_gate_target_pass_count(),
+                    "semanticGateMinScore": settings.semantic_gate_min_score,
+                }
                 if settings.semantic_gate_enabled
-                else None
+                else dict.fromkeys(
+                    (
+                        "semanticGateBackend", "semanticGateModel",
+                        "semanticGateCandidatesPerExercise", "semanticGateMaxCandidatesPerExercise",
+                        "semanticGateTargetPassCount", "semanticGateMinScore",
+                    ),
+                    None,
+                )
             ),
-            "semanticGateCandidatesPerExercise": (
-                settings.resolved_semantic_gate_candidates_per_exercise()
-                if settings.semantic_gate_enabled
-                else None
-            ),
-            "semanticGateMaxCandidatesPerExercise": (
-                settings.resolved_semantic_gate_max_candidates_per_exercise()
-                if settings.semantic_gate_enabled
-                else None
-            ),
-            "semanticGateTargetPassCount": (
-                settings.resolved_semantic_gate_target_pass_count()
-                if settings.semantic_gate_enabled
-                else None
-            ),
-            "semanticGateMinScore": settings.semantic_gate_min_score if settings.semantic_gate_enabled else None,
             "posePrefilterEnabled": settings.pose_prefilter_enabled,
-            "posePrefilterBackend": "yolo-pose" if settings.pose_prefilter_enabled else None,
-            "posePrefilterModel": settings.pose_prefilter_model if settings.pose_prefilter_enabled else None,
-            "posePrefilterScanStrategy": (
-                settings.pose_prefilter_scan_strategy
+            **(
+                {
+                    "posePrefilterBackend": "yolo-pose",
+                    "posePrefilterModel": settings.pose_prefilter_model,
+                    "posePrefilterScanStrategy": settings.pose_prefilter_scan_strategy,
+                    "posePrefilterSampleFps": settings.pose_prefilter_sample_fps,
+                    "posePrefilterMaxSeconds": settings.pose_prefilter_max_seconds,
+                    "posePrefilterDevice": settings.pose_prefilter_device,
+                    "posePrefilterBatchSize": settings.pose_prefilter_batch_size,
+                    "posePrefilterCandidatesPerExercise":
+                        settings.resolved_pose_prefilter_candidates_per_exercise(),
+                }
                 if settings.pose_prefilter_enabled
-                else None
-            ),
-            "posePrefilterSampleFps": (
-                settings.pose_prefilter_sample_fps
-                if settings.pose_prefilter_enabled
-                else None
-            ),
-            "posePrefilterMaxSeconds": (
-                settings.pose_prefilter_max_seconds
-                if settings.pose_prefilter_enabled
-                else None
-            ),
-            "posePrefilterDevice": (
-                settings.pose_prefilter_device
-                if settings.pose_prefilter_enabled
-                else None
-            ),
-            "posePrefilterBatchSize": (
-                settings.pose_prefilter_batch_size
-                if settings.pose_prefilter_enabled
-                else None
-            ),
-            "posePrefilterCandidatesPerExercise": (
-                settings.resolved_pose_prefilter_candidates_per_exercise()
-                if settings.pose_prefilter_enabled
-                else None
+                else dict.fromkeys(
+                    (
+                        "posePrefilterBackend", "posePrefilterModel",
+                        "posePrefilterScanStrategy", "posePrefilterSampleFps",
+                        "posePrefilterMaxSeconds", "posePrefilterDevice",
+                        "posePrefilterBatchSize", "posePrefilterCandidatesPerExercise",
+                    ),
+                    None,
+                )
             ),
             "equipmentJsonPath": str(equipment_json) if equipment_json is not None else None,
             "timing": timing_payload,
@@ -5538,10 +5389,8 @@ def discover_and_rank_youtube_candidates(
     manifest["ranking"]["singleDumbbellNamingPolicyVersion"] = 4
     manifest["ranking"]["poseCameraReviewPolicyVersion"] = POSE_CAMERA_POLICY_VERSION
     out_json.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    append_youtube_discovery_progress(
-        progress_path,
-        event="manifest_written",
-        started_at=run_started,
+    progress_event(
+        "manifest_written",
         outJson=str(out_json),
         candidateDecisionsJsonlPath=str(decisions_path),
         totalElapsedSeconds=manifest["ranking"]["timing"]["totalElapsedSeconds"],
@@ -5661,6 +5510,9 @@ def write_candidate_decisions_jsonl(path: Path, manifest: dict[str, Any]) -> Non
             pose_payload = payload.get("posePrefilter") if isinstance(payload, dict) else None
             semantic_reviewed = isinstance(semantic_payload, dict)
             pose_reviewed = isinstance(pose_payload, dict)
+
+            def reviewed_value(data: Any, key: str) -> Any:
+                return data.get(key) if isinstance(data, dict) else None
             rows.append(
                 json.dumps(
                     {
@@ -5682,67 +5534,19 @@ def write_candidate_decisions_jsonl(path: Path, manifest: dict[str, Any]) -> Non
                             manifest_candidate_debug_key(candidate) in final_candidate_keys
                         ),
                         "semanticReviewed": semantic_reviewed,
-                        "semanticScore": (
-                            semantic_payload.get("score")
-                            if semantic_reviewed
-                            else None
-                        ),
-                        "semanticRankingScore": (
-                            semantic_payload.get("rankingScore")
-                            if semantic_reviewed
-                            else None
-                        ),
-                        "semanticDurationPreferenceScore": (
-                            semantic_payload.get("durationPreferenceScore")
-                            if semantic_reviewed
-                            else None
-                        ),
-                        "semanticPassed": (
-                            semantic_payload.get("passed")
-                            if semantic_reviewed
-                            else None
-                        ),
-                        "semanticUnresolved": (
-                            semantic_payload.get("unresolved")
-                            if semantic_reviewed
-                            else None
-                        ),
-                        "semanticSoftFallbackForPose": (
-                            semantic_payload.get("softFallbackForPose")
-                            if semantic_reviewed
-                            else None
-                        ),
-                        "semanticWrongExercise": (
-                            semantic_payload.get("wrongExercise")
-                            if semantic_reviewed
-                            else None
-                        ),
-                        "semanticWrongEquipment": (
-                            semantic_payload.get("wrongEquipment")
-                            if semantic_reviewed
-                            else None
-                        ),
+                        "semanticScore": reviewed_value(semantic_payload, "score"),
+                        "semanticRankingScore": reviewed_value(semantic_payload, "rankingScore"),
+                        "semanticDurationPreferenceScore": reviewed_value(semantic_payload, "durationPreferenceScore"),
+                        "semanticPassed": reviewed_value(semantic_payload, "passed"),
+                        "semanticUnresolved": reviewed_value(semantic_payload, "unresolved"),
+                        "semanticSoftFallbackForPose": reviewed_value(semantic_payload, "softFallbackForPose"),
+                        "semanticWrongExercise": reviewed_value(semantic_payload, "wrongExercise"),
+                        "semanticWrongEquipment": reviewed_value(semantic_payload, "wrongEquipment"),
                         "poseReviewed": pose_reviewed,
-                        "poseScore": (
-                            pose_payload.get("score")
-                            if pose_reviewed
-                            else None
-                        ),
-                        "posePassed": (
-                            pose_payload.get("passed")
-                            if pose_reviewed
-                            else None
-                        ),
-                        "poseBlockingIssues": (
-                            pose_payload.get("blockingIssues")
-                            if pose_reviewed
-                            else None
-                        ),
-                        "poseQualityIssues": (
-                            pose_payload.get("qualityIssues")
-                            if pose_reviewed
-                            else None
-                        ),
+                        "poseScore": reviewed_value(pose_payload, "score"),
+                        "posePassed": reviewed_value(pose_payload, "passed"),
+                        "poseBlockingIssues": reviewed_value(pose_payload, "blockingIssues"),
+                        "poseQualityIssues": reviewed_value(pose_payload, "qualityIssues"),
                         "visionScore": candidate.get("visionScore"),
                         "finalScore": candidate.get("finalScore"),
                         "status": candidate.get("status"),
@@ -6111,18 +5915,18 @@ def apply_vision_score(
     score_reasons = dedupe_reasons(candidate.score_reasons + effective_vision_reasons)
     if hard_reject:
         score_reasons = dedupe_reasons([*score_reasons, *candidate_pose_prefilter_hard_reject_reasons(candidate)])
-    final_score = 0.0 if hard_reject else compose_final_score(effective_vision_score)
-    final_score, cap_reasons = apply_source_quality_caps(final_score, score_reasons)
-    score_reasons = dedupe_reasons(score_reasons + cap_reasons)
     merged_payload = dict(candidate.vision_payload) if isinstance(candidate.vision_payload, dict) else {}
     if effective_vision_payload:
         merged_payload.update(effective_vision_payload)
-    return replace_candidate(
+    finalized = _finalize_scored_candidate(
         candidate,
-        vision_score=effective_vision_score,
-        final_score=final_score,
-        status=status_for_score(final_score),
+        final_score=0.0 if hard_reject else compose_final_score(effective_vision_score),
         score_reasons=score_reasons,
+        payload=merged_payload,
+    )
+    return replace_candidate(
+        finalized,
+        vision_score=effective_vision_score,
         vision_payload=merged_payload or None,
     )
 

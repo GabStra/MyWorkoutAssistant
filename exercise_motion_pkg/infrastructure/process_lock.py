@@ -28,10 +28,7 @@ class WorkspaceLease:
 
     def __enter__(self) -> "WorkspaceLease":
         self.workspace.mkdir(parents=True, exist_ok=True)
-        if os.name == "nt":
-            self._acquire_windows()
-        else:
-            self._acquire_posix()
+        self._acquire_lock()
         try:
             self._reject_live_persisted_service_owner()
             owner = self._owner_payload()
@@ -95,54 +92,10 @@ class WorkspaceLease:
             "acquiredAtUtc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         }
 
-    def _acquire_windows(self) -> None:
-        import ctypes
-        import msvcrt
-        from ctypes import wintypes
-
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-        create_file = kernel32.CreateFileW
-        create_file.argtypes = (
-            wintypes.LPCWSTR,
-            wintypes.DWORD,
-            wintypes.DWORD,
-            wintypes.LPVOID,
-            wintypes.DWORD,
-            wintypes.DWORD,
-            wintypes.HANDLE,
-        )
-        create_file.restype = wintypes.HANDLE
-        handle = create_file(
-            str(self.lock_path),
-            0x80000000 | 0x40000000,  # GENERIC_READ | GENERIC_WRITE
-            0,  # No sharing: interoperates with PowerShell FileShare.None.
-            None,
-            4,  # OPEN_ALWAYS
-            0x00000080,  # FILE_ATTRIBUTE_NORMAL
-            None,
-        )
-        if handle == ctypes.c_void_p(-1).value:
-            error = ctypes.get_last_error()
-            if error in (32, 33):  # Sharing or lock violation.
-                raise self._already_leased_error() from ctypes.WinError(error)
-            raise ctypes.WinError(error)
-        try:
-            self._descriptor = msvcrt.open_osfhandle(
-                int(handle), os.O_RDWR | os.O_BINARY,
-            )
-        except Exception:
-            kernel32.CloseHandle(handle)
-            raise
-
-    def _acquire_posix(self) -> None:
-        import fcntl
-
-        descriptor = os.open(str(self.lock_path), os.O_CREAT | os.O_RDWR, 0o600)
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as exc:
-            os.close(descriptor)
-            raise self._already_leased_error() from exc
+    def _acquire_lock(self) -> None:
+        descriptor = open_exclusive_lock_descriptor(self.lock_path)
+        if descriptor is None:
+            raise self._already_leased_error()
         self._descriptor = descriptor
 
     def _already_leased_error(self) -> TimeoutError:
@@ -158,11 +111,9 @@ class WorkspaceLease:
     def _write_lock_metadata(self, owner: dict[str, Any]) -> None:
         if self._descriptor is None:
             raise RuntimeError("Workspace lease was not acquired")
-        encoded = json.dumps(owner, sort_keys=True).encode("utf-8")
-        os.lseek(self._descriptor, 0, os.SEEK_SET)
-        os.ftruncate(self._descriptor, 0)
-        os.write(self._descriptor, encoded)
-        os.fsync(self._descriptor)
+        _write_descriptor_metadata(
+            self._descriptor, json.dumps(owner, sort_keys=True).encode("utf-8")
+        )
 
     def _write_owner_metadata(self, owner: dict[str, Any]) -> None:
         temporary = self.owner_path.with_name(
@@ -386,54 +337,7 @@ class InterProcessFileLock:
             self._handle = None
 
     def _try_acquire_os_lock(self) -> int | None:
-        if os.name == "nt":
-            import ctypes
-            import msvcrt
-            from ctypes import wintypes
-
-            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-            create_file = kernel32.CreateFileW
-            create_file.argtypes = (
-                wintypes.LPCWSTR,
-                wintypes.DWORD,
-                wintypes.DWORD,
-                wintypes.LPVOID,
-                wintypes.DWORD,
-                wintypes.DWORD,
-                wintypes.HANDLE,
-            )
-            create_file.restype = wintypes.HANDLE
-            handle = create_file(
-                str(self.path),
-                0x80000000 | 0x40000000,  # GENERIC_READ | GENERIC_WRITE
-                0,  # No sharing: only one process may own the lock file.
-                None,
-                4,  # OPEN_ALWAYS
-                0x00000080,  # FILE_ATTRIBUTE_NORMAL
-                None,
-            )
-            if handle == ctypes.c_void_p(-1).value:
-                error = ctypes.get_last_error()
-                if error in (32, 33):  # Sharing or lock violation.
-                    return None
-                raise ctypes.WinError(error)
-            try:
-                return msvcrt.open_osfhandle(
-                    int(handle), os.O_RDWR | os.O_BINARY,
-                )
-            except Exception:
-                kernel32.CloseHandle(handle)
-                raise
-
-        import fcntl
-
-        descriptor = os.open(str(self.path), os.O_CREAT | os.O_RDWR, 0o600)
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            os.close(descriptor)
-            return None
-        return descriptor
+        return open_exclusive_lock_descriptor(self.path)
 
     def _write_owner_metadata(self) -> None:
         if self._handle is None:
@@ -444,11 +348,66 @@ class InterProcessFileLock:
             "stage": self.stage,
             "createdAt": time.time(),
         }
-        encoded = json.dumps(payload).encode("utf-8")
-        os.lseek(self._handle, 0, os.SEEK_SET)
-        os.ftruncate(self._handle, 0)
-        os.write(self._handle, encoded)
-        os.fsync(self._handle)
+        _write_descriptor_metadata(
+            self._handle, json.dumps(payload).encode("utf-8")
+        )
+
+
+def open_exclusive_lock_descriptor(path: Path) -> int | None:
+    """Open an OS-exclusive lock file, or return None when another process owns it."""
+    if os.name == "nt":
+        import ctypes
+        import msvcrt
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        create_file = kernel32.CreateFileW
+        create_file.argtypes = (
+            wintypes.LPCWSTR,
+            wintypes.DWORD,
+            wintypes.DWORD,
+            wintypes.LPVOID,
+            wintypes.DWORD,
+            wintypes.DWORD,
+            wintypes.HANDLE,
+        )
+        create_file.restype = wintypes.HANDLE
+        handle = create_file(
+            str(path),
+            0x80000000 | 0x40000000,  # GENERIC_READ | GENERIC_WRITE
+            0,  # No sharing: interoperates with PowerShell FileShare.None.
+            None,
+            4,  # OPEN_ALWAYS
+            0x00000080,  # FILE_ATTRIBUTE_NORMAL
+            None,
+        )
+        if handle == ctypes.c_void_p(-1).value:
+            error = ctypes.get_last_error()
+            if error in (32, 33):  # Sharing or lock violation.
+                return None
+            raise ctypes.WinError(error)
+        try:
+            return msvcrt.open_osfhandle(int(handle), os.O_RDWR | os.O_BINARY)
+        except Exception:
+            kernel32.CloseHandle(handle)
+            raise
+
+    import fcntl
+
+    descriptor = os.open(str(path), os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(descriptor)
+        return None
+    return descriptor
+
+
+def _write_descriptor_metadata(descriptor: int, encoded: bytes) -> None:
+    os.lseek(descriptor, 0, os.SEEK_SET)
+    os.ftruncate(descriptor, 0)
+    os.write(descriptor, encoded)
+    os.fsync(descriptor)
 
 
 def interprocess_lock_is_stale(path: Path, *, stale_after_seconds: float) -> bool:

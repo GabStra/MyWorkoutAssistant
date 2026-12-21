@@ -10,31 +10,11 @@ import time
 import uuid
 from typing import Iterator
 
-from .process_lock import InterProcessFileLock
+from .process_lock import InterProcessFileLock, process_is_running
 
 
 def _pid_alive(pid: int) -> bool:
-    if pid <= 0:
-        return False
-    if os.name == "nt":
-        import ctypes
-
-        kernel32 = ctypes.windll.kernel32
-        handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
-        if not handle:
-            return ctypes.get_last_error() == 5 or kernel32.GetLastError() == 5  # access denied: exists
-        try:
-            code = ctypes.c_ulong()
-            return bool(kernel32.GetExitCodeProcess(handle, ctypes.byref(code))) and code.value == 259
-        finally:
-            kernel32.CloseHandle(handle)
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
+    return process_is_running(pid)
 
 
 def _claim_is_stale(claim: Path, stale_seconds: float) -> bool:

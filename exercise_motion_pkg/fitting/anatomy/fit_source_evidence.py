@@ -225,6 +225,10 @@ def _fit_source_interval_selection(payload):
     frames = payload.get('frames') or []
     loop = payload.get('loop') or {}
     legacy = payload.get('loopCycleSelection')
+
+    def unavailable(reason):
+        return {'available': False, 'reason': reason}
+
     selection = None
     if isinstance(legacy, dict):
         start = legacy.get('startFrame')
@@ -234,44 +238,29 @@ def _fit_source_interval_selection(payload):
             input_count = legacy.get('inputFrameCount')
             if (input_count is None or (type(input_count) is int and stop <= input_count)):
                 if not all(isinstance(frame, dict) for frame in frames):
-                    return {
-                        'available': False,
-                        'reason': 'selected_source_interval_legacy_frame_provenance_missing',
-                    }
+                    return unavailable('selected_source_interval_legacy_frame_provenance_missing')
                 expected_frame_indices = range(start, stop)
                 actual_frame_indices = [frame.get('cycleSourceFrameIndex') for frame in frames]
                 if any(type(actual) is not int for actual in actual_frame_indices) or list(
                     expected_frame_indices
                 ) != actual_frame_indices:
-                    return {
-                        'available': False,
-                        'reason': 'selected_source_interval_legacy_frame_bounds_mismatch',
-                    }
+                    return unavailable('selected_source_interval_legacy_frame_bounds_mismatch')
                 try:
                     source_times = [float(frame['cycleSourceTimeSec']) for frame in frames]
                     source_start = float(legacy['sourceStartTimeSec'])
                     source_stop = float(legacy['sourceStopTimeSec'])
                     fps = float(payload['fps'])
                 except (KeyError, TypeError, ValueError, OverflowError):
-                    return {
-                        'available': False,
-                        'reason': 'selected_source_interval_legacy_time_provenance_missing',
-                    }
+                    return unavailable('selected_source_interval_legacy_time_provenance_missing')
                 if (not np.isfinite(source_times).all()
                         or not np.isfinite([source_start, source_stop, fps]).all()
                         or fps <= 0.
                         or any(right <= left for left, right in zip(source_times, source_times[1:]))):
-                    return {
-                        'available': False,
-                        'reason': 'selected_source_interval_legacy_time_provenance_invalid',
-                    }
+                    return unavailable('selected_source_interval_legacy_time_provenance_invalid')
                 if (abs(source_start - source_times[0]) > 1e-6
                         or abs(source_stop - (source_times[-1] + 1. / fps)) > 1e-6
                         or any(time < source_start - 1e-6 or time >= source_stop for time in source_times)):
-                    return {
-                        'available': False,
-                        'reason': 'selected_source_interval_legacy_time_bounds_mismatch',
-                    }
+                    return unavailable('selected_source_interval_legacy_time_bounds_mismatch')
                 selection = {'kind': 'cycle', 'source': 'loopCycleSelection', 'interval': legacy}
     if selection is None:
         state = payload.get('artifactState')
@@ -282,10 +271,7 @@ def _fit_source_interval_selection(payload):
             if isinstance(cycle, dict) and isinstance(cycle.get('interval'), dict):
                 source_interval = cycle.get('sourceInterval')
                 if 'sourceInterval' in cycle and not isinstance(source_interval, dict):
-                    return {
-                        'available': False,
-                        'reason': 'selected_source_interval_native_bounds_invalid',
-                    }
+                    return unavailable('selected_source_interval_native_bounds_invalid')
                 selection = {
                     'kind': 'cycle', 'source': 'artifactState.cycleSelection',
                     'interval': cycle['interval'],
@@ -294,17 +280,11 @@ def _fit_source_interval_selection(payload):
             elif isinstance(bounded, dict) and isinstance(bounded.get('interval'), dict):
                 source_interval = bounded.get('sourceInterval')
                 if 'sourceInterval' in bounded and not isinstance(source_interval, dict):
-                    return {
-                        'available': False,
-                        'reason': 'selected_source_interval_native_bounds_invalid',
-                    }
+                    return unavailable('selected_source_interval_native_bounds_invalid')
                 if isinstance(source_interval, dict):
                     if not _has_complete_bounded_lineage(
                             state.get('history'), evidence):
-                        return {
-                            'available': False,
-                            'reason': 'selected_source_interval_identity_invalid',
-                        }
+                        return unavailable('selected_source_interval_identity_invalid')
                 selection = {
                     'kind': 'bounded_movement', 'source': 'artifactState.boundedMovementSelection',
                     'interval': bounded['interval'],
@@ -312,7 +292,7 @@ def _fit_source_interval_selection(payload):
                        if source_interval is not None else {}),
                 }
     if selection is None:
-        return {'available': False, 'reason': 'selected_source_interval_unavailable'}
+        return unavailable('selected_source_interval_unavailable')
 
     interval = selection['interval']
     # Artifact cycle selection stores local preview bounds as the selection
@@ -350,9 +330,9 @@ def _fit_source_interval_selection(payload):
             expected = validation_interval.get(interval_key)
             loop_value = loop.get(loop_key) if isinstance(loop, dict) else None
             if loop_value is not None and not matcher(expected, loop_value):
-                return {'available': False, 'reason': 'selected_source_interval_loop_bounds_mismatch'}
+                return unavailable('selected_source_interval_loop_bounds_mismatch')
             if frame_value is not None and not matcher(expected, frame_value):
-                return {'available': False, 'reason': 'selected_source_interval_frame_bounds_mismatch'}
+                return unavailable('selected_source_interval_frame_bounds_mismatch')
     else:
         # A legacy selection uses parent-frame indices. Verify its crop size
         # above, and when source bounds are present ensure they still describe
@@ -364,7 +344,7 @@ def _fit_source_interval_selection(payload):
             loop_value = loop.get(loop_key) if isinstance(loop, dict) else None
             frame_value = first.get(frame_key) if loop_key == 'sourceStartFrame' else last.get(frame_key)
             if loop_value is not None and not same_frame_bound(loop_value, frame_value):
-                return {'available': False, 'reason': 'selected_source_interval_loop_bounds_mismatch'}
+                return unavailable('selected_source_interval_loop_bounds_mismatch')
         for loop_key, frame in (
             ('sourceStartTimeSec', first),
             ('sourceEndTimeSec', last),
@@ -372,7 +352,7 @@ def _fit_source_interval_selection(payload):
             loop_value = loop.get(loop_key) if isinstance(loop, dict) else None
             frame_value = frame.get('sourceTimeSec')
             if loop_value is not None and not same_time_bound(loop_value, frame_value):
-                return {'available': False, 'reason': 'selected_source_interval_loop_bounds_mismatch'}
+                return unavailable('selected_source_interval_loop_bounds_mismatch')
 
     return {
         'available': True,

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>motion v2 viewer</title>
+<style>body{font:14px sans-serif;margin:8px}canvas{border:1px solid #ccc}label{margin-right:12px}</style>
+</head><body>
+<canvas id="c" width="560" height="560"></canvas>
+<div>
+  <label>view <select id="view"><option>front</option><option>side</option><option>top</option></select></label>
+  <label>cursor <input id="cursor" type="range" min="0" step="0.25" value="0"> <span id="label"></span></label>
+  <button id="play">play</button>
+</div>
+<script src="debug_stick.js"></script>
+<script>
+// Payload comes from window.__payload (capture driver) or ?payload=<url>.
+async function load() {
+  if (window.__payload) return window.__payload;
+  const url = new URLSearchParams(location.search).get("payload");
+  return (await fetch(url)).json();
+}
+load().then(payload => {
+  const v = window.viewer = createViewer(payload, document.getElementById("c"));
+  const view = document.getElementById("view"), slider = document.getElementById("cursor"), label = document.getElementById("label");
+  slider.max = v.wrap ? v.count : v.count - 1;
+  const show = () => { v.render({ view: view.value, cursor: +slider.value }); label.textContent = (+slider.value).toFixed(2); };
+  view.onchange = slider.oninput = show;
+  let timer = null;
+  document.getElementById("play").onclick = () => {
+    if (timer) { clearInterval(timer); timer = null; return; }
+    timer = setInterval(() => { slider.value = (+slider.value + 0.25) % (+slider.max || 1); show(); }, 1000 / v.fps / 4);
+  };
+  show();
+  document.title = "ready";
+});
+</script></body></html>

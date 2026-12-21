@@ -5,7 +5,13 @@ from dataclasses import dataclass
 import math
 from pathlib import Path
 
-from exercise_motion_pkg.preview import _build_capsules
+from exercise_motion_pkg.preview import (
+    _build_capsules,
+    _localize_point,
+    _point_distance,
+    _preview_loop_pose_cost as _loop_pose_cost,
+    _vector_length,
+)
 from exercise_motion_pkg.models import MotionClip, MotionFrame, Point3
 from exercise_motion_pkg.motion_io import save_motion_json
 
@@ -435,55 +441,6 @@ def _forward_soft_length_pass(
     return adjusted
 
 
-def _forward_length_pass(
-    *,
-    joints: dict[str, Point3],
-    target_joints: dict[str, Point3],
-    parent: str,
-    children_by_parent: dict[str, list[str]],
-    bone_lengths: dict[tuple[str, str], float],
-) -> dict[str, Point3]:
-    adjusted = dict(joints)
-    parent_point = adjusted.get(parent)
-    if parent_point is None:
-        return adjusted
-    for child in children_by_parent.get(parent, []):
-        child_point = adjusted.get(child)
-        target_point = target_joints.get(child)
-        if child_point is None:
-            child_point = target_point or parent_point
-        target_direction_source = target_point or child_point
-        direction = _normalize_vector((
-            target_direction_source[0] - parent_point[0],
-            target_direction_source[1] - parent_point[1],
-            target_direction_source[2] - parent_point[2],
-        ))
-        if _vector_length(direction) < 1e-6:
-            direction = _normalize_vector((
-                child_point[0] - parent_point[0],
-                child_point[1] - parent_point[1],
-                child_point[2] - parent_point[2],
-            ))
-        if _vector_length(direction) < 1e-6:
-            direction = (0.0, 1.0, 0.0)
-        length = bone_lengths.get((parent, child))
-        if length is None:
-            continue
-        adjusted[child] = (
-            parent_point[0] + direction[0] * length,
-            parent_point[1] + direction[1] * length,
-            parent_point[2] + direction[2] * length,
-        )
-        adjusted = _forward_length_pass(
-            joints=adjusted,
-            target_joints=target_joints,
-            parent=child,
-            children_by_parent=children_by_parent,
-            bone_lengths=bone_lengths,
-        )
-    return adjusted
-
-
 def _support_ground_y(reference_payload: dict[str, object]) -> float:
     metadata = reference_payload.get("metadata", {})
     if not isinstance(metadata, dict):
@@ -699,14 +656,6 @@ def _estimate_loop_period(
     return lag
 
 
-def _loop_pose_cost(
-    *,
-    pose_mismatches: dict[str, float],
-) -> float:
-    distances = list(pose_mismatches.values())
-    return sum(distances) / len(distances) if distances else float("inf")
-
-
 def _loop_pose_mismatches(
     clip: MotionClip,
     *,
@@ -832,14 +781,6 @@ def _trim_to_loop_seam(clip: MotionClip, *, start_index: int, end_index: int) ->
     )
 
 
-def _localize_point(point: Point3, *, origin: Point3) -> Point3:
-    return (
-        point[0] - origin[0],
-        point[1] - origin[1],
-        point[2] - origin[2],
-    )
-
-
 def _loop_support_states_are_compatible(
     *,
     start_index: int,
@@ -902,14 +843,6 @@ def _point3(value: object) -> Point3:
     return (float(value[0]), float(value[1]), float(value[2]))
 
 
-def _point_distance(a: Point3, b: Point3) -> float:
-    return math.sqrt(
-        (a[0] - b[0]) ** 2 +
-        (a[1] - b[1]) ** 2 +
-        (a[2] - b[2]) ** 2
-    )
-
-
 def _normalize_vector(vector: tuple[float, float, float]) -> tuple[float, float, float]:
     length = _vector_length(vector)
     if length < 1e-6:
@@ -917,5 +850,3 @@ def _normalize_vector(vector: tuple[float, float, float]) -> tuple[float, float,
     return (vector[0] / length, vector[1] / length, vector[2] / length)
 
 
-def _vector_length(vector: tuple[float, float, float]) -> float:
-    return math.sqrt(vector[0] ** 2 + vector[1] ** 2 + vector[2] ** 2)

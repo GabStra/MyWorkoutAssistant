@@ -25,10 +25,6 @@ _LIMBS = (
 _CAP_JOINTS = ("left_hip", "right_hip", "left_shoulder", "right_shoulder",
                "left_elbow", "right_elbow", "left_wrist", "right_wrist",
                "left_knee", "right_knee", "left_ankle", "right_ankle")
-_RING8 = np.asarray([[.94, .34], [.15, .99], [-.15, .99], [-.94, .34],
-                     [-.94, -.34], [-.15, -.99], [.15, -.99], [.94, -.34]])
-
-
 def _unit(value, fallback):
     value = np.asarray(value, dtype=float)
     norm = np.linalg.norm(value, axis=-1, keepdims=True)

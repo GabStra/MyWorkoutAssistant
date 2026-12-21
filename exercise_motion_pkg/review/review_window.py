@@ -33,6 +33,17 @@ def sample_review_frame_indices(export_payload: dict[str, Any], count: int) -> l
     )
 
 
+def _positive_fps(value: Any) -> float:
+    return (
+        float(value)
+        if isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(float(value))
+        and float(value) > 0
+        else 30.0
+    )
+
+
 def _frame_time_seconds(frame: dict[str, Any], *, fallback_index: int, fps: float) -> float:
     for key in ("sourceTimeSec", "frameIndex"):
         value = frame.get(key)
@@ -53,15 +64,7 @@ def frame_timestamps_for_indices(
     frames = export_payload.get("frames")
     if not isinstance(frames, list):
         return []
-    fps_value = export_payload.get("fps")
-    fps = (
-        float(fps_value)
-        if isinstance(fps_value, (int, float))
-        and not isinstance(fps_value, bool)
-        and math.isfinite(float(fps_value))
-        and float(fps_value) > 0
-        else 30.0
-    )
+    fps = _positive_fps(export_payload.get("fps"))
     timestamps: list[float] = []
     for frame_index in frame_indices:
         base_index = math.floor(frame_index)
@@ -80,15 +83,12 @@ def artifact_review_selection(
 ) -> dict[str, Any]:
     artifact_class = artifact_state["artifactClass"]
     evidence = artifact_state.get("selectionEvidence") or {}
-    if artifact_class == CYCLIC_REBAKE:
-        selected = evidence["cycleSelection"]
-        return {
-            "artifactClass": artifact_class,
-            "selectionId": selected["selectionId"],
-            "interval": selected["interval"],
-        }
-    if artifact_class == BOUNDED_MOVEMENT_REBAKE:
-        selected = evidence["boundedMovementSelection"]
+    selected_key = {
+        CYCLIC_REBAKE: "cycleSelection",
+        BOUNDED_MOVEMENT_REBAKE: "boundedMovementSelection",
+    }.get(artifact_class)
+    if selected_key is not None:
+        selected = evidence[selected_key]
         return {
             "artifactClass": artifact_class,
             "selectionId": selected["selectionId"],
@@ -106,16 +106,7 @@ def artifact_review_selection(
     start_time = loop.get("sourceStartTimeSec", first.get("sourceTimeSec", 0.0))
     end_time = loop.get("sourceEndTimeSec", last.get("sourceTimeSec"))
     if end_time is None:
-        fps_value = movement_payload.get("fps")
-        fps = (
-            float(fps_value)
-            if isinstance(fps_value, (int, float))
-            and not isinstance(fps_value, bool)
-            and math.isfinite(float(fps_value))
-            and float(fps_value) > 0
-            else 30.0
-        )
-        end_time = max(0, len(frames) - 1) / fps
+        end_time = max(0, len(frames) - 1) / _positive_fps(movement_payload.get("fps"))
     interval = {
         "type": "full_clip_bake",
         "startFrame": start_frame,

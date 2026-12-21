@@ -122,14 +122,6 @@ def validate_payload_alignment(payload, points=None, cursors=None):
 POLICY_ALIGNMENT_FIT_WEIGHT = 2000.
 
 
-def mirrored_policy_joint_pairs(names, execution):
-    """Return only homologous joints covered by explicit mirrored intent."""
-    return [(f'left_{part}', f'right_{part}')
-            for group, chain in BILATERAL_EXECUTION_CHAINS.items()
-            if (execution or {}).get(group) == 'mirrored'
-            for part in chain if {f'left_{part}', f'right_{part}'}.issubset(names)]
-
-
 def world_fixed_mirror_groups(names, execution, pinned, anchors, authority):
     """Mirrored groups whose supported side is held at constant world anchors."""
     pins = np.asarray(pinned, dtype=bool)

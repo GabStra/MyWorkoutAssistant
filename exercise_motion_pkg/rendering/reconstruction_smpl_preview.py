@@ -14,12 +14,17 @@ from .preview import (
     _clip_requests_raw_motion_render,
     _compute_preview_auto_alignment,
     _compute_root_anchor,
+    _compute_transformed_joint_bounds,
     _detect_preview_loops,
+    _dot,
     _find_root_joint,
     _fixed_root_translation,
     _is_serialized_point,
+    _lerp_point,
+    _point_to_list,
     _prepare_preview_clip,
     _serialize_bounds,
+    _serialize_preview_rotations,
 )
 from exercise_motion_pkg.reconstruction_convert import _prepare_betas
 from exercise_motion_pkg.reconstruction_results import load_reconstruction_results, resolve_reconstruction_coordinate_keys, select_reconstruction_subject, validate_reconstruction_frame_rate
@@ -225,10 +230,10 @@ def build_baked_reconstruction_smpl_preview_payload(
             }
         )
 
-    bounds = _compute_vertex_bounds(transformed_frames)
+    bounds = _compute_transformed_joint_bounds(transformed_frames, field_name="vertices")
     scene_origin = _bounds_center(bounds)
     centered_frames = _subtract_scene_origin_from_mesh_frames(transformed_frames, scene_origin)
-    centered_bounds = _compute_vertex_bounds(centered_frames)
+    centered_bounds = _compute_transformed_joint_bounds(centered_frames, field_name="vertices")
     active_duration = (
         float(centered_frames[-1]["timeSec"]) - float(centered_frames[0]["timeSec"])
         if len(centered_frames) >= 2
@@ -487,46 +492,6 @@ def _root_delta_for_frame(
     )
 
 
-def _compute_vertex_bounds(frames: list[dict[str, object]]) -> dict[str, float]:
-    min_x = math.inf
-    min_y = math.inf
-    min_z = math.inf
-    max_x = -math.inf
-    max_y = -math.inf
-    max_z = -math.inf
-    for frame in frames:
-        vertices = frame.get("vertices")
-        if not isinstance(vertices, list):
-            continue
-        for vertex in vertices:
-            if not _is_serialized_point(vertex):
-                continue
-            x, y, z = float(vertex[0]), float(vertex[1]), float(vertex[2])
-            min_x = min(min_x, x)
-            min_y = min(min_y, y)
-            min_z = min(min_z, z)
-            max_x = max(max_x, x)
-            max_y = max(max_y, y)
-            max_z = max(max_z, z)
-    if not all(math.isfinite(value) for value in (min_x, min_y, min_z, max_x, max_y, max_z)):
-        return {
-            "minX": -0.5,
-            "maxX": 0.5,
-            "minY": -0.5,
-            "maxY": 0.5,
-            "minZ": -0.5,
-            "maxZ": 0.5,
-        }
-    return {
-        "minX": min_x,
-        "maxX": max_x,
-        "minY": min_y,
-        "maxY": max_y,
-        "minZ": min_z,
-        "maxZ": max_z,
-    }
-
-
 def _subtract_scene_origin_from_mesh_frames(
     frames: list[dict[str, object]],
     scene_origin: Point3,
@@ -548,18 +513,6 @@ def _subtract_scene_origin_from_mesh_frames(
     return centered_frames
 
 
-def _serialize_preview_rotations(
-    rotations: list[tuple[tuple[float, float, float], float]],
-) -> list[dict[str, object]]:
-    return [
-        {
-            "axis": [float(axis[0]), float(axis[1]), float(axis[2])],
-            "angle": float(angle),
-        }
-        for axis, angle in rotations
-    ]
-
-
 def _add_point(a: Point3, b: Point3) -> Point3:
     return (float(a[0] + b[0]), float(a[1] + b[1]), float(a[2] + b[2]))
 
@@ -572,18 +525,6 @@ def _scale_point(point: Point3, scale: float) -> Point3:
     return (float(point[0] * scale), float(point[1] * scale), float(point[2] * scale))
 
 
-def _lerp_point(a: Point3, b: Point3, progress: float) -> Point3:
-    return (
-        float(a[0] + (b[0] - a[0]) * progress),
-        float(a[1] + (b[1] - a[1]) * progress),
-        float(a[2] + (b[2] - a[2]) * progress),
-    )
-
-
-def _dot(a: Point3, b: Point3) -> float:
-    return float(a[0] * b[0] + a[1] * b[1] + a[2] * b[2])
-
-
 def _distance(a: Point3, b: Point3) -> float:
     return math.sqrt(
         (a[0] - b[0]) * (a[0] - b[0])
@@ -592,5 +533,3 @@ def _distance(a: Point3, b: Point3) -> float:
     )
 
 
-def _point_to_list(point: Point3) -> list[float]:
-    return [float(point[0]), float(point[1]), float(point[2])]

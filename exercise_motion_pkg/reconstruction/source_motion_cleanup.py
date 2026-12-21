@@ -138,6 +138,12 @@ def _unit(values):
     return values / np.maximum(np.linalg.norm(values, axis=-1, keepdims=True), 1e-12)
 
 
+def _max_protected_drift(candidate, points, protected_mask):
+    if not np.asarray(protected_mask).any():
+        return 0.0
+    return float(np.linalg.norm(candidate - points, axis=-1)[protected_mask].max(initial=0.0))
+
+
 def _runs(mask):
     runs = []
     start = None
@@ -932,9 +938,7 @@ def _apply_pelvis_cleanup(points, reference, names, protected_mask, *, root_inde
                 report["translation"].update(coupled_report)
                 report["translation"]["reason"] = "coupled_root_leg_solve"
                 report["translation"]["applied"] = True
-                drift = (float(np.linalg.norm(candidate - points, axis=-1)[protected_mask]
-                               .max(initial=0.0))
-                         if np.asarray(protected_mask).any() else 0.0)
+                drift = _max_protected_drift(candidate, points, protected_mask)
                 if drift > max_contact_drift + 1e-9:
                     candidate = points.copy()
                     report["translation"].update({
@@ -961,7 +965,7 @@ def _apply_pelvis_cleanup(points, reference, names, protected_mask, *, root_inde
                 target = _local_mean(candidate[:, root_index], control_radius, cyclic)
                 delta = weight[:, None] * (target - candidate[:, root_index])
                 trial = _merge_rigid_transform(candidate, root_index, delta=delta)
-                drift = float(np.linalg.norm(trial - points, axis=-1)[protected_mask].max(initial=0.0)) if np.asarray(protected_mask).any() else 0.0
+                drift = _max_protected_drift(trial, points, protected_mask)
                 if drift > max_contact_drift + 1e-9:
                     report["translation"]["reason"] = "contact_drift"
                     break
@@ -976,7 +980,7 @@ def _apply_pelvis_cleanup(points, reference, names, protected_mask, *, root_inde
                     "applied": True, "excessAfter": float(trial_residual.sum()),
                     "maximumCorrectionMeters": max_correction})
             if report["translation"].get("applied"):
-                drift = float(np.linalg.norm(candidate - points, axis=-1)[protected_mask].max(initial=0.0)) if np.asarray(protected_mask).any() else 0.0
+                drift = _max_protected_drift(candidate, points, protected_mask)
                 if drift > max_contact_drift + 1e-9:
                     candidate = points.copy()
                     report["translation"].update({"applied": False, "reason": "contact_drift"})
@@ -1013,7 +1017,7 @@ def _apply_pelvis_cleanup(points, reference, names, protected_mask, *, root_inde
                 target = (lateral_target, up_target, forward_target)
                 rotation = _blend_rotation_toward(target, basis, weight)
                 trial = _merge_rigid_transform(candidate, root_index, rotation=rotation)
-                drift = float(np.linalg.norm(trial - points, axis=-1)[protected_mask].max(initial=0.0))                     if np.asarray(protected_mask).any() else 0.0
+                drift = _max_protected_drift(trial, points, protected_mask)
                 after, _, _ = _pelvis_rotation_excess(
                     trial, reference, names, reference_allowance=1.25, cyclic=cyclic)
                 if drift <= max_contact_drift + 1e-9 and float(after.sum()) < float(rotation_excess.sum()) - 1e-12:
@@ -1170,10 +1174,7 @@ def clean_source_motion(payload, *, reference_joints=None, equipment_constraints
     root = order[0]
     weight_kernel = np.array([0.25, 0.5, 0.25])
 
-    def unit(values):
-        return values / np.maximum(np.linalg.norm(values, axis=-1, keepdims=True), 1e-12)
-
-    dirs = {child: unit(points[:, child] - points[:, parents[child]])
+    dirs = {child: _unit(points[:, child] - points[:, parents[child]])
             for child in order if child in parents}
     lengths = {child: np.linalg.norm(points[:, child] - points[:, parents[child]], axis=-1)
                for child in order if child in parents}
@@ -1262,15 +1263,15 @@ def clean_source_motion(payload, *, reference_joints=None, equipment_constraints
                 continue
             mask = (current_excess[:, child] > 0).astype(float)
             mask = convolve1d(mask, weight_kernel, axis=0, mode=mode)
-            mean_direction = unit(_local_mean(working_dirs[child], radius, cyclic))
+            mean_direction = _unit(_local_mean(working_dirs[child], radius, cyclic))
             accepted = False
             for strength in (1.0, 0.6, 0.3):
                 delta = (mask * strength)[:, None] * (mean_direction - working_dirs[child])
-                target = unit(working_dirs[child] + delta)
+                target = _unit(working_dirs[child] + delta)
                 angle = np.arccos(np.clip(np.sum(target * working_dirs[child], axis=-1), -1.0, 1.0))
                 if np.any(angle > max_angle):
                     blend = np.where(angle > max_angle, max_angle / np.maximum(angle, 1e-9), 1.0)
-                    target = unit(working_dirs[child] * (1.0 - blend)[:, None] + target * blend[:, None])
+                    target = _unit(working_dirs[child] * (1.0 - blend)[:, None] + target * blend[:, None])
                 candidate_dirs = dict(working_dirs)
                 candidate_dirs[child] = target
                 candidate = rebuild(working_root, candidate_dirs)

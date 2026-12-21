@@ -185,6 +185,49 @@ def apply_spinepose_to_reconstruction_pkl(
     )
 
 
+def _spinepose_fusion_stats(
+    clip: MotionClip,
+    target_joint_names: list[str],
+    selection: SpinePoseProfileSelection,
+    *,
+    gain: float,
+    max_degrees: float,
+    smoothing_window: int,
+    invert: bool,
+    source_fps: float | None,
+    applied_frame_count: int,
+    max_displacement: float,
+    mean_abs_displacement: float,
+    propagated_joint_names: tuple[str, ...],
+    max_propagated_displacement: float,
+    mean_abs_propagated_displacement: float,
+) -> SpinePoseMotionFusionStats:
+    return SpinePoseMotionFusionStats(
+        frame_count=clip.frame_count,
+        source_frame_count=selection.source_frame_count,
+        valid_source_frame_count=selection.valid_source_frame_count,
+        applied_frame_count=applied_frame_count,
+        fused_joint_names=tuple(target_joint_names),
+        max_displacement=max_displacement,
+        mean_abs_displacement=mean_abs_displacement,
+        gain=gain,
+        max_degrees=max_degrees,
+        smoothing_window=smoothing_window,
+        inverted=invert,
+        alignment_mode=selection.alignment_mode,
+        source_fps=source_fps if source_fps is not None and source_fps > 0 else None,
+        curve_source=selection.curve_source,
+        curve_quality_score=selection.quality_score,
+        curve_selection_reason=selection.selection_reason,
+        propagated_joint_names=propagated_joint_names,
+        max_propagated_displacement=max_propagated_displacement,
+        mean_abs_propagated_displacement=mean_abs_propagated_displacement,
+        lower_torso_follow=DEFAULT_LOWER_TORSO_FOLLOW,
+        upper_torso_follow=DEFAULT_UPPER_TORSO_FOLLOW,
+        candidate_quality=selection.candidate_quality,
+    )
+
+
 def apply_spinepose_to_motion_clip(
     clip: MotionClip,
     *,
@@ -211,29 +254,12 @@ def apply_spinepose_to_motion_clip(
         smoothing_window=smoothing_window,
     )
     if selection.skipped_reason is not None:
-        stats = SpinePoseMotionFusionStats(
-            frame_count=clip.frame_count,
-            source_frame_count=selection.source_frame_count,
-            valid_source_frame_count=selection.valid_source_frame_count,
-            applied_frame_count=0,
-            fused_joint_names=tuple(target_joint_names),
-            max_displacement=0.0,
-            mean_abs_displacement=0.0,
-            gain=gain,
-            max_degrees=max_degrees,
-            smoothing_window=smoothing_window,
-            inverted=invert,
-            alignment_mode=selection.alignment_mode,
-            source_fps=source_fps if source_fps is not None and source_fps > 0 else None,
-            curve_source=selection.curve_source,
-            curve_quality_score=selection.quality_score,
-            curve_selection_reason=selection.selection_reason,
-            propagated_joint_names=(),
-            max_propagated_displacement=0.0,
+        stats = _spinepose_fusion_stats(
+            clip, target_joint_names, selection, gain=gain, max_degrees=max_degrees,
+            smoothing_window=smoothing_window, invert=invert, source_fps=source_fps,
+            applied_frame_count=0, max_displacement=0.0, mean_abs_displacement=0.0,
+            propagated_joint_names=(), max_propagated_displacement=0.0,
             mean_abs_propagated_displacement=0.0,
-            lower_torso_follow=DEFAULT_LOWER_TORSO_FOLLOW,
-            upper_torso_follow=DEFAULT_UPPER_TORSO_FOLLOW,
-            candidate_quality=selection.candidate_quality,
         )
         metadata = _spinepose_motion_fusion_metadata(
             spinepose_json_dir=spinepose_json_dir,
@@ -310,29 +336,14 @@ def apply_spinepose_to_motion_clip(
     mean_abs_propagated_displacement = (
         sum(propagated_displacements) / len(propagated_displacements) if propagated_displacements else 0.0
     )
-    stats = SpinePoseMotionFusionStats(
-        frame_count=clip.frame_count,
-        source_frame_count=selection.source_frame_count,
-        valid_source_frame_count=selection.valid_source_frame_count,
-        applied_frame_count=applied_frames,
-        fused_joint_names=tuple(target_joint_names),
-        max_displacement=max_applied_displacement,
+    stats = _spinepose_fusion_stats(
+        clip, target_joint_names, selection, gain=gain, max_degrees=max_degrees,
+        smoothing_window=smoothing_window, invert=invert, source_fps=source_fps,
+        applied_frame_count=applied_frames, max_displacement=max_applied_displacement,
         mean_abs_displacement=mean_abs_displacement,
-        gain=gain,
-        max_degrees=max_degrees,
-        smoothing_window=smoothing_window,
-        inverted=invert,
-        alignment_mode=selection.alignment_mode,
-        source_fps=source_fps if source_fps is not None and source_fps > 0 else None,
-        curve_source=selection.curve_source,
-        curve_quality_score=selection.quality_score,
-        curve_selection_reason=selection.selection_reason,
         propagated_joint_names=tuple(sorted(propagated_joint_names)),
         max_propagated_displacement=max_propagated_displacement,
         mean_abs_propagated_displacement=mean_abs_propagated_displacement,
-        lower_torso_follow=DEFAULT_LOWER_TORSO_FOLLOW,
-        upper_torso_follow=DEFAULT_UPPER_TORSO_FOLLOW,
-        candidate_quality=selection.candidate_quality,
     )
     metadata = dict(clip.metadata)
     metadata["spineposeMotionFusion"] = _spinepose_motion_fusion_metadata(

@@ -2098,17 +2098,3 @@ def _deduplicate_proposals(proposals: Sequence[CutProposal]) -> list[CutProposal
     return unique
 
 
-def cycles_intersecting(
-    proposals: Iterable[CutProposal],
-    *,
-    start_seconds: float,
-    end_seconds: float,
-    containment_pad_seconds: float = 0.5,
-) -> list[CutProposal]:
-    """Proposals whose interval contains the query interval (for replay checks)."""
-    return [
-        proposal
-        for proposal in proposals
-        if proposal.start_seconds - containment_pad_seconds <= start_seconds
-        and end_seconds <= proposal.end_seconds + containment_pad_seconds
-    ]

@@ -409,6 +409,15 @@ def write_prepared_vision_critical_vlm_error(
     if critical is None:
         return None
     output_dir = prepared.artifact_dir or Path(prepared.temp_dir.name)
+    return write_critical_vlm_report(output_dir, exc, critical, context)
+
+
+def write_critical_vlm_report(
+    output_dir: Path,
+    exc: BaseException,
+    critical: CriticalVlmInteractionError,
+    context: dict[str, Any] | None,
+) -> Path | None:
     report_path = output_dir / "vlm_critical_error.json"
     try:
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -2714,15 +2723,12 @@ class LlamaCppVisionRanker:
         except httpx.HTTPError:
             return False
 
-    def _server_models_payload(self) -> dict[str, Any] | None:
+    def _local_json_payload(self, path: str, timeout: float) -> dict[str, Any] | None:
         if self.settings.llama_cpp_base_url is None:
             return None
         try:
-            timeout = self._startup_probe_timeout(5.0)
-            health = httpx.get(f"{self.settings.llama_cpp_base_url.rstrip('/')}/health", timeout=timeout)
-            if health.status_code != 200:
-                return None
-            response = httpx.get(f"{self.settings.llama_cpp_base_url.rstrip('/')}/v1/models", timeout=timeout)
+            response = httpx.get(
+                f"{self.settings.llama_cpp_base_url.rstrip('/')}{path}", timeout=timeout)
             if response.status_code >= 500:
                 return None
             response.raise_for_status()
@@ -2731,18 +2737,20 @@ class LlamaCppVisionRanker:
             return None
         return payload if isinstance(payload, dict) else None
 
-    def _server_props_payload(self) -> dict[str, Any] | None:
+    def _server_models_payload(self) -> dict[str, Any] | None:
         if self.settings.llama_cpp_base_url is None:
             return None
+        timeout = self._startup_probe_timeout(5.0)
         try:
-            response = httpx.get(f"{self.settings.llama_cpp_base_url.rstrip('/')}/props", timeout=5.0)
-            if response.status_code >= 500:
-                return None
-            response.raise_for_status()
-            payload = response.json()
-        except (httpx.HTTPError, ValueError):
+            health = httpx.get(f"{self.settings.llama_cpp_base_url.rstrip('/')}/health", timeout=timeout)
+        except httpx.HTTPError:
             return None
-        return payload if isinstance(payload, dict) else None
+        if health.status_code != 200:
+            return None
+        return self._local_json_payload("/v1/models", timeout)
+
+    def _server_props_payload(self) -> dict[str, Any] | None:
+        return self._local_json_payload("/props", 5.0)
 
     def _raise_if_server_model_mismatch(self, payload: dict[str, Any]) -> None:
         if llama_cpp_server_models_match_expected(payload, self.settings.llama_cpp_model):
@@ -2946,23 +2954,18 @@ def score_prepared_vision_review(
             chunk_paths,
             pose_motion_evidence=pose_motion_evidence,
         )
+        chunk = dict(
+            chunk_index=chunk_index,
+            chunk_start=chunk_start,
+            chunk_end=chunk_end,
+            window_source=window_source,
+        )
         if bool(temporal_change.get("nearIdenticalFrames")):
-            reasons = [
-                "near_duplicate_source_frames",
-                "deterministic_temporal_change_gate_failed",
-            ]
+            reasons = ["near_duplicate_source_frames", "deterministic_temporal_change_gate_failed"]
             payload = static_source_chunk_vision_payload(temporal_change)
             debug_artifacts = write_prepared_vision_chunk_debug(
-                prepared,
-                chunk_index=chunk_index,
-                chunk_start=chunk_start,
-                chunk_end=chunk_end,
-                window_source=window_source,
-                frame_paths=chunk_paths,
-                prompt=chunk_prompt,
-                parsed_payload=payload,
-                score=0.0,
-                reasons=reasons,
+                prepared, **chunk, frame_paths=chunk_paths, prompt=chunk_prompt,
+                parsed_payload=payload, score=0.0, reasons=reasons,
                 error={
                     "type": "near_duplicate_source_frames",
                     "message": "The sampled source frames contain no meaningful temporal visual change.",
@@ -2971,21 +2974,11 @@ def score_prepared_vision_review(
             )
             chunk_scores.append(0.0)
             chunk_results.append((0.0, reasons, payload, chunk_index))
-            reviewed_chunks.append(
-                build_reviewed_chunk_timing(
-                    chunk_index=chunk_index,
-                    chunk_start=chunk_start,
-                    chunk_end=chunk_end,
-                    window_source=window_source,
-                    render_elapsed=render_elapsed,
-                    vlm_elapsed=0.0,
-                    score=0.0,
-                    valid=False,
-                    failure="near_duplicate_source_frames",
-                    debug_artifacts=debug_artifacts,
-                    temporal_change_metrics=temporal_change,
-                )
-            )
+            reviewed_chunks.append(build_reviewed_chunk_timing(
+                **chunk, render_elapsed=render_elapsed, vlm_elapsed=0.0,
+                score=0.0, valid=False, failure="near_duplicate_source_frames",
+                debug_artifacts=debug_artifacts, temporal_change_metrics=temporal_change,
+            ))
             # A cheap frozen-frame diagnostic must not consume the candidate's
             # useful review budget. Try the next motion-ranked window.
             if review_order >= len(chunk_indexes) - 1:
@@ -3036,135 +3029,74 @@ def score_prepared_vision_review(
                 timeout_seconds=settings.llama_cpp_request_timeout_seconds,
             )
             if critical is not None:
-                critical.add_details(
-                    stage="source_video_suitability_chunk_review",
-                    videoId=prepared.candidate.video_id,
-                    title=prepared.candidate.title,
-                    chunkIndex=chunk_index,
-                    chunkStartSeconds=chunk_start,
-                    chunkEndSeconds=chunk_end,
-                    windowSource=window_source,
-                    framePaths=[str(path) for path in chunk_paths],
-                    frameCount=len(chunk_paths),
-                    promptChars=len(chunk_prompt),
-                    elapsedSeconds=round(vlm_elapsed, 3),
-                )
-                write_prepared_vision_critical_vlm_error(
-                    prepared,
-                    critical,
-                    context={
-                        "stage": "source_video_suitability_chunk_review",
-                        "videoId": prepared.candidate.video_id,
-                        "title": prepared.candidate.title,
-                        "chunkIndex": chunk_index,
-                        "chunkStartSeconds": chunk_start,
-                        "chunkEndSeconds": chunk_end,
-                        "windowSource": window_source,
-                        "framePaths": [str(path) for path in chunk_paths],
-                        "frameCount": len(chunk_paths),
-                        "promptChars": len(chunk_prompt),
-                        "elapsedSeconds": round(vlm_elapsed, 3),
-                    },
-                )
+                context = {
+                    "stage": "source_video_suitability_chunk_review",
+                    "videoId": prepared.candidate.video_id,
+                    "title": prepared.candidate.title,
+                    "chunkIndex": chunk_index,
+                    "chunkStartSeconds": chunk_start,
+                    "chunkEndSeconds": chunk_end,
+                    "windowSource": window_source,
+                    "framePaths": [str(path) for path in chunk_paths],
+                    "frameCount": len(chunk_paths),
+                    "promptChars": len(chunk_prompt),
+                    "elapsedSeconds": round(vlm_elapsed, 3),
+                }
+                critical.add_details(**context)
+                write_prepared_vision_critical_vlm_error(prepared, critical, context=context)
                 if critical is exc:
                     raise
                 raise critical from exc
-            vlm_elapsed_total += vlm_elapsed
             failed_count += 1
-            debug_artifacts = write_prepared_vision_chunk_debug(
-                prepared,
-                chunk_index=chunk_index,
-                chunk_start=chunk_start,
-                chunk_end=chunk_end,
-                window_source=window_source,
-                frame_paths=chunk_paths,
-                raw_response=raw if json_repair_attempted else None,
-                prior_raw_response=prior_invalid_json_response,
-                prompt=chunk_prompt,
-                error={"type": type(exc).__name__, "message": str(exc)},
-            )
-            reviewed_chunks.append(
-                build_reviewed_chunk_timing(
-                    chunk_index=chunk_index,
-                    chunk_start=chunk_start,
-                    chunk_end=chunk_end,
-                    window_source=window_source,
-                    render_elapsed=render_elapsed,
-                    vlm_elapsed=vlm_elapsed,
-                    failure="vlm_exception",
-                    debug_artifacts=debug_artifacts,
-                )
-            )
-            if json_repair_attempted:
-                reviewed_chunks[-1]["jsonRepairAttempted"] = True
-                reviewed_chunks[-1]["jsonRepairSucceeded"] = False
-            continue
-        vlm_elapsed = time.monotonic() - vlm_started
+            failure = "vlm_exception"
+            error = {"type": type(exc).__name__, "message": str(exc)}
+            if not json_repair_attempted:
+                raw = None
+        else:
+            vlm_elapsed = time.monotonic() - vlm_started
+            payload = extract_json_object(raw)
+            if isinstance(payload, dict):
+                failure = None
+            else:
+                invalid_json_count += 1
+                failure = "invalid_json"
+                error = {"type": failure, "message": "VLM response did not contain a JSON object."}
+
         vlm_elapsed_total += vlm_elapsed
-        payload = extract_json_object(raw)
-        if not isinstance(payload, dict):
-            invalid_json_count += 1
-            debug_artifacts = write_prepared_vision_chunk_debug(
-                prepared,
-                chunk_index=chunk_index,
-                chunk_start=chunk_start,
-                chunk_end=chunk_end,
-                window_source=window_source,
-                frame_paths=chunk_paths,
-                prompt=chunk_prompt,
-                raw_response=raw,
-                prior_raw_response=prior_invalid_json_response,
-                error={"type": "invalid_json", "message": "VLM response did not contain a JSON object."},
-            )
-            reviewed_chunk = build_reviewed_chunk_timing(
-                chunk_index=chunk_index,
-                chunk_start=chunk_start,
-                chunk_end=chunk_end,
-                window_source=window_source,
-                render_elapsed=render_elapsed,
-                vlm_elapsed=vlm_elapsed,
-                failure="invalid_json",
-                debug_artifacts=debug_artifacts,
-            )
-            if json_repair_attempted:
-                reviewed_chunk["jsonRepairAttempted"] = True
-                reviewed_chunk["jsonRepairSucceeded"] = False
-            reviewed_chunks.append(reviewed_chunk)
-            continue
-        score, reasons = score_candidate_vision_payload(payload)
-        if contradiction_review is not None:
-            payload["contradictionReview"] = contradiction_review
+        if failure is None:
+            score, reasons = score_candidate_vision_payload(payload)
+            if contradiction_review is not None:
+                payload["contradictionReview"] = contradiction_review
+            debug_result = dict(parsed_payload=payload, score=score, reasons=reasons)
+            timing_result = dict(score=score, valid=score >= 0.50)
+        else:
+            debug_result = dict(error=error)
+            timing_result = dict(failure=failure)
         debug_artifacts = write_prepared_vision_chunk_debug(
             prepared,
-            chunk_index=chunk_index,
-            chunk_start=chunk_start,
-            chunk_end=chunk_end,
-            window_source=window_source,
+            **chunk,
             frame_paths=chunk_paths,
             prompt=chunk_prompt,
             raw_response=raw,
             prior_raw_response=prior_invalid_json_response,
-            parsed_payload=payload,
-            score=score,
-            reasons=reasons,
+            **debug_result,
         )
-        chunk_scores.append(score)
-        chunk_results.append((score, reasons, payload, chunk_index))
+        if failure is None:
+            chunk_scores.append(score)
+            chunk_results.append((score, reasons, payload, chunk_index))
         reviewed_chunk = build_reviewed_chunk_timing(
-            chunk_index=chunk_index,
-            chunk_start=chunk_start,
-            chunk_end=chunk_end,
-            window_source=window_source,
+            **chunk,
             render_elapsed=render_elapsed,
             vlm_elapsed=vlm_elapsed,
-            score=score,
-            valid=score >= 0.50,
+            **timing_result,
             debug_artifacts=debug_artifacts,
         )
         if json_repair_attempted:
             reviewed_chunk["jsonRepairAttempted"] = True
-            reviewed_chunk["jsonRepairSucceeded"] = True
+            reviewed_chunk["jsonRepairSucceeded"] = failure is None
         reviewed_chunks.append(reviewed_chunk)
+        if failure is not None:
+            continue
         early_stop_reason = adaptive_review_stop_reason(
             chunk_scores=chunk_scores,
             chunk_results=chunk_results,

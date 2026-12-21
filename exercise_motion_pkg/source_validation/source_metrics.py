@@ -379,10 +379,6 @@ def source_cut_child_scorecard_required_fields(
         fields.add("equipmentEvidence")
     return fields
 
-    def __init__(self, reason: str) -> None:
-        super().__init__(reason)
-        self.reason = reason
-
 
 def source_cut_child_review_sample_coverage(
     timestamps: list[float],
@@ -1054,6 +1050,20 @@ def _read_source_selection_manifest(source_workspace: Path) -> tuple[Path, bytes
     return source_manifest_path, manifest_bytes, source_manifest
 
 
+def _source_clearance_failure(reason: str, manifest: bytes | None = None, segment_sha: str | None = None):
+    result = {
+        "status": "needs_source_review",
+        "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
+        "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
+    }
+    if manifest is not None:
+        result["sourceManifestSha256"] = hashlib.sha256(manifest).hexdigest()
+    if segment_sha is not None:
+        result["selectedSegmentSha256"] = segment_sha
+    result["reason"] = reason
+    return result
+
+
 def _explicit_raw_source_clearance(
     source_manifest: dict[str, Any], manifest_bytes: bytes, source_manifest_path: Path,
     *, explicitly_disabled: bool,
@@ -1068,32 +1078,14 @@ def _explicit_raw_source_clearance(
         and source_manifest.get("exactSourcePhaseValidation") is None
     )
     if not explicit_raw_lineage:
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-            "reason": "source_validation_disabled_without_explicit_raw_lineage",
-        }
+        return _source_clearance_failure("source_validation_disabled_without_explicit_raw_lineage", manifest_bytes)
     segment_path = source_manifest.get("selectedSegmentPath")
     if not segment_path:
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-            "reason": "explicit_raw_lineage_missing_selected_segment",
-        }
+        return _source_clearance_failure("explicit_raw_lineage_missing_selected_segment", manifest_bytes)
     try:
         segment_sha = file_sha256(Path(str(segment_path)))
     except OSError:
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-            "reason": "explicit_raw_lineage_selected_segment_missing",
-        }
+        return _source_clearance_failure("explicit_raw_lineage_selected_segment_missing", manifest_bytes)
     return {
         "status": "not_required",
         "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
@@ -1115,16 +1107,10 @@ def source_selection_clearance_for_workspace(
     """Recheck source-stage authority from its retained candidate workspace."""
     source_manifest_path, manifest_bytes, source_manifest = _read_source_selection_manifest(source_workspace)
     if not isinstance(source_manifest, dict):
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "reason": (
-                "source_selection_manifest_missing"
-                if required
-                else "source_validation_disabled_without_non_source_lineage_evidence"
-            ),
-        }
+        return _source_clearance_failure(
+            "source_selection_manifest_missing"
+            if required else "source_validation_disabled_without_non_source_lineage_evidence"
+        )
 
     selected_segment_path = Path(str(
         source_manifest.get("selectedSegmentPath")
@@ -1148,47 +1134,22 @@ def source_selection_clearance_for_workspace(
                 expected_contract,
             )
         ):
-            return {
-                "status": "needs_source_review",
-                "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-                "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-                "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-                "reason": "source_selection_target_or_contract_mismatch",
-            }
+            return _source_clearance_failure("source_selection_target_or_contract_mismatch", manifest_bytes)
     if not required and not source_stage_ran:
         return _explicit_raw_source_clearance(
             source_manifest, manifest_bytes, source_manifest_path,
             explicitly_disabled=explicitly_disabled,
         )
     if not required and source_stage_ran:
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-            "reason": "source_validation_configuration_conflicts_with_source_lineage",
-        }
+        return _source_clearance_failure("source_validation_configuration_conflicts_with_source_lineage", manifest_bytes)
 
     try:
         selected_segment_bytes = selected_segment_path.read_bytes()
         selected_segment_sha256 = hashlib.sha256(selected_segment_bytes).hexdigest()
     except OSError:
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-            "reason": "selected_source_segment_missing",
-        }
+        return _source_clearance_failure("selected_source_segment_missing", manifest_bytes)
     if source_manifest.get("selectedSegmentSha256") != selected_segment_sha256:
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-            "selectedSegmentSha256": selected_segment_sha256,
-            "reason": "selected_segment_bytes_changed_since_source_selection",
-        }
+        return _source_clearance_failure("selected_segment_bytes_changed_since_source_selection", manifest_bytes, selected_segment_sha256)
 
     if (
         parse_optional_int(source_manifest.get("sourceSelectionPolicyVersion"))
@@ -1196,14 +1157,7 @@ def source_selection_clearance_for_workspace(
         or parse_optional_bool(source_manifest.get("preReconstructionSourceValidationEnabled")) is not True
         or str(source_manifest.get("sourcePrepReason") or "") != "pre_reconstruction_source_window_choice"
     ):
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-            "selectedSegmentSha256": selected_segment_sha256,
-            "reason": "source_selection_policy_or_lineage_stale",
-        }
+        return _source_clearance_failure("source_selection_policy_or_lineage_stale", manifest_bytes, selected_segment_sha256)
     if not cached_source_selection_matches_validation_mode(
         source_manifest_path,
         pre_reconstruction_source_validation=True,
@@ -1211,14 +1165,7 @@ def source_selection_clearance_for_workspace(
             source_manifest.get("exerciseMotionContractEnabled")
         ),
     ):
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-            "selectedSegmentSha256": selected_segment_sha256,
-            "reason": "source_selection_validation_evidence_stale_or_incomplete",
-        }
+        return _source_clearance_failure("source_selection_validation_evidence_stale_or_incomplete", manifest_bytes, selected_segment_sha256)
     exact_validation = source_manifest.get("exactSourcePhaseValidation")
     exact_source_path = (
         Path(str(exact_validation.get("sourceVideoPath"))).expanduser()
@@ -1234,14 +1181,7 @@ def source_selection_clearance_for_workspace(
         or not isinstance(exact_validation, dict)
         or exact_validation.get("sourceVideoSha256") != selected_segment_sha256
     ):
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-            "selectedSegmentSha256": selected_segment_sha256,
-            "reason": "exact_source_validation_not_bound_to_selected_segment_bytes",
-        }
+        return _source_clearance_failure("exact_source_validation_not_bound_to_selected_segment_bytes", manifest_bytes, selected_segment_sha256)
 
     if "connectedExactCutReview" in source_manifest:
         result = {
@@ -1267,14 +1207,7 @@ def source_selection_clearance_for_workspace(
 
     ranking_manifest = source_manifest.get("sourceCutRanking")
     if not isinstance(ranking_manifest, dict):
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-            "selectedSegmentSha256": selected_segment_sha256,
-            "reason": "source_cut_review_missing",
-        }
+        return _source_clearance_failure("source_cut_review_missing", manifest_bytes, selected_segment_sha256)
     source_ranking = ranking_from_manifest(ranking_manifest)
     ranking_payload = source_ranking.payload if isinstance(source_ranking.payload, dict) else {}
     ranking_contract = ranking_payload.get("exerciseMotionContract")
@@ -1313,18 +1246,10 @@ def source_selection_clearance_for_workspace(
     except (OSError, TypeError, ValueError):
         review_video_provenance_valid = False
     if not review_video_provenance_valid:
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-            "selectedSegmentSha256": selected_segment_sha256,
-            "reason": "source_scorecard_review_video_provenance_unbound",
-        }
+        return _source_clearance_failure("source_scorecard_review_video_provenance_unbound", manifest_bytes, selected_segment_sha256)
     selected_id = normalize_source_cut_candidate_id(ranking_payload.get("selectedCandidateId"))
     selected_span = source_manifest.get("selectedSpan")
-    selected_start = parse_optional_float(selected_span.get("startSeconds")) if isinstance(selected_span, dict) else None
-    selected_end = parse_optional_float(selected_span.get("endSeconds")) if isinstance(selected_span, dict) else None
+    selected_start, selected_end = _window_seconds(selected_span)
     rows = [
         row for row in ranking_payload.get("sourceCutCandidates") or []
         if isinstance(row, dict)
@@ -1346,16 +1271,9 @@ def source_selection_clearance_for_workspace(
         row for row in rows
         if normalize_source_cut_candidate_id(row.get("candidateId")) == selected_id
     ), None)
-    scorecards = {
-        normalize_source_cut_candidate_id(row.get("id")): row
-        for row in ranking_payload.get("sourceCutScorecardCandidates") or []
-        if isinstance(row, dict)
-    }
-    if isinstance(ranking_payload.get("selectedScorecard"), dict):
-        scorecards.setdefault(selected_id, ranking_payload["selectedScorecard"])
+    scorecards = _scorecard_rows_by_id(ranking_payload, selected_id)
     scorecard = scorecards.get(selected_id, {})
-    candidate_start = parse_optional_float(candidate.get("startSeconds")) if candidate else None
-    candidate_end = parse_optional_float(candidate.get("endSeconds")) if candidate else None
+    candidate_start, candidate_end = _window_seconds(candidate)
     selected_matches_candidate = (
         selected_start is not None and selected_end is not None
         and candidate_start is not None and candidate_end is not None
@@ -1535,20 +1453,14 @@ def source_selection_clearance_for_workspace(
         positive_scorecard or confirmed_scorecard or child_review_clearance is not None
         or exact_cycle_clearance is not None
     ):
-        return {
-            "status": "needs_source_review",
-            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-            "sourceSelectionClearancePolicyVersion": SOURCE_SELECTION_CLEARANCE_POLICY_VERSION,
-            "sourceManifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
-            "selectedSegmentSha256": selected_segment_sha256,
-            "reason": (
-                "source_cut_review_frame_inputs_unbound"
-                if not review_frame_inputs_current
-                else "source_cut_ranking_contract_mismatch_or_missing"
-                if not ranking_contract_matches_expected
-                else "selected_interval_lacks_current_semantic_clearance"
-            ),
-        }
+        return _source_clearance_failure(
+            "source_cut_review_frame_inputs_unbound"
+            if not review_frame_inputs_current
+            else "source_cut_ranking_contract_mismatch_or_missing"
+            if not ranking_contract_matches_expected
+            else "selected_interval_lacks_current_semantic_clearance",
+            manifest_bytes, selected_segment_sha256,
+        )
     return {
         "status": "cleared",
         "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
@@ -2165,17 +2077,32 @@ def cached_source_selection_matches_validation_mode(
     return True
 
 
-def source_cut_ranking_has_vlm_approval(ranking: LoopRanking) -> bool:
-    payload = ranking.payload if isinstance(ranking.payload, dict) else {}
-    selected_scorecard = payload.get("selectedScorecard")
-    selected_id = normalize_source_cut_candidate_id(payload.get("selectedCandidateId"))
+def _scorecard_rows_by_id(payload: dict[str, Any], selected_id: str) -> dict[str, dict[str, Any]]:
     scorecards = {
         normalize_source_cut_candidate_id(row.get("id")): row
         for row in payload.get("sourceCutScorecardCandidates") or []
         if isinstance(row, dict)
     }
-    if isinstance(selected_scorecard, dict):
-        scorecards.setdefault(selected_id, selected_scorecard)
+    selected = payload.get("selectedScorecard")
+    if isinstance(selected, dict):
+        scorecards.setdefault(selected_id, selected)
+    return scorecards
+
+
+def _window_seconds(mapping: Any) -> tuple[float | None, float | None]:
+    if not isinstance(mapping, dict):
+        return None, None
+    return (
+        parse_optional_float(mapping.get("startSeconds")),
+        parse_optional_float(mapping.get("endSeconds")),
+    )
+
+
+def source_cut_ranking_has_vlm_approval(ranking: LoopRanking) -> bool:
+    payload = ranking.payload if isinstance(ranking.payload, dict) else {}
+    selected_scorecard = payload.get("selectedScorecard")
+    selected_id = normalize_source_cut_candidate_id(payload.get("selectedCandidateId"))
+    scorecards = _scorecard_rows_by_id(payload, selected_id)
     return (
         bool(ranking.raw_response)
         and ranking.score >= SOURCE_CUT_MIN_SELECTED_SCORE
@@ -2256,10 +2183,8 @@ def source_cut_confirmation_window_overlap_ratio(
     left: dict[str, Any],
     right: dict[str, Any],
 ) -> float:
-    left_start = parse_optional_float(left.get("startSeconds"))
-    left_end = parse_optional_float(left.get("endSeconds"))
-    right_start = parse_optional_float(right.get("startSeconds"))
-    right_end = parse_optional_float(right.get("endSeconds"))
+    left_start, left_end = _window_seconds(left)
+    right_start, right_end = _window_seconds(right)
     if None in {left_start, left_end, right_start, right_end}:
         return 1.0
     intersection = max(0.0, min(left_end, right_end) - max(left_start, right_start))
@@ -2275,10 +2200,8 @@ def source_cut_is_boundary_expansion(
 ) -> bool:
     """Return whether a cut only expands one boundary of the selected cut."""
 
-    candidate_start = parse_optional_float(candidate.get("startSeconds"))
-    candidate_end = parse_optional_float(candidate.get("endSeconds"))
-    selected_start = parse_optional_float(selected.get("startSeconds"))
-    selected_end = parse_optional_float(selected.get("endSeconds"))
+    candidate_start, candidate_end = _window_seconds(candidate)
+    selected_start, selected_end = _window_seconds(selected)
     if None in {candidate_start, candidate_end, selected_start, selected_end}:
         return False
     contains_selected = (
@@ -2413,15 +2336,8 @@ def source_cut_deterministic_confirmation_candidates(
     max_candidates: int | None = None,
 ) -> list[dict[str, Any]]:
     payload = ranking.payload if isinstance(ranking.payload, dict) else {}
-    scorecards = {
-        normalize_source_cut_candidate_id(row.get("id")): row
-        for row in payload.get("sourceCutScorecardCandidates") or []
-        if isinstance(row, dict)
-    }
     selected_id = normalize_source_cut_candidate_id(payload.get("selectedCandidateId"))
-    selected_scorecard = payload.get("selectedScorecard")
-    if isinstance(selected_scorecard, dict):
-        scorecards.setdefault(selected_id, selected_scorecard)
+    scorecards = _scorecard_rows_by_id(payload, selected_id)
     contract = payload.get("exerciseMotionContract")
     if not isinstance(contract, dict):
         contract = None
@@ -2438,33 +2354,22 @@ def source_cut_deterministic_confirmation_candidates(
         and normalize_source_cut_candidate_id(candidate.get("candidateId"))
         in semantic_pose_confirmable_ids
     ]
-    candidates_by_id = {
-        normalize_source_cut_candidate_id(candidate.get("candidateId")): candidate
-        for candidate in all_candidates
-    }
-    selected = candidates_by_id.get(selected_id)
-    passed_candidates = [
-        candidate
-        for candidate in all_candidates
-        if bool(
-            scorecards.get(
-                normalize_source_cut_candidate_id(candidate.get("candidateId")),
-                {},
-            ).get("passed")
-        )
-    ]
-    if selected is not None and scorecards:
-        selected_scorecard = scorecards.get(selected_id)
-        if not isinstance(selected_scorecard, dict) or not bool(
-            selected_scorecard.get("passed")
-        ):
-            selected = None
+    def candidate_key(candidate):
+        return normalize_source_cut_candidate_id(candidate.get("candidateId"))
+
+    def passed(candidate):
+        return bool(scorecards.get(candidate_key(candidate), {}).get("passed"))
+
+    # Duplicate IDs retain the last eligible row as in the original ID index.
+    selected = next((row for row in reversed(all_candidates) if candidate_key(row) == selected_id), None)
+    if selected is not None and scorecards and not passed(selected):
+        selected = None
     if selected is None:
         # Deterministic pose can confirm an approved semantic window, but it
         # cannot recover a window explicitly rejected for the wrong movement,
         # missing phases, or bad boundaries. Pose magnitude alone does not
         # establish exercise identity.
-        selected = next(iter(passed_candidates), None)
+        selected = next((row for row in all_candidates if passed(row)), None)
         if selected is None:
             # A scorecard that passes nothing on completeness grounds does not
             # dead-end the source: its disapproved cuts still go to exact pose
@@ -2477,13 +2382,21 @@ def source_cut_deterministic_confirmation_candidates(
             ]
             return fallback[:SOURCE_CUT_MAX_CONFIRMATION_ATTEMPTS]
         selected_id = normalize_source_cut_candidate_id(selected.get("candidateId"))
-    alternatives: list[dict[str, Any]] = []
-    seen_windows = {
-        (
-            round(float(selected.get("startSeconds") or 0.0), 3),
-            round(float(selected.get("endSeconds") or 0.0), 3),
+
+    def window_key(candidate):
+        return (
+            round(float(candidate.get("startSeconds") or 0.0), 3),
+            round(float(candidate.get("endSeconds") or 0.0), 3),
         )
-    }
+
+    def repair_order(candidate):
+        # Try the smallest expansion first to avoid adding a neighboring repetition.
+        start = float(candidate.get("startSeconds") or 0.0)
+        end = float(candidate.get("endSeconds") or 0.0)
+        return -source_cut_confirmation_window_overlap_ratio(selected, candidate), max(0.0, end - start), start
+
+    alternatives: list[dict[str, Any]] = []
+    seen_windows = {window_key(selected)}
     for candidate in all_candidates:
         candidate_id = normalize_source_cut_candidate_id(candidate.get("candidateId"))
         if candidate_id == selected_id:
@@ -2497,36 +2410,12 @@ def source_cut_deterministic_confirmation_candidates(
                     continue
             elif not source_cut_is_boundary_expansion(candidate, selected):
                 continue
-        window_key = (
-            round(float(candidate.get("startSeconds") or 0.0), 3),
-            round(float(candidate.get("endSeconds") or 0.0), 3),
-        )
-        if window_key in seen_windows:
-            continue
-        seen_windows.add(window_key)
-        alternatives.append(candidate)
-    alternatives.sort(
-        key=lambda candidate: (
-            0
-            if bool(
-                scorecards.get(
-                    normalize_source_cut_candidate_id(candidate.get("candidateId")),
-                    {},
-                ).get("passed")
-            )
-            else 1,
-            # Boundary repair should make the smallest evidence-preserving
-            # expansion first.  Trying the least-overlapping superset can add
-            # an earlier/later repetition or reset sequence.
-            -source_cut_confirmation_window_overlap_ratio(selected, candidate),
-            max(
-                0.0,
-                float(candidate.get("endSeconds") or 0.0)
-                - float(candidate.get("startSeconds") or 0.0),
-            ),
-            float(candidate.get("startSeconds") or 0.0),
-        )
-    )
+        window = window_key(candidate)
+        if window not in seen_windows:
+            seen_windows.add(window)
+            alternatives.append(candidate)
+    alternatives.sort(key=lambda candidate: (not passed(candidate), *repair_order(candidate)))
+    alternative_ids = {candidate_key(row) for row in alternatives}
     # Soft eligibility can hide scorecard-unreviewed boundary expansions
     # (for example multi-cycle parents). Exact confirmation owns splitting or
     # rejecting those repairs, so keep a bounded expansion queue.
@@ -2539,35 +2428,18 @@ def source_cut_deterministic_confirmation_candidates(
             continue
         if candidate_id not in semantic_pose_confirmable_ids:
             continue
-        if any(
-            normalize_source_cut_candidate_id(item.get("candidateId")) == candidate_id
-            for item in alternatives
-        ):
+        if candidate_id in alternative_ids:
             continue
         if not source_cut_is_boundary_expansion(candidate, selected):
             continue
         scorecard = scorecards.get(candidate_id)
         if isinstance(scorecard, dict) and not bool(scorecard.get("passed")):
             continue
-        window_key = (
-            round(float(candidate.get("startSeconds") or 0.0), 3),
-            round(float(candidate.get("endSeconds") or 0.0), 3),
-        )
-        if window_key in seen_windows:
-            continue
-        seen_windows.add(window_key)
-        repair_expansions.append(candidate)
-    repair_expansions.sort(
-        key=lambda candidate: (
-            -source_cut_confirmation_window_overlap_ratio(selected, candidate),
-            max(
-                0.0,
-                float(candidate.get("endSeconds") or 0.0)
-                - float(candidate.get("startSeconds") or 0.0),
-            ),
-            float(candidate.get("startSeconds") or 0.0),
-        )
-    )
+        window = window_key(candidate)
+        if window not in seen_windows:
+            seen_windows.add(window)
+            repair_expansions.append(candidate)
+    repair_expansions.sort(key=repair_order)
     ordered_candidates = [
         selected,
         *alternatives,
@@ -3265,19 +3137,20 @@ SOURCE_CUT_SCORECARD_MAX_SETUP_OR_FILLER = 0.20
 SOURCE_CUT_SCORECARD_MIN_SOURCE_QUALITY = 0.75
 SOURCE_CUT_SCORECARD_MIN_CONFIDENCE = 0.75
 SOURCE_CUT_SCORECARD_NO_CONTRACT_MIN_IDENTITY = 0.90
-SOURCE_CUT_SCORECARD_REQUIRED_FIELDS = (
-    "exercise_match",
-    "full_movement",
-    "start_visible",
-    "finish_visible",
-    "mechanics_consistency",
-    "start_state_ready",
-    "start_boundary_clean",
-    "finish_boundary_clean",
-    "setup_or_filler",
-    "source_quality",
-    "confidence",
-)
+_LEGACY_SCORECARD_FAILURES = {
+    "exercise_match": ("source_cut_wrong_exercise",),
+    "full_movement": ("source_cut_partial_movement",),
+    "start_visible": ("source_cut_start_not_visible",),
+    "finish_visible": ("source_cut_finish_not_visible",),
+    "mechanics_consistency": ("source_cut_mechanics_inconsistent",),
+    "start_state_ready": ("source_cut_scorecard_reject_start_state_not_ready", "source_cut_start_state_not_ready"),
+    "start_boundary_clean": ("source_cut_scorecard_reject_start_boundary_bad", "source_cut_start_boundary_bad"),
+    "finish_boundary_clean": ("source_cut_scorecard_reject_finish_boundary_bad", "source_cut_finish_boundary_bad"),
+    "setup_or_filler": ("source_cut_setup_or_filler",),
+    "source_quality": ("source_cut_low_source_quality",),
+    "confidence": ("source_cut_low_confidence",),
+}
+SOURCE_CUT_SCORECARD_REQUIRED_FIELDS = tuple(_LEGACY_SCORECARD_FAILURES)
 SOURCE_CUT_SCORECARD_ALLOWED_REJECT_TAGS = frozenset(
     (
         "wrong_exercise",
@@ -3421,48 +3294,20 @@ def source_cut_scorecard_thresholds(*, has_contract: bool) -> dict[str, float]:
 
 
 def legacy_source_cut_scorecard_thresholds(*, has_contract: bool) -> dict[str, float]:
-    identity_min = (
-        SOURCE_CUT_SCORECARD_MIN_EXERCISE_MATCH_WITH_CONTRACT
-        if has_contract
-        else SOURCE_CUT_SCORECARD_NO_CONTRACT_MIN_IDENTITY
-    )
+    thresholds = {
+        "exercise_match": SOURCE_CUT_SCORECARD_MIN_EXERCISE_MATCH_WITH_CONTRACT,
+        "full_movement": SOURCE_CUT_SCORECARD_MIN_FULL_MOVEMENT_WITH_CONTRACT,
+        "start_visible": SOURCE_CUT_SCORECARD_MIN_START_VISIBLE_WITH_CONTRACT,
+        "finish_visible": SOURCE_CUT_SCORECARD_MIN_FINISH_VISIBLE_WITH_CONTRACT,
+        "mechanics_consistency": SOURCE_CUT_SCORECARD_MIN_MECHANICS_CONSISTENCY_WITH_CONTRACT,
+        "start_state_ready": SOURCE_CUT_SCORECARD_MIN_START_STATE_READY_WITH_CONTRACT,
+        "start_boundary_clean": SOURCE_CUT_SCORECARD_MIN_START_BOUNDARY_CLEAN_WITH_CONTRACT,
+        "finish_boundary_clean": SOURCE_CUT_SCORECARD_MIN_FINISH_BOUNDARY_CLEAN_WITH_CONTRACT,
+    }
+    if not has_contract:
+        thresholds = dict.fromkeys(thresholds, SOURCE_CUT_SCORECARD_NO_CONTRACT_MIN_IDENTITY)
     return {
-        "exercise_match": identity_min,
-        "full_movement": (
-            SOURCE_CUT_SCORECARD_MIN_FULL_MOVEMENT_WITH_CONTRACT
-            if has_contract
-            else SOURCE_CUT_SCORECARD_NO_CONTRACT_MIN_IDENTITY
-        ),
-        "start_visible": (
-            SOURCE_CUT_SCORECARD_MIN_START_VISIBLE_WITH_CONTRACT
-            if has_contract
-            else SOURCE_CUT_SCORECARD_NO_CONTRACT_MIN_IDENTITY
-        ),
-        "finish_visible": (
-            SOURCE_CUT_SCORECARD_MIN_FINISH_VISIBLE_WITH_CONTRACT
-            if has_contract
-            else SOURCE_CUT_SCORECARD_NO_CONTRACT_MIN_IDENTITY
-        ),
-        "mechanics_consistency": (
-            SOURCE_CUT_SCORECARD_MIN_MECHANICS_CONSISTENCY_WITH_CONTRACT
-            if has_contract
-            else SOURCE_CUT_SCORECARD_NO_CONTRACT_MIN_IDENTITY
-        ),
-        "start_state_ready": (
-            SOURCE_CUT_SCORECARD_MIN_START_STATE_READY_WITH_CONTRACT
-            if has_contract
-            else SOURCE_CUT_SCORECARD_NO_CONTRACT_MIN_IDENTITY
-        ),
-        "start_boundary_clean": (
-            SOURCE_CUT_SCORECARD_MIN_START_BOUNDARY_CLEAN_WITH_CONTRACT
-            if has_contract
-            else SOURCE_CUT_SCORECARD_NO_CONTRACT_MIN_IDENTITY
-        ),
-        "finish_boundary_clean": (
-            SOURCE_CUT_SCORECARD_MIN_FINISH_BOUNDARY_CLEAN_WITH_CONTRACT
-            if has_contract
-            else SOURCE_CUT_SCORECARD_NO_CONTRACT_MIN_IDENTITY
-        ),
+        **thresholds,
         "setup_or_filler": SOURCE_CUT_SCORECARD_MAX_SETUP_OR_FILLER,
         "source_quality": SOURCE_CUT_SCORECARD_MIN_SOURCE_QUALITY,
         "confidence": SOURCE_CUT_SCORECARD_MIN_CONFIDENCE,
@@ -3725,6 +3570,14 @@ def apply_source_cut_camera_stability_score(
     return score
 
 
+_CLASSIFIER_BOUNDARIES = {
+    "completeMovement": ("complete_movement", "fullMovement", "full_movement"),
+    "startBoundaryClean": ("start_boundary_clean", "startClean", "start_clean"),
+    "finishBoundaryClean": ("finish_boundary_clean", "finishClean", "finish_clean", "endBoundaryClean", "end_boundary_clean"),
+    "setupOrFiller": ("setup_or_filler", "mostlySetup", "mostly_setup"),
+}
+
+
 def source_cut_scorecard_row(
     payload: dict[str, Any],
     *,
@@ -3741,66 +3594,27 @@ def source_cut_scorecard_row(
         or payload.get("candidate_id")
         or payload.get("candidateId")
     )
-    uses_classifier_schema = any(
-        key in payload
-        for key in ("approved", "accepted", "valid", "pass")
-    )
+    approval_key = next((key for key in ("approved", "accepted", "valid", "pass") if key in payload), None)
     reject_tags, invalid_reject_tags = normalize_source_cut_scorecard_reject_tags(payload.get("reject"))
     note = str(payload.get("note") or payload.get("reason") or "").strip()
     if len(note) > 180:
         note = note[:180].rstrip() + "..."
 
-    if uses_classifier_schema:
-        approved_value = (
-            payload.get("approved")
-            if "approved" in payload
-            else payload.get("accepted")
-            if "accepted" in payload
-            else payload.get("valid")
-            if "valid" in payload
-            else payload.get("pass")
-        )
-        approved = parse_optional_bool(approved_value)
+    if approval_key is not None:
+        approved = parse_optional_bool(payload.get(approval_key))
         confidence = parse_source_cut_scorecard_score(payload.get("confidence"))
-        missing_fields = []
-        if approved is None:
-            missing_fields.append("approved")
-        if confidence is None:
-            missing_fields.append("confidence")
-        complete_movement = first_bool(
-            payload.get("completeMovement"),
-            payload.get("complete_movement"),
-            payload.get("fullMovement"),
-            payload.get("full_movement"),
-        )
-        start_boundary_clean = first_bool(
-            payload.get("startBoundaryClean"),
-            payload.get("start_boundary_clean"),
-            payload.get("startClean"),
-            payload.get("start_clean"),
-        )
-        finish_boundary_clean = first_bool(
-            payload.get("finishBoundaryClean"),
-            payload.get("finish_boundary_clean"),
-            payload.get("finishClean"),
-            payload.get("finish_clean"),
-            payload.get("endBoundaryClean"),
-            payload.get("end_boundary_clean"),
-        )
-        setup_or_filler = first_bool(
-            payload.get("setupOrFiller"),
-            payload.get("setup_or_filler"),
-            payload.get("mostlySetup"),
-            payload.get("mostly_setup"),
-        )
-        if complete_movement is None:
-            missing_fields.append("completeMovement")
-        if start_boundary_clean is None:
-            missing_fields.append("startBoundaryClean")
-        if finish_boundary_clean is None:
-            missing_fields.append("finishBoundaryClean")
-        if setup_or_filler is None:
-            missing_fields.append("setupOrFiller")
+        boundaries = {
+            field: first_bool(payload.get(field), *(payload.get(alias) for alias in aliases))
+            for field, aliases in _CLASSIFIER_BOUNDARIES.items()
+        }
+        missing_fields = [
+            field for field, value in {"approved": approved, "confidence": confidence, **boundaries}.items()
+            if value is None
+        ]
+        complete_movement = boundaries["completeMovement"]
+        start_boundary_clean = boundaries["startBoundaryClean"]
+        finish_boundary_clean = boundaries["finishBoundaryClean"]
+        setup_or_filler = boundaries["setupOrFiller"]
         equipment_status = str(
             payload.get("namedEquipmentEngagedStatus")
             or payload.get("named_equipment_engaged_status")
@@ -3914,31 +3728,12 @@ def source_cut_scorecard_row(
             if candidate is not None
             else None
         )
-        phase_range_ratio = (
-            parse_optional_float(phase_metrics.get("dominantMotionRangeRatio"))
-            if isinstance(phase_metrics, dict)
-            else None
-        )
-        minimum_phase_range_ratio = (
-            parse_optional_float(phase_metrics.get("minDominantMotionRangeRatio"))
-            if isinstance(phase_metrics, dict)
-            else None
-        )
-        endpoint_phase_delta_ratio = (
-            parse_optional_float(phase_metrics.get("endpointPhaseDeltaRatio"))
-            if isinstance(phase_metrics, dict)
-            else None
-        )
-        maximum_endpoint_delta_ratio = (
-            parse_optional_float(phase_metrics.get("maxEndpointPhaseDeltaRatio"))
-            if isinstance(phase_metrics, dict)
-            else None
-        )
-        phase_signal_evidence = (
-            phase_metrics.get("phaseSignalEvidence")
-            if isinstance(phase_metrics, dict)
-            else None
-        )
+        phase = phase_metrics if isinstance(phase_metrics, dict) else {}
+        phase_range_ratio = parse_optional_float(phase.get("dominantMotionRangeRatio"))
+        minimum_phase_range_ratio = parse_optional_float(phase.get("minDominantMotionRangeRatio"))
+        endpoint_phase_delta_ratio = parse_optional_float(phase.get("endpointPhaseDeltaRatio"))
+        maximum_endpoint_delta_ratio = parse_optional_float(phase.get("maxEndpointPhaseDeltaRatio"))
+        phase_signal_evidence = phase.get("phaseSignalEvidence")
         phase_resolved_from_clip_noise = bool(
             isinstance(phase_signal_evidence, dict)
             and phase_signal_evidence.get("resolved") is True
@@ -4082,80 +3877,28 @@ def source_cut_scorecard_row(
     for tag in reject_tags:
         rejection_reasons.append(f"source_cut_scorecard_reject_{tag}")
 
-    exercise_match = scores["exercise_match"]
-    full_movement = scores["full_movement"]
-    start_visible = scores["start_visible"]
-    finish_visible = scores["finish_visible"]
-    mechanics_consistency = scores["mechanics_consistency"]
-    start_state_ready = scores["start_state_ready"]
-    start_boundary_clean = scores["start_boundary_clean"]
-    finish_boundary_clean = scores["finish_boundary_clean"]
-    setup_or_filler = scores["setup_or_filler"]
-    source_quality = scores["source_quality"]
-    confidence = scores["confidence"]
-    if exercise_match is not None and exercise_match < legacy_thresholds["exercise_match"]:
-        rejection_reasons.append("source_cut_wrong_exercise")
-    if full_movement is not None and full_movement < legacy_thresholds["full_movement"]:
-        rejection_reasons.append("source_cut_partial_movement")
-    if start_visible is not None and start_visible < legacy_thresholds["start_visible"]:
-        rejection_reasons.append("source_cut_start_not_visible")
-    if finish_visible is not None and finish_visible < legacy_thresholds["finish_visible"]:
-        rejection_reasons.append("source_cut_finish_not_visible")
-    if mechanics_consistency is not None and mechanics_consistency < legacy_thresholds["mechanics_consistency"]:
-        rejection_reasons.append("source_cut_mechanics_inconsistent")
-    if start_state_ready is not None and start_state_ready < legacy_thresholds["start_state_ready"]:
-        rejection_reasons.append("source_cut_scorecard_reject_start_state_not_ready")
-        rejection_reasons.append("source_cut_start_state_not_ready")
-    if start_boundary_clean is not None and start_boundary_clean < legacy_thresholds["start_boundary_clean"]:
-        rejection_reasons.append("source_cut_scorecard_reject_start_boundary_bad")
-        rejection_reasons.append("source_cut_start_boundary_bad")
-    if finish_boundary_clean is not None and finish_boundary_clean < legacy_thresholds["finish_boundary_clean"]:
-        rejection_reasons.append("source_cut_scorecard_reject_finish_boundary_bad")
-        rejection_reasons.append("source_cut_finish_boundary_bad")
-    if setup_or_filler is not None and setup_or_filler > legacy_thresholds["setup_or_filler"]:
-        rejection_reasons.append("source_cut_setup_or_filler")
-    if source_quality is not None and source_quality < legacy_thresholds["source_quality"]:
-        rejection_reasons.append("source_cut_low_source_quality")
-    if confidence is not None and confidence < legacy_thresholds["confidence"]:
-        rejection_reasons.append("source_cut_low_confidence")
-
-    deduped_reasons: list[str] = []
-    for reason in rejection_reasons:
-        if reason not in deduped_reasons:
-            deduped_reasons.append(reason)
-
-    score_values = [
-        exercise_match,
-        full_movement,
-        start_visible,
-        finish_visible,
-        mechanics_consistency,
-        start_state_ready,
-        start_boundary_clean,
-        finish_boundary_clean,
-        None if setup_or_filler is None else 1.0 - setup_or_filler,
-        source_quality,
-        confidence,
-    ]
-    resolved_score_values = [float(value) for value in score_values if value is not None]
+    # Preserve the legacy field order and both diagnostic tags for each boundary.
+    quality = []
+    for field, value in scores.items():
+        if value is None:
+            continue
+        if field == "setup_or_filler":
+            below_standard = value > legacy_thresholds[field]
+            quality.append(1.0 - value)
+        else:
+            below_standard = value < legacy_thresholds[field]
+            quality.append(value)
+        if below_standard:
+            rejection_reasons.extend(_LEGACY_SCORECARD_FAILURES[field])
+    deduped_reasons = list(dict.fromkeys(rejection_reasons))
     candidate = candidates_by_id.get(candidate_id)
     model_score = apply_source_cut_camera_stability_score(
-        min(resolved_score_values) if len(resolved_score_values) == len(score_values) else 0.0,
+        min(quality) if not missing_fields else 0.0,
         candidate=candidate,
     )
     return {
         "id": candidate_id,
-        "exercise_match": exercise_match,
-        "full_movement": full_movement,
-        "start_visible": start_visible,
-        "finish_visible": finish_visible,
-        "mechanics_consistency": mechanics_consistency,
-        "start_state_ready": start_state_ready,
-        "start_boundary_clean": start_boundary_clean,
-        "finish_boundary_clean": finish_boundary_clean,
-        "setup_or_filler": setup_or_filler,
-        "source_quality": source_quality,
-        "confidence": confidence,
+        **scores,
         "reject": reject_tags,
         "invalidRejectTags": invalid_reject_tags,
         "note": note,

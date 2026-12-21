@@ -330,48 +330,6 @@ def _sampled_shoe_vertices(points, names, side, geometry, pitches, scale):
         orientation=geometry['orientation'], native_geometry=geometry.get('nativeGeometry'))
 
 
-def sample_projected_shoe_motion(payload, cursors, *, step=1e-4):
-    """Replay one-sided position jets of the actual contact-projected shoes.
-
-    Return (positions, incoming rates, outgoing rates, incoming jumps,
-    outgoing jumps) per side, with heel/toe followed by cage vertices.
-    A jump is the extrapolated side limit minus the exact sample; it must
-    not be interpreted as a finite velocity. Neither side freezes the
-    active episode, fade, IK branch or shoe orientation.
-    """
-    cursors = np.asarray(cursors, dtype=float).reshape(-1)
-    if not np.isfinite(cursors).all() or not 1e-10 < step < .01:
-        raise ValueError('invalid projected shoe differentiation clock')
-    offsets = step * np.array([0., -1., -2., -3., 1., 2., 3.])
-    samples = (cursors[:, None] + offsets).ravel()
-    count = len(payload['frames'])
-    if not count:
-        raise ValueError('projected shoe motion requires playback frames')
-    if (payload.get('loop') or {}).get('enabled'):
-        samples %= count
-    else:
-        if np.any((cursors < 0.) | (cursors > count - 1)):
-            raise ValueError('projected shoe cursor is outside nonloop playback')
-        # A nonloop end has a constant extension on its exterior side.
-        samples = np.clip(samples, 0., count - 1)
-    points, _, feet = sample_projected_shoe_geometry(payload, samples)
-    names = payload['jointNames']
-    scale = foot_scale_from_pose(
-        np.asarray([payload['frames'][0]['joints'][name] for name in names]), names)
-    pitches = payload.get('footRestPitchRadians') or {}
-    result = {}
-    for side, geometry in feet.items():
-        vertices = _sampled_shoe_vertices(points, names, side, geometry, pitches, scale)
-        values = np.concatenate(
-            (geometry['heel'][:, None], geometry['toe'][:, None], vertices), axis=1)
-        center, a, b, c, d, e, f = values.reshape(
-            len(cursors), len(offsets), *values.shape[1:]).swapaxes(0, 1)
-        result[side] = (center, (5*a - 8*b + 3*c)/(2*step),
-                        (-5*d + 8*e - 3*f)/(2*step),
-                        3*a - 3*b + c - center, 3*d - 3*e + f - center)
-    return result
-
-
 def sample_material_foot_points(payload, cursors, *, points=None):
     """Return production-rendered material heel and toe positions at cursors.
 

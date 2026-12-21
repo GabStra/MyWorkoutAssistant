@@ -111,6 +111,94 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _add_spinepose_arguments(parser: argparse.ArgumentParser, video_description: str) -> None:
+    parser.add_argument(
+        "--spinepose-json-dir",
+        help="Directory of existing SpinePose frame JSON files. Used only when --enable-spinepose is set.",
+    )
+    parser.add_argument(
+        "--skip-spinepose",
+        action="store_true",
+        help="Keep SpinePose disabled. This is the default unless --enable-spinepose is set.",
+    )
+    parser.add_argument(
+        "--spinepose-command",
+        help=(
+            f"Command used to generate SpinePose JSON from {video_description}. "
+            "Templates may use {video}, {output_dir}, {mode}, {model_version}, and {device}."
+        ),
+    )
+    parser.add_argument("--spinepose-output-dir")
+    parser.add_argument("--spinepose-mode", default="large")
+    parser.add_argument("--spinepose-model-version", default="v2")
+    parser.add_argument("--spinepose-device", default="cuda")
+    parser.add_argument("--no-spinepose-cache", action="store_true")
+    parser.add_argument(
+        "--spinepose-merge-mode",
+        default="motion",
+        choices=("motion",),
+        help="Fuse SpinePose in normalized motion space, the supported mode for GVHMR.",
+    )
+    parser.add_argument("--spinepose-gain", type=float, default=1.0)
+    parser.add_argument("--spinepose-max-degrees", type=float, default=35.0)
+    parser.add_argument("--spinepose-invert", action="store_true")
+    parser.add_argument("--spinepose-smoothing-window", type=int, default=9)
+    parser.add_argument(
+        "--enable-spinepose",
+        action="store_true",
+        help="Enable SpinePose source extraction/fusion. Off by default while the fusion path remains experimental.",
+    )
+
+
+def _add_llama_model_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--llama-cpp-model", default=DEFAULT_LLAMA_CPP_MODEL)
+    parser.add_argument("--llama-cpp-server-command")
+    parser.add_argument("--llama-cpp-mmproj", default=DEFAULT_LLAMA_CPP_MMPROJ)
+    parser.add_argument("--llama-cpp-mtp-model", default=DEFAULT_LLAMA_CPP_MTP_MODEL)
+    parser.add_argument("--no-llama-cpp-mtp", action="store_true")
+    parser.add_argument(
+        "--llama-cpp-spec-draft-n-max",
+        type=int,
+        default=DEFAULT_LLAMA_CPP_SPEC_DRAFT_N_MAX,
+    )
+
+
+def _add_llama_sampling_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--llama-cpp-backend", default="gpu")
+    parser.add_argument("--llama-cpp-n-predict", type=int, default=512)
+    parser.add_argument("--llama-cpp-temperature", type=float, default=DEFAULT_LLAMA_CPP_TEMPERATURE)
+    parser.add_argument("--llama-cpp-top-p", type=float, default=DEFAULT_LLAMA_CPP_TOP_P)
+    parser.add_argument("--llama-cpp-top-k", type=int, default=DEFAULT_LLAMA_CPP_TOP_K)
+    parser.add_argument("--llama-cpp-disable-reasoning", dest="llama_cpp_disable_reasoning", action="store_true")
+    parser.set_defaults(llama_cpp_disable_reasoning=False)
+
+
+def _add_llama_context_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--llama-cpp-ctx-size", type=int, default=DEFAULT_LLAMA_CPP_CTX_SIZE)
+    parser.add_argument("--llama-cpp-batch-size", type=int, default=DEFAULT_LLAMA_CPP_BATCH_SIZE)
+    parser.add_argument("--llama-cpp-ubatch-size", type=int, default=DEFAULT_LLAMA_CPP_UBATCH_SIZE)
+    parser.add_argument("--llama-cpp-flash-attn", choices=["on", "off", "auto"], default=DEFAULT_LLAMA_CPP_FLASH_ATTN)
+    parser.add_argument("--llama-cpp-cache-type-k", choices=["f32", "f16", "bf16", "q8_0", "q4_0", "q4_1", "iq4_nl", "q5_0", "q5_1"], default=DEFAULT_LLAMA_CPP_CACHE_TYPE_K)
+    parser.add_argument("--llama-cpp-cache-type-v", choices=["f32", "f16", "bf16", "q8_0", "q4_0", "q4_1", "iq4_nl", "q5_0", "q5_1"], default=DEFAULT_LLAMA_CPP_CACHE_TYPE_V)
+    parser.add_argument("--llama-cpp-parallel", type=int, default=DEFAULT_LLAMA_CPP_PARALLEL)
+
+
+def _add_llama_memory_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--llama-cpp-threads-http", type=int)
+    parser.add_argument("--llama-cpp-cache-reuse", type=int)
+    parser.add_argument("--llama-cpp-fit", choices=["on", "off"], default=DEFAULT_LLAMA_CPP_FIT)
+    parser.add_argument("--llama-cpp-fit-ctx", type=int, default=DEFAULT_LLAMA_CPP_FIT_CTX)
+    parser.add_argument("--llama-cpp-fit-target", type=int, default=DEFAULT_LLAMA_CPP_FIT_TARGET)
+    mmap_group = parser.add_mutually_exclusive_group()
+    mmap_group.add_argument("--llama-cpp-mmap", dest="llama_cpp_mmap", action="store_true")
+    mmap_group.add_argument("--no-llama-cpp-mmap", dest="llama_cpp_mmap", action="store_false")
+    parser.set_defaults(llama_cpp_mmap=DEFAULT_LLAMA_CPP_MMAP)
+    mlock_group = parser.add_mutually_exclusive_group()
+    mlock_group.add_argument("--llama-cpp-mlock", dest="llama_cpp_mlock", action="store_true")
+    mlock_group.add_argument("--no-llama-cpp-mlock", dest="llama_cpp_mlock", action="store_false")
+    parser.set_defaults(llama_cpp_mlock=DEFAULT_LLAMA_CPP_MLOCK)
+
+
 def _register_generation_commands(subparsers: argparse._SubParsersAction) -> None:
     generate = subparsers.add_parser("generate", help="Run the video -> motion reconstruction -> cleanup -> preview pipeline.")
     generate.add_argument("--exercise-slug", required=True, help="Stable slug for the output workspace.")
@@ -166,42 +254,7 @@ def _register_generation_commands(subparsers: argparse._SubParsersAction) -> Non
         default=DEFAULT_RECONSTRUCTION_TIMEOUT_SECONDS,
         help="Maximum seconds for one GVHMR run.",
     )
-    generate.add_argument(
-        "--spinepose-json-dir",
-        help="Directory of existing SpinePose frame JSON files. Used only when --enable-spinepose is set.",
-    )
-    generate.add_argument(
-        "--skip-spinepose",
-        action="store_true",
-        help="Keep SpinePose disabled. This is the default unless --enable-spinepose is set.",
-    )
-    generate.add_argument(
-        "--spinepose-command",
-        help=(
-            "Command used to generate SpinePose JSON from the prepared input video. "
-            "Templates may use {video}, {output_dir}, {mode}, {model_version}, and {device}."
-        ),
-    )
-    generate.add_argument("--spinepose-output-dir")
-    generate.add_argument("--spinepose-mode", default="large")
-    generate.add_argument("--spinepose-model-version", default="v2")
-    generate.add_argument("--spinepose-device", default="cuda")
-    generate.add_argument("--no-spinepose-cache", action="store_true")
-    generate.add_argument(
-        "--spinepose-merge-mode",
-        default="motion",
-        choices=("motion",),
-        help="Fuse SpinePose in normalized motion space, the supported mode for GVHMR.",
-    )
-    generate.add_argument("--spinepose-gain", type=float, default=1.0)
-    generate.add_argument("--spinepose-max-degrees", type=float, default=35.0)
-    generate.add_argument("--spinepose-invert", action="store_true")
-    generate.add_argument("--spinepose-smoothing-window", type=int, default=9)
-    generate.add_argument(
-        "--enable-spinepose",
-        action="store_true",
-        help="Enable SpinePose source extraction/fusion. Off by default while the fusion path remains experimental.",
-    )
+    _add_spinepose_arguments(generate, "the prepared input video")
     generate.add_argument(
         "--skip-motion-tuning",
         action="store_true",
@@ -311,13 +364,7 @@ def _register_segment_detection_commands(subparsers: argparse._SubParsersAction)
     detect.add_argument("--out-json", required=True)
     detect.add_argument("--frames-dir", required=True)
     detect.add_argument("--exercise-name")
-    detect.add_argument("--llama-cpp-backend", default="gpu")
-    detect.add_argument("--llama-cpp-n-predict", type=int, default=512)
-    detect.add_argument("--llama-cpp-temperature", type=float, default=DEFAULT_LLAMA_CPP_TEMPERATURE)
-    detect.add_argument("--llama-cpp-top-p", type=float, default=DEFAULT_LLAMA_CPP_TOP_P)
-    detect.add_argument("--llama-cpp-top-k", type=int, default=DEFAULT_LLAMA_CPP_TOP_K)
-    detect.add_argument("--llama-cpp-disable-reasoning", dest="llama_cpp_disable_reasoning", action="store_true")
-    detect.set_defaults(llama_cpp_disable_reasoning=False)
+    _add_llama_sampling_arguments(detect)
     detect.add_argument("--llama-cpp-image-min-tokens", type=int)
     detect.add_argument("--llama-cpp-image-max-tokens", type=int, default=DEFAULT_LLAMA_CPP_IMAGE_MAX_TOKENS)
     detect.add_argument("--base-url", default="http://127.0.0.1:8090")
@@ -530,23 +577,8 @@ def _register_discovery_commands(subparsers: argparse._SubParsersAction) -> None
     )
     youtube_search.add_argument("--llama-cpp-base-url", default="http://127.0.0.1:8090")
     youtube_search.add_argument("--no-llama-cpp", action="store_true")
-    youtube_search.add_argument("--llama-cpp-model", default=DEFAULT_LLAMA_CPP_MODEL)
-    youtube_search.add_argument("--llama-cpp-server-command")
-    youtube_search.add_argument("--llama-cpp-mmproj", default=DEFAULT_LLAMA_CPP_MMPROJ)
-    youtube_search.add_argument("--llama-cpp-mtp-model", default=DEFAULT_LLAMA_CPP_MTP_MODEL)
-    youtube_search.add_argument("--no-llama-cpp-mtp", action="store_true")
-    youtube_search.add_argument(
-        "--llama-cpp-spec-draft-n-max",
-        type=int,
-        default=DEFAULT_LLAMA_CPP_SPEC_DRAFT_N_MAX,
-    )
-    youtube_search.add_argument("--llama-cpp-backend", default="gpu")
-    youtube_search.add_argument("--llama-cpp-n-predict", type=int, default=512)
-    youtube_search.add_argument("--llama-cpp-temperature", type=float, default=DEFAULT_LLAMA_CPP_TEMPERATURE)
-    youtube_search.add_argument("--llama-cpp-top-p", type=float, default=DEFAULT_LLAMA_CPP_TOP_P)
-    youtube_search.add_argument("--llama-cpp-top-k", type=int, default=DEFAULT_LLAMA_CPP_TOP_K)
-    youtube_search.add_argument("--llama-cpp-disable-reasoning", dest="llama_cpp_disable_reasoning", action="store_true")
-    youtube_search.set_defaults(llama_cpp_disable_reasoning=False)
+    _add_llama_model_arguments(youtube_search)
+    _add_llama_sampling_arguments(youtube_search)
     youtube_search.add_argument("--llama-cpp-reasoning-budget", type=int, default=DEFAULT_LLAMA_CPP_REASONING_BUDGET)
     youtube_search.add_argument(
         "--llama-cpp-reasoning-budget-message",
@@ -555,31 +587,13 @@ def _register_discovery_commands(subparsers: argparse._SubParsersAction) -> None
     youtube_search.add_argument("--llama-cpp-image-min-tokens", type=int)
     youtube_search.add_argument("--llama-cpp-image-max-tokens", type=int, default=DEFAULT_LLAMA_CPP_IMAGE_MAX_TOKENS)
     youtube_search.add_argument("--llama-cpp-mtmd-batch-max-tokens", type=int, default=DEFAULT_LLAMA_CPP_MTMD_BATCH_MAX_TOKENS)
-    youtube_search.add_argument("--llama-cpp-ctx-size", type=int, default=DEFAULT_LLAMA_CPP_CTX_SIZE)
-    youtube_search.add_argument("--llama-cpp-batch-size", type=int, default=DEFAULT_LLAMA_CPP_BATCH_SIZE)
-    youtube_search.add_argument("--llama-cpp-ubatch-size", type=int, default=DEFAULT_LLAMA_CPP_UBATCH_SIZE)
-    youtube_search.add_argument("--llama-cpp-flash-attn", choices=["on", "off", "auto"], default=DEFAULT_LLAMA_CPP_FLASH_ATTN)
-    youtube_search.add_argument("--llama-cpp-cache-type-k", choices=["f32", "f16", "bf16", "q8_0", "q4_0", "q4_1", "iq4_nl", "q5_0", "q5_1"], default=DEFAULT_LLAMA_CPP_CACHE_TYPE_K)
-    youtube_search.add_argument("--llama-cpp-cache-type-v", choices=["f32", "f16", "bf16", "q8_0", "q4_0", "q4_1", "iq4_nl", "q5_0", "q5_1"], default=DEFAULT_LLAMA_CPP_CACHE_TYPE_V)
-    youtube_search.add_argument("--llama-cpp-parallel", type=int, default=DEFAULT_LLAMA_CPP_PARALLEL)
+    _add_llama_context_arguments(youtube_search)
     youtube_search.add_argument(
         "--llama-cpp-shared-server",
         action="store_true",
         help="Attach to the supervisor-owned shared llama.cpp server instead of owning one; see exercise_motion_pkg/SHARED_LLAMA_SERVER.md.",
     )
-    youtube_search.add_argument("--llama-cpp-threads-http", type=int)
-    youtube_search.add_argument("--llama-cpp-cache-reuse", type=int)
-    youtube_search.add_argument("--llama-cpp-fit", choices=["on", "off"], default=DEFAULT_LLAMA_CPP_FIT)
-    youtube_search.add_argument("--llama-cpp-fit-ctx", type=int, default=DEFAULT_LLAMA_CPP_FIT_CTX)
-    youtube_search.add_argument("--llama-cpp-fit-target", type=int, default=DEFAULT_LLAMA_CPP_FIT_TARGET)
-    youtube_mmap_group = youtube_search.add_mutually_exclusive_group()
-    youtube_mmap_group.add_argument("--llama-cpp-mmap", dest="llama_cpp_mmap", action="store_true")
-    youtube_mmap_group.add_argument("--no-llama-cpp-mmap", dest="llama_cpp_mmap", action="store_false")
-    youtube_search.set_defaults(llama_cpp_mmap=DEFAULT_LLAMA_CPP_MMAP)
-    youtube_mlock_group = youtube_search.add_mutually_exclusive_group()
-    youtube_mlock_group.add_argument("--llama-cpp-mlock", dest="llama_cpp_mlock", action="store_true")
-    youtube_mlock_group.add_argument("--no-llama-cpp-mlock", dest="llama_cpp_mlock", action="store_false")
-    youtube_search.set_defaults(llama_cpp_mlock=DEFAULT_LLAMA_CPP_MLOCK)
+    _add_llama_memory_arguments(youtube_search)
     youtube_search.add_argument("--no-llama-cpp-auto-start-server", action="store_true")
     youtube_search.add_argument(
         "--keep-llama-cpp-server",
@@ -902,42 +916,7 @@ def _register_bake_and_rank_commands(subparsers: argparse._SubParsersAction) -> 
         action="store_true",
         help="Do not generate/use the exercise-specific motion contract for source and skeleton validation.",
     )
-    bake_and_rank.add_argument(
-        "--spinepose-json-dir",
-        help="Directory of existing SpinePose frame JSON files. Used only when --enable-spinepose is set.",
-    )
-    bake_and_rank.add_argument(
-        "--skip-spinepose",
-        action="store_true",
-        help="Keep SpinePose disabled. This is the default unless --enable-spinepose is set.",
-    )
-    bake_and_rank.add_argument(
-        "--spinepose-command",
-        help=(
-            "Command used to generate SpinePose JSON from each prepared candidate video. "
-            "Templates may use {video}, {output_dir}, {mode}, {model_version}, and {device}."
-        ),
-    )
-    bake_and_rank.add_argument("--spinepose-output-dir")
-    bake_and_rank.add_argument("--spinepose-mode", default="large")
-    bake_and_rank.add_argument("--spinepose-model-version", default="v2")
-    bake_and_rank.add_argument("--spinepose-device", default="cuda")
-    bake_and_rank.add_argument("--no-spinepose-cache", action="store_true")
-    bake_and_rank.add_argument(
-        "--spinepose-merge-mode",
-        default="motion",
-        choices=("motion",),
-        help="Fuse SpinePose in normalized motion space, the supported mode for GVHMR.",
-    )
-    bake_and_rank.add_argument("--spinepose-gain", type=float, default=1.0)
-    bake_and_rank.add_argument("--spinepose-max-degrees", type=float, default=35.0)
-    bake_and_rank.add_argument("--spinepose-invert", action="store_true")
-    bake_and_rank.add_argument("--spinepose-smoothing-window", type=int, default=9)
-    bake_and_rank.add_argument(
-        "--enable-spinepose",
-        action="store_true",
-        help="Enable SpinePose source extraction/fusion. Off by default while the fusion path remains experimental.",
-    )
+    _add_spinepose_arguments(bake_and_rank, "each prepared candidate video")
     bake_and_rank.add_argument("--review-frames", type=int, default=DEFAULT_REVIEW_FRAMES)
     bake_and_rank.add_argument(
         "--review-llm-workers",
@@ -1003,53 +982,20 @@ def _register_bake_and_rank_commands(subparsers: argparse._SubParsersAction) -> 
     )
     bake_and_rank.add_argument("--no-classify-support-dominance", action="store_true")
     bake_and_rank.add_argument("--llama-cpp-base-url", default="http://127.0.0.1:8090")
-    bake_and_rank.add_argument("--llama-cpp-model", default=DEFAULT_LLAMA_CPP_MODEL)
-    bake_and_rank.add_argument("--llama-cpp-server-command")
-    bake_and_rank.add_argument("--llama-cpp-mmproj", default=DEFAULT_LLAMA_CPP_MMPROJ)
-    bake_and_rank.add_argument("--llama-cpp-mtp-model", default=DEFAULT_LLAMA_CPP_MTP_MODEL)
-    bake_and_rank.add_argument("--no-llama-cpp-mtp", action="store_true")
-    bake_and_rank.add_argument(
-        "--llama-cpp-spec-draft-n-max",
-        type=int,
-        default=DEFAULT_LLAMA_CPP_SPEC_DRAFT_N_MAX,
-    )
+    _add_llama_model_arguments(bake_and_rank)
     bake_and_rank.add_argument(
         "--two-scale-source-validation",
         action="store_true",
         help="Validate source identity and purity with uniform and deterministic motion-focused contact sheets.",
     )
-    bake_and_rank.add_argument("--llama-cpp-backend", default="gpu")
-    bake_and_rank.add_argument("--llama-cpp-n-predict", type=int, default=512)
-    bake_and_rank.add_argument("--llama-cpp-temperature", type=float, default=DEFAULT_LLAMA_CPP_TEMPERATURE)
-    bake_and_rank.add_argument("--llama-cpp-top-p", type=float, default=DEFAULT_LLAMA_CPP_TOP_P)
-    bake_and_rank.add_argument("--llama-cpp-top-k", type=int, default=DEFAULT_LLAMA_CPP_TOP_K)
-    bake_and_rank.add_argument("--llama-cpp-disable-reasoning", dest="llama_cpp_disable_reasoning", action="store_true")
-    bake_and_rank.set_defaults(llama_cpp_disable_reasoning=False)
+    _add_llama_sampling_arguments(bake_and_rank)
     bake_and_rank.add_argument("--llama-cpp-reasoning-budget", type=int, default=DEFAULT_LLAMA_CPP_REASONING_BUDGET)
     bake_and_rank.add_argument(
         "--llama-cpp-reasoning-budget-message",
         default=DEFAULT_LLAMA_CPP_REASONING_BUDGET_MESSAGE,
     )
-    bake_and_rank.add_argument("--llama-cpp-ctx-size", type=int, default=DEFAULT_LLAMA_CPP_CTX_SIZE)
-    bake_and_rank.add_argument("--llama-cpp-batch-size", type=int, default=DEFAULT_LLAMA_CPP_BATCH_SIZE)
-    bake_and_rank.add_argument("--llama-cpp-ubatch-size", type=int, default=DEFAULT_LLAMA_CPP_UBATCH_SIZE)
-    bake_and_rank.add_argument("--llama-cpp-flash-attn", choices=["on", "off", "auto"], default=DEFAULT_LLAMA_CPP_FLASH_ATTN)
-    bake_and_rank.add_argument("--llama-cpp-cache-type-k", choices=["f32", "f16", "bf16", "q8_0", "q4_0", "q4_1", "iq4_nl", "q5_0", "q5_1"], default=DEFAULT_LLAMA_CPP_CACHE_TYPE_K)
-    bake_and_rank.add_argument("--llama-cpp-cache-type-v", choices=["f32", "f16", "bf16", "q8_0", "q4_0", "q4_1", "iq4_nl", "q5_0", "q5_1"], default=DEFAULT_LLAMA_CPP_CACHE_TYPE_V)
-    bake_and_rank.add_argument("--llama-cpp-parallel", type=int, default=DEFAULT_LLAMA_CPP_PARALLEL)
-    bake_and_rank.add_argument("--llama-cpp-threads-http", type=int)
-    bake_and_rank.add_argument("--llama-cpp-cache-reuse", type=int)
-    bake_and_rank.add_argument("--llama-cpp-fit", choices=["on", "off"], default=DEFAULT_LLAMA_CPP_FIT)
-    bake_and_rank.add_argument("--llama-cpp-fit-ctx", type=int, default=DEFAULT_LLAMA_CPP_FIT_CTX)
-    bake_and_rank.add_argument("--llama-cpp-fit-target", type=int, default=DEFAULT_LLAMA_CPP_FIT_TARGET)
-    bake_mmap_group = bake_and_rank.add_mutually_exclusive_group()
-    bake_mmap_group.add_argument("--llama-cpp-mmap", dest="llama_cpp_mmap", action="store_true")
-    bake_mmap_group.add_argument("--no-llama-cpp-mmap", dest="llama_cpp_mmap", action="store_false")
-    bake_and_rank.set_defaults(llama_cpp_mmap=DEFAULT_LLAMA_CPP_MMAP)
-    bake_mlock_group = bake_and_rank.add_mutually_exclusive_group()
-    bake_mlock_group.add_argument("--llama-cpp-mlock", dest="llama_cpp_mlock", action="store_true")
-    bake_mlock_group.add_argument("--no-llama-cpp-mlock", dest="llama_cpp_mlock", action="store_false")
-    bake_and_rank.set_defaults(llama_cpp_mlock=DEFAULT_LLAMA_CPP_MLOCK)
+    _add_llama_context_arguments(bake_and_rank)
+    _add_llama_memory_arguments(bake_and_rank)
     bake_and_rank.add_argument("--no-llama-cpp-mmproj-offload", action="store_true")
     bake_and_rank.add_argument("--no-llama-cpp-cont-batching", action="store_true")
     bake_and_rank.add_argument("--llama-cpp-image-min-tokens", type=int)
@@ -1354,24 +1300,32 @@ def build_youtube_ranking_settings(
     return YouTubeRankingSettings(**_request_kwargs(args, YouTubeRankingSettings, overrides))
 
 
-def build_bake_and_rank_request(args: argparse.Namespace) -> BakeAndRankRequest:
+def _generation_overrides(args: argparse.Namespace) -> dict[str, object]:
     spinepose_merge_mode = args.spinepose_merge_mode.replace("-", "_")
     spinepose_enabled = args.enable_spinepose and not args.skip_spinepose
-    overrides: dict[str, object] = {
-        "candidates_json": Path(args.candidates_json),
+    return {
         "workspace": Path(args.workspace),
-        "body_model_root": Path(args.body_model_root),
         "youtube_cookies": Path(args.youtube_cookies) if args.youtube_cookies else None,
         "reuse_reconstruction_cache": not args.no_reuse_reconstruction_cache,
-        "reuse_previous_terminal_results": args.reuse_previous_terminal_results,
-        "use_warm_gvhmr_worker": args.warm_gvhmr_worker,
-        "gvhmr_stage_split": args.gvhmr_stage_split,
         "motion_reconstruction_backend": args.motion_reconstructor,
         "spinepose_enabled": spinepose_enabled,
         "spinepose_json_dir": Path(args.spinepose_json_dir) if args.spinepose_json_dir else None,
         "spinepose_output_dir": Path(args.spinepose_output_dir) if args.spinepose_output_dir else None,
         "spinepose_reuse_cache": not args.no_spinepose_cache,
         "spinepose_merge_mode": spinepose_merge_mode,
+        "motion_tuning_enabled": not args.skip_motion_tuning,
+        "structural_refinement_enabled": not args.skip_structural_refinement,
+    }
+
+
+def build_bake_and_rank_request(args: argparse.Namespace) -> BakeAndRankRequest:
+    overrides: dict[str, object] = {
+        **_generation_overrides(args),
+        "candidates_json": Path(args.candidates_json),
+        "body_model_root": Path(args.body_model_root),
+        "reuse_previous_terminal_results": args.reuse_previous_terminal_results,
+        "use_warm_gvhmr_worker": args.warm_gvhmr_worker,
+        "gvhmr_stage_split": args.gvhmr_stage_split,
         "detect_source_segment": not args.skip_source_segment_detection,
         "pre_reconstruction_source_validation": (
             args.pre_reconstruction_source_validation and not args.skip_pre_reconstruction_source_validation
@@ -1385,8 +1339,6 @@ def build_bake_and_rank_request(args: argparse.Namespace) -> BakeAndRankRequest:
         ),
         "two_scale_source_validation": args.two_scale_source_validation,
         "comparative_segment_selection_enabled": args.comparative_segment_selection,
-        "motion_tuning_enabled": not args.skip_motion_tuning,
-        "structural_refinement_enabled": not args.skip_structural_refinement,
         "structural_refinement_vertical_only": args.structural_refinement_vertical_only,
         "classify_support_dominance": not args.no_classify_support_dominance,
         "llama_cpp_mmproj_offload": not args.no_llama_cpp_mmproj_offload,
@@ -1668,56 +1620,12 @@ def _run_generate_command(args: argparse.Namespace) -> None:
             raise ValueError("--source-start-seconds must be >= 0.")
         if args.source_end_seconds <= args.source_start_seconds:
             raise ValueError("--source-end-seconds must be greater than --source-start-seconds.")
-    spinepose_merge_mode = args.spinepose_merge_mode.replace("-", "_")
-    spinepose_enabled = args.enable_spinepose and not args.skip_spinepose
-    result = run_generation_pipeline(
-        GenerateRequest(
-            exercise_slug=args.exercise_slug,
-            workspace=Path(args.workspace),
-            youtube_url=args.youtube_url,
-            video_path=Path(args.video_path) if args.video_path else None,
-            reconstruction_results_pkl=Path(args.reconstruction_results_pkl) if args.reconstruction_results_pkl else None,
-            reuse_reconstruction_cache=not args.no_reuse_reconstruction_cache,
-            require_reconstruction_cache=args.require_reconstruction_cache,
-            body_model_root=Path(args.body_model_root) if args.body_model_root else None,
-            use_reconstruction_docker=args.use_reconstruction_docker,
-            motion_reconstruction_backend=args.motion_reconstructor,
-            reconstruction_docker_image=args.reconstruction_docker_image,
-            reconstruction_docker_gpus=args.reconstruction_docker_gpus,
-            reconstruction_docker_shm_size=args.reconstruction_docker_shm_size,
-            reconstruction_timeout_seconds=args.reconstruction_timeout_seconds,
-            spinepose_enabled=spinepose_enabled,
-            spinepose_json_dir=Path(args.spinepose_json_dir) if args.spinepose_json_dir else None,
-            spinepose_command=args.spinepose_command,
-            spinepose_output_dir=Path(args.spinepose_output_dir) if args.spinepose_output_dir else None,
-            spinepose_mode=args.spinepose_mode,
-            spinepose_model_version=args.spinepose_model_version,
-            spinepose_device=args.spinepose_device,
-            spinepose_reuse_cache=not args.no_spinepose_cache,
-            spinepose_gain=args.spinepose_gain,
-            spinepose_max_degrees=args.spinepose_max_degrees,
-            spinepose_invert=args.spinepose_invert,
-            spinepose_smoothing_window=args.spinepose_smoothing_window,
-            spinepose_merge_mode=spinepose_merge_mode,
-            normalized_motion_json=Path(args.normalized_motion_json) if args.normalized_motion_json else None,
-            one_euro_min_cutoff=args.one_euro_min_cutoff,
-            one_euro_beta=args.one_euro_beta,
-            one_euro_derivative_cutoff=args.one_euro_derivative_cutoff,
-            motion_threshold=args.motion_threshold,
-            padding_frames=args.padding_frames,
-            dominant_chain_ratio=args.dominant_chain_ratio,
-            non_dominant_damping=args.non_dominant_damping,
-            non_dominant_radius_scale=args.non_dominant_radius_scale,
-            motion_tuning_enabled=not args.skip_motion_tuning,
-            structural_refinement_enabled=not args.skip_structural_refinement,
-            structural_refinement_vertical_only=args.structural_refinement_vertical_only,
-            export_reconstruction_smpl_preview=args.export_reconstruction_smpl_preview,
-            source_start_seconds=args.source_start_seconds,
-            source_end_seconds=args.source_end_seconds,
-            youtube_cookies=Path(args.youtube_cookies) if args.youtube_cookies else None,
-            shared_llama_server=args.shared_llama_server,
-        )
-    )
+    overrides = _generation_overrides(args)
+    for name in ("video_path", "reconstruction_results_pkl", "body_model_root", "normalized_motion_json"):
+        value = getattr(args, name)
+        overrides[name] = Path(value) if value else None
+    request = GenerateRequest(**_request_kwargs(args, GenerateRequest, overrides))
+    result = run_generation_pipeline(request)
     print(f"Manifest: {result.manifest_path}")
     print(f"Preview HTML: {result.preview_html_path}")
     print(f"Raw preview HTML: {result.raw_preview_html_path}")
@@ -1740,31 +1648,16 @@ def _run_detect_segment_command(args: argparse.Namespace) -> None:
     )
     if args.llama_cpp_n_predict <= 0:
         raise ValueError("--llama-cpp-n-predict must be greater than 0.")
+    overrides = {
+        "comparative_selection_enabled": args.comparative_selection,
+        "refinement_frames_per_window": args.refinement_frames_per_window or max(24, args.frames_per_window * 2),
+    }
     if args.fast_segment_profile:
-        settings = DetectionSettings(
-            comparative_selection_enabled=args.comparative_selection,
-            llama_cpp_backend=args.llama_cpp_backend,
-            llama_cpp_n_predict=args.llama_cpp_n_predict,
-            llama_cpp_temperature=args.llama_cpp_temperature,
-            llama_cpp_top_p=args.llama_cpp_top_p,
-            llama_cpp_top_k=args.llama_cpp_top_k,
-            llama_cpp_disable_reasoning=args.llama_cpp_disable_reasoning,
-            llama_cpp_image_min_tokens=args.llama_cpp_image_min_tokens,
-            llama_cpp_image_max_tokens=args.llama_cpp_image_max_tokens,
-            base_url=args.base_url,
-            model=args.model,
+        overrides.update(
             window_seconds=4.5,
             overlap_seconds=2.0,
             frames_per_window=6,
-            max_frame_width=args.max_frame_width,
-            merge_gap_seconds=args.merge_gap_seconds,
             confidence_threshold=0.60,
-            min_segment_seconds=args.min_segment_seconds,
-            max_segment_seconds=args.max_segment_seconds,
-            refinement_window_seconds=args.refinement_window_seconds,
-            refinement_overlap_seconds=args.refinement_overlap_seconds,
-            refinement_frames_per_window=args.refinement_frames_per_window or max(24, args.frames_per_window * 2),
-            refinement_padding_seconds=args.refinement_padding_seconds,
             classification_workers=4,
             use_motion_prefilter=True,
             motion_sample_fps=2.5,
@@ -1776,33 +1669,7 @@ def _run_detect_segment_command(args: argparse.Namespace) -> None:
             enable_final_refinement=False,
             enable_boundary_refinement=True,
         )
-    else:
-        settings = DetectionSettings(
-            comparative_selection_enabled=args.comparative_selection,
-            llama_cpp_backend=args.llama_cpp_backend,
-            llama_cpp_n_predict=args.llama_cpp_n_predict,
-            llama_cpp_temperature=args.llama_cpp_temperature,
-            llama_cpp_top_p=args.llama_cpp_top_p,
-            llama_cpp_top_k=args.llama_cpp_top_k,
-            llama_cpp_disable_reasoning=args.llama_cpp_disable_reasoning,
-            llama_cpp_image_min_tokens=args.llama_cpp_image_min_tokens,
-            llama_cpp_image_max_tokens=args.llama_cpp_image_max_tokens,
-            base_url=args.base_url,
-            model=args.model,
-            window_seconds=args.window_seconds,
-            overlap_seconds=args.overlap_seconds,
-            frames_per_window=args.frames_per_window,
-            max_frame_width=args.max_frame_width,
-            merge_gap_seconds=args.merge_gap_seconds,
-            confidence_threshold=args.confidence_threshold,
-            min_segment_seconds=args.min_segment_seconds,
-            max_segment_seconds=args.max_segment_seconds,
-            refinement_window_seconds=args.refinement_window_seconds,
-            refinement_overlap_seconds=args.refinement_overlap_seconds,
-            refinement_frames_per_window=args.refinement_frames_per_window or max(24, args.frames_per_window * 2),
-            refinement_padding_seconds=args.refinement_padding_seconds,
-            classification_workers=args.classification_workers,
-        )
+    settings = DetectionSettings(**_request_kwargs(args, DetectionSettings, overrides))
 
     result = detect_exercise_segment(
         video_path=Path(args.video_path),
@@ -1998,6 +1865,29 @@ def _run_find_youtube_videos_command(args: argparse.Namespace) -> None:
     print(f"Exercises: {len(manifest['exercises'])}")
 
 
+def _report_selection(workspace: Path, manifest: dict, *, show_failures: bool) -> None:
+    selection_path = workspace / "selection_manifest.json"
+    print(f"Selection manifest: {selection_path.resolve()}")
+    selected = manifest.get("selected")
+    if selected:
+        print(f"Wear skeleton JSON: {selected['selectedWearSkeletonPath']}")
+        selected_results = manifest.get("selectedResults")
+        if isinstance(selected_results, list) and len(selected_results) > 1:
+            print(f"Selected result options: {len(selected_results)}")
+            for index, option in enumerate(selected_results, start=1):
+                if isinstance(option, dict):
+                    print(f"  Option {index}: {option.get('selectedWearSkeletonPath')}")
+        selected_preview = manifest.get("selectedPreviewHtmlPath")
+        if selected_preview:
+            print(f"Preview HTML: {Path(selected_preview).resolve()}")
+    else:
+        print("Selected Wear skeleton: none")
+        if show_failures:
+            for line in selection_manifest_failure_summary(manifest):
+                print(f"  candidate failure: {line}", flush=True)
+        raise SystemExit(1)
+
+
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
@@ -2102,25 +1992,7 @@ def main() -> None:
             )
             return
         manifest = run_bake_and_rank_pipeline(request)
-        selection_path = Path(args.workspace) / "selection_manifest.json"
-        print(f"Selection manifest: {selection_path.resolve()}")
-        selected = manifest.get("selected")
-        if selected:
-            print(f"Wear skeleton JSON: {selected['selectedWearSkeletonPath']}")
-            selected_results = manifest.get("selectedResults")
-            if isinstance(selected_results, list) and len(selected_results) > 1:
-                print(f"Selected result options: {len(selected_results)}")
-                for index, option in enumerate(selected_results, start=1):
-                    if isinstance(option, dict):
-                        print(f"  Option {index}: {option.get('selectedWearSkeletonPath')}")
-            selected_preview = manifest.get("selectedPreviewHtmlPath")
-            if selected_preview:
-                print(f"Preview HTML: {Path(selected_preview).resolve()}")
-        else:
-            print("Selected Wear skeleton: none")
-            for line in selection_manifest_failure_summary(manifest):
-                print(f"  candidate failure: {line}", flush=True)
-            raise SystemExit(1)
+        _report_selection(Path(args.workspace), manifest, show_failures=True)
         return
     if args.command == "convert-video-webm":
         from exercise_motion_pkg.video_utils import convert_video_to_webm
@@ -2145,23 +2017,7 @@ def main() -> None:
             )
         finally:
             vision_session.close()
-        selection_path = Path(args.workspace) / "selection_manifest.json"
-        print(f"Selection manifest: {selection_path.resolve()}")
-        selected = manifest.get("selected")
-        if selected:
-            print(f"Wear skeleton JSON: {selected['selectedWearSkeletonPath']}")
-            selected_results = manifest.get("selectedResults")
-            if isinstance(selected_results, list) and len(selected_results) > 1:
-                print(f"Selected result options: {len(selected_results)}")
-                for index, option in enumerate(selected_results, start=1):
-                    if isinstance(option, dict):
-                        print(f"  Option {index}: {option.get('selectedWearSkeletonPath')}")
-            selected_preview = manifest.get("selectedPreviewHtmlPath")
-            if selected_preview:
-                print(f"Preview HTML: {Path(selected_preview).resolve()}")
-        else:
-            print("Selected Wear skeleton: none")
-            raise SystemExit(1)
+        _report_selection(Path(args.workspace), manifest, show_failures=False)
         return
     if args.command == "revalidate-library-workspace":
         exercises = load_workout_plan_exercises(

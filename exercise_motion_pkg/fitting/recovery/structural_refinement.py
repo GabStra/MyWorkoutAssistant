@@ -22,6 +22,7 @@ import math
 import json
 import os
 import threading
+from functools import partial
 from time import monotonic, time_ns
 from dataclasses import replace
 from statistics import median
@@ -177,7 +178,6 @@ def reconstruction_camera_orientation(clip: MotionClip):
     that later cleanup or articulation left the coordinate basis unchanged.
     Translation is handled by the single global image-framing fit.
     """
-    import numpy as np
 
     reconstruction = clip.metadata.get('reconstruction', {})
     registration = reconstruction.get('cameraRegistration', {})
@@ -464,18 +464,11 @@ def preserve_terminal_bone_lengths(clip, reference_clip, *, source_pose_payload=
     # the initial profile-specific refinement was a no-op.
     refinement_changed_joints = clip.frames != reference_clip.frames
     if not _has_authoritative_support_anchors(clip) and refinement_changed_joints:
-        terminal_input = clip
-        terminal_candidate, report = _preserve_reference_bone_lengths(
-            clip,
-            reference_clip=reference_clip,
-        )
-        clip, terminal_transaction = _accept_source_preserving_refinement_step(
-            terminal_input,
-            terminal_candidate,
+        return _review_refinement(
+            clip, "terminal_bone_length_projection",
+            _preserve_reference_bone_lengths(clip, reference_clip=reference_clip),
             source_pose_payload=source_pose_payload,
-            step_name="terminal_bone_length_projection",
         )
-        report["transaction"] = terminal_transaction
     elif not refinement_changed_joints:
         report = {
             "applied": False,
@@ -489,36 +482,48 @@ def preserve_terminal_bone_lengths(clip, reference_clip, *, source_pose_payload=
     return clip, report
 
 
-def _refine_source_vertical_trajectory_only(
-    clip: MotionClip,
+def _review_refinement(
+    before: MotionClip,
+    step: str,
+    proposal: tuple[MotionClip, dict[str, Any]],
     *,
     source_pose_payload: dict[str, Any] | None,
-) -> MotionClip:
-    """Fast-profile subset: only the source-guided vertical trajectory repair.
+    **policy: bool,
+) -> tuple[MotionClip, dict[str, Any]]:
+    """Keep the original proposal report even when validation restores the input."""
+    candidate, report = proposal
+    accepted, report["transaction"] = _accept_source_preserving_refinement_step(
+        before, candidate, source_pose_payload=source_pose_payload, step_name=step, **policy,
+    )
+    return accepted, report
 
-    The full refinement chain is skipped, but the one repair that corrects a
-    physics-level defect (reconstructed moon gravity on ballistic phases) is
-    kept: it re-times the root to the source video's 2D pose evidence and
-    self-gates to intermittent-support movements.
-    """
-    vertical_candidate, source_vertical_metadata = _align_intermittent_vertical_trajectory_to_source_pose(
-        clip,
+
+def _review_contact_surfaces(clip, step, review):
+    candidate, report = _stabilize_distinct_contact_surfaces(clip)
+    accepted, report = review(clip, step, (candidate, report))
+    transaction = report["transaction"]
+    # A monocular projection cannot disprove a stationary 3D support constraint.
+    if (
+        transaction.get("accepted") is False
+        and report.get("bilateralFootAnchors")
+        and source_fidelity_override_is_safe(transaction)
+    ):
+        accepted = candidate
+        report["transaction"] = {
+            **transaction,
+            "accepted": True,
+            "reason": "bilateral_3d_contact_constraint_overrides_ambiguous_2d_projection",
+            "sourcePoseGateOverridden": True,
+        }
+    return accepted, report
+
+
+def _review_vertical_trajectory(clip, source_pose_payload):
+    return _review_refinement(
+        clip, "source_guided_vertical_trajectory",
+        _align_intermittent_vertical_trajectory_to_source_pose(clip, source_pose_payload=source_pose_payload),
         source_pose_payload=source_pose_payload,
     )
-    clip, source_vertical_transaction = _accept_source_preserving_refinement_step(
-        clip,
-        vertical_candidate,
-        source_pose_payload=source_pose_payload,
-        step_name="source_guided_vertical_trajectory",
-    )
-    source_vertical_metadata["transaction"] = source_vertical_transaction
-    metadata = dict(clip.metadata)
-    metadata["structuralRefinement"] = {
-        **(clip.metadata.get("structuralRefinement") or {}),
-        "stages": "source_vertical_only",
-        "sourceGuidedVerticalTrajectory": source_vertical_metadata,
-    }
-    return replace(clip, metadata=metadata)
 
 
 def refine_motion_clip_structurally(
@@ -536,10 +541,15 @@ def refine_motion_clip_structurally(
     if clip.frame_count < 3:
         return clip
     if stages == "source_vertical_only":
-        return _refine_source_vertical_trajectory_only(
-            clip,
-            source_pose_payload=source_pose_payload,
-        )
+        clip, vertical = _review_vertical_trajectory(clip, source_pose_payload)
+        metadata = dict(clip.metadata)
+        metadata["structuralRefinement"] = {
+            **(clip.metadata.get("structuralRefinement") or {}),
+            "stages": stages,
+            "sourceGuidedVerticalTrajectory": vertical,
+        }
+        return replace(clip, metadata=metadata)
+    review = partial(_review_refinement, source_pose_payload=source_pose_payload)
     clip, source_contact_timing_metadata = _align_terminal_contact_to_source_pose(
         clip,
         source_pose_payload=source_pose_payload,
@@ -547,45 +557,26 @@ def refine_motion_clip_structurally(
     dominant_chain_ratio = min(max(dominant_chain_ratio, 0.1), 1.0)
     non_dominant_damping = min(max(non_dominant_damping, 0.0), 1.0)
     non_dominant_radius_scale = max(0.1, non_dominant_radius_scale)
-    yaw_candidate, travel_yaw_metadata = _align_root_travel_to_body_yaw(clip)
-    clip, travel_yaw_transaction = _accept_source_preserving_refinement_step(
-        clip,
-        yaw_candidate,
-        source_pose_payload=source_pose_payload,
-        step_name="root_travel_body_yaw_alignment",
+    clip, travel_yaw_metadata = review(
+        clip, "root_travel_body_yaw_alignment", _align_root_travel_to_body_yaw(clip),
     )
-    travel_yaw_metadata["transaction"] = travel_yaw_transaction
-    vertical_candidate, source_vertical_metadata = _align_intermittent_vertical_trajectory_to_source_pose(
-        clip,
-        source_pose_payload=source_pose_payload,
-    )
-    clip, source_vertical_transaction = _accept_source_preserving_refinement_step(
-        clip,
-        vertical_candidate,
-        source_pose_payload=source_pose_payload,
-        step_name="source_guided_vertical_trajectory",
-    )
-    source_vertical_metadata["transaction"] = source_vertical_transaction
+    clip, source_vertical_metadata = _review_vertical_trajectory(clip, source_pose_payload)
     source_support_alignment = {"applied": False, "reason": "horizontal_torso_not_required"}
     if horizontal_torso_required:
         clip, source_support_alignment = _align_upper_body_to_horizontal_support(
             clip,
         )
-    source_guided_candidate, source_guided_metadata = _align_body_to_source_pose(
-        clip, source_pose_payload=source_pose_payload,
-        rigid_paired_hands_required=rigid_paired_hands_required,
-        horizontal_torso_required=horizontal_torso_required,
-        cycle_period_seconds=cycle_period_seconds,
-    )
-    clip, source_guided_transaction = _accept_source_preserving_refinement_step(
-        clip,
-        source_guided_candidate,
-        source_pose_payload=source_pose_payload,
-        step_name="source_guided_body_articulation",
+    clip, source_guided_metadata = review(
+        clip, "source_guided_body_articulation",
+        _align_body_to_source_pose(
+            clip, source_pose_payload=source_pose_payload,
+            rigid_paired_hands_required=rigid_paired_hands_required,
+            horizontal_torso_required=horizontal_torso_required,
+            cycle_period_seconds=cycle_period_seconds,
+        ),
         source_guided_articulation=True,
         preserve_rigid_constraints=True,
     )
-    source_guided_metadata["transaction"] = source_guided_transaction
     source_torso_metadata = {"applied": False, "reason": "included_in_joint_body_solve"}
     source_guided_arm_steps = []
     source_clip = clip
@@ -621,23 +612,12 @@ def refine_motion_clip_structurally(
     )
     if "torso" in dominant_groups or has_directional_noise:
         dynamic_child_joints = _range_dominant_chain_child_joints(dominant_profile)
-        directional_input = clip
-        directional_candidate, directional_denoising = _denoise_along_dominant_motion_axis(
-            clip,
-            dynamic_length_child_joints=dynamic_child_joints,
-                stabilize_body_orientation=False,
+        candidate, report = _denoise_along_dominant_motion_axis(
+            clip, dynamic_length_child_joints=dynamic_child_joints,
         )
-        directional_denoising = {
-            **directional_denoising,
-            "noiseMetrics": noise_metrics,
-        }
-        clip, directional_transaction = _accept_source_preserving_refinement_step(
-            directional_input,
-            directional_candidate,
-            source_pose_payload=source_pose_payload,
-            step_name="directional_denoising",
+        clip, directional_denoising = review(
+            clip, "directional_denoising", (candidate, {**report, "noiseMetrics": noise_metrics}),
         )
-        directional_denoising["transaction"] = directional_transaction
     else:
         directional_denoising = {
             "applied": False,
@@ -651,7 +631,7 @@ def refine_motion_clip_structurally(
             strongest_chain_motion=strongest_chain_motion,
             dominant_profile=dominant_profile,
             non_dominant_radius_scale=non_dominant_radius_scale,
-            source_pose_payload=source_pose_payload,
+            review=review,
         )
     else:
         refined, refinement_metadata = _preserve_non_torso_dominant_motion(
@@ -659,16 +639,10 @@ def refine_motion_clip_structurally(
             dominant_profile=dominant_profile,
         )
     if isinstance(source_pose_payload, dict) or _has_authoritative_support_anchors(refined):
-        temporal_input = refined
-        temporal_candidate, temporal_polish_metadata = _polish_motion_clip_temporally(refined)
-        refined, temporal_transaction = _accept_source_preserving_refinement_step(
-            temporal_input,
-            temporal_candidate,
-            source_pose_payload=source_pose_payload,
-            step_name="clip_wide_temporal_polish",
+        refined, temporal_polish_metadata = review(
+            refined, "clip_wide_temporal_polish", _polish_motion_clip_temporally(refined),
             allow_temporal_noise_tradeoff=True,
         )
-        temporal_polish_metadata["transaction"] = temporal_transaction
     else:
         temporal_polish_metadata = {
             "applied": False,
@@ -731,66 +705,20 @@ def refine_motion_clip_structurally(
         "applied": False,
         "reason": "automatic_second_foot_promotion_removed_without_source_contact_authority",
     }
-    surface_candidate, contact_surface_metadata = _stabilize_distinct_contact_surfaces(refined)
-    refined, contact_surface_transaction = _accept_source_preserving_refinement_step(
-        refined,
-        surface_candidate,
-        source_pose_payload=source_pose_payload,
-        step_name="distinct_contact_surface_stabilization",
+    refined, initial_contact_surface_metadata = _review_contact_surfaces(
+        refined, "distinct_contact_surface_stabilization", review,
     )
-    if (
-        contact_surface_transaction.get("accepted") is False
-        and contact_surface_metadata.get("bilateralFootAnchors")
-        and source_fidelity_override_is_safe(contact_surface_transaction)
-    ):
-        # A monocular 2D projection cannot disprove a stationary 3D support
-        # constraint.  Contact evidence owns planted-foot translation; source
-        # fidelity continues to own the unconstrained articulation.
-        refined = surface_candidate
-        contact_surface_transaction = {
-            **contact_surface_transaction,
-            "accepted": True,
-            "reason": "bilateral_3d_contact_constraint_overrides_ambiguous_2d_projection",
-            "sourcePoseGateOverridden": True,
-        }
-    contact_surface_metadata["transaction"] = contact_surface_transaction
-    initial_contact_surface_metadata = contact_surface_metadata
-    final_yaw_candidate, final_travel_yaw_metadata = _align_root_travel_to_body_yaw(refined)
-    refined, final_travel_yaw_transaction = _accept_source_preserving_refinement_step(
-        refined,
-        final_yaw_candidate,
-        source_pose_payload=source_pose_payload,
-        step_name="final_root_travel_body_yaw_alignment",
+    refined, final_travel_yaw_metadata = review(
+        refined, "final_root_travel_body_yaw_alignment", _align_root_travel_to_body_yaw(refined),
     )
-    final_travel_yaw_metadata["transaction"] = final_travel_yaw_transaction
-    final_surface_candidate, contact_surface_metadata = _stabilize_distinct_contact_surfaces(refined)
-    refined, final_contact_surface_transaction = _accept_source_preserving_refinement_step(
-        refined,
-        final_surface_candidate,
-        source_pose_payload=source_pose_payload,
-        step_name="final_distinct_contact_surface_stabilization",
+    refined, contact_surface_metadata = _review_contact_surfaces(
+        refined, "final_distinct_contact_surface_stabilization", review,
     )
-    if (
-        final_contact_surface_transaction.get("accepted") is False
-        and contact_surface_metadata.get("bilateralFootAnchors")
-        and source_fidelity_override_is_safe(final_contact_surface_transaction)
-    ):
-        refined = final_surface_candidate
-        final_contact_surface_transaction = {
-            **final_contact_surface_transaction,
-            "accepted": True,
-            "reason": "bilateral_3d_contact_constraint_overrides_ambiguous_2d_projection",
-            "sourcePoseGateOverridden": True,
-        }
-    contact_surface_metadata["transaction"] = final_contact_surface_transaction
     contact_surface_metadata["initialPass"] = initial_contact_surface_metadata
     refined, core_temporal_continuity = _stabilize_core_temporal_continuity(refined)
-    limb_candidate, limb_temporal_continuity = _stabilize_arm_temporal_continuity(refined)
-    refined, limb_transaction = _accept_source_preserving_refinement_step(
-        refined, limb_candidate, source_pose_payload=source_pose_payload,
-        step_name="terminal_limb_rotation_smoothing",
+    refined, limb_temporal_continuity = review(
+        refined, "terminal_limb_rotation_smoothing", _stabilize_arm_temporal_continuity(refined),
     )
-    limb_temporal_continuity["transaction"] = limb_transaction
     final_arm_symmetry_metadata = {
         "applied": False,
         "reason": "synchronized_motion_does_not_authorize_mirrored_limb_pose",
@@ -839,19 +767,14 @@ def refine_motion_clip_structurally(
     # Head posture must be solved after every core/bone/contact operation;
     # otherwise a later terminal projection can restore the noisy reference
     # neck-to-head direction and undo the anatomical-axis constraint.
-    head_input = refined
-    head_candidate, head_metadata = _preserve_reference_head_pose(
-        refined,
-        reference_clip=refined if horizontal_torso_required else clip,
-        force_spine_alignment=horizontal_torso_required,
+    refined, head_metadata = review(
+        refined, "final_head_pose_preservation",
+        _preserve_reference_head_pose(
+            refined,
+            reference_clip=refined if horizontal_torso_required else clip,
+            force_spine_alignment=horizontal_torso_required,
+        ),
     )
-    refined, head_transaction = _accept_source_preserving_refinement_step(
-        head_input,
-        head_candidate,
-        source_pose_payload=source_pose_payload,
-        step_name="final_head_pose_preservation",
-    )
-    head_metadata["transaction"] = head_transaction
     refined, foot_heading_metadata = stabilize_distal_foot_heading(refined)
     refined, final_invariant = enforce_final_structural_invariant(source_clip, refined)
     refinement_metadata = {
@@ -943,113 +866,6 @@ SOURCE_GUIDED_TORSO_JOINTS = frozenset(
         "left_hand", "right_hand",
     )
 )
-
-
-def _align_torso_axis_to_source_pose(
-    clip: MotionClip,
-    *,
-    source_pose_payload: dict[str, Any] | None,
-) -> tuple[MotionClip, dict[str, object]]:
-    """Resolve RECONSTRUCTION's forward/backward torso branch from the fixed source view."""
-
-    source_frames = _source_pose_frames(source_pose_payload)
-    if len(source_frames) < 2:
-        return clip, {"applied": False, "reason": "source_pose_reference_unavailable"}
-    fidelity = source_to_motion_pose_fidelity_metrics(
-        source_pose_payload or {},
-        _motion_clip_pose_payload(clip),
-    )
-    horizontal_vector_value = fidelity.get("projectionHorizontalVector")
-    if not fidelity.get("available") or not isinstance(horizontal_vector_value, list) or len(horizontal_vector_value) < 2:
-        return clip, {"applied": False, "reason": "source_projection_alignment_unavailable"}
-    horizontal_vector = (float(horizontal_vector_value[0]), float(horizontal_vector_value[1]))
-    mirror = fidelity.get("mirrored") is True
-    swap_bilateral = fidelity.get("bilateralAssignment") == "swapped"
-    motion_frames = pose_fidelity.pose_frames_for_source_comparison(
-        source_pose_payload or {}, _motion_clip_pose_payload(clip))
-    transform = pose_fidelity._global_similarity_transform(
-        source_frames,
-        motion_frames,
-        horizontal_vector=horizontal_vector,
-        mirror=mirror,
-        swap_bilateral=swap_bilateral,
-    )
-    if transform is None:
-        return clip, {"applied": False, "reason": "source_projection_alignment_unavailable"}
-
-    duration = max(0.0, clip.frames[-1].time_sec - clip.frames[0].time_sec)
-    corrected_frames: list[MotionFrame] = []
-    corrections: list[Point3] = []
-    for frame_index, frame in enumerate(clip.frames):
-        source_joints = _interpolated_source_joints(
-            source_frames, pose_fidelity.source_comparison_time(source_pose_payload or {}, frame))
-        joints = dict(frame.joints)
-        pelvis = joints.get("pelvis") or joints.get("hips")
-        shoulder_midpoint = (
-            _scale(_add(joints["left_shoulder"], joints["right_shoulder"]), 0.5)
-            if "left_shoulder" in joints and "right_shoulder" in joints
-            else None
-        )
-        source_pelvis = source_joints.get("pelvis") or source_joints.get("hips")
-        source_shoulders = source_joints.get("shoulders")
-        if source_shoulders is None and "left_shoulder" in source_joints and "right_shoulder" in source_joints:
-            source_shoulders = [
-                (float(source_joints["left_shoulder"][axis]) + float(source_joints["right_shoulder"][axis])) * 0.5
-                for axis in range(2)
-            ]
-        if pelvis is None or shoulder_midpoint is None or source_pelvis is None or source_shoulders is None:
-            corrected_frames.append(frame)
-            continue
-        desired_projection = _source_relative_endpoint_projection(
-            source_parent=source_pelvis,
-            source_child=source_shoulders,
-            parent=pelvis,
-            transform=transform,
-            horizontal_vector=horizontal_vector,
-            mirror=mirror,
-        )
-        target_shoulder_midpoint = _point_for_projected_endpoint_with_fixed_length(
-            hinge=pelvis,
-            child=shoulder_midpoint,
-            desired_projection=desired_projection,
-            horizontal_vector=horizontal_vector,
-            mirror=mirror,
-        )
-        if target_shoulder_midpoint is None:
-            corrected_frames.append(frame)
-            continue
-        current_axis = _normalize(_subtract(shoulder_midpoint, pelvis))
-        target_axis = _normalize(_subtract(target_shoulder_midpoint, pelvis))
-        if current_axis is None or target_axis is None:
-            corrected_frames.append(frame)
-            continue
-        cross = _cross(current_axis, target_axis)
-        cross_length = _length(cross)
-        alignment = max(-1.0, min(1.0, _dot(current_axis, target_axis)))
-        angle = math.acos(alignment)
-        if cross_length <= 1e-8 or angle <= 1e-8:
-            corrected_frames.append(frame)
-            continue
-        axis = _scale(cross, 1.0 / cross_length)
-        for name in SOURCE_GUIDED_TORSO_JOINTS:
-            if name not in joints:
-                continue
-            relative = _subtract(joints[name], pelvis)
-            joints[name] = _add(
-                pelvis,
-                _rotate_vector_about_axis(relative, axis=axis, angle_radians=angle),
-            )
-        corrections.append(math.dist(shoulder_midpoint, target_shoulder_midpoint))
-        corrected_frames.append(frame.with_joints(joints))
-    if not corrections:
-        return clip, {"applied": False, "reason": "source_torso_axis_already_matched"}
-    return replace(clip, frames=corrected_frames), {
-        "applied": True,
-        "strategy": "fixed_source_projection_torso_axis_rotation",
-        "correctedFrameCount": len(corrections),
-        "averageShoulderMidpointCorrection": sum(corrections) / len(corrections),
-        "maximumShoulderMidpointCorrection": max(corrections),
-    }
 
 
 def _project_core_targets_with_fixed_endpoints(
@@ -1433,6 +1249,15 @@ def _stabilize_distinct_contact_surfaces(
     if mode != "intermittent" or not isinstance(contacts, list):
         return clip, {"applied": False, "reason": "distinct_contact_surfaces_unavailable"}
 
+    def support_measure(
+        frame: MotionFrame, names: tuple[str, ...],
+    ) -> tuple[float, float, float]:
+        return (
+            min(support_surface_height(frame.joints[name][1]) for name in names),
+            sum(frame.joints[name][0] for name in names) / len(names),
+            sum(frame.joints[name][2] for name in names) / len(names),
+        )
+
     episodes: list[list[tuple[int, tuple[str, ...], float, float, float]]] = []
     active: list[tuple[int, tuple[str, ...], float, float, float]] = []
     for frame_index, frame in enumerate(clip.frames):
@@ -1443,15 +1268,8 @@ def _stabilize_distinct_contact_surfaces(
             for name in raw_names or []
             if isinstance(name, str) and name in frame.joints
         )
-        heights = [support_surface_height(frame.joints[name][1]) for name in names]
-        if heights:
-            active.append((
-                frame_index,
-                names,
-                min(heights),
-                sum(frame.joints[name][0] for name in names) / len(names),
-                sum(frame.joints[name][2] for name in names) / len(names),
-            ))
+        if names:
+            active.append((frame_index, names, *support_measure(frame, names)))
         elif active:
             episodes.append(active)
             active = []
@@ -1462,6 +1280,7 @@ def _stabilize_distinct_contact_surfaces(
 
     corrections: list[Point3 | None] = [None] * clip.frame_count
     episode_payloads: list[dict[str, object]] = []
+    bone_lengths: dict[tuple[str, str], float] = {}
     first_surface_height = median(sample[2] for sample in episodes[0])
     last_surface_height = median(sample[2] for sample in episodes[-1])
     ascending_to_distinct_surface = (
@@ -1513,13 +1332,8 @@ def _stabilize_distinct_contact_surfaces(
             )
             for frame_index in range(departure_end + 1, lift_off_index):
                 frame = clip.frames[frame_index]
-                heights = [support_surface_height(frame.joints[foot][1]) for foot in feet]
                 departure_episode.append((
-                    frame_index,
-                    feet,
-                    min(heights),
-                    sum(frame.joints[foot][0] for foot in feet) / len(feet),
-                    sum(frame.joints[foot][2] for foot in feet) / len(feet),
+                    frame_index, feet, *support_measure(frame, feet),
                 ))
                 extended_departure_contact_frames.append(frame_index)
             if extended_departure_contact_frames:
@@ -1572,11 +1386,8 @@ def _stabilize_distinct_contact_surfaces(
                 available = [name for name in support_names if name in frame.joints]
                 if not available:
                     continue
-                measured_height = min(
-                    support_surface_height(frame.joints[name][1]) for name in available
-                )
-                measured_x = sum(frame.joints[name][0] for name in available) / len(available)
-                measured_z = sum(frame.joints[name][2] for name in available) / len(available)
+                measured_height, measured_x, measured_z = support_measure(
+                    frame, tuple(available))
                 corrections[frame_index] = (
                     episode_horizontal[0] if episode_horizontal is not None else target_x - measured_x,
                     target_height - measured_height,
@@ -1729,7 +1540,6 @@ def _stabilize_distinct_contact_surfaces(
                         name: _add(point, landing_placement)
                         for name, point in frame.joints.items()
                     })
-            landing_start_pelvis = stabilized_frames[start_index].joints["pelvis"]
             current_landing_pelvis = stabilized_frames[start_index].joints["pelvis"]
             airborne_count = start_index - departure_end_index
             pelvis_displacement = _subtract(current_landing_pelvis, departure_pelvis)
@@ -1780,23 +1590,12 @@ def _stabilize_distinct_contact_surfaces(
                             for name in (hip_name, knee_name, ankle_name, foot_name)
                         ):
                             continue
-                        target_ankle = _add(joints[ankle_name], distal_correction)
-                        target_foot = _add(joints[foot_name], distal_correction)
-                        body_frame = _body_local_frame(frame)
-                        fallback_axis = (
-                            body_frame.forward if body_frame is not None else (0.0, 0.0, 1.0)
+                        _solve_leg_endpoint(
+                            clip, frame, joints, side,
+                            _add(joints[foot_name], distal_correction),
+                            _add(joints[ankle_name], distal_correction),
+                            bone_lengths,
                         )
-                        solved_knee, _ = _solve_two_bone(
-                            root=joints[hip_name],
-                            current_mid=joints[knee_name],
-                            target_end=target_ankle,
-                            upper_len=_median_bone_length(clip, hip_name, knee_name),
-                            lower_len=_median_bone_length(clip, knee_name, ankle_name),
-                            fallback_axis=fallback_axis,
-                        )
-                        joints[knee_name] = solved_knee
-                        joints[ankle_name] = target_ankle
-                        joints[foot_name] = target_foot
                     stabilized_frames[frame_index] = frame.with_joints(joints)
                 # Symmetric jumps should not retain a source-reconstruction
                 # stagger where one foot sits ahead of the other. Preserve the
@@ -1842,23 +1641,11 @@ def _stabilize_distinct_contact_surfaces(
                             foot_center[2] + stance_axis[2] * signed_half_width * sign,
                         )
                         distal_correction = _subtract(target_foot, current_foot)
-                        target_ankle = _add(joints[ankle_name], distal_correction)
-                        body_frame = _body_local_frame(frame)
-                        solved_knee, _ = _solve_two_bone(
-                            root=joints[hip_name],
-                            current_mid=joints[knee_name],
-                            target_end=target_ankle,
-                            upper_len=_median_bone_length(clip, hip_name, knee_name),
-                            lower_len=_median_bone_length(clip, knee_name, ankle_name),
-                            fallback_axis=(
-                                body_frame.forward
-                                if body_frame is not None
-                                else (0.0, 0.0, 1.0)
-                            ),
+                        _solve_leg_endpoint(
+                            clip, frame, joints, side, target_foot,
+                            _add(joints[ankle_name], distal_correction),
+                            bone_lengths,
                         )
-                        joints[knee_name] = solved_knee
-                        joints[ankle_name] = target_ankle
-                        joints[foot_name] = target_foot
                     stabilized_frames[frame_index] = frame.with_joints(joints)
                 landing_pair = _subtract(anchors["right_foot"], anchors["left_foot"])
                 landing_body_frame = _body_local_frame(stabilized_frames[start_index])
@@ -1941,23 +1728,11 @@ def _stabilize_distinct_contact_surfaces(
                                 maximum_departure_transition_correction,
                                 math.hypot(distal_correction[0], distal_correction[2]),
                             )
-                            target_ankle = _add(joints[ankle_name], distal_correction)
-                            body_frame = _body_local_frame(frame)
-                            solved_knee, _ = _solve_two_bone(
-                                root=joints[hip_name],
-                                current_mid=joints[knee_name],
-                                target_end=target_ankle,
-                                upper_len=_median_bone_length(clip, hip_name, knee_name),
-                                lower_len=_median_bone_length(clip, knee_name, ankle_name),
-                                fallback_axis=(
-                                    body_frame.forward
-                                    if body_frame is not None
-                                    else (0.0, 0.0, 1.0)
-                                ),
+                            _solve_leg_endpoint(
+                                clip, frame, joints, side, target_foot,
+                                _add(joints[ankle_name], distal_correction),
+                                bone_lengths,
                             )
-                            joints[knee_name] = solved_knee
-                            joints[ankle_name] = target_ankle
-                            joints[foot_name] = target_foot
                         stabilized_frames[frame_index] = frame.with_joints(joints)
                 approach_start = apex_index
                 approach_duration = start_index - approach_start
@@ -1994,23 +1769,11 @@ def _stabilize_distinct_contact_surfaces(
                                 + anchor[2] * smooth_blend,
                             )
                             distal_correction = _subtract(target_foot, current_foot)
-                            target_ankle = _add(joints[ankle_name], distal_correction)
-                            body_frame = _body_local_frame(frame)
-                            solved_knee, _ = _solve_two_bone(
-                                root=joints[hip_name],
-                                current_mid=joints[knee_name],
-                                target_end=target_ankle,
-                                upper_len=_median_bone_length(clip, hip_name, knee_name),
-                                lower_len=_median_bone_length(clip, knee_name, ankle_name),
-                                fallback_axis=(
-                                    body_frame.forward
-                                    if body_frame is not None
-                                    else (0.0, 0.0, 1.0)
-                                ),
+                            _solve_leg_endpoint(
+                                clip, frame, joints, side, target_foot,
+                                _add(joints[ankle_name], distal_correction),
+                                bone_lengths,
                             )
-                            joints[knee_name] = solved_knee
-                            joints[ankle_name] = target_ankle
-                            joints[foot_name] = target_foot
                         stabilized_frames[frame_index] = frame.with_joints(joints)
                 # A monocular reconstruction can briefly invert the vertical
                 # foot trajectory after takeoff even when the root follows a
@@ -2054,30 +1817,12 @@ def _stabilize_distinct_contact_surfaces(
                             maximum_airborne_foot_clearance_correction,
                             correction_y,
                         )
-                        target_ankle = _add(
-                            joints[ankle_name],
-                            (0.0, correction_y, 0.0),
+                        _solve_leg_endpoint(
+                            clip, frame, joints, side,
+                            _add(joints[foot_name], (0.0, correction_y, 0.0)),
+                            _add(joints[ankle_name], (0.0, correction_y, 0.0)),
+                            bone_lengths,
                         )
-                        target_foot = _add(
-                            joints[foot_name],
-                            (0.0, correction_y, 0.0),
-                        )
-                        body_frame = _body_local_frame(frame)
-                        solved_knee, _ = _solve_two_bone(
-                            root=joints[hip_name],
-                            current_mid=joints[knee_name],
-                            target_end=target_ankle,
-                            upper_len=_median_bone_length(clip, hip_name, knee_name),
-                            lower_len=_median_bone_length(clip, knee_name, ankle_name),
-                            fallback_axis=(
-                                body_frame.forward
-                                if body_frame is not None
-                                else (0.0, 0.0, 1.0)
-                            ),
-                        )
-                        joints[knee_name] = solved_knee
-                        joints[ankle_name] = target_ankle
-                        joints[foot_name] = target_foot
                     stabilized_frames[frame_index] = frame.with_joints(joints)
         maximum_pelvis_settlement_correction = 0.0
         terminal_distinct_landing = (
@@ -2118,27 +1863,18 @@ def _stabilize_distinct_contact_surfaces(
                 ankle_to_foot = stable_ankle_to_foot[foot_name]
                 target_foot = anchors[foot_name]
                 target_ankle = _subtract(target_foot, ankle_to_foot)
-                body_frame = _body_local_frame(frame)
-                fallback_axis = body_frame.forward if body_frame is not None else (0.0, 0.0, 1.0)
-                solved_knee, _reachable_ankle = _solve_two_bone(
-                    root=joints[hip_name],
-                    current_mid=joints[knee_name],
-                    target_end=target_ankle,
-                    upper_len=_median_bone_length(clip, hip_name, knee_name),
-                    lower_len=_median_bone_length(clip, knee_name, ankle_name),
-                    fallback_axis=fallback_axis,
+                previous_knee, previous_ankle, previous_foot = (
+                    joints[knee_name], joints[ankle_name], joints[foot_name])
+                solved_knee = _solve_leg_endpoint(
+                    clip, frame, joints, side, target_foot, target_ankle,
+                    bone_lengths,
                 )
-                solved_ankle = target_ankle
-                solved_foot = target_foot
                 maximum_displacement = max(
                     maximum_displacement,
-                    _distance(joints[knee_name], solved_knee),
-                    _distance(joints[ankle_name], solved_ankle),
-                    _distance(joints[foot_name], solved_foot),
+                    _distance(previous_knee, solved_knee),
+                    _distance(previous_ankle, target_ankle),
+                    _distance(previous_foot, target_foot),
                 )
-                joints[knee_name] = solved_knee
-                joints[ankle_name] = solved_ankle
-                joints[foot_name] = solved_foot
             stabilized_frames[frame_index] = frame.with_joints(joints)
         bilateral_anchor_payloads.append({
             "episodeIndex": episode_index,
@@ -2589,7 +2325,6 @@ def _align_body_to_source_pose(
     The camera observes two dimensions. Bone lengths and supported joints are
     hard kinematic constraints; unobserved depth retains a reconstruction prior.
     """
-    import numpy as np
     from itertools import combinations
     from exercise_motion_pkg.articulation_trajectory import fit_pose_and_temporal_trajectories
     from exercise_motion_pkg.fitting.anatomy.pose_reference import audit_source_pose
@@ -2702,7 +2437,6 @@ def _capture_trajectory_fit_replay(
     **solver_options: Any,
 ) -> None:
     """Optionally persist exact optimizer inputs for bounded local replay."""
-    import numpy as np
 
     output_path = os.environ.get("EXERCISE_MOTION_TRAJECTORY_FIT_CAPTURE")
     if not output_path:
@@ -2763,7 +2497,6 @@ def _align_hinge_articulation_to_source_pose(
         return clip, {"applied": False, "reason": "source_pose_reference_unavailable"}
 
     if _registered_projection is None:
-        import numpy as np
         camera = registered_camera_pose_fidelity_metrics(source_pose_payload or {}, _motion_clip_pose_payload(clip))
         if not camera.get('available'):
             return clip, {'applied': False, 'reason': 'source_camera_registration_unavailable'}
@@ -3036,23 +2769,6 @@ def _source_pose_frames(
     return pose_fidelity._pose_frames(source_pose_payload or {}, source=True)
 
 
-def _source_angle_track(
-    source_frames: list[dict[str, Any]],
-    parent: str,
-    hinge: str,
-    child: str,
-) -> list[tuple[float, float]]:
-    track: list[tuple[float, float]] = []
-    for frame in source_frames:
-        joints = frame["joints"]
-        if any(name not in joints for name in (parent, hinge, child)):
-            continue
-        angle = _point_angle_degrees(joints[parent], joints[hinge], joints[child])
-        if angle is not None:
-            track.append((float(frame.get("normalizedTime", 0.0)), angle))
-    return track
-
-
 def _interpolated_source_joints(
     source_frames: list[dict[str, Any]],
     time_seconds: float,
@@ -3074,17 +2790,12 @@ def _point_angle_degrees(first: Any, middle: Any, last: Any) -> float | None:
     return math.degrees(math.acos(cosine))
 
 
-def _interpolated_scalar_track(track: list[tuple[float, float]], position: float) -> float:
-    if position <= track[0][0]:
-        return track[0][1]
-    if position >= track[-1][0]:
-        return track[-1][1]
-    for left, right in zip(track, track[1:]):
-        if left[0] <= position <= right[0]:
-            span = right[0] - left[0]
-            alpha = (position - left[0]) / span if span > 1e-9 else 0.0
-            return left[1] * (1.0 - alpha) + right[1] * alpha
-    return track[-1][1]
+def _support_knee_lock(clip: MotionClip) -> dict[str, object] | None:
+    metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
+    cleanup = metadata.get("cleanup")
+    constraint = cleanup.get("supportSurfaceConstraint") if isinstance(cleanup, dict) else None
+    knee_lock = constraint.get("kneeLock") if isinstance(constraint, dict) else None
+    return knee_lock if isinstance(knee_lock, dict) else None
 
 
 def _restore_support_relative_lateral_root_trajectory(
@@ -3097,10 +2808,7 @@ def _restore_support_relative_lateral_root_trajectory(
     required = {"pelvis", "left_knee", "right_knee"}
     if any(name not in clip.joint_names or name not in reference_clip.joint_names for name in required):
         return clip, {"applied": False, "reason": "support_relative_root_joints_missing"}
-    metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
-    cleanup = metadata.get("cleanup")
-    constraint = cleanup.get("supportSurfaceConstraint") if isinstance(cleanup, dict) else None
-    knee_lock = constraint.get("kneeLock") if isinstance(constraint, dict) else None
+    knee_lock = _support_knee_lock(clip)
     anchors = knee_lock.get("anchors") if isinstance(knee_lock, dict) else None
     if not isinstance(anchors, dict) or not anchors:
         return clip, {"applied": False, "reason": "no_authoritative_knee_anchors"}
@@ -3170,61 +2878,9 @@ def _maximum_structural_bone_length_variation(clip: MotionClip) -> float:
     return maximum
 
 
-def _source_dynamic_bone_length_child_joints(clip: MotionClip) -> set[str]:
-    articulating_children = {
-        "left_elbow",
-        "right_elbow",
-        "left_wrist",
-        "right_wrist",
-        "left_hand",
-        "right_hand",
-        "left_knee",
-        "right_knee",
-        "left_ankle",
-        "right_ankle",
-        "left_foot",
-        "right_foot",
-    }
-    dynamic_children: set[str] = set()
-    for parent_name, child_name in STRUCTURAL_BONES:
-        if child_name not in articulating_children:
-            continue
-        lengths = [
-            math.dist(frame.joints[parent_name], frame.joints[child_name])
-            for frame in clip.frames
-            if parent_name in frame.joints and child_name in frame.joints
-        ]
-        if not lengths:
-            continue
-        reference = median(lengths)
-        if reference <= 1e-8:
-            continue
-        # This is the same structural distinction used by the kinematic gate:
-        # stable rigid bones are projected; highly variable source segments
-        # retain their per-frame length because it may encode the source
-        # representation's articulation rather than refinement damage.
-        if (
-            (max(lengths) - min(lengths)) / reference
-            > STRUCTURAL_BONE_STABILITY_MAX_VARIATION_RATIO
-        ):
-            dynamic_children.add(child_name)
-    return dynamic_children
-
-
 def _has_authoritative_support_anchors(clip: MotionClip) -> bool:
-    metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
-    cleanup_metadata = metadata.get("cleanup")
-    support_constraint = (
-        cleanup_metadata.get("supportSurfaceConstraint")
-        if isinstance(cleanup_metadata, dict)
-        else None
-    )
-    knee_lock = (
-        support_constraint.get("kneeLock")
-        if isinstance(support_constraint, dict)
-        else None
-    )
-    anchors = knee_lock.get("anchors") if isinstance(knee_lock, dict) else None
+    knee_lock = _support_knee_lock(clip)
+    anchors = knee_lock.get("anchors") if knee_lock is not None else None
     return (
         isinstance(anchors, dict)
         and bool(anchors)
@@ -3233,19 +2889,8 @@ def _has_authoritative_support_anchors(clip: MotionClip) -> bool:
 
 
 def _locked_support_anchor_names(clip: MotionClip) -> set[str]:
-    metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
-    cleanup_metadata = metadata.get("cleanup")
-    support_constraint = (
-        cleanup_metadata.get("supportSurfaceConstraint")
-        if isinstance(cleanup_metadata, dict)
-        else None
-    )
-    knee_lock = (
-        support_constraint.get("kneeLock")
-        if isinstance(support_constraint, dict)
-        else None
-    )
-    anchors = knee_lock.get("anchors") if isinstance(knee_lock, dict) else None
+    knee_lock = _support_knee_lock(clip)
+    anchors = knee_lock.get("anchors") if knee_lock is not None else None
     return set(anchors) if isinstance(anchors, dict) else set()
 
 
@@ -3305,18 +2950,7 @@ def _solve_clip_wide_skeleton_constraints(
     bilateral_pairs = list(CORE_BILATERAL_PAIRS)
     arms_mode = bilateral_modes.get("arms", {})
     legs_mode = bilateral_modes.get("legs", {})
-    clip_metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
-    clip_cleanup_metadata = clip_metadata.get("cleanup")
-    clip_support_constraint = (
-        clip_cleanup_metadata.get("supportSurfaceConstraint")
-        if isinstance(clip_cleanup_metadata, dict)
-        else None
-    )
-    clip_knee_lock = (
-        clip_support_constraint.get("kneeLock")
-        if isinstance(clip_support_constraint, dict)
-        else None
-    )
+    clip_knee_lock = _support_knee_lock(clip)
     authoritative_chain_lengths = (
         clip_knee_lock.get("referenceBoneLengths")
         if isinstance(clip_knee_lock, dict)
@@ -3419,18 +3053,7 @@ def _solve_clip_wide_skeleton_constraints(
     motion_dominant_groups = set(
         dominant_profile.get("motionDominantGroups", [])
     )
-    metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
-    cleanup_metadata = metadata.get("cleanup")
-    support_constraint = (
-        cleanup_metadata.get("supportSurfaceConstraint")
-        if isinstance(cleanup_metadata, dict)
-        else None
-    )
-    knee_lock = (
-        support_constraint.get("kneeLock")
-        if isinstance(support_constraint, dict)
-        else None
-    )
+    knee_lock = _support_knee_lock(clip)
     support_names = (
         knee_lock.get("supportJoints")
         if isinstance(knee_lock, dict)
@@ -4051,12 +3674,7 @@ def _restore_authoritative_support_anchors(
     cleanup_metadata = metadata.get("cleanup")
     if not isinstance(cleanup_metadata, dict):
         return clip, {"applied": False, "reason": "missing_cleanup_metadata"}
-    support_constraint = cleanup_metadata.get("supportSurfaceConstraint")
-    knee_lock = (
-        support_constraint.get("kneeLock")
-        if isinstance(support_constraint, dict)
-        else None
-    )
+    knee_lock = _support_knee_lock(clip)
     # Only anchors emitted by the contact solver are authoritative. The
     # orientation stabilizer also uses support joints as per-frame rotation
     # pivots, but their median positions are not planted-contact constraints.
@@ -4248,7 +3866,6 @@ def _denoise_along_dominant_motion_axis(
     clip: MotionClip,
     *,
     dynamic_length_child_joints: set[str],
-    stabilize_body_orientation: bool,
 ) -> tuple[MotionClip, dict[str, object]]:
     if clip.frame_count < 5:
         return clip, {"applied": False, "reason": "too_few_frames"}
@@ -4336,16 +3953,6 @@ def _denoise_along_dominant_motion_axis(
         }
         trajectory_frames.append(frame.with_joints(joints))
     trajectory_clip = replace(clip, frames=trajectory_frames)
-    if stabilize_body_orientation:
-        trajectory_clip, orientation_metadata = _stabilize_body_orientation_to_motion_plane(
-            trajectory_clip,
-            dominant_axis=axis,
-        )
-    else:
-        orientation_metadata = {
-            "applied": False,
-            "reason": "synchronized_bilateral_motion_does_not_authorize_pose_orientation",
-        }
     solved_clip, skeleton_metadata = _reconstruct_denoised_skeleton(
         trajectory_clip,
         reference_clip=clip,
@@ -4362,7 +3969,10 @@ def _denoise_along_dominant_motion_axis(
         ),
         "maxTrajectoryCorrection": maximum_correction,
         "jointDirectionalCoherence": joint_coherence,
-        "bodyOrientationStabilization": orientation_metadata,
+        "bodyOrientationStabilization": {
+            "applied": False,
+            "reason": "synchronized_bilateral_motion_does_not_authorize_pose_orientation",
+        },
         "skeletalReconstruction": skeleton_metadata,
     }
 
@@ -4418,165 +4028,6 @@ def _dominant_motion_axis(clip: MotionClip) -> tuple[Point3 | None, float]:
         ),
     )
     return axis, dominant_variance / trace
-
-
-def _stabilize_body_orientation_to_motion_plane(
-    clip: MotionClip,
-    *,
-    dominant_axis: Point3,
-) -> tuple[MotionClip, dict[str, object]]:
-    body_frames = [_body_local_frame(frame) for frame in clip.frames]
-    available_frames = [frame for frame in body_frames if frame is not None]
-    if not available_frames:
-        return clip, {"applied": False, "reason": "no_body_local_frames"}
-
-    median_right = _normalize(_median_point([frame.right for frame in available_frames]))
-    if median_right is None:
-        return clip, {"applied": False, "reason": "unstable_body_lateral_axis"}
-    horizontal_motion = _normalize((dominant_axis[0], 0.0, dominant_axis[2]))
-    if horizontal_motion is not None:
-        target_right = _normalize(_cross((0.0, 1.0, 0.0), horizontal_motion))
-    else:
-        target_right = _normalize((median_right[0], 0.0, median_right[2]))
-    if target_right is None:
-        return clip, {"applied": False, "reason": "no_horizontal_lateral_axis"}
-    if _dot(target_right, median_right) < 0.0:
-        target_right = _scale(target_right, -1.0)
-
-    maximum_angle = math.radians(35.0)
-    frames: list[MotionFrame] = []
-    corrections_degrees: list[float] = []
-    vertical_lifts: list[float] = []
-    for frame_index, (frame, body_frame) in enumerate(zip(clip.frames, body_frames)):
-        if body_frame is None:
-            frames.append(frame)
-            continue
-        horizontal_right = _normalize(
-            (body_frame.right[0], 0.0, body_frame.right[2])
-        )
-        if horizontal_right is None:
-            frames.append(frame)
-            continue
-        cosine = max(-1.0, min(1.0, _dot(horizontal_right, target_right)))
-        signed_sine = _cross(horizontal_right, target_right)[1]
-        signed_angle = math.atan2(signed_sine, cosine)
-        if abs(signed_angle) <= 1e-8:
-            frames.append(frame)
-            continue
-        angle = math.copysign(min(abs(signed_angle), maximum_angle), signed_angle)
-        support_joint_names = _orientation_support_joint_names(
-            clip,
-            frame_index=frame_index,
-        )
-        support_points = [
-            frame.joints[name]
-            for name in support_joint_names
-            if name in frame.joints
-        ]
-        pivot = _average_points(support_points) if support_points else body_frame.origin
-        rotated_joints = {
-            name: _add(
-                pivot,
-                _rotate_vector_about_axis(
-                    _subtract(point, pivot),
-                    axis=(0.0, 1.0, 0.0),
-                    angle_radians=angle,
-                ),
-            )
-            for name, point in frame.joints.items()
-        }
-        vertical_lift = 0.0
-        for left_name, right_name in (
-            ("left_hip", "right_hip"),
-            ("left_shoulder", "right_shoulder"),
-        ):
-            left = rotated_joints.get(left_name)
-            right = rotated_joints.get(right_name)
-            if left is None or right is None:
-                continue
-            shared_y = (left[1] + right[1]) * 0.5
-            rotated_joints[left_name] = (
-                left[0],
-                shared_y,
-                left[2],
-            )
-            rotated_joints[right_name] = (
-                right[0],
-                shared_y,
-                right[2],
-            )
-        frames.append(frame.with_joints(rotated_joints, rigid_rotation=axis_angle_rotation((0.0, 1.0, 0.0), angle)))
-        corrections_degrees.append(abs(math.degrees(angle)))
-        vertical_lifts.append(vertical_lift)
-    if not corrections_degrees:
-        return clip, {"applied": False, "reason": "orientation_already_stable"}
-    return replace(clip, frames=frames), {
-        "applied": True,
-        "strategy": "same_phase_bilateral_body_axis_aligned_to_dominant_motion_plane",
-        "targetRightAxis": [target_right[0], target_right[1], target_right[2]],
-        "medianCorrectionDegrees": median(corrections_degrees),
-        "maxCorrectionDegrees": max(corrections_degrees),
-        "maximumAllowedCorrectionDegrees": math.degrees(maximum_angle),
-        "maxVerticalNonPenetrationLift": max(vertical_lifts, default=0.0),
-    }
-
-
-def _orientation_support_joint_names(
-    clip: MotionClip,
-    *,
-    frame_index: int,
-) -> list[str]:
-    metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
-    cleanup_metadata = metadata.get("cleanup")
-    if not isinstance(cleanup_metadata, dict):
-        return []
-    contact_states = cleanup_metadata.get("footContacts")
-    state = (
-        contact_states[frame_index]
-        if isinstance(contact_states, list)
-        and frame_index < len(contact_states)
-        and isinstance(contact_states[frame_index], dict)
-        else {}
-    )
-    if cleanup_metadata.get("supportMode") == "kneeling":
-        knee_names = [
-            state.get("leftKneeJoint", "left_knee"),
-            state.get("rightKneeJoint", "right_knee"),
-        ]
-        return [name for name in knee_names if isinstance(name, str)]
-    contact_joints = state.get("contactJoints")
-    if not isinstance(contact_joints, list):
-        return []
-    return [name for name in contact_joints if isinstance(name, str)]
-
-
-def _authoritative_support_joint_height(
-    clip: MotionClip,
-    *,
-    joint_name: str,
-    fallback: float,
-) -> float:
-    metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
-    cleanup_metadata = metadata.get("cleanup")
-    support_constraint = (
-        cleanup_metadata.get("supportSurfaceConstraint")
-        if isinstance(cleanup_metadata, dict)
-        else None
-    )
-    knee_lock = (
-        support_constraint.get("kneeLock")
-        if isinstance(support_constraint, dict)
-        else None
-    )
-    anchors = knee_lock.get("anchors") if isinstance(knee_lock, dict) else None
-    anchor = anchors.get(joint_name) if isinstance(anchors, dict) else None
-    if (
-        isinstance(anchor, list)
-        and len(anchor) >= 2
-        and isinstance(anchor[1], (int, float))
-    ):
-        return float(anchor[1])
-    return fallback
 
 
 def _zero_phase_smooth_points(points: list[Point3], *, radius: int) -> list[Point3]:
@@ -4767,7 +4218,6 @@ def _align_upper_body_to_horizontal_support(
     *, level_shoulders: bool = False,
 ) -> tuple[MotionClip, dict[str, object]]:
     """Flatten a contract-required horizontal torso without moving lower-body contacts."""
-    import numpy as np
     from scipy.spatial.transform import Rotation
 
     required = {"pelvis", "neck", "left_shoulder", "right_shoulder"}
@@ -5126,44 +4576,26 @@ def _refine_torso_dominant_motion_conservatively(
     strongest_chain_motion: float,
     dominant_profile: dict[str, object],
     non_dominant_radius_scale: float,
-    source_pose_payload: dict[str, Any] | None,
+    review,
 ) -> tuple[MotionClip, dict[str, object]]:
-    proposed, jitter_metadata = _suppress_low_magnitude_motion(
-        clip,
-        active_threshold=active_threshold,
-        strongest_chain_motion=strongest_chain_motion,
-        dominant_profile=dominant_profile,
+    refined, jitter_metadata = review(
+        clip, "low_magnitude_motion_suppression",
+        _suppress_low_magnitude_motion(
+            clip, active_threshold=active_threshold,
+            strongest_chain_motion=strongest_chain_motion, dominant_profile=dominant_profile,
+        ),
     )
-    refined, transaction = _accept_source_preserving_refinement_step(
-        clip,
-        proposed,
-        source_pose_payload=source_pose_payload,
-        step_name="low_magnitude_motion_suppression",
+    refined, spike_metadata = review(
+        refined, "isolated_temporal_spike_suppression",
+        _suppress_temporal_spikes(refined, active_threshold=active_threshold),
     )
-    jitter_metadata["transaction"] = transaction
-    before = refined
-    proposed, spike_metadata = _suppress_temporal_spikes(refined, active_threshold=active_threshold)
-    refined, transaction = _accept_source_preserving_refinement_step(
-        before,
-        proposed,
-        source_pose_payload=source_pose_payload,
-        step_name="isolated_temporal_spike_suppression",
+    refined, target_constraint_metadata = review(
+        refined, "stabilized_ik_target_constraint",
+        _constrain_to_stabilized_ik_targets(
+            refined, stabilized_target_clip=clip, dominant_profile=dominant_profile,
+            non_dominant_radius_scale=non_dominant_radius_scale,
+        ),
     )
-    spike_metadata["transaction"] = transaction
-    before = refined
-    proposed, target_constraint_metadata = _constrain_to_stabilized_ik_targets(
-        refined,
-        stabilized_target_clip=clip,
-        dominant_profile=dominant_profile,
-        non_dominant_radius_scale=non_dominant_radius_scale,
-    )
-    refined, transaction = _accept_source_preserving_refinement_step(
-        before,
-        proposed,
-        source_pose_payload=source_pose_payload,
-        step_name="stabilized_ik_target_constraint",
-    )
-    target_constraint_metadata["transaction"] = transaction
     # Hip-relative ankle travel is genuine articulation in squats, split
     # squats, step-ups, and many other planted-foot movements. Without an
     # authoritative support/contact trajectory this signal cannot distinguish
@@ -5174,16 +4606,9 @@ def _refine_torso_dominant_motion_conservatively(
         "reason": "requires_authoritative_support_trajectory",
     }
 
-
-    before = refined
-    proposed, foot_axis_leg_metadata = _align_leg_motion_to_foot_axis(refined, reference_clip=clip)
-    refined, transaction = _accept_source_preserving_refinement_step(
-        before,
-        proposed,
-        source_pose_payload=source_pose_payload,
-        step_name="foot_axis_leg_motion_alignment",
+    refined, foot_axis_leg_metadata = review(
+        refined, "foot_axis_leg_motion_alignment", _align_leg_motion_to_foot_axis(refined, reference_clip=clip),
     )
-    foot_axis_leg_metadata["transaction"] = transaction
     bilateral_modes = _bilateral_modes_from_dominant_profile(dominant_profile)
     soft_bilateral_metadata = {
         "applied": False,
@@ -5193,20 +4618,13 @@ def _refine_torso_dominant_motion_conservatively(
         "applied": False,
         "reason": "synchronized_motion_does_not_authorize_mirrored_limb_pose",
     }
-    dynamic_bone_length_joints = _range_dominant_chain_child_joints(dominant_profile)
-    before = refined
-    proposed, length_metadata = _preserve_reference_bone_lengths(
-        refined,
-        reference_clip=clip,
-        dynamic_length_child_joints=dynamic_bone_length_joints,
+    refined, length_metadata = review(
+        refined, "reference_bone_length_projection",
+        _preserve_reference_bone_lengths(
+            refined, reference_clip=clip,
+            dynamic_length_child_joints=_range_dominant_chain_child_joints(dominant_profile),
+        ),
     )
-    refined, transaction = _accept_source_preserving_refinement_step(
-        before,
-        proposed,
-        source_pose_payload=source_pose_payload,
-        step_name="reference_bone_length_projection",
-    )
-    length_metadata["transaction"] = transaction
     return refined, {
         "strategy": "torso_dominant_conservative_cleanup",
         "bilateralModes": bilateral_modes,
@@ -5231,10 +4649,7 @@ def _refine_torso_dominant_motion_conservatively(
 def _restore_rigid_bilateral_support(
     clip: MotionClip,
 ) -> tuple[MotionClip, dict[str, object]]:
-    metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
-    cleanup = metadata.get("cleanup")
-    constraint = cleanup.get("supportSurfaceConstraint") if isinstance(cleanup, dict) else None
-    knee_lock = constraint.get("kneeLock") if isinstance(constraint, dict) else None
+    knee_lock = _support_knee_lock(clip)
     if isinstance(knee_lock, dict) and knee_lock.get("strategy") == "planted_support_joint_world_lock":
         anchors = knee_lock.get("anchors")
         distal_support = knee_lock.get("distalSupportVectors")
@@ -5350,93 +4765,6 @@ def _restore_rigid_bilateral_support(
     }
 
 
-def _stabilize_torso_dominant_distal_leg_sliding(
-    clip: MotionClip,
-    *,
-    reference_clip: MotionClip,
-) -> tuple[MotionClip, dict[str, object]]:
-    side_configs: list[dict[str, object]] = []
-    for side in ("left", "right"):
-        hip = f"{side}_hip"
-        knee = f"{side}_knee"
-        ankle = f"{side}_ankle"
-        foot = f"{side}_foot"
-        required = (hip, knee, ankle)
-        if any(joint not in clip.joint_names or joint not in reference_clip.joint_names for joint in required):
-            continue
-        knee_range = _joint_root_relative_vertical_range(reference_clip, knee, hip)
-        ankle_range = _joint_root_relative_vertical_range(reference_clip, ankle, hip)
-        foot_range = _joint_root_relative_vertical_range(reference_clip, foot, hip) if foot in reference_clip.joint_names else 0.0
-        if knee_range > 0.08:
-            continue
-        if max(ankle_range, foot_range) < max(0.12, knee_range * 2.5):
-            continue
-        side_configs.append({
-            "side": side,
-            "hip": hip,
-            "knee": knee,
-            "ankle": ankle,
-            "foot": foot if foot in clip.joint_names and foot in reference_clip.joint_names else None,
-            "kneeRange": knee_range,
-            "ankleRange": ankle_range,
-            "footRange": foot_range,
-            "hipToAnkle": _median_root_relative_offset(reference_clip, hip, ankle),
-            "ankleToFoot": _median_root_relative_offset(reference_clip, ankle, foot) if foot in reference_clip.joint_names else None,
-            "upperLen": _median_bone_length(reference_clip, hip, knee),
-            "lowerLen": _median_bone_length(reference_clip, knee, ankle),
-        })
-    if not side_configs:
-        return clip, {"applied": False, "reason": "no_distal_leg_sliding_detected"}
-
-    frames: list[MotionFrame] = []
-    total_displacement = 0.0
-    max_displacement = 0.0
-    samples = 0
-    for frame in clip.frames:
-        joints = dict(frame.joints)
-        body_frame = _body_local_frame(frame)
-        fallback_axis = body_frame.forward if body_frame is not None else (0.0, 0.0, 1.0)
-        for config in side_configs:
-            hip = str(config["hip"])
-            knee = str(config["knee"])
-            ankle = str(config["ankle"])
-            foot = config.get("foot")
-            if hip not in joints or knee not in joints or ankle not in joints:
-                continue
-            target_ankle = _add(joints[hip], config["hipToAnkle"])  # type: ignore[arg-type]
-            solved_knee, solved_ankle = _solve_two_bone(
-                root=joints[hip],
-                current_mid=joints[knee],
-                target_end=target_ankle,
-                upper_len=float(config["upperLen"]),
-                lower_len=float(config["lowerLen"]),
-                fallback_axis=fallback_axis,
-            )
-            for joint_name, target in ((knee, solved_knee), (ankle, solved_ankle)):
-                displacement = _distance(joints[joint_name], target)
-                if displacement > 1e-6:
-                    total_displacement += displacement
-                    max_displacement = max(max_displacement, displacement)
-                    samples += 1
-                joints[joint_name] = target
-            if isinstance(foot, str) and foot in joints and config.get("ankleToFoot") is not None:
-                target_foot = _add(joints[ankle], config["ankleToFoot"])  # type: ignore[arg-type]
-                displacement = _distance(joints[foot], target_foot)
-                if displacement > 1e-6:
-                    total_displacement += displacement
-                    max_displacement = max(max_displacement, displacement)
-                    samples += 1
-                joints[foot] = target_foot
-        frames.append(frame.with_joints(joints))
-    return replace(clip, frames=frames), {
-        "applied": True,
-        "sides": side_configs,
-        "averageDisplacement": total_displacement / samples if samples else 0.0,
-        "maxDisplacement": max_displacement,
-        "target": "stable_hip_relative_ankle_foot_offsets_for_sliding_distal_leg",
-    }
-
-
 def _align_leg_motion_to_foot_axis(
     clip: MotionClip,
     *,
@@ -5517,15 +4845,6 @@ def _align_leg_motion_to_foot_axis(
 
 def _horizontal_axis(axis: Point3) -> Point3 | None:
     return _normalize((axis[0], 0.0, axis[2]))
-
-
-def _joint_root_relative_vertical_range(clip: MotionClip, joint_name: str, root_joint: str) -> float:
-    values = [
-        frame.joints[joint_name][1] - frame.joints[root_joint][1]
-        for frame in clip.frames
-        if joint_name in frame.joints and root_joint in frame.joints
-    ]
-    return max(values) - min(values) if values else 0.0
 
 
 def _joint_axis_values(clip: MotionClip, joint_name: str, *, axis: int) -> list[float]:
@@ -5935,55 +5254,29 @@ def _apply_soft_same_phase_arm_symmetry(
     *,
     bilateral_modes: dict[str, dict[str, object]],
 ) -> tuple[MotionClip, dict[str, object]]:
-    return _apply_soft_same_phase_pair_symmetry(
-        clip,
-        mode=bilateral_modes.get("arms"),
-        group_name="arms",
-        pairs=(
-            ("left_elbow", "right_elbow"),
-            ("left_wrist", "right_wrist"),
-            ("left_hand", "right_hand"),
-        ),
-        anchor_joints=("left_shoulder", "right_shoulder"),
-        minimum_blend=SOFT_ARM_SYMMETRY_MIN_BLEND,
-        maximum_blend=SOFT_ARM_SYMMETRY_MAX_BLEND,
-        blend_scale=SOFT_ARM_SYMMETRY_BLEND_SCALE,
-        max_correction=SOFT_ARM_SYMMETRY_MAX_CORRECTION_METERS,
-    )
-
-
-def _apply_soft_same_phase_pair_symmetry(
-    clip: MotionClip,
-    *,
-    mode: dict[str, object] | None,
-    group_name: str,
-    pairs: tuple[tuple[str, str], ...],
-    anchor_joints: tuple[str, str],
-    minimum_blend: float,
-    maximum_blend: float,
-    blend_scale: float,
-    max_correction: float,
-) -> tuple[MotionClip, dict[str, object]]:
-    mode_key = f"{group_name}Mode"
+    mode = bilateral_modes.get("arms")
+    anchor_joints = ("left_shoulder", "right_shoulder")
+    pairs = (("left_elbow", "right_elbow"), ("left_wrist", "right_wrist"), ("left_hand", "right_hand"))
+    max_correction = SOFT_ARM_SYMMETRY_MAX_CORRECTION_METERS
     if not isinstance(mode, dict) or mode.get("mode") != "same_phase_symmetric":
         return clip, {
             "applied": False,
-            "reason": f"{group_name}_not_same_phase_symmetric",
-            mode_key: mode,
+            "reason": "arms_not_same_phase_symmetric",
+            "armsMode": mode,
         }
     required = (*anchor_joints, *[joint for pair in pairs for joint in pair])
     if any(joint not in clip.joint_names for joint in required):
         return clip, {
             "applied": False,
-            "reason": f"missing_{group_name}_joints",
-            mode_key: mode,
+            "reason": "missing_arms_joints",
+            "armsMode": mode,
         }
     mode_strength = _optional_float(mode.get("symmetryStrength"))
     if mode_strength is None:
         mode_strength = 0.50
     blend = min(
-        maximum_blend,
-        max(minimum_blend, mode_strength * blend_scale),
+        SOFT_ARM_SYMMETRY_MAX_BLEND,
+        max(SOFT_ARM_SYMMETRY_MIN_BLEND, mode_strength * SOFT_ARM_SYMMETRY_BLEND_SCALE),
     )
     motion_driven = mode.get("motionDrivenPoseSymmetryAcceptance")
     exact_motion_evidence = (
@@ -6031,65 +5324,46 @@ def _apply_soft_same_phase_pair_symmetry(
         # structural rollback, discarding the useful symmetry correction. Walk
         # each side from its fixed anchor and project every corrected segment
         # back to that frame's original length.
-        if group_name == "arms":
-            parent_pair = anchor_joints
-            for child_pair in pairs:
-                source_lengths = [
-                    _distance(frame.joints[parent_pair[side]], frame.joints[child_pair[side]])
-                    for side in range(2)
-                ]
-                # Coordinate unit directions, not absolute endpoints: differing
-                # limb lengths must not reintroduce different joint angles.
-                directions = [
-                    _normalize(_subtract(frame.joints[child_pair[side]], frame.joints[parent_pair[side]]))
-                    for side in range(2)
-                ]
-                if any(direction is None for direction in directions):
-                    parent_pair = child_pair
-                    continue
-                left, right = directions
-                mirrored_right = _subtract(right, _scale(body_frame.right, 2 * _dot(right, body_frame.right)))
-                shared_left = _normalize(_add(left, mirrored_right))
-                if shared_left is None:
-                    parent_pair = child_pair
-                    continue
-                shared_right = _subtract(shared_left, _scale(body_frame.right, 2 * _dot(shared_left, body_frame.right)))
-                for side, shared in enumerate((shared_left, shared_right)):
-                    direction = _normalize(_add(_scale(directions[side], 1 - blend), _scale(shared, blend)))
-                    if direction is not None:
-                        joints[child_pair[side]] = _add(
-                            joints[parent_pair[side]], _scale(direction, source_lengths[side]),
-                        )
+        parent_pair = anchor_joints
+        for child_pair in pairs:
+            source_lengths = [
+                _distance(frame.joints[parent_pair[side]], frame.joints[child_pair[side]])
+                for side in range(2)
+            ]
+            # Coordinate unit directions, not absolute endpoints: differing
+            # limb lengths must not reintroduce different joint angles.
+            directions = [
+                _normalize(_subtract(frame.joints[child_pair[side]], frame.joints[parent_pair[side]]))
+                for side in range(2)
+            ]
+            if any(direction is None for direction in directions):
                 parent_pair = child_pair
-            # The directional chain solve can amplify a distal correction.
-            # Retain the original frame when it exceeds the authorized bound.
-            if any(_distance(frame.joints[name], joints[name]) > max_correction + 1e-9
-                   for pair in pairs for name in pair):
-                joints = dict(frame.joints)
-        elif group_name == "legs" and exact_motion_evidence:
-            parent_pair = anchor_joints
-            for child_pair in pairs:
-                source_lengths = [
-                    _distance(frame.joints[parent_pair[side]], frame.joints[child_pair[side]])
-                    for side in range(2)
-                ]
-                shared_length = sum(source_lengths) * 0.5
-                for side in range(2):
-                    parent_name = parent_pair[side]
-                    child_name = child_pair[side]
-                    direction = _normalize(_subtract(joints[child_name], joints[parent_name]))
-                    if direction is not None and shared_length > 1e-9:
-                        joints[child_name] = _add(
-                            joints[parent_name],
-                            _scale(direction, shared_length),
-                        )
+                continue
+            left, right = directions
+            mirrored_right = _subtract(right, _scale(body_frame.right, 2 * _dot(right, body_frame.right)))
+            shared_left = _normalize(_add(left, mirrored_right))
+            if shared_left is None:
                 parent_pair = child_pair
+                continue
+            shared_right = _subtract(shared_left, _scale(body_frame.right, 2 * _dot(shared_left, body_frame.right)))
+            for side, shared in enumerate((shared_left, shared_right)):
+                direction = _normalize(_add(_scale(directions[side], 1 - blend), _scale(shared, blend)))
+                if direction is not None:
+                    joints[child_pair[side]] = _add(
+                        joints[parent_pair[side]], _scale(direction, source_lengths[side]),
+                    )
+            parent_pair = child_pair
+        # The directional chain solve can amplify a distal correction.
+        # Retain the original frame when it exceeds the authorized bound.
+        if any(_distance(frame.joints[name], joints[name]) > max_correction + 1e-9
+               for pair in pairs for name in pair):
+            joints = dict(frame.joints)
         frames.append(frame.with_joints(joints))
     if samples == 0:
         return clip, {
             "applied": False,
-            "reason": f"no_{group_name}_symmetry_correction_needed",
-            mode_key: mode,
+            "reason": "no_arms_symmetry_correction_needed",
+            "armsMode": mode,
             "blend": blend,
         }
     refined = replace(clip, frames=frames)
@@ -6100,8 +5374,8 @@ def _apply_soft_same_phase_pair_symmetry(
     )
     return refined, {
         "applied": True,
-        "groups": [group_name],
-        "target": f"soft_body_local_mirrored_{group_name}_pairs",
+        "groups": ["arms"],
+        "target": "soft_body_local_mirrored_arms_pairs",
         "blend": blend,
         "maxCorrection": "unbounded_by_motion_evidence" if math.isinf(max_correction) else max_correction,
         "exactMotionEvidence": exact_motion_evidence,
@@ -6109,7 +5383,7 @@ def _apply_soft_same_phase_pair_symmetry(
         "maxDisplacement": displacement["max"],
         "sampleAverageDisplacement": total_displacement / samples,
         "sampleMaxDisplacement": max_displacement,
-        mode_key: mode,
+        "armsMode": mode,
     }
 
 
@@ -6327,30 +5601,6 @@ def _original_target_radius(
     if joint_group in dominant_groups:
         return 0.025
     return 0.012 * non_dominant_radius_scale
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-def _axis_angle_degrees(left: Point3, right: Point3) -> float:
-    left_normalized = _normalize(left)
-    right_normalized = _normalize(right)
-    if left_normalized is None or right_normalized is None:
-        return 0.0
-    alignment = max(-1.0, min(1.0, _dot(left_normalized, right_normalized)))
-    angle = math.degrees(math.acos(alignment))
-    return min(angle, 180.0 - angle)
-
-
 
 
 
@@ -6788,6 +6038,37 @@ def _solve_two_bone(
         _scale(bend_direction, bend_height),
     )
     return solved_mid, solved_end
+
+
+def _solve_leg_endpoint(
+    clip: MotionClip,
+    frame: MotionFrame,
+    joints: dict[str, Point3],
+    side: str,
+    target_foot: Point3,
+    target_ankle: Point3,
+    bone_lengths: dict[tuple[str, str], float],
+) -> Point3:
+    """Place one planted or guided foot through the two-bone leg solve."""
+    hip_name, knee_name = f"{side}_hip", f"{side}_knee"
+    ankle_name, foot_name = f"{side}_ankle", f"{side}_foot"
+    body_frame = _body_local_frame(frame)
+    fallback_axis = body_frame.forward if body_frame is not None else (0.0, 0.0, 1.0)
+    for bone in ((hip_name, knee_name), (knee_name, ankle_name)):
+        if bone not in bone_lengths:
+            bone_lengths[bone] = _median_bone_length(clip, *bone)
+    solved_knee, _ = _solve_two_bone(
+        root=joints[hip_name],
+        current_mid=joints[knee_name],
+        target_end=target_ankle,
+        upper_len=bone_lengths[hip_name, knee_name],
+        lower_len=bone_lengths[knee_name, ankle_name],
+        fallback_axis=fallback_axis,
+    )
+    joints[knee_name] = solved_knee
+    joints[ankle_name] = target_ankle
+    joints[foot_name] = target_foot
+    return solved_knee
 
 
 def _median_bone_length(clip: MotionClip, start_joint: str, end_joint: str) -> float:

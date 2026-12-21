@@ -1,0 +1,79 @@
+"""Review decision logic and bounded search. No I/O: client, window/frame providers and clock are injected."""
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass
+from typing import Callable, Sequence
+
+from exercise_motion_v2.discovery.model import (
+    Accepted, Budget, ClientError, ModelClient, Outcome, Source, Window, prefilter)
+from exercise_motion_v2.discovery.reply import ReplyError, parse_reply
+
+TIME_UP = "time_budget_exhausted"
+Windows = Callable[[Source], Sequence[Window]]  # candidate windows, best first (may raise ClientError)
+Frames = Callable[[Source, Window], Sequence[bytes]]
+
+
+@dataclass(frozen=True)
+class Context:
+    exercise_key: str
+    client: ModelClient
+    windows: Windows
+    frames: Frames
+    budget: Budget
+    deadline: float
+    now: Callable[[], float]
+
+
+def build_prompt(exercise_key: str, source: Source, window: Window) -> str:
+    return (f"Frames come from '{source.title}' between {window.start_s:.1f}s and {window.end_s:.1f}s.\n"
+            f"Target exercise: {exercise_key.replace('_', ' ')}.\n"
+            "Reply with JSON {\"decision\", \"reason\"}. decision is one of:\n"
+            "accept: one visible person performs the target exercise, full body in frame, steady camera.\n"
+            "next_window: this window is unusable (cut, occlusion, rest) but the video may still fit.\n"
+            "reject: wrong exercise, wrong person count, heavy edits or unusable camera for the whole video.")
+
+
+def review_source(source: Source, ctx: Context) -> tuple[Accepted | None, str, list]:
+    """Review up to ``window_attempts`` windows. Client/parse errors consume an attempt (bounded retry)."""
+    log = []
+    try:
+        windows = list(ctx.windows(source))[:ctx.budget.window_attempts]
+    except ClientError as exc:
+        return None, f"source_unavailable: {exc}", log
+    for w in windows:
+        left = ctx.deadline - ctx.now()
+        if left <= 0:
+            return None, TIME_UP, log
+        try:
+            raw = ctx.client.ask(build_prompt(ctx.exercise_key, source, w), ctx.frames(source, w),
+                                 min(ctx.budget.request_timeout_s, left))
+            reply = parse_reply(raw)
+        except (ClientError, ReplyError) as exc:
+            log.append((source.video_id, w, f"error: {exc}"))
+            continue
+        log.append((source.video_id, w, reply.decision))
+        if reply.decision == "accept":
+            return Accepted(source, w, reply.reason), "", log
+        if reply.decision == "reject":
+            return None, reply.reason or "rejected", log
+    return None, "window_attempts_exhausted" if windows else "no_candidate_windows", log
+
+
+def search_sources(sources: Sequence[Source], exercise_key: str, client: ModelClient, windows: Windows,
+                   frames: Frames, budget: Budget = Budget(), now: Callable[[], float] = time.monotonic,
+                   excluded: dict[str, str] | None = None) -> Outcome:
+    """Review ranked sources until one is accepted or the exercise budget ends."""
+    ranked, new = prefilter(sources, exercise_key, budget, excluded or {})
+    exclusions = {**(excluded or {}), **new}
+    ctx = Context(exercise_key, client, windows, frames, budget, now() + budget.exercise_budget_s, now)
+    attempts: list = []
+    for s in ranked:
+        accepted, reason, log = review_source(s, ctx)
+        attempts += log
+        if accepted:
+            return Outcome(accepted, exclusions, tuple(attempts))
+        if reason == TIME_UP:
+            return Outcome(None, exclusions, tuple(attempts), TIME_UP)
+        exclusions[s.video_id] = reason
+    return Outcome(None, exclusions, tuple(attempts), "sources_exhausted")

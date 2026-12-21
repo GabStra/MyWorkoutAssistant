@@ -2229,31 +2229,7 @@ def seam_or_playback_only_failure(report):
 SEAM_NEAR_MISS_CYCLE_SKIP_MULTIPLE = 2.0
 
 
-def seam_near_miss_for_cycle_skip(report):
-    """True when seam/playback-only and both step/velocity are within ~2× limits."""
-    if not seam_or_playback_only_failure(report):
-        return False
-    playback = report.get('playback') or {}
-    ratios = []
-    excess = playback.get('seamStepExcessMeters')
-    limit = playback.get('seamStepExcessLimitMeters')
-    if excess is not None and limit is not None and float(limit) > 0:
-        ratios.append(float(excess) / float(limit))
-    velocity = playback.get('seamRenderedVelocityJumpMetersPerSecond')
-    velocity_limit = playback.get('seamRenderedVelocityJumpLimitMetersPerSecond')
-    if velocity is None or velocity_limit is None:
-        velocity = playback.get('seamVelocityMismatchMetersPerSecond')
-        velocity_limit = playback.get('seamVelocityMismatchLimitMetersPerSecond')
-    if velocity is not None and velocity_limit is not None and float(velocity_limit) > 0:
-        ratios.append(float(velocity) / float(velocity_limit))
-    if not ratios:
-        # Missing magnitude: keep prior early-stop (treat as near-miss).
-        return True
-    return max(ratios) <= SEAM_NEAR_MISS_CYCLE_SKIP_MULTIPLE
-
-
-def seam_over_limit_ratios(playback):
-    """Return step/velocity over-limit ratios from a playback report dict."""
+def _seam_step_velocity_ratios(playback):
     if not isinstance(playback, dict):
         return []
     ratios = []
@@ -2268,6 +2244,25 @@ def seam_over_limit_ratios(playback):
         velocity_limit = playback.get('seamVelocityMismatchLimitMetersPerSecond')
     if velocity is not None and velocity_limit is not None and float(velocity_limit) > 0:
         ratios.append(float(velocity) / float(velocity_limit))
+    return ratios
+
+
+def seam_near_miss_for_cycle_skip(report):
+    """True when seam/playback-only and both step/velocity are within ~2× limits."""
+    if not seam_or_playback_only_failure(report):
+        return False
+    ratios = _seam_step_velocity_ratios(report.get('playback') or {})
+    if not ratios:
+        # Missing magnitude: keep prior early-stop (treat as near-miss).
+        return True
+    return max(ratios) <= SEAM_NEAR_MISS_CYCLE_SKIP_MULTIPLE
+
+
+def seam_over_limit_ratios(playback):
+    """Return step/velocity over-limit ratios from a playback report dict."""
+    ratios = _seam_step_velocity_ratios(playback)
+    if not ratios and not isinstance(playback, dict):
+        return ratios
     # The seam-event authority (distal root-relative wrap step + junction
     # curvature). Without it the caller cannot see a wrap-kink repair land (or
     # regress) when the stored proxy rows stay near zero.
@@ -3315,15 +3310,12 @@ def supported_geometry_ready_for_skip_soft_solve(
     grip leftovers belong to Stage-A hard projection, not soft LS.
     """
     del playback_anchored, equipment
-    if not (anchored and floor_clear and playback_support_geometry_passed
-            and source_support_trajectory_passed):
-        return False
-    if support_strategy == 'plant_projection':
-        # The stored-frame proxy is not playback evidence. The fitted rig's
-        # actual wrap is checked after this skip decision; a failed seam is
-        # routed to bounded Stage-B repair there.
-        return True
-    return False
+    # The stored-frame proxy is not playback evidence. The fitted rig's
+    # actual wrap is checked after this skip decision; a failed seam is
+    # routed to bounded Stage-B repair there.
+    return bool(anchored and floor_clear and playback_support_geometry_passed
+                and source_support_trajectory_passed
+                and support_strategy == 'plant_projection')
 
 
 def seam_boundary_coordinate_nudge(coordinates, rig, pinned, *, strength=0.55):
@@ -3676,15 +3668,18 @@ def root_leg_extension_projection_applicable(report, pinned, names, tracks=None)
     return True, None
 
 
-def root_leg_extension_projection_retained(previous_report, trial_report):
-    """Keep a trial only when it removes failures without any measured regression."""
+def _leg_projection_retention(previous_report, trial_report, *, source_contact):
+    """Check strict progress and reject regressions against the original evidence."""
+    failures = failed_check_names if source_contact else fit_failed_check_names
     previous_checks = (previous_report or {}).get('checks') or {}
     trial_checks = (trial_report or {}).get('checks') or {}
-    previous_failed = set(fit_failed_check_names(previous_checks))
-    trial_failed = set(fit_failed_check_names(trial_checks))
+    previous_failed = set(failures(previous_checks))
+    trial_failed = set(failures(trial_checks))
     reasons = []
     if not trial_failed < previous_failed:
         reasons.append('failed_checks_not_strictly_reduced')
+    if source_contact and 'contacts' in previous_failed and 'contacts' in trial_failed:
+        reasons.append('contact_failure_not_resolved')
     regressed = sorted(
         name for name, passed in previous_checks.items()
         if passed is True and trial_checks.get(name) is not True)
@@ -3696,9 +3691,14 @@ def root_leg_extension_projection_retained(previous_report, trial_report):
         reasons.append('contact_error_worsened')
     if trial_report.get('rangePreserved') is False:
         reasons.append('joint_range_not_preserved')
-    if polish_worsened_jerk(trial_report, previous_report.get('jerkAfter')):
+    if not source_contact and polish_worsened_jerk(trial_report, previous_report.get('jerkAfter')):
         reasons.append('jerk_worsened')
     return not reasons, reasons
+
+
+def root_leg_extension_projection_retained(previous_report, trial_report):
+    """Keep a trial only when it removes failures without any measured regression."""
+    return _leg_projection_retention(previous_report, trial_report, source_contact=False)
 
 
 SOURCE_CONTACT_LEG_PROJECTION_ALLOWED_CHECKS = frozenset(
@@ -4115,30 +4115,7 @@ def project_source_contact_articulation(coordinates, rig, reference, tracks,
 
 def source_contact_leg_projection_retained(previous_report, trial_report):
     """Retain only a strict failure reduction without any measured regression."""
-    previous_checks = (previous_report or {}).get('checks') or {}
-    trial_checks = (trial_report or {}).get('checks') or {}
-    previous_failed = set(failed_check_names(previous_checks))
-    trial_failed = set(failed_check_names(trial_checks))
-    reasons = []
-    if not trial_failed < previous_failed:
-        reasons.append('failed_checks_not_strictly_reduced')
-    # When the projection was admitted to repair a pre-existing contact
-    # failure, a proposal that leaves `contacts` failing has not delivered the
-    # coupled correction it was measured for, even if articulation cleared.
-    if 'contacts' in previous_failed and 'contacts' in trial_failed:
-        reasons.append('contact_failure_not_resolved')
-    regressed = sorted(
-        name for name, passed in previous_checks.items()
-        if passed is True and trial_checks.get(name) is not True)
-    if regressed:
-        reasons.append('previously_passing_checks_regressed')
-    previous_contact = float(previous_report.get('maximumContactErrorMeters') or 0.)
-    trial_contact = float(trial_report.get('maximumContactErrorMeters') or 0.)
-    if trial_contact > previous_contact + 1e-9:
-        reasons.append('contact_error_worsened')
-    if trial_report.get('rangePreserved') is False:
-        reasons.append('joint_range_not_preserved')
-    return not reasons, reasons
+    return _leg_projection_retention(previous_report, trial_report, source_contact=True)
 
 
 def source_contact_projection_pins(pinned, tracks, names, frame_count):
@@ -4163,33 +4140,21 @@ def source_contact_projection_pins(pinned, tracks, names, frame_count):
     return pins
 
 
-def attempt_source_contact_leg_projection(
-        coordinates, rig, pinned, source_reference, tracks, payload, names,
-        previous_report, validate, *, stage='C'):
-    """Project source foot articulation and leg extension before temporal repair.
-
-    ``validate`` receives ``(coordinates, refreshed_tracks)`` and must return
-    ``(candidate, report)``. The caller owns the rig state; a rejected trial
-    rolls ``rig.initial``/``rig.offsets`` back.
-    """
+def _attempt_leg_projection(rig, previous_report, stage, applicability, project, validate, *,
+                            source_contact):
+    applicable, reason = applicability
     block = {
-        'method': 'source_contact_leg_projection',
+        'method': 'source_contact_leg_projection' if source_contact else 'root_leg_extension_projection',
         'stage': stage,
-        'failedChecksBefore': sorted(failed_check_names(
-            previous_report.get('checks'))),
-        'contactBefore': float(
-            previous_report.get('maximumContactErrorMeters') or 0.),
+        'failedChecksBefore': sorted(failed_check_names(previous_report.get('checks'))),
+        'contactBefore': float(previous_report.get('maximumContactErrorMeters') or 0.),
         'jerkBefore': previous_report.get('jerkAfter'),
+        'attempted': bool(applicable),
     }
-    applicable, reason = source_contact_leg_projection_applicable(
-        previous_report, pinned, names, tracks, payload)
-    block['attempted'] = bool(applicable)
     if not applicable:
         block['reason'] = reason
         return None, block
-    # Retention compares against the report as it was before the proposal.
-    # Snapshot the measured fields so a validator call that mutates the shared
-    # report in place cannot turn this comparison into a self-comparison.
+    # Validation can mutate the shared report. Compare to the measured baseline.
     previous_measurement = {
         'checks': dict(previous_report.get('checks') or {}),
         'maximumContactErrorMeters': previous_report.get('maximumContactErrorMeters'),
@@ -4198,35 +4163,22 @@ def attempt_source_contact_leg_projection(
     }
     previous_initial = rig.initial.copy()
     previous_offsets = rig.offsets.copy()
-    effective_pins = source_contact_projection_pins(
-        pinned, tracks, names, rig.initial.shape[0])
     try:
-        corrected, refreshed_tracks, projection = (
-            project_source_contact_articulation(
-                coordinates, rig, source_reference, tracks, payload, pinned))
-        source_distances = root_leg_extension_source_distances(
-            source_reference, names)
-        if source_distances is not None:
-            corrected = project_root_leg_extension(
-                corrected, rig, effective_pins, source_distances)
-            projection['distanceProjectionApplied'] = True
-        trial_candidate, trial_report = validate(corrected, refreshed_tracks)
-    except SourceContactProjectionUnsupported as error:
-        rig.initial[:] = previous_initial
-        rig.offsets[:] = previous_offsets
-        block.update(retained=False, reason=error.reason,
-                     error=f'{type(error).__name__}: {error}')
-        return None, block
+        arguments, projection = project()
+        trial_candidate, trial_report = validate(*arguments)
     except Exception as error:
-        rig.initial[:] = previous_initial
-        rig.offsets[:] = previous_offsets
-        block.update(retained=False, reason='projection_validation_exception',
-                     error=f'{type(error).__name__}: {error}')
+        rig.initial[:], rig.offsets[:] = previous_initial, previous_offsets
+        reason = 'projection_validation_exception'
+        if source_contact and isinstance(error, SourceContactProjectionUnsupported):
+            reason = error.reason
+        block.update(retained=False, reason=reason, error=f'{type(error).__name__}: {error}')
         return None, block
-    retained, rejection_reasons = source_contact_leg_projection_retained(
-        previous_measurement, trial_report)
+    if source_contact:
+        block['projection'] = projection
+    retain = (source_contact_leg_projection_retained if source_contact
+              else root_leg_extension_projection_retained)
+    retained, rejection_reasons = retain(previous_measurement, trial_report)
     block.update({
-        'projection': projection,
         'failedChecksAfter': sorted(failed_check_names(
             trial_report.get('checks'))),
         'contactAfter': float(trial_report.get('maximumContactErrorMeters') or 0.),
@@ -4239,7 +4191,38 @@ def attempt_source_contact_leg_projection(
         rig.initial[:] = previous_initial
         rig.offsets[:] = previous_offsets
         return None, block
-    return (corrected, refreshed_tracks, trial_candidate, trial_report), block
+    return (*arguments, trial_candidate, trial_report), block
+
+
+def attempt_source_contact_leg_projection(
+        coordinates, rig, pinned, source_reference, tracks, payload, names,
+        previous_report, validate, *, stage='C'):
+    """Project source foot articulation and leg extension before temporal repair.
+
+    ``validate`` receives ``(coordinates, refreshed_tracks)`` and must return
+    ``(candidate, report)``. The caller owns the rig state; a rejected trial
+    rolls ``rig.initial``/``rig.offsets`` back.
+    """
+    applicability = source_contact_leg_projection_applicable(
+        previous_report, pinned, names, tracks, payload)
+    if applicability[0]:
+        effective_pins = source_contact_projection_pins(
+            pinned, tracks, names, rig.initial.shape[0])
+
+    def project():
+        corrected, refreshed_tracks, projection = (
+            project_source_contact_articulation(
+                coordinates, rig, source_reference, tracks, payload, pinned))
+        source_distances = root_leg_extension_source_distances(
+            source_reference, names)
+        if source_distances is not None:
+            corrected = project_root_leg_extension(
+                corrected, rig, effective_pins, source_distances)
+            projection['distanceProjectionApplied'] = True
+        return (corrected, refreshed_tracks), projection
+
+    return _attempt_leg_projection(
+        rig, previous_report, stage, applicability, project, validate, source_contact=True)
 
 
 def attempt_root_leg_extension_projection(
@@ -4252,61 +4235,20 @@ def attempt_root_leg_extension_projection(
     only when it strictly reduces failed checks while preserving contact,
     range and jerk; otherwise rig state is rolled back and ``None`` returned.
     """
-    reported_contact = float(previous_report.get('maximumContactErrorMeters') or 0.)
-    block = {
-        'method': 'root_leg_extension_projection',
-        'stage': stage,
-        'failedChecksBefore': sorted(failed_check_names(
-            previous_report.get('checks'))),
-        'contactBefore': reported_contact,
-        'jerkBefore': previous_report.get('jerkAfter'),
-    }
-    applicable, reason = root_leg_extension_projection_applicable(
+    applicability = root_leg_extension_projection_applicable(
         previous_report, pinned, names, tracks)
-    block['attempted'] = bool(applicable)
-    if not applicable:
-        block['reason'] = reason
-        return None, block
-    # See attempt_source_contact_leg_projection: the baseline must not alias a
-    # report that the proposal validator may mutate.
-    previous_measurement = {
-        'checks': dict(previous_report.get('checks') or {}),
-        'maximumContactErrorMeters': previous_report.get('maximumContactErrorMeters'),
-        'jerkAfter': previous_report.get('jerkAfter'),
-        'rangePreserved': previous_report.get('rangePreserved'),
-    }
-    source_distances = root_leg_extension_source_distances(source_reference, names)
-    if source_distances is None:
-        block.update(reason='source_extension_unavailable', attempted=False)
-        return None, block
-    previous_initial = rig.initial.copy()
-    previous_offsets = rig.offsets.copy()
-    try:
+    if applicability[0]:
+        source_distances = root_leg_extension_source_distances(source_reference, names)
+        if source_distances is None:
+            applicability = False, 'source_extension_unavailable'
+
+    def project():
         projected = project_root_leg_extension(
             np.asarray(coordinates, dtype=float), rig, pinned, source_distances)
-        trial_candidate, trial_report = validate(projected)
-    except Exception as error:
-        rig.initial[:] = previous_initial
-        rig.offsets[:] = previous_offsets
-        block.update(retained=False, reason='projection_validation_exception',
-                     error=f'{type(error).__name__}: {error}')
-        return None, block
-    retained, rejection_reasons = root_leg_extension_projection_retained(
-        previous_measurement, trial_report)
-    block.update({
-        'failedChecksAfter': sorted(failed_check_names(
-            trial_report.get('checks'))),
-        'contactAfter': float(trial_report.get('maximumContactErrorMeters') or 0.),
-        'jerkAfter': trial_report.get('jerkAfter'),
-        'rangePreserved': trial_report.get('rangePreserved'),
-        'retained': bool(retained),
-        'rejectionReasons': rejection_reasons,
-    })
-    if not retained:
-        rig.initial[:] = previous_initial
-        rig.offsets[:] = previous_offsets
-        return None, block
-    return (projected, trial_candidate, trial_report), block
+        return (projected,), None
+
+    return _attempt_leg_projection(
+        rig, previous_report, stage, applicability, project, validate, source_contact=False)
 
 
 def _ground_pose_check(admission, sampling, *, stance_payload=None):
@@ -5028,6 +4970,23 @@ def retract_contact_root_pose_coordinates(coordinates, rig, pinned, contact_targ
     return construct(values + high*(projected-values))
 
 
+def _quarter_frame_cursors(count, cyclic):
+    interval_count = count if cyclic else count - 1
+    return (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
+
+
+def _playback_contact_grid(pinned, rig, count, cyclic):
+    interval_count = count if cyclic else count - 1
+    cursors = _quarter_frame_cursors(count, cyclic)
+    first = np.floor(cursors).astype(int)
+    last = (first + 1) % count if cyclic else np.minimum(first + 1, count - 1)
+    from exercise_motion_pkg.contact_constraints import interpolated_contact_mask
+    active = interpolated_contact_mask(
+        pinned, first, last, rig.contact_anchor_ids,
+        model_pinned=getattr(rig, 'model_intent_contact_mask', None))
+    return interval_count, cursors, first, last, active
+
+
 def _playback_contact_sample_error(coordinates, rig, pinned, contact_targets, *, cyclic=False):
     """Peak planted-contact error on the same quarter-frame samples playback uses."""
     coords = np.asarray(coordinates, dtype=float)
@@ -5036,14 +4995,8 @@ def _playback_contact_sample_error(coordinates, rig, pinned, contact_targets, *,
     if count < 2 or not np.any(pinned):
         return 0.
     from exercise_motion_pkg.rig_sampling import sample_rig
-    interval_count = count if cyclic else count - 1
-    cursors = (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
-    first = np.floor(cursors).astype(int)
-    last = (first + 1) % count if cyclic else np.minimum(first + 1, count - 1)
-    from exercise_motion_pkg.contact_constraints import interpolated_contact_mask
-    active = interpolated_contact_mask(
-        pinned, first, last, rig.contact_anchor_ids,
-        model_pinned=getattr(rig, 'model_intent_contact_mask', None))
+    _, cursors, first, _, active = _playback_contact_grid(
+        pinned, rig, count, cyclic)
     if not np.any(active):
         return 0.
     sampled = sample_rig(_sampling_payload(rig, coords), cursors, wrap=cyclic)
@@ -5127,8 +5080,7 @@ def _playback_support_geometry_passed(coordinates, rig, payload, *, cyclic=False
     if count < 2:
         return False
     from exercise_motion_pkg.rig_sampling import sample_rig
-    interval_count = count if cyclic else count - 1
-    cursors = (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
+    cursors = _quarter_frame_cursors(count, cyclic)
     sampled = sample_rig(_sampling_payload(rig, coordinates), cursors, wrap=cyclic)
     payload = {**payload, '_materialRegionKeyframePoints': rig.decode(coordinates)}
     return bool(validate_support_geometry(
@@ -5140,8 +5092,7 @@ def _playback_floor_penetration(coordinates, rig, *, cyclic=False, floor=None):
         return 0.
     from exercise_motion_pkg.rig_sampling import sample_rig
     count = len(coordinates)
-    interval_count = count if cyclic else count - 1
-    cursors = (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
+    cursors = _quarter_frame_cursors(count, cyclic)
     sampled = sample_rig(_sampling_payload(rig, coordinates), cursors, wrap=cyclic)
     return max(0., float(floor) - float(sampled[:, :, 1].min()))
 
@@ -5161,14 +5112,8 @@ def _playback_failing_intervals(coordinates, rig, pinned, contact_targets, *,
     if count < 2 or not np.any(pinned):
         return []
     from exercise_motion_pkg.rig_sampling import sample_rig
-    interval_count = count if cyclic else count - 1
-    cursors = (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
-    first = np.floor(cursors).astype(int)
-    last = (first + 1) % count if cyclic else np.minimum(first + 1, count - 1)
-    from exercise_motion_pkg.contact_constraints import interpolated_contact_mask
-    active = interpolated_contact_mask(
-        pinned, first, last, rig.contact_anchor_ids,
-        model_pinned=getattr(rig, 'model_intent_contact_mask', None))
+    interval_count, cursors, first, _, active = _playback_contact_grid(
+        pinned, rig, count, cyclic)
     if not np.any(active):
         return []
     sampled = sample_rig(_sampling_payload(rig, coords), cursors, wrap=cyclic)
@@ -5721,6 +5666,26 @@ def _hermite_stencil_frames(intervals, count, *, cyclic):
     return sorted(frames)
 
 
+def _scatter_frame_parts(base, parts, values):
+    trial = base.copy()
+    offset = 0
+    for frame, begin, end in parts:
+        width = end - begin
+        trial[frame, begin:end] = values[offset:offset + width]
+        offset += width
+    return trial
+
+
+def _scatter_span_parts(base, spans, values):
+    trial = base.copy()
+    offset = 0
+    for start, stop in spans:
+        width = stop - start
+        trial[start:stop] = values[offset:offset + width]
+        offset += width
+    return trial
+
+
 def _trf_playback_run_coupled(
         coordinates, intervals, rig, pinned, contact_targets, chain, *,
         cyclic=False, floor=None, max_nfev=40, deadline=None, spike_reference=None):
@@ -5845,13 +5810,7 @@ def _trf_playback_run_coupled(
         pass
 
     def unpack(values):
-        trial = coords.copy()
-        offset = 0
-        for frame, begin, end in parts:
-            width = end - begin
-            trial[frame, begin:end] = values[offset:offset + width]
-            offset += width
-        return trial
+        return _scatter_frame_parts(coords, parts, values)
 
     def residual(values):
         nonlocal best_values, best_cost, best_contact_values, best_contact_cost
@@ -5989,13 +5948,7 @@ def _trf_playback_interval(pair, rig, pair_pin, pair_targets, active, chain, *,
     original = x0.copy()
 
     def unpack(values):
-        trial = pair.copy()
-        offset = 0
-        for local_i, begin, end in parts:
-            width = end - begin
-            trial[local_i, begin:end] = values[offset:offset + width]
-            offset += width
-        return trial
+        return _scatter_frame_parts(pair, parts, values)
 
     def residual(values):
         if deadline is not None and monotonic() >= deadline:
@@ -6073,6 +6026,18 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
     original_coordinates = coords.copy()
     original_points = rig.decode(coords)
     reference_points = original_points if spike_reference is None else np.asarray(spike_reference)
+
+    def failing_intervals(values):
+        return _playback_failing_intervals(
+            values, rig, pinned, targets, cyclic=cyclic, floor=floor)
+
+    def contact_error(values):
+        return _playback_contact_sample_error(
+            values, rig, pinned, targets, cyclic=cyclic)
+
+    def contact_clear(values):
+        return contact_error(values) < PLAYBACK_CONTACT_LIMIT_METERS
+
     from exercise_motion_pkg.anatomy_constraints import hinge_direction_events
 
     def jerk(points):
@@ -6137,8 +6102,7 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
         repaired_error = float(np.max(np.linalg.norm(
             (rig.decode(repaired) - contact_targets)[pinned], axis=-1), initial=0.))
         if (repaired_error < KEYFRAME_CONTACT_LIMIT_METERS
-                and not _playback_failing_intervals(
-                    repaired, rig, pinned, targets, cyclic=cyclic, floor=floor)):
+                and not failing_intervals(repaired)):
             return repaired
         return safe
 
@@ -6153,8 +6117,7 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
         coords = _root_shift_failing_playback_intervals(
             coords, rig, pinned, targets, cyclic=cyclic, floor=floor, failing=failing,
             passes=8)
-        failing = _playback_failing_intervals(
-            coords, rig, pinned, targets, cyclic=cyclic, floor=floor)
+        failing = failing_intervals(coords)
         if not failing:
             return finalize_projection(coords)
         leftover_frames = sorted({f for start in failing for f in (start, (start + 1) % count)})
@@ -6167,8 +6130,7 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
             coords = _root_shift_failing_playback_intervals(
                 coords, rig, pinned, targets, cyclic=cyclic, floor=floor, failing=failing,
                 passes=6)
-            failing = _playback_failing_intervals(
-                coords, rig, pinned, targets, cyclic=cyclic, floor=floor)
+            failing = failing_intervals(coords)
             if not failing:
                 return finalize_projection(coords)
             key_peak = float(np.max(np.linalg.norm(
@@ -6187,8 +6149,7 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
                 coords[list(frames)].copy(), rig, pair_pin, targets[list(frames)],
                 active, chain, floor=floor, max_nfev=max_nfev, deadline=deadline)
             coords[list(frames)] = projected
-        failing = _playback_failing_intervals(
-            coords, rig, pinned, targets, cyclic=cyclic, floor=floor)
+        failing = failing_intervals(coords)
         if not failing:
             return finalize_projection(coords)
         key_peak = float(np.max(np.linalg.norm(
@@ -6205,8 +6166,7 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
     # Endpoints hold: hermite-stencil TRF on contiguous failing runs. Sparse seams
     # must be iterated — a joint residual over all gaps often stalls, while
     # per-run distal solves accumulate to the playback gate.
-    play_peak = _playback_contact_sample_error(
-        coords, rig, pinned, targets, cyclic=cyclic)
+    play_peak = contact_error(coords)
     near_miss_mid = endpoints_hold and play_peak < 0.003
     # Hip sockets have no independent rotation in the fixed rig. Include their
     # movable parent so a planted-foot trajectory can adjust its proximal frame.
@@ -6220,19 +6180,15 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
                 coords, failing, rig, pinned, targets, [],
                 cyclic=cyclic, floor=floor, max_nfev=max(6, int(max_nfev)),
                 deadline=deadline)
-            if (_playback_contact_sample_error(
-                    coords, rig, pinned, targets, cyclic=cyclic)
-                    < PLAYBACK_CONTACT_LIMIT_METERS):
+            if contact_clear(coords):
                 return finalize_projection(coords)
-            failing = _playback_failing_intervals(
-                coords, rig, pinned, targets, cyclic=cyclic, floor=floor)
+            failing = failing_intervals(coords)
         for _ in range(8):
             if not failing:
                 return finalize_projection(coords)
             if deadline is not None and monotonic() >= deadline:
                 break
-            before = _playback_contact_sample_error(
-                coords, rig, pinned, targets, cyclic=cyclic)
+            before = contact_error(coords)
             for run_start, run_end in _contiguous_interval_runs(failing):
                 if deadline is not None:
                     remaining = deadline - monotonic()
@@ -6260,14 +6216,10 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
                             max_nfev=run_nfev, deadline=deadline)
                         if np.array_equal(retain_safe_projection(retry), retry):
                             coords = retry
-                if (_playback_contact_sample_error(
-                        coords, rig, pinned, targets, cyclic=cyclic)
-                        < PLAYBACK_CONTACT_LIMIT_METERS):
+                if contact_clear(coords):
                     return finalize_projection(coords)
-            failing = _playback_failing_intervals(
-                coords, rig, pinned, targets, cyclic=cyclic, floor=floor)
-            after = _playback_contact_sample_error(
-                coords, rig, pinned, targets, cyclic=cyclic)
+            failing = failing_intervals(coords)
+            after = contact_error(coords)
             if after < PLAYBACK_CONTACT_LIMIT_METERS:
                 return finalize_projection(coords)
             if after >= before * 0.995 and after >= PLAYBACK_CONTACT_LIMIT_METERS:
@@ -6280,30 +6232,23 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
                         coords, failing, rig, pinned, targets, [],
                         cyclic=cyclic, floor=floor, max_nfev=max(6, int(max_nfev)),
                         deadline=deadline)
-                    if (_playback_contact_sample_error(
-                            coords, rig, pinned, targets, cyclic=cyclic)
-                            < PLAYBACK_CONTACT_LIMIT_METERS):
+                    if contact_clear(coords):
                         return finalize_projection(coords)
-                    failing = _playback_failing_intervals(
-                        coords, rig, pinned, targets, cyclic=cyclic, floor=floor)
+                    failing = failing_intervals(coords)
                 if deadline is not None and deadline - monotonic() < 2.0:
                     break
                 # Stall: one joint distal solve on remaining gaps.
                 coords = project_run(
                     coords, failing, rig, pinned, targets, chain,
                     cyclic=cyclic, floor=floor, max_nfev=max(nfev, 16), deadline=deadline)
-                if (_playback_contact_sample_error(
-                        coords, rig, pinned, targets, cyclic=cyclic)
-                        < PLAYBACK_CONTACT_LIMIT_METERS):
+                if contact_clear(coords):
                     return finalize_projection(coords)
                 break
         # Final near-gate root pass if distal iterations left a sub-mm miss.
-        after = _playback_contact_sample_error(
-            coords, rig, pinned, targets, cyclic=cyclic)
+        after = contact_error(coords)
         if (PLAYBACK_CONTACT_LIMIT_METERS <= after < 0.001
                 and (deadline is None or monotonic() < deadline)):
-            leftover = _playback_failing_intervals(
-                coords, rig, pinned, targets, cyclic=cyclic, floor=floor)
+            leftover = failing_intervals(coords)
             if leftover:
                 coords = project_run(
                     coords, leftover, rig, pinned, targets, [],
@@ -6322,9 +6267,7 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
             coords = project_run(
                 coords, list(range(cursor, chunk_end + 1)), rig, pinned, targets, chain,
                 cyclic=cyclic, floor=floor, max_nfev=nfev, deadline=deadline)
-            if (_playback_contact_sample_error(
-                    coords, rig, pinned, targets, cyclic=cyclic)
-                    < PLAYBACK_CONTACT_LIMIT_METERS):
+            if contact_clear(coords):
                 return finalize_projection(coords)
             if chunk_end >= run_end:
                 break
@@ -6505,6 +6448,59 @@ def _plant_projection_continuity_seed(coords, observed, frame, rig, chain, pinne
     return seed
 
 
+def _frame_trf_projection(
+        frame_coords, parts, rig, *, error_fn, residual_fn, jacobian_fn,
+        weights, early_rule, max_nfev, deadline, best_error):
+    weight, prior_weight = weights
+    early_limit, early_strict = early_rule
+    x0 = np.concatenate([frame_coords[start:stop] for start, stop in parts])
+    original = x0.copy()
+    columns = np.array([
+        column for start, stop in parts for column in range(start, stop)])
+    best_values = x0.copy()
+    before = float(error_fn(rig.decode(frame_coords[None, :])))
+
+    class FrameReached(Exception):
+        pass
+
+    def unpack(values):
+        return _scatter_span_parts(frame_coords, parts, values)
+
+    def residual(values):
+        nonlocal best_values, best_error
+        if deadline is not None and monotonic() >= deadline:
+            raise TimeoutError
+        points = rig.decode(unpack(values)[None, :])
+        residual_value, error = residual_fn(points, values, original)
+        if error < best_error:
+            best_values, best_error = values.copy(), error
+        reached = error < early_limit if early_strict else error <= early_limit
+        if reached:
+            raise FrameReached
+        return residual_value
+
+    def jacobian(values):
+        if deadline is not None and monotonic() >= deadline:
+            raise TimeoutError
+        return _batched_projection_jacobian(
+            rig, unpack(values), columns,
+            lambda points: jacobian_fn(points), weight, prior_weight)
+
+    try:
+        solved = least_squares(
+            residual, x0, jac=jacobian, method='trf', max_nfev=int(max_nfev),
+            ftol=1e-10, xtol=1e-10)
+        projected = unpack(solved.x)
+    except (FrameReached, TimeoutError):
+        projected = unpack(best_values)
+    except (np.linalg.LinAlgError, ValueError):
+        return frame_coords, before
+    after = float(error_fn(rig.decode(projected[None, :])))
+    if after <= before * 1.01:
+        return projected, after
+    return frame_coords, before
+
+
 def project_contact_plant_coordinates(coordinates, rig, pinned, contact_targets, *, max_nfev=40,
                                       freeze_root=False, preserve_root_posture=False, deadline=None):
     """Hard-project root + planted-chain DOFs onto contact targets.
@@ -6548,57 +6544,24 @@ def project_contact_plant_coordinates(coordinates, rig, pinned, contact_targets,
             parts.append((slot, slot + 3))
         if not parts:
             return frame_coords
-        x0 = np.concatenate([frame_coords[start:stop] for start, stop in parts])
-        original = x0.copy()
-        columns = np.array([column for start, stop in parts for column in range(start, stop)])
-        best_values, best_error = x0.copy(), float('inf')
+        def error(points):
+            return float(np.max(np.linalg.norm(
+                (points[0] - frame_targets)[frame_pin], axis=-1), initial=0.))
 
-        class ContactReached(Exception):
-            pass
+        def residual(points, values, original):
+            err = (points[0] - frame_targets)[frame_pin].ravel()
+            error_value = float(np.max(
+                np.linalg.norm(err.reshape(-1, 3), axis=-1), initial=0.))
+            return np.r_[2000. * err, 0.05 * (values - original)], error_value
 
-        def unpack(values):
-            trial = frame_coords.copy()
-            offset = 0
-            for start, stop in parts:
-                width = stop - start
-                trial[start:stop] = values[offset:offset + width]
-                offset += width
-            return trial
-
-        def residual(values):
-            nonlocal best_values, best_error
-            if deadline is not None and monotonic() >= deadline:
-                raise TimeoutError
-            points = rig.decode(unpack(values)[None, :])[0]
-            err = (points - frame_targets)[frame_pin].ravel()
-            error = float(np.max(np.linalg.norm(err.reshape(-1, 3), axis=-1), initial=0.))
-            if error < best_error:
-                best_values, best_error = values.copy(), error
-            if error < .05 * PLAYBACK_CONTACT_LIMIT_METERS:
-                raise ContactReached
-            return np.r_[2000. * err, 0.05 * (values - original)]
-
-        def jacobian(values):
-            if deadline is not None and monotonic() >= deadline:
-                raise TimeoutError
-            return _batched_projection_jacobian(
-                rig, unpack(values), columns,
-                lambda points: (points - frame_targets)[:, frame_pin], 2000., .05)
-
-        before = float(np.max(np.linalg.norm(
-            (rig.decode(frame_coords[None, :])[0] - frame_targets)[frame_pin], axis=-1), initial=0.))
-        try:
-            solved = least_squares(
-                residual, x0, jac=jacobian, method='trf', max_nfev=int(frame_max_nfev),
-                ftol=1e-10, xtol=1e-10)
-            projected = unpack(solved.x)
-        except (ContactReached, TimeoutError):
-            projected = unpack(best_values)
-        except (np.linalg.LinAlgError, ValueError):
-            return frame_coords
-        after = float(np.max(np.linalg.norm(
-            (rig.decode(projected[None, :])[0] - frame_targets)[frame_pin], axis=-1), initial=0.))
-        return projected if after <= before * 1.01 else frame_coords
+        projected, _ = _frame_trf_projection(
+            frame_coords, parts, rig,
+            error_fn=error, residual_fn=residual,
+            jacobian_fn=lambda points: (points - frame_targets)[:, frame_pin],
+            weights=(2000., .05),
+            early_rule=(.05 * PLAYBACK_CONTACT_LIMIT_METERS, True),
+            max_nfev=frame_max_nfev, deadline=deadline, best_error=float('inf'))
+        return projected
 
     # Prefer per-frame whenever a deadline is set or the clip is long enough that
     # a joint TRF would dominate the budget. Multiple passes over still-failing
@@ -6656,13 +6619,7 @@ def project_contact_plant_coordinates(coordinates, rig, pinned, contact_targets,
     original = x0.copy()
 
     def unpack(values):
-        trial = coords.copy()
-        offset = 0
-        for frame, start, stop in parts:
-            width = stop - start
-            trial[frame, start:stop] = values[offset:offset + width]
-            offset += width
-        return trial
+        return _scatter_frame_parts(coords, parts, values)
 
     def residual(values):
         if deadline is not None and monotonic() >= deadline:
@@ -6734,6 +6691,7 @@ def project_rigid_pair_grip_coordinates(coordinates, rig, names, equipment, *,
     from exercise_motion_pkg.equipment_constraints import grip_residual
 
     tolerance = float(equipment.get('toleranceMeters') or 0.005)
+    arm_parts = [(slot, slot + 3) for slot in arm_slots]
     for _pass in range(3):
         if deadline is not None and monotonic() >= deadline:
             break
@@ -6746,53 +6704,22 @@ def project_rigid_pair_grip_coordinates(coordinates, rig, names, equipment, *,
                 rig.decode(frame_coords[None, :]), names, equipment)).max(initial=0.))
             if before <= tolerance:
                 continue
-            x0 = np.concatenate([frame_coords[slot:slot + 3] for slot in arm_slots])
-            original = x0.copy()
-            columns = np.array([slot + axis for slot in arm_slots for axis in range(3)])
-            best_values, best_error = x0.copy(), before
+            def error(points):
+                return float(abs(grip_residual(points, names, equipment)).max(
+                    initial=0.))
 
-            class GripReached(Exception):
-                pass
-
-            def unpack(values, base=frame_coords):
-                trial = base.copy()
-                offset = 0
-                for slot in arm_slots:
-                    trial[slot:slot + 3] = values[offset:offset + 3]
-                    offset += 3
-                return trial
-
-            def residual(values, prior=original):
-                nonlocal best_values, best_error
-                if deadline is not None and monotonic() >= deadline:
-                    raise TimeoutError
-                points = rig.decode(unpack(values)[None, :])
+            def residual(points, values, original):
                 grip = grip_residual(points, names, equipment).ravel()
-                error = float(np.max(abs(grip), initial=0.))
-                if error < best_error:
-                    best_values, best_error = values.copy(), error
-                if error <= .05 * tolerance:
-                    raise GripReached
-                return np.r_[8000. * grip, 0.02 * (values - prior)]
+                return (np.r_[8000. * grip, 0.02 * (values - original)],
+                        float(np.max(abs(grip), initial=0.)))
 
-            def jacobian(values):
-                if deadline is not None and monotonic() >= deadline:
-                    raise TimeoutError
-                return _batched_projection_jacobian(
-                    rig, unpack(values), columns,
-                    lambda points: grip_residual(points, names, equipment), 8000., .02)
-
-            try:
-                solved = least_squares(
-                    residual, x0, jac=jacobian, method='trf', max_nfev=max(1, int(max_nfev)),
-                    ftol=1e-10, xtol=1e-10)
-                projected = unpack(solved.x)
-            except (GripReached, TimeoutError):
-                projected = unpack(best_values)
-            except (np.linalg.LinAlgError, ValueError):
-                continue
-            after = float(abs(grip_residual(
-                rig.decode(projected[None, :]), names, equipment)).max(initial=0.))
+            projected, after = _frame_trf_projection(
+                frame_coords, arm_parts, rig,
+                error_fn=error, residual_fn=residual,
+                jacobian_fn=lambda points: grip_residual(points, names, equipment),
+                weights=(8000., .02), early_rule=(.05 * tolerance, False),
+                max_nfev=max(1, int(max_nfev)), deadline=deadline,
+                best_error=before)
             if after <= before * 1.01:
                 coords[frame] = projected
                 if after < before * 0.98:
@@ -6818,7 +6745,7 @@ def _playback_grip_failing_intervals(coordinates, rig, names, equipment, *,
         return []
     tolerance = float(equipment.get('toleranceMeters') or 0.005)
     interval_count = count if cyclic else count - 1
-    cursors = (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
+    cursors = _quarter_frame_cursors(count, cyclic)
     sampled = sample_rig(_sampling_payload(rig, coords), cursors, wrap=cyclic)
     failing = []
     for start in range(interval_count):
@@ -6839,8 +6766,7 @@ def _playback_grip_sample_error(coordinates, rig, names, equipment, *, cyclic=Fa
     count = len(coords)
     if count < 2:
         return 0.
-    interval_count = count if cyclic else count - 1
-    cursors = (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
+    cursors = _quarter_frame_cursors(count, cyclic)
     sampled = sample_rig(_sampling_payload(rig, coords), cursors, wrap=cyclic)
     return float(abs(grip_residual(sampled, names, equipment)).max(initial=0.))
 
@@ -6895,13 +6821,7 @@ def project_playback_rigid_pair_grip(coordinates, rig, names, equipment, *,
             correction_scale = max(body_scale(rig.decode(coords), names), 1e-9)
 
             def unpack(values, _parts=parts):
-                trial = coords.copy()
-                offset = 0
-                for frame, begin, end in _parts:
-                    width = end - begin
-                    trial[frame, begin:end] = values[offset:offset + width]
-                    offset += width
-                return trial
+                return _scatter_frame_parts(coords, _parts, values)
 
             mid_cursors = np.asarray(
                 [start + frac for start in intervals for frac in (.25, .5, .75)],
@@ -10255,113 +10175,110 @@ def solve_reduced_coupled_feasible_step(
         if deadline is not None and clock() > float(deadline):
             raise TimeoutError('reduced feasibility deadline exceeded')
 
-    def constraint_values(coefficients):
-        _deadline_check()
+    def constraint_array(coefficients, *, with_gradient):
+        if not with_gradient:
+            _deadline_check()
         z = _z(coefficients)
+        pad = np.zeros(dimension, dtype=float) if with_gradient else None
         values = []
-        for item, limit in zip(contacts, radii):
-            vector = (np.asarray(item['c0'], dtype=float)
-                      + np.asarray(item['A'], dtype=float) @ z)
-            values.append(1. - float(vector @ vector) / (limit * limit))
-        for item, limit in zip(temporals, temporal_limits):
-            vector = (np.asarray(item['v0'], dtype=float)
-                      + np.asarray(item['V'], dtype=float) @ z)
-            values.append(1. - float(vector @ vector) / (
-                float(item['sampleCount']) * limit * limit))
-        for item in linear_scalars:
-            value = float(item['g0']) + float(np.asarray(item['G'], dtype=float) @ z)
-            limit = float(item['limit'])
-            if item.get('kind', 'upper') == 'upper':
-                values.append(limit - value)
-            else:
-                values.append(value - limit)
-        for item in norm_scalars:
-            vector = (np.asarray(item['vector'], dtype=float)
-                      + np.asarray(item['A'], dtype=float) @ z)
-            ceiling_radius = float(item['radiusMeters'])
-            values.append(1. - float(vector @ vector) / (
-                ceiling_radius * ceiling_radius))
-        for kind, item, branches in epigraph_terms:
-            if kind == 'norm':
-                t = float(coefficients[column_count])
-                for spec in branches:
-                    vector = (np.asarray(spec['vector'], dtype=float)
-                              + np.asarray(spec['A'], dtype=float) @ z)
-                    floor = float(spec['floorMeters'])
-                    violation = (float(np.linalg.norm(vector))
-                                 - float(spec['physicalRightHandSideMeters'])) / floor
-                    # Variable-t affine RHS: keep the unsquared norm callback.
-                    # Squaring a t-dependent right-hand side is non-convex.
-                    values.append(t - violation)
-            else:
-                value = (float(item['value0'])
-                         + float(np.asarray(item['gradient'], dtype=float) @ z))
-                values.append(float(coefficients[column_count]) - value)
-        if use_epigraph:
-            values.append(float(coefficients[column_count]))
-        if enforce_full_cost_nonincrease or full_cost_allowance > 0.:
-            values.append(full_cost_allowance - float(Jtr @ z))
-        values.append(1. - float(z @ z) / (radius * radius))
-        return np.asarray(values, dtype=float)
-
-    def constraint_gradient(coefficients):
-        z = _z(coefficients)
         rows = []
-        pad = np.zeros(dimension, dtype=float)
         for item, limit in zip(contacts, radii):
             A = np.asarray(item['A'], dtype=float)
             vector = np.asarray(item['c0'], dtype=float) + A @ z
-            row = pad.copy()
-            row[:column_count] = -2. * (vector @ A) / (limit * limit)
-            rows.append(row)
+            if with_gradient:
+                row = pad.copy()
+                row[:column_count] = -2. * (vector @ A) / (limit * limit)
+                rows.append(row)
+            else:
+                values.append(1. - float(vector @ vector) / (limit * limit))
         for item, limit in zip(temporals, temporal_limits):
             V = np.asarray(item['V'], dtype=float)
             vector = np.asarray(item['v0'], dtype=float) + V @ z
-            row = pad.copy()
-            row[:column_count] = -2. * (vector @ V) / (
-                float(item['sampleCount']) * limit * limit)
-            rows.append(row)
+            if with_gradient:
+                row = pad.copy()
+                row[:column_count] = -2. * (vector @ V) / (
+                    float(item['sampleCount']) * limit * limit)
+                rows.append(row)
+            else:
+                values.append(1. - float(vector @ vector) / (
+                    float(item['sampleCount']) * limit * limit))
         for item in linear_scalars:
-            row = pad.copy()
-            sign = -1. if item.get('kind', 'upper') == 'upper' else 1.
-            row[:column_count] = sign * np.asarray(item['G'], dtype=float)
-            rows.append(row)
+            G = np.asarray(item['G'], dtype=float)
+            upper = item.get('kind', 'upper') == 'upper'
+            if with_gradient:
+                row = pad.copy()
+                row[:column_count] = (-1. if upper else 1.) * G
+                rows.append(row)
+            else:
+                value = float(item['g0']) + float(G @ z)
+                limit = float(item['limit'])
+                values.append(limit - value if upper else value - limit)
         for item in norm_scalars:
             A = np.asarray(item['A'], dtype=float)
             vector = np.asarray(item['vector'], dtype=float) + A @ z
             ceiling_radius = float(item['radiusMeters'])
-            row = pad.copy()
-            row[:column_count] = -2. * (vector @ A) / (
-                ceiling_radius * ceiling_radius)
-            rows.append(row)
+            if with_gradient:
+                row = pad.copy()
+                row[:column_count] = -2. * (vector @ A) / (
+                    ceiling_radius * ceiling_radius)
+                rows.append(row)
+            else:
+                values.append(1. - float(vector @ vector) / (
+                    ceiling_radius * ceiling_radius))
         for kind, item, branches in epigraph_terms:
             if kind == 'norm':
+                t = float(coefficients[column_count])
                 for spec in branches:
                     A = np.asarray(spec['A'], dtype=float)
                     vector = np.asarray(spec['vector'], dtype=float) + A @ z
-                    norm = max(float(np.linalg.norm(vector)), 1e-12)
                     floor = float(spec['floorMeters'])
+                    if with_gradient:
+                        norm = max(float(np.linalg.norm(vector)), 1e-12)
+                        row = pad.copy()
+                        row[:column_count] = -(vector @ A) / (norm * floor)
+                        row[column_count] = 1.
+                        rows.append(row)
+                    else:
+                        violation = (float(np.linalg.norm(vector))
+                                     - float(spec['physicalRightHandSideMeters'])) / floor
+                        values.append(t - violation)
+            else:
+                if with_gradient:
                     row = pad.copy()
-                    row[:column_count] = -(vector @ A) / (norm * floor)
+                    row[:column_count] = -np.asarray(item['gradient'], dtype=float)
                     row[column_count] = 1.
                     rows.append(row)
-            else:
+                else:
+                    value = (float(item['value0'])
+                             + float(np.asarray(item['gradient'], dtype=float) @ z))
+                    values.append(float(coefficients[column_count]) - value)
+        if use_epigraph:
+            if with_gradient:
                 row = pad.copy()
-                row[:column_count] = -np.asarray(item['gradient'], dtype=float)
                 row[column_count] = 1.
                 rows.append(row)
-        if use_epigraph:
-            row = pad.copy()
-            row[column_count] = 1.
-            rows.append(row)
+            else:
+                values.append(float(coefficients[column_count]))
         if enforce_full_cost_nonincrease or full_cost_allowance > 0.:
+            if with_gradient:
+                row = pad.copy()
+                row[:column_count] = -Jtr
+                rows.append(row)
+            else:
+                values.append(full_cost_allowance - float(Jtr @ z))
+        if with_gradient:
             row = pad.copy()
-            row[:column_count] = -Jtr
+            row[:column_count] = -2. * z / (radius * radius)
             rows.append(row)
-        row = pad.copy()
-        row[:column_count] = -2. * z / (radius * radius)
-        rows.append(row)
-        return np.asarray(rows, dtype=float)
+            return np.asarray(rows, dtype=float)
+        values.append(1. - float(z @ z) / (radius * radius))
+        return np.asarray(values, dtype=float)
+
+    def constraint_values(coefficients):
+        return constraint_array(coefficients, with_gradient=False)
+
+    def constraint_gradient(coefficients):
+        return constraint_array(coefficients, with_gradient=True)
 
     constraints = [{'type': 'ineq', 'fun': constraint_values,
                     'jac': constraint_gradient}]
@@ -16549,7 +16466,7 @@ def _source_physical_foot_layout(constraint, rig, coordinates):
 def _source_physical_foot_jacobian(constraint, rig, coordinates, probe_batch=None):
     """Differentiate physical rows using their shared sparse row ownership."""
     _setup_started = monotonic()
-    from scipy.optimize._numdiff import approx_derivative, group_columns
+    from scipy.optimize._numdiff import group_columns
     values = np.asarray(coordinates, dtype=float).reshape(-1, rig.width)
     wrap = bool(constraint.get('_nativeFootObservationWrap', False))
     layout = _source_physical_foot_layout(constraint, rig, values)
@@ -16623,25 +16540,12 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates, probe_batch=Non
     for index, observation in enumerate(bound_ray_all):
         side_observations.setdefault(observation.get('sourceSide'), []).append(index)
 
-    def probe_rows(
-        probe_flat, ray_indices, native_indices, heel_indices,
-        *, subset_ray=None, subset_native=None, subset_heel=None, obs_indices=None,
-    ):
-        """Row vector and ray angles for the requested observation slices at one probe."""
+    def probe_rows(probe_flat, selection):
+        """Read the same ordered observation slices for either probe sign."""
+        ray_indices, subset_ray, native_rows, heel_observations, obs_indices = selection
+        subset_native, subset_heel = native_rows, heel_observations
         probe_values = np.asarray(probe_flat, dtype=float).reshape(values.shape)
-        if subset_ray is None:
-            subset_ray = [bound_ray_all[i] for i in ray_indices]
-        if subset_native is None:
-            subset_native = [native_all[i] for i in native_indices]
-        if subset_heel is None:
-            subset_heel = [heel_all[i] for i in heel_indices]
         if marker_sampler is not None:
-            if obs_indices is None:
-                obs_indices = (
-                    list(ray_indices)
-                    + [native_obs_offset + i for i in native_indices]
-                    + [heel_obs_offset + i for i in heel_indices]
-                )
             probe_sampling = {**base_sampling, 'coordinates': probe_values}
             bound = {**base_bound, '_nativeFootObservationRig': probe_sampling,
                      '_nativeFootSkipHinge': True}
@@ -16675,12 +16579,12 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates, probe_batch=Non
             parts.append(np.asarray(ray_values, dtype=float))
         native_start = len(subset_ray)
         native_stop = native_start + len(subset_native)
-        if native_indices:
+        if native_rows:
             native_values = _source_native_marker_row_values(
                 candidate, bound, subset_native,
                 physical=None if physical is None else physical[native_start:native_stop])
             parts.append(np.asarray(native_values, dtype=float))
-        if heel_indices:
+        if heel_observations:
             heel_vectors = (None if physical is None
                             else physical[native_stop:][:, 1])
             if heel_vectors is None:
@@ -16713,19 +16617,13 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates, probe_batch=Non
                                if heel_row_start <= row < event_row_start})
         native_indices = sorted({(int(row) - native_row_start) // 2
                                  for row in affected if row >= native_row_start})
-        row_pos = {}
-        offset = 0
-        for row in ray_indices:
-            row_pos[row] = offset
-            offset += 1
-        for obs_idx in native_indices:
-            row_pos[native_row_start + 2 * obs_idx] = offset
-            row_pos[native_row_start + 2 * obs_idx + 1] = offset + 1
-            offset += 2
-        for obs_idx in heel_indices:
-            row_pos[heel_row_start + 2 * obs_idx] = offset
-            row_pos[heel_row_start + 2 * obs_idx + 1] = offset + 1
-            offset += 2
+        row_pos = {row: position for position, row in enumerate(ray_indices)}
+        offset = len(ray_indices)
+        for start, indices in ((native_row_start, native_indices), (heel_row_start, heel_indices)):
+            for obs_idx in indices:
+                row_pos[start + 2 * obs_idx] = offset
+                row_pos[start + 2 * obs_idx + 1] = offset + 1
+                offset += 2
         diff_rows_list, diff_cols_list, diff_pos_list = [], [], []
         for row in affected:
             r_int = int(row)
@@ -16737,36 +16635,25 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates, probe_batch=Non
         diff_rows = np.asarray(diff_rows_list, dtype=int)
         diff_cols = np.asarray(diff_cols_list, dtype=int)
         diff_pos = np.asarray(diff_pos_list, dtype=int)
-        subset_ray_g = [bound_ray_all[i] for i in ray_indices]
-        subset_native_g = [native_all[i] for i in native_indices]
-        subset_heel_g = [heel_all[i] for i in heel_indices]
-        obs_indices_g = (
-            list(ray_indices)
-            + [native_obs_offset + i for i in native_indices]
-            + [heel_obs_offset + i for i in heel_indices]
+        selection = (
+            ray_indices, [bound_ray_all[i] for i in ray_indices],
+            [native_all[i] for i in native_indices], [heel_all[i] for i in heel_indices],
+            ray_indices + [native_obs_offset + i for i in native_indices]
+            + [heel_obs_offset + i for i in heel_indices],
         )
-        group_plans.append((
-            columns, row_to_column, ray_indices, heel_indices, native_indices,
-            diff_rows, diff_cols, diff_pos,
-            subset_ray_g, subset_native_g, subset_heel_g, obs_indices_g,
-        ))
+        group_plans.append((columns, selection, row_to_column, diff_rows, diff_cols, diff_pos))
+
+    def probe_pair(group_index):
+        columns, selection, *_ = group_plans[group_index]
+        plus, minus = flat.copy(), flat.copy()
+        plus[columns] += step
+        minus[columns] -= step
+        return probe_rows(plus, selection), probe_rows(minus, selection)
 
     def group_probe_flat(group_index):
-        # One flat float array (ordered vectors and angles for each sign) so the pool's
-        # bit-exact sentinel and transport need no ragged dicts or keys.
-        (
-            columns, _, ray_indices, heel_indices, native_indices,
-            _, _, _, subset_ray_g, subset_native_g, subset_heel_g, obs_indices_g,
-        ) = group_plans[group_index]
+        # Only the worker transport requires a flat, bit-exact representation.
         encoded = []
-        for sign in (1., -1.):
-            probe_flat = flat.copy()
-            probe_flat[columns] += sign * step
-            row_vec, angles = probe_rows(
-                probe_flat, ray_indices, native_indices, heel_indices,
-                subset_ray=subset_ray_g, subset_native=subset_native_g,
-                subset_heel=subset_heel_g, obs_indices=obs_indices_g,
-            )
+        for row_vec, angles in probe_pair(group_index):
             angle_values = np.asarray(
                 [np.nan if angle is None else float(angle) for angle in angles], dtype=float)
             encoded.append((row_vec, angle_values))
@@ -16788,36 +16675,15 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates, probe_batch=Non
     _probe_started = monotonic()
     batched = (probe_batch([(index,) for index in range(len(group_plans))],
                            group_probe_flat) if probe_batch is not None else None)
-    group_probes = [None] * len(group_plans)
     if batched is not None:
         group_probes = [decode_group_probe(blob) for blob in batched]
     else:
-        for index, (
-            columns, _, ray_indices, heel_indices, native_indices,
-            _, _, _, subset_ray_g, subset_native_g, subset_heel_g, obs_indices_g,
-        ) in enumerate(group_plans):
-            plus_flat = flat.copy()
-            plus_flat[columns] += step
-            minus_flat = flat.copy()
-            minus_flat[columns] -= step
-            group_probes[index] = [
-                probe_rows(
-                    plus_flat, ray_indices, native_indices, heel_indices,
-                    subset_ray=subset_ray_g, subset_native=subset_native_g,
-                    subset_heel=subset_heel_g, obs_indices=obs_indices_g,
-                ),
-                probe_rows(
-                    minus_flat, ray_indices, native_indices, heel_indices,
-                    subset_ray=subset_ray_g, subset_native=subset_native_g,
-                    subset_heel=subset_heel_g, obs_indices=obs_indices_g,
-                )]
+        group_probes = [probe_pair(index) for index in range(len(group_plans))]
     _probe_seconds += monotonic() - _probe_started
     _probe_calls += 2 * len(group_plans)
     inv_two_step = 1. / (2. * step)
-    for (
-        columns, row_to_column, ray_indices, heel_indices, native_indices,
-        diff_rows, diff_cols, diff_pos, _, _, _, _,
-    ), ((plus_vec, plus_angles), (minus_vec, minus_angles)) in zip(group_plans, group_probes):
+    for plan, ((plus_vec, plus_angles), (minus_vec, minus_angles)) in zip(group_plans, group_probes):
+        _, selection, row_to_column, diff_rows, diff_cols, diff_pos = plan
         if diff_rows.size:
             rows_out.append(diff_rows)
             columns_out.append(diff_cols)
@@ -16825,7 +16691,7 @@ def _source_physical_foot_jacobian(constraint, rig, coordinates, probe_batch=Non
         if n_hinge:
             hinge_rows_out, hinge_cols_out, hinge_vals_out = [], [], []
             angle_positions_by_column = defaultdict(list)
-            for position, row in enumerate(ray_indices):
+            for position, row in enumerate(selection[0]):
                 angle_positions_by_column[row_to_column[row]].append((position, row))
             for column, positions in angle_positions_by_column.items():
                 column_rows = full_csc.indices[
@@ -16914,7 +16780,6 @@ def _source_projection_fit_jacobian(
     ray_observations = constraint.get('sourceFootRayObservations') or []
     # The ankle-to-toe proxy remains diagnostic. Its angle can be met by yaw
     # while the rendered heel stays down, so only material-heel rows own lift.
-    phase_observations = []
     ray_rows, ray_columns, ray_values = [], [], []
     ray_weight = constraint.get('sourceFootRayWeight', weight)
     ray_points = rig.decode(coordinates) if ray_observations else None
@@ -16947,71 +16812,17 @@ def _source_projection_fit_jacobian(
                     gradient @ projection[:, coordinate])
                 if component == 0.:
                     continue
-                row = len(point_observations) * 2 + observation_index
-                ray_rows.extend((row, row))
+                ray_rows.extend((observation_index, observation_index))
                 ray_columns.extend((
                     (frame_index * joint_count + foot_index) * 3 + coordinate,
                     (frame_index * joint_count + ankle_index) * 3 + coordinate,
                 ))
                 ray_values.extend((component, -component))
-    phase_points = rig.decode(coordinates) if phase_observations else None
-    phase_rows, phase_columns, phase_values = [], [], []
-    phase_row_offset = len(point_observations) * 2 + len(ray_observations)
-    for observation_index, observation in enumerate(phase_observations):
-        left, right, alpha = (
-            observation['leftFrame'], observation['rightFrame'], observation['alpha'],
-        )
-        ankle_index = observation['ankleJointIndex']
-        foot_index = observation['footJointIndex']
-        ankle = (phase_points[left, ankle_index] * (1. - alpha)
-                 + phase_points[right, ankle_index] * alpha)
-        foot = (phase_points[left, foot_index] * (1. - alpha)
-                + phase_points[right, foot_index] * alpha)
-        fitted_ray = projection @ (foot - ankle)
-        squared_length = float(np.dot(fitted_ray, fitted_ray))
-        if squared_length <= 1e-18:
-            continue
-        phase_data = observation['heelPhasePreservation']
-        phase = float(np.arctan2(fitted_ray[1], fitted_ray[0])
-                      - phase_data['stanceTargetAngleRadians'])
-        phase = float(np.arctan2(np.sin(phase), np.cos(phase)))
-        native_phase = phase_data['nativePhaseRadians']
-        signed_fitted_phase = np.sign(native_phase) * phase
-        phase_fit_evidence = _noise_aware_amplitude_assessment(
-            abs(native_phase), signed_fitted_phase,
-            phase_data.get('noiseThresholdRadians', 0.), .92)
-        minimum_fit_phase = (
-            phase_fit_evidence['minimumAcceptanceMagnitude']
-            if phase_fit_evidence and phase_fit_evidence['resolved'] else 0.)
-        if signed_fitted_phase >= minimum_fit_phase:
-            continue
-        angle_gradient = np.asarray([-fitted_ray[1], fitted_ray[0]]) / squared_length
-        gain = -SOURCE_FOOT_PHASE_FIT_WEIGHT * np.sign(native_phase)
-        for frame_index, interpolation_weight in ((left, 1. - alpha), (right, alpha)):
-            if interpolation_weight == 0.:
-                continue
-            for coordinate in range(3):
-                component = gain * interpolation_weight * float(
-                    angle_gradient @ projection[:, coordinate])
-                if component == 0.:
-                    continue
-                row = phase_row_offset + observation_index
-                phase_rows.extend((row, row))
-                phase_columns.extend((
-                    (frame_index * joint_count + foot_index) * 3 + coordinate,
-                    (frame_index * joint_count + ankle_index) * 3 + coordinate,
-                ))
-                phase_values.extend((component, -component))
     ray_point_jacobian = csr_matrix(
         (ray_values, (ray_rows, ray_columns)),
-        shape=(len(point_observations) * 2 + len(ray_observations) + len(phase_observations),
-               frame_count * joint_count * 3),
+        shape=(len(ray_observations), frame_count * joint_count * 3),
     )
-    phase_point_jacobian = csr_matrix(
-        (phase_values, (phase_rows, phase_columns)),
-        shape=(len(point_observations) * 2 + len(ray_observations) + len(phase_observations),
-               frame_count * joint_count * 3),
-    )
+    ray_point_jacobian.eliminate_zeros()
     heel_observations = constraint.get('sourceFootHeelImageObservations') or []
     heel_events = constraint.get('sourceFootHeelTrajectoryEvents') or []
     heel_rows, heel_columns, heel_values = [], [], []
@@ -17144,12 +16955,9 @@ def _source_projection_fit_jacobian(
     )
     if fk_jacobian is None:
         fk_jacobian = rig.fk_jacobian(coordinates)
-    if ray_observations or phase_observations or heel_observations:
+    if ray_observations or heel_observations:
         point_space = vstack([
-            point_jacobian,
-            ray_point_jacobian[len(point_observations) * 2:, :]
-            + phase_point_jacobian[len(point_observations) * 2:, :],
-            heel_point_jacobian,
+            point_jacobian, ray_point_jacobian, heel_point_jacobian,
         ], format='csr') @ fk_jacobian
     else:
         point_space = point_jacobian @ fk_jacobian
@@ -19529,68 +19337,52 @@ def candidate_repair_strict_progress(previous_checks, repair_report):
     }
 
 
-def _verified_inferred_fit_admission(candidate, report):
-    """Independently read back an inferred fit before its outer admission.
+_INFERRED_ADMISSION_CHECKS = {
+    'body': ('inferredBodySupportGeometry', 'sourceSupportAuthority',
+             'sourceSupportTrajectory', 'bodySupport', 'playback'),
+    'floor': ('sourceSupportAuthority', 'contacts', 'heightOnlyContacts', 'playback'),
+}
 
-    The inference remains explicitly unobserved. Neither a source audit alone
-    nor a successful internal optimizer is an admission certificate.
-    """
+
+def _verified_inferred_admission(candidate, report, mode):
+    """Read back one inferred fit mode against independent playback evidence."""
     if not isinstance(candidate, dict) or not isinstance(report, dict):
         return False
     checks = report.get('checks')
-    geometry = report.get('inferredBodySupportGeometry')
     if (report.get('applied') is not True or not isinstance(checks, dict)
             or not fit_checks_passed(checks)
-            or checks.get('inferredBodySupportGeometry') is not True
-            or checks.get('sourceSupportAuthority') is not True
-            or checks.get('sourceSupportTrajectory') is not True
-            or checks.get('bodySupport') is not True
-            or checks.get('playback') is not True
-            or not isinstance(geometry, dict) or geometry.get('passed') is not True
-            or geometry.get('sourceApproval') is not False):
+            or any(checks.get(name) is not True
+                   for name in _INFERRED_ADMISSION_CHECKS[mode])):
         return False
+    if mode == 'body':
+        geometry = report.get('inferredBodySupportGeometry')
+        if (not isinstance(geometry, dict) or geometry.get('passed') is not True
+                or geometry.get('sourceApproval') is not False):
+            return False
+    else:
+        inferred_floor = report.get('inferredFootMaterialSupport')
+        floor_proof = (report.get('sourceSupportAuthority') or {}).get(
+            'candidateBoundInferredFloorProof')
+        if (not isinstance(inferred_floor, dict)
+                or inferred_floor.get('geometryProvenance') != 'inferred'
+                or inferred_floor.get('acceptanceEligible') is not False
+                or not isinstance(floor_proof, dict)
+                or floor_proof.get('passed') is not True
+                or floor_proof.get('sourceApproval') is not False):
+            return False
     try:
         if report.get('outputPoseDigest') != pose_digest(candidate):
             return False
         from exercise_motion_pkg.rig_playback import validate_rig_playback
         playback = validate_rig_playback(json.loads(json.dumps(candidate, allow_nan=False)))
-        inferred = playback.get('inferredBodySupport') or {}
-        return bool(playback.get('passed') is True
-                    and inferred.get('applicable') is True
-                    and inferred.get('passed') is True
-                    and inferred.get('sourceApproval') is False
-                    and (inferred.get('stored') or {}).get('passed') is True
-                    and (inferred.get('densePlayback') or {}).get('passed') is True)
-    except (AttributeError, KeyError, TypeError, ValueError, OverflowError, OSError):
-        return False
-
-
-def _verified_inferred_floor_fit_admission(candidate, report):
-    """Independently read back a candidate-bound inferred floor-support fit."""
-    if not isinstance(candidate, dict) or not isinstance(report, dict):
-        return False
-    checks = report.get('checks')
-    inferred_floor = report.get('inferredFootMaterialSupport')
-    authority = report.get('sourceSupportAuthority')
-    floor_proof = (authority or {}).get('candidateBoundInferredFloorProof')
-    if (report.get('applied') is not True or not isinstance(checks, dict)
-            or not fit_checks_passed(checks)
-            or checks.get('sourceSupportAuthority') is not True
-            or checks.get('contacts') is not True
-            or checks.get('heightOnlyContacts') is not True
-            or checks.get('playback') is not True
-            or not isinstance(inferred_floor, dict)
-            or inferred_floor.get('geometryProvenance') != 'inferred'
-            or inferred_floor.get('acceptanceEligible') is not False
-            or not isinstance(floor_proof, dict)
-            or floor_proof.get('passed') is not True
-            or floor_proof.get('sourceApproval') is not False):
-        return False
-    try:
-        if report.get('outputPoseDigest') != pose_digest(candidate):
-            return False
-        from exercise_motion_pkg.rig_playback import validate_rig_playback
-        playback = validate_rig_playback(json.loads(json.dumps(candidate, allow_nan=False)))
+        if mode == 'body':
+            inferred = playback.get('inferredBodySupport') or {}
+            return bool(playback.get('passed') is True
+                        and inferred.get('applicable') is True
+                        and inferred.get('passed') is True
+                        and inferred.get('sourceApproval') is False
+                        and (inferred.get('stored') or {}).get('passed') is True
+                        and (inferred.get('densePlayback') or {}).get('passed') is True)
         admission = playback.get('admissionChecks') or {}
         cyclic = bool((candidate.get('loop') or {}).get('enabled'))
         return bool(
@@ -19607,6 +19399,16 @@ def _verified_inferred_floor_fit_admission(candidate, report):
         )
     except (AttributeError, KeyError, TypeError, ValueError, OverflowError, OSError):
         return False
+
+
+def _verified_inferred_fit_admission(candidate, report):
+    """Independently read back an inferred body-surface fit before admission."""
+    return _verified_inferred_admission(candidate, report, 'body')
+
+
+def _verified_inferred_floor_fit_admission(candidate, report):
+    """Independently read back a candidate-bound inferred floor-support fit."""
+    return _verified_inferred_admission(candidate, report, 'floor')
 
 
 def _finalize_diagnostic_inferred_support(candidate, report, *, endpoints, readiness,
@@ -20925,6 +20727,27 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
     open_cycle_fallback = None
     cycle_retry_stop_reason = None
 
+    def record_attempt(selection, report_value, elapsed, **extra):
+        entry = {'selection': selection, 'reason': report_value.get('reason'),
+                 'checks': report_value.get('checks', {}),
+                 'elapsedSeconds': elapsed,
+                 'reportedFitElapsedSeconds': report_value.get('elapsedSeconds'),
+                 'fitReport': deepcopy(report_value)}
+        entry.update(extra)
+        attempts.append(entry)
+        return entry
+
+    def publish_cycle_report(report_value):
+        report_value['cycleSelectionAttempts'] = attempts
+        report_value['elapsedSeconds'] = monotonic() - started
+        report_value['sourceCyclePreflight'] = payload.get('sourceCyclePreflight', [])
+        return report_value
+
+    def report_is_open_seam(report_value):
+        return bool(report_value.get('loopSeamOpen')
+                    or report_value.get('checks', {}).get('loopSeam') is False
+                    or report_value.get('reason') == 'validated_controlled_motion_open_seam')
+
     from exercise_motion_pkg.fit_cache import fit_input_key
     from exercise_motion_pkg.infrastructure.fit_slots import current_fit_session
     fit_session = current_fit_session()
@@ -21027,8 +20850,10 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
         external_retained_budget <= 0.
         and timeout_seconds >= retained_interval_minimum_budget + MIN_USEFUL_FIT_SECONDS
     )
-    if (source_confirmed_first and first_is_full_interval
-            and timeout_seconds >= SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS):
+    source_confirmed_budget = None
+    complete_interval_first = False
+    if source_confirmed_first and first_is_full_interval and (
+            timeout_seconds >= SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS):
         remaining = max(0., timeout_seconds - (monotonic() - started))
         # A cyclic fit and a retained fit have different endpoint constraints.
         # Reserve the retained validation pot when both routes can be funded;
@@ -21044,37 +20869,16 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
         )
         choice, choices = choices[0], choices[1:]
         source_confirmed_budget = (
-            remaining - retained_interval_minimum_budget if fund_both else remaining
-        )
-        candidate, report, attempt_elapsed = fit_attempt(
-            slice_loop_cycle(payload, choice), source_confirmed_budget)
-        attempts.append({'selection': choice, 'reason': report.get('reason'),
-                         'checks': report.get('checks', {}),
-                         'elapsedSeconds': attempt_elapsed,
-                         'reportedFitElapsedSeconds': report.get('elapsedSeconds'),
-                         'fitReport': deepcopy(report), 'sourceConfirmedFirst': True,
-                         'completeIntervalFirst': True})
-        if report.get('applied'):
-            if (report.get('loopSeamOpen') or report.get('checks', {}).get('loopSeam') is False
-                    or report.get('reason') == 'validated_controlled_motion_open_seam'):
-                open_cycle_fallback = candidate, report
-            else:
-                report['cycleSelectionAttempts'] = attempts
-                report['elapsedSeconds'] = monotonic() - started
-                report['sourceCyclePreflight'] = payload.get('sourceCyclePreflight', [])
-                return candidate, report
-    elif (source_confirmed_first
-            and timeout_seconds >= (
-                SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS
-                + retained_interval_minimum_budget
-            )):
+            remaining - retained_interval_minimum_budget if fund_both else remaining)
+        complete_interval_first = True
+    elif source_confirmed_first and timeout_seconds >= (
+            SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS
+            + retained_interval_minimum_budget):
         choice, choices = choices[0], choices[1:]
         remaining = max(0., timeout_seconds - (monotonic() - started))
         source_confirmed_budget = min(
-            120., max(
-                SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS,
-                .3 * float(timeout_seconds),
-            ),
+            120., max(SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS,
+                      .3 * float(timeout_seconds)),
             max(0., remaining - retained_interval_minimum_budget),
         )
         # Mixed support solves a closed chain before optimization. Do not
@@ -21085,22 +20889,16 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
                 and (support.get('fecoContact') or {}).get('stationary')):
             later_budget = min(90., max(45., .3 * timeout_seconds)) if choices else 0.
             source_confirmed_budget = max(source_confirmed_budget, remaining - later_budget)
+    if source_confirmed_budget is not None:
         candidate, report, attempt_elapsed = fit_attempt(
             slice_loop_cycle(payload, choice), source_confirmed_budget)
-        attempts.append({'selection': choice, 'reason': report.get('reason'),
-                         'checks': report.get('checks', {}),
-                         'elapsedSeconds': attempt_elapsed,
-                         'reportedFitElapsedSeconds': report.get('elapsedSeconds'),
-                         'fitReport': deepcopy(report), 'sourceConfirmedFirst': True})
+        record_attempt(choice, report, attempt_elapsed, sourceConfirmedFirst=True,
+                       completeIntervalFirst=complete_interval_first)
         if report.get('applied'):
-            if (report.get('loopSeamOpen') or report.get('checks', {}).get('loopSeam') is False
-                    or report.get('reason') == 'validated_controlled_motion_open_seam'):
+            if report_is_open_seam(report):
                 open_cycle_fallback = candidate, report
             else:
-                report['cycleSelectionAttempts'] = attempts
-                report['elapsedSeconds'] = monotonic() - started
-                report['sourceCyclePreflight'] = payload.get('sourceCyclePreflight', [])
-                return candidate, report
+                return candidate, publish_cycle_report(report)
     # Ranked cycles can directly produce the required closed loop. Try them
     # before spending most of the budget on the retained interval, which is
     # deliberately fitted open-seam whenever a cycle proposal is available.
@@ -21124,24 +20922,16 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
             break
         candidate, report, attempt_elapsed = fit_attempt(
             slice_loop_cycle(payload, choice), attempt_timeout)
-        attempts.append({'selection': choice, 'reason': report['reason'],
-                         'checks': report.get('checks', {}),
-                         'elapsedSeconds': attempt_elapsed,
-                         'reportedFitElapsedSeconds': report.get('elapsedSeconds'),
-                         'fitReport': deepcopy(report)})
+        record_attempt(choice, report, attempt_elapsed)
         if report['applied']:
-            if (report.get('loopSeamOpen') or report.get('checks', {}).get('loopSeam') is False
-                    or report.get('reason') == 'validated_controlled_motion_open_seam'):
+            if report_is_open_seam(report):
                 # Body-valid is not a completed loop. Keep the best-ranked
                 # open crop as fallback while trying the remaining budgeted
                 # proposals, especially when the fitter requests another cycle.
                 if open_cycle_fallback is None:
                     open_cycle_fallback = candidate, report
                 continue
-            report['cycleSelectionAttempts'] = attempts
-            report['elapsedSeconds'] = monotonic() - started
-            report['sourceCyclePreflight'] = payload.get('sourceCyclePreflight', [])
-            return candidate, report
+            return candidate, publish_cycle_report(report)
         if hard_trajectory_and_root_failure(report.get('checks')):
             break
         if seam_near_miss_for_cycle_skip(report):
@@ -21320,12 +21110,7 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
                 'requiredBudgetSeconds': retained_interval_minimum_budget,
                 'checks': {},
             }
-    retained_checks = retained_report.get('checks') or {}
-    retained_seam_reported_open = (
-        retained_report.get('loopSeamOpen') is True
-        or retained_checks.get('loopSeam') is False
-        or retained_report.get('reason') == 'validated_controlled_motion_open_seam'
-    )
+    retained_seam_reported_open = report_is_open_seam(retained_report)
     if (retained_report.get('applied') and retained_fit_has_validation_budget
             and retained_seam_reported_open):
         retained = deepcopy(retained)
@@ -21378,24 +21163,13 @@ def _fit_observed_cycles(payload, *, max_evaluations=None, timeout_seconds=None,
         retained['controlledMotionFit'] = retained_report
         retained_report['outputPoseDigest'] = pose_digest(retained)
         retained['controlledMotionFit'] = retained_report
-    attempts.append({
-        'selection': {'kind': 'retained_interval'},
-        'reason': retained_report.get('reason'),
-        'checks': retained_report.get('checks', {}),
-        'elapsedSeconds': retained_attempt_elapsed,
-        'reportedFitElapsedSeconds': retained_report.get('elapsedSeconds'),
-        'fitReport': deepcopy(retained_report),
-    })
+    record_attempt({'kind': 'retained_interval'}, retained_report,
+                   retained_attempt_elapsed)
     if retained_report.get('applied'):
-        retained_report['cycleSelectionAttempts'] = attempts
-        retained_report['elapsedSeconds'] = monotonic() - started
-        return retained, retained_report
+        return retained, publish_cycle_report(retained_report)
     if open_cycle_fallback is not None:
         candidate, report = open_cycle_fallback
-        report['cycleSelectionAttempts'] = attempts
-        report['elapsedSeconds'] = monotonic() - started
-        report['sourceCyclePreflight'] = payload.get('sourceCyclePreflight', [])
-        return candidate, report
+        return candidate, publish_cycle_report(report)
     # Keep explicit bounded-fallback skip/failure reasons. Replacing them with
     # this generic label hid whether the fallback was intentionally skipped
     # (for example after a persistent source spine fold) or actually attempted.
@@ -22057,6 +21831,38 @@ def _projected_root_continuity_rows(projected_coordinates, projection_jacobian, 
         sampled_root_jacobian=sampled_jacobian)
 
 
+class _PolishCheckpoint:
+    """Snapshot mutable fit artifacts before validating a reversible proposal."""
+
+    def __init__(self, solved, candidate, report, rig, *, copy_candidate=True,
+                 session=None, trajectory_key=None):
+        self.solved = SimpleNamespace(
+            x=solved.x.copy(), nfev=solved.nfev, status=getattr(solved, 'status', 0))
+        self.candidate = deepcopy(candidate) if copy_candidate else candidate
+        self.report = deepcopy(report)
+        self.initial = rig.initial.copy()
+        self.offsets = rig.offsets.copy()
+        self.session = session
+        if session is not None:
+            self.key = trajectory_key
+            self.trajectory = deepcopy(session.trajectories.get(trajectory_key))
+
+    def restore(self, rig, refinement=None, *, rejected_trial=None):
+        rig.initial[:], rig.offsets[:] = self.initial, self.offsets
+        if refinement is not None:
+            self.report['boundedRefinement'] = refinement
+        if self.session is not None:
+            if self.trajectory is None:
+                self.session.trajectories.pop(self.key, None)
+            else:
+                self.session.trajectories[self.key] = self.trajectory
+        if rejected_trial is not None:
+            # A rejected solve still consumed evaluations.
+            self.solved.nfev = rejected_trial.nfev
+            self.solved.status = 0
+        return self.solved, self.candidate, self.report
+
+
 def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_seconds=None,
                                 shared_support=None, fit_support_evidence=None,
                                 validation_candidate=None,
@@ -22108,6 +21914,18 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
               'timeBudgetSeconds': timeout_seconds, 'polishReserveSeconds': reserved_polish,
               'validationReserveSeconds': validation_reserve,
               'temporalRestorationReserveSeconds': temporal_restoration_reserve}
+
+    def fit_blocked(reason, **fields):
+        return payload, {**report, 'reason': reason, **fields}
+
+    def fit_failure(reason, **fields):
+        return payload, {**report, 'applied': False, 'reason': reason, **fields}
+
+    def not_started_solver_work(reason):
+        return {'status': 'not_started', 'reason': reason, 'reported': False,
+                'evaluations': None, 'residualEvaluationCount': 0,
+                'jacobianEvaluationCount': 0, 'residualWallSeconds': 0.,
+                'jacobianWallSeconds': 0., 'totalWallSeconds': 0.}
     validation_root_travel_target = None
     validation_root_travel_target_source = 'fit_target'
     validation_root_travel_stationary = False
@@ -22148,12 +21966,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         fit_support_evidence = materialize_stationary_sole_support(payload)
     patch_clock_failure = source_foot_patch_clock_failure(payload, fit_support_evidence)
     if patch_clock_failure:
-        return payload, {
-            **report,
-            'reason': patch_clock_failure['reason'],
-            'failureStage': 'source_support_contact_readiness',
-            'sourceFootPatchClock': patch_clock_failure,
-        }
+        return fit_blocked(
+            patch_clock_failure['reason'],
+            failureStage='source_support_contact_readiness',
+            sourceFootPatchClock=patch_clock_failure,
+        )
     if can_reuse_controlled_motion(payload):
         from exercise_motion_pkg.scene_placement import normalize_scene_placement
         payload = normalize_scene_placement(payload)
@@ -22182,17 +21999,17 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     names = payload.get('jointNames') or []
     fps = float(payload.get('fps', 0.))
     if len(frames)<7 or len(names)!=len(SMPL_JOINT_NAMES) or set(names)!=set(SMPL_JOINT_NAMES):
-        return payload, {**report, 'reason': 'requires_contiguous_smpl_skeleton'}
+        return fit_blocked('requires_contiguous_smpl_skeleton')
     times = np.array([f.get('timeSec', np.nan) for f in frames])
     if not np.isfinite(fps) or fps<=0 or not np.isfinite(times).all() or np.max(abs(np.diff(times)-1/fps))>.05/fps:
-        return payload, {**report, 'reason': 'irregular_sampling'}
+        return fit_blocked('irregular_sampling')
     if any(f.get('syntheticLoopBridge') for f in frames):
-        return payload, {**report, 'reason': 'synthetic_bridge_requires_separate_loop_fit'}
+        return fit_blocked('synthetic_bridge_requires_separate_loop_fit')
     if any(any(n not in f.get('joints',{}) for n in names) for f in frames):
-        return payload, {**report, 'reason': 'incomplete_joint_tracks'}
+        return fit_blocked('incomplete_joint_tracks')
     points = np.array([[f['joints'][n] for n in names] for f in frames], dtype=float)
     if not np.isfinite(points).all():
-        return payload, {**report, 'reason': 'nonfinite_input'}
+        return fit_blocked('nonfinite_input')
     immutable_articulation_reference = None
     if validation_candidate is not None:
         try:
@@ -22238,7 +22055,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     if immutable_articulation_reference is not None:
         reference = immutable_articulation_reference
     if not np.isfinite(reference).all():
-        return payload, {**report, 'reason': 'nonfinite_articulation_reference'}
+        return fit_blocked('nonfinite_articulation_reference')
     # Keep the original source pose for articulation-preservation targets.
     from exercise_motion_pkg.anatomy_constraints import source_hinge_direction_authority
     from exercise_motion_pkg.fitting.anatomy.articulation_bounds import hinge_direction_mask, foot_direction_mask
@@ -22261,7 +22078,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         for frame in frames], dtype=float)
     source_contact_pinned = contact_mask(payload, names, len(frames))
     if source_contact_pinned is None:
-        return payload, {**report, 'reason': 'unrepresented_heel_contact'}
+        return fit_blocked('unrepresented_heel_contact')
     pinned = fit_contact_mask(payload, names, len(frames), support_evidence=fit_support_evidence)
     source_fit_pins = fit_contact_mask(
         payload, names, len(frames), support_evidence=fit_support_evidence,
@@ -22305,8 +22122,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         foot = names.index(f'{side}_foot')
                         native_foot_owned[:, foot] = active
             except (KeyError, TypeError, ValueError, IndexError) as error:
-                return payload, {**report, 'reason': 'native_foot_contact_track_invalid',
-                                 'nativeFootContactError': str(error)}
+                return fit_blocked('native_foot_contact_track_invalid', nativeFootContactError=str(error))
         else:
             from exercise_motion_pkg.contact_interpolation import build_native_foot_contact_tracks
             from exercise_motion_pkg.heel_contacts import resolved_foot_side_axes
@@ -22323,8 +22139,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 if 'no authoritative support plane' in str(error):
                     native_foot_binding_pending = True
                 else:
-                    return payload, {**report, 'reason': 'native_foot_contact_binding_unresolved',
-                                     'nativeFootContactError': str(error)}
+                    return fit_blocked('native_foot_contact_binding_unresolved', nativeFootContactError=str(error))
         if native_foot_tracks is not None:
             fit_support_evidence['_nativeFootMaterialTracks'] = native_foot_tracks
             fit_support_evidence['_nativeFootScale'] = float(
@@ -22342,18 +22157,18 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     pinned_foot_contact_owned = bool(foot_contact_indices and
                                      np.any(pinned[:, foot_contact_indices]))
     if (payload.get('postBakeForefootContactConstraint') or {}).get('requiresReconstruction'):
-        return payload, {**report, 'reason': 'upstream_contacts_unresolved'}
+        return fit_blocked('upstream_contacts_unresolved')
     # Missing observed endpoints cannot be recovered by anatomy or support solves.
     coverage_constraint = _prepare_source_projection_fit_constraints(
         payload, frames, names, points, source_contact_pinned, body_scale(points, names))
     coverage_gaps = _selected_interval_source_fit_coverage_gaps(payload, coverage_constraint)
     if coverage_gaps:
-        return payload, {
-            **report, 'reason': 'selected_source_interval_source_evidence_incomplete',
-            'sourceProjectionConstraint': _source_projection_constraint_report(coverage_constraint),
-            'sourceIntervalFitCoverageGaps': coverage_gaps,
-            'elapsedSeconds': monotonic() - started,
-        }
+        return fit_blocked(
+            'selected_source_interval_source_evidence_incomplete',
+            sourceProjectionConstraint=_source_projection_constraint_report(coverage_constraint),
+            sourceIntervalFitCoverageGaps=coverage_gaps,
+            elapsedSeconds=monotonic() - started,
+        )
     source_camera = ((payload.get('sourcePoseCameraReference') or {}).get('camera') or {})
     source_pose = ((payload.get('sourcePoseCameraReference') or {}).get('sourcePose') or {})
     body_support_anchor_samples = verified_body_support_anchor_samples(
@@ -22371,17 +22186,16 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     if support_authority['status'] == 'unresolved' and not (
             inferred_floor_keys and support_authority.get('required') is False
             and support_authority.get('reason') == 'stationary_contact_evidence_unavailable'):
-        return payload, {
-            **report,
-            'reason': 'source_support_validation_unresolved',
-            'failureStage': 'source_support_validation_authority',
-            'trajectoryFitEvidence': initial_trajectory_evidence,
-            'checks': {
+        return fit_blocked(
+            'source_support_validation_unresolved',
+            failureStage='source_support_validation_authority',
+            trajectoryFitEvidence=initial_trajectory_evidence,
+            checks={
                 'sourceSupportAuthority': False,
                 'sourceSupportTrajectory': False,
             },
-            'elapsedSeconds': monotonic() - started,
-        }
+            elapsedSeconds=monotonic() - started,
+        )
     root_index = names.index('pelvis')
     if all('controlledArticulationReferenceJoints' in frame for frame in frames):
         source_axes = body_orientation_axes(source_registration_reference[:1], names)
@@ -22425,8 +22239,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             payload = trusted_fit_floor_payload(
                 payload, trusted_fit_context.envelope.get('floor'))
         except (AttributeError, TypeError, ValueError) as error:
-            return payload, {**report, 'applied': False,
-                             'reason': str(error)}
+            return fit_failure(str(error))
     reg_pinned, reg_ground = _registration_contact_masks(
         source_contact_pinned, ground_contacts, names, frames, fit_support_evidence,
     )
@@ -22436,7 +22249,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         cyclic=bool((payload.get('loop') or {}).get('enabled')))
     if registration.get('reason') in {
             'placement_registration_did_not_converge', 'placement_registration_temporal_conflict'}:
-        return payload, {**report, 'reason': registration['reason'], 'placementRegistration': registration}
+        return fit_blocked(registration['reason'], placementRegistration=registration)
     height_shift = 0.
     if not registration.get('observedGroundEpisodes'):
         points, height_shift = align_registered_contacts_above_floor(
@@ -22529,8 +22342,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 cyclic=bool((payload.get('loop') or {}).get('enabled')),
                 inferred_rolling=inferred_rolling, inferred_floor_keys=inferred_floor_keys)
         except (KeyError, TypeError, ValueError, IndexError) as error:
-            return payload, {**report, 'reason': 'native_foot_contact_binding_unresolved',
-                             'nativeFootContactError': str(error)}
+            return fit_blocked('native_foot_contact_binding_unresolved', nativeFootContactError=str(error))
         if inferred_floor_keys:
             report['inferredFootMaterialSupport'] = {
                 'geometryProvenance': 'inferred', 'acceptanceEligible': False,
@@ -22714,7 +22526,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                             reference=anatomical_reference)
                 report['anatomicalSourceRepair'] = source_anatomy
                 if repaired_reference is None or not source_anatomy['passed']:
-                    return payload, {**report, 'reason': 'anatomical_source_projection_incomplete'}
+                    return fit_blocked('anatomical_source_projection_incomplete')
                 reference = repaired_reference
         except TimeoutError:
             report['anatomicalInitializationTimedOut'] = True
@@ -22737,8 +22549,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         contact_targets = reconcile_rigid_segment_pin_targets(
             contact_targets, names, pinned, rig.parents, rig.offsets)
     except InfeasibleContactCorrection as error:
-        return payload, {**report, 'reason': 'incompatible_stationary_contact_anchors',
-                         'contactConstraintError': str(error)}
+        return fit_blocked('incompatible_stationary_contact_anchors', contactConstraintError=str(error))
     # The early coverage constraint owns only source-interval completeness. It
     # was prepared before rig-side foot-rest pitch calibration, so its material
     # heel baseline is stale for inversion. Prepare the foot-direction evidence
@@ -22819,9 +22630,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 rig, rig.initial.copy(), payload, source_foot_projection_constraint, pinned, fps,
                 deadline=source_heel_deadline, contact_targets=contact_targets)
         except TimeoutError:
-            return payload, {**report, 'reason': 'source_heel_direction_timed_out',
-                             'sourceHeelDirectionTimedOut': True,
-                             'elapsedSeconds': monotonic() - started}
+            return fit_blocked(
+                'source_heel_direction_timed_out',
+                sourceHeelDirectionTimedOut=True,
+                elapsedSeconds=monotonic() - started,
+            )
     def _masks_from_initialization(initialization, field):
         return {
             side: np.asarray(mask, dtype=bool)
@@ -22942,10 +22755,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 native_foot_tracks = refresh_contact_foot_tracks(
                     rig, support_articulation_reference, native_foot_tracks)
             except (KeyError, TypeError, ValueError, IndexError) as error:
-                return payload, {
-                    **report, 'reason': 'native_foot_direction_refresh_unresolved',
-                    'nativeFootDirectionError': str(error),
-                }
+                return fit_blocked('native_foot_direction_refresh_unresolved', nativeFootDirectionError=str(error))
         # Immutable validation measures the submitted artifact as authored.
         # Its persisted contactFootTracks forward vectors are the candidate's
         # own measured foot frame; re-deriving them from the source reference
@@ -22963,11 +22773,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and np.any(source_contact_pinned[:, toe])):
             unresolved_source_contact_sides.append(side)
     if unresolved_source_contact_sides:
-        return payload, {
-            **report, 'reason': 'source_support_contact_clock_unresolved',
-            'unresolvedSides': unresolved_source_contact_sides,
-            'elapsedSeconds': monotonic() - started,
-        }
+        return fit_blocked(
+            'source_support_contact_clock_unresolved',
+            unresolvedSides=unresolved_source_contact_sides,
+            elapsedSeconds=monotonic() - started,
+        )
     from exercise_motion_pkg.equipment_constraints import (
         calibrated_grip_constraint, grip_residual, validate_grip_keyframes,
     )
@@ -22990,7 +22800,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             max_evaluations=SUPPORT_INIT_COLD_EVALUATIONS, fps=fps)
         report['materialRegionCalibration'] = region_calibration
         if region_coordinates is None:
-            return payload, {**report, 'reason': 'material_region_calibration_unresolved'}
+            return fit_blocked('material_region_calibration_unresolved')
         rig.initial[:] = region_coordinates
     from exercise_motion_pkg.surface_binding import support_evidence
     from exercise_motion_pkg.support_geometry import (
@@ -23068,11 +22878,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             return None
         return _native_side_axes_for_coordinates(rig, candidate, body_support)
 
-    def capture_joint_initializer_stage(stage, stage_coordinates, native_fullsole_postcheck):
-        """Persist opt-in intermediate poses when native initialization rejects."""
-        if _REJECTED_FIT_CANDIDATE_CAPTURE.get() is None:
-            return
-        stage_points = rig.decode(stage_coordinates)
+    def initializer_candidate(stage_points, stage_coordinates, *, include_axes=True):
+        """Serialize one initialization checkpoint before downstream validation."""
         candidate = deepcopy(payload)
         for frame, frame_points in zip(candidate.get('frames') or [], stage_points):
             frame['joints'] = {
@@ -23086,15 +22893,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         }
         candidate_rig['contactFootTracks'] = deepcopy(native_foot_tracks)
         candidate['fixedRig'] = candidate_rig
+        candidate.pop('controlledMotionFit', None)
+        if not include_axes:
+            return candidate, None
         side_axes = support_reference_native_side_axes(stage_coordinates, stage_points)
-        material_geometry = {}
         if isinstance(side_axes, dict):
-            from exercise_motion_pkg.shoe_geometry import foot_scale_from_pose, shoe_vertices
-            from exercise_motion_pkg.native_foot_geometry import validated_native_foot_geometry
-            native_geometry = validated_native_foot_geometry(
-                payload.get('nativeFootGeometry'))
-            material_sides = (native_geometry.get('sides') or {}) if native_geometry else {}
-            stage_scale = foot_scale_from_pose(points[0], names)
             for frame_index, frame in enumerate(candidate.get('frames') or []):
                 bone_sides = deepcopy(frame.get('boneSides') or {})
                 for side in ('left', 'right'):
@@ -23103,6 +22906,22 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         bone_sides[f'{side}_ankle->{side}_foot'] = np.asarray(
                             axes[frame_index], dtype=float).tolist()
                 frame['boneSides'] = bone_sides
+        return candidate, side_axes
+
+    def capture_joint_initializer_stage(stage, stage_coordinates, native_fullsole_postcheck):
+        """Persist opt-in intermediate poses when native initialization rejects."""
+        if _REJECTED_FIT_CANDIDATE_CAPTURE.get() is None:
+            return
+        stage_points = rig.decode(stage_coordinates)
+        candidate, side_axes = initializer_candidate(stage_points, stage_coordinates)
+        material_geometry = {}
+        if isinstance(side_axes, dict):
+            from exercise_motion_pkg.shoe_geometry import foot_scale_from_pose, shoe_vertices
+            from exercise_motion_pkg.native_foot_geometry import validated_native_foot_geometry
+            native_geometry = validated_native_foot_geometry(
+                payload.get('nativeFootGeometry'))
+            material_sides = (native_geometry.get('sides') or {}) if native_geometry else {}
+            stage_scale = foot_scale_from_pose(points[0], names)
             for side, axes in side_axes.items():
                 geometry = material_sides.get(side)
                 if geometry is None:
@@ -23117,7 +22936,6 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     'soleRingVertices': np.asarray(
                         vertices[:, NATIVE_SHOE_SOLE_RING_VERTICES], dtype=float).tolist(),
                 }
-        candidate.pop('controlledMotionFit', None)
         diagnostic_report = {
             'applied': False,
             'reason': 'native_fullsole_stage_diagnostic',
@@ -23151,21 +22969,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if _REJECTED_FIT_CANDIDATE_CAPTURE.get() is None:
             return
         initializer_failure_captured = True
-        stage_points = rig.decode(stage_coordinates)
-        candidate = deepcopy(payload)
-        for frame, frame_points in zip(candidate.get('frames') or [], stage_points):
-            frame['joints'] = {
-                name: np.asarray(frame_points[index], dtype=float).tolist()
-                for index, name in enumerate(names)
-            }
-        sampled_rig = _sampling_payload(rig, stage_coordinates)
-        candidate_rig = {
-            key: (value.tolist() if isinstance(value, np.ndarray) else value)
-            for key, value in sampled_rig.items()
-        }
-        candidate_rig['contactFootTracks'] = deepcopy(native_foot_tracks)
-        candidate['fixedRig'] = candidate_rig
-        candidate.pop('controlledMotionFit', None)
+        candidate, _ = initializer_candidate(
+            rig.decode(stage_coordinates), stage_coordinates, include_axes=False)
         diagnostic_report = {
             'applied': False,
             'reason': 'joint_plant_initializer_failed',
@@ -23375,17 +23180,20 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     solver_report.get('inferredMaterialTargetResign'))
         return initialized_coordinates, None
 
+    def support_articulation_regressions(candidate_points, projection):
+        return support_initialization_articulation_regressions(
+            support_articulation_reference, candidate_points, names, fps=fps,
+            ankle_excursion_masks=full_sole_excursion_masks,
+            ankle_evidence_masks=ankle_evidence_masks, direction_authority=direction_authority,
+            foot_pitch_authority_mask_by_side=pitch_authority_mask_by_side,
+            source_projection_constraint=projection)
+
     def record_support_articulation_guard(initialized, coordinates):
         bound_projection_constraint = _source_foot_pose_constraint(
             source_foot_projection_constraint,
             sampling_rig=_sampling_payload(rig, coordinates))
         regressions = (
-            support_initialization_articulation_regressions(
-                support_articulation_reference, initialized, names, fps=fps,
-                ankle_excursion_masks=full_sole_excursion_masks,
-                ankle_evidence_masks=ankle_evidence_masks, direction_authority=direction_authority,
-                foot_pitch_authority_mask_by_side=pitch_authority_mask_by_side,
-                source_projection_constraint=bound_projection_constraint)
+            support_articulation_regressions(initialized, bound_projection_constraint)
             if support_articulation_guard_required(
                 pinned_foot_contact_owned, body_support, names=names, frame_count=len(points)) else [])
         report['supportInitializationArticulationGuard'] = {
@@ -23430,8 +23238,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             rig.initial.copy(), support_started,
             root_seed_admission=root_seed_admission)
         if failure:
-            return payload, {**report, 'reason': failure,
-                             'elapsedSeconds': monotonic() - started}
+            return fit_blocked(failure, elapsedSeconds=monotonic() - started)
         rig.initial[:] = initialized_coordinates
         initialized_points = rig.decode(rig.initial)
         report['supportInitializationAdmission'] = (
@@ -23461,8 +23268,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         native_foot_tracks, source_contact_pinned, payload,
                         support_pose=points[0], inferred=True, plant_only=False))
             except InfeasibleContactCorrection as error:
-                return payload, {**report, 'reason': 'incompatible_stationary_contact_anchors',
-                                 'contactConstraintError': str(error)}
+                return fit_blocked('incompatible_stationary_contact_anchors', contactConstraintError=str(error))
     if (validation_candidate is not None and body_support.get('required')
             and not replay_inferred_support):
         # Pins and targets come from the authenticated source. The only rows the
@@ -23488,8 +23294,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 # submitted track. Pin suppression still uses the bound track.
                 calibration_tracks=(source_endpoint_authority or {}).get("tracks"))
         except InfeasibleContactCorrection as error:
-            return payload, {**report, 'reason': 'incompatible_stationary_contact_anchors',
-                             'contactConstraintError': str(error)}
+            return fit_blocked('incompatible_stationary_contact_anchors',
+                               contactConstraintError=str(error))
         if not replay_plant_only:
             try:
                 candidate_support_targets = _unplace_candidate_reference(
@@ -23498,8 +23304,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         'supportContactReferenceJoints', 'support contact references'),
                     validation_candidate)
             except ValueError as error:
-                return payload, {**report, 'reason': 'candidate_support_reference_unavailable',
-                                 'contactConstraintError': str(error)}
+                return fit_blocked('candidate_support_reference_unavailable', contactConstraintError=str(error))
             scope_mask, _ = support_contact_masks(
                 {**body_support, **fit_support_evidence}, names, len(frames))
             claimed_rows = {}
@@ -23513,8 +23318,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 claimed = candidate_support_targets[rows, joint]
                 spread = np.linalg.norm(claimed - np.median(claimed, axis=0), axis=1).max()
                 if spread > REPLAY_STATIONARY_SUPPORT_SPREAD_METERS:
-                    return payload, {**report, 'reason': 'candidate_support_reference_inconsistent',
-                                     'contactConstraintError': f'{name} spread {spread:.6f} m'}
+                    return fit_blocked(
+                        'candidate_support_reference_inconsistent',
+                        contactConstraintError=f'{name} spread {spread:.6f} m',
+                    )
                 claimed_rows[joint] = (rows, candidate_support_targets[:, joint])
             for joint, (rows, claimed) in claimed_rows.items():
                 bonded = [other for other in (rig.parents[joint], *[
@@ -23530,18 +23337,18 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         gap = np.abs(np.linalg.norm(
                             claimed[shared] - claimed_rows[other][1][shared], axis=1) - length)
                         if shared.any() and gap.max() > 1e-6:
-                            return payload, {**report,
-                                             'reason': 'candidate_support_reference_inconsistent',
-                                             'contactConstraintError': (
-                                                 f'{names[joint]} bone length gap {gap.max():.6f} m')}
+                            return fit_blocked(
+                                'candidate_support_reference_inconsistent',
+                                contactConstraintError=f'{names[joint]} bone length gap {gap.max():.6f} m',
+                            )
                 elif names[joint] in replay_source_owned_joints:
                     drift = np.linalg.norm(
                         claimed[rows] - np.median(points[rows, joint], axis=0), axis=1).max()
                     if drift > SUPPORT_TOLERANCE_METERS:
-                        return payload, {**report,
-                                         'reason': 'candidate_support_reference_inconsistent',
-                                         'contactConstraintError': (
-                                             f'{names[joint]} source drift {drift:.6f} m')}
+                        return fit_blocked(
+                            'candidate_support_reference_inconsistent',
+                            contactConstraintError=f'{names[joint]} source drift {drift:.6f} m',
+                        )
                 contact_targets[rows, joint] = claimed[rows]
     if validation_candidate is None and body_support.get('required'):
         support_started = monotonic()
@@ -23621,7 +23428,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 trusted_context_source_payload, points, names)
             report['inferredSupportPreflight'] = inferred_preflight
             if inferred_support_context is None:
-                return payload, {**report, 'reason': 'supported_body_evidence_or_geometry_unresolved'}
+                return fit_blocked('supported_body_evidence_or_geometry_unresolved')
             # The unknown surface belongs to the coupled trajectory, not a
             # fabricated static body pose or an observed stationary anchor.
             generic_surface_only = True
@@ -23637,7 +23444,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             report['supportCalibrationFrameValidation'] = validate_static_support_pose(
                 rig, points, body_support, support_pose, support_calibration)
             if not report['supportCalibrationFrameValidation']['passed']:
-                return payload, {**report, 'reason': 'supported_body_evidence_or_geometry_unresolved'}
+                return fit_blocked('supported_body_evidence_or_geometry_unresolved')
         try:
             (pinned, contact_targets, ankle_anchor_calibration,
              source_authoritative_foot_joints, stationary_positions) = _body_support_pins_and_targets(
@@ -23646,8 +23453,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 support_pose=support_pose, inferred=inferred_support_context is not None,
                 plant_only=plant_only)
         except InfeasibleContactCorrection as error:
-            return payload, {**report, 'reason': 'incompatible_stationary_contact_anchors',
-                             'contactConstraintError': str(error)}
+            return fit_blocked('incompatible_stationary_contact_anchors',
+                               contactConstraintError=str(error))
         support_calibration['sourceContactAnchorJointsPreserved'] = sorted(
             source_authoritative_foot_joints)
         support_calibration['stationaryPositionOverrideJoints'] = (
@@ -23713,8 +23520,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     initialization_coordinates, support_started,
                     root_seed_admission=root_seed_admission)
                 if failure:
-                    return payload, {**report, 'reason': failure,
-                                     'elapsedSeconds': monotonic() - started}
+                    return fit_blocked(failure, elapsedSeconds=monotonic() - started)
                 initialization_coordinates = initialized_coordinates
                 if native_fullsole_admission:
                     report['supportInitializationAdmission'] = (
@@ -23755,28 +23561,55 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         source_direction_only = all(
             str(row.get('feature', '')).endswith(('_foot_heading', '_heel_pitch'))
             for row in report['supportInitializationArticulationGuard'].get('regressions', []))
-        report['supportReferenceGeometry'] = validate_support_geometry(
-            payload, initialized_points, names, evidence_override=body_support,
-            native_side_axes=support_reference_native_side_axes(
-                rig.initial, initialized_points))
-        report['supportReferenceAlignment'] = validate_alignment(initialized_points, alignment_source, names, body_support)
-        report['supportReferenceEquipment'] = validate_grip_keyframes(
-            payload, initialized_points, names, equipment)
-        reference_contact_error = float(np.max(
-            np.linalg.norm((initialized_points-contact_targets)[pinned], axis=-1), initial=0.))
-        report['supportReferenceContacts'] = {
-            'passed': support_reference_contacts_pass(reference_contact_error),
-            'maximumErrorMeters': reference_contact_error,
-            'toleranceMeters': SUPPORT_REFERENCE_CONTACT_LIMIT_METERS,
-        }
-        from exercise_motion_pkg.anatomy_constraints import hinge_direction_events
-        reference_hinge_events = hinge_direction_events(
-            initialized_points, names, support_articulation_reference, fps=fps,
-            direction_authority=direction_authority)
-        report['supportReferenceHingePlane'] = {
-            'passed': not reference_hinge_events, 'events': reference_hinge_events}
-        report['supportReferenceAnatomy'] = support_reference_anatomy_metrics(
-            initialized_points, names, anatomical_reference)
+        def assess_support_reference(points_value):
+            report['supportReferenceGeometry'] = validate_support_geometry(
+                payload, points_value, names, evidence_override=body_support,
+                native_side_axes=support_reference_native_side_axes(
+                    rig.initial, points_value))
+            report['supportReferenceAlignment'] = validate_alignment(
+                points_value, alignment_source, names, body_support)
+            report['supportReferenceEquipment'] = validate_grip_keyframes(
+                payload, points_value, names, equipment)
+            contact_error = float(np.max(
+                np.linalg.norm((points_value - contact_targets)[pinned], axis=-1),
+                initial=0.))
+            report['supportReferenceContacts'] = {
+                'passed': support_reference_contacts_pass(contact_error),
+                'maximumErrorMeters': contact_error,
+                'toleranceMeters': SUPPORT_REFERENCE_CONTACT_LIMIT_METERS,
+            }
+            from exercise_motion_pkg.anatomy_constraints import hinge_direction_events
+            hinge_events = hinge_direction_events(
+                points_value, names, support_articulation_reference, fps=fps,
+                direction_authority=direction_authority)
+            report['supportReferenceHingePlane'] = {
+                'passed': not hinge_events, 'events': hinge_events}
+            report['supportReferenceAnatomy'] = support_reference_anatomy_metrics(
+                points_value, names, anatomical_reference)
+            return contact_error, hinge_events
+
+        def support_projection_metrics(coordinates, reference_points):
+            return supported_reference_projection_metrics(
+                reference_points, payload=payload, names=names,
+                alignment_reference=alignment_source,
+                anatomy_reference=anatomical_reference,
+                body_support=body_support, equipment=equipment, pinned=pinned,
+                contact_targets=contact_targets,
+                native_side_axes=support_reference_native_side_axes(
+                    coordinates, reference_points))
+
+        def accept_support_reference(coordinates, reference_points, metrics):
+            nonlocal reference, initialized_points
+            rig.initial[:] = coordinates
+            reference = reference_points
+            initialized_points = reference
+            for field, key in (('Anatomy', 'anatomy'), ('Geometry', 'geometry'),
+                               ('Alignment', 'alignment'), ('Equipment', 'equipment'),
+                               ('Contacts', 'contacts')):
+                report['supportReference' + field] = metrics[key]
+
+        reference_contact_error, reference_hinge_events = assess_support_reference(
+            initialized_points)
         support_gates = (
             'supportReferenceGeometry', 'supportReferenceAlignment', 'supportReferenceAnatomy',
             'supportReferenceEquipment', 'supportReferenceContacts', 'supportReferenceHingePlane')
@@ -23785,30 +23618,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             """Persist the actual initialized pose when an opt-in fit stops before solving."""
             if _REJECTED_FIT_CANDIDATE_CAPTURE.get() is None:
                 return
-            candidate = deepcopy(payload)
-            for frame, coordinates in zip(candidate.get('frames') or [], stage_points):
-                frame['joints'] = {
-                    name: np.asarray(coordinates[index], dtype=float).tolist()
-                    for index, name in enumerate(names)
-                }
-            sampled_rig = _sampling_payload(rig, stage_coordinates)
-            candidate_rig = {
-                key: (value.tolist() if isinstance(value, np.ndarray) else value)
-                for key, value in sampled_rig.items()
-            }
-            candidate_rig['contactFootTracks'] = deepcopy(native_foot_tracks)
-            candidate['fixedRig'] = candidate_rig
-            side_axes = support_reference_native_side_axes(stage_coordinates, stage_points)
-            if isinstance(side_axes, dict):
-                for frame_index, frame in enumerate(candidate.get('frames') or []):
-                    bone_sides = deepcopy(frame.get('boneSides') or {})
-                    for side in ('left', 'right'):
-                        axes = side_axes.get(side)
-                        if axes is not None and len(axes) > frame_index:
-                            bone_sides[f'{side}_ankle->{side}_foot'] = np.asarray(
-                                axes[frame_index], dtype=float).tolist()
-                    frame['boneSides'] = bone_sides
-            candidate.pop('controlledMotionFit', None)
+            candidate, _ = initializer_candidate(stage_points, stage_coordinates)
             diagnostic_report = {
                 **report,
                 'applied': False,
@@ -23836,8 +23646,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 report['inferredSupportContactDeferredToCoupledFit'] = True
         report['supportReferenceDeferredToJointFit'] = defer_support_seed
         if not source_guard_passed and not source_direction_only and not defer_support_seed:
-            return payload, {**report, 'reason': 'support_initialization_articulation_conflict',
-                             'elapsedSeconds': monotonic() - started}
+            return fit_blocked('support_initialization_articulation_conflict', elapsedSeconds=monotonic() - started)
         # Geometry/alignment describe whether local support projection is safe.
         # Equipment has a separate grip projector later; it must not prevent
         # anatomy/contact repair and thereby cause root-continuity rejection.
@@ -23906,31 +23715,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         except TimeoutError:
                             report['supportReferenceAnatomyRepolish'] = {
                                 'passed': False, 'reason': 'time_budget'}
-                report['supportReferenceAnatomy'] = support_reference_anatomy_metrics(
-                    initialized_points, names, anatomical_reference)
-                report['supportReferenceGeometry'] = validate_support_geometry(
-                    payload, initialized_points, names, evidence_override=body_support,
-                    native_side_axes=support_reference_native_side_axes(
-                        rig.initial, initialized_points))
-                report['supportReferenceAlignment'] = validate_alignment(
-                    initialized_points, alignment_source, names, body_support)
-                report['supportReferenceEquipment'] = validate_grip_keyframes(
-                    payload, initialized_points, names, equipment)
-                reference_contact_error = float(np.max(
-                    np.linalg.norm((initialized_points - contact_targets)[pinned], axis=-1), initial=0.))
-                report['supportReferenceContacts'] = {
-                    'passed': support_reference_contacts_pass(reference_contact_error),
-                    'maximumErrorMeters': reference_contact_error,
-                    'toleranceMeters': SUPPORT_REFERENCE_CONTACT_LIMIT_METERS,
-                }
+                reference_contact_error, reference_hinge_events = (
+                    assess_support_reference(initialized_points))
                 if report.get('supportReferenceContactPolish'):
                     report['supportReferenceContactPolish']['maximumErrorMetersAfter'] = (
                         reference_contact_error)
-                reference_hinge_events = hinge_direction_events(
-                    initialized_points, names, support_articulation_reference, fps=fps,
-            direction_authority=direction_authority)
-                report['supportReferenceHingePlane'] = {
-                    'passed': not reference_hinge_events, 'events': reference_hinge_events}
             except TimeoutError:
                 report['supportReferenceAnatomyPolish'] = {'passed': False, 'reason': 'time_budget'}
         if (report.get('supportInitializationTimedOut') and not defer_support_seed
@@ -23945,7 +23734,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             report['checks'] = failed_support_gates
             capture_support_initialization_candidate(
                 initialized_points, rig.initial, 'fit_validation_failed')
-            return payload, {**report, 'applied': False, 'reason': 'fit_validation_failed'}
+            return fit_failure('fit_validation_failed')
         if (report.get('supportInitializationStrategy') ==
                 'bounded_joint_root_and_closed_chain_legs'
                 and not report['supportReferenceContacts']['passed']
@@ -23955,11 +23744,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             # source articulation against an unreachable support target.
             capture_support_initialization_candidate(
                 initialized_points, rig.initial, 'support_reference_projection_incomplete')
-            return payload, {
-                **report,
-                'applied': False,
-                'reason': 'support_reference_projection_incomplete',
-            }
+            return fit_failure('support_reference_projection_incomplete')
         if not all(report[key]['passed'] for key in support_gates):
             if defer_support_seed:
                 report['supportReferenceContinuedFromValidatedFrame'] = True
@@ -23975,7 +23760,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 capture_support_initialization_candidate(
                     initialized_points, rig.initial,
                     'support_reference_projection_incomplete')
-                return payload, {**report, 'reason': 'support_reference_projection_incomplete'}
+                return fit_blocked('support_reference_projection_incomplete')
         # Supported reference must itself satisfy rootContinuity. Otherwise the
         # main solve prior and Stage-C repairs fight planted contacts/anatomy.
         support_scale = body_scale(initialized_points, names)
@@ -24031,11 +23816,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 capture_support_initialization_candidate(
                     candidate_points, continuous,
                     'support_reference_projection_incomplete')
-                return payload, {
-                    **report,
-                    'applied': False,
-                    'reason': 'support_reference_projection_incomplete',
-                }
+                return fit_failure('support_reference_projection_incomplete')
         # Support owns spatial geometry and the optimization seed. This working
         # reference does not own temporal allowances; those retain the source.
         reference = initialized_points.copy()
@@ -24079,19 +23860,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                             'supportInitializationStrategy') == 'plant_projection'),
                         deadline=plant_deadline)
             gripped_reference = rig.decode(gripped)
-            grip_projection_metrics = supported_reference_projection_metrics(
-                gripped_reference,
-                payload=payload,
-                names=names,
-                alignment_reference=alignment_source,
-                anatomy_reference=anatomical_reference,
-                body_support=body_support,
-                equipment=equipment,
-                pinned=pinned,
-                contact_targets=contact_targets,
-                native_side_axes=support_reference_native_side_axes(
-                    gripped, gripped_reference),
-            )
+            grip_projection_metrics = support_projection_metrics(
+                gripped, gripped_reference)
             report['supportReferenceGripProjection'] = {
                 'applied': grip_projection_metrics['passed'],
                 'passed': grip_projection_metrics['passed'],
@@ -24108,25 +23878,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     and grip_projection_metrics['anatomy'].get('passed') is True)
             )
             if grip_accepted:
-                rig.initial[:] = gripped
-                reference = gripped_reference
-                initialized_points = reference
-                report['supportReferenceAnatomy'] = grip_projection_metrics['anatomy']
-                report['supportReferenceGeometry'] = grip_projection_metrics['geometry']
-                report['supportReferenceAlignment'] = grip_projection_metrics['alignment']
-                report['supportReferenceEquipment'] = grip_projection_metrics['equipment']
-                report['supportReferenceContacts'] = grip_projection_metrics['contacts']
+                accept_support_reference(gripped, gripped_reference, grip_projection_metrics)
             else:
                 rig.initial[:] = before_grip_coordinates
         if (report.get('supportInitializationStrategy') ==
                 'bounded_joint_root_and_closed_chain_legs'
                 and not defer_support_seed
                 and not report['supportReferenceEquipment'].get('passed')):
-            return payload, {
-                **report,
-                'applied': False,
-                'reason': 'support_reference_equipment_projection_incomplete',
-            }
+            return fit_failure('support_reference_equipment_projection_incomplete')
         # One playback-plant pass after keyframe plants (+ optional grip). Soft LS
         # cannot close mid-sample bows; do not pay for this twice around grip.
         if (report.get('supportInitializationStrategy') == 'plant_projection'
@@ -24145,32 +23904,16 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     cyclic=cyclic_preview, floor=payload.get('renderFloorY'),
                     max_nfev=16, deadline=play_deadline, spike_reference=spike_reference, fps=fps)
                 projected_reference = rig.decode(projected_coordinates)
-                playback_projection_metrics = supported_reference_projection_metrics(
-                    projected_reference,
-                    payload=payload,
-                    names=names,
-                    alignment_reference=alignment_source,
-                    anatomy_reference=anatomical_reference,
-                    body_support=body_support,
-                    equipment=equipment,
-                    pinned=pinned,
-                    contact_targets=contact_targets,
-                    native_side_axes=support_reference_native_side_axes(
-                        projected_coordinates, projected_reference),
-                )
+                playback_projection_metrics = support_projection_metrics(
+                    projected_coordinates, projected_reference)
                 report['supportPlaybackPlantProjection'] = {
                     'applied': playback_projection_metrics['passed'],
                     **playback_projection_metrics,
                 }
                 if playback_projection_metrics['passed']:
-                    rig.initial[:] = projected_coordinates
-                    reference = projected_reference
-                    initialized_points = reference
-                    report['supportReferenceAnatomy'] = playback_projection_metrics['anatomy']
-                    report['supportReferenceGeometry'] = playback_projection_metrics['geometry']
-                    report['supportReferenceAlignment'] = playback_projection_metrics['alignment']
-                    report['supportReferenceEquipment'] = playback_projection_metrics['equipment']
-                    report['supportReferenceContacts'] = playback_projection_metrics['contacts']
+                    accept_support_reference(
+                        projected_coordinates, projected_reference,
+                        playback_projection_metrics)
                     report['supportPlaybackPlantsApplied'] = True
                 else:
                     rig.initial[:] = before_playback_coordinates
@@ -24179,12 +23922,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 report['supportPlaybackPlantsApplied'] = False
         if support_articulation_guard_required(
                 pinned_foot_contact_owned, body_support, names=names, frame_count=len(points)):
-            direction_regressions = support_initialization_articulation_regressions(
-                support_articulation_reference, initialized_points, names, fps=fps,
-                ankle_excursion_masks=full_sole_excursion_masks,
-                ankle_evidence_masks=ankle_evidence_masks, direction_authority=direction_authority,
-                foot_pitch_authority_mask_by_side=pitch_authority_mask_by_side,
-                source_projection_constraint=_source_foot_pose_constraint(
+            direction_regressions = support_articulation_regressions(
+                initialized_points, _source_foot_pose_constraint(
                     source_foot_projection_constraint,
                     sampling_rig=_sampling_payload(rig, rig.initial)))
             if not defer_support_seed and direction_regressions and all(str(row.get('feature', '')).endswith(
@@ -24204,20 +23943,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         len(points)))
                 report['supportSourceDirectionRestoration'] = restoration
                 if restoration['passed'] and 'physical' in restoration:
-                    rig.initial[:] = restored
-                    initialized_points = rig.decode(restored)
-                    reference = initialized_points.copy()
-                    accepted_metrics = restoration['physical']
-                    for field, key in (('Anatomy', 'anatomy'), ('Geometry', 'geometry'),
-                                       ('Alignment', 'alignment'), ('Equipment', 'equipment'),
-                                       ('Contacts', 'contacts')):
-                        report['supportReference'+field] = accepted_metrics[key]
-            post_polish_regressions = support_initialization_articulation_regressions(
-                support_articulation_reference, initialized_points, names, fps=fps,
-                ankle_excursion_masks=full_sole_excursion_masks,
-                ankle_evidence_masks=ankle_evidence_masks, direction_authority=direction_authority,
-                foot_pitch_authority_mask_by_side=pitch_authority_mask_by_side,
-                source_projection_constraint=_source_foot_pose_constraint(
+                    accept_support_reference(
+                        restored, rig.decode(restored), restoration['physical'])
+                    reference = reference.copy()
+            post_polish_regressions = support_articulation_regressions(
+                initialized_points, _source_foot_pose_constraint(
                     source_foot_projection_constraint,
                     sampling_rig=_sampling_payload(rig, rig.initial)))
             report['supportInitializationArticulationGuard'] = {
@@ -24228,11 +23958,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 'deferredToJointFit': defer_support_seed,
             }
             if post_polish_regressions and not defer_support_seed:
-                return payload, {
-                    **report,
-                    'reason': 'support_initialization_articulation_conflict',
-                    'elapsedSeconds': monotonic() - started,
-                }
+                return fit_blocked('support_initialization_articulation_conflict', elapsedSeconds=monotonic() - started)
         if isinstance(shared_support, dict) and support_key is not None:
             shared_support['supportKey'] = support_key
             shared_support['supportPose'] = np.asarray(support_pose, dtype=float).copy()
@@ -24270,13 +23996,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         report['postSupportInitializationCycleBoundary']['deferredToFit'] = defer_initialized_wrap
         if (not initialized_boundary.get('passed') and not defer_initialized_wrap
                 and validation_candidate is None):
-            return payload, {
-                **report,
-                'reason': 'support_initialized_cycle_boundary_rejected',
-                'failureOwner': 'processing',
-                'failureStage': 'post_support_initialization_cycle_boundary',
-                'elapsedSeconds': monotonic() - started,
-            }
+            return fit_blocked(
+                'support_initialized_cycle_boundary_rejected',
+                failureOwner='processing',
+                failureStage='post_support_initialization_cycle_boundary',
+                elapsedSeconds=monotonic() - started,
+            )
     # Under support, jointRange accepts articulation excursion (not world-space
     # spans that also encode placement). Fit the same metric so soft targets
     # cannot quietly shrink free-chain ROM below the acceptance floor.
@@ -24386,11 +24111,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     index = names.index(side + '_' + joint)
                     target_basis[:, index] = conditioned[:, index]
         except TimeoutError as error:
-            return payload, {**report, 'applied': False, 'reason': 'rack_reference_timed_out',
-                             'detail': str(error)}
+            return fit_failure('rack_reference_timed_out', detail=str(error))
         except (ValueError, KeyError, TypeError, IndexError, ArithmeticError) as error:
-            return payload, {**report, 'applied': False, 'reason': 'rack_reference_unavailable',
-                             'detail': str(error)}
+            return fit_failure('rack_reference_unavailable', detail=str(error))
     if (validation_candidate is None and not rack_required and not equipment.get('sharedObject')
             and equipment.get('distanceSource') == 'robust_reconstruction_estimate'):
         from exercise_motion_pkg.stationary_loop import standing_bar_reference
@@ -24422,7 +24145,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     if heading_conditioning['required']:
         evidence['canonicalStanceHeading'] = heading_conditioning
         if not heading_conditioning['applied']:
-            return payload, {**report, 'reason': heading_conditioning['reason']}
+            return fit_blocked(heading_conditioning['reason'])
         registered_root = target[:, rig.root].copy()
     settling_basis = settling_hold_basis(temporal_reference, reference, body_support)
     _, holds, _ = controlled_target(settling_basis, names, fps)
@@ -24582,7 +24305,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 'targetRangeMeters': travel, 'targetAuthority': 'fit_target',
                 'targetAuthorityAvailable': True, 'stationarySourceReference': travel <= 1e-9,
             }
-            return payload, {**report, 'reason': 'registered_source_target_prepared'}
+            return fit_blocked('registered_source_target_prepared')
     else:
         trajectory_fit_target = _trajectory_fit_target_from_authority(
             root_travel_target_authority, payload, target.shape,
@@ -24707,12 +24430,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         payload, source_projection_constraint,
     )
     if source_interval_coverage_gaps:
-        return payload, {
-            **report,
-            'reason': 'selected_source_interval_source_evidence_incomplete',
-            'sourceIntervalFitCoverageGaps': source_interval_coverage_gaps,
-            'elapsedSeconds': monotonic() - started,
-        }
+        return fit_blocked(
+            'selected_source_interval_source_evidence_incomplete',
+            sourceIntervalFitCoverageGaps=source_interval_coverage_gaps,
+            elapsedSeconds=monotonic() - started,
+        )
     contact_targets, source_anchor_adjustment = _align_shared_contact_anchors_to_source_projection(
         source_projection_constraint, pinned, contact_targets,
         ground_contacts=ground_contacts,
@@ -25057,8 +24779,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         scene = equipment.get('scene')
         key_equipment = SceneRows(scene, names, np.arange(count), count, cyclic, solving=True, floor=payload.get('renderFloorY'))
     except (ValueError, KeyError, TypeError, IndexError) as error:
-        return payload, {**report, 'applied': False, 'reason': 'equipment_scene_invalid',
-                         'detail': str(error)}
+        return fit_failure('equipment_scene_invalid', detail=str(error))
     equipment_owners = ([equipment['endpointPair']] if equipment.get('available') else [])
     equipment_owners.extend(key_equipment.owners)
     equipment_pattern = (np.stack([joint_dependencies(rig, row) for row in equipment_owners])
@@ -27793,13 +27514,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 def policy_failures(points, unused_coordinates):
                     started_check = monotonic()
                     bound = _source_foot_pose_constraint(source_projection_constraint, sampling_rig=sampling)
-                    rows = support_initialization_articulation_regressions(
-                        support_articulation_reference, points, names, fps=fps,
-                        ankle_excursion_masks=full_sole_excursion_masks,
-                        ankle_evidence_masks=ankle_evidence_masks,
-                        direction_authority=direction_authority,
-                        foot_pitch_authority_mask_by_side=pitch_authority_mask_by_side,
-                        source_projection_constraint=bound)
+                    rows = support_articulation_regressions(points, bound)
                     values = {str(row['feature']) for row in rows}
                     work['independentChecksSeconds'] += monotonic() - started_check
                     return values
@@ -28806,6 +28521,23 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and float(event.get('metricTimeSec', 0.)) < seam_time - tolerance
                 and event.get('metricSampleIndex') is not None]
 
+    def _reduced_fixed_event_nonincrease_rows(baseline_pose, coordinates):
+        positions = [
+            {'joint': str(event['joint']),
+             'metricSampleIndex': int(event['metricSampleIndex'])}
+            for event in _reduced_coupled_intra_events(baseline_pose)
+            if event.get('metricSampleIndex') is not None]
+        baseline_fixed = (_intra_clip_signed_vectors(baseline_pose, positions)
+                          if positions else {'fixedSamples': []})
+        candidate_fixed = (_intra_clip_signed_vectors(coordinates, positions)
+                           if positions else {'fixedSamples': []})
+        scale_value = baseline_fixed.get('bodyScaleMeters')
+        fps_value = baseline_fixed.get('evaluationFps')
+        return reduced_event_no_growth_violations(
+            baseline_fixed.get('fixedSamples'), candidate_fixed.get('fixedSamples'),
+            body_scale=(None if scale_value is None else float(scale_value)),
+            evaluation_fps=(None if fps_value is None else float(fps_value)))
+
     def _reduced_coupled_rotation_slots():
         return {names[joint]: int(slot) for joint, slot in rig.slots.items()}
 
@@ -29810,24 +29542,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'passed': True,
         }
         if cyclic:
-            baseline_positions = [
-                {'joint': str(event['joint']),
-                 'metricSampleIndex': int(event['metricSampleIndex'])}
-                for event in _reduced_coupled_intra_events(baseline_pose)
-                if event.get('metricSampleIndex') is not None]
-            baseline_fixed = (
-                _intra_clip_signed_vectors(baseline_pose, baseline_positions)
-                if baseline_positions else {'fixedSamples': []})
-            candidate_fixed = (
-                _intra_clip_signed_vectors(coordinates, baseline_positions)
-                if baseline_positions else {'fixedSamples': []})
-            scale_value = baseline_fixed.get('bodyScaleMeters')
-            fps_value = baseline_fixed.get('evaluationFps')
-            fixed_rows = reduced_event_no_growth_violations(
-                baseline_fixed.get('fixedSamples'),
-                candidate_fixed.get('fixedSamples'),
-                body_scale=(None if scale_value is None else float(scale_value)),
-                evaluation_fps=(None if fps_value is None else float(fps_value)))
+            fixed_rows = _reduced_fixed_event_nonincrease_rows(
+                baseline_pose, coordinates)
             fixed_event_nonincrease = {
                 'applicable': True,
                 'baselineSource': 'q0_coordinates',
@@ -30293,25 +30009,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # as the baseline original detection set. This is the persist/accept
         # evidence: a surviving event that grows must be visible even if the
         # proposal detector no longer reports it as severe.
-        baseline_events = _reduced_coupled_intra_events(q0_value)
-        baseline_positions = [
-            {'joint': str(event['joint']),
-             'metricSampleIndex': int(event['metricSampleIndex'])}
-            for event in baseline_events
-            if event.get('metricSampleIndex') is not None]
-        baseline_fixed = (
-            _intra_clip_signed_vectors(q0_value, baseline_positions)
-            if baseline_positions else {'fixedSamples': []})
-        candidate_baseline_fixed = (
-            _intra_clip_signed_vectors(coordinates, baseline_positions)
-            if baseline_positions else {'fixedSamples': []})
-        compare_scale = baseline_fixed.get('bodyScaleMeters')
-        compare_fps = baseline_fixed.get('evaluationFps')
-        fixed_event_rows = reduced_event_no_growth_violations(
-            baseline_fixed.get('fixedSamples'),
-            candidate_baseline_fixed.get('fixedSamples'),
-            body_scale=(None if compare_scale is None else float(compare_scale)),
-            evaluation_fps=(None if compare_fps is None else float(compare_fps)))
+        fixed_event_rows = _reduced_fixed_event_nonincrease_rows(
+            q0_value, coordinates)
         residual_vector = np.asarray(residual(coordinates), dtype=float).reshape(-1)
         full_cost = 0.5 * float(residual_vector @ residual_vector)
         heading = _reduced_coupled_side_heading_p95(coordinates)
@@ -30897,31 +30596,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             minimum_update_seconds = 0.
             if int(max_evaluations) <= 0:
                 report['optimizerTermination'] = 'evaluation_limit'
-                report['solverWork'] = {
-                    'status': 'not_started',
-                    'reason': 'max_evaluations_non_positive',
-                    'reported': False,
-                    'evaluations': None,
-                    'residualEvaluationCount': 0,
-                    'jacobianEvaluationCount': 0,
-                    'residualWallSeconds': 0.,
-                    'jacobianWallSeconds': 0.,
-                    'totalWallSeconds': 0.,
-                }
+                report['solverWork'] = not_started_solver_work(
+                    'max_evaluations_non_positive')
             elif monotonic() >= optimization_deadline - 1.0:
                 report['softSolveStatus'] = 'not_started_budget'
                 report['optimizerTermination'] = 'solve_phase_budget'
-                report['solverWork'] = {
-                    'status': 'not_started',
-                    'reason': 'solve_phase_budget',
-                    'reported': False,
-                    'evaluations': None,
-                    'residualEvaluationCount': 0,
-                    'jacobianEvaluationCount': 0,
-                    'residualWallSeconds': 0.,
-                    'jacobianWallSeconds': 0.,
-                    'totalWallSeconds': 0.,
-                }
+                report['solverWork'] = not_started_solver_work(
+                    'solve_phase_budget')
                 polish_left += max(0., optimization_deadline - monotonic())
             else:
                 block_started = monotonic()
@@ -30961,6 +30642,87 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         cost=float(smooth_info['finalCost']),
                     )
 
+                def try_smooth_proposal(kind, *, detection=None):
+                    from exercise_motion_pkg import coupled_symmetric_basis as basis
+
+                    if kind == 'pivot':
+                        propose = basis.solve_coupled_forefoot_pivot_proposal
+                        key = 'coupledForefootPivotPreSolve'
+                    elif kind == 'nonfoot':
+                        propose = basis.solve_coupled_nonfoot_smooth_proposal
+                        key = 'coupledNonfootSmoothPreSolve'
+                    elif kind == 'ground':
+                        propose = basis.solve_coupled_ground_smooth_proposal
+                        key = 'coupledGroundSmoothPreSolve'
+                    else:
+                        raise ValueError(f'unknown smooth proposal {kind}')
+
+                    try:
+                        minimum, fraction = (65., .78) if kind == 'nonfoot' else (45., .72)
+                        deadline = min(
+                            optimization_deadline,
+                            monotonic() + max(minimum, (optimization_deadline - monotonic()) * fraction),
+                        )
+                        options = {}
+                        if kind == 'pivot':
+                            options['source_joints'] = (
+                                np.asarray([[f['sourceJoints'][n] for n in names] for f in frames],
+                                           dtype=float)
+                                if all(isinstance(f.get('sourceJoints'), dict) for f in frames)
+                                else trajectory_fit_target
+                            )
+                        if kind == 'nonfoot':
+                            options.update(pinned=pinned, contact_targets=contact_targets,
+                                           support_articulation_tracks=support_articulation_tracks)
+                            harmonics = 6
+                            evaluations = max(22, min(30, int(max_evaluations) * 2))
+                        else:
+                            options.update(floor_y=floor, foot_scale=fit_support_evidence.get('_nativeFootScale'))
+                            if kind == 'pivot' and detection is None:
+                                options.update(source_approval=True, native_foot_tracks=native_foot_tracks)
+                                harmonics = 4
+                                evaluations = max(18, min(26, int(max_evaluations) * 2))
+                            else:
+                                harmonics = 8
+                                evaluations = max(12, min(20, int(max_evaluations)))
+                            if kind == 'ground':
+                                options.update(
+                                    native_foot_tracks=native_foot_tracks,
+                                    inferred_anchor_authorities=inferred_anchor_authorities,
+                                    support_articulation_reference=support_articulation_reference,
+                                )
+                        # Only an inferred pivot omits the observed-source
+                        # proposal terms before falling back to ground smoothing.
+                        if detection is None:
+                            options.update(
+                                gate_articulation_reference=gate_articulation_reference,
+                                anatomy_reference=fit_anatomy_reference, fps=fps,
+                                hold_weights=hold_weights, settling_limit=settling_limit,
+                            )
+                        coordinates, info = propose(
+                            initial_coordinates=current, rig=rig, payload=payload, cyclic=cyclic,
+                            harmonics=harmonics, max_nfev=evaluations,
+                            trajectory_fit_target=trajectory_fit_target,
+                            trajectory_fit_limit=_smooth_trajectory_fit_limit(),
+                            source_projection_constraint=source_projection_constraint,
+                            production_sampling_rig=production_sampling_rig,
+                            deadline=deadline, **options,
+                        )
+                        if detection is not None:
+                            info = {'detection': detection, **info}
+                        report[key] = info
+                        return coordinates.ravel(), info
+                    except (TimeoutError, ValueError, KeyError, TypeError, np.linalg.LinAlgError) as error:
+                        if detection is None:
+                            report[key] = {'status': 'fallback_to_trajectory_solver', 'error': str(error)}
+                        else:
+                            report[key] = {
+                                'detection': detection,
+                                'status': 'fallback_to_ground_smooth_or_trajectory',
+                                'error': str(error),
+                            }
+                        return None, {}
+
                 has_native_material_foot_contact = bool(
                     active_native_stationary_material_episode(
                         native_foot_tracks, names, count,
@@ -30973,8 +30735,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     except (ValueError, KeyError, TypeError, IndexError, ContactFootIKUnreachable) as error:
                         report.setdefault('coupledSupportFit', {})['status'] = 'optimizer_failed'
                         report['coupledSupportFit']['error'] = str(error)
-                        return payload, {**report, 'applied': False,
-                                         'reason': 'inferred_support_coupled_solve_failed'}
+                        return fit_failure('inferred_support_coupled_solve_failed')
                 elif (
                     (pinned_foot_contact_owned or has_native_material_foot_contact)
                     and floor is not None
@@ -30983,54 +30744,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         payload, source_projection_constraint, native_foot_tracks, names, count,
                     ) == ['left', 'right']
                 ):
-                    from exercise_motion_pkg.coupled_symmetric_basis import solve_coupled_forefoot_pivot_proposal
-                    smooth_flat = None
-                    smooth_info = {}
-                    try:
-                        pivot_budget = min(
-                            optimization_deadline,
-                            monotonic() + max(45., (optimization_deadline - monotonic()) * 0.72),
-                        )
-                        src_for_pivot = (
-                            np.asarray(
-                                [[f['sourceJoints'][n] for n in names] for f in frames],
-                                dtype=float,
-                            )
-                            if all(isinstance(f.get('sourceJoints'), dict) for f in frames)
-                            else trajectory_fit_target
-                        )
-                        pivot_q, smooth_info = solve_coupled_forefoot_pivot_proposal(
-                            initial_coordinates=current,
-                            rig=rig,
-                            payload=payload,
-                            floor_y=floor,
-                            source_joints=src_for_pivot,
-                            cyclic=cyclic,
-                            harmonics=4,
-                            max_nfev=max(18, min(26, int(max_evaluations) * 2)),
-                            foot_scale=fit_support_evidence.get('_nativeFootScale'),
-                            trajectory_fit_target=trajectory_fit_target,
-                            trajectory_fit_limit=_smooth_trajectory_fit_limit(),
-                            source_projection_constraint=source_projection_constraint,
-                            production_sampling_rig=production_sampling_rig,
-                            gate_articulation_reference=gate_articulation_reference,
-                            native_foot_tracks=native_foot_tracks,
-                            fps=fps,
-                            anatomy_reference=fit_anatomy_reference,
-                            source_approval=True,
-                            hold_weights=hold_weights,
-                            settling_limit=settling_limit,
-                            deadline=pivot_budget,
-                        )
-                        report['coupledForefootPivotPreSolve'] = smooth_info
-                        smooth_flat = pivot_q.ravel()
-                    except (TimeoutError, ValueError, KeyError, TypeError, np.linalg.LinAlgError) as error:
-                        report['coupledForefootPivotPreSolve'] = {
-                            'status': 'fallback_to_trajectory_solver',
-                            'error': str(error),
-                        }
-                        smooth_flat = None
-                    solved = _resolve_smooth_pre_solve(smooth_flat, smooth_info)
+                    solved = _resolve_smooth_pre_solve(*try_smooth_proposal('pivot'))
                     if (
                         coupled_ground_smooth_selected
                         and isinstance(native_foot_tracks, dict)
@@ -31056,50 +30770,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     and (payload.get('canonicalExecution') or {}).get('legs') == 'mirrored'
                     and bool(np.any(pinned))
                 ):
-                    from exercise_motion_pkg.coupled_symmetric_basis import solve_coupled_nonfoot_smooth_proposal
-                    smooth_flat = None
-                    smooth_info = {}
-                    try:
-                        nonfoot_budget = min(
-                            optimization_deadline,
-                            monotonic() + max(65., (optimization_deadline - monotonic()) * 0.78),
-                        )
-                        nonfoot_q, smooth_info = solve_coupled_nonfoot_smooth_proposal(
-                            initial_coordinates=current,
-                            rig=rig,
-                            payload=payload,
-                            pinned=pinned,
-                            contact_targets=contact_targets,
-                            cyclic=cyclic,
-                            harmonics=6,
-                            max_nfev=max(22, min(30, int(max_evaluations) * 2)),
-                            source_projection_constraint=source_projection_constraint,
-                            production_sampling_rig=production_sampling_rig,
-                            trajectory_fit_target=trajectory_fit_target,
-                            trajectory_fit_limit=_smooth_trajectory_fit_limit(),
-                            gate_articulation_reference=gate_articulation_reference,
-                            anatomy_reference=fit_anatomy_reference,
-                            fps=fps,
-                            hold_weights=hold_weights,
-                            settling_limit=settling_limit,
-                            support_articulation_tracks=support_articulation_tracks,
-                            deadline=nonfoot_budget,
-                        )
-                        report['coupledNonfootSmoothPreSolve'] = smooth_info
-                        smooth_flat = nonfoot_q.ravel()
-                    except (TimeoutError, ValueError, KeyError, TypeError, np.linalg.LinAlgError) as error:
-                        report['coupledNonfootSmoothPreSolve'] = {
-                            'status': 'fallback_to_trajectory_solver',
-                            'error': str(error),
-                        }
-                        smooth_flat = None
-                    solved = _resolve_smooth_pre_solve(smooth_flat, smooth_info)
+                    solved = _resolve_smooth_pre_solve(*try_smooth_proposal('nonfoot'))
                 elif (inferred_anchor_authorities or inferred_floor_keys) and not pinned_foot_contact_owned:
-                    from exercise_motion_pkg.coupled_symmetric_basis import (
-                        detect_forefoot_pivot_motion,
-                        solve_coupled_forefoot_pivot_proposal,
-                        solve_coupled_ground_smooth_proposal,
-                    )
+                    from exercise_motion_pkg.coupled_symmetric_basis import detect_forefoot_pivot_motion
+
                     smooth_flat = None
                     smooth_info = {}
                     pivot_detection = (
@@ -31110,81 +30784,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         else {'detected': False}
                     )
                     if pivot_detection.get('detected'):
-                        try:
-                            pivot_budget = min(
-                                optimization_deadline,
-                                monotonic() + max(45., (optimization_deadline - monotonic()) * 0.72),
-                            )
-                            src_for_pivot = (
-                                np.asarray(
-                                    [[f['sourceJoints'][n] for n in names] for f in frames],
-                                    dtype=float,
-                                )
-                                if all(isinstance(f.get('sourceJoints'), dict) for f in frames)
-                                else trajectory_fit_target
-                            )
-                            pivot_q, pivot_info = solve_coupled_forefoot_pivot_proposal(
-                                initial_coordinates=current,
-                                rig=rig,
-                                payload=payload,
-                                floor_y=floor,
-                                source_joints=src_for_pivot,
-                                cyclic=cyclic,
-                                harmonics=8,
-                                max_nfev=max(12, min(20, int(max_evaluations))),
-                                foot_scale=fit_support_evidence.get('_nativeFootScale'),
-                                trajectory_fit_target=trajectory_fit_target,
-                                trajectory_fit_limit=_smooth_trajectory_fit_limit(),
-                                source_projection_constraint=source_projection_constraint,
-                                production_sampling_rig=production_sampling_rig,
-                                deadline=pivot_budget,
-                            )
-                            smooth_info = {'detection': pivot_detection, **pivot_info}
-                            report['coupledForefootPivotPreSolve'] = smooth_info
-                            smooth_flat = pivot_q.ravel()
-                        except (TimeoutError, ValueError, KeyError, TypeError, np.linalg.LinAlgError) as error:
-                            report['coupledForefootPivotPreSolve'] = {
-                                'detection': pivot_detection,
-                                'status': 'fallback_to_ground_smooth_or_trajectory',
-                                'error': str(error),
-                            }
-                            smooth_flat = None
+                        smooth_flat, smooth_info = try_smooth_proposal('pivot', detection=pivot_detection)
                     if smooth_flat is None:
-                        try:
-                            ground_budget = min(
-                                optimization_deadline,
-                                monotonic() + max(45., (optimization_deadline - monotonic()) * 0.72),
-                            )
-                            smooth_q, smooth_info = solve_coupled_ground_smooth_proposal(
-                                initial_coordinates=current,
-                                rig=rig,
-                                payload=payload,
-                                cyclic=cyclic,
-                                floor_y=floor,
-                                inferred_anchor_authorities=inferred_anchor_authorities,
-                                native_foot_tracks=native_foot_tracks,
-                                source_projection_constraint=source_projection_constraint,
-                                trajectory_fit_target=trajectory_fit_target,
-                                trajectory_fit_limit=_smooth_trajectory_fit_limit(),
-                                gate_articulation_reference=gate_articulation_reference,
-                                support_articulation_reference=support_articulation_reference,
-                                production_sampling_rig=production_sampling_rig,
-                                foot_scale=fit_support_evidence.get('_nativeFootScale'),
-                                anatomy_reference=fit_anatomy_reference,
-                                fps=fps,
-                                hold_weights=hold_weights,
-                                settling_limit=settling_limit,
-                                deadline=ground_budget,
-                                harmonics=8,
-                                max_nfev=max(12, min(20, int(max_evaluations))),
-                            )
-                            report['coupledGroundSmoothPreSolve'] = smooth_info
-                            smooth_flat = smooth_q.ravel()
-                        except (TimeoutError, ValueError, KeyError, TypeError, np.linalg.LinAlgError) as error:
-                            report['coupledGroundSmoothPreSolve'] = {
-                                'status': 'fallback_to_trajectory_solver', 'error': str(error),
-                            }
-                            smooth_flat = None
+                        smooth_flat, smooth_info = try_smooth_proposal('ground')
                     solved = _resolve_smooth_pre_solve(smooth_flat, smooth_info)
                 else:
                     if (allow_stance_seed and validation_candidate is None and cyclic
@@ -31320,7 +30922,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 preferred = fallback.copy()
                 report['validatedInitializedCoordinatesOnTimeout'] = True
             else:
-                return payload,{**report,'reason':'fit_timeout','elapsedSeconds':monotonic()-started}
+                return fit_blocked('fit_timeout', elapsedSeconds=monotonic()-started)
         if (best_feasible_coordinates is not None
                 and best_coordinates is not None
                 and best_feasible_coordinates is not best_coordinates):
@@ -31344,8 +30946,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             fit_session.trajectories[trajectory_key] = retained_coordinates
     if report.get('progressiveSliceEnded') and report.get('trajectoryCheckpointUpdated'):
         # The next pass must validate the resumed pose through every gate.
-        return payload, {**report, 'applied': False, 'reason': 'fit_timeout',
-                         'elapsedSeconds': monotonic() - started}
+        return fit_failure('fit_timeout', elapsedSeconds=monotonic() - started)
     if getattr(solved, 'status', 1) == 0:
         report.setdefault('optimizerTermination', 'evaluation_limit')
     spike_projection_inputs = set()
@@ -31353,6 +30954,22 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     root_contact_repair_inputs = set()
     sole_plane_repair_inputs = set()
     base_contact_targets = np.asarray(fit_contact_targets, dtype=float).copy()
+
+    def retain_stage_candidate(rejected, stage, *, fit_targets=False,
+                               report_value=None):
+        retain_rejected_fit_candidate(
+            rejected, report if report_value is None else report_value, payload,
+            fit_context_factory=lambda: rejected_fit_context_factory(
+                rejected,
+                pinned=fit_contact_pinned if fit_targets else None,
+                targets=contact_targets if fit_targets else None,
+                joint_pinned=pinned, joint_targets=contact_targets, stage=stage))
+
+    def set_fit_stop(reason, refinement_value=None):
+        target = report.setdefault(
+            'boundedRefinement', refinement_value or {})
+        target['stopReason'] = reason
+        report['termination'] = reason
 
     def _validate_solution_impl(solved, *, project_playback_plants=True, repair_deadline=None,
                                  contact_foot_tracks=None, allow_repairs=True):
@@ -31447,6 +31064,23 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     submitted_rig['supportJointTracks'])
         if contact_foot_tracks is not None:
             fixed_rig_payload['contactFootTracks'] = deepcopy(contact_foot_tracks)
+
+        def apply_coordinates(coordinates):
+            nonlocal result
+            rig.initial[:] = coordinates
+            result = rig.decode(rig.initial)
+            solved.x = rig.initial.ravel().copy()
+            fixed_rig_payload['coordinates'] = rig.initial.tolist()
+
+        def rejected_pose_payload(points_value, rig_payload):
+            rejected = deepcopy(payload)
+            rejected['frames'] = [
+                {**frame, 'joints': dict(zip(names, row.tolist()))}
+                for frame, row in zip(rejected.get('frames') or [], points_value)]
+            rejected['fixedRig'] = deepcopy({
+                **rig_payload, 'coordinates': rig.initial.tolist()})
+            return rejected
+
         if (project_playback_plants and monotonic() < repair_deadline
                 and np.any(fit_contact_pinned) and _playback_failing_intervals(
                 rig.initial, rig, fit_contact_pinned, contact_targets,
@@ -31464,9 +31098,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 cyclic=cyclic, floor=floor,
                 max_nfev=plant_nfev,
                 deadline=min(repair_deadline, monotonic() + plant_cap), spike_reference=spike_reference, fps=fps)
-            result = rig.decode(rig.initial)
-            solved.x = rig.initial.ravel().copy()
-            fixed_rig_payload['coordinates'] = rig.initial.tolist()
+            apply_coordinates(rig.initial)
             report['validatePlaybackPlantsApplied'] = True
         spike_projection_digest = hashlib.sha256(
             np.ascontiguousarray(result).tobytes()).hexdigest()
@@ -31483,9 +31115,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     rig.initial, rig, fit_contact_pinned, contact_targets, spike_reference,
                     fps=fps, cyclic=cyclic, floor=floor,
                     deadline=min(repair_deadline, monotonic() + 16.))
-                result = rig.decode(rig.initial)
-                solved.x = rig.initial.ravel().copy()
-                fixed_rig_payload['coordinates'] = rig.initial.tolist()
+                apply_coordinates(rig.initial)
         floor_lift = 0.0
         if (allow_repairs and project_playback_plants
                 and not body_support.get('required')
@@ -31505,23 +31135,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 mark_typed_contact_failure(
                     report, error, stage='supported_floor_clearance_playback')
                 report.update(applied=False, reason='contact_foot_ik_unreachable')
-                rejected = deepcopy(payload)
-                rejected['frames'] = [
-                    {**frame, 'joints': dict(zip(names, row.tolist()))}
-                    for frame, row in zip(rejected.get('frames') or [], result)]
-                rejected['fixedRig'] = deepcopy({
-                    **fixed_rig_payload, 'coordinates': rig.initial.tolist()})
-                retain_rejected_fit_candidate(
-                    rejected, report, payload,
-                    fit_context_factory=lambda: rejected_fit_context_factory(
-                        rejected, pinned=fit_contact_pinned,
-                        targets=contact_targets,
-                        joint_pinned=pinned, joint_targets=contact_targets,
-                        stage='supported_floor_clearance_playback'))
+                rejected = rejected_pose_payload(result, fixed_rig_payload)
+                retain_stage_candidate(rejected, 'supported_floor_clearance_playback',
+                                       fit_targets=True)
                 return rejected, report
-            solved.x = rig.initial.ravel().copy()
-            fixed_rig_payload['coordinates'] = rig.initial.tolist()
-            result = rig.decode(rig.initial)
+            apply_coordinates(rig.initial)
             report['floorClearanceOwnership'] = floor_clearance_ownership
         report['unanchoredFloorClearanceLiftMeters'] = floor_lift
         # Root-rotation smoothing repair: the fit's root orientation DOFs can
@@ -31588,10 +31206,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 deadline=repair_deadline, max_passes=3, pinned=pinned)
             report['kneeHingePlaneProjection'] = knee_projection_report
             if knee_projection_report.get('applied'):
-                rig.initial[:] = knee_projected
-                result = rig.decode(rig.initial)
-                solved.x = rig.initial.ravel().copy()
-                fixed_rig_payload['coordinates'] = rig.initial.tolist()
+                apply_coordinates(knee_projected)
         # Repairs mutate the rig's coordinates, while validation and later
         # jerk restoration consume `solved.x` and the serialized fixed rig.
         # Keep all three representations anchored to the exact pose that is
@@ -31620,9 +31235,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         source_contact_pinned, names, projection_execution))
                 canonical_projection_applied = True
             except (ValueError, KeyError) as error:
-                return payload, {**report, 'applied': False,
-                                 'reason': 'mirrored_arm_construction_unavailable',
-                                 'mirroredArmConstructionError': str(error)}
+                return fit_failure('mirrored_arm_construction_unavailable', mirroredArmConstructionError=str(error))
         result = rig.decode(rig.initial)
         if (canonical_projection_applied and validation_candidate is None
                 and not np.any(pinned) and native_foot_tracks is None
@@ -31687,15 +31300,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     execution=canonical_execution,
                     source_contact_pinned=source_contact_pinned)
             except (TypeError, ValueError, IndexError) as error:
-                return payload, {**report, 'applied': False,
-                                 'reason': 'supported_material_projection_unresolved',
-                                 'supportedMaterialProjectionError': str(error)}
+                return fit_failure(
+                    'supported_material_projection_unresolved',
+                    supportedMaterialProjectionError=str(error),
+                )
             if projected_coordinates is not None:
                 projected_coordinates = np.asarray(projected_coordinates, dtype=float)
                 if (projected_coordinates.shape != rig.initial.shape
                         or not np.isfinite(projected_coordinates).all()):
-                    return payload, {**report, 'applied': False,
-                                     'reason': 'supported_material_projection_invalid'}
+                    return fit_failure('supported_material_projection_invalid')
                 rig.initial[:] = projected_coordinates
                 # Native material projection is an owning FK change, not an
                 # optional polish. Restore the canonical representation even
@@ -31710,9 +31323,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         rig, rig.initial, canonical_execution, leg_authority)
                     canonical_projection_applied = True
                 except (ValueError, KeyError) as error:
-                    return payload, {**report, 'applied': False,
-                                     'reason': 'mirrored_arm_construction_unavailable',
-                                     'mirroredArmConstructionError': str(error)}
+                    return fit_failure('mirrored_arm_construction_unavailable', mirroredArmConstructionError=str(error))
                 if (leg_authority in ('left', 'right')
                         and body_support.get('_nativeFootMirrorRequired') is True):
                     try:
@@ -31720,9 +31331,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         rig.initial[:] = project_mirrored_native_foot_axes(
                             rig, rig.initial, native_foot_tracks)
                     except (TypeError, ValueError, IndexError) as error:
-                        return payload, {**report, 'applied': False,
-                                         'reason': 'mirrored_native_foot_axis_projection_unresolved',
-                                         'mirroredNativeFootAxisProjectionError': str(error)}
+                        return fit_failure(
+                            'mirrored_native_foot_axis_projection_unresolved',
+                            mirroredNativeFootAxisProjectionError=str(error),
+                        )
                 result = rig.decode(rig.initial)
                 if canonical_projection_applied:
                     contact_targets, _, inferred_target_report = (
@@ -31739,9 +31351,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             native_fullsole_fit_constraints, fit_contact_pinned.shape)
         if (native_fullsole_fit_constraints is not None
                 and material_seed_status == 'malformed'):
-            return payload, {**report, 'applied': False,
-                             'reason': 'native_fullsole_fit_seed_pin_contract_mismatch',
-                             'materialSeedPinStatus': material_seed_status}
+            return fit_failure(
+                'native_fullsole_fit_seed_pin_contract_mismatch',
+                materialSeedPinStatus=material_seed_status,
+            )
         if (allow_repairs and native_fullsole_fit_constraints is not None
                 and (np.any(fit_contact_pinned & ~pinned)
                      or bool(np.any(material_seed_pins)))):
@@ -31767,8 +31380,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             encoded = _encode_native_fullsole_material_twists(
                 rig, rig.initial, orientation_targets)
             if encoded is None:
-                return payload, {**report, 'applied': False,
-                                 'reason': 'native_fullsole_fit_orientation_projection_failed'}
+                return fit_failure('native_fullsole_fit_orientation_projection_failed')
             rig.initial[:] = encoded
             result = rig.decode(rig.initial)
             endpoint_error = float(np.max(np.linalg.norm(
@@ -31777,19 +31389,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 # Retain the actual projected pose so a failed endpoint fit is
                 # replayable instead of discarding the only copy of the
                 # post-optimizer candidate.
-                rejected = deepcopy(payload)
-                rejected['frames'] = [
-                    {**frame, 'joints': dict(zip(names, row.tolist()))}
-                    for frame, row in zip(rejected.get('frames') or [], result)]
-                rejected['fixedRig'] = deepcopy({
-                    **fixed_rig_payload, 'coordinates': rig.initial.tolist()})
-                retain_rejected_fit_candidate(
-                    rejected, report, payload,
-                    fit_context_factory=lambda: rejected_fit_context_factory(
-                        rejected, pinned=fit_contact_pinned,
-                        targets=contact_targets,
-                        joint_pinned=pinned, joint_targets=contact_targets,
-                        stage='native_fullsole_fit_endpoint_projection'))
+                rejected = rejected_pose_payload(result, fixed_rig_payload)
+                retain_stage_candidate(rejected, 'native_fullsole_fit_endpoint_projection',
+                                       fit_targets=True)
                 return rejected, {**report, 'applied': False,
                                  'reason': 'native_fullsole_fit_endpoint_projection_failed',
                                  'maximumErrorMeters': endpoint_error}
@@ -31883,10 +31485,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     deadline=repair_deadline)
                 report['localArticulationReencode'] = reencode_receipt
                 if reencode_receipt.get('applied'):
-                    rig.initial[:] = reencoded
-                    result = rig.decode(rig.initial)
-                    solved.x = rig.initial.ravel().copy()
-                    fixed_rig_payload['coordinates'] = rig.initial.tolist()
+                    apply_coordinates(reencoded)
                     report['localArticulationTemporal'] = reencode_receipt['metricsAfter']
 
         # Bounded cyclic root-translation continuity repair. The stored seam
@@ -31910,10 +31509,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 deadline=repair_deadline)
             report['rootContactContinuityRepair'] = root_receipt
             if root_receipt.get('applied'):
-                rig.initial[:] = root_repaired
-                result = rig.decode(rig.initial)
-                solved.x = rig.initial.ravel().copy()
-                fixed_rig_payload['coordinates'] = rig.initial.tolist()
+                apply_coordinates(root_repaired)
         # Native height-only sole-plane plant: the native material gate and the
         # global shoe-floor penetration gate are measured on the actual shoe
         # mesh, so a fit can settle with the sole a few millimetres off the
@@ -31942,10 +31538,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     deadline=min(repair_deadline, monotonic() + 8.))
                 report['nativeHeightContactReachFit'] = reach_receipt
                 if reach_receipt['applied']:
-                    rig.initial[:] = reachable
-                    result = rig.decode(rig.initial)
-                    solved.x = rig.initial.ravel().copy()
-                    fixed_rig_payload['coordinates'] = rig.initial.tolist()
+                    apply_coordinates(reachable)
             try:
                 sole_repaired, sole_receipt = native_sole_plane_contact_repair(
                     rig.initial, rig,
@@ -31968,10 +31561,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 return rejected, report
             report['nativeSolePlaneContactRepair'] = sole_receipt
             if sole_receipt.get('applied'):
-                rig.initial[:] = sole_repaired
-                result = rig.decode(rig.initial)
-                solved.x = rig.initial.ravel().copy()
-                fixed_rig_payload['coordinates'] = rig.initial.tolist()
+                apply_coordinates(sole_repaired)
         # The acceptance metrics below MUST measure this exact final candidate,
         # not the pre-repair iterate. All producer repairs (articulation
         # re-encode, root/contact, native sole plant) therefore run here and the
@@ -32372,12 +31962,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 'gateApplicable'] = source_direction_gate_applicable
         camera_heading_evidence = report['sourceFootRay']
         foot_articulation_regressions = (
-            support_initialization_articulation_regressions(
-                support_articulation_reference, result, names, fps=fps,
-                ankle_excursion_masks=full_sole_excursion_masks,
-                ankle_evidence_masks=ankle_evidence_masks, direction_authority=direction_authority,
-                foot_pitch_authority_mask_by_side=pitch_authority_mask_by_side,
-                source_projection_constraint=report_foot_constraint)
+            support_articulation_regressions(result, report_foot_constraint)
             if (foot_contact_owned or source_direction_guard_required
                 or source_foot_ray_observations) else [])
         reconstructed_foot_heading = support_foot_direction_changes(
@@ -32824,11 +32409,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     else _refresh_native_foot_contact_tracks(
                         rig, serialized_coordinates, native_foot_tracks, body_support))
             except (KeyError, TypeError, ValueError, IndexError) as error:
-                return payload, {
-                    **report, 'applied': False,
-                    'reason': 'native_foot_material_axis_binding_unavailable',
-                    'nativeFootMaterialAxisError': str(error),
-                }
+                return fit_failure(
+                    'native_foot_material_axis_binding_unavailable',
+                    nativeFootMaterialAxisError=str(error),
+                )
             # Re-express inferred material anchors from the exact final baked
             # pose so the emitted Kotlin-compatible full-XYZ targets reproduce
             # the same material points the fit accepted. Observed anchors and
@@ -32951,13 +32535,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             mark_typed_contact_failure(
                 report, error, stage='serialized_source_foot_direction_playback')
             report.update(applied=False, reason='contact_foot_ik_unreachable')
-            retain_rejected_fit_candidate(
-                candidate, report, payload,
-                fit_context_factory=lambda: rejected_fit_context_factory(
-                    candidate, pinned=fit_contact_pinned,
-                    targets=contact_targets,
-                    joint_pinned=pinned, joint_targets=contact_targets,
-                    stage='serialized_source_foot_direction_playback'))
+            retain_stage_candidate(candidate, 'serialized_source_foot_direction_playback',
+                                   fit_targets=True)
             return candidate, report
         final_direction_targets = np.concatenate([
             final_direction_targets, final_subframe_direction_targets], axis=0)
@@ -33134,8 +32713,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 selected_state, np.asarray(solved.x, dtype=float).reshape(count, rig.width)))
             if contact_foot_tracks is not None:
                 if not isinstance(contact_foot_tracks, dict):
-                    return payload, {**report, 'applied': False,
-                                     'reason': 'inferred_material_state_mismatch'}
+                    return fit_failure('inferred_material_state_mismatch')
                 def matches_selected_material(episode, item):
                     try:
                         target = np.asarray(episode.get('targetWorld'), dtype=float)
@@ -33211,6 +32789,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 allow_repairs=allow_repairs)
         finally:
             report = previous_report
+
+    def validate_proposal(coordinates, *, nfev=None, status=1, **options):
+        proposal = SimpleNamespace(x=coordinates, nfev=nfev, status=status)
+        candidate_value, report_value = validate_solution(proposal, **options)
+        return proposal, candidate_value, report_value
 
     if probe_sink is not None and probe_sink.get('retainValidation'):
         validation_seed = deepcopy(report)
@@ -33313,6 +32896,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             or (payload.get('canonicalExecution') or {}).get('legs') == 'mirrored')
         else None)
 
+    def temporal_restore(solved_value, candidate_value, report_value):
+        return restore_temporal_gates_in_key_pin_tangent_space(
+            solved_value, candidate_value, report_value,
+            proposal_constructor=temporal_proposal_constructor)
+
     def restore_temporal_gates_in_key_pin_tangent_space(
             solved, candidate, report, *, proposal_constructor=None):
         """Restore coupled temporal feasibility without moving valid key pins."""
@@ -33332,11 +32920,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     source_contact_pinned, names, payload.get('canonicalExecution') or {}))
             if initialization.get('applied'):
                 rig.offsets[:] = proposed_offsets
-                proposed_solved = SimpleNamespace(
-                    x=proposed_coordinates.ravel(), nfev=solved.nfev,
-                    status=getattr(solved, 'status', 1))
-                proposed_candidate, proposed_report = validate_solution(
-                    proposed_solved, allow_repairs=False, report_seed=report)
+                proposed_solved, proposed_candidate, proposed_report = validate_proposal(
+                    proposed_coordinates.ravel(), nfev=solved.nfev,
+                    status=getattr(solved, 'status', 1),
+                    allow_repairs=False, report_seed=report)
                 before_failed = set(failed_check_names(report.get('checks')))
                 after_failed = set(failed_check_names(proposed_report.get('checks')))
                 retained = (
@@ -33742,12 +33329,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     continue
 
                 trial_offsets = rig.offsets.copy()
-                trial_solved = SimpleNamespace(
-                    x=trial.ravel(), nfev=accepted_solved.nfev,
-                    status=getattr(accepted_solved, 'status', 1))
                 trial_validation_started = monotonic()
-                trial_candidate, trial_report = validate_solution(
-                    trial_solved, allow_repairs=False, report_seed=accepted_report)
+                trial_solved, trial_candidate, trial_report = validate_proposal(
+                    trial.ravel(), nfev=accepted_solved.nfev,
+                    status=getattr(accepted_solved, 'status', 1),
+                    allow_repairs=False, report_seed=accepted_report)
                 validation_seconds += monotonic() - trial_validation_started
                 validation_calls += 1
                 trial_failed = set(failed_check_names(trial_report.get('checks')))
@@ -33916,11 +33502,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             key_equipment = SceneRows(scene, names, np.arange(count), count, cyclic, solving=True)
             subframe_equipment = SceneRows(scene, names, subframe_cursors, count, cyclic, solving=True)
         except TimeoutError as error:
-            return payload, {**report, 'applied': False, 'reason': 'rack_contact_timed_out',
-                             'detail': str(error)}
+            return fit_failure('rack_contact_timed_out', detail=str(error))
         except (ValueError, KeyError, TypeError, IndexError, ArithmeticError) as error:
-            return payload, {**report, 'applied': False, 'reason': 'rack_contact_unavailable',
-                             'detail': str(error)}
+            return fit_failure('rack_contact_unavailable', detail=str(error))
 
     validation_started = monotonic()
     # Initial validation has its own bounded repair window. Later Stage-A/B/C
@@ -33949,9 +33533,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             coordinates = _immutable_candidate_coordinates(payload, validation_candidate, rig)
             bind_immutable_body_phase(validation_candidate)
         except (ValueError, KeyError, TypeError) as error:
-            return payload, {**report, 'applied': False,
-                             'reason': 'immutable_candidate_identity_mismatch',
-                             'validationOnly': True, 'evaluations': 0, 'error': str(error)}
+            return fit_failure(
+                'immutable_candidate_identity_mismatch',
+                validationOnly=True,
+                evaluations=0,
+                error=str(error),
+            )
         solved = SimpleNamespace(x=coordinates.ravel().copy(), nfev=0, status=1)
         report.update(validationOnly=True, evaluations=0,
                       optimizerTermination='validation_only')
@@ -33996,8 +33583,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 'elapsedSeconds': monotonic() - measurement_started,
             },
         }
+        def repaired_report_for(validation_report_value):
+            attached = deepcopy(validation_report_value)
+            attached['candidateRepair'] = repair_report
+            attached['validationOnly'] = False
+            attached.pop('immutableCandidateUnchanged', None)
+            attached.pop('immutableCandidatePreservation', None)
+            return attached
+
         if validation_report.get('applied'):
-            repaired_report = deepcopy(validation_report)
             repair_report.update(
                 applied=False,
                 reason='candidate_already_validated',
@@ -34006,11 +33600,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 geometryChanged=False,
                 elapsedSeconds=monotonic() - repair_started,
             )
-            repaired_report['candidateRepair'] = repair_report
-            repaired_report['validationOnly'] = False
-            repaired_report.pop('immutableCandidateUnchanged', None)
-            repaired_report.pop('immutableCandidatePreservation', None)
-            return candidate, repaired_report
+            return candidate, repaired_report_for(validation_report)
 
         projection_ready, projection_reason = (
             source_contact_leg_projection_applicable(
@@ -34040,11 +33630,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     projected = project_root_leg_extension(
                         projected, rig, projection_pins, source_distances)
                     projection['distanceProjectionApplied'] = True
-                projected_solved = SimpleNamespace(
-                    x=np.asarray(projected, dtype=float).ravel(), nfev=0, status=1)
-                projected_candidate, projected_report = validate_solution(
-                    projected_solved, allow_repairs=False,
-                    contact_foot_tracks=projected_tracks)
+                projected_solved, projected_candidate, projected_report = validate_proposal(
+                    np.asarray(projected, dtype=float).ravel(), nfev=0,
+                    allow_repairs=False, contact_foot_tracks=projected_tracks)
                 retained, rejection_reasons = (
                     source_contact_leg_projection_retained(
                         validation_report, projected_report))
@@ -34083,7 +33671,6 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 }
         repair_report['sourceContactLegProjection'] = projection_block
         if validation_report.get('applied'):
-            repaired_report = deepcopy(validation_report)
             repair_report.update(
                 applied=True,
                 validatedResult=True,
@@ -34095,16 +33682,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     != pose_digest(candidate)),
                 elapsedSeconds=monotonic() - repair_started,
             )
-            repaired_report['candidateRepair'] = repair_report
-            repaired_report['validationOnly'] = False
-            repaired_report.pop('immutableCandidateUnchanged', None)
-            repaired_report.pop('immutableCandidatePreservation', None)
-            return candidate, repaired_report
+            return candidate, repaired_report_for(validation_report)
 
         restored_solved, restored_candidate, restored_report, restoration = (
-            restore_temporal_gates_in_key_pin_tangent_space(
-                solved, candidate, validation_report,
-                proposal_constructor=temporal_proposal_constructor))
+            temporal_restore(solved, candidate, validation_report))
         repair_report.update({
             'restoration': restoration,
             'failedChecksAfter': failed_check_names(restored_report.get('checks')),
@@ -34113,18 +33694,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         })
         repair_report['geometryChanged'] = (
             repair_report['inputPoseDigest'] != repair_report['outputPoseDigest'])
-        restored_report = deepcopy(restored_report)
-        restored_report['candidateRepair'] = repair_report
-        restored_report['validationOnly'] = False
-        restored_report.pop('immutableCandidateUnchanged', None)
-        restored_report.pop('immutableCandidatePreservation', None)
+        restored_report = repaired_report_for(restored_report)
         if restored_report.get('applied'):
             return restored_candidate, restored_report
-        retain_rejected_fit_candidate(
-            restored_candidate, restored_report, payload,
-            fit_context_factory=lambda: rejected_fit_context_factory(
-                restored_candidate, joint_pinned=pinned,
-                joint_targets=contact_targets, stage='candidate_repair'))
+        retain_stage_candidate(restored_candidate, 'candidate_repair',
+                               report_value=restored_report)
         restored_report['elapsedSeconds'] = monotonic() - started
         return restored_candidate, restored_report
     if validation_candidate is not None and warm_start:
@@ -34226,8 +33800,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and temporal_restoration_window_open(
                     started, timeout_seconds, validation_reserve, monotonic())):
             evidence['reason'] = 'deferred_to_contact_tangent_restoration'
-            solved, candidate, report, restoration = restore_temporal_gates_in_key_pin_tangent_space(
-                solved, candidate, report, proposal_constructor=temporal_proposal_constructor)
+            solved, candidate, report, restoration = temporal_restore(
+                solved, candidate, report)
             report['serializedEpisodeFit'] = evidence
             refinement = report.setdefault('boundedRefinement', {
                 'initialFailedChecks': initial_failures,
@@ -34267,9 +33841,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             # The normal fitter still owns its source-relative range, anatomy,
             # alignment and conditioning checks. Revalidate without repairs so
             # those checks cannot certify a different trajectory.
-            trial = SimpleNamespace(x=state[1].ravel(), nfev=0, status=1)
-            checked, checked_report = validate_solution(
-                trial, project_playback_plants=False, allow_repairs=False,
+            trial, checked, checked_report = validate_proposal(
+                state[1].ravel(), nfev=0, project_playback_plants=False,
+                allow_repairs=False,
                 contact_foot_tracks=proposal['fixedRig']['contactFootTracks'])
             if not checked_report.get('applied'):
                 evidence['reason'] = 'fit_checks_rejected_episode'
@@ -34376,10 +33950,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     raise TimeoutError('contact heel proposal exhausted its validation budget')
                 coordinates, tracks, details = proposal
                 local_report.update(details)
-                trial = SimpleNamespace(x=np.asarray(coordinates).ravel().copy(),
-                                        nfev=solved.nfev, status=1)
-                trial_candidate, trial_report = validate_solution(
-                    trial, project_playback_plants=False,
+                trial, trial_candidate, trial_report = validate_proposal(
+                    np.asarray(coordinates).ravel().copy(), nfev=solved.nfev,
+                    project_playback_plants=False,
                     contact_foot_tracks=tracks, repair_deadline=local_deadline)
                 local_report['failedChecksAfter'] = failed_check_names(trial_report.get('checks'))
                 if trial_report.get('applied'):
@@ -34432,15 +34005,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             report['postFitAnatomicalProjection'] = projection
             return
 
-        baseline_candidate = candidate
-        baseline_report = deepcopy(report)
-        baseline_coordinates = solved.x.copy()
-        baseline_nfev = solved.nfev
-        baseline_status = getattr(solved, 'status', 0)
-        previous_initial = rig.initial.copy()
-        previous_offsets = rig.offsets.copy()
+        baseline = _PolishCheckpoint(solved, candidate, report, rig, copy_candidate=False)
         try:
-            rig.initial[:] = baseline_coordinates.reshape(count, rig.width)
+            rig.initial[:] = baseline.solved.x.reshape(count, rig.width)
             observed = rig.decode(rig.initial)
             _, repair_report = repair_rig_anatomy(
                 rig, observed, reference=fit_anatomy_reference,
@@ -34454,15 +34021,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 projection['reason'] = 'nonfinite_projection'
                 raise ValueError('anatomy projection produced nonfinite coordinates')
 
-            trial = SimpleNamespace(
-                x=trial_coordinates.ravel(), nfev=baseline_nfev,
-                status=baseline_status)
             # This projection already owns anatomy and contact targets; a second
             # neck/plant projection could reopen the structure constraint.
-            trial_candidate, trial_report = validate_solution(
-                trial, project_playback_plants=False)
+            trial, trial_candidate, trial_report = validate_proposal(
+                trial_coordinates.ravel(), nfev=baseline.solved.nfev,
+                status=baseline.solved.status, project_playback_plants=False)
             trial_failed = set(failed_check_names(trial_report.get('checks')))
-            improved = fit_report_improves_acceptance(baseline_report, trial_report)
+            improved = fit_report_improves_acceptance(baseline.report, trial_report)
             projection['failedChecksAfter'] = sorted(trial_failed)
             projection['accepted'] = improved
             if improved:
@@ -34470,27 +34035,16 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 # trace and outer timing metadata accumulated before this point.
                 for key in ('boundedRefinement', 'initialValidationSeconds',
                             'polishUntilSeconds'):
-                    if key in baseline_report:
-                        trial_report[key] = baseline_report[key]
+                    if key in baseline.report:
+                        trial_report[key] = baseline.report[key]
                 solved = trial
                 candidate, report = trial_candidate, trial_report
-            else:
-                rig.initial[:] = previous_initial
-                rig.offsets[:] = previous_offsets
-                solved = SimpleNamespace(
-                    x=baseline_coordinates, nfev=baseline_nfev,
-                    status=baseline_status)
-                candidate, report = baseline_candidate, baseline_report
         except Exception as error:
             projection['accepted'] = False
             projection.setdefault('reason', 'projection_exception')
             projection['error'] = type(error).__name__
-            rig.initial[:] = previous_initial
-            rig.offsets[:] = previous_offsets
-            solved = SimpleNamespace(
-                x=baseline_coordinates, nfev=baseline_nfev,
-                status=baseline_status)
-            candidate, report = baseline_candidate, baseline_report
+        if not projection['accepted']:
+            solved, candidate, report = baseline.restore(rig)
         report['postFitAnatomicalProjection'] = projection
 
     failed_checks = set(failed_check_names(report.get('checks')))
@@ -34509,13 +34063,279 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'evaluationsPerBlock': 0, 'blocks': [],
             'stopReason': 'unreachable_conflict',
         })
-        retain_rejected_fit_candidate(
-            candidate, report, payload,
-            fit_context_factory=lambda: rejected_fit_context_factory(
-                candidate, joint_pinned=pinned, joint_targets=contact_targets,
-                stage='unreachable_conflict'))
+        retain_stage_candidate(candidate, 'unreachable_conflict')
         record_rejected_candidate_identity(candidate, payload, report)
         return payload, report
+
+    def defer_temporal_smoothing(failures, playback_passed):
+        return prioritize_fit_before_broad_temporal_smoothing(
+            failures,
+            playback_passed=playback_passed,
+            contact_error_meters=report.get('maximumContactErrorMeters'),
+            playback_path_repair_attempted=bool(
+                refinement.get('playbackPathRepair') or refinement.get('playbackPlantProjection')))
+
+    def try_playback_plants(*, early):
+        nonlocal solved, candidate, report
+        # The early pass allows more work and also guards the playback error
+        # ratio. Both passes must restore the exact pre-trial session on failure.
+        previous_fit = _PolishCheckpoint(
+            solved, candidate, report, rig, session=fit_session, trajectory_key=trajectory_key)
+        previous_failed = set(failed_checks)
+        previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
+        if early:
+            previous_play = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
+            plant_nfev = 16 if report.get('skippedSoftSolve') else 12
+            plant_seconds = 24.0 if report.get('skippedSoftSolve') else 8.0
+            if report.get('supportPlaybackPlantsApplied') and report.get('validatePlaybackPlantsApplied'):
+                plant_seconds = min(plant_seconds, 20.0)
+            projected = project_interval_playback_plants(
+                solved.x.reshape(count, rig.width), rig, pinned, contact_targets,
+                cyclic=cyclic, floor=floor, max_nfev=plant_nfev,
+                deadline=min(started + timeout_seconds, monotonic() + plant_seconds), spike_reference=spike_reference, fps=fps)
+        else:
+            remaining = started + timeout_seconds - monotonic()
+            plant_budget = max(0.5, min(4.0, remaining)) if remaining > 0.5 else 0.5
+            projected = project_interval_playback_plants(
+                solved.x.reshape(count, rig.width), rig, pinned, contact_targets,
+                cyclic=cyclic, floor=floor, deadline=min(started + timeout_seconds, monotonic() + plant_budget), spike_reference=spike_reference, fps=fps)
+        solved, candidate, report = validate_proposal(
+            projected.ravel(), nfev=solved.nfev,
+            status=getattr(solved, 'status', 1), project_playback_plants=False)
+        refinement['playbackPlantProjection'] = True
+        block_failed = failed_check_names(report.get('checks'))
+        refinement['blocks'].append({
+            'costBefore': None, 'costAfter': None, 'method': 'playback_plant_projection',
+            'stage': 'C', 'failedChecks': block_failed})
+        if report.get('applied'):
+            return True
+        contact_after = float(report.get('maximumContactErrorMeters') or 0.)
+        if early:
+            play_after = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
+        if (contact_after >= 0.0005
+                or contact_after > previous_contact * 1.05 + 1e-9
+                or (early and play_after > previous_play * 1.05 + 1e-9)
+                or not fit_report_preserves_passed_checks(previous_fit.report, report)
+                or ({'anatomy', 'contacts'} & set(block_failed)) - previous_failed):
+            solved, candidate, report = previous_fit.restore(rig, refinement)
+        return False
+
+    def try_rigid_grip(*, remaining=None):
+        nonlocal solved, candidate, report
+        early = remaining is None
+        previous_coordinates = solved.x.copy()
+        previous_failed = set(failed_checks)
+        previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
+        if early:
+            grip_budget = min(10., max(2., polish_until - monotonic() - 1.))
+        else:
+            grip_budget = min(10., max(1., remaining - 1.))
+        projected = project_rigid_pair_grip_coordinates(
+            solved.x.reshape(count, rig.width), rig, names, equipment,
+            pinned=pinned, max_nfev=25, deadline=min(started + timeout_seconds, monotonic() + grip_budget))
+        if np.any(pinned):
+            projected = project_contact_root_translation(
+                projected, rig, pinned, contact_targets, passes=2, smooth_fps=fps)
+            if early:
+                plant_deadline = monotonic() + min(8., max(1., polish_until - monotonic()))
+            else:
+                plant_deadline = monotonic() + min(
+                    8., max(1., started + timeout_seconds - monotonic() - 0.5))
+            if plant_deadline > monotonic():
+                projected = project_contact_plant_coordinates(
+                    projected, rig, pinned, contact_targets, max_nfev=20,
+                    deadline=min(started + timeout_seconds, plant_deadline))
+                if early and _playback_failing_intervals(
+                        projected, rig, pinned, contact_targets, cyclic=cyclic, floor=floor):
+                    projected = project_interval_playback_plants(
+                        projected, rig, pinned, contact_targets, cyclic=cyclic,
+                        floor=floor, max_nfev=16,
+                        deadline=min(started + timeout_seconds, monotonic() + min(10., max(1., polish_until - monotonic()))), spike_reference=spike_reference, fps=fps)
+        solved, candidate, report = validate_proposal(
+            projected.ravel(), nfev=solved.nfev,
+            status=getattr(solved, 'status', 1),
+            project_playback_plants=not early)
+        refinement['rigidPairGripProjection'] = True
+        block_failed = failed_check_names(report.get('checks'))
+        block = {
+            'costBefore': None, 'costAfter': None, 'method': 'rigid_pair_grip_projection',
+            'stage': 'A', 'failedChecks': block_failed}
+        if not early:
+            block['contactBefore'] = previous_contact
+            block['contactAfter'] = report.get('maximumContactErrorMeters')
+        refinement['blocks'].append(block)
+        if report.get('applied'):
+            return True
+        contact_after = float(report.get('maximumContactErrorMeters') or 0.)
+        # Keep grip when plants stay under the gate; a small contact rise under
+        # 0.5 mm is not worth discarding a rigid_pair fix.
+        if (contact_after >= 0.0005
+                or ({'anatomy', 'contacts'} & set(block_failed)) - previous_failed):
+            solved, candidate, report = validate_proposal(
+                previous_coordinates, nfev=solved.nfev, status=0)
+        return False
+
+    def record_jerk_trial(previous_failed, previous_contact, previous_play,
+                          previous_jerk, previous_nested):
+        refinement['temporalJerkSmooth'] = True
+        block_failed = failed_check_names(report.get('checks'))
+        contact_after = float(report.get('maximumContactErrorMeters') or 0.)
+        play_after = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
+        nested_after = _playback_nested_failures(report.get('playback'))
+        block = {
+            'costBefore': None, 'costAfter': None, 'method': 'temporal_smooth',
+            'stage': 'C', 'failedChecks': block_failed,
+            'contactBeforeMeters': previous_contact,
+            'contactAfterMeters': contact_after,
+            'contactLimitMeters': KEYFRAME_CONTACT_LIMIT_METERS,
+            'playbackContactBeforeMeters': previous_play,
+            'playbackContactAfterMeters': play_after,
+        }
+        refinement['blocks'].append(block)
+        if report.get('applied'):
+            block['retained'] = True
+            return []
+        rejection_reasons = stage_c_temporal_smoothing_rejection_reasons(
+            contact_after=contact_after, playback_contact_after=play_after,
+            failed_checks=block_failed, previous_failed_checks=previous_failed,
+            previous_jerk=previous_jerk, report=report,
+            previous_nested=previous_nested, nested_after=nested_after)
+        block['retained'] = not bool(rejection_reasons)
+        block['rejectionReasons'] = rejection_reasons
+        return rejection_reasons
+
+    def smooth_planted_path(*, sigma, path_sigma, velocity_sigma, seconds):
+        # A retained path needs a milder pass and velocity restoration.
+        keep_path = bool(refinement.get('playbackPathRepairKept'))
+        smoothed = temporal_coordinate_smooth(
+            solved.x.reshape(count, rig.width), cyclic=cyclic,
+            sigma=path_sigma if keep_path else sigma)
+        if np.any(pinned):
+            smoothed = project_contact_plant_coordinates(
+                smoothed, rig, pinned, contact_targets, max_nfev=8, freeze_root=True,
+                deadline=started + timeout_seconds)
+            if keep_path:
+                smoothed = repair_playback_velocity_continuity(
+                    smoothed, rig, pinned, contact_targets, cyclic=cyclic, sigma=velocity_sigma,
+                    deadline=min(started + timeout_seconds, monotonic() + seconds),
+                    floor=floor, spike_reference=spike_reference, fps=fps)
+        return validate_proposal(
+            smoothed.ravel(), nfev=solved.nfev,
+            status=getattr(solved, 'status', 1),
+            project_playback_plants=not keep_path and 'playback' in failed_checks)
+
+    def polish_free_temporal(*, remaining=None):
+        # Early smoothing protects existing passes. The later Stage C attempt
+        # must improve acceptance and owns rollback of the session trajectory.
+        early = remaining is None
+        previous = _PolishCheckpoint(
+            solved, candidate, report, rig, copy_candidate=not early,
+            session=None if early else fit_session, trajectory_key=trajectory_key)
+        previous_failed = set(failed_checks)
+        previous_jerk = report.get('jerkAfter')
+        previous_play = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
+        if early:
+            flag, method = 'temporalPathStrong', 'temporal_path_strong'
+            sigma = 2.5
+            deadline = monotonic() + min(18., max(6., started + timeout_seconds - monotonic()))
+            acceptance = fit_report_preserves_passed_checks
+            baseline = previous.report
+        else:
+            flag, method = 'temporalFreeStageC', 'temporal_free_stage_c'
+            sigma = 1.75 if refinement.get('temporalPathStrong') else 1.25
+            deadline = monotonic() + min(16., max(5., remaining))
+            acceptance = fit_report_improves_acceptance
+            baseline = {'applied': False, 'checks': previous.report.get('checks') or {}}
+        smoothed = polish_free_temporal_preserving_anatomy(
+            solved.x.reshape(count, rig.width), rig, pinned, contact_targets,
+            cyclic=cyclic, sigma=sigma, deadline=min(started + timeout_seconds, deadline),
+            floor=floor, fps=fps, spike_reference=spike_reference,
+            reference=fit_anatomy_reference)
+        trial, checked, trial_report = validate_proposal(
+            smoothed.ravel(), nfev=solved.nfev,
+            status=getattr(solved, 'status', 1), project_playback_plants=False)
+        refinement[flag] = True
+        failures = failed_check_names(trial_report.get('checks'))
+        block = {'costBefore': None, 'costAfter': None, 'method': method,
+                 'stage': 'C', 'failedChecks': failures}
+        refinement['blocks'].append(block)
+        if trial_report.get('applied'):
+            return trial, checked, trial_report
+        contact_after = float(trial_report.get('maximumContactErrorMeters') or 0.)
+        playback = trial_report.get('playback') or {}
+        play_after = float(playback.get('maximumContactErrorMeters') or 0.)
+        if (contact_after >= 0.0005
+                or play_after >= PLAYBACK_CONTACT_LIMIT_METERS
+                or play_after > previous_play * 1.05 + 1e-9
+                or not playback.get('passed')
+                or 'velocity' in _playback_nested_failures(trial_report.get('playback'))
+                or not acceptance(baseline, trial_report)
+                or ({'anatomy', 'contacts'} & set(failures)) - previous_failed
+                or polish_worsened_jerk(trial_report, previous_jerk)):
+            if early:
+                block.update(retained=False, rejectedTrialFailedChecks=failures)
+            elif trial_report.get('rejectedFitDiagnostic'):
+                previous.report.setdefault('rejectedPolishDiagnostics', []).append(
+                    trial_report['rejectedFitDiagnostic'])
+            return previous.restore(rig, refinement, rejected_trial=trial)
+        return trial, checked, trial_report
+
+    def try_stage_c_smoothing(flag, method, propose, failures, protected, *,
+                              guard_jerk=True, guard_contact_rise=True):
+        # These retries revalidate the prior coordinates on rejection. Unlike a
+        # full artifact rollback, that can produce a different set of failures.
+        previous = solved.x.copy()
+        contact = float(report.get('maximumContactErrorMeters') or 0.)
+        jerk = report.get('jerkAfter')
+        smoothed = propose(solved.x.reshape(count, rig.width))
+        trial, checked, trial_report = validate_proposal(
+            smoothed.ravel(), nfev=solved.nfev,
+            status=getattr(solved, 'status', 1))
+        refinement[flag] = True
+        failed = failed_check_names(trial_report.get('checks'))
+        refinement['blocks'].append({
+            'costBefore': None, 'costAfter': None, 'method': method,
+            'stage': 'C', 'failedChecks': failed})
+        if not trial_report.get('applied'):
+            after = float(trial_report.get('maximumContactErrorMeters') or 0.)
+            if (after >= .0005 or (guard_contact_rise and after > contact * 1.05 + 1e-9)
+                    or (set(failed) - set(failures)) & protected
+                    or (guard_jerk and polish_worsened_jerk(trial_report, jerk))):
+                return validate_proposal(previous, nfev=trial.nfev, status=0)
+        return trial, checked, trial_report
+
+    def smooth_planted_root(coordinates):
+        smoothed = smooth_root_translation_coordinates(coordinates, fps, scale=scale)
+        if np.any(pinned):
+            # Continuity edits move world plants. Recover with limb DOFs only
+            # (frozen root) so contact repair cannot reintroduce pelvis spikes.
+            smoothed = project_contact_plant_coordinates(
+                smoothed, rig, pinned, contact_targets, max_nfev=40, freeze_root=True,
+                deadline=started + timeout_seconds)
+            if not root_motion_quality(smoothed[:, :3], fps, scale)['passed']:
+                smoothed = project_root_continuity_coordinates(smoothed, fps, scale)
+                smoothed = project_contact_plant_coordinates(
+                    smoothed, rig, pinned, contact_targets, max_nfev=30, freeze_root=True,
+                    deadline=started + timeout_seconds)
+        return smoothed
+
+    def smooth_distal_chain(coordinates):
+        return repair_motion_discontinuity_coordinates(
+            coordinates, rig, names, cyclic=cyclic, fps=fps,
+            pinned=pinned, scale=scale, contact_targets=contact_targets)
+
+    def smooth_after_discontinuity(coordinates):
+        shaken = temporal_coordinate_smooth(coordinates, cyclic=cyclic, sigma=2.0)
+        shaken = temporal_coordinate_smooth(shaken, cyclic=cyclic, sigma=2.5)
+        if np.any(pinned):
+            contact_err = float(np.max(np.linalg.norm(
+                (rig.decode(shaken) - contact_targets)[pinned], axis=-1), initial=0.))
+            if contact_err >= 0.0005:
+                shaken = project_contact_plant_coordinates(
+                    shaken, rig, pinned, contact_targets, max_nfev=15, freeze_root=True,
+                    deadline=started + timeout_seconds)
+        return shaken
+
     # Soft solve often overruns into the polish reserve. Cheap Stage-C hard ops
     # (playback plants, jerk smooth) still clear near-misses — run them once
     # even slightly past the soft deadline before giving up.
@@ -34533,95 +34353,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and not refinement.get('rigidPairGripProjection')
                 and equipment.get('handRelationship') == 'rigid_pair'
                 and equipment.get('available')):
-            previous_coordinates = solved.x.copy()
-            previous_failed = set(failed_checks)
-            previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
-            grip_budget = min(10., max(2., polish_until - monotonic() - 1.))
-            projected = project_rigid_pair_grip_coordinates(
-                solved.x.reshape(count, rig.width), rig, names, equipment,
-                pinned=pinned, max_nfev=25, deadline=min(started + timeout_seconds, monotonic() + max(1., grip_budget)))
-            if np.any(pinned):
-                projected = project_contact_root_translation(
-                    projected, rig, pinned, contact_targets, passes=2, smooth_fps=fps)
-                plant_deadline = monotonic() + min(8., max(1., polish_until - monotonic()))
-                if plant_deadline > monotonic():
-                    projected = project_contact_plant_coordinates(
-                        projected, rig, pinned, contact_targets, max_nfev=20,
-                        deadline=min(started + timeout_seconds, plant_deadline))
-                    if _playback_failing_intervals(
-                            projected, rig, pinned, contact_targets, cyclic=cyclic, floor=floor):
-                        projected = project_interval_playback_plants(
-                            projected, rig, pinned, contact_targets, cyclic=cyclic,
-                            floor=floor, max_nfev=16,
-                            deadline=min(started + timeout_seconds, monotonic() + min(10., max(1., polish_until - monotonic()))), spike_reference=spike_reference, fps=fps)
-            solved = SimpleNamespace(
-                x=projected.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            candidate, report = validate_solution(solved, project_playback_plants=False)
-            refinement['rigidPairGripProjection'] = True
-            block_failed = failed_check_names(report.get('checks'))
-            refinement['blocks'].append({
-                'costBefore': None, 'costAfter': None, 'method': 'rigid_pair_grip_projection',
-                'stage': 'A', 'failedChecks': block_failed})
-            if report.get('applied'):
+            if try_rigid_grip():
                 return candidate, report
-            contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-            if (contact_after >= 0.0005
-                    or ({'anatomy', 'contacts'} & set(block_failed)) - previous_failed):
-                solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                candidate, report = validate_solution(solved)
             failed_checks = failed_check_names(report.get('checks'))
         if ('playback' in failed_checks and np.any(pinned)
                 and not refinement.get('playbackPlantProjection')):
-            previous_coordinates = solved.x.copy()
-            previous_nfev = solved.nfev
-            previous_status = getattr(solved, 'status', 0)
-            previous_candidate = deepcopy(candidate)
-            previous_report = deepcopy(report)
-            previous_rig_initial = rig.initial.copy()
-            previous_rig_offsets = rig.offsets.copy()
-            previous_session_trajectory = None
-            if fit_session is not None:
-                previous_session_trajectory = deepcopy(
-                    fit_session.trajectories.get(trajectory_key))
-            previous_failed = set(failed_checks)
-            previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
-            previous_play = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
-            plant_nfev = 16 if report.get('skippedSoftSolve') else 12
-            plant_seconds = 24.0 if report.get('skippedSoftSolve') else 8.0
-            if report.get('supportPlaybackPlantsApplied') and report.get('validatePlaybackPlantsApplied'):
-                plant_seconds = min(plant_seconds, 20.0)
-            projected = project_interval_playback_plants(
-                solved.x.reshape(count, rig.width), rig, pinned, contact_targets,
-                cyclic=cyclic, floor=floor, max_nfev=plant_nfev,
-                deadline=min(started + timeout_seconds, monotonic() + plant_seconds), spike_reference=spike_reference, fps=fps)
-            solved = SimpleNamespace(
-                x=projected.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            candidate, report = validate_solution(solved, project_playback_plants=False)
-            refinement['playbackPlantProjection'] = True
-            block_failed = failed_check_names(report.get('checks'))
-            refinement['blocks'].append({
-                'costBefore': None, 'costAfter': None, 'method': 'playback_plant_projection',
-                'stage': 'C', 'failedChecks': block_failed})
-            if report.get('applied'):
+            if try_playback_plants(early=True):
                 return candidate, report
-            contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-            play_after = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
-            if (contact_after >= 0.0005
-                    or contact_after > previous_contact * 1.05 + 1e-9
-                    or play_after > previous_play * 1.05 + 1e-9
-                    or not fit_report_preserves_passed_checks(previous_report, report)
-                    or ({'anatomy', 'contacts'} & set(block_failed)) - previous_failed):
-                rig.initial[:] = previous_rig_initial
-                rig.offsets[:] = previous_rig_offsets
-                solved = SimpleNamespace(
-                    x=previous_coordinates, nfev=previous_nfev, status=previous_status)
-                candidate, report = previous_candidate, previous_report
-                report['boundedRefinement'] = refinement
-                if fit_session is not None:
-                    if previous_session_trajectory is None:
-                        fit_session.trajectories.pop(trajectory_key, None)
-                    else:
-                        fit_session.trajectories[trajectory_key] = previous_session_trajectory
             failed_checks = failed_check_names(report.get('checks'))
         # Playback can fail nested equipment / velocity while keyframe checks pass.
         nested = _playback_nested_failures(report.get('playback'))
@@ -34646,12 +34384,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 nonlocal kept, kept_play, kept_nested, solved, candidate, report, failed_checks
                 previous_playback = report.get('playback') or {}
                 previous_equipment = previous_playback.get('equipment') or {}
-                trial_solved = SimpleNamespace(
-                    x=trial.ravel().copy(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
+                trial_solved, trial_candidate, trial_report = validate_proposal(
+                    trial.ravel().copy(), nfev=solved.nfev,
+                    status=getattr(solved, 'status', 1),
+                    project_playback_plants=False, allow_repairs=False)
                 initial_before, offsets_before = rig.initial.copy(), rig.offsets.copy()
                 try:
-                    trial_candidate, trial_report = validate_solution(
-                        trial_solved, project_playback_plants=False, allow_repairs=False)
                     trial_initial, trial_offsets = rig.initial.copy(), rig.offsets.copy()
                 finally:
                     rig.initial[:] = initial_before
@@ -34834,9 +34572,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         rig.offsets[:] = previous_offsets
             # Restore best kept trial if the last validate rejected it.
             if not np.allclose(solved.x.reshape(count, -1), kept.reshape(count, -1)):
-                solved = SimpleNamespace(
-                    x=kept.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-                candidate, report = validate_solution(solved, project_playback_plants=False)
+                solved, candidate, report = validate_proposal(
+                    kept.ravel(), nfev=solved.nfev,
+                    status=getattr(solved, 'status', 1), project_playback_plants=False)
                 failed_checks = failed_check_names(report.get('checks'))
             refinement['playbackPathRepairKept'] = bool(
                 report.get('applied')
@@ -34850,44 +34588,21 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             play_after = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
             if (contact_after >= 0.0005
                     or play_after >= PLAYBACK_CONTACT_LIMIT_METERS):
-                solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                candidate, report = validate_solution(solved)
+                solved, candidate, report = validate_proposal(
+                    previous_coordinates, nfev=solved.nfev, status=0)
                 failed_checks = failed_check_names(report.get('checks'))
         if (({'jointShake', 'relativeJointShake', 'settling'} & set(failed_checks))
                 and not refinement.get('temporalShakeSmooth')
                 and (set(failed_checks) <= (POLISH_STAGE_C | POLISH_STAGE_B | {'anatomy', 'playback'})
                      or refinement.get('playbackPathRepair'))
                 and (report.get('maximumContactErrorMeters') or 0.) < 0.0005):
-            previous_coordinates = solved.x.copy()
-            previous_nfev = solved.nfev
-            previous_status = getattr(solved, 'status', 0)
-            previous_candidate = deepcopy(candidate)
-            previous_report = deepcopy(report)
-            previous_rig_initial = rig.initial.copy()
-            previous_rig_offsets = rig.offsets.copy()
+            previous_fit = _PolishCheckpoint(solved, candidate, report, rig)
             previous_failed = set(failed_checks)
             previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
             previous_jerk = report.get('jerkAfter')
             previous_nested = _playback_nested_failures(report.get('playback'))
-            keep_path = bool(refinement.get('playbackPathRepairKept'))
-            # After path repair, aggressive shake smooth recreates C1 jumps and
-            # lifts plants; use a mild pass then restore velocity continuity.
-            shake_sigma = 0.55 if keep_path else 1.5
-            shaken = temporal_coordinate_smooth(
-                solved.x.reshape(count, rig.width), cyclic=cyclic, sigma=shake_sigma)
-            if np.any(pinned):
-                shaken = project_contact_plant_coordinates(
-                    shaken, rig, pinned, contact_targets, max_nfev=8, freeze_root=True,
-                    deadline=started + timeout_seconds)
-            if keep_path and np.any(pinned):
-                shaken = repair_playback_velocity_continuity(
-                    shaken, rig, pinned, contact_targets, cyclic=cyclic, sigma=0.45,
-                    deadline=min(started + timeout_seconds, monotonic() + 12.), floor=floor, spike_reference=spike_reference, fps=fps)
-            solved = SimpleNamespace(
-                x=shaken.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            candidate, report = validate_solution(
-                solved, project_playback_plants=(
-                    False if keep_path else ('playback' in failed_checks)))
+            solved, candidate, report = smooth_planted_path(
+                sigma=1.5, path_sigma=.55, velocity_sigma=.45, seconds=12.)
             refinement['temporalShakeSmooth'] = True
             block_failed = failed_check_names(report.get('checks'))
             refinement['blocks'].append({
@@ -34904,22 +34619,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     or ({'anatomy', 'contacts'} & set(block_failed)) - previous_failed
                     or polish_worsened_jerk(report, previous_jerk)
                     or ('velocity' not in previous_nested and 'velocity' in nested_after)):
-                rig.initial[:] = previous_rig_initial
-                rig.offsets[:] = previous_rig_offsets
-                solved = SimpleNamespace(
-                    x=previous_coordinates, nfev=previous_nfev, status=previous_status)
-                candidate, report = previous_candidate, previous_report
-                report['boundedRefinement'] = refinement
+                solved, candidate, report = previous_fit.restore(rig, refinement)
             failed_checks = failed_check_names(report.get('checks'))
-        defer_broad_temporal_smoothing = prioritize_fit_before_broad_temporal_smoothing(
-            failed_checks,
-            playback_passed=(report.get('playback') or {}).get('passed'),
-            contact_error_meters=report.get('maximumContactErrorMeters'),
-            playback_path_repair_attempted=bool(
-                refinement.get('playbackPathRepair')
-                or refinement.get('playbackPlantProjection')
-            ),
-        )
+        defer_broad_temporal_smoothing = defer_temporal_smoothing(
+            failed_checks, (report.get('playback') or {}).get('passed'))
         if defer_broad_temporal_smoothing:
             refinement['broadTemporalSmoothingDeferredForJerkFit'] = True
         if (report.get('checks') and 'jerk' in failed_checks
@@ -34928,129 +34631,35 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and (set(failed_checks) <= (POLISH_STAGE_C | POLISH_STAGE_B | {'anatomy', 'playback'})
                      or refinement.get('playbackPathRepair'))
                 and (report.get('maximumContactErrorMeters') or 0.) < 0.0005):
-            previous_coordinates = solved.x.copy()
-            previous_nfev = solved.nfev
-            previous_status = getattr(solved, 'status', 0)
-            previous_candidate = deepcopy(candidate)
-            previous_report = deepcopy(report)
-            previous_rig_initial = rig.initial.copy()
-            previous_rig_offsets = rig.offsets.copy()
+            previous_fit = _PolishCheckpoint(solved, candidate, report, rig)
             previous_failed = set(failed_checks)
             previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
             previous_play = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
             previous_jerk = report.get('jerkAfter')
             previous_nested = _playback_nested_failures(report.get('playback'))
-            keep_path = bool(refinement.get('playbackPathRepairKept'))
-            # Milder than the default Stage-C smooth — sigma=1 often re-broke
-            # plants/anatomy on long plant-only clips after grip projection.
-            jerk_sigma = 0.4 if keep_path else 0.5
-            smoothed = temporal_coordinate_smooth(
-                solved.x.reshape(count, rig.width), cyclic=cyclic, sigma=jerk_sigma)
-            if np.any(pinned):
-                smoothed = project_contact_plant_coordinates(
-                    smoothed, rig, pinned, contact_targets, max_nfev=8, freeze_root=True,
-                    deadline=started + timeout_seconds)
-            if keep_path and np.any(pinned):
-                smoothed = repair_playback_velocity_continuity(
-                    smoothed, rig, pinned, contact_targets, cyclic=cyclic, sigma=0.4,
-                    deadline=min(started + timeout_seconds, monotonic() + 10.), floor=floor, spike_reference=spike_reference, fps=fps)
-            solved = SimpleNamespace(
-                x=smoothed.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            candidate, report = validate_solution(
-                solved, project_playback_plants=(
-                    False if keep_path else ('playback' in failed_checks)))
-            refinement['temporalJerkSmooth'] = True
-            block_failed = failed_check_names(report.get('checks'))
-            contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-            play_after = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
-            nested_after = _playback_nested_failures(report.get('playback'))
-            block = {
-                'costBefore': None, 'costAfter': None, 'method': 'temporal_smooth',
-                'stage': 'C', 'failedChecks': block_failed,
-                'contactBeforeMeters': previous_contact,
-                'contactAfterMeters': contact_after,
-                'contactLimitMeters': KEYFRAME_CONTACT_LIMIT_METERS,
-                'playbackContactBeforeMeters': previous_play,
-                'playbackContactAfterMeters': play_after,
-            }
-            refinement['blocks'].append(block)
+            solved, candidate, report = smooth_planted_path(
+                sigma=.5, path_sigma=.4, velocity_sigma=.4, seconds=10.)
+            rejection_reasons = record_jerk_trial(
+                previous_failed, previous_contact, previous_play, previous_jerk, previous_nested)
             if report.get('applied'):
-                block['retained'] = True
                 return candidate, report
-            rejection_reasons = stage_c_temporal_smoothing_rejection_reasons(
-                contact_after=contact_after, playback_contact_after=play_after,
-                failed_checks=block_failed, previous_failed_checks=previous_failed,
-                previous_jerk=previous_jerk, report=report,
-                previous_nested=previous_nested, nested_after=nested_after)
-            block['retained'] = not bool(rejection_reasons)
-            block['rejectionReasons'] = rejection_reasons
             # Contact error may rise within the unchanged hard gate; reject only
             # when smoothing crosses a validator boundary or breaks other gates.
             if rejection_reasons:
-                rig.initial[:] = previous_rig_initial
-                rig.offsets[:] = previous_rig_offsets
-                solved = SimpleNamespace(
-                    x=previous_coordinates, nfev=previous_nfev, status=previous_status)
-                candidate, report = previous_candidate, previous_report
-                report['boundedRefinement'] = refinement
+                solved, candidate, report = previous_fit.restore(rig, refinement)
             failed_checks = failed_check_names(report.get('checks'))
         # With playback already passing, use free-DOF smoothing for temporal
         # near-misses; it leaves planted chains locked and restores source-aware
         # anatomy after smoothing unplanted joints.
         if (not refinement.get('temporalPathStrong')
-                and not prioritize_fit_before_broad_temporal_smoothing(
-                    failed_checks,
-                    playback_passed=(report.get('playback') or {}).get('passed'),
-                    contact_error_meters=report.get('maximumContactErrorMeters'),
-                    playback_path_repair_attempted=bool(
-                        refinement.get('playbackPathRepair')
-                        or refinement.get('playbackPlantProjection')
-                    ),
-                )
+                and not defer_temporal_smoothing(
+                    failed_checks, (report.get('playback') or {}).get('passed'))
                 and (report.get('playback') or {}).get('passed')
                 and ({'jerk', 'jointShake', 'relativeJointShake', 'settling'} & set(failed_checks))
                 and (report.get('maximumContactErrorMeters') or 0.) < 0.0005):
-            previous_coordinates = solved.x.copy()
-            previous_failed = set(failed_checks)
-            previous_candidate, previous_report = candidate, deepcopy(report)
-            previous_jerk = report.get('jerkAfter')
-            previous_play = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
-            previous_initial = rig.initial.copy()
-            previous_offsets = rig.offsets.copy()
-            strong = polish_free_temporal_preserving_anatomy(
-                solved.x.reshape(count, rig.width), rig, pinned, contact_targets,
-                cyclic=cyclic, sigma=2.5,
-                deadline=min(started + timeout_seconds, monotonic() + min(18., max(6., started + timeout_seconds - monotonic()))),
-                floor=floor, fps=fps, spike_reference=spike_reference,
-                reference=fit_anatomy_reference)
-            solved = SimpleNamespace(
-                x=strong.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            candidate, report = validate_solution(solved, project_playback_plants=False)
-            refinement['temporalPathStrong'] = True
-            block_failed = failed_check_names(report.get('checks'))
-            refinement['blocks'].append({
-                'costBefore': None, 'costAfter': None, 'method': 'temporal_path_strong',
-                'stage': 'C', 'failedChecks': block_failed})
+            solved, candidate, report = polish_free_temporal()
             if report.get('applied'):
                 return candidate, report
-            contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-            play_after = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
-            nested_after = _playback_nested_failures(report.get('playback'))
-            if (contact_after >= 0.0005
-                    or play_after >= PLAYBACK_CONTACT_LIMIT_METERS
-                    or play_after > previous_play * 1.05 + 1e-9
-                    or not (report.get('playback') or {}).get('passed')
-                    or 'velocity' in nested_after
-                    or not fit_report_preserves_passed_checks(previous_report, report)
-                    or ({'anatomy', 'contacts'} & set(block_failed)) - previous_failed
-                    or polish_worsened_jerk(report, previous_jerk)):
-                refinement['blocks'][-1]['retained'] = False
-                refinement['blocks'][-1]['rejectedTrialFailedChecks'] = block_failed
-                rig.initial[:] = previous_initial
-                rig.offsets[:] = previous_offsets
-                solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                candidate, report = previous_candidate, previous_report
-                report['boundedRefinement'] = refinement
             failed_checks = failed_check_names(report.get('checks'))
             # Path repair often outlives the original polish fence; give Stage-C a
             # fresh outer-bounded window when only temporal leftovers remain.
@@ -35082,8 +34691,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     or not (play_ok and leftover <= POLISH_STAGE_C)):
                 refinement = report.setdefault('boundedRefinement', {
                     'initialFailedChecks': failed_checks, 'evaluationsPerBlock': 0, 'blocks': []})
-                refinement['stopReason'] = 'hard_polish_exhausted'
-                report['termination'] = 'hard_polish_exhausted'
+                set_fit_stop('hard_polish_exhausted', refinement)
     # Spend remaining outer time on staged post-solve polish:
     # A contacts/equipment → B seam/playback → C temporal.
     while (allow_refinement and not report.get('applied') and report.get('checks')
@@ -35112,10 +34720,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and remaining < 1.):
             break
         if hard_trajectory_and_root_failure_is_measured(report):
-            report.setdefault('boundedRefinement', {
+            refinement = report.setdefault('boundedRefinement', {
                 'initialFailedChecks': failed_checks, 'evaluationsPerBlock': 5, 'blocks': []
-            })['stopReason'] = 'hard_trajectory_root_failure'
-            report['termination'] = 'hard_trajectory_root_failure'
+            })
+            set_fit_stop('hard_trajectory_root_failure', refinement)
             break
         stage = polish_stage_for_failures(failed_checks)
         polish_evaluations = 5 if remaining < 40. else min(8, int(max_evaluations))
@@ -35145,13 +34753,11 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 solved.x.reshape(count, rig.width), rig, pinned,
                 source_conditioned_articulation_reference,
                 native_foot_tracks, payload, names, report,
-                lambda coordinates, tracks: validate_solution(
-                    SimpleNamespace(
-                        x=np.asarray(coordinates, dtype=float).ravel(),
-                        nfev=solved.nfev,
-                        status=getattr(solved, 'status', 1)),
+                lambda coordinates, tracks: validate_proposal(
+                    np.asarray(coordinates, dtype=float).ravel(),
+                    nfev=solved.nfev, status=getattr(solved, 'status', 1),
                     contact_foot_tracks=tracks, allow_repairs=False,
-                    report_seed=report),
+                    report_seed=report)[1:],
                 stage=stage)
             refinement['blocks'].append(projection_block)
             if trial is None:
@@ -35174,11 +34780,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             trial, root_leg_block = attempt_root_leg_extension_projection(
                 solved.x.reshape(count, rig.width), rig, pinned,
                 gate_articulation_reference, names, report,
-                lambda coordinates: validate_solution(SimpleNamespace(
-                    x=np.asarray(coordinates, dtype=float).ravel(),
-                    nfev=solved.nfev,
-                    status=getattr(solved, 'status', 1)),
-                    allow_repairs=False, report_seed=report),
+                lambda coordinates: validate_proposal(
+                    np.asarray(coordinates, dtype=float).ravel(),
+                    nfev=solved.nfev, status=getattr(solved, 'status', 1),
+                    allow_repairs=False, report_seed=report)[1:],
                 stage=stage, tracks=native_foot_tracks)
             refinement['blocks'].append(root_leg_block)
             if trial is None:
@@ -35213,15 +34818,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             if report.get('applied'):
                 break
         if report.get('optimizerTermination') in {'solve_phase_budget', 'time_budget', 'evaluation_limit'}:
-            prioritize_fit = prioritize_fit_before_broad_temporal_smoothing(
-                failed_checks,
-                playback_passed=(report.get('playback') or {}).get('passed'),
-                contact_error_meters=report.get('maximumContactErrorMeters'),
-                playback_path_repair_attempted=bool(
-                    refinement.get('playbackPathRepair')
-                    or refinement.get('playbackPlantProjection')
-                ),
-            )
+            prioritize_fit = defer_temporal_smoothing(
+                failed_checks, (report.get('playback') or {}).get('passed'))
             measured_work = solver_work_report({'solverWork': report.get('solverWork')})
             readiness = bounded_polish_readiness(
                 measured_work_unit_seconds=measured_polish_unit_seconds(measured_work),
@@ -35269,62 +34867,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and not refinement.get('playbackPlantProjection')
                 and np.any(pinned)
                 and (report.get('maximumContactErrorMeters') or 0.) < 0.0005):
-            previous_coordinates = solved.x.copy()
-            previous_nfev = solved.nfev
-            previous_status = getattr(solved, 'status', 0)
-            previous_candidate = deepcopy(candidate)
-            previous_report = deepcopy(report)
-            previous_rig_initial = rig.initial.copy()
-            previous_rig_offsets = rig.offsets.copy()
-            previous_session_trajectory = None
-            if fit_session is not None:
-                previous_session_trajectory = deepcopy(
-                    fit_session.trajectories.get(trajectory_key))
-            previous_failed = set(failed_checks)
-            previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
-            remaining = started + timeout_seconds - monotonic()
-            plant_budget = max(0.5, min(4.0, remaining)) if remaining > 0.5 else 0.5
-            projected = project_interval_playback_plants(
-                solved.x.reshape(count, rig.width), rig, pinned, contact_targets,
-                cyclic=cyclic, floor=floor, deadline=min(started + timeout_seconds, monotonic() + plant_budget), spike_reference=spike_reference, fps=fps)
-            solved = SimpleNamespace(
-                x=projected.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            # Plants already projected; skip a second clip-wide plant TRF in validate.
-            candidate, report = validate_solution(solved, project_playback_plants=False)
-            refinement['playbackPlantProjection'] = True
-            block_failed = failed_check_names(report.get('checks'))
-            refinement['blocks'].append({
-                'costBefore': None, 'costAfter': None, 'method': 'playback_plant_projection',
-                'stage': stage, 'failedChecks': block_failed})
-            if report.get('applied'):
+            if try_playback_plants(early=False):
                 break
-            contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-            if (contact_after >= 0.0005
-                    or contact_after > previous_contact * 1.05 + 1e-9
-                    or not fit_report_preserves_passed_checks(previous_report, report)
-                    or ({'anatomy', 'contacts'} & set(block_failed)) - previous_failed):
-                rig.initial[:] = previous_rig_initial
-                rig.offsets[:] = previous_rig_offsets
-                solved = SimpleNamespace(
-                    x=previous_coordinates, nfev=previous_nfev, status=previous_status)
-                candidate, report = previous_candidate, previous_report
-                report['boundedRefinement'] = refinement
-                if fit_session is not None:
-                    if previous_session_trajectory is None:
-                        fit_session.trajectories.pop(trajectory_key, None)
-                    else:
-                        fit_session.trajectories[trajectory_key] = previous_session_trajectory
             continue
         if (stage == 'C' and 'jerk' in failed_checks and not refinement.get('temporalJerkSmooth')
-                and not prioritize_fit_before_broad_temporal_smoothing(
-                    failed_checks,
-                    playback_passed=(report.get('playback') or {}).get('passed'),
-                    contact_error_meters=report.get('maximumContactErrorMeters'),
-                    playback_path_repair_attempted=bool(
-                        refinement.get('playbackPathRepair')
-                        or refinement.get('playbackPlantProjection')
-                    ),
-                )
+                and not defer_temporal_smoothing(
+                    failed_checks, (report.get('playback') or {}).get('passed'))
                 and set(failed_checks) <= (POLISH_STAGE_C | POLISH_STAGE_B)
                 and (report.get('maximumContactErrorMeters') or 0.) < 0.00035):
             previous_coordinates = solved.x.copy()
@@ -35335,160 +34883,56 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             previous_nested = _playback_nested_failures(report.get('playback'))
             smoothed = temporal_coordinate_smooth(
                 solved.x.reshape(count, rig.width), cyclic=cyclic).ravel()
-            solved = SimpleNamespace(x=smoothed, nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            candidate, report = validate_solution(solved)
-            refinement['temporalJerkSmooth'] = True
-            block_failed = failed_check_names(report.get('checks'))
-            contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-            play_after = float((report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
-            nested_after = _playback_nested_failures(report.get('playback'))
-            block = {
-                'costBefore': None, 'costAfter': None, 'method': 'temporal_smooth', 'stage': stage,
-                'failedChecks': block_failed,
-                'contactBeforeMeters': previous_contact,
-                'contactAfterMeters': contact_after,
-                'contactLimitMeters': KEYFRAME_CONTACT_LIMIT_METERS,
-                'playbackContactBeforeMeters': previous_play,
-                'playbackContactAfterMeters': play_after,
-            }
-            refinement['blocks'].append(block)
+            solved, candidate, report = validate_proposal(
+                smoothed, nfev=solved.nfev, status=getattr(solved, 'status', 1))
+            rejection_reasons = record_jerk_trial(
+                previous_failed, previous_contact, previous_play, previous_jerk, previous_nested)
             if report.get('applied'):
-                block['retained'] = True
                 break
-            rejection_reasons = stage_c_temporal_smoothing_rejection_reasons(
-                contact_after=contact_after, playback_contact_after=play_after,
-                failed_checks=block_failed, previous_failed_checks=previous_failed,
-                previous_jerk=previous_jerk, report=report,
-                previous_nested=previous_nested, nested_after=nested_after)
-            block['retained'] = not bool(rejection_reasons)
-            block['rejectionReasons'] = rejection_reasons
             if rejection_reasons:
-                solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                candidate, report = validate_solution(solved)
+                solved, candidate, report = validate_proposal(
+                    previous_coordinates, nfev=solved.nfev, status=0)
             continue
         # Stage-C: hard root continuity smooth before soft LS burns the leftover.
         if (stage == 'C' and 'rootContinuity' in failed_checks
                 and not refinement.get('rootContinuitySmooth')
                 and (report.get('maximumContactErrorMeters') or 0.) < 0.0005):
-            previous_coordinates = solved.x.copy()
-            previous_failed = set(failed_checks)
-            previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
-            smoothed = smooth_root_translation_coordinates(
-                solved.x.reshape(count, rig.width), fps, scale=scale)
-            if np.any(pinned):
-                # Continuity edits move world plants. Recover with limb DOFs only
-                # (frozen root) so contact repair cannot reintroduce pelvis spikes.
-                smoothed = project_contact_plant_coordinates(
-                    smoothed, rig, pinned, contact_targets, max_nfev=40, freeze_root=True,
-                    deadline=started + timeout_seconds)
-                if not root_motion_quality(smoothed[:, :3], fps, scale)['passed']:
-                    smoothed = project_root_continuity_coordinates(smoothed, fps, scale)
-                    smoothed = project_contact_plant_coordinates(
-                        smoothed, rig, pinned, contact_targets, max_nfev=30, freeze_root=True,
-                        deadline=started + timeout_seconds)
-            solved = SimpleNamespace(
-                x=smoothed.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            candidate, report = validate_solution(solved)
-            refinement['rootContinuitySmooth'] = True
-            block_failed = failed_check_names(report.get('checks'))
-            refinement['blocks'].append({
-                'costBefore': None, 'costAfter': None, 'method': 'root_continuity_smooth',
-                'stage': stage, 'failedChecks': block_failed})
+            solved, candidate, report = try_stage_c_smoothing(
+                'rootContinuitySmooth', 'root_continuity_smooth', smooth_planted_root, failed_checks,
+                {'anatomy', 'jointRange', 'contacts', 'bodySupport', 'supportAlignment'},
+                guard_jerk=False)
             if report.get('applied'):
                 break
-            contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-            introduced = set(block_failed) - previous_failed
-            # Never keep a continuity edit that invents anatomy/articulation damage
-            # or re-breaks planted contacts / support.
-            if (introduced & {'anatomy', 'jointRange'}
-                    or contact_after >= 0.0005
-                    or contact_after > previous_contact * 1.05 + 1e-9
-                    or ({'contacts', 'bodySupport', 'supportAlignment'} & introduced)):
-                solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                candidate, report = validate_solution(solved)
             continue
         if (stage == 'C' and 'motionDiscontinuity' in failed_checks
                 and not refinement.get('motionDiscontinuitySmooth')
                 and (report.get('maximumContactErrorMeters') or 0.) < 0.0005):
-            previous_coordinates = solved.x.copy()
-            previous_failed = set(failed_checks)
-            previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
-            previous_jerk = report.get('jerkAfter')
-            # Mild single-pass extremity smooth left ~0.2 body-ratio swing-foot
-            # spikes intact; escalate free distal-chain repair until the gate clears.
-            smoothed = repair_motion_discontinuity_coordinates(
-                solved.x.reshape(count, rig.width), rig, names, cyclic=cyclic, fps=fps,
-                pinned=pinned, scale=scale, contact_targets=contact_targets)
-            # Skip plant recovery when only free extremities moved.
-            solved = SimpleNamespace(
-                x=smoothed.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            candidate, report = validate_solution(solved)
-            refinement['motionDiscontinuitySmooth'] = True
-            block_failed = failed_check_names(report.get('checks'))
-            refinement['blocks'].append({
-                'costBefore': None, 'costAfter': None, 'method': 'motion_discontinuity_smooth',
-                'stage': stage, 'failedChecks': block_failed})
+            solved, candidate, report = try_stage_c_smoothing(
+                'motionDiscontinuitySmooth', 'motion_discontinuity_smooth',
+                smooth_distal_chain, failed_checks,
+                {'anatomy', 'jointRange', 'rootContinuity', 'contacts', 'bodySupport', 'supportAlignment'})
             if report.get('applied'):
                 break
-            contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-            introduced = set(block_failed) - previous_failed
-            if (introduced & {'anatomy', 'jointRange', 'rootContinuity'}
-                    or contact_after >= 0.0005
-                    or contact_after > previous_contact * 1.05 + 1e-9
-                    or ({'contacts', 'bodySupport', 'supportAlignment'} & introduced)
-                    or polish_worsened_jerk(report, previous_jerk)):
-                solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                candidate, report = validate_solution(solved)
-                block_failed = failed_check_names(report.get('checks'))
+            block_failed = failed_check_names(report.get('checks'))
             # Continuity smooth often leaves shake; apply the cheap temporal
             # shake pass immediately so Stage-B/open-seam is reachable.
             if (not report.get('applied')
                     and ({'jointShake', 'relativeJointShake', 'settling'} & set(block_failed))
                     and not refinement.get('temporalShakeSmooth')
                     and (report.get('maximumContactErrorMeters') or 0.) < 0.0005):
-                previous_coordinates = solved.x.copy()
-                previous_failed = set(block_failed)
-                previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
-                previous_jerk = report.get('jerkAfter')
-                shaken = temporal_coordinate_smooth(
-                    solved.x.reshape(count, rig.width), cyclic=cyclic, sigma=2.0)
-                shaken = temporal_coordinate_smooth(shaken, cyclic=cyclic, sigma=2.5)
-                if np.any(pinned):
-                    contact_err = float(np.max(np.linalg.norm(
-                        (rig.decode(shaken) - contact_targets)[pinned], axis=-1), initial=0.))
-                    if contact_err >= 0.0005:
-                        shaken = project_contact_plant_coordinates(
-                            shaken, rig, pinned, contact_targets, max_nfev=15, freeze_root=True,
-                            deadline=started + timeout_seconds)
-                solved = SimpleNamespace(
-                    x=shaken.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-                candidate, report = validate_solution(solved)
-                refinement['temporalShakeSmooth'] = True
-                block_failed = failed_check_names(report.get('checks'))
-                refinement['blocks'].append({
-                    'costBefore': None, 'costAfter': None, 'method': 'temporal_shake_smooth',
-                    'stage': 'C', 'failedChecks': block_failed})
+                solved, candidate, report = try_stage_c_smoothing(
+                    'temporalShakeSmooth', 'temporal_shake_smooth',
+                    smooth_after_discontinuity, block_failed,
+                    {'anatomy', 'jointRange', 'rootContinuity', 'motionDiscontinuity',
+                     'contacts', 'bodySupport'}, guard_contact_rise=False)
                 if report.get('applied'):
                     break
-                contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-                introduced = set(block_failed) - previous_failed
-                if (introduced & {'anatomy', 'jointRange', 'rootContinuity',
-                                  'motionDiscontinuity'}
-                        or contact_after >= 0.0005
-                        or ({'contacts', 'bodySupport'} & introduced)
-                        or polish_worsened_jerk(report, previous_jerk)):
-                    solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                    candidate, report = validate_solution(solved)
             continue
         # Stage-A: rigid registration precedes any planted-chain deformation.
         if (stage == 'A' and 'contacts' in failed_checks
                 and not (refinement.get('contactRootPoseProjection')
                          and refinement.get('contactPlantProjection'))):
-            previous_coordinates = solved.x.copy()
-            previous_report = deepcopy(report)
-            previous_candidate = candidate
-            previous_rig_initial = rig.initial.copy()
-            previous_rig_offsets = rig.offsets.copy()
+            previous_fit = _PolishCheckpoint(solved, candidate, report, rig, copy_candidate=False)
             previous_failed = set(failed_checks)
             previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
             if refinement.get('contactRootPoseProjection'):
@@ -35523,8 +34967,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         solved.x.reshape(count, rig.width), rig, pinned, contact_targets)
                 method = 'contact_root_pose_registration' if pose_registration else 'contact_root_projection'
             projected = projected.ravel()
-            solved = SimpleNamespace(x=projected, nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            candidate, report = validate_solution(solved, allow_repairs=not pose_registration)
+            solved, candidate, report = validate_proposal(
+                projected, nfev=solved.nfev,
+                status=getattr(solved, 'status', 1),
+                allow_repairs=not pose_registration)
             refinement[projection_key] = True
             block_failed = failed_check_names(report.get('checks'))
             refinement['blocks'].append({
@@ -35538,13 +34984,10 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             new_contact = float(report.get('maximumContactErrorMeters') or 0.)
             regression = (new_contact > previous_contact * 1.01 + 1e-9
                     or set(block_failed) - previous_failed
-                    or polish_worsened_jerk(report, previous_report.get('jerkAfter')))
+                    or polish_worsened_jerk(report, previous_fit.report.get('jerkAfter')))
             refinement['blocks'][-1]['retained'] = not bool(regression)
             if regression:
-                solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                rig.initial[:], rig.offsets[:] = previous_rig_initial, previous_rig_offsets
-                candidate, report = previous_candidate, previous_report
-                report['boundedRefinement'] = refinement
+                solved, candidate, report = previous_fit.restore(rig, refinement, rejected_trial=solved)
             continue
         # Stage-A: hard arm projection onto rigid_pair spacing once plants hold.
         if (stage == 'A' and 'equipment' in failed_checks
@@ -35553,41 +34996,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and equipment.get('handRelationship') == 'rigid_pair'
                 and equipment.get('available')
                 and (report.get('maximumContactErrorMeters') or 0.) < 0.0005):
-            previous_coordinates = solved.x.copy()
-            previous_failed = set(failed_checks)
-            previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
-            grip_budget = min(10., max(1., remaining - 1.))
-            projected = project_rigid_pair_grip_coordinates(
-                solved.x.reshape(count, rig.width), rig, names, equipment,
-                pinned=pinned, max_nfev=25, deadline=min(started + timeout_seconds, monotonic() + grip_budget))
-            if np.any(pinned):
-                projected = project_contact_root_translation(
-                    projected, rig, pinned, contact_targets, passes=2, smooth_fps=fps)
-                plant_deadline = monotonic() + min(
-                    8., max(1., started + timeout_seconds - monotonic() - 0.5))
-                if plant_deadline > monotonic():
-                    projected = project_contact_plant_coordinates(
-                        projected, rig, pinned, contact_targets, max_nfev=20,
-                        deadline=min(started + timeout_seconds, plant_deadline))
-            solved = SimpleNamespace(
-                x=projected.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            candidate, report = validate_solution(solved)
-            refinement['rigidPairGripProjection'] = True
-            block_failed = failed_check_names(report.get('checks'))
-            refinement['blocks'].append({
-                'costBefore': None, 'costAfter': None, 'method': 'rigid_pair_grip_projection',
-                'stage': stage, 'failedChecks': block_failed,
-                'contactBefore': previous_contact,
-                'contactAfter': report.get('maximumContactErrorMeters')})
-            if report.get('applied'):
+            if try_rigid_grip(remaining=remaining):
                 break
-            contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-            # Keep grip when plants stay under the gate; a small contact rise under
-            # 0.5 mm is not worth discarding a rigid_pair fix.
-            if (contact_after >= 0.0005
-                    or ({'anatomy', 'contacts'} & set(block_failed)) - previous_failed):
-                solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                candidate, report = validate_solution(solved)
             continue
         # After contacts clear, Stage-C soft LS often re-breaks them or times out.
         # Prefer one temporal smooth for shake before burning soft LS.
@@ -35595,28 +35005,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 and ({'jointShake', 'relativeJointShake', 'settling'} & set(failed_checks))
                 and not refinement.get('temporalShakeSmooth')
                 and (report.get('maximumContactErrorMeters') or 0.) < 0.0005):
-            previous_coordinates = solved.x.copy()
-            previous_failed = set(failed_checks)
-            previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
-            previous_jerk = report.get('jerkAfter')
-            smoothed = temporal_coordinate_smooth(
-                solved.x.reshape(count, rig.width), cyclic=cyclic).ravel()
-            solved = SimpleNamespace(x=smoothed, nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            candidate, report = validate_solution(solved)
-            refinement['temporalShakeSmooth'] = True
-            block_failed = failed_check_names(report.get('checks'))
-            refinement['blocks'].append({
-                'costBefore': None, 'costAfter': None, 'method': 'temporal_shake_smooth',
-                'stage': stage, 'failedChecks': block_failed})
+            solved, candidate, report = try_stage_c_smoothing(
+                'temporalShakeSmooth', 'temporal_shake_smooth',
+                lambda coordinates: temporal_coordinate_smooth(coordinates, cyclic=cyclic),
+                failed_checks, {'anatomy', 'contacts'})
             if report.get('applied'):
                 break
-            contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-            if (contact_after >= 0.0005
-                    or contact_after > previous_contact * 1.05 + 1e-9
-                    or ({'anatomy', 'contacts'} & set(block_failed)) - previous_failed
-                    or polish_worsened_jerk(report, previous_jerk)):
-                solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                candidate, report = validate_solution(solved)
             continue
         # Stage-B: cheap nudge, then hard free-DOF wrap projection. Soft LS does
         # not close near-miss seams under support — do not burn polish on it.
@@ -35648,8 +35042,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 closed = close_loop_seam_coordinates(
                     solved.x.reshape(count, rig.width), rig, pinned,
                     scale=scale, fps=fps).ravel()
-                solved = SimpleNamespace(x=closed, nfev=solved.nfev, status=getattr(solved, 'status', 1))
-                candidate, report = validate_solution(solved)
+                solved, candidate, report = validate_proposal(
+                    closed, nfev=solved.nfev, status=getattr(solved, 'status', 1))
                 refinement['seamBoundaryNudge'] = True
                 refinement['blocks'].append({
                     'costBefore': None, 'costAfter': None, 'method': 'seam_boundary_nudge', 'stage': stage,
@@ -35663,8 +35057,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                      and (new_score is None or float(new_score) > float(previous_score) + 1e-9))
                         or (nudge_failed
                             and not set(nudge_failed) - previous_checks <= POLISH_STAGE_B)):
-                    solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                    candidate, report = validate_solution(solved)
+                    solved, candidate, report = validate_proposal(
+                        previous_coordinates, nfev=solved.nfev, status=0)
             if (not refinement.get('seamHardProjection')
                     or refinement.pop('seamProjectionRetryPending', False)):
                 if not refinement.get('seamHardProjection'):
@@ -35689,9 +35083,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     # the candidate's outer deadline.
                     deadline=min(seam_repair_deadline, monotonic() + 10.),
                     max_nfev=80).ravel()
-                solved = SimpleNamespace(
-                    x=projected, nfev=solved.nfev, status=getattr(solved, 'status', 1))
-                candidate, report = validate_solution(solved)
+                solved, candidate, report = validate_proposal(
+                    projected, nfev=solved.nfev,
+                    status=getattr(solved, 'status', 1))
                 refinement['seamHardProjection'] = True
                 refinement['seamHardProjectionAttempts'] = refinement.get('seamHardProjectionAttempts', 0) + 1
                 refinement['blocks'].append({
@@ -35719,15 +35113,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                      and (new_score is None or float(new_score) > float(previous_score) + 1e-9))
                         or (block_failed
                             and not set(block_failed) - previous_checks <= POLISH_STAGE_B)):
-                    solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                    candidate, report = validate_solution(solved)
+                    solved, candidate, report = validate_proposal(
+                        previous_coordinates, nfev=solved.nfev, status=0)
                     new_ratios = seam_over_limit_ratios(report.get('playback') or {})
                     block_failed = failed_check_names(report.get('checks'))
                 if not report.get('applied') and (
                         block_failed
                         and not set(block_failed) - previous_checks <= POLISH_STAGE_B):
-                    solved = SimpleNamespace(x=stage_b_start, nfev=solved.nfev, status=0)
-                    candidate, report = validate_solution(solved)
+                    solved, candidate, report = validate_proposal(
+                        stage_b_start, nfev=solved.nfev, status=0)
                     new_ratios = seam_over_limit_ratios(report.get('playback') or {})
                 # Continue only with measured progress and clear body checks,
                 # inside the original episode and candidate deadlines.
@@ -35745,16 +35139,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     # temporal owners keep their remaining polish budget.
                     continue
                 ratios_now = new_ratios or previous_ratios or stage_b_ratios or []
-                if ratios_now and max(ratios_now) > SEAM_NEAR_MISS_CYCLE_SKIP_MULTIPLE:
-                    refinement['stopReason'] = 'seam_excess_needs_different_cycle'
-                    report['termination'] = 'seam_excess_needs_different_cycle'
-                else:
-                    refinement['stopReason'] = 'seam_playback_only'
-                    report['termination'] = 'seam_playback_only'
+                set_fit_stop(
+                    'seam_excess_needs_different_cycle'
+                    if ratios_now and max(ratios_now) > SEAM_NEAR_MISS_CYCLE_SKIP_MULTIPLE
+                    else 'seam_playback_only')
                 break
             # Already projected once; do not soft-LS Stage-B seam leftovers.
-            refinement['stopReason'] = 'seam_playback_only'
-            report['termination'] = 'seam_playback_only'
+            set_fit_stop('seam_playback_only')
             break
         if stage == 'B' and cyclic and 'loopSeam' in failed_checks and set(failed_checks) <= POLISH_STAGE_B:
             # Seam-only Stage-B must not fall through into soft LS.
@@ -35766,80 +35157,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             # cleared playback path free-DOF temporal can still clear Stage-C.
             if (play_ok and leftover <= POLISH_STAGE_C
                     and ({'jerk', 'jointShake', 'relativeJointShake', 'settling'} & leftover)
-                    and not prioritize_fit_before_broad_temporal_smoothing(
-                        leftover,
-                        playback_passed=play_ok,
-                        contact_error_meters=report.get('maximumContactErrorMeters'),
-                        playback_path_repair_attempted=bool(
-                            refinement.get('playbackPathRepair')
-                            or refinement.get('playbackPlantProjection')
-                        ),
-                    )
+                    and not defer_temporal_smoothing(leftover, play_ok)
                     and not refinement.get('temporalFreeStageC')):
-                previous_acceptance = {
-                    'applied': False,
-                    'checks': deepcopy(report.get('checks') or {}),
-                }
-                previous_coordinates = solved.x.copy()
-                previous_candidate = deepcopy(candidate)
-                previous_report = deepcopy(report)
-                previous_failed = set(failed_checks)
-                previous_jerk = report.get('jerkAfter')
-                previous_play = float(
-                    (report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
-                previous_initial = rig.initial.copy()
-                previous_offsets = rig.offsets.copy()
-                previous_session_trajectory = None
-                if fit_session is not None:
-                    previous_session_trajectory = deepcopy(
-                        fit_session.trajectories.get(trajectory_key))
-                free_sigma = 1.75 if refinement.get('temporalPathStrong') else 1.25
-                smoothed = polish_free_temporal_preserving_anatomy(
-                    solved.x.reshape(count, rig.width), rig, pinned, contact_targets,
-                    cyclic=cyclic, sigma=free_sigma,
-                    deadline=min(started + timeout_seconds, monotonic() + min(16., max(5., remaining))),
-                    floor=floor, fps=fps, spike_reference=spike_reference,
-                    reference=fit_anatomy_reference)
-                solved = SimpleNamespace(
-                    x=smoothed.ravel(), nfev=solved.nfev, status=getattr(solved, 'status', 1))
-                candidate, report = validate_solution(solved, project_playback_plants=False)
-                refinement['temporalFreeStageC'] = True
-                block_failed = failed_check_names(report.get('checks'))
-                refinement['blocks'].append({
-                    'costBefore': None, 'costAfter': None, 'method': 'temporal_free_stage_c',
-                    'stage': 'C', 'failedChecks': block_failed})
+                solved, candidate, report = polish_free_temporal(remaining=remaining)
                 if report.get('applied'):
                     break
-                contact_after = float(report.get('maximumContactErrorMeters') or 0.)
-                play_after = float(
-                    (report.get('playback') or {}).get('maximumContactErrorMeters') or 0.)
-                nested_after = _playback_nested_failures(report.get('playback'))
-                if (contact_after >= 0.0005
-                        or play_after >= PLAYBACK_CONTACT_LIMIT_METERS
-                        or play_after > previous_play * 1.05 + 1e-9
-                        or not (report.get('playback') or {}).get('passed')
-                        or 'velocity' in nested_after
-                        or not fit_report_improves_acceptance(previous_acceptance, report)
-                        or ({'anatomy', 'contacts'} & set(block_failed))
-                        - previous_failed
-                        or polish_worsened_jerk(report, previous_jerk)):
-                    trial_report = report
-                    rig.initial[:] = previous_initial
-                    rig.offsets[:] = previous_offsets
-                    solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                    candidate, report = previous_candidate, previous_report
-                    report['boundedRefinement'] = refinement
-                    if fit_session is not None:
-                        if previous_session_trajectory is None:
-                            fit_session.trajectories.pop(trajectory_key, None)
-                        else:
-                            fit_session.trajectories[trajectory_key] = previous_session_trajectory
-                    if trial_report.get('rejectedFitDiagnostic'):
-                        report.setdefault('rejectedPolishDiagnostics', []).append(
-                            trial_report['rejectedFitDiagnostic'])
                 continue
-            refinement['stopReason'] = 'hard_polish_exhausted'
-            report['termination'] = 'hard_polish_exhausted'
+            set_fit_stop('hard_polish_exhausted')
             break
         # A temporal-only near-miss whose contacts and playback already pass is
         # owned by the constrained key-pin restoration. Do not let the soft LS
@@ -35865,15 +35189,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             if restoration_evidence.get('retainedStepCount'):
                 continue
         initial_evaluations = solved.nfev or 0
-        previous_coordinates = solved.x.copy()
-        previous_candidate = deepcopy(candidate)
-        previous_report = deepcopy(report)
-        previous_initial = rig.initial.copy()
-        previous_offsets = rig.offsets.copy()
-        previous_session_trajectory = None
-        if fit_session is not None:
-            previous_session_trajectory = deepcopy(
-                fit_session.trajectories.get(trajectory_key))
+        previous_fit = _PolishCheckpoint(
+            solved, candidate, report, rig, session=fit_session, trajectory_key=trajectory_key)
         previous_failed = set(failed_checks)
         previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
         previous_jerk = report.get('jerkAfter')
@@ -35953,7 +35270,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             )
             solved = SimpleNamespace(
                 x=(timeout_candidate if timeout_candidate is not None
-                   else previous_coordinates),
+                   else previous_fit.solved.x),
                 nfev=None, status=0)
             hard_stage_c_tried = any(
                 refinement.get(key) for key in (
@@ -35983,16 +35300,16 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # candidate state together: coordinates alone are insufficient because
         # validation also updates the rig and materialized output/report.
         regressed_checks = sorted(
-            name for name, passed in (previous_report.get('checks') or {}).items()
+            name for name, passed in (previous_fit.report.get('checks') or {}).items()
             if name not in ADVISORY_FIT_CHECKS and passed is True
             and (report.get('checks') or {}).get(name) is not True
         )
         passed_gates_preserved = fit_report_preserves_passed_checks(
-            previous_report, report)
+            previous_fit.report, report)
         rejected_trial_failed = list(block_failed)
         # Soft polish must not re-break contacts, invent anatomy/articulation, or
         # raise jerk when acceptance did not improve (common Stage-C trap).
-        acceptance_progress = fit_report_acceptance_progress(previous_report, report)
+        acceptance_progress = fit_report_acceptance_progress(previous_fit.report, report)
         acceptance_improved = acceptance_progress['improved']
         if (regressed_checks or not passed_gates_preserved
                 or (solver_timed_out and not acceptance_progress['improved'])
@@ -36016,23 +35333,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 'failedChecks': rejected_trial_failed,
             }
             if proposal_coordinates_finite:
-                retain_rejected_fit_candidate(
-                    trial_candidate, trial_report, payload,
-                    fit_context_factory=lambda stage=stage: (
-                        rejected_fit_context_factory(
-                            trial_candidate,
-                            joint_pinned=pinned, joint_targets=contact_targets,
-                            stage=f'bounded_refinement_{stage}')))
-            rig.initial[:] = previous_initial
-            rig.offsets[:] = previous_offsets
-            solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-            candidate, report = previous_candidate, previous_report
-            report['boundedRefinement'] = refinement
-            if fit_session is not None:
-                if previous_session_trajectory is None:
-                    fit_session.trajectories.pop(trajectory_key, None)
-                else:
-                    fit_session.trajectories[trajectory_key] = previous_session_trajectory
+                retain_stage_candidate(
+                    trial_candidate, f'bounded_refinement_{stage}', report_value=trial_report)
+            solved, candidate, report = previous_fit.restore(rig, refinement, rejected_trial=solved)
             refinement['blocks'].append({
                 'costBefore': cost_before, 'costAfter': cost_after,
                 'failedChecks': rejected_trial_failed, 'stage': stage,
@@ -36079,33 +35382,26 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         remaining = max(0., started + timeout_seconds - monotonic())
         if hard_trajectory_and_root_failure(report.get('checks')) and (
                 stalled or hard_blocks >= 2 or remaining < 0.2 * timeout_seconds):
-            refinement['stopReason'] = 'hard_trajectory_root_failure'
-            report['termination'] = 'hard_trajectory_root_failure'
+            set_fit_stop('hard_trajectory_root_failure')
             break
         if acceptance_stalled_after_refinement(refinement):
             # Same-stage near-misses can keep the failed-check set while cost moves;
             # only stop hard when the stage itself is not a polishable near-miss.
             if not polishable_near_miss(block_failed):
-                refinement['stopReason'] = 'acceptance_stalled'
-                report['termination'] = 'acceptance_stalled'
+                set_fit_stop('acceptance_stalled')
                 break
         if stalled and not report.get('applied'):
             if set(block_failed) <= POLISH_STAGE_B and 'loopSeam' in block_failed:
-                refinement['stopReason'] = 'seam_playback_only'
-                report['termination'] = 'seam_playback_only'
+                set_fit_stop('seam_playback_only')
                 break
-            if polishable_near_miss(block_failed) and contacts_were_clear and 'contacts' not in block_failed:
+            if (polishable_near_miss(block_failed) and contacts_were_clear
+                    and 'contacts' not in block_failed):
                 # Soft LS could not improve temporal terms without breaking
                 # contacts; keep the cleared-contact state and stop burning.
-                refinement['stopReason'] = 'polish_stalled'
-                report['termination'] = 'polish_stalled'
+                set_fit_stop('polish_stalled')
                 break
-            if polishable_near_miss(block_failed):
-                refinement['stopReason'] = 'polish_stalled'
-                report['termination'] = 'polish_stalled'
-            else:
-                refinement['stopReason'] = 'objective_stalled'
-                report['termination'] = 'objective_stalled'
+            set_fit_stop('polish_stalled' if polishable_near_miss(block_failed)
+                         else 'objective_stalled')
             break
     def evaluate_temporal_restoration_fallback():
         """Give the constrained temporal owner its final measured attempt.
@@ -36131,10 +35427,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if closed_evidence is not None:
             refinement['temporalRestorationFallback'] = closed_evidence
             return False
-        solved, candidate, report, restoration_evidence = (
-            restore_temporal_gates_in_key_pin_tangent_space(
-                solved, candidate, report,
-                proposal_constructor=temporal_proposal_constructor))
+        solved, candidate, report, restoration_evidence = temporal_restore(
+            solved, candidate, report)
         refinement = report.setdefault('boundedRefinement', {})
         refinement['contactTangentTemporalRestoration'] = restoration_evidence
         refinement['temporalRestorationFallback'] = {
@@ -36192,11 +35486,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     report['reason'] = 'playback_validation_failed'
             else:
                 report['reason'] = 'fit_validation_failed'
-        retain_rejected_fit_candidate(
-            candidate, report, payload,
-            fit_context_factory=lambda: rejected_fit_context_factory(
-                candidate, joint_pinned=pinned, joint_targets=contact_targets,
-                stage='candidate_checks_rejected'))
+        retain_stage_candidate(candidate, 'candidate_checks_rejected')
         record_rejected_candidate_identity(candidate, payload, report)
         report['elapsedSeconds'] = monotonic() - started
         return (candidate if report.get('applied') else payload), report
@@ -36209,10 +35499,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             and temporal_restoration_window_open(
                 started, timeout_seconds, validation_reserve, monotonic())):
         owner_first_attempted = True
-        solved, candidate, report, owner_first_evidence = (
-            restore_temporal_gates_in_key_pin_tangent_space(
-                solved, candidate, report,
-                proposal_constructor=temporal_proposal_constructor))
+        solved, candidate, report, owner_first_evidence = temporal_restore(
+            solved, candidate, report)
         report['ownerFirstTemporalRestoration'] = owner_first_evidence
         remaining = max(0., started + timeout_seconds - monotonic())
     failed_now = failed_check_names(report.get('checks'))
@@ -36241,14 +35529,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'stage': polish_stage_for_failures(failed_now),
         }
         continuation_started = monotonic()
-        previous_coordinates = solved.x.copy()
-        previous_nfev = solved.nfev
-        previous_status = getattr(solved, 'status', 0)
-        previous_candidate = candidate
-        previous_report = deepcopy(report)
-        previous_rig_initial = rig.initial.copy()
-        previous_rig_offsets = rig.offsets.copy()
-        previous_failed = set(failed_check_names(previous_report.get('checks')))
+        previous_fit = _PolishCheckpoint(solved, candidate, report, rig, copy_candidate=False)
+        previous_failed = set(failed_check_names(previous_fit.report.get('checks')))
         initial_evaluations = solved.nfev or 0
         if report.get('optimizerTermination') in {'solve_phase_budget', 'time_budget'}:
             optimization_deadline = started + timeout_seconds - temporal_restoration_reserve
@@ -36264,7 +35546,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             solved = SimpleNamespace(
                 x=(best_feasible_coordinates if best_feasible_coordinates is not None
                    else best_coordinates if best_coordinates is not None
-                   else previous_coordinates),
+                   else previous_fit.solved.x),
                 nfev=None, status=0)
         if fit_session is not None and best_coordinates is not None:
             fit_session.trajectories[trajectory_key] = (
@@ -36273,12 +35555,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         candidate, report = validate_solution(
             solved, repair_deadline=min(
                 polish_until, monotonic() + float(validation_reserve)))
-        acceptance_progress = fit_report_acceptance_progress(previous_report, report)
+        acceptance_progress = fit_report_acceptance_progress(previous_fit.report, report)
         retained = acceptance_progress['improved']
-        previous_jerk = float(previous_report.get('jerkAfter') or np.inf)
+        previous_jerk = float(previous_fit.report.get('jerkAfter') or np.inf)
         trial_jerk = float(report.get('jerkAfter') or np.inf)
         jerk_only_progress = (
-            set(failed_check_names(previous_report.get('checks'))) == {'jerk'}
+            set(failed_check_names(previous_fit.report.get('checks'))) == {'jerk'}
             and set(failed_check_names(report.get('checks'))) == {'jerk'}
             and trial_jerk < previous_jerk - 1e-12
             and (report.get('playback') or {}).get('passed')
@@ -36302,22 +35584,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             # Normal polish stages all guard against regressions. The terminal
             # solver continuation needs the same protection or it can replace
             # a better bounded-refinement candidate with a worse one.
-            rig.initial[:] = previous_rig_initial
-            rig.offsets[:] = previous_rig_offsets
-            solved = SimpleNamespace(
-                x=previous_coordinates, nfev=previous_nfev,
-                status=previous_status)
-            candidate, report = previous_candidate, previous_report
+            solved, candidate, report = previous_fit.restore(rig)
             if fit_session is not None:
-                fit_session.trajectories[trajectory_key] = previous_coordinates.tolist()
+                fit_session.trajectories[trajectory_key] = solved.x.tolist()
         if (not report.get('applied') and not owner_first_attempted
                 and contact_tangent_temporal_repair_eligible(report, allow_canonical_pose_repair=True)
                 and temporal_restoration_window_open(
                     started, timeout_seconds, validation_reserve, monotonic())):
-            solved, candidate, report, restoration_evidence = (
-                restore_temporal_gates_in_key_pin_tangent_space(
-                    solved, candidate, report,
-                    proposal_constructor=temporal_proposal_constructor))
+            solved, candidate, report, restoration_evidence = temporal_restore(
+                solved, candidate, report)
             continuation['temporalRestoration'] = restoration_evidence
         report['evaluationContinuation'] = continuation
         report['elapsedSeconds'] = monotonic() - started
@@ -36347,11 +35622,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         report['reason'] = 'fit_validation_failed'
     report['elapsedSeconds'] = monotonic() - started
     attach_trusted_fit_envelope()
-    retain_rejected_fit_candidate(
-        candidate, report, payload,
-        fit_context_factory=lambda: rejected_fit_context_factory(
-            candidate, joint_pinned=pinned, joint_targets=contact_targets,
-            stage='final_rejection'))
+    retain_stage_candidate(candidate, 'final_rejection')
     record_rejected_candidate_identity(candidate, payload, report)
     return (candidate if report.get('applied') else payload), report
 

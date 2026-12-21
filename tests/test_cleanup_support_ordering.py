@@ -117,3 +117,22 @@ def test_cleanup_redetects_continuous_contacts_after_floor_normalization(monkeyp
     assert contact_passes[1]["minimumFootSurfaceY"] <= 0.08
     assert contact_passes[1]["groundContactFrames"] == clip.frame_count
     _assert_feet_stay_planted(cleaned)
+
+
+def test_zero_translation_blend_preserves_independent_contact_lock():
+    clip = _noisy_root_stance_clip(global_y_offset=0.2)
+    states = [{"contactJoints": ["left_foot"]}]
+
+    translated = cleanup.stabilize_global_translation_from_support_contacts(
+        clip, contact_states=states, support_ground_y=0.0, blend=0.0,
+    )
+    locked = cleanup.stabilize_multi_contact_support(
+        clip, contact_states=states, support_ground_y=0.0, lock_blend=0.0,
+    )
+
+    assert translated is clip
+    first = locked.frames[0].joints
+    assert first["pelvis"] == clip.frames[0].joints["pelvis"]
+    assert first["right_foot"] == clip.frames[0].joints["right_foot"]
+    assert first["left_foot"][1] == 0.2 * (1.0 - cleanup.SUPPORT_LOCK_Y_BLEND)
+    assert locked.frames[1:] == clip.frames[1:]

@@ -8,12 +8,15 @@ import numpy as np
 
 from exercise_motion_pkg.models import (
     MotionClip, MotionFrame, Point3, axis_angle_rotation, percentile,
-    rotate_point_about_axis, video_floor_distances,
+    rotate_point_about_axis,
 )
 from exercise_motion_pkg.render_geometry import (
     UNIFORM_CAPSULE_RADIUS,
     support_joint_height_for_surface,
     support_surface_height,
+)
+from exercise_motion_pkg.temporal_contact_solver import (
+    solve_temporal_contact_rigid_world_alignment as solve_contact_aware_rigid_world_alignment,
 )
 
 
@@ -72,30 +75,6 @@ RIGHT_SHIN_DISTAL_GROUP = ("right_ankle", "r_ankle", "right_foot")
 PROXIMAL_HIP_GROUP = ("left_hip", "right_hip", "pelvis")
 KNEE_FLOOR_SUPPORT_MODES = frozenset({"quadruped", "kneeling"})
 KNEELING_GRAVITY_SWAP_HEIGHT_MARGIN = 0.03
-CONTACT_ALIGNMENT_DISTANCE_TOLERANCE = 0.14
-CONTACT_ALIGNMENT_VERTICAL_SPEED_TOLERANCE = 0.12
-CONTACT_ALIGNMENT_MINIMUM_CONFIDENCE = 0.25
-CONTACT_HINGE_SEARCH_STEP_DEGREES = 3
-NON_PENETRATION_CLEARANCE = 0.0
-
-GENERIC_CONTACT_JOINT_GROUPS = (
-    ("left_foot", "left_ankle", "l_ankle"),
-    ("right_foot", "right_ankle", "r_ankle"),
-    ("left_knee",),
-    ("right_knee",),
-    ("left_hand", "left_wrist"),
-    ("right_hand", "right_wrist"),
-    ("left_elbow",),
-    ("right_elbow",),
-    ("pelvis",),
-    ("left_hip",),
-    ("right_hip",),
-    ("spine1",),
-    ("spine2",),
-    ("spine3",),
-    ("left_shoulder",),
-    ("right_shoulder",),
-)
 
 
 from exercise_motion_pkg.contracts.ground_mode import (
@@ -160,29 +139,8 @@ def clip_preserves_video_floor_orientation(clip: MotionClip) -> bool:
     return bool(payload.get("applied", True))
 
 
-def _median_spine_verticality(clip: MotionClip) -> float | None:
-    """Median |dy|/length for pelvis->(neck/head/spine3) across frames."""
-    verticalities: list[float] = []
-    for frame in clip.frames:
-        pelvis = frame.joints.get("pelvis")
-        spine_top = frame.joints.get("neck") or frame.joints.get("head") or frame.joints.get("spine3")
-        if pelvis is None or spine_top is None:
-            continue
-        dx = spine_top[0] - pelvis[0]
-        dy = spine_top[1] - pelvis[1]
-        dz = spine_top[2] - pelvis[2]
-        length = math.sqrt(dx * dx + dy * dy + dz * dz)
-        if length <= 1e-5:
-            continue
-        verticalities.append(abs(dy) / length)
-    if not verticalities:
-        return None
-    verticalities.sort()
-    return verticalities[len(verticalities) // 2]
-
-
-def _estimate_torso_axis_average(clip: MotionClip) -> Point3 | None:
-    """Average normalized pelvis->(neck|head|spine3) vector across frames."""
+def _spine_axis_vectors(clip: MotionClip) -> list[Point3]:
+    """Normalized pelvis->(neck|head|spine3) vectors across frames."""
     axes: list[Point3] = []
     for frame in clip.frames:
         pelvis = frame.joints.get("pelvis")
@@ -196,35 +154,25 @@ def _estimate_torso_axis_average(clip: MotionClip) -> Point3 | None:
         if length <= 1e-5:
             continue
         axes.append((dx / length, dy / length, dz / length))
+    return axes
+
+
+def _median_spine_verticality(clip: MotionClip) -> float | None:
+    """Median |dy|/length for pelvis->(neck/head/spine3) across frames."""
+    verticalities = sorted(abs(axis[1]) for axis in _spine_axis_vectors(clip))
+    return verticalities[len(verticalities) // 2] if verticalities else None
+
+
+def _estimate_torso_axis_average(clip: MotionClip) -> Point3 | None:
+    """Average normalized pelvis->(neck|head|spine3) vector across frames."""
+    axes = _spine_axis_vectors(clip)
     if not axes:
         return None
-    avg = (
-        sum(v[0] for v in axes) / len(axes),
-        sum(v[1] for v in axes) / len(axes),
-        sum(v[2] for v in axes) / len(axes),
-    )
-    avg_len = math.sqrt(avg[0] * avg[0] + avg[1] * avg[1] + avg[2] * avg[2])
+    avg = tuple(sum(v[index] for v in axes) / len(axes) for index in range(3))
+    avg_len = math.sqrt(sum(value * value for value in avg))
     if avg_len <= 1e-6:
         return None
     return (avg[0] / avg_len, avg[1] / avg_len, avg[2] / avg_len)
-
-
-def _rotate_clip_about_axis(
-    clip: MotionClip,
-    *,
-    pivot: Point3,
-    axis: Point3,
-    angle_radians: float,
-) -> MotionClip:
-    rotated_frames = []
-    for frame in clip.frames:
-        rotated_frames.append(
-            frame.with_joints({
-                    name: rotate_point_about_axis(pt, pivot=pivot, axis=axis, angle_radians=angle_radians)
-                    for name, pt in frame.joints.items()
-                }, rigid_rotation=axis_angle_rotation(axis, angle_radians))
-        )
-    return replace(clip, frames=rotated_frames)
 
 
 def _authoritative_world_floor_normal(clip: MotionClip) -> Point3 | None:
@@ -261,392 +209,6 @@ def _authoritative_world_floor_normal(clip: MotionClip) -> Point3 | None:
     if normalized[1] < 0.0:
         normalized = tuple(-value for value in normalized)
     return normalized
-
-
-def _generic_contact_frame_joints(
-    clip: MotionClip,
-    candidate_names: list[str],
-) -> list[list[str]]:
-    persistent_bilateral_knee_support = (
-        len(candidate_names) == 2
-        and all("knee" in name.casefold() for name in candidate_names)
-    )
-    if persistent_bilateral_knee_support:
-        return [
-            [name for name in candidate_names if name in frame.joints]
-            for frame in clip.frames
-        ]
-
-    floor_bands = {
-        name: percentile(
-            [
-                support_surface_height(frame.joints[name][1])
-                for frame in clip.frames
-                if name in frame.joints
-            ],
-            0.15,
-        )
-        for name in candidate_names
-        if any(name in frame.joints for frame in clip.frames)
-    }
-    if not floor_bands:
-        return [[] for _frame in clip.frames]
-    contacts: list[list[str]] = []
-    previous_contacts: set[str] = set()
-    for frame_index, frame in enumerate(clip.frames):
-        frame_contacts: list[str] = []
-        for name in candidate_names:
-            point = frame.joints.get(name)
-            if point is None:
-                continue
-            release_margin = 0.04 if name in previous_contacts else 0.0
-            height = support_surface_height(point[1])
-            vertical_speed = vertical_frame_speed(
-                clip,
-                frame_index=frame_index,
-                joint_name=name,
-            )
-            if (
-                height <= floor_bands[name] + CONTACT_ALIGNMENT_DISTANCE_TOLERANCE + release_margin
-                and abs(vertical_speed) <= CONTACT_ALIGNMENT_VERTICAL_SPEED_TOLERANCE
-            ):
-                frame_contacts.append(name)
-        contacts.append(frame_contacts)
-        previous_contacts = set(frame_contacts)
-    return contacts
-
-
-def _dominant_contact_pair(
-    frame_contacts: list[list[str]],
-) -> tuple[str, str] | None:
-    pair_counts: dict[tuple[str, str], int] = {}
-    for names in frame_contacts:
-        if len(names) != 2:
-            continue
-        pair = (names[0], names[1])
-        pair_counts[pair] = pair_counts.get(pair, 0) + 1
-    if not pair_counts:
-        return None
-    pair = max(pair_counts, key=pair_counts.get)
-    if pair_counts[pair] < max(2, int(len(frame_contacts) * 0.60)):
-        return None
-    return pair
-
-
-def _rotate_frame_about_contact_pair(
-    frame: MotionFrame,
-    pair: tuple[str, str],
-    *,
-    angle_radians: float,
-) -> MotionFrame:
-    first = frame.joints.get(pair[0])
-    second = frame.joints.get(pair[1])
-    if first is None or second is None:
-        return frame
-    axis = (
-        second[0] - first[0],
-        0.0,
-        second[2] - first[2],
-    )
-    axis_length = math.hypot(axis[0], axis[2])
-    if axis_length <= 1e-8:
-        return frame
-    normalized_axis = (axis[0] / axis_length, 0.0, axis[2] / axis_length)
-    pivot = (
-        (first[0] + second[0]) * 0.5,
-        (first[1] + second[1]) * 0.5,
-        (first[2] + second[2]) * 0.5,
-    )
-    return frame.with_joints({
-            name: rotate_point_about_axis(
-                point,
-                pivot=pivot,
-                axis=normalized_axis,
-                angle_radians=angle_radians,
-            )
-            for name, point in frame.joints.items()
-        }, rigid_rotation=axis_angle_rotation(normalized_axis, angle_radians))
-
-
-def _contact_hinge_score(
-    frames: list[MotionFrame],
-    pair: tuple[str, str],
-    *,
-    angle_radians: float,
-    target_distances: dict[str, float],
-) -> float:
-    penetration_squared = 0.0
-    core_below_squared = 0.0
-    measured_distances: dict[str, list[float]] = {}
-    sample_count = 0
-    stride = max(1, len(frames) // 32)
-    for frame in frames[::stride]:
-        rotated = _rotate_frame_about_contact_pair(
-            frame,
-            pair,
-            angle_radians=angle_radians,
-        )
-        contact_points = [
-            rotated.joints[name]
-            for name in pair
-            if name in rotated.joints
-        ]
-        if len(contact_points) < 2:
-            continue
-        contact_surface = statistics.median(
-            support_surface_height(point[1])
-            for point in contact_points
-        )
-        for name, point in rotated.joints.items():
-            relative_surface = support_surface_height(point[1]) - contact_surface
-            if name in target_distances:
-                measured_distances.setdefault(name, []).append(relative_surface)
-            if relative_surface < 0.0:
-                penetration_squared += relative_surface * relative_surface
-        core_heights = [
-            support_surface_height(rotated.joints[name][1]) - contact_surface
-            for name in (
-                "pelvis",
-                "left_hip",
-                "right_hip",
-                "spine1",
-                "spine2",
-                "spine3",
-                "neck",
-            )
-            if name in rotated.joints
-        ]
-        if core_heights:
-            core_clearance = statistics.median(core_heights)
-            if core_clearance < 0.04:
-                deficit = 0.04 - core_clearance
-                core_below_squared += deficit * deficit
-        sample_count += 1
-    if sample_count == 0:
-        return float("inf")
-    target_error_squared = sum(
-        (
-            statistics.median(values) - target_distances[name]
-        ) ** 2
-        for name, values in measured_distances.items()
-    ) / max(1, len(measured_distances))
-    return (
-        20.0 * penetration_squared / sample_count
-        + 100.0 * core_below_squared / sample_count
-        + 30.0 * target_error_squared
-        + 0.002 * angle_radians * angle_radians
-    )
-
-
-def _apply_consistent_contact_hinge(
-    clip: MotionClip,
-    frame_contacts: list[list[str]],
-) -> tuple[MotionClip, float]:
-    pair = _dominant_contact_pair(frame_contacts)
-    if pair is None:
-        return clip, 0.0
-    target_distances = video_floor_distances(clip)
-    metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
-    alignment = metadata.get("videoWorldAlignment")
-    if isinstance(alignment, dict):
-        raw_constraint_names = alignment.get("orientationConstraintJointNames")
-        if isinstance(raw_constraint_names, list):
-            constraint_names = {
-                str(name)
-                for name in raw_constraint_names
-                if isinstance(name, str)
-            }
-            constrained_distances = {
-                name: distance
-                for name, distance in target_distances.items()
-                if name in constraint_names
-            }
-            if constrained_distances:
-                target_distances = constrained_distances
-    candidate_degrees = range(
-        -180,
-        181,
-        CONTACT_HINGE_SEARCH_STEP_DEGREES,
-    )
-    best_degrees = min(
-        candidate_degrees,
-        key=lambda degrees: _contact_hinge_score(
-            clip.frames,
-            pair,
-            angle_radians=math.radians(degrees),
-            target_distances=target_distances,
-        ),
-    )
-    if best_degrees == 0:
-        return clip, 0.0
-    angle_radians = math.radians(best_degrees)
-    return (
-        replace(
-            clip,
-            frames=[
-                _rotate_frame_about_contact_pair(
-                    frame,
-                    pair,
-                    angle_radians=angle_radians,
-                )
-                for frame in clip.frames
-            ],
-        ),
-        float(best_degrees),
-    )
-
-
-def _level_dominant_contact_pair_consistently(
-    clip: MotionClip,
-    frame_contacts: list[list[str]],
-) -> tuple[MotionClip, float]:
-    pair = _dominant_contact_pair(frame_contacts)
-    if pair is None:
-        return clip, 0.0
-    support_vectors: list[np.ndarray] = []
-    support_points: list[Point3] = []
-    for frame, names in zip(clip.frames, frame_contacts):
-        if pair[0] not in names or pair[1] not in names:
-            continue
-        first = frame.joints.get(pair[0])
-        second = frame.joints.get(pair[1])
-        if first is None or second is None:
-            continue
-        vector = np.asarray(second, dtype=np.float64) - np.asarray(
-            first,
-            dtype=np.float64,
-        )
-        length = float(np.linalg.norm(vector))
-        if length <= 1e-8:
-            continue
-        support_vectors.append(vector / length)
-        support_points.extend((first, second))
-    if not support_vectors:
-        return clip, 0.0
-    source_axis = np.mean(np.asarray(support_vectors), axis=0)
-    source_length = float(np.linalg.norm(source_axis))
-    if source_length <= 1e-8:
-        return clip, 0.0
-    source_axis /= source_length
-    target_axis = np.asarray([source_axis[0], 0.0, source_axis[2]])
-    target_length = float(np.linalg.norm(target_axis))
-    if target_length <= 1e-8:
-        return clip, 0.0
-    target_axis /= target_length
-    rotation_axis = np.cross(source_axis, target_axis)
-    rotation_axis_length = float(np.linalg.norm(rotation_axis))
-    alignment = float(np.clip(np.dot(source_axis, target_axis), -1.0, 1.0))
-    angle = math.acos(alignment)
-    if rotation_axis_length <= 1e-8 or angle <= 1e-8:
-        return clip, 0.0
-    rotation_axis /= rotation_axis_length
-    pivot_values = np.median(
-        np.asarray(support_points, dtype=np.float64),
-        axis=0,
-    )
-    return (
-        _rotate_clip_about_axis(
-            clip,
-            pivot=(
-                float(pivot_values[0]),
-                float(pivot_values[1]),
-                float(pivot_values[2]),
-            ),
-            axis=(
-                float(rotation_axis[0]),
-                float(rotation_axis[1]),
-                float(rotation_axis[2]),
-            ),
-            angle_radians=angle,
-        ),
-        math.degrees(angle),
-    )
-
-
-def _best_fit_contact_plane_normal(
-    clip: MotionClip,
-    frame_contacts: list[list[str]],
-) -> tuple[Point3, Point3] | None:
-    if max((len(set(names)) for names in frame_contacts), default=0) < 3:
-        return None
-    points = [
-        frame.joints[name]
-        for frame, names in zip(clip.frames, frame_contacts)
-        for name in names
-        if name in frame.joints
-    ]
-    if len(points) < 3:
-        return None
-    values = np.asarray(points, dtype=np.float64)
-    centroid = np.median(values, axis=0)
-    centered = values - centroid
-    try:
-        _u, singular_values, vh = np.linalg.svd(centered, full_matrices=False)
-    except np.linalg.LinAlgError:
-        return None
-    if len(singular_values) < 2 or float(singular_values[1]) <= 1e-6:
-        return None
-    normal = vh[-1]
-    length = float(np.linalg.norm(normal))
-    if length <= 1e-8:
-        return None
-    normal = normal / length
-    if normal[1] < 0.0:
-        normal = -normal
-    return (
-        (float(normal[0]), float(normal[1]), float(normal[2])),
-        (float(centroid[0]), float(centroid[1]), float(centroid[2])),
-    )
-
-
-def _rotate_clip_normal_to_world_up(
-    clip: MotionClip,
-    *,
-    normal: Point3,
-    pivot: Point3,
-) -> tuple[MotionClip, float]:
-    target = (0.0, 1.0, 0.0)
-    axis = (
-        normal[1] * target[2] - normal[2] * target[1],
-        normal[2] * target[0] - normal[0] * target[2],
-        normal[0] * target[1] - normal[1] * target[0],
-    )
-    axis_length = math.sqrt(sum(value * value for value in axis))
-    alignment = max(-1.0, min(1.0, normal[1]))
-    angle = math.acos(alignment)
-    if axis_length <= 1e-8 or angle <= 1e-8:
-        return clip, 0.0
-    normalized_axis = tuple(value / axis_length for value in axis)
-    return (
-        _rotate_clip_about_axis(
-            clip,
-            pivot=pivot,
-            axis=normalized_axis,
-            angle_radians=angle,
-        ),
-        math.degrees(angle),
-    )
-
-
-def solve_contact_aware_rigid_world_alignment(
-    clip: MotionClip,
-    *,
-    ground_y: float = 0.0,
-    preserve_authoritative_contacts: bool = False,
-) -> tuple[MotionClip, dict[str, object]]:
-    """Ground arbitrary motion using only rigid whole-body transforms."""
-    from exercise_motion_pkg.temporal_contact_solver import (
-        solve_temporal_contact_rigid_world_alignment,
-    )
-
-    # Temporal solver encapsulates contact inference (from timestamped video
-    # observations) plus the clip-wide rigid alignment and collision clamping.
-    # We keep this wrapper for backwards compatibility with the existing tests.
-    return solve_temporal_contact_rigid_world_alignment(
-        clip,
-        ground_y=ground_y,
-        preserve_authoritative_contacts=preserve_authoritative_contacts,
-    )
 
 
 def _strong_torso_to_floor_reorientation_for_kneeling(
@@ -1143,7 +705,7 @@ def stabilize_vertical_floor_contact(
         "groundContactMode": normalized_mode,
         "floorHeight": floor_height,
         "medianWindowFrames": median_window,
-        "correctedFrameCount": sum(corrected_mask),
+        "correctedFrameCount": clip.frame_count,
         "maxAbsCorrection": max(abs(value) for value in corrections),
     }
 
@@ -1341,40 +903,15 @@ def _rotate_clip_about_axis(
     angle_radians: float,
     pivot: Point3,
 ) -> MotionClip:
-    cosine = math.cos(angle_radians)
-    sine = math.sin(angle_radians)
-    rotated_frames = []
+    rotation = axis_angle_rotation(axis, angle_radians)
+    frames = []
     for frame in clip.frames:
-        joints = {}
-        for name, point in frame.joints.items():
-            relative = (
-                point[0] - pivot[0],
-                point[1] - pivot[1],
-                point[2] - pivot[2],
-            )
-            cross = (
-                axis[1] * relative[2] - axis[2] * relative[1],
-                axis[2] * relative[0] - axis[0] * relative[2],
-                axis[0] * relative[1] - axis[1] * relative[0],
-            )
-            axis_dot = sum(axis[index] * relative[index] for index in range(3))
-            rotated = tuple(
-                relative[index] * cosine
-                + cross[index] * sine
-                + axis[index] * axis_dot * (1.0 - cosine)
-                + pivot[index]
-                for index in range(3)
-            )
-            joints[name] = rotated
-        rotated_frames.append(frame.with_joints(
-            joints, rigid_rotation=axis_angle_rotation(axis, angle_radians)))
-    return MotionClip(
-        fps=clip.fps,
-        joint_names=clip.joint_names,
-        frames=rotated_frames,
-        source=clip.source,
-        metadata=clip.metadata,
-    )
+        joints = {
+            name: rotate_point_about_axis(point, pivot=pivot, axis=axis, angle_radians=angle_radians)
+            for name, point in frame.joints.items()
+        }
+        frames.append(frame.with_joints(joints, rigid_rotation=rotation))
+    return replace(clip, frames=frames)
 
 
 def constrain_support_surfaces(
@@ -2366,64 +1903,8 @@ def stabilize_global_translation_from_support_contacts(
     if clip.frame_count == 0 or not contact_states or blend <= 0.0:
         return clip
 
-    blend = min(max(blend, 0.0), 1.0)
-    stabilized_frames: list[MotionFrame] = []
-    support_targets: dict[str, Point3] = {}
-    previous_contacting_joints: set[str] = set()
-    for frame_index, frame in enumerate(clip.frames):
-        state = contact_states[frame_index] if frame_index < len(contact_states) else {}
-        contacting_joints = [
-            joint_name
-            for joint_name in iter_contact_joint_names(state)
-            if joint_name in frame.joints
-        ]
-        if not contacting_joints:
-            previous_contacting_joints = set()
-            stabilized_frames.append(frame)
-            continue
-
-        corrections: list[Point3] = []
-        for joint_name in contacting_joints:
-            current_point = frame.joints[joint_name]
-            target = support_targets.get(joint_name)
-            if target is None or joint_name not in previous_contacting_joints:
-                target = (
-                    current_point[0],
-                    # `support_ground_y` is already in joint-center Y space.
-                    float(support_ground_y),
-                    current_point[2],
-                )
-                support_targets[joint_name] = target
-            corrections.append(
-                (
-                    current_point[0] - target[0],
-                    0.0,
-                    current_point[2] - target[2],
-                )
-            )
-
-        averaged_correction = (
-            sum(item[0] for item in corrections) / len(corrections),
-            sum(item[1] for item in corrections) / len(corrections),
-            sum(item[2] for item in corrections) / len(corrections),
-        )
-        translated_joints = {
-            name: (
-                coords[0] - averaged_correction[0] * blend,
-                coords[1] - averaged_correction[1] * blend,
-                coords[2] - averaged_correction[2] * blend,
-            )
-            for name, coords in frame.joints.items()
-        }
-        stabilized_frames.append(frame.with_joints(translated_joints))
-        previous_contacting_joints = set(contacting_joints)
-
-    return MotionClip(
-        fps=clip.fps,
-        joint_names=clip.joint_names,
-        frames=stabilized_frames,
-        source=clip.source,
-        metadata=clip.metadata,
+    return _stabilize_support_contacts(
+        clip, contact_states, support_ground_y, blend, lock_joints=False,
     )
 
 
@@ -2437,10 +1918,24 @@ def stabilize_multi_contact_support(
     if clip.frame_count == 0 or not contact_states:
         return clip
 
+    return _stabilize_support_contacts(
+        clip, contact_states, support_ground_y, lock_blend, lock_joints=True,
+    )
+
+
+def _stabilize_support_contacts(
+    clip: MotionClip,
+    contact_states: list[dict[str, object]],
+    support_ground_y: float,
+    blend: float,
+    *,
+    lock_joints: bool,
+) -> MotionClip:
+    """Track continuous contacts. Only joint locking corrects vertical drift."""
     stabilized_frames: list[MotionFrame] = []
     support_targets: dict[str, Point3] = {}
     previous_contacting_joints: set[str] = set()
-    lock_blend = min(max(lock_blend, 0.0), 1.0)
+    blend = min(max(blend, 0.0), 1.0)
     for frame_index, frame in enumerate(clip.frames):
         state = contact_states[frame_index] if frame_index < len(contact_states) else {}
         contacting_joints = [
@@ -2470,7 +1965,7 @@ def stabilize_multi_contact_support(
             corrections.append(
                 (
                     current_point[0] - target[0],
-                    current_point[1] - target[1],
+                    current_point[1] - target[1] if lock_joints else 0.0,
                     current_point[2] - target[2],
                 )
             )
@@ -2481,36 +1976,25 @@ def stabilize_multi_contact_support(
         )
         translated_joints = {
             name: (
-                coords[0] - averaged_correction[0] * lock_blend,
-                coords[1] - averaged_correction[1] * lock_blend,
-                coords[2] - averaged_correction[2] * lock_blend,
+                coords[0] - averaged_correction[0] * blend,
+                coords[1] - averaged_correction[1] * blend,
+                coords[2] - averaged_correction[2] * blend,
             )
             for name, coords in frame.joints.items()
         }
-        for joint_name in contacting_joints:
-            target = support_targets[joint_name]
-            translated_point = translated_joints[joint_name]
-            translated_joints[joint_name] = (
-                translated_point[0] * (1.0 - SUPPORT_LOCK_XZ_BLEND) + target[0] * SUPPORT_LOCK_XZ_BLEND,
-                translated_point[1] * (1.0 - SUPPORT_LOCK_Y_BLEND) + target[1] * SUPPORT_LOCK_Y_BLEND,
-                translated_point[2] * (1.0 - SUPPORT_LOCK_XZ_BLEND) + target[2] * SUPPORT_LOCK_XZ_BLEND,
-            )
+        if lock_joints:
+            for joint_name in contacting_joints:
+                target = support_targets[joint_name]
+                translated_point = translated_joints[joint_name]
+                translated_joints[joint_name] = (
+                    translated_point[0] * (1.0 - SUPPORT_LOCK_XZ_BLEND) + target[0] * SUPPORT_LOCK_XZ_BLEND,
+                    translated_point[1] * (1.0 - SUPPORT_LOCK_Y_BLEND) + target[1] * SUPPORT_LOCK_Y_BLEND,
+                    translated_point[2] * (1.0 - SUPPORT_LOCK_XZ_BLEND) + target[2] * SUPPORT_LOCK_XZ_BLEND,
+                )
         stabilized_frames.append(frame.with_joints(translated_joints))
         previous_contacting_joints = set(contacting_joints)
 
-    return MotionClip(
-        fps=clip.fps,
-        joint_names=clip.joint_names,
-        frames=stabilized_frames,
-        source=clip.source,
-        metadata=clip.metadata,
-    )
-
-
-
-
-
-
+    return replace(clip, frames=stabilized_frames)
 
 
 def one_euro_filter_point(
@@ -2725,82 +2209,30 @@ def detect_support_contact_states(
     left_hand_joint = first_available_joint(clip, LEFT_HAND_GROUP)
     right_hand_joint = first_available_joint(clip, RIGHT_HAND_GROUP)
     gvhmr_static_joint_confidence = extract_gvhmr_static_joint_confidence(clip)
-    previous_left = False
-    previous_right = False
-    previous_left_hand = False
-    previous_right_hand = False
+    joints = (left_joint, right_joint, left_hand_joint, right_hand_joint)
+    support_joints = joints[:2] if support_mode == "kneeling" else joints
+    contacts = [False] * len(joints)
     for frame_index in range(clip.frame_count):
-        left_contact = (
-            support_contact_for_joint(
-                clip,
-                frame_index=frame_index,
-                joint_name=left_joint,
-                was_in_contact=previous_left,
-                static_confidence=gvhmr_static_joint_confidence[frame_index].get(left_joint)
-                if frame_index < len(gvhmr_static_joint_confidence)
-                else None,
-            )
-            if left_joint is not None
-            else False
+        confidence = (
+            gvhmr_static_joint_confidence[frame_index]
+            if frame_index < len(gvhmr_static_joint_confidence)
+            else None
         )
-        right_contact = (
-            support_contact_for_joint(
-                clip,
-                frame_index=frame_index,
-                joint_name=right_joint,
-                was_in_contact=previous_right,
-                static_confidence=gvhmr_static_joint_confidence[frame_index].get(right_joint)
-                if frame_index < len(gvhmr_static_joint_confidence)
-                else None,
-            )
-            if right_joint is not None
-            else False
-        )
-        left_hand_contact = (
-            support_contact_for_joint(
-                clip,
-                frame_index=frame_index,
-                joint_name=left_hand_joint,
-                was_in_contact=previous_left_hand,
-                static_confidence=gvhmr_static_joint_confidence[frame_index].get(left_hand_joint)
-                if frame_index < len(gvhmr_static_joint_confidence)
-                else None,
-            )
-            if left_hand_joint is not None
-            else False
-        )
-        right_hand_contact = (
-            support_contact_for_joint(
-                clip,
-                frame_index=frame_index,
-                joint_name=right_hand_joint,
-                was_in_contact=previous_right_hand,
-                static_confidence=gvhmr_static_joint_confidence[frame_index].get(right_hand_joint)
-                if frame_index < len(gvhmr_static_joint_confidence)
-                else None,
-            )
-            if right_hand_joint is not None
-            else False
-        )
+        for index, joint in enumerate(joints):
+            if joint is not None:
+                contacts[index] = support_contact_for_joint(
+                    clip,
+                    frame_index=frame_index,
+                    joint_name=joint,
+                    was_in_contact=contacts[index],
+                    static_confidence=confidence.get(joint) if confidence is not None else None,
+                )
+        left_contact, right_contact, left_hand_contact, right_hand_contact = contacts
         support_joint: str | None = None
         state = "airborne"
-        contact_candidates = (
-            (
-                (left_joint, left_contact),
-                (right_joint, right_contact),
-            )
-            if support_mode == "kneeling"
-            else (
-                (left_joint, left_contact),
-                (right_joint, right_contact),
-                (left_hand_joint, left_hand_contact),
-                (right_hand_joint, right_hand_contact),
-            )
-        )
         contacting_joints = [
-            joint_name
-            for joint_name, in_contact in contact_candidates
-            if joint_name is not None and in_contact
+            joint for joint, active in zip(support_joints, contacts)
+            if joint is not None and active
         ]
         if contacting_joints:
             support_joint = min(
@@ -2850,10 +2282,6 @@ def detect_support_contact_states(
                 "contactJoints": contacting_joints,
             }
         )
-        previous_left = left_contact
-        previous_right = right_contact
-        previous_left_hand = left_hand_contact
-        previous_right_hand = right_hand_contact
     if (
         str(ground_contact_mode or "unknown").strip().casefold() == "intermittent"
         and support_mode == "upright"

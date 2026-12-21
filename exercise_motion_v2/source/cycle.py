@@ -1,0 +1,179 @@
+"""Repetition (cycle) detection: which [start, stop) frame interval is one loopable repetition.
+
+Stop is exclusive: the frame at ``stop`` is the first sample of the next repetition, so the loop seam
+joins points[stop-1] to points[start]. Candidates are ranked by seam quality, not pose match alone.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.ndimage import gaussian_filter1d
+
+from .skeleton import ROOT, index_of
+
+ENDPOINT_GAP_BODY_RATIO = 0.08       # max joint distance between the two seam poses, in leg lengths
+MIN_CYCLE_SECONDS = 0.5
+STEP_EXCESS_BODY_RATIO, VELOCITY_JUMP_BODY_RATIO = 0.004, 0.25
+MAX_SUPPORT_WRAP_RATIO = 8.0         # support-joint seam may be at most this many times over its limit
+RANGE_RETENTION, DUPLICATE_OVERLAP = 0.9, 0.9
+WHOLE_BODY_REVERSAL_PENALTY = 0.25
+LOW_BAND, HIGH_BAND = 0.30, 0.70
+SUPPORT_SUFFIXES = ("hip", "knee", "ankle", "foot")
+
+
+@dataclass(frozen=True)
+class Cycle:
+    start: int
+    stop: int
+    score: float          # lower is better
+    endpoint_gap_m: float
+
+
+def body_scale(points, names):
+    """Median leg length (hip->knee->ankle) of the first complete side; joint extent otherwise."""
+    idx = index_of(names)
+    for side in ("left", "right"):
+        chain = [f"{side}_{n}" for n in ("hip", "knee", "ankle")]
+        if all(n in idx for n in chain):
+            hip, knee, ankle = (points[:, idx[n]] for n in chain)
+            return max(0.01, float(np.median(np.linalg.norm(knee - hip, axis=1) + np.linalg.norm(ankle - knee, axis=1))))
+    return max(0.01, float(np.max(np.ptp(points, axis=1))))
+
+
+def phase_track(points, names, fps, phase=None):
+    """Smoothed 1-D repetition signal and the per-frame features whose excursion a cycle must preserve.
+
+    Default: first principal component of root-plus-root-relative motion (world-rotation invariant).
+    With an explicit source ``phase`` (metres), that signal is both the track and the only feature.
+    Returns (track (T,), features (T, F, 3)).
+    """
+    if phase is not None:
+        features = np.asarray(phase, dtype=float)[:, None, None]
+    else:
+        root = index_of(names)[ROOT]
+        features = np.concatenate([points[:, root:root + 1], points - points[:, root:root + 1]], axis=1)
+    flat = features.reshape(len(points), -1)
+    centred = flat - flat.mean(axis=0)
+    principal = np.linalg.svd(centred, full_matrices=False)[2][0]
+    return gaussian_filter1d(centred @ principal, max(0.5, fps * 0.04)), features
+
+
+def phase_bands(values):
+    """Alternating 'low'/'high' band visits, e.g. ['high', 'low', 'high'] for one extreme-to-extreme rep."""
+    span = values.max() - values.min()
+    if len(values) < 5 or span <= 1e-8:
+        return []
+    ratio = (values - values.min()) / span
+    visits = [("low" if r <= LOW_BAND else "high") for r in ratio if r <= LOW_BAND or r >= HIGH_BAND]
+    return [band for k, band in enumerate(visits) if k == 0 or band != visits[k - 1]]
+
+
+def is_single_repetition(values):
+    """One full excursion that returns to its start with matching direction at the seam."""
+    bands = phase_bands(values)
+    if len(bands) == 3:
+        return True
+    if len(bands) != 2:
+        return False
+    span = values.max() - values.min()
+    start, end = (values[0] - values.min()) / span, (values[-1] - values.min()) / span
+    window = max(1, round((len(values) - 1) * 0.08))
+    entering, leaving = values[window] - values[0], values[-1] - values[-1 - window]
+    return abs(start - end) <= 0.10 and entering * leaving > 0 and min(abs(entering), abs(leaving)) > 0.01 * span
+
+
+def seam_wrap_ratio(points, fps, scale):
+    """Worst seam step/velocity discontinuity over its limit for ``points`` looped (last adjacent to first)."""
+    step = points[0] - points[-1]
+    incoming, outgoing = points[-1] - points[-2], points[1] - points[0]
+    neighbouring = np.maximum(np.linalg.norm(incoming, axis=-1), np.linalg.norm(outgoing, axis=-1))
+    excess = np.maximum(np.linalg.norm(step, axis=-1) - 1.25 * neighbouring, 0.0)
+    velocity_jump = np.linalg.norm(np.stack((step - incoming, outgoing - step)), axis=-1)
+    return max(excess.max() / (STEP_EXCESS_BODY_RATIO * scale),
+               velocity_jump.max() * fps / (VELOCITY_JUMP_BODY_RATIO * scale))
+
+
+def smoothed_velocity(points, fps):
+    """Zero-phase joint velocity (T, J, 3) in m/s."""
+    return np.gradient(gaussian_filter1d(points, max(0.5, fps * 0.04), axis=0), axis=0) * fps
+
+
+def _endpoint_gap(points, start, stop):
+    return float(np.linalg.norm(points[start] - points[min(stop, len(points) - 1)], axis=-1).max())
+
+
+def _closable(points, track, support, start, stop, fps, scale):
+    """True when [start, stop) is a single repetition whose seam is geometrically and dynamically closable."""
+    closing = track[stop:stop + 1] if stop < len(points) else track[start:start + 1]
+    window = points[start:stop][:, support]
+    seam_velocity = smoothed_velocity(window, fps)
+    tangent_jump = np.linalg.norm(seam_velocity[0] - seam_velocity[-1], axis=-1).max()
+    return (_endpoint_gap(points, start, stop) <= ENDPOINT_GAP_BODY_RATIO * scale
+            and is_single_repetition(np.concatenate([track[start:stop], closing]))
+            and seam_wrap_ratio(window, fps, scale) <= MAX_SUPPORT_WRAP_RATIO
+            and tangent_jump <= 2 * VELOCITY_JUMP_BODY_RATIO * scale)
+
+
+def _score(points, velocity, start, stop, fps, scale):
+    """Seam quality of [start, stop) (lower is better): wrap, endpoint gap, velocity mismatch, reversal, length."""
+    count, end = len(points), min(stop, len(points) - 1)
+    left, right = velocity[start].ravel(), velocity[end].ravel()
+    mismatch = float(np.sqrt(np.mean((left - right) ** 2)))
+    reversing = np.linalg.norm(left) * np.linalg.norm(right) > (0.05 * scale) ** 2 and np.dot(left, right) < 0
+    return (seam_wrap_ratio(points[start:stop], fps, scale) + 0.2 * _endpoint_gap(points, start, stop) / scale
+            + 0.05 * mismatch / scale + (WHOLE_BODY_REVERSAL_PENALTY if reversing else 0.0)
+            + 0.01 * (1 - (stop - start) / count))
+
+
+def whole_clip_cycle(points, names, fps) -> Cycle:
+    """The entire clip as one repetition, scored but not gated.
+
+    For an input an upstream authority already validated as exactly one repetition (e.g. a source window
+    cut at verified cycle boundaries): the seam may open wider than the gap gate, and downstream fitting
+    owns closing it. The caller states that authority; this module never infers it.
+    """
+    scale = body_scale(points, names)
+    return Cycle(0, len(points), float(_score(points, smoothed_velocity(points, fps), 0, len(points), fps, scale)),
+                 _endpoint_gap(points, 0, len(points)))
+
+
+def propose_cycles(points, names, fps, *, phase=None, max_candidates=5):
+    """Ranked complete repetitions in a clip. Empty when nothing moves or no interval closes."""
+    count = len(points)
+    minimum = max(6, round(fps * MIN_CYCLE_SECONDS))
+    if count <= minimum or not np.isfinite(points).all():
+        return []
+    scale = body_scale(points, names)
+    track, features = phase_track(points, names, fps, phase)
+    if not (np.linalg.norm(np.ptp(features, axis=0), axis=-1) > 0.1 * scale).any():
+        return []  # a held pose is not evidence of a repetition
+    support = [i for i, n in enumerate(names) if n == ROOT or n.endswith(SUPPORT_SUFFIXES)]
+    velocity = smoothed_velocity(points, fps)
+    found = []
+    for start in range(count - minimum):
+        for stop in range(start + minimum, count + 1):
+            if _closable(points, track, support, start, stop, fps, scale):
+                excursion = np.linalg.norm(np.ptp(features[start:stop], axis=0), axis=-1)
+                found.append((_score(points, velocity, start, stop, fps, scale), start, stop,
+                              _endpoint_gap(points, start, stop), excursion))
+    return _best_distinct(sorted(found, key=lambda c: c[:3]), max_candidates)
+
+
+def _overlaps(start, stop, other: Cycle):
+    shared = max(0, min(stop, other.stop) - max(start, other.start))
+    return shared / min(stop - start, other.stop - other.start) >= DUPLICATE_OVERLAP
+
+
+def _best_distinct(found, max_candidates):
+    """Keep candidates preserving one repetition's full excursion and not near-duplicating a better one."""
+    if not found:
+        return []
+    widest = np.max([c[4] for c in found], axis=0)
+    moving = widest > 0
+    accepted = []
+    for score, start, stop, gap, excursion in found:
+        full = not np.any(excursion[moving] < RANGE_RETENTION * widest[moving])
+        if full and not any(_overlaps(start, stop, c) for c in accepted):
+            accepted.append(Cycle(start, stop, float(score), gap))
+    return accepted[:max_candidates]

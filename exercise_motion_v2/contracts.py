@@ -1,0 +1,195 @@
+"""Canonical Phase 10 data contracts. One definition per concept; stages exchange only these.
+
+Units: metres, seconds, radians. Frames are time-ordered. Arrays are numpy float64.
+Identity is content-derived (see ``digest``); no stage may invent a second identity.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field, asdict, is_dataclass
+from typing import Any, Mapping
+
+import numpy as np
+
+
+def digest(*parts: Any) -> str:
+    """Stable sha256 over JSON-able values, dataclasses and ndarrays."""
+    h = hashlib.sha256()
+    for p in parts:
+        h.update(_canon(p))
+    return h.hexdigest()
+
+
+def _canon(v: Any) -> bytes:
+    if isinstance(v, np.ndarray):
+        return b"nd" + str(v.shape).encode() + np.ascontiguousarray(v, dtype=np.float64).tobytes()
+    if is_dataclass(v):
+        return _canon(asdict(v))
+    if isinstance(v, dict):
+        return b"{" + b",".join(_canon(k) + b":" + _canon(v[k]) for k in sorted(v)) + b"}"
+    if isinstance(v, (list, tuple)):
+        return b"[" + b",".join(_canon(x) for x in v) + b"]"
+    return json.dumps(v, sort_keys=True, default=repr).encode()
+
+
+@dataclass(frozen=True)
+class SourceClip:
+    """Authoritative input: a retained source window. ``video_sha`` is the byte hash."""
+    video_sha: str
+    start_s: float
+    end_s: float
+    fps: float
+    exercise_key: str
+
+
+@dataclass(frozen=True)
+class PoseTrack:
+    """Reconstructed 3D joints in a world frame with +y up. Shape (T, J, 3)."""
+    times_s: np.ndarray
+    joints: np.ndarray
+    joint_names: tuple[str, ...]
+    confidence: np.ndarray  # (T, J) in [0, 1]
+    # Source-video evidence the pose alone cannot reveal: joint name -> (T,) bool "in contact".
+    # Owned by the source stage; physics consumes it instead of inferring from geometry.
+    observed_contact: dict[str, np.ndarray] | None = None
+
+    def __post_init__(self):
+        t, j, _ = self.joints.shape
+        if self.times_s.shape != (t,) or self.confidence.shape != (t, j) or len(self.joint_names) != j:
+            raise ValueError("PoseTrack shape mismatch")
+        if t > 1 and not np.all(np.diff(self.times_s) > 0):
+            raise ValueError("PoseTrack times must increase")
+
+
+@dataclass(frozen=True)
+class Contact:
+    """A support constraint: ``joint`` rests on ``surface`` over frames [start, end]."""
+    joint: str
+    surface: str
+    start: int
+    end: int
+    max_gap_m: float
+
+
+@dataclass(frozen=True)
+class FitResult:
+    """Solver output: fitted joints, per-frame rig parameters and solver provenance."""
+    joints: np.ndarray
+    params: np.ndarray
+    contacts: tuple[Contact, ...]
+    objective: float
+    evaluations: int
+    budget: int
+
+
+@dataclass(frozen=True)
+class Check:
+    """One independent gate. ``value`` is measured; ``limit`` is the policy bound."""
+    name: str
+    passed: bool
+    value: float
+    limit: float
+    owner: str
+
+
+@dataclass(frozen=True)
+class Verdict:
+    checks: tuple[Check, ...]
+    known_gaps: tuple[str, ...] = ()
+
+    @property
+    def accepted(self) -> bool:
+        return all(c.passed for c in self.checks)
+
+
+@dataclass(frozen=True)
+class Candidate:
+    clip: SourceClip
+    pose: PoseTrack
+    fit: FitResult
+    verdict: Verdict
+    score: float = 0.0
+    meta: dict[str, Any] = field(default_factory=dict)
+
+
+# --- Evidence inputs: producers (physics, render) fill them, validation judges. ---
+
+@dataclass(frozen=True)
+class Artifact:
+    """The candidate under judgement: stored joints plus the source-articulation temporal reference."""
+    names: tuple[str, ...]
+    parents: tuple[int, ...]
+    root: int
+    fps: float
+    cyclic: bool
+    joints: np.ndarray      # (T, J, 3) metres, +y up
+    reference: np.ndarray   # (T, J, 3) source articulation before repairs
+    floor_y: float = 0.0
+
+    @property
+    def digest(self) -> str:
+        """Identity of the candidate geometry; every piece of evidence must be bound to it."""
+        return digest(self.joints, self.fps, self.cyclic, list(self.names))
+
+
+@dataclass(frozen=True)
+class Measure:
+    """A bounded scalar measured by another stage (contact error, support residual, ...). Passes iff value <= limit."""
+    name: str
+    value: float
+    limit: float
+    owner: str
+
+
+@dataclass(frozen=True)
+class DenseSamples:
+    """The candidate sampled by the production playback sampler on a sub-frame grid.
+
+    ``margins`` are producer-owned families (contact, support, equipment...) where margin >= 0 is feasible.
+    """
+    offset: float                      # in sample steps; 0.0 nominal, 0.5 shifted holdout
+    subdivisions: int
+    cyclic: bool
+    joints: np.ndarray                 # (N, J, 3)
+    margins: Mapping[str, np.ndarray] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Evidence:
+    """Everything validation accepts besides the artifact. ``bound_to`` must equal ``Artifact.digest``."""
+    bound_to: str | None
+    measures: tuple[Measure, ...] = ()
+    dense: tuple[DenseSamples, ...] = ()
+    terminal_gate: Mapping[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class SourceTargets:
+    """Source-derived targets the fit was asked to honour; validation judges the candidate against them."""
+    target: np.ndarray                          # (T, J, 3) trajectory fit target (positional range, root travel)
+    hold_weights: np.ndarray                    # (T-1, J, 1) settling weights: 1 where the source holds still
+    settling_basis: np.ndarray | None = None    # (T, J, 3) pose whose settling speed sets the limit; None -> Artifact.reference
+
+
+@dataclass(frozen=True)
+class LegChain:
+    """Closed-chain leg constraint as plain arrays: the ankle must stay on the sphere of radius
+    ``contact_radius`` around ``target`` and on the two-bone reach shell around ``hip``."""
+    side: str
+    hip: np.ndarray               # (T, 3) hip joint
+    target: np.ndarray            # (T, 3) where the shoe contact point must be (on the floor plane)
+    contact_radius: np.ndarray    # (T,) rigid ankle -> shoe contact point distance
+    thigh_m: float
+    shin_m: float
+    active: np.ndarray            # (T,) bool: the constraint applies (foot in contact)
+
+
+@dataclass(frozen=True)
+class SupportPlan:
+    """Support geometry produced by physics for the fit stage (surfaces, offsets, chains, contacts)."""
+    floor_y: float
+    contacts: tuple[Contact, ...]
+    rest_pitch_rad: Mapping[str, float]                    # side -> calibrated rest pitch (absent = uncalibrated)
+    joint_height_above_sole_m: Mapping[str, np.ndarray]    # joint -> (T,) height of the joint over its shoe sole
+    chains: tuple[LegChain, ...] = ()

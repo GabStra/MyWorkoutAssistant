@@ -16,6 +16,7 @@ from typing import Any, Callable, Iterator
 
 from exercise_motion_pkg.process_lock import (
     InterProcessFileLock,
+    lock_age_seconds,
     process_identity,
     process_is_running,
 )
@@ -721,24 +722,25 @@ def gpu_lock_path(device: str | None = None) -> Path:
     return base
 
 
-def gpu_lock_timeout_seconds() -> float:
-    raw = os.environ.get(GPU_LOCK_TIMEOUT_SECONDS_ENV_VAR)
+def _gpu_lock_timeout_from_env(env_var: str, default: float) -> float:
+    raw = os.environ.get(env_var)
     if raw is None:
-        return float(DEFAULT_GPU_LOCK_TIMEOUT_SECONDS)
+        return float(default)
     try:
         return max(1.0, float(raw))
     except ValueError:
-        return float(DEFAULT_GPU_LOCK_TIMEOUT_SECONDS)
+        return float(default)
+
+
+def gpu_lock_timeout_seconds() -> float:
+    return _gpu_lock_timeout_from_env(GPU_LOCK_TIMEOUT_SECONDS_ENV_VAR, DEFAULT_GPU_LOCK_TIMEOUT_SECONDS)
 
 
 def gpu_lock_same_process_timeout_seconds() -> float:
-    raw = os.environ.get(GPU_LOCK_SAME_PROCESS_TIMEOUT_SECONDS_ENV_VAR)
-    if raw is None:
-        return float(DEFAULT_GPU_LOCK_SAME_PROCESS_TIMEOUT_SECONDS)
-    try:
-        return max(1.0, float(raw))
-    except ValueError:
-        return float(DEFAULT_GPU_LOCK_SAME_PROCESS_TIMEOUT_SECONDS)
+    return _gpu_lock_timeout_from_env(
+        GPU_LOCK_SAME_PROCESS_TIMEOUT_SECONDS_ENV_VAR,
+        DEFAULT_GPU_LOCK_SAME_PROCESS_TIMEOUT_SECONDS,
+    )
 
 
 def gpu_lock_is_stale(lock_path: Path, *, timeout_seconds: float) -> bool:
@@ -761,13 +763,6 @@ def gpu_lock_is_stale(lock_path: Path, *, timeout_seconds: float) -> bool:
     # A live owner keeps the lease regardless of age. Age is a wait bound,
     # never authority to evict an owner whose identity cannot be confirmed.
     return False
-
-
-def lock_age_seconds(lock_path: Path) -> float:
-    try:
-        return max(0.0, time.time() - lock_path.stat().st_mtime)
-    except OSError:
-        return 0.0
 
 
 def lock_payload(path: Path | None = None) -> dict[str, Any] | None:

@@ -427,6 +427,23 @@ def body_span_for_frame(frame: dict[str, Any]) -> float:
     return body_span_for_points(points) if points else 0.0
 
 
+TIMED_CONTACT_FIELDS = frozenset({
+    "contacts", "supportContacts", "contactIntervals", "footContactCandidates",
+})
+
+
+def _rewrite_timed_contacts(node: dict[str, Any], transform) -> None:
+    """Map contact interval lists without disturbing native patch tracks."""
+    for key, value in list(node.items()):
+        if key in TIMED_CONTACT_FIELDS and isinstance(value, list):
+            node[key] = transform(value)
+        elif key == "footPatchEvidence":
+            # The native observation track stays intact; only summary intervals change.
+            continue
+        elif isinstance(value, dict):
+            _rewrite_timed_contacts(value, transform)
+
+
 def baked_source_support_evidence(
     payload: dict[str, Any],
     *,
@@ -553,17 +570,7 @@ def baked_source_support_evidence(
                     })
                 return clipped
 
-            def rebase_timed(node: dict[str, Any]) -> None:
-                for key, value in list(node.items()):
-                    if key in {"contacts", "supportContacts", "contactIntervals", "footContactCandidates"} and isinstance(value, list):
-                        node[key] = rebase_contacts_by_time(value)
-                    elif key == "footPatchEvidence":
-                        # Keep the native observation track intact; only summary intervals are cut-local.
-                        continue
-                    elif isinstance(value, dict):
-                        rebase_timed(value)
-
-            rebase_timed(evidence)
+            _rewrite_timed_contacts(evidence, rebase_contacts_by_time)
             evidence["previewCrop"] = {
                 "sourceStartTimeSec": next((value for value in native_times if value is not None), None),
                 "sourceEndTimeSec": next((value for value in reversed(native_times) if value is not None), None),
@@ -572,16 +579,7 @@ def baked_source_support_evidence(
             }
             return evidence
         if isinstance(timeline_mapping, dict):
-            def mark_timed_mapping_unresolved(node: dict[str, Any]) -> None:
-                for key, value in list(node.items()):
-                    if key in {"contacts", "supportContacts", "contactIntervals", "footContactCandidates"} and isinstance(value, list):
-                        node[key] = []
-                    elif key == "footPatchEvidence":
-                        continue
-                    elif isinstance(value, dict):
-                        mark_timed_mapping_unresolved(value)
-
-            mark_timed_mapping_unresolved(evidence)
+            _rewrite_timed_contacts(evidence, lambda _records: [])
             evidence["previewCrop"] = {
                 "sourceTimelineMapping": "unresolved",
                 "sourceTimelineMappingReason": "contact_evidence_clock_or_video_identity_mismatch",
@@ -631,17 +629,7 @@ def baked_source_support_evidence(
                     })
                 return clipped
 
-            def rebase(node: dict[str, Any]) -> None:
-                for key, value in list(node.items()):
-                    if key in {"contacts", "supportContacts", "contactIntervals", "footContactCandidates"} and isinstance(value, list):
-                        node[key] = rebase_contacts(value)
-                    elif key == "footPatchEvidence":
-                        # Its states, rays, heel rows, sourceTimesSec and native
-                        # contact ratios form one immutable observation track.
-                        continue
-                    elif isinstance(value, dict):
-                        rebase(value)
-            rebase(evidence)
+            _rewrite_timed_contacts(evidence, rebase_contacts)
     return evidence
 
 

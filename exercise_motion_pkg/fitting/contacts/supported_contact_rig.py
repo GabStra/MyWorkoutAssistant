@@ -535,7 +535,6 @@ def _canonical_fixed_rig(rig, coordinates):
     }
 
 
-_LEG_CHAIN_PARTS = ('hip', 'knee', 'ankle', 'foot')
 # The production pose-policy playback gate uses this exact tolerance. Coupling
 # is only allowed to restore a source pair that already satisfies it.
 _MIRROR_PAIR_TOLERANCE_METERS = 0.0005
@@ -623,25 +622,6 @@ def _couple_from_authority(rig, coordinates, execution, authority):
     return exact_canonical_coordinates(
         _canonical_fixed_rig(rig, coordinates), execution,
         authoritative_sides={'legs': authority})
-
-
-def couple_mirrored_native_foot_projection(rig, coordinates, native_tracks,
-                                           execution, source_contact_pinned, *,
-                                           original_coordinates=None):
-    """Restore the declared mirrored leg policy after a one-sided foot projection.
-
-    ``original_coordinates`` is the pre-projection clip used to verify the
-    source pair. When omitted, ``coordinates`` itself must be the in-phase pair;
-    post-projection asymmetry alone therefore never authorizes a whole-clip copy.
-    """
-    q = np.asarray(coordinates, dtype=float).copy()
-    original = q if original_coordinates is None else np.asarray(
-        original_coordinates, dtype=float)
-    authority = mirrored_leg_coupling_authority(
-        rig, original, native_tracks, execution, source_contact_pinned)
-    if authority is None:
-        return q
-    return _couple_from_authority(rig, q, execution, authority)
 
 
 def canonicalize_after_native_foot_projection(rig, coordinates, execution,

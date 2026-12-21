@@ -432,17 +432,24 @@ def _source_foot_material_heel_fit_rows(candidate, constraint):
 
 def _source_foot_ray_fit_evidence(candidate, constraint, *, physical_vectors=None):
     observations = constraint.get('sourceFootRayObservations') or []
-    if not constraint.get('available') or not observations:
+
+    def unavailable_evidence(reason, *, passed, observation_count, gate_applied,
+                             tolerance=None):
         return {
-            'available': False, 'passed': None,
-            'reason': 'independent_source_foot_ray_unavailable',
-            'observationCount': 0, 'gateApplied': False,
+            'available': False, 'passed': passed,
+            'reason': reason,
+            'observationCount': observation_count, 'gateApplied': gate_applied,
             'absoluteAngularResidualP95Degrees': None,
-            'headingToleranceDegrees': None,
+            'headingToleranceDegrees': tolerance,
             'bySide': {side: {'available': False, 'observationCount': 0,
                               'absoluteAngularResidualP95Degrees': None}
                        for side in ('left', 'right')},
         }
+
+    if not constraint.get('available') or not observations:
+        return unavailable_evidence(
+            'independent_source_foot_ray_unavailable', passed=None,
+            observation_count=0, gate_applied=False)
     ankle_tolerances = [limit for label, _, _, _, limit in ARTICULATIONS
                         if label.endswith('_ankle')]
     tolerance = float(min(15., *ankle_tolerances)) if ankle_tolerances else 15.
@@ -450,31 +457,19 @@ def _source_foot_ray_fit_evidence(candidate, constraint, *, physical_vectors=Non
     degenerate_by_side = {side: 0 for side in ('left', 'right')}
     projection = np.asarray(constraint.get('projection'), dtype=float)
     if projection.shape != (2, 3) or not np.isfinite(projection).all():
-        return {
-            'available': False, 'passed': False,
-            'reason': 'invalid_source_foot_ray_projection',
-            'observationCount': len(observations), 'gateApplied': True,
-            'absoluteAngularResidualP95Degrees': None,
-            'headingToleranceDegrees': tolerance,
-            'bySide': {side: {'available': False, 'observationCount': 0,
-                              'absoluteAngularResidualP95Degrees': None}
-                       for side in ('left', 'right')},
-        }
+        return unavailable_evidence(
+            'invalid_source_foot_ray_projection', passed=False,
+            observation_count=len(observations), gate_applied=True,
+            tolerance=tolerance)
     physical = (physical_vectors if physical_vectors is not None else
                 _source_physical_foot_vectors(constraint, observations))
     for observation_index, observation in enumerate(observations):
         side = observation.get('sourceSide')
         if side not in errors_by_side:
-            return {
-                'available': False, 'passed': False,
-                'reason': 'invalid_source_foot_ray_side',
-                'observationCount': len(observations), 'gateApplied': True,
-                'absoluteAngularResidualP95Degrees': None,
-                'headingToleranceDegrees': tolerance,
-                'bySide': {key: {'available': False, 'observationCount': 0,
-                                 'absoluteAngularResidualP95Degrees': None}
-                           for key in ('left', 'right')},
-            }
+            return unavailable_evidence(
+                'invalid_source_foot_ray_side', passed=False,
+                observation_count=len(observations), gate_applied=True,
+                tolerance=tolerance)
         left, right, alpha = (
             observation['leftFrame'], observation['rightFrame'], observation['alpha'],
         )
@@ -487,16 +482,10 @@ def _source_foot_ray_fit_evidence(candidate, constraint, *, physical_vectors=Non
         target = np.asarray(observation.get('targetRay'), dtype=float)
         if (target.shape != (2,) or not np.isfinite(target).all()
                 or np.linalg.norm(target) <= 1e-9):
-            return {
-                'available': False, 'passed': False,
-                'reason': 'invalid_source_foot_ray_target',
-                'observationCount': len(observations), 'gateApplied': True,
-                'absoluteAngularResidualP95Degrees': None,
-                'headingToleranceDegrees': tolerance,
-                'bySide': {key: {'available': False, 'observationCount': 0,
-                                 'absoluteAngularResidualP95Degrees': None}
-                           for key in ('left', 'right')},
-            }
+            return unavailable_evidence(
+                'invalid_source_foot_ray_target', passed=False,
+                observation_count=len(observations), gate_applied=True,
+                tolerance=tolerance)
         if not np.isfinite(fitted).all() or np.linalg.norm(fitted) <= 1e-9:
             degenerate_by_side[side] += 1
             continue

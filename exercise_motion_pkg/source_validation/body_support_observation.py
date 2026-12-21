@@ -262,27 +262,6 @@ def _decode_support_pair_answer(answer):
     return decoded
 
 
-def attach_reviewed_surface_region(observed, *, side, proposal, review_authority):
-    """Resolve a short reviewed proposal ID to code-owned image geometry."""
-    if (side not in {'left', 'right'} or not review_authority
-            or proposal.get('sourceVideoSha256') != observed.get('sourceVideoSha256')):
-        raise ValueError('Surface region review does not match exact source identity')
-    result = deepcopy(observed)
-    field = side+'FootSurfaceImageRegion'
-    result.setdefault('observation', {})[field] = {
-        'proposalId': proposal['choice'], 'polygonNormalizedXY': proposal['polygonNormalizedXY'],
-        'sourceVideoSha256': proposal['sourceVideoSha256'],
-        'sourceClock': 'video_frame_zero_seconds',
-        'nativeVideoFrameIndex': proposal['sourceFrameIndex'],
-        'nativeExposureTimeSec': proposal['sourceTimeSec'],
-        'uncertaintyPixels': proposal.get('uncertaintyPixels'),
-        'reviewAuthority': review_authority,
-    }
-    answer = validated_body_support_answer(result)
-    if answer is None or field not in answer:
-        raise ValueError('Invalid selected surface image region')
-    return result
-
 
 def _contract_primary_moving_regions(contract):
     contract = contract or {}
@@ -1504,16 +1483,27 @@ _NONFOOT_CONTACT_CHOICES = {
 }
 
 
-def _contact_timeline_response_schema(sample_ids, *, candidates=None):
-    by_id = {row['sampleId']: row for row in (candidates or [])}
+def _contact_choices_for_landmark(landmark):
+    return (_NONFOOT_CONTACT_CHOICES
+            if landmark in {'knee', 'joint', 'region'} else _CONTACT_CHOICES)
+
+
+def _choice_object_schema(keys, choices_for_key):
     return {
         'type': 'object', 'additionalProperties': False,
-        'required': list(sample_ids),
-        'properties': {sample_id: {'type': 'string', 'enum': list(
-            _NONFOOT_CONTACT_CHOICES if by_id.get(sample_id, {}).get('landmark') in {'knee', 'joint', 'region'}
-            else _CONTACT_CHOICES)}
-                       for sample_id in sample_ids},
+        'required': list(keys),
+        'properties': {key: {'type': 'string', 'enum': list(choices_for_key(key))}
+                       for key in keys},
     }
+
+
+def _contact_timeline_response_schema(sample_ids, *, candidates=None):
+    by_id = {row['sampleId']: row for row in (candidates or [])}
+    return _choice_object_schema(
+        sample_ids,
+        lambda sample_id: _contact_choices_for_landmark(
+            by_id.get(sample_id, {}).get('landmark')),
+    )
 
 
 def _validated_contact_timeline_response(raw, candidates, *, allow_partial=False):
@@ -1527,8 +1517,7 @@ def _validated_contact_timeline_response(raw, candidates, *, allow_partial=False
         rows = []
         for sample_id, choice in answer.items():
             candidate = expected.get(sample_id) or {}
-            choices = (_NONFOOT_CONTACT_CHOICES if candidate.get('landmark') in {'knee', 'joint', 'region'}
-                       else _CONTACT_CHOICES)
+            choices = _contact_choices_for_landmark(candidate.get('landmark'))
             if not isinstance(choice, str) or choice not in choices:
                 continue
             state, surface, visible = choices[choice]
@@ -1667,12 +1656,27 @@ def _contact_timeline_alias_prompt(batch, aliases):
 
 
 def _contact_timeline_alias_schema(aliases):
-    return {
-        'type': 'object', 'additionalProperties': False,
-        'required': list(aliases),
-        'properties': {alias: {'type': 'string', 'enum': list(_NONFOOT_CONTACT_CHOICES)}
-                       for alias in aliases},
-    }
+    return _choice_object_schema(aliases, lambda _alias: _NONFOOT_CONTACT_CHOICES)
+
+
+def _alias_choices_by_sample_id(raw, alias_to_sample_id, *, allow_partial):
+    try:
+        answer = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(answer, dict):
+        return None
+    if allow_partial:
+        answered = {alias: choice for alias, choice in answer.items()
+                    if alias in alias_to_sample_id}
+        if not answered:
+            return {}
+    else:
+        if (set(answer) != set(alias_to_sample_id)
+                or len(answer) != len(alias_to_sample_id)):
+            return None
+        answered = answer
+    return {alias_to_sample_id[alias]: choice for alias, choice in answered.items()}
 
 
 def _contact_timeline_alias_batch_response(raw, batch, alias_to_sample_id, *,
@@ -1683,25 +1687,12 @@ def _contact_timeline_alias_batch_response(raw, batch, alias_to_sample_id, *,
     are ignored and every kept answer is still validated row-by-row; a batch
     that answers no code-owned alias yields no rows.
     """
-    try:
-        answer = json.loads(raw)
-    except (TypeError, ValueError):
+    by_id = _alias_choices_by_sample_id(
+        raw, alias_to_sample_id, allow_partial=allow_partial)
+    if by_id is None:
         return None
-    if not isinstance(answer, dict):
-        return None
-    if not allow_partial:
-        if (set(answer) != set(alias_to_sample_id)
-                or len(answer) != len(alias_to_sample_id)):
-            return None
-        answered = answer
-    else:
-        if not answer:
-            return []
-        answered = {alias: choice for alias, choice in answer.items()
-                    if alias in alias_to_sample_id}
-        if not answered:
-            return []
-    by_id = {alias_to_sample_id[alias]: choice for alias, choice in answered.items()}
+    if allow_partial and not by_id:
+        return []
     rows = _validated_contact_timeline_response(
         json.dumps(by_id), batch, allow_partial=allow_partial)
     if rows is None:
@@ -1720,6 +1711,15 @@ def _label_contact_timeline_panel(cv2, tile, alias):
     cv2.putText(labeled, alias, (8, 20), cv2.FONT_HERSHEY_SIMPLEX,
                 0.65, (255, 255, 255), 2, cv2.LINE_AA)
     return labeled
+
+
+_FOOT_CONTACT_TIMELINE_PROMPT = (
+    'Inspect the foot panels in this single PNG. Each panel pairs the source scene '
+    'with a sole close-up and a code-owned sample ID. Report visible sole state and '
+    'surface for each ID: full_sole only when heel and forefoot both touch, forefoot '
+    'when the heel is raised, heel_only when the forefoot is raised, airborne when no '
+    'shoe contact is visible, and unresolved when hidden or ambiguous. Judge each panel '
+    'independently; do not infer contact between samples or from stationary motion.')
 
 
 def _reuse_legacy_contact_timeline_batches(
@@ -1742,12 +1742,7 @@ def _reuse_legacy_contact_timeline_batches(
         if not atlas_path.is_file():
             continue
         if is_foot:
-            prompt = ('Inspect the foot panels in this single PNG. Each panel pairs the source scene '
-                      'with a sole close-up and a code-owned sample ID. Report visible sole state and '
-                      'surface for each ID: full_sole only when heel and forefoot both touch, forefoot '
-                      'when the heel is raised, heel_only when the forefoot is raised, airborne when no '
-                      'shoe contact is visible, and unresolved when hidden or ambiguous. Judge each panel '
-                      'independently; do not infer contact between samples or from stationary motion.')
+            prompt = _FOOT_CONTACT_TIMELINE_PROMPT
             schema = _contact_timeline_response_schema(
                 [row['sampleId'] for row in batch], candidates=batch)
             max_tokens = 600
@@ -1811,57 +1806,33 @@ def _contact_timeline_vlm_workers(caption_images, pending_count: int) -> int:
     return max(1, min(workers, pending_count, 8))
 
 
-def _content_batch_cache_paths(cache_dir: Path, batch_identity: dict) -> tuple[Path | None, Path | None]:
-    """Content-addressed cache key ignoring requestSha256 and batchIndex so overlapping
-    windows or retried candidates reuse identical VLM panel/prompt/schema responses."""
-    semantic = {
-        key: value for key, value in batch_identity.items()
-        if key not in ('requestSha256', 'batchIndex')
-    }
-    content_sha = hashlib.sha256(json.dumps(
-        semantic, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
-    ).encode('utf-8')).hexdigest()
-    local_path = cache_dir / f'content-batch-{content_sha}.json'
-    shared_path = None
+def _batch_digest(value):
+    canonical = json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+
+
+def _content_batch_identity(batch_identity):
+    # Identical panels may be reused across request windows and batch positions.
+    return {key: value for key, value in batch_identity.items() if key not in ('requestSha256', 'batchIndex')}
+
+
+def _content_batch_cache_paths(cache_dir, batch_identity):
+    content_sha = _batch_digest(_content_batch_identity(batch_identity))
+    paths = [cache_dir / f'content-batch-{content_sha}.json']
     if cache_dir.name == 'body_support' and cache_dir.parent.name == 'segment_detection':
-        shared_dir = cache_dir.parents[2] / 'source-review-cache' / 'body-support-batches'
-        shared_path = shared_dir / f'{content_sha}.json'
-    return local_path, shared_path
-
-
-def _global_content_batch_cache_path(cache_dir: Path, batch_identity: dict) -> Path | None:
-    """Global sourceVideoSha256-indexed batch cache under youtube-source-cache across runs/exercises."""
+        paths.append(cache_dir.parents[2] / 'source-review-cache' / 'body-support-batches' / f'{content_sha}.json')
     global_dir = _resolve_global_body_support_cache_dir(cache_dir)
     source_sha = batch_identity.get('sourceVideoSha256')
-    if global_dir is None or not isinstance(source_sha, str) or not source_sha.strip():
-        return None
-    semantic = {
-        key: value for key, value in batch_identity.items()
-        if key not in ('requestSha256', 'batchIndex')
-    }
-    content_sha = hashlib.sha256(json.dumps(
-        semantic, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
-    ).encode('utf-8')).hexdigest()
-    return global_dir / 'batches' / source_sha.strip() / f'{content_sha}.json'
+    if global_dir is not None and isinstance(source_sha, str) and source_sha.strip():
+        paths.append(global_dir / 'batches' / source_sha.strip() / f'{content_sha}.json')
+    return paths
 
 
 def _load_content_batch_cache(
     batch_cache: Path, cache_dir: Path, batch_identity: dict, parse_rows,
 ):
-    semantic = {
-        key: value for key, value in batch_identity.items()
-        if key not in ('requestSha256', 'batchIndex')
-    }
-    local_content, shared_content = _content_batch_cache_paths(cache_dir, batch_identity)
-    global_content = _global_content_batch_cache_path(cache_dir, batch_identity)
-    candidates = [batch_cache]
-    if local_content is not None:
-        candidates.append(local_content)
-    if shared_content is not None:
-        candidates.append(shared_content)
-    if global_content is not None:
-        candidates.append(global_content)
-    for path in candidates:
+    semantic = _content_batch_identity(batch_identity)
+    for path in (batch_cache, *_content_batch_cache_paths(cache_dir, batch_identity)):
         try:
             cached_batch = json.loads(path.read_text(encoding='utf-8'))
         except (OSError, ValueError):
@@ -1882,10 +1853,8 @@ def _store_content_batch_cache(
     batch_cache: Path, cache_dir: Path, batch_identity: dict, checkpoint: dict,
 ) -> None:
     _write_contact_timeline_batch(batch_cache, checkpoint)
-    local_content, shared_content = _content_batch_cache_paths(cache_dir, batch_identity)
-    global_content = _global_content_batch_cache_path(cache_dir, batch_identity)
-    for target in (local_content, shared_content, global_content):
-        if target is None or target == batch_cache:
+    for target in _content_batch_cache_paths(cache_dir, batch_identity):
+        if target == batch_cache:
             continue
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -2107,11 +2076,20 @@ def _retained_contact_observations(timeline, digest):
     return [row for row in timeline['samples'] if row.get('effectiveVisibility') != 'unknown']
 
 
-def _contact_timeline_batch_result(item, response, exc, cache_dir, *, is_foot):
+def _contact_batch_rows(raw, batch, aliases, kind):
+    if kind == 'foot':
+        return _contact_timeline_batch_response(raw, batch, is_foot=True, allow_partial=True)
+    if kind == 'nonfoot':
+        return _contact_timeline_alias_batch_response(raw, batch, aliases, allow_partial=True)
+    if kind == 'nonfoot_visibility':
+        return _nonfoot_visibility_batch_response(raw, batch, aliases, allow_partial=True)
+    raise ValueError(f'Unknown contact review kind: {kind}')
+
+
+def _contact_timeline_batch_result(item, response, exc, cache_dir, *, kind):
     """Checkpoint a completed review before projecting its exact sample identities."""
     batch_index = item['batch_index']
     batch_identity = item['batch_identity']
-    kind = 'foot' if is_foot else 'nonfoot'
     if exc is not None:
         # A failed review supplies no observations. Leave these samples missing
         # so a later run can retry them without losing earlier checkpoints.
@@ -2124,21 +2102,113 @@ def _contact_timeline_batch_result(item, response, exc, cache_dir, *, is_foot):
                       else repr(response).encode('utf-8')).hexdigest()}
     _store_content_batch_cache(item['batch_cache'], cache_dir, batch_identity, checkpoint)
     receipt = {'sampleIds': batch_identity['sampleIds'], 'rawResponse': response}
-    if is_foot:
-        batch_rows = _contact_timeline_batch_response(
-            raw_response, item['batch'], is_foot=True, allow_partial=True) or []
-    else:
-        aliases = item['alias_to_sample_id']
-        batch_rows = _contact_timeline_alias_batch_response(
-            raw_response, item['batch'], aliases, allow_partial=True) or []
+    aliases = item.get('alias_to_sample_id')
+    if aliases is not None:
         receipt['aliasToSampleId'] = aliases
+    batch_rows = _contact_batch_rows(raw_response, item['batch'], aliases, kind) or []
     failure = None if batch_rows else {
         'kind': kind, 'batchIndex': batch_index,
         'sampleIds': list(batch_identity['sampleIds']),
         'errorType': 'InvalidResponse', 'recoverable': True,
-        'message': 'reviewer returned no row valid for this exact batch',
+        'message': ('reviewer returned no row valid for this exact visibility batch'
+                    if kind == 'nonfoot_visibility' else 'reviewer returned no row valid for this exact batch'),
     }
     return receipt, batch_rows, failure
+
+
+def _review_contact_panels(candidates, tile_by_sample, *, kind, request_sha, digest,
+                           review_identity, cache_dir, caption_images, call_fn):
+    """Share rendering and checkpoint order, with a separate protocol and validator per review."""
+    import cv2
+
+    foot = kind == 'foot'
+    visibility = kind == 'nonfoot_visibility'
+    if foot:
+        size, tokens, atlas_tag = _CONTACT_TIMELINE_FOOT_BATCH_SIZE, 600, 'contact'
+        protocol = None
+    elif visibility:
+        size, tokens, atlas_tag = 4, 240, 'nonfoot-vis-v1'
+        protocol = 'nonfoot_visibility_alias_panels_v1'
+    elif kind == 'nonfoot':
+        size, tokens, atlas_tag = 4, 320, 'contact-alias-v1'
+        protocol = 'nonfoot_alias_panels_v1'
+    else:
+        raise ValueError(f'Unknown contact review kind: {kind}')
+
+    results = {}
+    pending = []
+    for index, start in enumerate(range(0, len(candidates), size)):
+        batch = candidates[start:start + size]
+        sample_ids = [row['sampleId'] for row in batch]
+        aliases = None
+        if foot:
+            atlas_data = _assemble_contact_timeline_atlas([tile_by_sample[sid] for sid in sample_ids], sample_ids)
+        else:
+            labels = list('ABCD'[:len(batch)])
+            aliases = dict(zip(labels, sample_ids))
+            tiles = [_label_contact_timeline_panel(cv2, tile_by_sample[sid], label)
+                     for sid, label in zip(sample_ids, labels)]
+            atlas_data = _assemble_contact_timeline_atlas(tiles, labels, columns=2)
+        if atlas_data is None:
+            continue
+        atlas, positions = atlas_data
+        if not visibility:
+            for candidate, position in zip(batch, positions):
+                candidate['atlasPanelXYWH'] = list(position)
+        atlas_path = cache_dir / f'{request_sha}-{atlas_tag}-{index}.png'
+        if not cv2.imwrite(str(atlas_path), atlas):
+            description = 'visibility review atlas' if visibility else 'contact observation'
+            raise OSError(f'Cannot write {description}: {atlas_path}')
+        if foot:
+            prompt = _FOOT_CONTACT_TIMELINE_PROMPT
+            schema = _contact_timeline_response_schema(sample_ids, candidates=batch)
+        elif visibility:
+            prompt = _nonfoot_visibility_prompt(batch, labels)
+            schema = _nonfoot_visibility_schema(labels)
+        else:
+            prompt = _contact_timeline_alias_prompt(batch, labels)
+            schema = _contact_timeline_alias_schema(labels)
+        identity = {
+            'schemaVersion': 1,
+            'policyVersion': NONFOOT_VISIBILITY_POLICY_VERSION if visibility else CONTACT_TIMELINE_POLICY_VERSION,
+            **({'batchProtocolVersion': protocol} if protocol else {}),
+            'requestSha256': request_sha, 'sourceVideoSha256': digest,
+            'reviewIdentity': review_identity, 'batchIndex': index, 'sampleIds': sample_ids,
+            **({'aliasToSampleId': aliases} if aliases is not None else {}),
+            'atlasSha256': hashlib.sha256(atlas_path.read_bytes()).hexdigest(),
+            'promptSha256': hashlib.sha256(prompt.encode('utf-8')).hexdigest(),
+            'responseSchemaSha256': _batch_digest(schema), 'maxTokens': tokens,
+        }
+        cache_tag = 'vis-batch' if visibility else 'batch'
+        cache = cache_dir / f'{request_sha}-{cache_tag}-{_batch_digest(identity)}.json'
+        raw, rows = _load_content_batch_cache(
+            cache, cache_dir, identity,
+            lambda value, b=batch, a=aliases: _contact_batch_rows(value, b, a, kind))
+        if rows:
+            receipt = {'sampleIds': sample_ids, 'rawResponse': raw}
+            if aliases is not None:
+                receipt['aliasToSampleId'] = aliases
+            results[index] = receipt, rows, None
+        else:
+            pending.append({
+                'batch_index': index, 'batch': batch, 'alias_to_sample_id': aliases,
+                'atlas_path': atlas_path, 'prompt': prompt, 'schema': schema, 'max_tokens': tokens,
+                'batch_identity': identity, 'batch_cache': cache,
+            })
+    unavailable = False
+    for item, response, exc in _dispatch_vlm_batches(pending, caption_images, call_fn):
+        results[item['batch_index']] = _contact_timeline_batch_result(item, response, exc, cache_dir, kind=kind)
+        if exc is not None:
+            unavailable = True
+    observations, responses, failures = [], [], []
+    for index in sorted(results):
+        receipt, rows, failure = results[index]
+        if receipt is not None:
+            responses.append(receipt)
+        observations.extend(rows)
+        if failure is not None:
+            failures.append(failure)
+    return observations, responses, failures, unavailable
 
 
 def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_evidence,
@@ -2169,22 +2239,25 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
                       and abs(float(pose_origin) - float(patch_origin)) <= 1e-6)
     except (TypeError, ValueError, OverflowError):
         same_clock = False
+
+    def unknown(reason, request_sha=None):
+        return {
+            'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
+            'source': 'exact_source_visual_contact_timeline',
+            'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
+            'status': 'unknown', 'reason': reason,
+            **({'requestSha256': request_sha} if request_sha is not None else {}),
+            'samples': [], 'reviewIdentity': review_identity,
+        }
+
     if (evidence.get('sourceVideoSha256') != digest
             or pose_reference.get('sourceVideoSha256') != digest):
-        return {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
-                'source': 'exact_source_visual_contact_timeline',
-                'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
-                'status': 'unknown', 'reason': 'source_contact_evidence_identity_mismatch',
-                'samples': [], 'reviewIdentity': review_identity}
+        return unknown('source_contact_evidence_identity_mismatch')
     candidates = _contact_timeline_candidates(
         pose, evidence if patch.get('sourceVideoSha256') == digest and same_clock else {
             **evidence, 'footPatchEvidence': {}, 'feet': {}})
     if not candidates:
-        return {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
-                'source': 'exact_source_visual_contact_timeline',
-                'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
-                'status': 'unknown', 'reason': 'no_bounded_unknown_stationary_contact_samples',
-                'samples': [], 'reviewIdentity': review_identity}
+        return unknown('no_bounded_unknown_stationary_contact_samples')
     # This reviewer decodes video-zero timestamps, not absolute parent-clip times.
     if pose_origin == 0 and any(row.get("landmark") == "foot" for row in candidates):
         from exercise_motion_pkg.caching.feco_evidence import dense_review_evidence
@@ -2300,12 +2373,7 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
         finally:
             clock_capture.release()
     if not np.isfinite(source_fps) or source_fps <= 0.:
-        return {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
-                'source': 'exact_source_visual_contact_timeline',
-                'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
-                'status': 'unknown', 'reason': 'support_timeline_video_clock_unavailable',
-                'requestSha256': request_sha, 'samples': [],
-                'reviewIdentity': review_identity}
+        return unknown('support_timeline_video_clock_unavailable', request_sha)
     legacy_candidates = []
     for row in all_candidates:
         frame_index = int(round(float(row['sourceTimeSec']) * source_fps))
@@ -2320,21 +2388,11 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
                   if row['sampleId'] not in retained_ids | set(legacy_rows)]
 
     if candidates and caption_images is None:
-        return {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
-                'source': 'exact_source_visual_contact_timeline',
-                'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
-                'status': 'unknown', 'reason': 'support_timeline_observer_unavailable',
-                'requestSha256': request_sha, 'samples': [],
-                'reviewIdentity': review_identity}
+        return unknown('support_timeline_observer_unavailable', request_sha)
     from exercise_motion_pkg.source_pose_metrics import call_caption_images_json
     from exercise_motion_pkg.model_response import callable_accepts_keyword
     if candidates and not callable_accepts_keyword(caption_images, 'response_schema'):
-        return {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
-                'source': 'exact_source_visual_contact_timeline',
-                'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
-                'status': 'unknown', 'reason': 'structured_support_timeline_output_unavailable',
-                'requestSha256': request_sha, 'samples': [],
-                'reviewIdentity': review_identity}
+        return unknown('structured_support_timeline_output_unavailable', request_sha)
 
     cache_dir.mkdir(parents=True, exist_ok=True)
     capture = cv2.VideoCapture(str(video_path))
@@ -2343,48 +2401,23 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
         fps = float(capture.get(cv2.CAP_PROP_FPS))
         frame_count = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
         if not np.isfinite(fps) or fps <= 0. or frame_count <= 0:
-            return {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
-                    'source': 'exact_source_visual_contact_timeline',
-                    'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
-                    'status': 'unknown', 'reason': 'support_timeline_video_clock_unavailable',
-                    'requestSha256': request_sha, 'samples': [],
-                    'reviewIdentity': review_identity}
+            return unknown('support_timeline_video_clock_unavailable', request_sha)
         for candidate in candidates:
             frame_index = int(round(candidate['sourceTimeSec'] * fps))
             if frame_index < 0 or frame_index >= frame_count:
-                return {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
-                        'source': 'exact_source_visual_contact_timeline',
-                        'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
-                        'status': 'unknown', 'reason': 'support_timeline_frame_out_of_range',
-                        'requestSha256': request_sha, 'samples': [],
-                        'reviewIdentity': review_identity}
+                return unknown('support_timeline_frame_out_of_range', request_sha)
             capture.set(cv2.CAP_PROP_POS_FRAMES, frame_index)
             ok, frame = capture.read()
             if not ok:
-                return {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
-                        'source': 'exact_source_visual_contact_timeline',
-                        'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
-                        'status': 'unknown', 'reason': 'support_timeline_frame_unavailable',
-                        'requestSha256': request_sha, 'samples': [],
-                        'reviewIdentity': review_identity}
+                return unknown('support_timeline_frame_unavailable', request_sha)
             decoded_time = frame_index / fps
             if not (candidate['stationaryStartTimeSec'] <= decoded_time
                     <= candidate['stationaryEndTimeSec']):
-                return {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
-                        'source': 'exact_source_visual_contact_timeline',
-                        'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
-                        'status': 'unknown', 'reason': 'support_timeline_frame_outside_stationary_interval',
-                        'requestSha256': request_sha, 'samples': [],
-                        'reviewIdentity': review_identity}
+                return unknown('support_timeline_frame_outside_stationary_interval', request_sha)
             rendered = _render_contact_timeline_crop(
                 cv2, frame, candidate, mark_target=candidate.get('landmark', 'foot') == 'foot')
             if rendered is None:
-                return {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
-                        'source': 'exact_source_visual_contact_timeline',
-                        'sourceVideoSha256': digest, 'sourceClock': 'video_frame_zero_seconds',
-                        'status': 'unknown', 'reason': 'support_timeline_crop_unavailable',
-                        'requestSha256': request_sha, 'samples': [],
-                        'reviewIdentity': review_identity}
+                return unknown('support_timeline_crop_unavailable', request_sha)
             crop, marker, bounds, header_height = rendered
             # Surface identity needs the scene; contact state needs the close-up.
             scene = cv2.resize(frame, (crop.shape[1], max(1, round(
@@ -2403,144 +2436,18 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
     observations = list(legacy_rows.values())
     responses = list(legacy_responses)
     batch_failures = []
-    reviewer_unavailable = False
-    foot_candidates = [row for row in candidates if row.get('landmark', 'foot') == 'foot']
-    foot_batches = [foot_candidates[index:index + _CONTACT_TIMELINE_FOOT_BATCH_SIZE]
-                    for index in range(0, len(foot_candidates), _CONTACT_TIMELINE_FOOT_BATCH_SIZE)]
-    foot_pending = []
-    foot_results = {}
-    for batch_index, batch in enumerate(foot_batches):
-        atlas_data = _assemble_contact_timeline_atlas(
-            [tile_by_sample[row['sampleId']] for row in batch],
-            [row['sampleId'] for row in batch])
-        if atlas_data is None:
-            continue
-        atlas, positions = atlas_data
-        for candidate, position in zip(batch, positions):
-            candidate['atlasPanelXYWH'] = list(position)
-        atlas_path = cache_dir / f'{request_sha}-contact-{batch_index}.png'
-        if not cv2.imwrite(str(atlas_path), atlas):
-            raise OSError(f'Cannot write contact observation: {atlas_path}')
-        prompt = ('Inspect the foot panels in this single PNG. Each panel pairs the source scene '
-                  'with a sole close-up and a code-owned sample ID. Report visible sole state and '
-                  'surface for each ID: full_sole only when heel and forefoot both touch, forefoot '
-                  'when the heel is raised, heel_only when the forefoot is raised, airborne when no '
-                  'shoe contact is visible, and unresolved when hidden or ambiguous. Judge each panel '
-                  'independently; do not infer contact between samples or from stationary motion.')
-        schema = _contact_timeline_response_schema(
-            [row['sampleId'] for row in batch], candidates=batch)
-        batch_identity = {
-            'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
-            'requestSha256': request_sha, 'sourceVideoSha256': digest,
-            'reviewIdentity': review_identity, 'batchIndex': batch_index,
-            'sampleIds': [row['sampleId'] for row in batch],
-            'atlasSha256': hashlib.sha256(atlas_path.read_bytes()).hexdigest(),
-            'promptSha256': hashlib.sha256(prompt.encode('utf-8')).hexdigest(),
-            'responseSchemaSha256': hashlib.sha256(json.dumps(
-                schema, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
-            ).encode('utf-8')).hexdigest(),
-            'maxTokens': 600,
-        }
-        identity_sha = hashlib.sha256(json.dumps(
-            batch_identity, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
-        ).encode('utf-8')).hexdigest()
-        batch_cache = cache_dir / f'{request_sha}-batch-{identity_sha}.json'
-        cached_raw, cached_rows = _load_content_batch_cache(
-            batch_cache, cache_dir, batch_identity,
-            lambda raw, b=batch: _contact_timeline_batch_response(
-                raw, b, is_foot=True, allow_partial=True))
-        if cached_rows:
-            foot_results[batch_index] = (
-                {'sampleIds': batch_identity['sampleIds'], 'rawResponse': cached_raw},
-                cached_rows, None)
-            continue
-        foot_pending.append({
-            'batch_index': batch_index, 'batch': batch, 'atlas_path': atlas_path,
-            'prompt': prompt, 'schema': schema, 'max_tokens': 600,
-            'batch_identity': batch_identity, 'batch_cache': batch_cache,
-        })
-    for item, response, exc in _dispatch_vlm_batches(foot_pending, caption_images, call_caption_images_json):
-        foot_results[item['batch_index']] = _contact_timeline_batch_result(
-            item, response, exc, cache_dir, is_foot=True)
-        if exc is not None:
-            reviewer_unavailable = True
-    for batch_index in sorted(foot_results):
-        resp_entry, batch_rows, failure = foot_results[batch_index]
-        if resp_entry is not None:
-            responses.append(resp_entry)
-        observations.extend(batch_rows)
-        if failure is not None:
-            batch_failures.append(failure)
-
-    nonfoot_candidates = [row for row in candidates if row.get('landmark', 'foot') != 'foot']
-    nonfoot_batches = [nonfoot_candidates[index:index + 4]
-                       for index in range(0, len(nonfoot_candidates), 4)]
-    nonfoot_pending = []
-    nonfoot_results = {}
-    for batch_index, batch in enumerate(nonfoot_batches):
-        if reviewer_unavailable:
+    for kind in ('foot', 'nonfoot'):
+        targets = [row for row in candidates if (row.get('landmark', 'foot') == 'foot') == (kind == 'foot')]
+        rows, receipts, failures, unavailable = _review_contact_panels(
+            targets, tile_by_sample, kind=kind, request_sha=request_sha, digest=digest,
+            review_identity=review_identity, cache_dir=cache_dir,
+            caption_images=caption_images, call_fn=call_caption_images_json,
+        )
+        observations.extend(rows)
+        responses.extend(receipts)
+        batch_failures.extend(failures)
+        if unavailable:
             break
-        aliases = [chr(ord('A') + index) for index in range(len(batch))]
-        alias_to_sample_id = dict(zip(aliases, [row['sampleId'] for row in batch]))
-        labeled_tiles = [_label_contact_timeline_panel(
-            cv2, tile_by_sample[row['sampleId']], alias)
-            for row, alias in zip(batch, aliases)]
-        atlas_data = _assemble_contact_timeline_atlas(labeled_tiles, aliases, columns=2)
-        if atlas_data is None:
-            continue
-        atlas, positions = atlas_data
-        for candidate, position in zip(batch, positions):
-            candidate['atlasPanelXYWH'] = list(position)
-        atlas_path = cache_dir / f'{request_sha}-contact-alias-v1-{batch_index}.png'
-        if not cv2.imwrite(str(atlas_path), atlas):
-            raise OSError(f'Cannot write contact observation: {atlas_path}')
-        prompt = _contact_timeline_alias_prompt(batch, aliases)
-        schema = _contact_timeline_alias_schema(aliases)
-        batch_identity = {
-            'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
-            'batchProtocolVersion': 'nonfoot_alias_panels_v1',
-            'requestSha256': request_sha, 'sourceVideoSha256': digest,
-            'reviewIdentity': review_identity, 'batchIndex': batch_index,
-            'sampleIds': [row['sampleId'] for row in batch],
-            'aliasToSampleId': alias_to_sample_id,
-            'atlasSha256': hashlib.sha256(atlas_path.read_bytes()).hexdigest(),
-            'promptSha256': hashlib.sha256(prompt.encode('utf-8')).hexdigest(),
-            'responseSchemaSha256': hashlib.sha256(json.dumps(
-                schema, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
-            ).encode('utf-8')).hexdigest(),
-            'maxTokens': 320,
-        }
-        identity_sha = hashlib.sha256(json.dumps(
-            batch_identity, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
-        ).encode('utf-8')).hexdigest()
-        batch_cache = cache_dir / f'{request_sha}-batch-{identity_sha}.json'
-        cached_raw, cached_rows = _load_content_batch_cache(
-            batch_cache, cache_dir, batch_identity,
-            lambda raw, b=batch, m=alias_to_sample_id: _contact_timeline_alias_batch_response(
-                raw, b, m, allow_partial=True))
-        if cached_rows:
-            nonfoot_results[batch_index] = (
-                {'sampleIds': batch_identity['sampleIds'], 'rawResponse': cached_raw,
-                 'aliasToSampleId': alias_to_sample_id},
-                cached_rows, None)
-            continue
-        nonfoot_pending.append({
-            'batch_index': batch_index, 'batch': batch, 'alias_to_sample_id': alias_to_sample_id,
-            'atlas_path': atlas_path, 'prompt': prompt, 'schema': schema, 'max_tokens': 320,
-            'batch_identity': batch_identity, 'batch_cache': batch_cache,
-        })
-    for item, response, exc in _dispatch_vlm_batches(nonfoot_pending, caption_images, call_caption_images_json):
-        nonfoot_results[item['batch_index']] = _contact_timeline_batch_result(
-            item, response, exc, cache_dir, is_foot=False)
-        if exc is not None:
-            reviewer_unavailable = True
-    for batch_index in sorted(nonfoot_results):
-        resp_entry, batch_rows, failure = nonfoot_results[batch_index]
-        if resp_entry is not None:
-            responses.append(resp_entry)
-        observations.extend(batch_rows)
-        if failure is not None:
-            batch_failures.append(failure)
     raw = json.dumps(responses)
     rows_by_id = {}
     duplicate_ids = set()
@@ -2639,12 +2546,7 @@ def _nonfoot_visibility_prompt(batch, aliases):
 
 
 def _nonfoot_visibility_schema(aliases):
-    return {
-        'type': 'object', 'additionalProperties': False,
-        'required': list(aliases),
-        'properties': {alias: {'type': 'string', 'enum': list(_NONFOOT_VISIBILITY_CHOICES)}
-                       for alias in aliases},
-    }
+    return _choice_object_schema(aliases, lambda _alias: _NONFOOT_VISIBILITY_CHOICES)
 
 
 def _nonfoot_visibility_request_fingerprint(candidates, digest, review_identity):
@@ -2675,6 +2577,16 @@ def _nonfoot_visibility_request_fingerprint(candidates, digest, review_identity)
     ).encode('utf-8')).hexdigest()
 
 
+def _upper_back_region_points(joints, confidence):
+    return [
+        [float(joints[n][0]), float(joints[n][1])]
+        for n in ('left_shoulder', 'right_shoulder', 'spine1', 'spine2', 'spine3',
+                  'pelvis', 'left_hip', 'right_hip')
+        if isinstance(joints.get(n), (list, tuple, np.ndarray)) and len(joints[n]) >= 2
+        and confidence.get(n, 0.) >= .5 and np.isfinite(joints[n][:2]).all()
+    ]
+
+
 def _nonfoot_visibility_crop_candidate(candidate, pose):
     """Build an unmarked crop descriptor using exact source-pose joints."""
     pose_index = candidate.get('sourcePoseFrameIndex')
@@ -2692,21 +2604,9 @@ def _nonfoot_visibility_crop_candidate(candidate, pose):
             if isinstance(raw_pt, (list, tuple, np.ndarray)) and len(raw_pt) >= 2 and np.isfinite(raw_pt[:2]).all():
                 point = [float(raw_pt[0]), float(raw_pt[1])]
             if joint_name.endswith('_shoulder') and not region_points:
-                region_points = [
-                    [float(joints[n][0]), float(joints[n][1])]
-                    for n in ('left_shoulder', 'right_shoulder', 'spine1', 'spine2', 'spine3',
-                              'pelvis', 'left_hip', 'right_hip')
-                    if isinstance(joints.get(n), (list, tuple, np.ndarray)) and len(joints[n]) >= 2
-                    and confidence.get(n, 0.) >= .5 and np.isfinite(joints[n][:2]).all()
-                ]
+                region_points = _upper_back_region_points(joints, confidence)
         elif landmark == 'region' and contact_region == 'upper_back':
-            pts = [
-                [float(joints[n][0]), float(joints[n][1])]
-                for n in ('left_shoulder', 'right_shoulder', 'spine1', 'spine2', 'spine3',
-                          'pelvis', 'left_hip', 'right_hip')
-                if isinstance(joints.get(n), (list, tuple, np.ndarray)) and len(joints[n]) >= 2
-                and confidence.get(n, 0.) >= .5 and np.isfinite(joints[n][:2]).all()
-            ]
+            pts = _upper_back_region_points(joints, confidence)
             if pts:
                 region_points = pts
                 point = np.mean(np.asarray(pts, dtype=float), axis=0).tolist()
@@ -2731,23 +2631,12 @@ def _nonfoot_visibility_crop_candidate(candidate, pose):
 
 
 def _nonfoot_visibility_batch_response(raw, batch, alias_to_sample_id, *, allow_partial=False):
-    try:
-        answer = json.loads(raw)
-    except (TypeError, ValueError):
+    by_id = _alias_choices_by_sample_id(
+        raw, alias_to_sample_id, allow_partial=allow_partial)
+    if by_id is None:
         return None
-    if not isinstance(answer, dict):
-        return None
-    if not allow_partial:
-        if set(answer) != set(alias_to_sample_id) or len(answer) != len(alias_to_sample_id):
-            return None
-        answered = answer
-    else:
-        if not answer:
-            return []
-        answered = {alias: choice for alias, choice in answer.items() if alias in alias_to_sample_id}
-        if not answered:
-            return []
-    by_id = {alias_to_sample_id[alias]: choice for alias, choice in answered.items()}
+    if allow_partial and not by_id:
+        return []
     rows = []
     for candidate in batch:
         vis = by_id.get(candidate['sampleId'])
@@ -2894,98 +2783,11 @@ def observe_nonfoot_contact_visibility(video_path, source_pose, source_foot_supp
     finally:
         capture.release()
 
-    observations = []
-    responses = []
-    batch_failures = []
-    reviewer_unavailable = False
-    batches = [all_targets[i:i + 4] for i in range(0, len(all_targets), 4)]
-    vis_pending = []
-    vis_results = {}
-    for batch_index, batch in enumerate(batches):
-        if reviewer_unavailable:
-            break
-        aliases = [chr(ord('A') + index) for index in range(len(batch))]
-        alias_to_sample_id = dict(zip(aliases, [row['sampleId'] for row in batch]))
-        labeled_tiles = [_label_contact_timeline_panel(cv2, tile_by_sample[row['sampleId']], alias)
-                         for row, alias in zip(batch, aliases)]
-        atlas_data = _assemble_contact_timeline_atlas(labeled_tiles, aliases, columns=2)
-        if atlas_data is None:
-            continue
-        atlas, _ = atlas_data
-        atlas_path = cache_dir / f'{request_sha}-nonfoot-vis-v1-{batch_index}.png'
-        if not cv2.imwrite(str(atlas_path), atlas):
-            raise OSError(f'Cannot write visibility review atlas: {atlas_path}')
-        prompt = _nonfoot_visibility_prompt(batch, aliases)
-        schema = _nonfoot_visibility_schema(aliases)
-        batch_identity = {
-            'schemaVersion': 1, 'policyVersion': NONFOOT_VISIBILITY_POLICY_VERSION,
-            'batchProtocolVersion': 'nonfoot_visibility_alias_panels_v1',
-            'requestSha256': request_sha, 'sourceVideoSha256': digest,
-            'reviewIdentity': review_identity, 'batchIndex': batch_index,
-            'sampleIds': [row['sampleId'] for row in batch],
-            'aliasToSampleId': alias_to_sample_id,
-            'atlasSha256': hashlib.sha256(atlas_path.read_bytes()).hexdigest(),
-            'promptSha256': hashlib.sha256(prompt.encode('utf-8')).hexdigest(),
-            'responseSchemaSha256': hashlib.sha256(json.dumps(
-                schema, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
-            ).encode('utf-8')).hexdigest(),
-            'maxTokens': 240,
-        }
-        identity_sha = hashlib.sha256(json.dumps(
-            batch_identity, sort_keys=True, separators=(',', ':'), ensure_ascii=False,
-        ).encode('utf-8')).hexdigest()
-        batch_cache = cache_dir / f'{request_sha}-vis-batch-{identity_sha}.json'
-        cached_raw, cached_rows = _load_content_batch_cache(
-            batch_cache, cache_dir, batch_identity,
-            lambda raw, b=batch, m=alias_to_sample_id: _nonfoot_visibility_batch_response(
-                raw, b, m, allow_partial=True))
-        if cached_rows:
-            vis_results[batch_index] = (
-                {'sampleIds': batch_identity['sampleIds'], 'rawResponse': cached_raw,
-                 'aliasToSampleId': alias_to_sample_id},
-                cached_rows, None)
-            continue
-        vis_pending.append({
-            'batch_index': batch_index, 'batch': batch, 'alias_to_sample_id': alias_to_sample_id,
-            'atlas_path': atlas_path, 'prompt': prompt, 'schema': schema, 'max_tokens': 240,
-            'batch_identity': batch_identity, 'batch_cache': batch_cache,
-        })
-    for item, response, exc in _dispatch_vlm_batches(vis_pending, caption_images, call_caption_images_json):
-        batch_index = item['batch_index']
-        batch_identity = item['batch_identity']
-        alias_to_sample_id = item['alias_to_sample_id']
-        if exc is not None:
-            vis_results[batch_index] = (None, [], _contact_timeline_batch_failure(
-                exc, kind='nonfoot_visibility', batch_index=batch_index,
-                sample_ids=batch_identity['sampleIds']))
-            reviewer_unavailable = True
-            continue
-        raw_response = response if isinstance(response, str) else None
-        checkpoint = {**batch_identity, 'rawResponse': raw_response,
-                      'responseSha256': hashlib.sha256(
-                          raw_response.encode('utf-8') if raw_response is not None
-                          else repr(response).encode('utf-8')).hexdigest()}
-        _store_content_batch_cache(item['batch_cache'], cache_dir, batch_identity, checkpoint)
-        batch_rows = _nonfoot_visibility_batch_response(
-            raw_response, item['batch'], alias_to_sample_id, allow_partial=True) or []
-        failure = None if batch_rows else {
-            'kind': 'nonfoot_visibility', 'batchIndex': batch_index,
-            'sampleIds': list(batch_identity['sampleIds']),
-            'errorType': 'InvalidResponse', 'recoverable': True,
-            'message': 'reviewer returned no row valid for this exact visibility batch',
-        }
-        vis_results[batch_index] = (
-            {'sampleIds': batch_identity['sampleIds'], 'rawResponse': response,
-             'aliasToSampleId': alias_to_sample_id},
-            batch_rows, failure)
-    for batch_index in sorted(vis_results):
-        resp_entry, batch_rows, failure = vis_results[batch_index]
-        if resp_entry is not None:
-            responses.append(resp_entry)
-        observations.extend(batch_rows)
-        if failure is not None:
-            batch_failures.append(failure)
-
+    observations, responses, batch_failures, _ = _review_contact_panels(
+        all_targets, tile_by_sample, kind='nonfoot_visibility', request_sha=request_sha, digest=digest,
+        review_identity=review_identity, cache_dir=cache_dir,
+        caption_images=caption_images, call_fn=call_caption_images_json,
+    )
     raw = json.dumps(responses)
     rows_by_id = {row['sampleId']: row for row in observations}
     expected_ids = [row['sampleId'] for row in all_targets]

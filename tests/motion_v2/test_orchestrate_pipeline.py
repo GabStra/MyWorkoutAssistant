@@ -1,0 +1,205 @@
+import importlib
+import json
+import sys
+import threading
+
+import numpy as np
+import pytest
+
+from exercise_motion_v2.contracts import Check, FitResult, PoseTrack, SourceClip, Verdict
+from exercise_motion_v2.orchestrate import Pipeline, Policy, RetryableError, StageSet
+from exercise_motion_v2.orchestrate import __main__ as cli
+from exercise_motion_v2.orchestrate.policy import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
+
+CALLS: dict[str, int] = {}
+BUDGETS: list[float] = []
+
+
+def _count(name):
+    CALLS[name] = CALLS.get(name, 0) + 1
+
+
+def source(clip):
+    _count("source")
+    return PoseTrack(np.arange(3.0), np.zeros((3, 1, 3)), ("j",), np.ones((3, 1)))
+
+
+def fit(pose, attempt=0, budget_s=0.0):
+    _count("fit")
+    BUDGETS.append(budget_s)
+    return FitResult(pose.joints + attempt, np.zeros((3, 1)), (), float(attempt), 10, 10)
+
+
+def physics(pose, f):
+    _count("physics")
+    return f
+
+
+def validate(pose, f, report=None, clip=None, meta=None):
+    _count("validate")
+    ok = f.objective >= ACCEPT_ATTEMPT[0]
+    return Verdict((Check("gate", ok, f.objective, ACCEPT_ATTEMPT[0], "validate"),), ("incline support gap",))
+
+
+ACCEPT_ATTEMPT = [0]
+
+
+def render(c):
+    _count("render")
+    return {"views": ["front", "side", "top"]}
+
+
+def select(cands):
+    _count("select")
+    return cands[0]
+
+
+def make(**kw):
+    return StageSet(source, fit, physics, validate, render, select, **kw)
+
+
+@pytest.fixture(autouse=True)
+def _reset():
+    CALLS.clear(); BUDGETS.clear(); ACCEPT_ATTEMPT[0] = 0
+
+
+CLIP = SourceClip("sha", 0.0, 1.0, 30.0, "lateral")
+
+
+def test_cold_then_warm_reuses_every_stage(tmp_path):
+    cold = Pipeline(make(), tmp_path).run([CLIP])
+    assert cold.winner and cold.winner.verdict.known_gaps == ("incline support gap",)
+    n = dict(CALLS)
+    warm = Pipeline(make(), tmp_path).run([CLIP])
+    assert CALLS == n and warm.winner is not None
+    assert all(r.hit for r in warm.records) and not any(r.hit for r in cold.records)
+    assert all(r.peak_rss_kib > 0 and r.seconds >= 0 for r in cold.records)
+
+
+def test_invalidation_on_version_and_settings(tmp_path):
+    Pipeline(make(), tmp_path).run([CLIP])
+    base = CALLS["fit"]
+    Pipeline(make(versions={"fit": "2"}), tmp_path).run([CLIP])
+    assert CALLS["fit"] == base + 1 and CALLS["source"] == 1  # only fit and downstream rerun
+    Pipeline(make(versions={"fit": "2"}), tmp_path, Policy(fit_budget_s=200.0)).run([CLIP])
+    assert CALLS["fit"] == base + 2 and CALLS["source"] == 1
+
+
+def test_invalidation_on_code_change(tmp_path):
+    mod = tmp_path / "codemod.py"
+    mod.write_text("def f(x):\n    return x + 1\n")
+    sys.path.insert(0, str(tmp_path))
+    try:
+        from exercise_motion_v2.stages import Stage, StageRunner
+        import codemod
+        r = StageRunner(tmp_path / "c")
+        assert r.run(Stage("s", codemod.f), 1) == 2
+        mod.write_text("def f(x):\n    return x + 2\n")
+        importlib.reload(codemod)
+        assert r.run(Stage("s", codemod.f), 1) == 3
+    finally:
+        sys.path.remove(str(tmp_path)); sys.modules.pop("codemod", None)
+
+
+def test_retry_bounded_and_budget_never_lowered(tmp_path):
+    ACCEPT_ATTEMPT[0] = 99  # never accepted
+    res = Pipeline(make(), tmp_path, Policy(max_fit_attempts=2)).run([CLIP])
+    assert CALLS["fit"] == 2 and res.winner is None and not res.failures
+    assert BUDGETS == [360.0, 360.0] and "render" not in CALLS
+
+
+def test_retry_succeeds_on_second_attempt(tmp_path):
+    ACCEPT_ATTEMPT[0] = 1
+    res = Pipeline(make(), tmp_path).run([CLIP])
+    assert res.winner.meta["attempt"] == 1 and CALLS["fit"] == 2 and CALLS["render"] == 1
+
+
+def test_deadline_shrinks_only_for_reserve_and_skips_hopeless(tmp_path):
+    p = Policy(candidate_deadline_s=500.0)
+    Pipeline(make(), tmp_path, p).run([CLIP])
+    assert BUDGETS[0] == pytest.approx(320.0, abs=1.0)  # 500 - 180 reserve
+    CALLS.clear()
+    res = Pipeline(make(), tmp_path / "x", Policy(candidate_deadline_s=200.0)).run([CLIP])
+    assert "fit" not in CALLS and res.failures and res.failures[0].stage == "fit"
+
+
+def test_transient_retry_is_bounded(tmp_path):
+    state = {"n": 0}
+
+    def flaky(pose, attempt=0, budget_s=0.0):
+        state["n"] += 1
+        if state["n"] < 3:
+            raise RetryableError("gpu busy")
+        return fit(pose, attempt, budget_s)
+
+    ok = Pipeline(StageSet(source, flaky, physics, validate, render, select), tmp_path,
+                  Policy(max_transient_retries=2)).run([CLIP])
+    assert ok.winner and [r.status for r in ok.records].count("retry") == 2
+    state["n"] = -10
+    bad = Pipeline(StageSet(source, flaky, physics, validate, render, select), tmp_path / "b",
+                   Policy(max_transient_retries=1)).run([CLIP])
+    assert bad.winner is None and bad.failures[0].stage == "fit"
+
+
+def test_failure_propagates_per_candidate_without_stopping_others(tmp_path):
+    def picky(clip):
+        if clip.exercise_key == "bad":
+            raise ValueError("unreadable")
+        return source(clip)
+
+    sset = StageSet(picky, fit, physics, validate, render, select)
+    res = Pipeline(sset, tmp_path).run([SourceClip("a", 0, 1, 30, "bad"), CLIP])
+    assert len(res.failures) == 1 and res.failures[0].stage == "source"
+    assert isinstance(res.failures[0].cause, ValueError)
+    assert res.winner.clip.exercise_key == "lateral"
+    assert any(r.status == "failed" for r in res.records)
+
+
+def test_gpu_stages_are_serialized(tmp_path):
+    from exercise_motion_v2.orchestrate.resources import ResourceGate
+    gate, live, peak = ResourceGate(tmp_path, gpu_wait_s=20), [0], [0]
+
+    def work(i):
+        with gate.admit("gpu", f"k{i}"):
+            live[0] += 1; peak[0] = max(peak[0], live[0])
+            threading.Event().wait(0.05)
+            live[0] -= 1
+
+    ts = [threading.Thread(target=work, args=(i,)) for i in range(4)]
+    [t.start() for t in ts]; [t.join() for t in ts]
+    assert peak[0] == 1
+
+
+def _stub_edges(monkeypatch, clips_path):
+    """Replace file-reading/emitting edges: these tests cover the CLI contract only."""
+    monkeypatch.setattr(cli, "load_stages", lambda spec, inputs: make())
+    monkeypatch.setattr(cli, "load_clips", lambda path, cycles, recon=None: ([CLIP], {}))
+    monkeypatch.setattr(cli, "emit_run", lambda *a: {})
+
+
+def test_cli_run_manifest_and_exit_codes(tmp_path, monkeypatch):
+    clips = tmp_path / "clips.json"
+    clips.write_text(json.dumps([{"video_sha": "s", "start_s": 0, "end_s": 1, "fps": 30, "exercise_key": "lat"}]))
+    _stub_edges(monkeypatch, clips)
+    args = ["run", "--clips-json", str(clips), "--stages", "x:y", "--cache-dir", str(tmp_path / "c"),
+            "--out-dir", str(tmp_path / "o")]
+    assert cli.main(args) == EXIT_OK
+    m = json.loads((tmp_path / "o" / "v2_manifest.json").read_text())
+    assert m["winner"]["exerciseKey"] == "lateral" and m["receipts"] and m["fallback"] == "not-requested"
+    ACCEPT_ATTEMPT[0] = 99
+    assert cli.main(args[:-1] + [str(tmp_path / "o2")] + ["--cache-dir", str(tmp_path / "c2")]) == EXIT_REJECTED
+    assert cli.main(["run"]) == EXIT_USAGE
+
+
+def test_legacy_fallback_only_on_request(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(cli, "run_legacy", lambda a: calls.append(list(a)) or 0)
+    ACCEPT_ATTEMPT[0] = 99
+    clips = tmp_path / "c.json"
+    clips.write_text("[]")
+    _stub_edges(monkeypatch, clips)
+    base = ["run", "--clips-json", str(clips), "--stages", "x:y", "--cache-dir", str(tmp_path / "c"),
+            "--out-dir", str(tmp_path / "o")]
+    assert cli.main(base) == EXIT_REJECTED and not calls
+    assert cli.main(base + ["--legacy-fallback", "--", "bake-and-rank", "--candidates-json", "z"]) == EXIT_OK
+    assert calls == [["bake-and-rank", "--candidates-json", "z"]]

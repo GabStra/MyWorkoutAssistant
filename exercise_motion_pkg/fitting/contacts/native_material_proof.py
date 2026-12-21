@@ -494,31 +494,6 @@ def native_material_key_sample_requirements_by_side(tracks):
     this walks the same validated tracks and episode map so per-side coverage
     cannot drift from the aggregate demand it is checked against.
     """
-    required_by_side = {}
-    if not (isinstance(tracks, dict) and tracks.get('version') == 2):
-        return required_by_side
-    from ...contact_sampling import _native_episode_by_frame
-    from ...contact_tracks import _validated_native_side_track
-    for side in ('left', 'right'):
-        track = tracks.get(side)
-        if not isinstance(track, dict):
-            continue
-        try:
-            active, _, _, _ = _validated_native_side_track(
-                track, len(track.get('active', ())), side)
-        except (KeyError, TypeError, ValueError, IndexError):
-            continue
-        episode_by_frame = _native_episode_by_frame(track)
-        counts = {'keyframeStationarySampleCount': 0,
-                  'keyframeHeightSampleCount': 0}
-        for frame in np.flatnonzero(active):
-            episode = episode_by_frame.get(int(frame))
-            if episode is None:
-                continue
-            mode = str(episode.get('mode'))
-            if mode == 'stationary':
-                counts['keyframeStationarySampleCount'] += 1
-            elif mode == 'verticalOnly':
-                counts['keyframeHeightSampleCount'] += 1
-        required_by_side[side] = counts
-    return required_by_side
+    from ...contact_interpolation import _native_material_required_counts_by_side
+
+    return _native_material_required_counts_by_side(tracks)

@@ -17,6 +17,16 @@ from .support_readiness import (
 POLICY_VERSION = 5
 
 
+def _frame_joint_points(frames, names):
+    return np.asarray([[frame['joints'][name] for name in names] for frame in frames],
+                      dtype=float)
+
+
+def _support_policy_failure(reason, **extra):
+    return {'required': True, 'passed': False, 'policyVersion': POLICY_VERSION,
+            'rejectionReasons': [reason], **extra}
+
+
 def _native_fullsole_coverage(evidence, side, frame_count, frame_positions=None):
     """Return frames covered by a validated native full-sole plane episode."""
     tracks = evidence.get('_nativeFootMaterialTracks')
@@ -855,8 +865,7 @@ def validate_final_support_geometry(payload):
 
     try:
         names = payload['jointNames']
-        originals = np.asarray([[frame['joints'][name] for name in names]
-                                for frame in payload['frames']], dtype=float)
+        originals = _frame_joint_points(payload['frames'], names)
         cyclic = bool((payload.get('loop') or {}).get('enabled'))
         count = len(originals)
         cursors = np.arange((count if cyclic else count - 1) * 4 + (not cyclic)) / 4.
@@ -884,16 +893,13 @@ def _validate_skeletal_support_geometry(payload, points=None, names=None, *, fra
     if evidence.get('bodySurfaceContacts') or evidence.get('_bodySurfaceContactErrors'):
         if points is None:
             try:
-                points = np.array([[frame['joints'][name] for name in names]
-                                   for frame in payload['frames']], dtype=float)
+                points = _frame_joint_points(payload['frames'], names)
             except (KeyError, TypeError, ValueError):
-                return {'required': True, 'passed': False, 'policyVersion': POLICY_VERSION,
-                        'rejectionReasons': ['body_surface_contact_geometry_unavailable']}
+                return _support_policy_failure('body_surface_contact_geometry_unavailable')
         points = np.asarray(points, dtype=float)
         if (points.ndim != 3 or points.shape[1:] != (len(names), 3)
                 or not np.isfinite(points).all()):
-            return {'required': True, 'passed': False, 'policyVersion': POLICY_VERSION,
-                    'rejectionReasons': ['body_surface_contact_geometry_unavailable']}
+            return _support_policy_failure('body_surface_contact_geometry_unavailable')
         body_surface = _body_surface_contact_validation(
             points, names, evidence, frame_positions=frame_positions)
         if not body_surface['passed']:
@@ -932,20 +938,16 @@ def _validate_skeletal_support_geometry(payload, points=None, names=None, *, fra
         return {'required': False, 'passed': True, 'policyVersion': POLICY_VERSION,
                 'sourceContactReadiness': readiness}
     if evidence.get('status') != 'confirmed':
-        return {'required': True, 'passed': False, 'policyVersion': POLICY_VERSION,
-                'rejectionReasons': ['supported_body_evidence_unresolved']}
+        return _support_policy_failure('supported_body_evidence_unresolved')
     if not evidence_is_complete(evidence, names) or (points is None and not payload.get('frames')):
-        return {'required': True, 'passed': False, 'policyVersion': POLICY_VERSION,
-                'rejectionReasons': ['supported_body_evidence_unresolved']}
+        return _support_policy_failure('supported_body_evidence_unresolved')
     if points is None:
         try:
-            points = np.array([[f['joints'][n] for n in names] for f in payload['frames']], dtype=float)
+            points = _frame_joint_points(payload['frames'], names)
         except (KeyError, TypeError, ValueError):
-            return {'required': True, 'passed': False, 'policyVersion': POLICY_VERSION,
-                    'rejectionReasons': ['supported_body_geometry_unavailable']}
+            return _support_policy_failure('supported_body_geometry_unavailable')
     if not np.isfinite(points).all():
-        return {'required': True, 'passed': False, 'policyVersion': POLICY_VERSION,
-                'rejectionReasons': ['supported_body_geometry_unavailable']}
+        return _support_policy_failure('supported_body_geometry_unavailable')
     if (len(points) == len(payload.get('frames', []))
             and (frame_positions is None or np.array_equal(frame_positions, np.arange(len(points))))):
         evidence = candidate_material_evidence(points, names, evidence)
@@ -976,16 +978,14 @@ def _validate_skeletal_support_geometry(payload, points=None, names=None, *, fra
         _missing_material_sole_pitch_sides(
             evidence, names, len(points), frame_positions, full_sole_active)))
     if missing_pitch_sides:
-        return {'required': True, 'passed': False, 'policyVersion': POLICY_VERSION,
-                'unresolvedSides': missing_pitch_sides,
-                'rejectionReasons': ['supported_material_sole_pitch_unavailable']}
+        return _support_policy_failure(
+            'supported_material_sole_pitch_unavailable', unresolvedSides=missing_pitch_sides)
     stationary = [name for name in evidence.get('stationaryJoints', []) if name in names]
     unresolved = [name for name in stationary
                   if not np.any(stationary_active[:, names.index(name)])]
     if unresolved:
-        return {'required': True, 'passed': False, 'policyVersion': POLICY_VERSION,
-                'rejectionReasons': ['support_contact_timing_unresolved'],
-                'unresolvedJoints': unresolved}
+        return _support_policy_failure(
+            'support_contact_timing_unresolved', unresolvedJoints=unresolved)
     drift = 0.
     for name in stationary:
         joint = names.index(name)
@@ -1143,8 +1143,7 @@ def validate_supported_shoe_orientation(payload, *, points=None, cursors=None,
     frames = payload.get('frames') or []
     dense_input = points is not None
     if not dense_input:
-        points = np.asarray([[frame['joints'][name] for name in names]
-                             for frame in frames], dtype=float)
+        points = _frame_joint_points(frames, names)
         sample_positions = np.arange(len(frames), dtype=float)
     else:
         points = np.asarray(points, dtype=float)
@@ -1190,8 +1189,7 @@ def validate_supported_shoe_orientation(payload, *, points=None, cursors=None,
     unresolved_sides = sorted(unresolved_timed_sides.intersection(sole_sides))
     if unresolved_sides:
         return {'required': True, 'passed': False,
-                'reason': 'sole_contact_timing_unresolved',
-                'unresolvedSides': unresolved_sides}
+                'reason': 'sole_contact_timing_unresolved', 'unresolvedSides': unresolved_sides}
     if not relevant_sides:
         # Timed toe-only, heel-only, airborne, or unknown intervals do not
         # authorize a whole-foot material orientation constraint.
@@ -1201,8 +1199,7 @@ def validate_supported_shoe_orientation(payload, *, points=None, cursors=None,
             str(contact.get('contactState') or '').casefold() == 'full_sole'
             for contact in motion_support_contacts(evidence))
         if np.any(full_sole_active) or timed_full_sole:
-            return {'required': True, 'passed': False,
-                    'reason': 'sole_orientation_unavailable'}
+            return {'required': True, 'passed': False, 'reason': 'sole_orientation_unavailable'}
         return {'required': False, 'passed': True, 'reason': 'no_active_full_sole_contact'}
     if relevant_sides.intersection(_missing_material_sole_pitch_sides(
             evidence, names, len(points), sample_positions, full_sole_active)):
@@ -1307,8 +1304,7 @@ def validate_supported_shoe_orientation(payload, *, points=None, cursors=None,
         unresolved_geometry_sides = sorted(relevant_sides - evaluated_sides)
         if unresolved_geometry_sides:
             return {'required': True, 'passed': False,
-                    'reason': 'sole_orientation_unavailable',
-                    'unresolvedSides': unresolved_geometry_sides}
+                    'reason': 'sole_orientation_unavailable', 'unresolvedSides': unresolved_geometry_sides}
         native_errors, native_errors_detail = _native_foot_material_contact_residuals(
             points, names, evidence, frame_positions=sample_positions)
         if native_errors_detail:

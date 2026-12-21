@@ -1314,15 +1314,6 @@ class NativeRestorationProbe:
         from exercise_motion_pkg.projected_trajectory_fit import full_coordinate_operand_restoration
         return full_coordinate_operand_restoration(chart, self, state, **options)
 
-    def restore_branch_aware(self, chart, state, directions, groups, *,
-                             deadline, max_iterations=2):
-        """Use this registered source's complete contract, not a local proxy."""
-        from exercise_motion_pkg.projected_trajectory_fit import branch_aware_native_restoration
-        return branch_aware_native_restoration(
-            chart, self, state, directions, groups,
-            temporal_operands=self.restoration_operands,
-            deadline=deadline, max_iterations=max_iterations)
-
 
 class SourceCoupledInference:
     def restore_contact_consistent_trajectory(self, candidate, *, deadline, trajectory_target,
@@ -3785,39 +3776,6 @@ class SourceCoupledInference:
                     rejectedExactMaterialWitnesses=material_witnesses,
                     requiresFullProductionValidation=True)
 
-    def fixed_body_restoration_obstructions(self, parameters, *, subdivisions=64):
-        """Necessary geometry conditions for the object/support-only chart.
-
-        Eliminate unrestricted constant grip spacing and floor height exactly
-        on actual production samples. Even arbitrary object poses cannot repair
-        an empty spacing interval with a fixed body. These are obstructions to
-        completing this chart, not to partial restoration or the full body
-        problem. Do not use a nonempty interval as an acceptance gate.
-        """
-        from exercise_motion_pkg.equipment_constraints import constant_target_obstruction
-        from exercise_motion_pkg.rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
-        from exercise_motion_pkg.source_support_timeline import inferred_support_samples
-
-        if type(subdivisions) is not int or subdivisions < 1:
-            raise ValueError("positive integer subdivisions required")
-        candidate = self.materialize(parameters)
-        cursors = np.arange(self.problem.count * subdivisions) / subdivisions
-        points = sample_rig(_native_sampling_rig(candidate), cursors, wrap=True)
-        equipment = candidate["equipmentConstraints"]
-        anchors = equipment_attachment_points(candidate, points, self.problem.rig.names)
-        left, right = equipment["endpointPair"]
-        spacing = np.linalg.norm(anchors[left] - anchors[right], axis=1)
-        errors, _ = inferred_support_samples(candidate, cursors)
-        return {
-            "rigidSpacing": constant_target_obstruction(
-                spacing, equipment["toleranceMeters"]),
-            "inferredFloorDisplacement": constant_target_obstruction(
-                errors, PLAYBACK_CONTACT_LIMIT_METERS),
-            "scope": "fixed_body_sampled_necessary_conditions_only",
-            "subdivisions": subdivisions,
-            "admitted": False,
-        }
-
     def phase_local_grasp_basis(self, parameters, coupled_directions):
         """Localize body/object search directions at material grip and solid witnesses.
 
@@ -3951,48 +3909,6 @@ class SourceCoupledInference:
                   self.pose_size:self.pose_size+self.object_size] = np.eye(self.object_size)
         embedding[-2:, -2:] = np.eye(2)
         return expanded, embedding @ parameters, embedding
-
-    def restore_hard_contract(self, initial, bounds, deadline, evidence, *,
-                              parameter_indices=None, max_nfev=60, trial_guard):
-        """Restore individual production samples; never minimize away identities.
-
-        A caller may explicitly choose the existing restricted chart. Omitted
-        controls remain at their supplied values, not assumed independent.
-        The independent serialized production guard is mandatory.
-        """
-        from exercise_motion_pkg.coupled_solver_execution import restore_feasibility
-
-        origin = np.asarray(initial, float).copy()
-        self.require_grasp_object_surface(origin, evidence)
-        indices = (np.arange(origin.size) if parameter_indices is None
-                   else np.asarray(parameter_indices, dtype=int))
-        if (origin.shape != self.initial.shape or indices.ndim != 1
-                or len(np.unique(indices)) != len(indices)
-                or np.any(indices < 0) or np.any(indices >= origin.size)):
-            raise ValueError("invalid restoration chart")
-        self.hard_contract_margins(origin, subdivisions=64)
-        layout = self.hard_row_layout
-        evidence.event("production_row_identity", subdivisions=64, rowLayout=layout,
-                       fullVariables=origin.size, retainedIndices=indices.tolist(),
-                       independentGuardRequired=True)
-
-        def expand(value):
-            full = origin.copy()
-            full[indices] = value
-            return full
-
-        def margins(value):
-            result = self.hard_contract_margins(expand(value), subdivisions=64)
-            if self.hard_row_layout != layout:
-                raise ValueError("hard-row identity changed")
-            return result
-
-        fit = restore_feasibility(
-            margins, origin[indices], bounds, None, deadline, evidence,
-            checkpoint_value=expand, max_nfev=max_nfev, row_layout=layout,
-            norm_constraints=lambda: self.hard_norm_constraints,
-            trial_guard=lambda value: trial_guard(expand(value)))
-        return None if fit is None else expand(fit)
 
     def require_grasp_object_surface(self, parameters, evidence):
         """Check pose-invariant contact incompatibility before a large Jacobian."""

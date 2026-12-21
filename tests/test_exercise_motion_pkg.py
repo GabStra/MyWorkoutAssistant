@@ -5640,7 +5640,8 @@ def test_write_preview_html_embeds_motion_payload(tmp_path: Path) -> None:
     assert "<button id=\"pauseToggle\" type=\"button\">Pause</button>" in text
     assert "const cameraTarget = new THREE.Vector3();" in text
     assert "overflow-y: auto;" in text
-    assert "function estimateSceneOrigin(currentFixedRoot)" in text
+    assert "sceneOriginOffset.set(" in text
+    assert "(cachedSceneBounds.minX + cachedSceneBounds.maxX) * 0.5" in text
     assert "function refreshCameraTarget()" in text
     assert "let playbackState = buildPlaybackState(payload.frames, currentLoop);" in text
     assert "const detectedLoops = Array.isArray(payload.detectedLoops) ? payload.detectedLoops : [];" in text
@@ -5688,7 +5689,7 @@ def test_write_preview_html_embeds_motion_payload(tmp_path: Path) -> None:
     assert "lockYRootInput.addEventListener(\"change\"" in text
     assert "lockPlantedFeetInput.addEventListener(\"change\"" in text
     assert "lockPlantedHandsInput.addEventListener(\"change\"" in text
-    assert "const leftHipJoint = getFrameJointWorld(frame, frameTranslation, \"left_hip\");" in text
+    assert "wearCoordinateLegSides(joints, currentSides, previousSides)" in text
     assert "function computeFootLockCorrections()" in text
     assert "function computeLockedJointPositions(frame, frameTranslation)" in text
     assert "function computeLockedFootBodyTranslation(activeTargets, basePositions)" in text
@@ -5698,8 +5699,8 @@ def test_write_preview_html_embeds_motion_payload(tmp_path: Path) -> None:
     assert "stablePoleVector = null" in text
     assert "const lockedPosition = typeof jointName === \"string\" && lockedPositions.has(jointName)" in text
     assert "const verticalCorrection = lockedPosition" in text
-    assert "sourceIndexA: frameSourceIndexForMotionTuning(startFrame)" in text
-    assert "sourceIndexB: frameSourceIndexForMotionTuning(endFrame)" in text
+    assert "sourceIndexA: currentMapping.sourceIndexA" in text
+    assert "sourceIndexB: nextMapping.sourceIndexA" in text
     assert "function interpolateFrameSourceMapping(current, next, baseIndex, nextIndex, alpha)" in text
     assert "value.startsWith(\"bridge-\")" not in text
     assert "const upperLength = Math.max(root.distanceTo(originalKnee), 1e-6);" in text
@@ -5726,31 +5727,25 @@ def test_write_preview_html_embeds_motion_payload(tmp_path: Path) -> None:
     assert "new THREE.WebGLRenderer" in text
     assert "new THREE.PerspectiveCamera" in text
     assert "new THREE.GridHelper" in text
-    assert "const bakedWearGrid = new THREE.GridHelper(1, 4" in text
-    assert "const floorSize = Math.max(width, depth) * 1.24;" in text
+    assert "const bakedWearGrid = movementGrid(4);" in text
+    assert "Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ) * 1.24 / cellSize" in text
     assert "bounds.minY - 0.046 - height * 0.04" in text
-    assert "bakedWearGrid.scale.set(floorSize, 1.0, floorSize);" in text
+    assert "sizeMovementGrid(bakedWearGrid, divisions * cellSize, divisions);" in text
     assert "new THREE.LineSegments(" in text
     assert "new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1))" in text
     assert "new THREE.DirectionalLight" in text
     assert "\"capsules\"" in text
     assert "drawTorsoFacingMarker(frame, frameTranslation);" not in text
     assert ".filter((capsule) => !isTorsoCapsule(capsule))" in text
-    assert "function attachOutline(mesh, outlineMaterial)" in text
-    assert "mesh.userData.outline = outline;" in text
-    assert "function createStackedPrismGeometry(levels)" in text
-    assert "const bevelWidth = halfWidth * 0.72;" in text
-    assert "for (let side = 0; side < 8; side += 1)" in text
-    assert "function createFacetedHeadGeometry()" in text
-    assert "function limbProfileForCapsule(capsule, radius)" in text
-    assert "const pelvisMesh = attachOutline(new THREE.Mesh(pelvisGeometry, torsoMaterial), torsoOutlineMaterial);" in text
-    assert "const coreShellMesh = attachOutline(new THREE.Mesh(torsoSegmentGeometry.clone(), torsoMaterial), torsoOutlineMaterial);" in text
-    assert "coreShellMesh.visible = false;" in text
-    assert "const spineMeshes = [0, 1, 2, 3].map(() => attachOutline(new THREE.Mesh(spineGeometry, torsoMaterial), torsoOutlineMaterial));" in text
+    assert '"style": "wear_filament_low_poly_humanoid"' in text
+    assert "proceduralBodyMeshes" not in text
+    assert "skeletonSurfaces" not in text
+    assert "const comparisonLines = skeletonChains.map(" in text
+    assert "const comparisonNodeMeshes = jointNodeNames.map(" in text
     assert "function updateCamera()" in text
     assert "perspectiveCamera.lookAt(cameraTarget);" in text
     assert "function refreshMergedBoundsHelper()" in text
-    assert "function getFrameFloorMotionPoint(frame)" in text
+    assert "const floorCenter = bakedWearFloorCenter();" in text
     assert "function refreshSceneBasis()" in text
     assert "sceneRotationQuaternion.identity();" in text
     assert "const floorPoint = getFrameFloorMotionPoint(frame);" not in text
@@ -5760,33 +5755,17 @@ def test_write_preview_html_embeds_motion_payload(tmp_path: Path) -> None:
     assert "function computeOrientedSceneBounds(currentFixedRoot)" in text
     assert "function getInterpolatedFrame()" in text
     assert "function updateSceneForFrame(frame)" in text
-    assert "function setOrientedCylinder(mesh, start, end, radius, lateralAxis = null)" in text
-    assert "function chooseRollStableQuaternion(previousQuaternion, xDir, yDir, zDir)" in text
-    assert "function applyStableMeshOrientation(mesh, xDir, yDir, zDir)" in text
-    assert "function setOrientedEllipsoid(mesh, center, xAxis, yAxis, width, height, depth)" in text
-    assert "function setOrientedCylinder(mesh, start, end, radius, lateralAxis = null)" in text
-    assert "function setOrientedFrameVolume(mesh, center, xAxis, yAxis, width, height, depth)" in text
-    assert "function setOrientedBar(mesh, center, xAxis, yAxis, width, height, depth)" in text
-    assert "const ribcageGeometry = createStackedPrismGeometry([" in text
-    assert "const spineGeometry = createStackedPrismGeometry([" in text
-    assert "const limbGeometry = createStackedPrismGeometry([" in text
-    assert "const limbProfile = limbProfileForCapsule(node.capsule, radius);" in text
-    assert "isArmCapsule(node.capsule))" in text
-    assert "const abdomenWidth = Math.max(0.11, shoulderAxis.length() * 0.28);" in text
-    assert "let coreShellVisible = false;" in text
-    assert "const torsoCenter = hipCenter.clone().lerp(shoulderCenter, 0.54);" in text
-    assert "const torsoHeight = Math.max(0.24, hipCenter.distanceTo(shoulderCenter));" in text
-    assert "setOrientedFrameVolume(\n              coreShellMesh," in text
-    assert "const spineSegments = [" in text
-    assert "spineSegments.forEach((segment, index) => {" in text
-    assert "new THREE.ExtrudeGeometry(new THREE.Shape(), { steps: 1, depth: 0.01, bevelEnabled: false })" in text
+    scene_update = text.split("function updateSceneForFrame(frame)", 1)[1].split("function draw()", 1)[0]
+    assert scene_update.count("updateWearExactMesh(frame, frameTranslation);") == 1
+    assert "updateInferredSharedObject(frameTranslation);" in scene_update
+    assert "updateComparisonOverlay(getInterpolatedComparisonFrame(), frameTranslation);" in scene_update
+    assert "wearHumanoidParityEnabled" not in scene_update
+    assert "wearExactMesh.visible = true;" in text
     assert "const jointNodeGeometry = new THREE.SphereGeometry(1, 7, 6);" in text
-    assert "const skeletonSurfaces = skeletonChains.map((jointNames) => {" in text
-    assert "const jointNodeMeshes = jointNodeNames.map((jointName) => {" in text
-    assert "function buildProfileShape(width, depth)" in text
-    assert "function chainProfileDimensions(jointNames)" in text
-    assert "const headCenter = neckSourceJoint" in text
-    assert "neckSourceJoint" in text
+    assert "function wearTorsoRing(" in text
+    assert "pelvisRings[2], pelvisRings[1], pelvisRings[0], ...chestRings," in text
+    assert "wearApplyExportedSoleSides(frame, stableSides);" in text
+    assert "wearApplyInferredGraspSides(joints, stableSides, playbackState.sharedObject?.inferredGrasp);" in text
     assert "let paused = false;" in text
     assert "\"previewMaxRenderFps\": 60.0" in text
     assert "const previewMaxRenderFps = Math.max(12, Math.min(60, Number(payload.previewMaxRenderFps) || 60))" in text
@@ -5803,8 +5782,7 @@ def test_write_preview_html_embeds_motion_payload(tmp_path: Path) -> None:
     assert "renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));" in text
     assert "const cursorAdvanced = !paused && playbackState.frames.length > 0;" in text
     assert "cursorAdvanced && drawSchedule.due" in text
-    assert "const customModelUsesFusedSpine = Boolean(payload.spineposeMotionFusion" in text
-    assert "if (!customModelUsesFusedSpine && pelvisJoint && spine1Joint && spine2Joint && neckJoint && hipAxis && shoulderAxis)" in text
+    assert "customModelUsesFusedSpine" not in text
     assert "Show RECONSTRUCTION SMPL mesh" not in text
     assert "Download baked RECONSTRUCTION SMPL mesh" not in text
     assert "function ensureSmplMeshGeometry(meshPayload, vertexCount)" not in text
@@ -5819,7 +5797,7 @@ def test_write_preview_html_embeds_motion_payload(tmp_path: Path) -> None:
     assert "const framingMargin = vlmReviewStyle ? 1.05 : 1.28;" in text
     assert "const distance = getCameraFitDistance() * zoomScale * framingMargin;" in text
     assert "yaw -= deltaX * 0.01;" in text
-    assert "let playbackDirection = 1;" in text
+    assert "frameCursor += deltaSeconds * payload.fps * speed;" in text
     assert "<select id=\"cameraMode\">" not in text
     assert "<input id=\"pitch\" type=\"range\"" not in text
     assert "<input id=\"rotateX\" type=\"range\"" not in text
@@ -5836,7 +5814,8 @@ def test_write_preview_html_embeds_motion_payload(tmp_path: Path) -> None:
     assert "function fitBakedWearOrthographicFrustum(bounds, camera, aspect, margin = 1.12)" in text
     assert "let halfWidth = bounds.radius * 1.08;" not in text
     assert "setFromMatrixColumn(camera.matrixWorld, 0)" in text
-    assert "for (const frame of playbackState.frames ?? [])" in text
+    assert "function bakedMeshFitPoints(frames)" in text
+    assert "points.push(...(mesh?.vertices ?? Object.values(joints)));" in text
     assert "renderingBakedWearPayload ? bakedWearCamera : perspectiveCamera" in text
     assert "playbackDirection = -1;" not in text
     assert "deltaSeconds * payload.fps * speed" in text
@@ -6286,8 +6265,9 @@ def test_preview_allows_dynamic_axial_twist_only_for_forearms(tmp_path: Path) ->
     assert 'startJointName === "left_elbow" && endJointName === "left_wrist"' in html
     assert 'startJointName === "right_elbow" && endJointName === "right_wrist"' in html
     assert "if (!dynamicAxialTwistAllowed)" in html
-    assert "reconciledCrossSectionReference" in html
-    assert "|| rotationMinimizingBoneCrossSectionReference(" in html
+    assert "const reference = exported ? new THREE.Vector3(...exported)" in html
+    assert ": smplBoneCrossSectionReference(frame, start, end, frameTranslation);" in html
+    assert "if (reference) stableSides.set(key, reference);" in html
 
 
 def test_preview_uses_rotation_minimizing_orientation_for_all_limbs(tmp_path: Path) -> None:
@@ -6296,18 +6276,18 @@ def test_preview_uses_rotation_minimizing_orientation_for_all_limbs(tmp_path: Pa
     write_preview_html(html_path, build_fixture_clip(), title="Stable shin twist preview")
 
     html = html_path.read_text(encoding="utf-8")
-    assert "const rotationMinimizingReferenceCache = new WeakMap();" in html
-    assert "function rotationMinimizingBoneCrossSectionReference(" in html
-    assert "projectedAxis(previousReference, axis)" in html
-    assert "reference.dot(previousReference) < 0" in html
-    assert "mesh.quaternion.setFromRotationMatrix(tempMatrix);" in html
-    assert "mesh.userData.previousQuaternion = null;" in html
+    assert "for (const [startName, endName] of wearLimbs)" in html
+    assert "if (previous && side.dot(previous) < 0) side.multiplyScalar(-1);" in html
+    assert "new THREE.Quaternion().setFromUnitVectors(lastAxis, firstAxis)" in html
+    assert "side.clone().applyAxisAngle(axis, residual * index / result.length)" in html
     assert "let wearPreviousSides" not in html
     assert "let wearStableSidesByFrame = null;" in html
     assert "function wearBuildStableSidesByFrame()" in html
     assert "previous.clone().addScaledVector(direction, -previous.dot(direction))" in html
-    assert "wearBuildHumanoid(joints, sides, wearStableBodyAxesByFrame?.[index])" in html
-    assert "wearBoxRing(mesh, center, side, depth, width * .5, width * depthScale)" in html
+    assert "wearBuildHumanoid(joints, sides, wearStableBodyAxesByFrame?.[index], playbackState.footRestPitchRadians" in html
+    assert "wearBuildHumanoid(joints, stableSides, stableBodyAxes, playbackState.footRestPitchRadians" in html
+    assert "wearDirectionalRing(mesh, center, side, depth, width * .5," in html
+    assert "width * depthScale, width * depthScale, null, .30)" in html
 
 
 def test_detect_preview_loops_finds_repeating_motion_span() -> None:
@@ -7412,8 +7392,8 @@ def test_write_preview_html_marks_custom_model_as_fused_spine(tmp_path: Path) ->
 
     text = output.read_text(encoding="utf-8")
     assert '"spineposeMotionFusion": {"appliedFrames": 2, "mode": "motion_clip_spine_curve_fit"}' in text
-    assert "const customModelUsesFusedSpine = Boolean(payload.spineposeMotionFusion" in text
-    assert "if (!customModelUsesFusedSpine && pelvisJoint && spine1Joint && spine2Joint && neckJoint && hipAxis && shoulderAxis)" in text
+    assert "const sourceWaist = joints.spine1" in text
+    assert "const sourceChest = joints.spine2 ?? sourceWaist.clone().lerp(joints.neck, .45);" in text
 
 
 def test_baked_reconstruction_smpl_preview_applies_cleanup_delta_and_exports_loop_metadata() -> None:
@@ -53456,7 +53436,8 @@ def test_preview_html_exposes_headless_bake_automation_api(tmp_path: Path) -> No
     assert "showBoundsHelper" in html
     assert "vlmReviewStyle" in html
     assert "const framingMargin = vlmReviewStyle ? 1.05 : 1.28" in html
-    assert "setLitMaterial(jointNodeMaterial, 0xf97316" in html
+    assert "renderer.setClearColor(0xf8fafc, 1);" in html
+    assert "renderer.toneMappingExposure = 1.18;" in html
     assert "cameraYawDegrees" in html
     assert "cameraPitchDegrees" in html
     assert "selectTimeRange(startSeconds, endSeconds)" in html

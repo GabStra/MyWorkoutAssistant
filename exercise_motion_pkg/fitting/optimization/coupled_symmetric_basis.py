@@ -377,6 +377,157 @@ def _unpack_surface_vector(vec):
     }
 
 
+def _solve_smooth_modes(evaluate, x0, max_nfev, *, deadline=None, reach_width=None):
+    """Run one bounded solve. Only ground probes use the opt-in thread limiter."""
+    best_cost, best_x = np.inf, x0.copy()
+    evaluations = 0
+
+    def record(x, res, tracked):
+        nonlocal evaluations, best_cost, best_x
+        evaluations += 1
+        if tracked:
+            cost = 0.5 * float(np.dot(res, res))
+            if cost < best_cost:
+                best_cost, best_x = cost, np.array(x, copy=True)
+
+    def residual(x):
+        if deadline is not None and monotonic() >= deadline:
+            raise TimeoutError('coupled nonfoot smooth proposal deadline exceeded')
+        res, tracked = evaluate(x)
+        record(x, res, tracked)
+        return res
+
+    initial = residual(x0)
+    if reach_width is not None:
+        reach_width[0] = len(initial)
+    initial_cost = 0.5 * float(np.dot(initial, initial))
+    try:
+        ground = reach_width is not None
+        pooled = not ground or ground_pool_enabled()
+        with single_thread_numerics(ground and pooled):
+            sol = least_squares_pooled_fd(
+                residual, evaluate, record, x0, bounds=(x0 - 0.6, x0 + 0.6),
+                diff_step=1e-4, pool=smooth_probe_pool(len(x0)) if pooled else None,
+                max_nfev=int(max_nfev), ftol=1e-4, xtol=1e-4,
+                tr_options={'initial_trust_radius': 0.1},
+            )
+        nfev = int(sol.nfev)
+        chosen = best_x if best_cost < sol.cost else sol.x
+        timed_out = False
+    except TimeoutError:
+        nfev, chosen, timed_out = evaluations, best_x, True
+    return chosen, nfev, evaluations, initial_cost, best_cost, timed_out
+
+
+def _third_difference(points, cyclic):
+    if cyclic and len(points) >= 4:
+        points = np.concatenate([points[-2:], points, points[:2]], axis=0)
+    return np.diff(points, n=3, axis=0).ravel()
+
+
+def _settling_weights(hold_weights, settling_limit, count, names):
+    """Match the body-relative settling normalization for all supported shapes."""
+    if hold_weights is None or settling_limit is None or not float(settling_limit) > 0.:
+        return None, 1.0
+    hw = np.asarray(hold_weights, dtype=float)
+    if hw.ndim not in (1, 2, 3) or hw.shape[0] != count - 1:
+        return None, 1.0
+    total = float(np.sum(hw))
+    if hw.ndim == 1:
+        hw = hw[:, None, None]
+        total *= len(names)
+    elif hw.ndim == 2:
+        hw = hw[:, :, None]
+    return hw, float(np.sqrt(max(total * 3.0, 1.0)))
+
+
+def _knee_hinge_references(support_articulation_reference, names):
+    knee_hinge_refs = []
+    if support_articulation_reference is not None:
+        sref = np.asarray(support_articulation_reference, dtype=float)
+        for side in ('left', 'right'):
+            if all(f'{side}_{p}' in names for p in ('hip', 'knee', 'ankle')):
+                ih, ik, ia = (names.index(f'{side}_{p}') for p in ('hip', 'knee', 'ankle'))
+                u0 = sref[:, ih] - sref[:, ik]
+                v0 = sref[:, ia] - sref[:, ik]
+                n0 = np.cross(u0, v0)
+                nn0 = np.linalg.norm(n0, axis=-1, keepdims=True)
+                valid_h = nn0[:, 0] > 1e-6
+                if np.any(valid_h):
+                    knee_hinge_refs.append((ih, ik, ia, n0 / np.maximum(nn0, 1e-12), valid_h))
+    return knee_hinge_refs
+
+
+def _knee_envelopes(gate_articulation_reference, names):
+    from exercise_motion_pkg.anatomy_constraints import ARTICULATIONS, angles
+
+    knee_refs = []
+    if gate_articulation_reference is not None:
+        ref_pts = np.asarray(gate_articulation_reference, dtype=float)
+        for label, a, b, c, _ in ARTICULATIONS:
+            if label.endswith('_knee') and {a, b, c}.issubset(names):
+                ia, ib, ic = names.index(a), names.index(b), names.index(c)
+                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
+                knee_refs.append((ia, ib, ic, float(np.min(ref_ang)), float(np.max(ref_ang)), float(np.ptp(ref_ang))))
+    return knee_refs
+
+
+def _knee_envelope_residuals(pts, knee_refs):
+    from exercise_motion_pkg.anatomy_constraints import angles
+    from exercise_motion_pkg.fit_observations import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO
+
+    parts = []
+    tol_rad = np.deg2rad(1.0)
+    for ia, ib, ic, ref_min, ref_max, ref_rng in knee_refs:
+        cand_ang = angles(pts[:, ia], pts[:, ib], pts[:, ic])
+        parts.append(np.maximum(0.0, (ref_min - tol_rad) - cand_ang) * 80.0)
+        parts.append(np.maximum(0.0, cand_ang - (ref_max + tol_rad)) * 80.0)
+        if ref_rng > np.deg2rad(20.0):
+            min_rng = SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO * ref_rng * 1.03
+            parts.append(np.array([max(0.0, min_rng - float(np.ptp(cand_ang))) * 80.0]))
+    return parts
+
+
+def _leg_angle_references(gate_articulation_reference, names):
+    from exercise_motion_pkg.anatomy_constraints import ARTICULATIONS, angles
+
+    knee_refs = []
+    ankle_refs = []
+    if gate_articulation_reference is not None:
+        ref_pts = np.asarray(gate_articulation_reference, dtype=float)
+        for label, a, b, c, lim_deg in ARTICULATIONS:
+            if label.endswith('_knee') and {a, b, c}.issubset(names):
+                ia, ib, ic = names.index(a), names.index(b), names.index(c)
+                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
+                knee_refs.append((ia, ib, ic, float(np.min(ref_ang)), float(np.max(ref_ang))))
+            elif label.endswith('_ankle') and {a, b, c}.issubset(names):
+                ia, ib, ic = names.index(a), names.index(b), names.index(c)
+                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
+                ankle_refs.append((ia, ib, ic, ref_ang, float(np.deg2rad(max(1.0, float(lim_deg) - 0.8)))))
+    return knee_refs, ankle_refs
+
+
+def _motion_targets(trajectory_fit_target, trajectory_fit_limit, root, names):
+    from exercise_motion_pkg.fitting.anatomy.motion_geometry import positional_spans
+
+    target_pts = None if trajectory_fit_target is None else np.asarray(trajectory_fit_target, dtype=float)
+    target_lim = float(trajectory_fit_limit) if trajectory_fit_limit and float(trajectory_fit_limit) > 0. else 0.02
+    tgt_root_range = (
+        float(np.max(np.linalg.norm(target_pts[:, None, root] - target_pts[None, :, root], axis=-1)))
+        if target_pts is not None else 0.0
+    )
+    from exercise_motion_pkg.anatomy_constraints import body_scale
+    tgt_pos_spans = (
+        positional_spans(target_pts, root)
+        if target_pts is not None else np.zeros(len(names), dtype=float)
+    )
+    tgt_moving_mask = (
+        tgt_pos_spans > 0.08 * max(float(body_scale(target_pts, names)), 1e-3)
+        if target_pts is not None else np.zeros(len(names), dtype=bool)
+    )
+    return target_pts, target_lim, tgt_root_range, tgt_pos_spans, tgt_moving_mask
+
+
 def _knee_hinge_residuals(pts, knee_hinge_refs):
     parts = []
     limit_h = np.deg2rad(8.0)
@@ -546,16 +697,9 @@ def solve_coupled_smooth_proposal(
                     break
 
     # Precompute source knee envelope bounds (per knee) and elbow articulation refs.
-    knee_refs = []
+    knee_refs = _knee_envelopes(gate_articulation_reference, names)
     elbow_refs = []
     ref_for_artic = support_articulation_reference if support_articulation_reference is not None else gate_articulation_reference
-    if gate_articulation_reference is not None:
-        ref_pts = np.asarray(gate_articulation_reference, dtype=float)
-        for label, a, b, c, _ in ARTICULATIONS:
-            if label.endswith('_knee') and {a, b, c}.issubset(names):
-                ia, ib, ic = names.index(a), names.index(b), names.index(c)
-                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
-                knee_refs.append((label, ia, ib, ic, float(np.min(ref_ang)), float(np.max(ref_ang)), float(np.ptp(ref_ang))))
     if ref_for_artic is not None:
         eref_pts = np.asarray(ref_for_artic, dtype=float)
         for label, a, b, c, _ in ARTICULATIONS:
@@ -588,21 +732,7 @@ def solve_coupled_smooth_proposal(
     leg_col_indices = [idx for idx, sp in enumerate(active_spatial) if basis.channel_groups[sp] == 'legs']
     torso_leg_indices = torso_col_indices + leg_col_indices
 
-    # Precompute exact body-relative settling weights & normalization matching
-    # controlled_motion.weighted_settling_speed identically.
-    settling_hw = None
-    settling_denom = 1.0
-    if hold_weights is not None and settling_limit is not None and float(settling_limit) > 0.:
-        hw = np.asarray(hold_weights, dtype=float)
-        if hw.ndim == 3 and hw.shape[0] == count - 1:
-            settling_hw = hw
-            settling_denom = float(np.sqrt(max(float(np.sum(hw)) * 3.0, 1.0)))
-        elif hw.ndim == 2 and hw.shape[0] == count - 1:
-            settling_hw = hw[:, :, None]
-            settling_denom = float(np.sqrt(max(float(np.sum(hw)) * 3.0, 1.0)))
-        elif hw.ndim == 1 and len(hw) == count - 1:
-            settling_hw = hw[:, None, None]
-            settling_denom = float(np.sqrt(max(float(np.sum(hw)) * len(names) * 3.0, 1.0)))
+    settling_hw, settling_denom = _settling_weights(hold_weights, settling_limit, count, names)
 
     def unpack_x(x):
         coeffs = basis.base_coeffs.copy()
@@ -617,20 +747,7 @@ def solve_coupled_smooth_proposal(
     from exercise_motion_pkg.fitting.anatomy.repair_residuals import repair_residuals
     anatomy_margin = max(float(ANATOMY_FIT_MARGIN) * 10.0, 0.001)
 
-    # Precompute reference knee hinge plane normals for fast (<0.5 ms) hinge-direction guard.
-    knee_hinge_refs = []
-    if support_articulation_reference is not None:
-        sref = np.asarray(support_articulation_reference, dtype=float)
-        for side in ('left', 'right'):
-            if all(f'{side}_{p}' in names for p in ('hip', 'knee', 'ankle')):
-                ih, ik, ia = (names.index(f'{side}_{p}') for p in ('hip', 'knee', 'ankle'))
-                u0 = sref[:, ih] - sref[:, ik]
-                v0 = sref[:, ia] - sref[:, ik]
-                n0 = np.cross(u0, v0)
-                nn0 = np.linalg.norm(n0, axis=-1, keepdims=True)
-                valid_h = (nn0[:, 0] > 1e-6)
-                if np.any(valid_h):
-                    knee_hinge_refs.append((ih, ik, ia, n0 / np.maximum(nn0, 1e-12), valid_h))
+    knee_hinge_refs = _knee_hinge_references(support_articulation_reference, names)
 
     # Flat index partition of x for block-sparse GPU-batched Jacobian assembly.
     n_sp = len(active_spatial)
@@ -734,16 +851,7 @@ def solve_coupled_smooth_proposal(
         if knee_hinge_refs:
             parts.extend(_knee_hinge_residuals(pts, knee_hinge_refs))
 
-        # 6. Source knee envelope & excursion preservation.
-        if knee_refs:
-            tol_rad = np.deg2rad(1.0)
-            for _, ia, ib, ic, ref_min, ref_max, ref_rng in knee_refs:
-                cand_ang = angles(pts[:, ia], pts[:, ib], pts[:, ic])
-                parts.append(np.maximum(0.0, (ref_min - tol_rad) - cand_ang) * 80.0)
-                parts.append(np.maximum(0.0, cand_ang - (ref_max + tol_rad)) * 80.0)
-                if ref_rng > np.deg2rad(20.0):
-                    min_rng = SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO * ref_rng * 1.03
-                    parts.append(np.array([max(0.0, min_rng - float(np.ptp(cand_ang))) * 80.0]))
+        parts.extend(_knee_envelope_residuals(pts, knee_refs))
 
         # 7. Exact body-relative settling velocity residual (exact Gauss-Newton Hessian!).
         if settling_hw is not None:
@@ -1049,18 +1157,13 @@ def solve_coupled_ground_smooth_proposal(
     from exercise_motion_pkg.contact_sampling import ContactFootIKUnreachable
     from exercise_motion_pkg.contact_interpolation import native_height_material_plane_residuals
     from exercise_motion_pkg.kinematic_policy import ANATOMY_FIT_MARGIN
-    from exercise_motion_pkg.anatomy_constraints import ARTICULATIONS, angles, body_scale
-    from exercise_motion_pkg.fit_observations import (
-        SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO, _source_foot_pose_constraint,
-        body_relative_points,
-    )
+    from exercise_motion_pkg.anatomy_constraints import body_scale
+    from exercise_motion_pkg.fit_observations import body_relative_points
     from exercise_motion_pkg.shoe_geometry import foot_scale_from_pose, shoe_vertices
-    from exercise_motion_pkg.native_foot_observations import SourceFootMarkerSampler, projected_foot_vectors
     from exercise_motion_pkg.quarter_frame_playback import seam_velocity_excess
     from exercise_motion_pkg.rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
     from exercise_motion_pkg.kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
     from exercise_motion_pkg.rig_sampling import sample_rig
-    from exercise_motion_pkg.render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES as _NATIVE_SHOE_SOLE_RING_VERTICES
 
     started = monotonic()
     q0 = np.asarray(initial_coordinates, dtype=float).reshape(-1, rig.width)
@@ -1071,33 +1174,7 @@ def solve_coupled_ground_smooth_proposal(
         rig, q0, cyclic=cyclic, execution=execution,
         mirror_arms=False, harmonics=harmonics,
     )
-    leg_and_pelvis = {
-        'pelvis', 'left_hip', 'left_knee', 'left_ankle', 'left_foot',
-        'right_hip', 'right_knee', 'right_ankle', 'right_foot',
-    }
-    slot_owner = {slot: names[j] for j, slot in rig.slots.items()}
-    active_spatial = []
-    col = 0
-    for spec in basis.channels:
-        kind = spec['kind']
-        if kind == 'pelvis_sagittal_trans':
-            active_spatial.extend((col, col + 1))
-            col += 2
-        elif kind in ('pelvis_sagittal_pitch', 'foot_roll'):
-            active_spatial.append(col)
-            col += 1
-        elif kind == 'sagittal_joint':
-            col += 1
-        elif kind == 'mirrored_pair':
-            if slot_owner.get(spec['left']) in leg_and_pelvis:
-                active_spatial.extend((col, col + 1, col + 2))
-            col += 3
-        else:
-            s, sz = spec['start'], spec['size']
-            if s == 0 or slot_owner.get(s) in leg_and_pelvis:
-                active_spatial.extend(range(col, col + sz))
-            col += sz
-
+    active_spatial, non_active_cols, leg_and_pelvis = _select_leg_pelvis_spatial_columns(basis, rig)
     if not active_spatial:
         return q0.copy(), {'status': 'no_active_spatial_channels', 'nfev': 0, 'elapsedSeconds': 0.0}
 
@@ -1109,25 +1186,7 @@ def solve_coupled_ground_smooth_proposal(
         base_sampling['contactFootTracks'] = native_foot_tracks
     base_sampling['_observationWrap'] = bool(cyclic)
 
-    bound_spc = _source_foot_pose_constraint(source_projection_constraint, sampling_rig=base_sampling)
-    ray_obs = bound_spc.get('sourceFootRayObservations') or []
-    ray_sampler = None
-    ray_target_rays = None
-    ray_conf = None
-    ray_side_masks = {}
-    proj = None
-    if ray_obs and bound_spc.get('available') and base_sampling.get('materialFrames') is not None:
-        proj = np.asarray(bound_spc['projection'], dtype=float)
-        ray_sampler = SourceFootMarkerSampler(
-            base_sampling, ray_obs, payload.get('nativeFootGeometry'),
-            wrap=bool(cyclic), build_pattern=False,
-        )
-        ray_target_rays = np.asarray([obs['targetRay'] for obs in ray_obs], dtype=float)
-        ray_conf = np.asarray([obs['confidenceWeight'] for obs in ray_obs], dtype=float)
-        ray_side_masks = {
-            side: np.asarray([obs.get('sourceSide') == side for obs in ray_obs], dtype=bool)
-            for side in ('left', 'right')
-        }
+    rays = _bind_source_rays(base_sampling, payload, source_projection_constraint, cyclic)
 
     init_pts = rig.decode(q0)
     resolved_foot_scale = (
@@ -1166,49 +1225,16 @@ def solve_coupled_ground_smooth_proposal(
         if f'{side}_ankle' in names and f'{side}_foot' in names and side in foot_geom_sides
     ]
 
-    knee_hinge_refs = []
-    if support_articulation_reference is not None:
-        sref = np.asarray(support_articulation_reference, dtype=float)
-        for side in ('left', 'right'):
-            if all(f'{side}_{p}' in names for p in ('hip', 'knee', 'ankle')):
-                ih, ik, ia = (names.index(f'{side}_{p}') for p in ('hip', 'knee', 'ankle'))
-                u0 = sref[:, ih] - sref[:, ik]
-                v0 = sref[:, ia] - sref[:, ik]
-                n0 = np.cross(u0, v0)
-                nn0 = np.linalg.norm(n0, axis=-1, keepdims=True)
-                valid_h = nn0[:, 0] > 1e-6
-                if np.any(valid_h):
-                    knee_hinge_refs.append((ih, ik, ia, n0 / np.maximum(nn0, 1e-12), valid_h))
+    knee_hinge_refs = _knee_hinge_references(support_articulation_reference, names)
 
-    knee_refs = []
-    if gate_articulation_reference is not None:
-        ref_pts = np.asarray(gate_articulation_reference, dtype=float)
-        for label, a, b, c, _ in ARTICULATIONS:
-            if label.endswith('_knee') and {a, b, c}.issubset(names):
-                ia, ib, ic = names.index(a), names.index(b), names.index(c)
-                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
-                knee_refs.append((ia, ib, ic, float(np.min(ref_ang)), float(np.max(ref_ang)), float(np.ptp(ref_ang))))
+    knee_refs = _knee_envelopes(gate_articulation_reference, names)
 
     target_pts = None if trajectory_fit_target is None else np.asarray(trajectory_fit_target, dtype=float)
     target_lim = float(trajectory_fit_limit) if trajectory_fit_limit and trajectory_fit_limit > 0. else 0.02
     anatomy_margin = max(float(ANATOMY_FIT_MARGIN) * 10.0, 0.001)
 
-    settling_hw = None
-    settling_denom = 1.0
-    if hold_weights is not None and settling_limit is not None and float(settling_limit) > 0.:
-        hw = np.asarray(hold_weights, dtype=float)
-        if hw.ndim == 3 and hw.shape[0] == count - 1:
-            settling_hw = hw
-            settling_denom = float(np.sqrt(max(float(np.sum(hw)) * 3.0, 1.0)))
-        elif hw.ndim == 2 and hw.shape[0] == count - 1:
-            settling_hw = hw[:, :, None]
-            settling_denom = float(np.sqrt(max(float(np.sum(hw)) * 3.0, 1.0)))
-        elif hw.ndim == 1 and len(hw) == count - 1:
-            settling_hw = hw[:, None, None]
-            settling_denom = float(np.sqrt(max(float(np.sum(hw)) * len(names) * 3.0, 1.0)))
+    settling_hw, settling_denom = _settling_weights(hold_weights, settling_limit, count, names)
 
-    eval_count = [0]
-    best = {'cost': np.inf, 'x': x0.copy()}
     r_len = [None]
 
     def eval_pure(x):
@@ -1274,18 +1300,12 @@ def solve_coupled_ground_smooth_proposal(
                 parts.append(np.maximum(0.0, (float(floor_y) - 0.0010) - ft_d[:, 1]) * 8000.0)
                 parts.append(np.maximum(0.0, (float(floor_y) - 0.0010) - ank_d[:, 1]) * 8000.0)
 
-        if ray_sampler is not None:
-            markers = ray_sampler.sample(q)
-            fitted_rays = projected_foot_vectors(markers, proj)[:, 0]
-            ray_lens = np.linalg.norm(fitted_rays, axis=-1)
-            safe_lens = np.maximum(ray_lens, 1e-9)
-            cross = ray_target_rays[:, 0] * fitted_rays[:, 1] - ray_target_rays[:, 1] * fitted_rays[:, 0]
-            dot = np.sum(ray_target_rays * fitted_rays, axis=-1)
-            ray_angles = np.abs(np.arctan2(cross, dot))
+        if rays is not None:
+            direction, ray_angles = rays.errors(q)
             # Constrain each side independently: pooled rays can hide a sparse stance.
-            parts.append(ray_conf * (cross / safe_lens) * 25.0)
+            parts.append(direction * 25.0)
             parts.append(np.maximum(0.0, ray_angles - np.deg2rad(12.0)) * 250.0)
-            for mask in ray_side_masks.values():
+            for mask in rays.side_masks.values():
                 s_angs = ray_angles[mask]
                 if len(s_angs) >= 3:
                     p95 = float(np.percentile(s_angs, 95))
@@ -1303,14 +1323,7 @@ def solve_coupled_ground_smooth_proposal(
 
         parts.extend(_knee_hinge_residuals(pts, knee_hinge_refs))
 
-        tol_rad = np.deg2rad(1.0)
-        for ia, ib, ic, ref_min, ref_max, ref_rng in knee_refs:
-            cand_ang = angles(pts[:, ia], pts[:, ib], pts[:, ic])
-            parts.append(np.maximum(0.0, (ref_min - tol_rad) - cand_ang) * 80.0)
-            parts.append(np.maximum(0.0, cand_ang - (ref_max + tol_rad)) * 80.0)
-            if ref_rng > np.deg2rad(20.0):
-                min_rng = SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO * ref_rng * 1.03
-                parts.append(np.array([max(0.0, min_rng - float(np.ptp(cand_ang))) * 80.0]))
+        parts.extend(_knee_envelope_residuals(pts, knee_refs))
 
         if settling_hw is not None:
             rel = body_relative_points(pts, names)
@@ -1321,11 +1334,7 @@ def solve_coupled_ground_smooth_proposal(
             parts.append(v_settle * w_settle)
             parts.append(np.array([max(0.0, spd / s_lim - 0.94) * 6000.0]))
 
-        if cyclic and count >= 4:
-            pts_d3 = np.diff(np.concatenate([pts[-2:], pts, pts[:2]], axis=0), n=3, axis=0)
-        else:
-            pts_d3 = np.diff(pts, n=3, axis=0)
-        parts.append(pts_d3.ravel() * 45.0)
+        parts.append(_third_difference(pts, cyclic) * 45.0)
         if cyclic and len(dense_pts) >= 3:
             dense_root_d2 = np.diff(
                 np.concatenate([dense_pts[-1:, rig.root], dense_pts[:, rig.root], dense_pts[:1, rig.root]], axis=0),
@@ -1335,41 +1344,8 @@ def solve_coupled_ground_smooth_proposal(
 
         return np.concatenate(parts), True
 
-    def record(x, res, tracked):
-        eval_count[0] += 1
-        if not tracked:
-            return
-        cost = 0.5 * float(np.dot(res, res))
-        if cost < best['cost']:
-            best['cost'] = cost
-            best['x'] = np.array(x, copy=True)
-
-    def eval_residual(x):
-        res, tracked = eval_pure(x)
-        record(x, res, tracked)
-        return res
-
-    r0 = eval_residual(x0)
-    r_len[0] = len(r0)
-    init_cost = 0.5 * float(np.dot(r0, r0))
-    nfev_used = 0
-    timed_out = False
-    try:
-        # Opt-in: evaluate the finite-difference probes in the shared pool (one owner of parallelism).
-        pooled = ground_pool_enabled()
-        with single_thread_numerics(pooled):
-            sol = least_squares_pooled_fd(
-                eval_residual, eval_pure, record, x0, bounds=(x0 - 0.6, x0 + 0.6),
-                diff_step=1e-4, pool=smooth_probe_pool(len(x0)) if pooled else None,
-                max_nfev=int(max_nfev), ftol=1e-4, xtol=1e-4,
-                tr_options={'initial_trust_radius': 0.1},
-            )
-        nfev_used = int(sol.nfev)
-        x_best = best['x'] if best['cost'] < sol.cost else sol.x
-    except TimeoutError:
-        timed_out = True
-        nfev_used = int(eval_count[0])
-        x_best = best['x']
+    x_best, nfev_used, eval_count, init_cost, final_cost, timed_out = _solve_smooth_modes(
+        eval_pure, x0, max_nfev, reach_width=r_len)
 
     coeffs_opt = basis.base_coeffs.copy()
     coeffs_opt[:, active_spatial] = x_best.reshape(basis.mode_count, len(active_spatial))
@@ -1377,7 +1353,6 @@ def solve_coupled_ground_smooth_proposal(
     pts_opt = rig.decode(q_opt)
 
     # Check if cyclic upper-body seam continuity still needs Fourier smoothing.
-    non_active_cols = [i for i in range(basis.spatial_count) if i not in set(active_spatial)]
     if cyclic and count >= 4 and non_active_cols:
         sc = float(body_scale(pts_opt, names))
         if seam_velocity_excess(pts_opt, fps=float(fps), scale=sc) > 0.:
@@ -1421,14 +1396,7 @@ def solve_coupled_ground_smooth_proposal(
                     )
                     u_parts.append(u_anat.ravel() * 3500.0)
                 if upper_indices:
-                    if cyclic and count >= 4:
-                        u_d3 = np.diff(
-                            np.concatenate([pts_try[-2:, upper_indices], pts_try[:, upper_indices], pts_try[:2, upper_indices]], axis=0),
-                            n=3, axis=0,
-                        )
-                    else:
-                        u_d3 = np.diff(pts_try[:, upper_indices], n=3, axis=0)
-                    u_parts.append(u_d3.ravel() * 40.0)
+                    u_parts.append(_third_difference(pts_try[:, upper_indices], cyclic) * 40.0)
                 res_u = np.concatenate(u_parts)
                 cost_u = 0.5 * float(np.dot(res_u, res_u))
                 if cost_u < best_u['cost']:
@@ -1488,16 +1456,8 @@ def solve_coupled_ground_smooth_proposal(
                 shoes = shoe_vertices(ank_d, ft_d, lat, None, resolved_foot_scale, native_geometry=foot_geom_sides[side])
                 if float(floor_y) - float(np.min(shoes[:, :, 1])) > PLAYBACK_FLOOR_LIMIT_METERS - 0.0001:
                     all_clear = False
-        if ray_sampler is not None:
-            markers_opt = ray_sampler.sample(q_opt)
-            fitted_opt = projected_foot_vectors(markers_opt, proj)[:, 0]
-            cross_opt = ray_target_rays[:, 0] * fitted_opt[:, 1] - ray_target_rays[:, 1] * fitted_opt[:, 0]
-            dot_opt = np.sum(ray_target_rays * fitted_opt, axis=-1)
-            ang_opt = np.abs(np.arctan2(cross_opt, dot_opt))
-            for mask in ray_side_masks.values():
-                s_angs = ang_opt[mask]
-                if len(s_angs) >= 3 and float(np.percentile(s_angs, 95)) > np.deg2rad(14.8):
-                    all_clear = False
+        if rays is not None and not rays.passed(q_opt):
+            all_clear = False
         if settling_hw is not None:
             rel_opt = body_relative_points(pts_opt, names)
             v_settle_opt = (np.diff(rel_opt, axis=0) * float(fps) * settling_hw).ravel() / settling_denom
@@ -1510,9 +1470,9 @@ def solve_coupled_ground_smooth_proposal(
         'status': 'deadline' if timed_out else 'completed',
         'elapsedSeconds': round(monotonic() - started, 3),
         'nfev': int(nfev_used),
-        'evalCount': int(eval_count[0]),
+        'evalCount': int(eval_count),
         'initialCost': float(init_cost),
-        'finalCost': float(best['cost']),
+        'finalCost': float(final_cost),
         'harmonics': int(harmonics),
         'modeCount': int(basis.mode_count),
         'spatialChannels': int(len(active_spatial)),
@@ -1604,13 +1564,62 @@ def _select_leg_pelvis_spatial_columns(basis, rig):
     return active_spatial, non_active_cols, leg_and_pelvis
 
 
+class _SourceRays:
+    """One proposal's calibrated targets and material sampler."""
+
+    def __init__(self, base_sampling, payload, constraint, observations, cyclic):
+        from exercise_motion_pkg.native_foot_observations import SourceFootMarkerSampler
+
+        self.projection = np.asarray(constraint['projection'], dtype=float)
+        self.sampler = SourceFootMarkerSampler(
+            base_sampling, observations, payload.get('nativeFootGeometry'),
+            wrap=bool(cyclic), build_pattern=False)
+        self.targets = np.asarray([obs['targetRay'] for obs in observations], dtype=float)
+        self.confidence = np.asarray([obs['confidenceWeight'] for obs in observations], dtype=float)
+        self.side_masks = {
+            side: np.asarray([obs.get('sourceSide') == side for obs in observations], dtype=bool)
+            for side in ('left', 'right')
+        }
+
+    def _measure(self, coordinates):
+        from exercise_motion_pkg.native_foot_observations import projected_foot_vectors
+
+        fitted = projected_foot_vectors(self.sampler.sample(coordinates), self.projection)[:, 0]
+        cross = self.targets[:, 0] * fitted[:, 1] - self.targets[:, 1] * fitted[:, 0]
+        dot = np.sum(self.targets * fitted, axis=-1)
+        return fitted, cross, np.abs(np.arctan2(cross, dot))
+
+    def errors(self, coordinates):
+        fitted, cross, angles = self._measure(coordinates)
+        lengths = np.maximum(np.linalg.norm(fitted, axis=-1), 1e-9)
+        return self.confidence * (cross / lengths), angles
+
+    def passed(self, coordinates):
+        # Re-sample the winner, including any subsequent upper-body polish.
+        _, _, angles = self._measure(coordinates)
+        passed = True
+        for mask in self.side_masks.values():
+            side = angles[mask]
+            if len(side) >= 3 and float(np.percentile(side, 95)) > np.deg2rad(14.8):
+                passed = False
+        return passed
+
+
+def _bind_source_rays(base_sampling, payload, constraint, cyclic):
+    from exercise_motion_pkg.fit_observations import _source_foot_pose_constraint
+
+    bound = _source_foot_pose_constraint(constraint, sampling_rig=base_sampling)
+    observations = bound.get('sourceFootRayObservations') or []
+    if observations and bound.get('available') and base_sampling.get('materialFrames') is not None:
+        return _SourceRays(base_sampling, payload, bound, observations, cyclic)
+    return None
+
+
 def _build_ray_sampler_context(
     payload, q0, production_sampling_rig, source_projection_constraint, cyclic,
     *, native_foot_tracks=None,
 ):
     """Initialize SourceFootMarkerSampler and target camera rays when available."""
-    from exercise_motion_pkg.fit_observations import _source_foot_pose_constraint
-    from exercise_motion_pkg.native_foot_observations import SourceFootMarkerSampler
 
     base_sampling = (dict(production_sampling_rig(q0))
                      if production_sampling_rig is not None else {})
@@ -1618,24 +1627,10 @@ def _build_ray_sampler_context(
         base_sampling['contactFootTracks'] = native_foot_tracks
     if base_sampling:
         base_sampling['_observationWrap'] = bool(cyclic)
-    ray_sampler = ray_target_rays = ray_conf = proj = None
-    ray_side_masks = {}
+    rays = None
     if source_projection_constraint is not None and production_sampling_rig is not None:
-        bound_spc = _source_foot_pose_constraint(source_projection_constraint, sampling_rig=base_sampling)
-        ray_obs = bound_spc.get('sourceFootRayObservations') or []
-        if ray_obs and bound_spc.get('available') and base_sampling.get('materialFrames') is not None:
-            proj = np.asarray(bound_spc['projection'], dtype=float)
-            ray_sampler = SourceFootMarkerSampler(
-                base_sampling, ray_obs, payload.get('nativeFootGeometry'),
-                wrap=bool(cyclic), build_pattern=False,
-            )
-            ray_target_rays = np.asarray([obs['targetRay'] for obs in ray_obs], dtype=float)
-            ray_conf = np.asarray([obs['confidenceWeight'] for obs in ray_obs], dtype=float)
-            ray_side_masks = {
-                side: np.asarray([obs.get('sourceSide') == side for obs in ray_obs], dtype=bool)
-                for side in ('left', 'right')
-            }
-    return base_sampling, ray_sampler, ray_target_rays, ray_conf, ray_side_masks, proj
+        rays = _bind_source_rays(base_sampling, payload, source_projection_constraint, cyclic)
+    return base_sampling, rays
 
 
 def _upper_body_smooth_polish(
@@ -1687,14 +1682,7 @@ def _upper_body_smooth_polish(
             for ia, ib, ic, tgt_ptp in articulation_excursion_targets:
                 cur_ptp = float(np.ptp(angles(pts_try[:, ia], pts_try[:, ib], pts_try[:, ic])))
                 u_parts.append(np.array([max(0.0, 0.90 * tgt_ptp - cur_ptp) * 800.0]))
-        if cyclic and count >= 4:
-            u_d3 = np.diff(
-                np.concatenate([pts_try[-2:, upper_indices], pts_try[:, upper_indices], pts_try[:2, upper_indices]], axis=0),
-                n=3, axis=0,
-            )
-        else:
-            u_d3 = np.diff(pts_try[:, upper_indices], n=3, axis=0)
-        u_parts.append(u_d3.ravel() * 15.0)
+        u_parts.append(_third_difference(pts_try[:, upper_indices], cyclic) * 15.0)
         res_u = np.concatenate(u_parts)
         cost_u = 0.5 * float(np.dot(res_u, res_u))
         if cost_u < best_u['cost']:
@@ -1765,12 +1753,11 @@ def solve_coupled_forefoot_pivot_proposal(
     from exercise_motion_pkg.fitting.anatomy.repair_residuals import repair_residuals
     from exercise_motion_pkg.contact_sampling import ContactFootIKUnreachable
     from exercise_motion_pkg.contact_interpolation import native_material_playback_residuals, refresh_contact_foot_tracks
-    from exercise_motion_pkg.anatomy_constraints import ARTICULATIONS, angles
+    from exercise_motion_pkg.anatomy_constraints import angles
     from exercise_motion_pkg.kinematic_policy import ANATOMY_FIT_MARGIN
     from exercise_motion_pkg.fit_constraints import weighted_settling_speed
     from exercise_motion_pkg.shoe_geometry import foot_scale_from_pose, shoe_vertices
     from exercise_motion_pkg.native_foot_geometry import validated_native_foot_geometry
-    from exercise_motion_pkg.native_foot_observations import projected_foot_vectors
     from exercise_motion_pkg.fitting.anatomy.motion_geometry import positional_spans
     from exercise_motion_pkg.rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
     from exercise_motion_pkg.kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
@@ -1904,40 +1891,15 @@ def solve_coupled_forefoot_pivot_proposal(
     else:
         lat0, lat_target = None, None
 
-    _, ray_sampler, ray_target_rays, ray_conf, ray_side_masks, proj = _build_ray_sampler_context(
+    _, rays = _build_ray_sampler_context(
         payload, q0, production_sampling_rig, source_projection_constraint, cyclic,
         native_foot_tracks=native_foot_tracks,
     )
 
-    knee_refs = []
-    ankle_refs = []
-    if gate_articulation_reference is not None:
-        ref_pts = np.asarray(gate_articulation_reference, dtype=float)
-        for label, a, b, c, lim_deg in ARTICULATIONS:
-            if label.endswith('_knee') and {a, b, c}.issubset(names):
-                ia, ib, ic = names.index(a), names.index(b), names.index(c)
-                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
-                knee_refs.append((ia, ib, ic, float(np.min(ref_ang)), float(np.max(ref_ang))))
-            elif label.endswith('_ankle') and {a, b, c}.issubset(names):
-                ia, ib, ic = names.index(a), names.index(b), names.index(c)
-                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
-                ankle_refs.append((ia, ib, ic, ref_ang, float(np.deg2rad(max(1.0, float(lim_deg) - 0.8)))))
+    knee_refs, ankle_refs = _leg_angle_references(gate_articulation_reference, names)
 
-    target_pts = None if trajectory_fit_target is None else np.asarray(trajectory_fit_target, dtype=float)
-    target_lim = float(trajectory_fit_limit) if trajectory_fit_limit and float(trajectory_fit_limit) > 0. else 0.02
-    tgt_root_range = (
-        float(np.max(np.linalg.norm(target_pts[:, None, rig.root] - target_pts[None, :, rig.root], axis=-1)))
-        if target_pts is not None else 0.0
-    )
-    from exercise_motion_pkg.anatomy_constraints import body_scale
-    tgt_pos_spans = (
-        positional_spans(target_pts, rig.root)
-        if target_pts is not None else np.zeros(len(names), dtype=float)
-    )
-    tgt_moving_mask = (
-        tgt_pos_spans > 0.08 * max(float(body_scale(target_pts, names)), 1e-3)
-        if target_pts is not None else np.zeros(len(names), dtype=bool)
-    )
+    target_pts, target_lim, tgt_root_range, tgt_pos_spans, tgt_moving_mask = _motion_targets(
+        trajectory_fit_target, trajectory_fit_limit, rig.root, names)
     anat_ref = pts0 if anatomy_reference is None else np.asarray(anatomy_reference, dtype=float)
     anat_margin = max(float(ANATOMY_FIT_MARGIN) * 10.0, 0.002) if anatomy_reference is not None else 0.002
     hw_arr = None if hold_weights is None else np.asarray(hold_weights, dtype=float)
@@ -1950,7 +1912,7 @@ def solve_coupled_forefoot_pivot_proposal(
     feet_midpoint = np.mean(pts0[:, [names.index(f'{s}_foot') for s in sides]], axis=(0, 1))
     if (
         has_native_tracks
-        and ray_sampler is not None
+        and rays is not None
         and len(sides) == 2
         and tgt_root_range > 0.04
         and float(np.ptp(pts0[:, pelvis_i, 1])) < 0.5 * tgt_root_range
@@ -1966,9 +1928,9 @@ def solve_coupled_forefoot_pivot_proposal(
             try:
                 excursions = []
                 for s in sides:
-                    mask = ray_side_masks.get(s)
+                    mask = rays.side_masks.get(s)
                     if mask is not None and np.count_nonzero(mask) >= 4:
-                        ang = np.unwrap(np.arctan2(ray_target_rays[mask, 1], ray_target_rays[mask, 0]))
+                        ang = np.unwrap(np.arctan2(rays.targets[mask, 1], rays.targets[mask, 0]))
                         edge = max(1, min(4, len(ang) // 8))
                         rest_ang = float(np.median(np.r_[ang[:edge], ang[-edge:]]))
                         ex = np.abs(ang - rest_ang)
@@ -2128,16 +2090,10 @@ def solve_coupled_forefoot_pivot_proposal(
                 parts.append(((ank[:, 1] - ref['ankleYTarget']) * 30.0).ravel())
                 theta_cur = np.arcsin(np.clip((ank[:, 1] - float(floor_y)) / max(ref['lever'], 1e-6), -0.99, 0.99))
                 parts.append(((theta_cur - ref['thetaTarget']) * 15.0).ravel())
-        if ray_sampler is not None:
-            markers = ray_sampler.sample(q)
-            fitted_rays = projected_foot_vectors(markers, proj)[:, 0]
-            ray_lens = np.linalg.norm(fitted_rays, axis=-1)
-            safe_lens = np.maximum(ray_lens, 1e-9)
-            cross = ray_target_rays[:, 0] * fitted_rays[:, 1] - ray_target_rays[:, 1] * fitted_rays[:, 0]
-            dot = np.sum(ray_target_rays * fitted_rays, axis=-1)
-            ray_angles = np.abs(np.arctan2(cross, dot))
-            parts.append(ray_conf * (cross / safe_lens) * 2.5)
-            parts.append(np.maximum(0.0, ray_angles - np.deg2rad(12.5)) * np.sqrt(ray_conf) * 250.0)
+        if rays is not None:
+            direction, ray_angles = rays.errors(q)
+            parts.append(direction * 2.5)
+            parts.append(np.maximum(0.0, ray_angles - np.deg2rad(12.5)) * np.sqrt(rays.confidence) * 250.0)
         if target_pts is not None:
             diff = (pts - target_pts).ravel()
             rms_ratio = float(np.linalg.norm(diff)) / (target_lim * np.sqrt(pts.size))
@@ -2173,11 +2129,7 @@ def solve_coupled_forefoot_pivot_proposal(
             parts.append(((pts[:, pelvis_i] @ lat0 - lat_target) * 8.0).ravel())
         anat_err, _ = repair_residuals(pts, names, reference=anat_ref, margin=anat_margin)
         parts.append(anat_err.ravel() * 400.0)
-        if cyclic and count >= 4:
-            d3 = np.diff(np.concatenate([pts[-2:], pts, pts[:2]], axis=0), n=3, axis=0)
-        else:
-            d3 = np.diff(pts, n=3, axis=0)
-        parts.append(d3.ravel() * 30.0)
+        parts.append(_third_difference(pts, cyclic) * 30.0)
         return np.concatenate(parts), True
 
     def record_res(x, res, tracked):
@@ -2291,16 +2243,8 @@ def solve_coupled_forefoot_pivot_proposal(
     if all_clear and has_native_tracks:
         if mat_opt.size and float(np.max(np.linalg.norm(mat_opt.reshape(len(dense_cursors), -1, 3), axis=-1))) > PLAYBACK_CONTACT_LIMIT_METERS - 0.00005:
             all_clear = False
-    if all_clear and ray_sampler is not None:
-        markers_opt = ray_sampler.sample(q_opt)
-        fitted_opt = projected_foot_vectors(markers_opt, proj)[:, 0]
-        cross_opt = ray_target_rays[:, 0] * fitted_opt[:, 1] - ray_target_rays[:, 1] * fitted_opt[:, 0]
-        dot_opt = np.sum(ray_target_rays * fitted_opt, axis=-1)
-        ang_opt = np.abs(np.arctan2(cross_opt, dot_opt))
-        for mask in ray_side_masks.values():
-            s_angs = ang_opt[mask]
-            if len(s_angs) >= 3 and float(np.percentile(s_angs, 95)) > np.deg2rad(14.8):
-                all_clear = False
+    if all_clear and rays is not None:
+        all_clear = rays.passed(q_opt)
     for ia, ib, ic, ref_min, ref_max in knee_refs:
         cand_ang = angles(pts_opt[:, ia], pts_opt[:, ib], pts_opt[:, ic])
         if float(np.min(cand_ang)) < ref_min - np.deg2rad(1.0) or float(np.max(cand_ang)) > ref_max + np.deg2rad(1.0):
@@ -2352,11 +2296,10 @@ def solve_coupled_nonfoot_smooth_proposal(
 ):
     """Smooth symmetric cyclic proposal for pinned non-foot support (e.g. knee/ankle)."""
     from exercise_motion_pkg.fitting.anatomy.repair_residuals import repair_residuals
-    from exercise_motion_pkg.anatomy_constraints import ARTICULATIONS, angles, body_scale
+    from exercise_motion_pkg.anatomy_constraints import angles, body_scale
     from exercise_motion_pkg.kinematic_policy import ANATOMY_FIT_MARGIN
     from exercise_motion_pkg.fit_observations import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO
     from exercise_motion_pkg.fit_constraints import weighted_settling_speed
-    from exercise_motion_pkg.native_foot_observations import projected_foot_vectors
     from exercise_motion_pkg.fitting.anatomy.motion_geometry import positional_spans
     from exercise_motion_pkg.quarter_frame_playback import seam_velocity_excess
     from exercise_motion_pkg.rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
@@ -2377,7 +2320,7 @@ def solve_coupled_nonfoot_smooth_proposal(
     if not active_spatial:
         return q0.copy(), {'status': 'no_active_spatial_channels', 'nfev': 0, 'allMarginsClear': False}
 
-    base_sampling, ray_sampler, ray_target_rays, ray_conf, ray_side_masks, proj = _build_ray_sampler_context(
+    base_sampling, rays = _build_ray_sampler_context(
         payload, q0, production_sampling_rig, source_projection_constraint, cyclic,
     )
 
@@ -2411,35 +2354,10 @@ def solve_coupled_nonfoot_smooth_proposal(
         for ji, frames_j, tgt_frames, tgt_mean, dense_idx in pin_entries
     ]
 
-    knee_refs = []
-    ankle_refs = []
-    if gate_articulation_reference is not None:
-        ref_pts = np.asarray(gate_articulation_reference, dtype=float)
-        for label, a, b, c, lim_deg in ARTICULATIONS:
-            if label.endswith('_knee') and {a, b, c}.issubset(names):
-                ia, ib, ic = names.index(a), names.index(b), names.index(c)
-                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
-                knee_refs.append((ia, ib, ic, float(np.min(ref_ang)), float(np.max(ref_ang))))
-            elif label.endswith('_ankle') and {a, b, c}.issubset(names):
-                ia, ib, ic = names.index(a), names.index(b), names.index(c)
-                ref_ang = angles(ref_pts[:, ia], ref_pts[:, ib], ref_pts[:, ic])
-                ankle_refs.append((ia, ib, ic, ref_ang, float(np.deg2rad(max(1.0, float(lim_deg) - 0.8)))))
+    knee_refs, _ = _leg_angle_references(gate_articulation_reference, names)
 
-    target_pts = None if trajectory_fit_target is None else np.asarray(trajectory_fit_target, dtype=float)
-    target_lim = float(trajectory_fit_limit) if trajectory_fit_limit and float(trajectory_fit_limit) > 0. else 0.02
-    tgt_root_range = (
-        float(np.max(np.linalg.norm(target_pts[:, None, rig.root] - target_pts[None, :, rig.root], axis=-1)))
-        if target_pts is not None else 0.0
-    )
-    from exercise_motion_pkg.anatomy_constraints import body_scale
-    tgt_pos_spans = (
-        positional_spans(target_pts, rig.root)
-        if target_pts is not None else np.zeros(len(names), dtype=float)
-    )
-    tgt_moving_mask = (
-        tgt_pos_spans > 0.08 * max(float(body_scale(target_pts, names)), 1e-3)
-        if target_pts is not None else np.zeros(len(names), dtype=bool)
-    )
+    target_pts, target_lim, tgt_root_range, tgt_pos_spans, tgt_moving_mask = _motion_targets(
+        trajectory_fit_target, trajectory_fit_limit, rig.root, names)
     anat_ref = pts0 if anatomy_reference is None else np.asarray(anatomy_reference, dtype=float)
     anat_margin = max(float(ANATOMY_FIT_MARGIN) * 10.0, 0.001)
     hw_arr = None if hold_weights is None else np.asarray(hold_weights, dtype=float)
@@ -2449,7 +2367,7 @@ def solve_coupled_nonfoot_smooth_proposal(
     lower_joint_ranges = []
     upper_joint_ranges = []
     if target_pts is not None:
-        tgt_spans = positional_spans(target_pts, rig.root)
+        tgt_spans = tgt_pos_spans
         scale_est = float(body_scale(target_pts, names))
         for ji, jname in enumerate(names):
             tgt_r = float(tgt_spans[ji])
@@ -2472,8 +2390,6 @@ def solve_coupled_nonfoot_smooth_proposal(
                     upper_art_targets.append(entry)
 
     x0 = basis.base_coeffs[:, active_spatial].copy().ravel()
-    best = {'cost': np.inf, 'x': x0.copy()}
-    eval_count = [0]
     stage1_deadline = None if deadline is None else started + max(2.0, (deadline - started) * 0.78)
 
     def eval_res_pure(x):
@@ -2494,16 +2410,10 @@ def solve_coupled_nonfoot_smooth_proposal(
                 mag_d = np.linalg.norm(err_d, axis=-1)
                 parts.append((err_d * 8000.0).ravel())
                 parts.append((np.maximum(0.0, mag_d - 0.00035) * 20000.0).ravel())
-        if ray_sampler is not None:
-            markers = ray_sampler.sample(q)
-            fitted_rays = projected_foot_vectors(markers, proj)[:, 0]
-            ray_lens = np.linalg.norm(fitted_rays, axis=-1)
-            safe_lens = np.maximum(ray_lens, 1e-9)
-            cross = ray_target_rays[:, 0] * fitted_rays[:, 1] - ray_target_rays[:, 1] * fitted_rays[:, 0]
-            dot = np.sum(ray_target_rays * fitted_rays, axis=-1)
-            ray_angles = np.abs(np.arctan2(cross, dot))
-            parts.append(ray_conf * (cross / safe_lens) * 0.5)
-            parts.append(np.maximum(0.0, ray_angles - np.deg2rad(13.5)) * np.sqrt(ray_conf) * 50.0)
+        if rays is not None:
+            direction, ray_angles = rays.errors(q)
+            parts.append(direction * 0.5)
+            parts.append(np.maximum(0.0, ray_angles - np.deg2rad(13.5)) * np.sqrt(rays.confidence) * 50.0)
         if target_pts is not None:
             diff = (pts - target_pts).ravel()
             rms_ratio = float(np.linalg.norm(diff)) / (target_lim * np.sqrt(pts.size))
@@ -2532,11 +2442,7 @@ def solve_coupled_nonfoot_smooth_proposal(
             parts.append(np.array([max(0.0, 0.90 * tgt_ptp - cur_ptp) * 800.0]))
         anat_err, _ = repair_residuals(pts, names, reference=anat_ref, margin=anat_margin)
         parts.append(anat_err.ravel() * 2000.0)
-        if cyclic and count >= 4:
-            pts_d3 = np.diff(np.concatenate([pts[-2:], pts, pts[:2]], axis=0), n=3, axis=0)
-        else:
-            pts_d3 = np.diff(pts, n=3, axis=0)
-        parts.append(pts_d3.ravel() * 15.0)
+        parts.append(_third_difference(pts, cyclic) * 15.0)
         if cyclic and count >= 4:
             pts_root_d2 = np.diff(
                 np.concatenate([pts[-1:, rig.root], pts[:, rig.root], pts[:1, rig.root]], axis=0),
@@ -2545,35 +2451,8 @@ def solve_coupled_nonfoot_smooth_proposal(
             parts.append(pts_root_d2.ravel() * 30.0)
         return np.concatenate(parts), True
 
-    def record_res(x, res, tracked):
-        eval_count[0] += 1
-        cost = 0.5 * float(np.dot(res, res))
-        if cost < best['cost']:
-            best['cost'] = cost
-            best['x'] = np.array(x, copy=True)
-
-    def eval_res(x):
-        if stage1_deadline is not None and monotonic() >= stage1_deadline:
-            raise TimeoutError('coupled nonfoot smooth proposal deadline exceeded')
-        res, tracked = eval_res_pure(x)
-        record_res(x, res, tracked)
-        return res
-
-    r0 = eval_res(x0)
-    init_cost = 0.5 * float(np.dot(r0, r0))
-    nfev_used = 0
-    try:
-        sol = least_squares_pooled_fd(
-            eval_res, eval_res_pure, record_res, x0, bounds=(x0 - 0.6, x0 + 0.6),
-            diff_step=1e-4, pool=smooth_probe_pool(len(x0)),
-            max_nfev=int(max_nfev), ftol=1e-4, xtol=1e-4,
-            tr_options={'initial_trust_radius': 0.1},
-        )
-        nfev_used = int(sol.nfev)
-        x_best = best['x'] if best['cost'] < sol.cost else sol.x
-    except TimeoutError:
-        nfev_used = int(eval_count[0])
-        x_best = best['x']
+    x_best, nfev_used, eval_count, init_cost, final_cost, _ = _solve_smooth_modes(
+        eval_res_pure, x0, max_nfev, deadline=stage1_deadline)
 
     coeffs_opt = basis.base_coeffs.copy()
     coeffs_opt[:, active_spatial] = x_best.reshape(basis.mode_count, len(active_spatial))
@@ -2603,16 +2482,8 @@ def solve_coupled_nonfoot_smooth_proposal(
         sc = float(body_scale(pts_opt, names))
         if seam_velocity_excess(pts_opt, fps=float(fps), scale=sc) > 0.:
             all_clear = False
-    if all_clear and ray_sampler is not None:
-        markers_opt = ray_sampler.sample(q_opt)
-        fitted_opt = projected_foot_vectors(markers_opt, proj)[:, 0]
-        cross_opt = ray_target_rays[:, 0] * fitted_opt[:, 1] - ray_target_rays[:, 1] * fitted_opt[:, 0]
-        dot_opt = np.sum(ray_target_rays * fitted_opt, axis=-1)
-        ang_opt = np.abs(np.arctan2(cross_opt, dot_opt))
-        for mask in ray_side_masks.values():
-            s_angs = ang_opt[mask]
-            if len(s_angs) >= 3 and float(np.percentile(s_angs, 95)) > np.deg2rad(14.8):
-                all_clear = False
+    if all_clear and rays is not None:
+        all_clear = rays.passed(q_opt)
     if all_clear and target_pts is not None and tgt_root_range > 0.04:
         cur_root_range = float(np.max(np.linalg.norm(pts_opt[:, None, rig.root] - pts_opt[None, :, rig.root], axis=-1)))
         if cur_root_range < 0.905 * tgt_root_range:
@@ -2631,16 +2502,13 @@ def solve_coupled_nonfoot_smooth_proposal(
             cur_ptp = float(np.ptp(angles(pts_opt[:, ia], pts_opt[:, ib], pts_opt[:, ic])))
             if cur_ptp / tgt_ptp < min_art_ratio:
                 all_clear = False
-    if all_clear and has_hold_settling:
-        if float(weighted_settling_speed(pts_opt, names, float(fps), hw_arr)) > float(settling_limit):
-            all_clear = False
     return q_opt, {
         'status': 'completed',
         'elapsedSeconds': round(monotonic() - started, 3),
         'nfev': int(nfev_used),
-        'evalCount': int(eval_count[0]),
+        'evalCount': int(eval_count),
         'initialCost': float(init_cost),
-        'finalCost': float(best['cost']),
+        'finalCost': float(final_cost),
         'maxPinContactErrorMeters': float(max_pin_err),
         'allMarginsClear': bool(all_clear),
         'sagittalTorso': basis.sagittal_torso,

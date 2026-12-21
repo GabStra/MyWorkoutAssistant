@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import dataclass
 import json
 import math
 import re
@@ -1283,6 +1284,26 @@ def validate_source_pose_endpoints_against_contract(
     }
 
 
+def _unwrap_angles(angles: list[float]) -> list[float]:
+    unwrapped = [float(angles[0])]
+    for angle in angles[1:]:
+        delta = float(angle) - unwrapped[-1]
+        delta = (delta + math.pi) % (2.0 * math.pi) - math.pi
+        unwrapped.append(unwrapped[-1] + delta)
+    return unwrapped
+
+
+def _payload_frames_and_joint_names(
+    payload: dict[str, Any], frames_override: list[Any] | None = None,
+) -> tuple[list[dict[str, Any]], list[str]] | None:
+    frames_value = frames_override if frames_override is not None else payload.get("frames")
+    joint_names_value = payload.get("jointNames")
+    if not isinstance(frames_value, list) or not isinstance(joint_names_value, list):
+        return None
+    return ([frame for frame in frames_value if isinstance(frame, dict)],
+            [str(name) for name in joint_names_value])
+
+
 def source_foot_orientation_phase_tracks(
     source_pose_payload: dict[str, Any], support_evidence: dict[str, Any],
 ) -> dict[str, dict[str, Any]]:
@@ -1348,11 +1369,7 @@ def source_foot_orientation_phase_tracks(
                 or usable[-1][0] < pose_times[-1] - tolerance
                 or max(intervals) > 3.0 * median_interval + 1e-9):
             continue
-        unwrapped = [float(usable[0][1])]
-        for _, angle, _, _, _ in usable[1:]:
-            delta = float(angle) - unwrapped[-1]
-            delta = (delta + math.pi) % (2.0 * math.pi) - math.pi
-            unwrapped.append(unwrapped[-1] + delta)
+        unwrapped = _unwrap_angles([row[1] for row in usable])
         values = [value - unwrapped[0] for value in unwrapped]
         value_range = float(max(values) - min(values))
         sample_frame_indices = [min(range(len(pose_times)), key=lambda index: abs(pose_times[index] - row[0]))
@@ -2009,11 +2026,7 @@ def output_foot_orientation_phase_tracks(
                 # A foot vector parallel to the camera axis has no observable
                 # image-plane heading; an atan2 fallback would fabricate one.
                 continue
-        unwrapped = [angles[0]]
-        for angle in angles[1:]:
-            delta = angle - unwrapped[-1]
-            delta = (delta + math.pi) % (2.0 * math.pi) - math.pi
-            unwrapped.append(unwrapped[-1] + delta)
+        unwrapped = _unwrap_angles(angles)
         values = [value - unwrapped[0] for value in unwrapped]
         value_range = float(max(values) - min(values))
         tracks[side] = {
@@ -2169,42 +2182,26 @@ def observable_motion_flexion_range(frames: list[dict[str, Any]], regions: list[
     return max(ranges, default=0.0)
 
 
-def elbow_flexion_range_ratio(frames: list[dict[str, Any]], *, side: str) -> float:
+def _flexion_range_ratio(frames, proximal, joint, distal):
     angles: list[float] = []
     for frame in frames:
         joints = frame.get("joints")
         if not isinstance(joints, dict):
             continue
-        angle = joint_angle_from_payload(
-            joints,
-            f"{side}_shoulder",
-            f"{side}_elbow",
-            f"{side}_wrist",
-        )
+        angle = joint_angle_from_payload(joints, proximal, joint, distal)
         if angle is not None:
             angles.append(angle)
     if len(angles) < DETERMINISTIC_SUPPORT_MIN_SAMPLE_COUNT:
         return 0.0
     return (max(angles) - min(angles)) / 180.0
+
+
+def elbow_flexion_range_ratio(frames: list[dict[str, Any]], *, side: str) -> float:
+    return _flexion_range_ratio(frames, f"{side}_shoulder", f"{side}_elbow", f"{side}_wrist")
 
 
 def knee_flexion_range_ratio(frames: list[dict[str, Any]], *, side: str) -> float:
-    angles: list[float] = []
-    for frame in frames:
-        joints = frame.get("joints")
-        if not isinstance(joints, dict):
-            continue
-        angle = joint_angle_from_payload(
-            joints,
-            f"{side}_hip",
-            f"{side}_knee",
-            f"{side}_ankle",
-        )
-        if angle is not None:
-            angles.append(angle)
-    if len(angles) < DETERMINISTIC_SUPPORT_MIN_SAMPLE_COUNT:
-        return 0.0
-    return (max(angles) - min(angles)) / 180.0
+    return _flexion_range_ratio(frames, f"{side}_hip", f"{side}_knee", f"{side}_ankle")
 
 
 def target_motion_contract_from_ranking_payload(ranking_payload: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -2436,6 +2433,257 @@ def complete_source_pair_phase_metrics(
             }} if open_sequence else {})}
 
 
+@dataclass(frozen=True)
+class _PhaseClip:
+    frames: list[dict[str, Any]]
+    frame_indices: list[int] | None
+    joint_names: list[str]
+    root: str
+    height: float
+    complexity: str
+    profile: dict[str, Any] | None
+    spec: dict[str, Any] | None
+    requires_return: bool
+    preferred_region: str
+    preferred_joint: Callable[[str], bool] | None
+    upper_body: bool
+    lower_body: bool
+
+    def missing(self, reason):
+        return empty_full_repetition_phase_completeness_metrics(
+            required=True, reason=reason, frame_count=len(self.frames), movement_complexity=self.complexity,
+        )
+
+    def angle_track(self):
+        return dominant_joint_angle_phase_track(
+            self.frames, upper_body=self.upper_body, lower_body=self.lower_body,
+        )
+
+    def source_axis_track(self, joint_names):
+        return source_pose_dominant_root_relative_axis_track(
+            self.frames, joint_names=joint_names, root_joint=self.root,
+            min_frames=SOURCE_CUT_POSE_PHASE_COMPLETENESS_MIN_FRAMES,
+            preferred_joint_predicate=self.preferred_joint,
+            allow_all_joint_fallback=self.preferred_joint is None,
+        )
+
+    def observability(self, foot_tracks):
+        if self.spec is None:
+            return None
+        return materialized_observable_motion_spec_metrics(
+            self.frames, spec=self.spec, body_span=self.height, foot_orientation_tracks=foot_tracks,
+        )
+
+
+def _source_phase_spec(payload, motion_contract, observable_spec):
+    observed_frames = payload.get("frames")
+    reviewed_relation = False
+    if isinstance(motion_contract, dict) and observable_spec is not None:
+        bilateral = motion_contract.get("bilateralExecution")
+        reviewed_relation = (
+            motion_contract.get("bilateralExecutionAuthority") == "structured_definition"
+            and isinstance(bilateral, dict)
+            and bilateral.get("legs") == "mirrored"
+            and observable_spec.get("primaryAxis") == "horizontal"
+            and observable_spec.get("motionPattern") == "body_away_from_anchor"
+            and {"knees", "hips"}.issubset(set(observable_spec.get("primaryMovingRegions", [])))
+            and {"feet", "torso"}.issubset(set(observable_spec.get("referenceRegions", [])))
+        )
+    if observable_spec is not None and reviewed_relation:
+        clock_evidence = payload.get("sourceFrameClockEvidence")
+        if (isinstance(clock_evidence, dict)
+                and clock_evidence.get("verified") is True
+                and clock_evidence.get("sourceVideoSha256")
+                == payload.get("sourceVideoSha256")
+                and isinstance(observed_frames, list)
+                and all(
+                    isinstance(frame, dict)
+                    and frame.get("_verifiedSourcePoseAssociationAuthority")
+                    is _SOURCE_PHASE_ASSOCIATION_AUTHORITY
+                    for frame in observed_frames
+                )
+                and re.fullmatch(
+                    r"[0-9a-f]{64}",
+                    str(clock_evidence.get("clockSha256") or "").casefold(),
+                )):
+            observable_spec = {
+                **observable_spec,
+                "bilateralPhaseRelations": ["knees_relative_to_shoulders_horizontal"],
+                "verifiedSourceVideoSha256": str(payload["sourceVideoSha256"]).casefold(),
+                "verifiedSourceFrameClockSha256": str(
+                    clock_evidence["clockSha256"]).casefold(),
+            }
+    return observable_spec
+
+
+def _phase_clip(payload, exercise_name, ranking_payload, chunk_estimate, *, source: bool):
+    """Prepare a fresh clip for each gate, retaining the source's exposure indices."""
+    complexity = movement_complexity_for_validation(
+        exercise_name,
+        ranking_payload=ranking_payload,
+        chunk_estimate=chunk_estimate,
+    ).strip().lower()
+    motion_contract = target_motion_contract_from_ranking_payload(ranking_payload)
+    target_motion_profile = target_motion_profile_for_exercise(
+        exercise_name,
+        contract=motion_contract,
+    )
+    observable_spec = observable_motion_spec_for_contract(motion_contract)
+    if source:
+        observable_spec = _source_phase_spec(payload, motion_contract, observable_spec)
+
+    def empty(reason, count=0, *, required=True):
+        return empty_full_repetition_phase_completeness_metrics(
+            required=required, reason=reason, movement_complexity=complexity, frame_count=count,
+        )
+
+    requires_return = observable_motion_spec_requires_return(motion_contract)
+    if motion_contract is not None and not requires_return:
+        return empty("completion_mode_does_not_require_repetition_phase_return", required=False)
+    if complexity not in {"simple", "compound"} and target_motion_profile is None and not requires_return:
+        return empty("movement_complexity_does_not_require_repetition_phase_return", required=False)
+    frames_value = payload.get("frames")
+    joint_names_value = payload.get("jointNames")
+    if not isinstance(frames_value, list) or not isinstance(joint_names_value, list):
+        return empty("missing_source_pose_frames_or_joint_names" if source else "missing_frames_or_joint_names")
+    if source:
+        frame_indices = [i for i, frame in enumerate(frames_value) if isinstance(frame, dict)]
+        frames = [frames_value[i] for i in frame_indices]
+        if len(frames) < SOURCE_CUT_POSE_PHASE_COMPLETENESS_MIN_FRAMES:
+            return empty("insufficient_source_pose_samples", len(frames))
+    else:
+        frame_indices = None
+        frames = [frame for frame in frames_value if isinstance(frame, dict) and not frame.get("syntheticLoopBridge")]
+        if not frames:
+            frames = [frame for frame in frames_value if isinstance(frame, dict)]
+        if len(frames) < FULL_REPETITION_PHASE_COMPLETENESS_MIN_FRAMES:
+            return empty("insufficient_frames", len(frames))
+    joint_names = [str(name) for name in joint_names_value]
+    root_joint = str(payload.get("rootJoint") or "")
+    if root_joint not in joint_names:
+        if source:
+            return empty("missing_source_pose_root_joint", len(frames))
+        root_joint = next((name for name in ("pelvis", "hips", "root") if name in joint_names), "")
+    if not source and not root_joint:
+        return empty("missing_root_joint", len(frames))
+    body_height = body_height_from_payload_frames(frames)
+    if body_height <= 1e-6:
+        return empty("invalid_source_pose_body_height" if source else "invalid_body_height", len(frames))
+    lower_body_target = exercise_requires_lower_body_motion(exercise_name, contract=motion_contract)
+    distal_lower_body_target = (
+        isinstance(target_motion_profile, dict)
+        and target_motion_profile.get("profile") == DISTAL_LEG_VERTICAL_RAISE_PROFILE_KEY
+    )
+    primary_regions = {
+        str(region).strip().lower()
+        for region in (observable_spec or {}).get("primaryMovingRegions", [])
+        if str(region).strip()
+    }
+    preferred_joint_region, preferred_joint_predicate, upper_body_target = phase_joint_preference(
+        primary_regions=primary_regions,
+        lower_body_target=lower_body_target,
+        distal_lower_body_target=distal_lower_body_target,
+        movement_complexity=complexity,
+    )
+    return _PhaseClip(
+        frames, frame_indices, joint_names, root_joint, body_height, complexity,
+        target_motion_profile, observable_spec, requires_return, preferred_joint_region,
+        preferred_joint_predicate, upper_body_target, lower_body_target,
+    )
+
+
+class _PhaseSignal:
+    """Measurements only. Each gate decides what qualifies as a complete return."""
+
+    def __init__(self, clip, dominant, values):
+        self.clip = clip
+        self.dominant = dominant
+        self.raw_range = float(dominant["range"])
+        self.evidence = phase_track_signal_evidence(values)
+        self.values = values = self.evidence["smoothedValues"]
+        self.maximum, self.minimum = max(values), min(values)
+        self.phase_range = self.maximum - self.minimum
+        self.range_ratio = self.raw_range / (parse_optional_float(dominant.get("rangeNormalization")) or clip.height)
+        self.delta = abs(float(values[-1]) - float(values[0])) / max(self.phase_range, 1e-8)
+        self.min_index, self.max_index = values.index(self.minimum), values.index(self.maximum)
+        self.edge = max(1, int(round((len(values) - 1) * FULL_REPETITION_PHASE_COMPLETENESS_EDGE_MARGIN_RATIO)))
+        last = len(values) - 1 - self.edge
+        self.interior_min = self.edge <= self.min_index <= last
+        self.interior_max = self.edge <= self.max_index <= last
+        self.has_interior_extreme = self.interior_min or self.interior_max
+        self.finish_at_extreme = self.min_index >= last or self.max_index >= last
+
+    def measurements(self, observable_metrics, *, coverage=None, frame_indices=None, complete=True):
+        clip, track = self.clip, self.dominant
+        result = {
+            "movementComplexity": clip.complexity,
+            "targetMotionProfile": clip.profile.get("profile") if clip.profile is not None else None,
+            "observableMotionSpec": clip.spec,
+            "frameCount": len(clip.frames),
+            "sampleCount": len(self.values),
+        }
+        if frame_indices is not None:
+            result["sampleFrameIndices"] = frame_indices
+            result["phaseEvidenceCoverage"] = coverage
+        result.update({
+            "bodyHeight": clip.height,
+            "dominantJoint": track["joint"],
+            "dominantJointSelection": track.get("selection"),
+        })
+        if complete:
+            if clip.frame_indices is None:
+                result["dominantMotionUnit"] = track.get("motionUnit") or "body_height_ratio"
+                if track.get("motionUnit") == "aspect_corrected_image_plane_radian":
+                    result["dominantSourceSampleTimesSec"] = track["sourceSampleTimesSec"]
+                    result["dominantSourceObservationFrameIndices"] = track["sourceObservationFrameIndices"]
+            elif track.get("referenceJoint"):
+                result["dominantReferenceJoint"] = track["referenceJoint"]
+        result.update({
+            "preferredJointRegion": clip.preferred_region,
+            "dominantAxis": track["axis"],
+            "dominantAxisFallback": track.get("axisFallback"),
+            "dominantMotionRange": self.raw_range,
+            "dominantMotionRawRange": self.raw_range,
+        })
+        if complete:
+            result["phaseMotionRange"] = self.phase_range
+        result["dominantMotionRangeRatio"] = self.range_ratio
+        if clip.frame_indices is None:
+            result["minDominantMotionRangeRatio"] = FULL_REPETITION_PHASE_COMPLETENESS_MIN_RANGE_RATIO
+        else:
+            result["motionResolutionMethod"] = "clip_noise_separation"
+        result["observableMotionMetrics"] = observable_metrics
+        result["phaseSignalEvidence"] = {k: v for k, v in self.evidence.items() if k != "smoothedValues"}
+        return result
+
+    def endpoints(self, frame_index):
+        return {
+            "startValue": float(self.values[0]),
+            "endValue": float(self.values[-1]),
+            "minValue": float(self.minimum),
+            "maxValue": float(self.maximum),
+            "minFrameIndex": frame_index(self.min_index),
+            "maxFrameIndex": frame_index(self.max_index),
+            "edgeMarginFrameCount": self.edge,
+            "endpointPhaseDeltaRatio": self.delta,
+            "maxEndpointPhaseDeltaRatio": FULL_REPETITION_PHASE_COMPLETENESS_MAX_ENDPOINT_DELTA_RATIO,
+        }
+
+    def runs(self, phase_runs, frame_index):
+        return {
+            "majorPhaseRuns": [
+                {"phase": phase, "startFrameIndex": frame_index(start), "endFrameIndex": frame_index(end),
+                 "extremumFrameIndex": frame_index((max if phase == "high" else min)(
+                     range(start, end + 1), key=self.values.__getitem__))}
+                for phase, start, end in phase_runs
+            ],
+            "finishAtExtreme": self.finish_at_extreme,
+            "requiresReturn": self.clip.requires_return,
+            "interiorMin": self.interior_min,
+            "interiorMax": self.interior_max,
+        }
+
+
 def full_repetition_phase_completeness_metrics_from_payload(
     payload: dict[str, Any],
     *,
@@ -2461,113 +2709,23 @@ def full_repetition_phase_completeness_metrics_from_payload(
             member_intervals=unit['memberIntervals'], semantic_answer=unit['semanticAnswer'])
         metrics['preservedSourceExecutionUnit'] = True
         return metrics
-    complexity = movement_complexity_for_validation(
-        exercise_name,
-        ranking_payload=ranking_payload,
-        chunk_estimate=chunk_estimate,
-    ).strip().lower()
-    motion_contract = target_motion_contract_from_ranking_payload(ranking_payload)
-    target_motion_profile = target_motion_profile_for_exercise(
-        exercise_name,
-        contract=motion_contract,
-    )
-    observable_spec = observable_motion_spec_for_contract(motion_contract)
-    requires_return = observable_motion_spec_requires_return(motion_contract)
-    if motion_contract is not None and not requires_return:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=False,
-            reason="completion_mode_does_not_require_repetition_phase_return",
-            movement_complexity=complexity,
-        )
-    required = (
-        complexity in {"simple", "compound"}
-        or target_motion_profile is not None
-        or requires_return
-    )
-    if not required:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=False,
-            reason="movement_complexity_does_not_require_repetition_phase_return",
-            movement_complexity=complexity,
-        )
-    frames_value = payload.get("frames")
-    joint_names_value = payload.get("jointNames")
-    if not isinstance(frames_value, list) or not isinstance(joint_names_value, list):
-        return empty_full_repetition_phase_completeness_metrics(
-            required=True,
-            reason="missing_frames_or_joint_names",
-            movement_complexity=complexity,
-        )
-    frames = [
-        frame
-        for frame in frames_value
-        if isinstance(frame, dict) and not bool(frame.get("syntheticLoopBridge"))
-    ]
-    if not frames:
-        frames = [frame for frame in frames_value if isinstance(frame, dict)]
-    if len(frames) < FULL_REPETITION_PHASE_COMPLETENESS_MIN_FRAMES:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=True,
-            reason="insufficient_frames",
-            frame_count=len(frames),
-            movement_complexity=complexity,
-        )
-    joint_names = [str(name) for name in joint_names_value]
-    root_joint = str(payload.get("rootJoint") or "")
-    if root_joint not in joint_names:
-        root_joint = next((name for name in ("pelvis", "hips", "root") if name in joint_names), "")
-    if not root_joint:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=True,
-            reason="missing_root_joint",
-            frame_count=len(frames),
-            movement_complexity=complexity,
-        )
-
-    body_height = body_height_from_payload_frames(frames)
-    if body_height <= 1e-6:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=True,
-            reason="invalid_body_height",
-            frame_count=len(frames),
-            movement_complexity=complexity,
-        )
-    lower_body_target = exercise_requires_lower_body_motion(exercise_name, contract=motion_contract)
-    distal_lower_body_target = (
-        isinstance(target_motion_profile, dict)
-        and target_motion_profile.get("profile") == DISTAL_LEG_VERTICAL_RAISE_PROFILE_KEY
-    )
-    primary_regions = {
-        str(region).strip().lower()
-        for region in (observable_spec or {}).get("primaryMovingRegions", [])
-        if str(region).strip()
-    }
-    preferred_joint_region, preferred_joint_predicate, upper_body_target = phase_joint_preference(
-        primary_regions=primary_regions,
-        lower_body_target=lower_body_target,
-        distal_lower_body_target=distal_lower_body_target,
-        movement_complexity=complexity,
-    )
+    clip = _phase_clip(payload, exercise_name, ranking_payload, chunk_estimate, source=False)
+    if not isinstance(clip, _PhaseClip):
+        return clip
+    observable_spec = clip.spec
     dominant = dominant_root_relative_axis_track(
-        frames,
-        joint_names=joint_names,
-        root_joint=root_joint,
-        preferred_joint_predicate=preferred_joint_predicate,
+        clip.frames, joint_names=clip.joint_names, root_joint=clip.root, preferred_joint_predicate=clip.preferred_joint,
     )
-    angle_dominant = dominant_joint_angle_phase_track(
-        frames,
-        upper_body=upper_body_target,
-        lower_body=lower_body_target,
-    )
+    angle_dominant = clip.angle_track()
     if foot_orientation_tracks is None:
         # Output phase must measure the clip's own foot geometry. Callers that
         # already hold qualified tracks keep ownership of them.
-        foot_orientation_tracks = output_foot_orientation_phase_tracks(payload, frames)
+        foot_orientation_tracks = output_foot_orientation_phase_tracks(payload, clip.frames)
     observable_dominant = (
         dominant_observable_motion_phase_track(
-            frames,
+            clip.frames,
             spec=observable_spec,
-            body_span=body_height,
+            body_span=clip.height,
             foot_orientation_tracks=foot_orientation_tracks,
         )
         if observable_spec is not None
@@ -2576,92 +2734,37 @@ def full_repetition_phase_completeness_metrics_from_payload(
     dominant = preferred_repetition_phase_track(
         dominant, angle_dominant, observable_dominant, observable_spec)
     if dominant is None:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=True,
-            reason="missing_dominant_motion_track",
-            frame_count=len(frames),
-            movement_complexity=complexity,
-        )
+        return clip.missing("missing_dominant_motion_track")
     values = dominant["values"]
     if not isinstance(values, list) or len(values) < FULL_REPETITION_PHASE_COMPLETENESS_MIN_FRAMES:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=True,
-            reason="insufficient_dominant_motion_samples",
-            frame_count=len(frames),
-            movement_complexity=complexity,
-        )
-    raw_motion_range = float(dominant["range"])
-    signal_evidence = phase_track_signal_evidence(values)
-    values = signal_evidence["smoothedValues"]
-    motion_range = raw_motion_range
-    phase_motion_range = max(values) - min(values)
-    range_normalization = parse_optional_float(dominant.get("rangeNormalization")) or body_height
-    motion_range_ratio = motion_range / range_normalization
-    observable_motion_metrics = (
-        materialized_observable_motion_spec_metrics(
-            frames,
-            spec=observable_spec,
-            body_span=body_height,
-            foot_orientation_tracks=foot_orientation_tracks,
-        )
-        if observable_spec is not None
-        else None
-    )
+        return clip.missing("insufficient_dominant_motion_samples")
+    signal = _PhaseSignal(clip, dominant, values)
+    values = signal.values
+    observable_motion_metrics = clip.observability(foot_orientation_tracks)
     motion_is_observable_by_contract = bool(
         isinstance(observable_motion_metrics, dict)
         and observable_motion_metrics.get("passed")
     )
     if (
-        motion_range_ratio < FULL_REPETITION_PHASE_COMPLETENESS_MIN_RANGE_RATIO
+        signal.range_ratio < FULL_REPETITION_PHASE_COMPLETENESS_MIN_RANGE_RATIO
         and not motion_is_observable_by_contract
         and not (
             observable_spec is not None
-            and bool(signal_evidence.get("resolved"))
+            and bool(signal.evidence.get("resolved"))
         )
     ):
         return {
             "required": True,
             "passed": False,
             "reason": "dominant_motion_too_small_for_phase_gate",
-            "movementComplexity": complexity,
-            "targetMotionProfile": target_motion_profile.get("profile") if target_motion_profile is not None else None,
-            "observableMotionSpec": observable_spec,
-            "frameCount": len(frames),
-            "sampleCount": len(values),
-            "bodyHeight": body_height,
-            "dominantJoint": dominant["joint"],
-            "dominantJointSelection": dominant.get("selection"),
-            "preferredJointRegion": preferred_joint_region,
-            "dominantAxis": dominant["axis"],
-            "dominantAxisFallback": dominant.get("axisFallback"),
-            "dominantMotionRange": motion_range,
-            "dominantMotionRawRange": raw_motion_range,
-            "dominantMotionRangeRatio": motion_range_ratio,
-            "minDominantMotionRangeRatio": FULL_REPETITION_PHASE_COMPLETENESS_MIN_RANGE_RATIO,
-            "observableMotionMetrics": observable_motion_metrics,
-            "phaseSignalEvidence": {
-                key: value
-                for key, value in signal_evidence.items()
-                if key != "smoothedValues"
-            },
+            **signal.measurements(observable_motion_metrics, complete=False),
         }
 
-    min_value = min(values)
-    max_value = max(values)
-    min_index = values.index(min_value)
-    max_index = values.index(max_value)
-    sample_count = len(values)
-    edge_margin = max(1, int(round((sample_count - 1) * FULL_REPETITION_PHASE_COMPLETENESS_EDGE_MARGIN_RATIO)))
-    interior_min = edge_margin <= min_index <= (sample_count - 1 - edge_margin)
-    interior_max = edge_margin <= max_index <= (sample_count - 1 - edge_margin)
-    endpoint_delta_ratio = abs(float(values[-1]) - float(values[0])) / max(phase_motion_range, 1e-8)
-    has_interior_extreme = interior_min or interior_max
-    finish_at_extreme = min_index >= sample_count - 1 - edge_margin or max_index >= sample_count - 1 - edge_margin
-    requires_return = observable_motion_spec_requires_return(motion_contract)
+    has_interior_extreme = signal.has_interior_extreme
     has_single_cycle, major_phase_sequence = has_exactly_one_major_repetition_cycle(values)
     has_topological_return = bool(has_single_cycle and has_interior_extreme)
     has_return_phase = bool(
-        endpoint_delta_ratio <= FULL_REPETITION_PHASE_COMPLETENESS_MAX_ENDPOINT_DELTA_RATIO
+        signal.delta <= FULL_REPETITION_PHASE_COMPLETENESS_MAX_ENDPOINT_DELTA_RATIO
         or has_topological_return
     )
     # Endpoint agreement already proves that a return-to-start motion came back
@@ -2705,56 +2808,14 @@ def full_repetition_phase_completeness_metrics_from_payload(
         "required": True,
         "passed": passed,
         "reason": reason,
-        "movementComplexity": complexity,
-        "targetMotionProfile": target_motion_profile.get("profile") if target_motion_profile is not None else None,
-        "observableMotionSpec": observable_spec,
-        "frameCount": len(frames),
-        "sampleCount": sample_count,
-        "bodyHeight": body_height,
-        "dominantJoint": dominant["joint"],
-        "dominantJointSelection": dominant.get("selection"),
-        "dominantMotionUnit": dominant.get("motionUnit") or "body_height_ratio",
-        **({"dominantSourceSampleTimesSec": dominant["sourceSampleTimesSec"],
-            "dominantSourceObservationFrameIndices": dominant["sourceObservationFrameIndices"]}
-           if dominant.get("motionUnit") == "aspect_corrected_image_plane_radian" else {}),
-        "preferredJointRegion": preferred_joint_region,
-        "dominantAxis": dominant["axis"],
-        "dominantAxisFallback": dominant.get("axisFallback"),
-        "dominantMotionRange": motion_range,
-        "dominantMotionRawRange": raw_motion_range,
-        "phaseMotionRange": phase_motion_range,
-        "dominantMotionRangeRatio": motion_range_ratio,
-        "minDominantMotionRangeRatio": FULL_REPETITION_PHASE_COMPLETENESS_MIN_RANGE_RATIO,
-        "observableMotionMetrics": observable_motion_metrics,
-        "phaseSignalEvidence": {
-            key: value
-            for key, value in signal_evidence.items()
-            if key != "smoothedValues"
-        },
-        "startValue": float(values[0]),
-        "endValue": float(values[-1]),
-        "minValue": float(min_value),
-        "maxValue": float(max_value),
-        "minFrameIndex": min_index,
-        "maxFrameIndex": max_index,
-        "edgeMarginFrameCount": edge_margin,
-        "endpointPhaseDeltaRatio": endpoint_delta_ratio,
-        "maxEndpointPhaseDeltaRatio": FULL_REPETITION_PHASE_COMPLETENESS_MAX_ENDPOINT_DELTA_RATIO,
+        **signal.measurements(observable_motion_metrics),
+        **signal.endpoints(int),
         "hasReturnPhase": has_return_phase,
         "hasTopologicalReturn": has_topological_return,
         "hasInteriorExtreme": has_interior_extreme,
         "hasSingleMajorCycle": has_single_cycle,
         "majorPhaseSequence": major_phase_sequence,
-        "majorPhaseRuns": [
-            {"phase": phase, "startFrameIndex": start, "endFrameIndex": end,
-             "extremumFrameIndex": (max if phase == "high" else min)(
-                 range(start, end + 1), key=values.__getitem__)}
-            for phase, start, end in major_phase_runs(values)
-        ],
-        "finishAtExtreme": finish_at_extreme,
-        "requiresReturn": requires_return,
-        "interiorMin": interior_min,
-        "interiorMax": interior_max,
+        **signal.runs(major_phase_runs(values), int),
     }
 
 
@@ -2796,6 +2857,16 @@ def dominant_root_relative_axis_track(
     root_joint: str,
     preferred_joint_predicate: Callable[[str], bool] | None = None,
 ) -> dict[str, Any] | None:
+    return _root_relative_axis_track(
+        frames, joint_names, root_joint, preferred_joint_predicate,
+        minimum=max(FULL_REPETITION_PHASE_COMPLETENESS_MIN_FRAMES, int(len(frames) * 0.75)),
+        source=False, allow_all_joint_fallback=True,
+    )
+
+
+def _root_relative_axis_track(
+    frames, joint_names, root_joint, preferred_joint_predicate, *, minimum, source, allow_all_joint_fallback,
+):
     excluded = {root_joint, "pelvis", "hips", "root"}
     candidate_joints = [name for name in joint_names if name not in excluded]
 
@@ -2803,7 +2874,8 @@ def dominant_root_relative_axis_track(
         best: dict[str, Any] | None = None
         for joint_name in joints_to_consider:
             points: list[list[float]] = []
-            for frame in frames:
+            sample_indices: list[int] = []
+            for frame_index, frame in enumerate(frames):
                 joints = frame.get("joints")
                 if not isinstance(joints, dict):
                     continue
@@ -2813,7 +2885,9 @@ def dominant_root_relative_axis_track(
                     point3 = point3_to_float_list(point)
                     root3 = point3_to_float_list(root)
                     points.append([point3[axis] - root3[axis] for axis in range(3)])
-            if len(points) < max(FULL_REPETITION_PHASE_COMPLETENESS_MIN_FRAMES, int(len(frames) * 0.75)):
+                    if source:
+                        sample_indices.append(frame_index)
+            if len(points) < minimum:
                 continue
             for axis in range(3):
                 values = [point[axis] for point in points]
@@ -2824,7 +2898,9 @@ def dominant_root_relative_axis_track(
                         "axis": axis,
                         "range": value_range,
                         "values": values,
+                        **({"sampleFrameIndices": sample_indices} if source else {}),
                         "selection": selection,
+                        **({"referenceJoint": root_joint} if source else {}),
                     }
         return best
 
@@ -2833,6 +2909,8 @@ def dominant_root_relative_axis_track(
         preferred_best = best_for(preferred_joints, selection="preferred")
         if preferred_best is not None:
             return preferred_best
+        if not allow_all_joint_fallback:
+            return None
     return best_for(candidate_joints, selection="fallback_all_joints")
 
 
@@ -3135,14 +3213,13 @@ def compute_kinematic_plausibility_metrics_from_payload(
     comparison_body_height: float | None = None,
     exercise_motion_contract: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    frames_value = frames_override if frames_override is not None else payload.get("frames")
-    joint_names_value = payload.get("jointNames")
-    if not isinstance(frames_value, list) or not isinstance(joint_names_value, list):
+    parsed = _payload_frames_and_joint_names(payload, frames_override)
+    if parsed is None:
         return empty_kinematic_plausibility_metrics()
-    frames = [frame for frame in frames_value if isinstance(frame, dict) and not bool(frame.get("syntheticLoopBridge"))]
+    parsed_frames, joint_names = parsed
+    frames = [frame for frame in parsed_frames if not bool(frame.get("syntheticLoopBridge"))]
     if not frames:
-        frames = [frame for frame in frames_value if isinstance(frame, dict)]
-    joint_names = [str(name) for name in joint_names_value]
+        frames = parsed_frames
     if len(frames) < 3 or not joint_names:
         return empty_kinematic_plausibility_metrics(frame_count=len(frames))
 
@@ -3300,12 +3377,10 @@ def compute_loop_bridge_quality_metrics_from_payload(
     *,
     frames_override: list[Any] | None = None,
 ) -> dict[str, Any]:
-    frames_value = frames_override if frames_override is not None else payload.get("frames")
-    joint_names_value = payload.get("jointNames")
-    if not isinstance(frames_value, list) or not isinstance(joint_names_value, list):
+    parsed = _payload_frames_and_joint_names(payload, frames_override)
+    if parsed is None:
         return empty_loop_bridge_quality_metrics()
-    frames = [frame for frame in frames_value if isinstance(frame, dict)]
-    joint_names = [str(name) for name in joint_names_value]
+    frames, joint_names = parsed
     if len(frames) < 2 or not joint_names:
         return empty_loop_bridge_quality_metrics(frame_count=len(frames))
 
@@ -3991,50 +4066,11 @@ def source_pose_dominant_root_relative_axis_track(
     preferred_joint_predicate: Callable[[str], bool] | None = None,
     allow_all_joint_fallback: bool = True,
 ) -> dict[str, Any] | None:
-    excluded = {root_joint, "pelvis", "hips", "root"}
-    candidate_joints = [name for name in joint_names if name not in excluded]
-
-    def best_for(joints_to_consider: list[str], *, selection: str) -> dict[str, Any] | None:
-        best: dict[str, Any] | None = None
-        for joint_name in joints_to_consider:
-            points: list[list[float]] = []
-            sample_indices: list[int] = []
-            for frame_index, frame in enumerate(frames):
-                joints = frame.get("joints")
-                if not isinstance(joints, dict):
-                    continue
-                point = joints.get(joint_name)
-                root = joints.get(root_joint)
-                if is_point3(point) and is_point3(root):
-                    point3 = point3_to_float_list(point)
-                    root3 = point3_to_float_list(root)
-                    points.append([point3[axis] - root3[axis] for axis in range(3)])
-                    sample_indices.append(frame_index)
-            if len(points) < max(min_frames, int(len(frames) * 0.60)):
-                continue
-            for axis in range(3):
-                values = [point[axis] for point in points]
-                value_range = max(values) - min(values)
-                if best is None or value_range > float(best["range"]):
-                    best = {
-                        "joint": joint_name,
-                        "axis": axis,
-                        "range": value_range,
-                        "values": values,
-                        "sampleFrameIndices": sample_indices,
-                        "selection": selection,
-                        "referenceJoint": root_joint,
-                    }
-        return best
-
-    if preferred_joint_predicate is not None:
-        preferred_joints = [name for name in candidate_joints if preferred_joint_predicate(name)]
-        preferred_best = best_for(preferred_joints, selection="preferred")
-        if preferred_best is not None:
-            return preferred_best
-        if not allow_all_joint_fallback:
-            return None
-    return best_for(candidate_joints, selection="fallback_all_joints")
+    return _root_relative_axis_track(
+        frames, joint_names, root_joint, preferred_joint_predicate,
+        minimum=max(min_frames, int(len(frames) * 0.60)),
+        source=True, allow_all_joint_fallback=allow_all_joint_fallback,
+    )
 
 
 def _verified_phase_window_frames(parent, observed, motion, window):
@@ -4332,169 +4368,28 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
     if authority.get('sourcePairExecutionUnit'):
         return full_repetition_phase_completeness_metrics_from_payload(
             payload, exercise_name=exercise_name, ranking_payload=ranking_payload, chunk_estimate=chunk_estimate)
-    complexity = movement_complexity_for_validation(
-        exercise_name,
-        ranking_payload=ranking_payload,
-        chunk_estimate=chunk_estimate,
-    ).strip().lower()
-    motion_contract = target_motion_contract_from_ranking_payload(ranking_payload)
-    target_motion_profile = target_motion_profile_for_exercise(
-        exercise_name,
-        contract=motion_contract,
-    )
-    observable_spec = observable_motion_spec_for_contract(motion_contract)
-    observed_frames = payload.get("frames")
-    reviewed_relation = False
-    if isinstance(motion_contract, dict) and observable_spec is not None:
-        bilateral = motion_contract.get("bilateralExecution")
-        reviewed_relation = (
-            motion_contract.get("bilateralExecutionAuthority") == "structured_definition"
-            and isinstance(bilateral, dict)
-            and bilateral.get("legs") == "mirrored"
-            and observable_spec.get("primaryAxis") == "horizontal"
-            and observable_spec.get("motionPattern") == "body_away_from_anchor"
-            and {"knees", "hips"}.issubset(set(observable_spec.get("primaryMovingRegions", [])))
-            and {"feet", "torso"}.issubset(set(observable_spec.get("referenceRegions", [])))
-        )
-    if observable_spec is not None and reviewed_relation:
-        clock_evidence = payload.get("sourceFrameClockEvidence")
-        if (isinstance(clock_evidence, dict)
-                and clock_evidence.get("verified") is True
-                and clock_evidence.get("sourceVideoSha256")
-                == payload.get("sourceVideoSha256")
-                and isinstance(observed_frames, list)
-                and all(
-                    isinstance(frame, dict)
-                    and frame.get("_verifiedSourcePoseAssociationAuthority")
-                    is _SOURCE_PHASE_ASSOCIATION_AUTHORITY
-                    for frame in observed_frames
-                )
-                and re.fullmatch(
-                    r"[0-9a-f]{64}",
-                    str(clock_evidence.get("clockSha256") or "").casefold(),
-                )):
-            observable_spec = {
-                **observable_spec,
-                "bilateralPhaseRelations": (
-                    ["knees_relative_to_shoulders_horizontal"]
-                    if reviewed_relation else []
-                ),
-                "verifiedSourceVideoSha256": str(payload["sourceVideoSha256"]).casefold(),
-                "verifiedSourceFrameClockSha256": str(
-                    clock_evidence["clockSha256"]).casefold(),
-            }
-    requires_return = observable_motion_spec_requires_return(motion_contract)
-    if motion_contract is not None and not requires_return:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=False,
-            reason="completion_mode_does_not_require_repetition_phase_return",
-            movement_complexity=complexity,
-        )
-    required = (
-        complexity in {"simple", "compound"}
-        or target_motion_profile is not None
-        or requires_return
-    )
-    if not required:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=False,
-            reason="movement_complexity_does_not_require_repetition_phase_return",
-            movement_complexity=complexity,
-        )
-    frames_value = payload.get("frames")
-    joint_names_value = payload.get("jointNames")
-    if not isinstance(frames_value, list) or not isinstance(joint_names_value, list):
-        return empty_full_repetition_phase_completeness_metrics(
-            required=True,
-            reason="missing_source_pose_frames_or_joint_names",
-            movement_complexity=complexity,
-        )
-    frame_indices = [index for index, frame in enumerate(frames_value) if isinstance(frame, dict)]
-    frames = [frames_value[index] for index in frame_indices]
-    min_frames = SOURCE_CUT_POSE_PHASE_COMPLETENESS_MIN_FRAMES
-    if len(frames) < min_frames:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=True,
-            reason="insufficient_source_pose_samples",
-            frame_count=len(frames),
-            movement_complexity=complexity,
-        )
-    joint_names = [str(name) for name in joint_names_value]
-    root_joint = str(payload.get("rootJoint") or "")
-    if root_joint not in joint_names:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=True,
-            reason="missing_source_pose_root_joint",
-            frame_count=len(frames),
-            movement_complexity=complexity,
-        )
-    body_height = body_height_from_payload_frames(frames)
-    if body_height <= 1e-6:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=True,
-            reason="invalid_source_pose_body_height",
-            frame_count=len(frames),
-            movement_complexity=complexity,
-        )
-    lower_body_target = exercise_requires_lower_body_motion(exercise_name, contract=motion_contract)
-    distal_lower_body_target = (
-        isinstance(target_motion_profile, dict)
-        and target_motion_profile.get("profile") == DISTAL_LEG_VERTICAL_RAISE_PROFILE_KEY
-    )
-    primary_regions = {
-        str(region).strip().lower()
-        for region in (observable_spec or {}).get("primaryMovingRegions", [])
-        if str(region).strip()
-    }
-    preferred_joint_region, preferred_joint_predicate, upper_body_target = phase_joint_preference(
-        primary_regions=primary_regions,
-        lower_body_target=lower_body_target,
-        distal_lower_body_target=distal_lower_body_target,
-        movement_complexity=complexity,
-    )
-    observable_motion_metrics = (
-        materialized_observable_motion_spec_metrics(
-            frames,
-            spec=observable_spec,
-            body_span=body_height,
-            foot_orientation_tracks=foot_orientation_tracks,
-        )
-        if observable_spec is not None
-        else None
-    )
-    dominant = source_pose_dominant_root_relative_axis_track(
-        frames,
-        joint_names=joint_names,
-        root_joint=root_joint,
-        min_frames=min_frames,
-        preferred_joint_predicate=preferred_joint_predicate,
-        allow_all_joint_fallback=preferred_joint_predicate is None,
-    )
+    clip = _phase_clip(payload, exercise_name, ranking_payload, chunk_estimate, source=True)
+    if not isinstance(clip, _PhaseClip):
+        return clip
+    frames, observable_spec = clip.frames, clip.spec
+    observable_motion_metrics = clip.observability(foot_orientation_tracks)
+    dominant = clip.source_axis_track(clip.joint_names)
     observable_dominant = (
         dominant_observable_motion_phase_track(
             frames,
             spec=observable_spec,
-            body_span=body_height,
+            body_span=clip.height,
             foot_orientation_tracks=foot_orientation_tracks,
             require_audited_evidence=True,
         )
         if observable_spec is not None
         else None
     )
-    angle_dominant = dominant_joint_angle_phase_track(
-        frames,
-        upper_body=upper_body_target,
-        lower_body=lower_body_target,
-    )
+    angle_dominant = clip.angle_track()
     dominant = preferred_repetition_phase_track(
         dominant, angle_dominant, observable_dominant, observable_spec)
     if dominant is None:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=True,
-            reason="missing_source_pose_dominant_motion_track",
-            frame_count=len(frames),
-            movement_complexity=complexity,
-        )
+        return clip.missing("missing_source_pose_dominant_motion_track")
     values = dominant["values"]
     coverage = source_phase_track_evidence_coverage(frames, dominant)
     phase_frame_map = None
@@ -4520,17 +4415,10 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
                     alt_tracks.append(candidate_track)
             tried_joints = {dominant.get("joint")}
             while True:
-                remaining_names = [n for n in joint_names if n not in tried_joints]
+                remaining_names = [n for n in clip.joint_names if n not in tried_joints]
                 if not remaining_names:
                     break
-                alt = source_pose_dominant_root_relative_axis_track(
-                    frames,
-                    joint_names=remaining_names,
-                    root_joint=root_joint,
-                    min_frames=min_frames,
-                    preferred_joint_predicate=preferred_joint_predicate,
-                    allow_all_joint_fallback=preferred_joint_predicate is None,
-                )
+                alt = clip.source_axis_track(remaining_names)
                 if alt is None or alt.get("joint") in tried_joints:
                     break
                 tried_joints.add(alt.get("joint"))
@@ -4548,7 +4436,7 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
                 required=True, reason=("source_phase_missing_exposure_pose_coverage"
                                        if sparse_exposure_grid else coverage["reason"]),
                 frame_count=len(frames),
-                movement_complexity=complexity,
+                movement_complexity=clip.complexity,
             )
             result["phaseEvidenceCoverage"] = {
                 **coverage, "resolved": False,
@@ -4568,21 +4456,11 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
             "inferredExposureIndices": inferred["interpolatedExposureIndices"],
             "uncertainty": inferred["uncertainty"],
         }
-    if not isinstance(values, list) or len(values) < min_frames:
-        return empty_full_repetition_phase_completeness_metrics(
-            required=True,
-            reason="insufficient_source_pose_dominant_motion_samples",
-            frame_count=len(frames),
-            movement_complexity=complexity,
-        )
-    raw_motion_range = float(dominant["range"])
-    signal_evidence = phase_track_signal_evidence(values)
-    values = signal_evidence["smoothedValues"]
-    motion_range = raw_motion_range
-    phase_motion_range = max(values) - min(values)
-    range_normalization = parse_optional_float(dominant.get("rangeNormalization")) or body_height
-    motion_range_ratio = motion_range / range_normalization
-    if bool(signal_evidence["resolved"]):
+    if not isinstance(values, list) or len(values) < SOURCE_CUT_POSE_PHASE_COMPLETENESS_MIN_FRAMES:
+        return clip.missing("insufficient_source_pose_dominant_motion_samples")
+    signal = _PhaseSignal(clip, dominant, values)
+    values = signal.values
+    if bool(signal.evidence["resolved"]):
         probe_complete_cycle, probe_phase_sequence = has_one_or_more_major_repetition_cycles(values)
         if (
             probe_complete_cycle
@@ -4594,51 +4472,24 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
             # cycles. Use the existing exercise-contract observability result
             # to distinguish it from coherent low-amplitude repetitions rather
             # than applying a fixed body-size amplitude cutoff.
-            signal_evidence = {
-                **signal_evidence,
+            signal.evidence = {
+                **signal.evidence,
                 "resolved": False,
                 "reason": "phase_excursion_not_resolved_from_clip_noise",
             }
-    if not bool(signal_evidence["resolved"]):
+    if not bool(signal.evidence["resolved"]):
         return {
             "required": True,
             "passed": False,
             "reason": "source_pose_dominant_motion_not_resolved_from_clip_noise",
             "phaseEvidenceCoverage": coverage,
-            "movementComplexity": complexity,
-            "targetMotionProfile": target_motion_profile.get("profile") if target_motion_profile is not None else None,
-            "observableMotionSpec": observable_spec,
-            "frameCount": len(frames),
-            "sampleCount": len(values),
-            "bodyHeight": body_height,
-            "dominantJoint": dominant["joint"],
-            "dominantJointSelection": dominant.get("selection"),
-            "preferredJointRegion": preferred_joint_region,
-            "dominantAxis": dominant["axis"],
-            "dominantAxisFallback": dominant.get("axisFallback"),
-            "dominantMotionRange": motion_range,
-            "dominantMotionRawRange": raw_motion_range,
-            "dominantMotionRangeRatio": motion_range_ratio,
-            "motionResolutionMethod": "clip_noise_separation",
-            "observableMotionMetrics": observable_motion_metrics,
-            "phaseSignalEvidence": {key: value for key, value in signal_evidence.items() if key != "smoothedValues"},
-            "endpointPhaseDeltaRatio": abs(float(values[-1]) - float(values[0])) / max(phase_motion_range, 1e-8),
+            **signal.measurements(observable_motion_metrics, complete=False),
+            "endpointPhaseDeltaRatio": signal.delta,
             "maxEndpointPhaseDeltaRatio": FULL_REPETITION_PHASE_COMPLETENESS_MAX_ENDPOINT_DELTA_RATIO,
         }
 
-    min_value = min(values)
-    max_value = max(values)
-    min_index = values.index(min_value)
-    max_index = values.index(max_value)
-    sample_count = len(values)
-    edge_margin = max(1, int(round((sample_count - 1) * FULL_REPETITION_PHASE_COMPLETENESS_EDGE_MARGIN_RATIO)))
-    interior_min = edge_margin <= min_index <= (sample_count - 1 - edge_margin)
-    interior_max = edge_margin <= max_index <= (sample_count - 1 - edge_margin)
-    endpoint_delta_ratio = abs(float(values[-1]) - float(values[0])) / max(phase_motion_range, 1e-8)
-    has_return_phase = endpoint_delta_ratio <= FULL_REPETITION_PHASE_COMPLETENESS_MAX_ENDPOINT_DELTA_RATIO
-    has_interior_extreme = interior_min or interior_max
-    finish_at_extreme = min_index >= sample_count - 1 - edge_margin or max_index >= sample_count - 1 - edge_margin
-    requires_return = observable_motion_spec_requires_return(motion_contract)
+    has_return_phase = signal.delta <= FULL_REPETITION_PHASE_COMPLETENESS_MAX_ENDPOINT_DELTA_RATIO
+    has_interior_extreme = signal.has_interior_extreme
     has_complete_cycle, major_phase_sequence = has_one_or_more_major_repetition_cycles(values)
     has_single_cycle, _ = has_exactly_one_major_repetition_cycle(values)
     phase_runs = major_phase_runs(values)
@@ -4646,7 +4497,7 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
         # Existing role/phase consumers use indices into the detected-pose
         # array, not exposure ordinals. Never silently attach an inferred
         # extremum or run boundary to a different decoded exposure.
-        role_indices = [min_index, max_index]
+        role_indices = [signal.min_index, signal.max_index]
         # A single-cycle reviewer uses only its endpoints and extremum. Internal
         # run boundaries are not pose claims and need not have pose detections.
         if not has_single_cycle:
@@ -4656,7 +4507,7 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
         if any(phase_frame_map[index] is None for index in role_indices):
             result = empty_full_repetition_phase_completeness_metrics(
                 required=True, reason="source_phase_inferred_role_identity_unresolved",
-                frame_count=len(frames), movement_complexity=complexity)
+                frame_count=len(frames), movement_complexity=clip.complexity)
             result["phaseEvidenceCoverage"] = coverage
             result["unresolvedRoleExposureOrdinals"] = sorted({
                 index for index in role_indices if phase_frame_map[index] is None})
@@ -4680,57 +4531,19 @@ def full_repetition_phase_completeness_metrics_from_source_pose_payload(
         if has_return_phase and has_interior_extreme
         else "source_pose_one_way_partial_repetition_phase"
     )
+    frame_indices = clip.frame_indices if phase_frame_map is not None else [
+        clip.frame_indices[index] for index in dominant["sampleFrameIndices"]
+    ]
     return {
         "required": True,
         "passed": passed,
         "reason": reason,
-        "movementComplexity": complexity,
-        "targetMotionProfile": target_motion_profile.get("profile") if target_motion_profile is not None else None,
-        "observableMotionSpec": observable_spec,
-        "frameCount": len(frames),
-        "sampleCount": sample_count,
-        "sampleFrameIndices": ([frame_indices[index] for index in range(len(frames))]
-                               if phase_frame_map is not None else
-                               [frame_indices[index] for index in dominant["sampleFrameIndices"]]),
-        "phaseEvidenceCoverage": coverage,
-        "bodyHeight": body_height,
-        "dominantJoint": dominant["joint"],
-        "dominantJointSelection": dominant.get("selection"),
-        **({"dominantReferenceJoint": dominant["referenceJoint"]}
-           if dominant.get("referenceJoint") else {}),
-        "preferredJointRegion": preferred_joint_region,
-        "dominantAxis": dominant["axis"],
-        "dominantAxisFallback": dominant.get("axisFallback"),
-        "dominantMotionRange": motion_range,
-        "dominantMotionRawRange": raw_motion_range,
-        "phaseMotionRange": phase_motion_range,
-        "dominantMotionRangeRatio": motion_range_ratio,
-        "motionResolutionMethod": "clip_noise_separation",
-        "observableMotionMetrics": observable_motion_metrics,
-        "phaseSignalEvidence": {key: value for key, value in signal_evidence.items() if key != "smoothedValues"},
-        "startValue": float(values[0]),
-        "endValue": float(values[-1]),
-        "minValue": float(min_value),
-        "maxValue": float(max_value),
-        "minFrameIndex": pose_frame_index(min_index),
-        "maxFrameIndex": pose_frame_index(max_index),
-        "edgeMarginFrameCount": edge_margin,
-        "endpointPhaseDeltaRatio": endpoint_delta_ratio,
-        "maxEndpointPhaseDeltaRatio": FULL_REPETITION_PHASE_COMPLETENESS_MAX_ENDPOINT_DELTA_RATIO,
+        **signal.measurements(observable_motion_metrics, coverage=coverage, frame_indices=frame_indices),
+        **signal.endpoints(pose_frame_index),
         "hasReturnPhase": has_return_phase,
         "hasInteriorExtreme": has_interior_extreme,
         "hasSingleMajorCycle": has_single_cycle,
         "hasCompleteMajorCycle": has_complete_cycle,
         "majorPhaseSequence": major_phase_sequence,
-        "majorPhaseRuns": [
-            {"phase": phase, "startFrameIndex": pose_frame_index(start),
-             "endFrameIndex": pose_frame_index(end),
-             "extremumFrameIndex": pose_frame_index((max if phase == "high" else min)(
-                 range(start, end + 1), key=values.__getitem__))}
-            for phase, start, end in phase_runs
-        ],
-        "finishAtExtreme": finish_at_extreme,
-        "requiresReturn": requires_return,
-        "interiorMin": interior_min,
-        "interiorMax": interior_max,
+        **signal.runs(phase_runs, pose_frame_index),
     }
