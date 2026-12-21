@@ -1,4 +1,4 @@
-"""Periodic contact keys for exercise motion."""
+"""Publish periodic pose keys and preserve foot and grip orientation tracks."""
 
 import numpy as np
 from scipy.spatial.transform import Rotation

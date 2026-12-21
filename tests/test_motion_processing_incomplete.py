@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from exercise_motion_pkg import bake_and_rank as bake
+from exercise_motion_pkg import bake_and_rank as bake, candidate_validation
 from exercise_motion_pkg.controlled_motion import controlled_fit_processing_incomplete
 from exercise_motion_pkg.source_outcomes import update_source_outcome_index
 from exercise_motion_pkg.wave_pipeline import final_processing_diagnostics, wave_retry_disposition
@@ -123,10 +123,10 @@ def test_preview_renderer_skips_artifact_with_invalid_confirmed_support(tmp_path
     artifact = bake.BakedLoopArtifact(
         0, tmp_path / "skeleton.json", tmp_path / "review.webm", payload,
     )
-    monkeypatch.setattr(bake, "compute_kinematic_plausibility_metrics_from_payload", lambda *_: {
+    monkeypatch.setattr(candidate_validation, "compute_kinematic_plausibility_metrics_from_payload", lambda *_: {
         "artifactReasons": [], "processingIncompleteReasons": [],
     })
-    monkeypatch.setattr(bake, "materialized_source_pose_fidelity_metrics", lambda **_: {
+    monkeypatch.setattr(candidate_validation, "materialized_source_pose_fidelity_metrics", lambda **_: {
         "rejectionReasons": [],
     })
     monkeypatch.setattr(bake, "render_baked_wear_frames_with_playwright", lambda *a, **k: pytest.fail(
@@ -147,17 +147,17 @@ def test_pre_render_gate_rejects_cleanup_support_and_required_loop_bridge(tmp_pa
         artifact_class=bake.FULL_CLIP_BAKE, selection_class=bake.FULL_CLIP_BAKE,
         required_class=None, selection_evidence={"fullClipBake": bake.baked_payload_identity(payload)},
     )
-    monkeypatch.setattr(bake, "compute_kinematic_plausibility_metrics_from_payload", lambda *_, exercise_motion_contract: {
+    monkeypatch.setattr(candidate_validation, "compute_kinematic_plausibility_metrics_from_payload", lambda *_, exercise_motion_contract: {
         "artifactReasons": [], "processingIncompleteReasons": [],
     })
-    monkeypatch.setattr(bake, "materialized_source_pose_fidelity_metrics", lambda **_: {
+    monkeypatch.setattr(candidate_validation, "materialized_source_pose_fidelity_metrics", lambda **_: {
         "rejectionReasons": [],
     })
-    monkeypatch.setattr(bake, "materialized_cleanup_support_metrics", lambda *a, **k: {
+    monkeypatch.setattr(candidate_validation, "materialized_cleanup_support_metrics", lambda *a, **k: {
         "supportContactContradiction": True,
         "unsupportedElevatedSupportGeometry": False,
     })
-    monkeypatch.setattr(bake, "compute_loop_bridge_quality_metrics_from_payload", lambda *_: {
+    monkeypatch.setattr(candidate_validation, "compute_loop_bridge_quality_metrics_from_payload", lambda *_: {
         "severeLoopMismatch": True,
     })
 
@@ -189,17 +189,17 @@ def test_pre_render_gate_skips_loop_bridge_for_declared_nonloop_artifact(tmp_pat
         artifact_class=bake.FULL_CLIP_BAKE, selection_class=bake.FULL_CLIP_BAKE,
         required_class=None, selection_evidence={"fullClipBake": bake.baked_payload_identity(payload)},
     )
-    monkeypatch.setattr(bake, "compute_kinematic_plausibility_metrics_from_payload", lambda *_, exercise_motion_contract: {
+    monkeypatch.setattr(candidate_validation, "compute_kinematic_plausibility_metrics_from_payload", lambda *_, exercise_motion_contract: {
         "artifactReasons": [], "processingIncompleteReasons": [],
     })
-    monkeypatch.setattr(bake, "materialized_source_pose_fidelity_metrics", lambda **_: {
+    monkeypatch.setattr(candidate_validation, "materialized_source_pose_fidelity_metrics", lambda **_: {
         "rejectionReasons": [],
     })
-    monkeypatch.setattr(bake, "materialized_cleanup_support_metrics", lambda *a, **k: {
+    monkeypatch.setattr(candidate_validation, "materialized_cleanup_support_metrics", lambda *a, **k: {
         "supportContactContradiction": False,
         "unsupportedElevatedSupportGeometry": False,
     })
-    monkeypatch.setattr(bake, "compute_loop_bridge_quality_metrics_from_payload", lambda *_: {
+    monkeypatch.setattr(candidate_validation, "compute_loop_bridge_quality_metrics_from_payload", lambda *_: {
         "severeLoopMismatch": True,
     })
 

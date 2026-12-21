@@ -1,4 +1,4 @@
-"""Motion metrics for exercise motion."""
+"""Body orientation, temporal variation and loop measurement utilities."""
 from __future__ import annotations
 
 import math

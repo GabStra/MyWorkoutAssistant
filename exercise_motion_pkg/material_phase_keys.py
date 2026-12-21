@@ -1,4 +1,4 @@
-"""Material phase keys for exercise motion."""
+"""Recompile material curves after pose key changes while preserving rate offsets."""
 
 import numpy as np
 from scipy.spatial.transform import Rotation

@@ -428,7 +428,7 @@ def calibrate_material_regions(rig, payload, coordinates, pinned, targets,
               'geometryAuthority': 'source_camera_fixed_bones_and_observed_contact_calibration'}
     for frame, row in zip(payload['frames'], points):
         frame['joints'] = dict(zip(rig.names, row.tolist()))
-    from .bake_and_rank import materialized_source_pose_fidelity_metrics
+    from .source_metrics import materialized_source_pose_fidelity_metrics
     report['sourcePoseFidelity'] = materialized_source_pose_fidelity_metrics(
         source_pose_payload=retained['sourcePose'], output_motion_payload=payload, required=True)
     passed = passed and report['sourcePoseFidelity']['passed']

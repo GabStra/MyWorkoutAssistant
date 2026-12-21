@@ -1,4 +1,4 @@
-"""Rig sampling for exercise motion."""
+"""Sample rig poses and project sibling sockets for playback and fit validation."""
 from __future__ import annotations
 
 import numpy as np

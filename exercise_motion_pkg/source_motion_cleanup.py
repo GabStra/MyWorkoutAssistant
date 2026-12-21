@@ -1804,9 +1804,8 @@ def integrate_source_motion_cleanup(
     rig = cleaned.get("fixedRig")
     if isinstance(rig, dict):
         try:
-            from .bake_and_rank import (
-                _fixed_rig_reproduction_error,
-                _resync_fixed_rig_with_corrected_frames,
+            from .source_metrics import (
+                _fixed_rig_reproduction_error, _resync_fixed_rig_with_corrected_frames,
             )
             baseline = _fixed_rig_reproduction_error(payload, payload.get("frames") or [])
             if not math.isfinite(baseline) or baseline > rig_tolerance_meters:

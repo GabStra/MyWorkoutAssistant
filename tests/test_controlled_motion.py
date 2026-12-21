@@ -8298,7 +8298,7 @@ def test_initial_validation_preserves_polish_reserve_within_outer_budget(monkeyp
 def test_episode_readback_binds_serialized_candidate_to_original_evidence(monkeypatch, failure):
     from hashlib import sha256
     from types import SimpleNamespace
-    from exercise_motion_pkg import bake_and_rank as bake, controlled_motion as motion
+    from exercise_motion_pkg import candidate_validation, controlled_motion as motion
     from exercise_motion_pkg.coupled_trajectory_initialization import ProductionTrajectory
 
     original = {"sourcePoseReference": {"frames": []}, "exerciseMotionContract": {"id": "source"}}
@@ -8320,7 +8320,7 @@ def test_episode_readback_binds_serialized_candidate_to_original_evidence(monkey
         return {"passed": failure != "gate", "rejectionReasons": ["artifact_class_not_accepted"]}
 
     monkeypatch.setattr(ProductionTrajectory, "from_retained_payload", restore)
-    monkeypatch.setattr(bake, "pre_render_deterministic_gate", gate)
+    monkeypatch.setattr(candidate_validation, "pre_render_deterministic_gate", gate)
     captured = []
     with motion.capture_rejected_fit_candidate(lambda p, *_: captured.append(p) or "retained"):
         published, outcome = motion._fit_controlled_motion(original)

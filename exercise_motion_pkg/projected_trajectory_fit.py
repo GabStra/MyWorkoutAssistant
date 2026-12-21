@@ -2745,7 +2745,7 @@ def material_key_nullspace(jacobians, residuals, active_rows, *, rcond=1e-7):
 
 def source_stationarity_signed_rows(candidate):
     """Exact proposal rows from the independently evaluated pre-render gate."""
-    from .bake_and_rank import source_confirmed_support_stationarity_metrics
+    from .source_metrics import source_confirmed_support_stationarity_metrics
 
     report = source_confirmed_support_stationarity_metrics(
         candidate, candidate.get("sourceFootSupportEvidence"),

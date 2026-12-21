@@ -1,4 +1,4 @@
-"""Support contacts for exercise motion."""
+"""Map source support contacts into motion space and scope temporary fit evidence."""
 from __future__ import annotations
 
 import hashlib

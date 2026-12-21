@@ -50,6 +50,16 @@ def fit_input_key(payload):
 # Persisted fitter results depend on this local import closure. Keep local
 # imports covered; bake_and_rank.py has its own scoped selected-bake digest.
 FIT_CACHE_SOURCE_MODULES = (
+    'source_action_evidence.py',
+    'boundary_evidence.py',
+    'acceptance.py',
+    'source_pose_association.py',
+    'discovery_contract.py',
+    'discovery_vision.py',
+    'source_pose_metrics.py',
+    'source_interval.py',
+    'source_metrics.py',
+    'candidate_validation.py',
     'fit_reference.py',
     'fit_identity.py',
     'fit_geometry.py',

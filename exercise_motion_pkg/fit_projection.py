@@ -1,4 +1,4 @@
-"""Fit projection for exercise motion."""
+"""Calibrate image observations and check support and articulation during initialization."""
 from __future__ import annotations
 
 import hashlib

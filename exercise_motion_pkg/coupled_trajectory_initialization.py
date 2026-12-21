@@ -2280,7 +2280,7 @@ class EpisodeSourceComparison:
     def evaluate_materialized(self, candidate, *, contract_rows=None, _hinge_contexts=None,
                               _sample_playback=None):
         """Independently replay a candidate already compiled into production format."""
-        from .bake_and_rank import materialized_source_pose_fidelity_metrics
+        from .source_metrics import materialized_source_pose_fidelity_metrics
         from .pose_fidelity import (
             _motion_frame_at_time, _pose_frames, source_pose_reference_for_motion,
         )
@@ -4904,7 +4904,7 @@ def _temporal_restoration_seed(problem, initial, bounds, active, base, deadline,
         # A per-side percentile couples all exposures. A compact chart can
         # move the source excursion and its root/leg chain without paying for
         # a fully global numerical coloring before the first feasible step.
-        from .bake_and_rank import robust_phase_track_values
+        from .source_pose_metrics import robust_phase_track_values
         rays = problem.foot_rays['observations']
         phases = []
         for side in ('left', 'right'):

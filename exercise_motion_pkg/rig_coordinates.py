@@ -1,4 +1,4 @@
-"""Rig coordinates for exercise motion."""
+"""Decode rig transforms and interpolate serialized coordinates."""
 from __future__ import annotations
 
 import numpy as np

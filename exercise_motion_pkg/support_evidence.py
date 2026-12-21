@@ -1,4 +1,4 @@
-"""Support evidence for exercise motion."""
+"""Assess observed and inferred support readiness, geometry and playback proofs."""
 from __future__ import annotations
 
 import hashlib
@@ -997,8 +997,9 @@ def audit_inferred_support_source(
     This deliberately permits *unknown* source contact when the approved
     contract permits inference, but rejects a visible no-contact review.
     """
-    from .bake_and_rank import body_support_contract_evidence_status, load_verified_source_pose_reference
-    from .youtube import exercise_motion_contract_prompt_sha256
+    from .source_metrics import body_support_contract_evidence_status
+    from .discovery_contract import exercise_motion_contract_prompt_sha256
+    from .source_pose_metrics import load_verified_source_pose_reference
     from .body_surface_evidence import verify_body_surface_contact_evidence
     from .source_frame_clock import load_verified_source_frame_clock
 

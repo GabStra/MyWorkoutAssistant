@@ -585,10 +585,7 @@ def apply_source_grounded_support(payload, observations, *, sigma=2.5,
     """
     import copy
 
-    from .bake_and_rank import (
-        _fixed_rig_reproduction_error,
-        _resync_fixed_rig_with_corrected_frames,
-    )
+    from .source_metrics import _fixed_rig_reproduction_error, _resync_fixed_rig_with_corrected_frames
 
     masks = observed_ground_support_masks(observations, sides=sides)
     gaps_before, _ = playback_sole_gaps(payload)

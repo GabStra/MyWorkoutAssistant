@@ -7,13 +7,9 @@ from pathlib import Path
 
 from .storage import write_json_atomic
 
-from .youtube import (
-    exercise_motion_context_action_definition,
-    extract_exercise_id,
-    extract_exercise_name,
-    load_workout_plan_exercises,
-    normalize_bilateral_execution,
-    normalize_demonstration_members,
+from .discovery_contract import (
+    exercise_motion_context_action_definition, extract_exercise_id, extract_exercise_name,
+    load_workout_plan_exercises, normalize_bilateral_execution, normalize_demonstration_members,
     normalize_body_support_requirements,
 )
 from workout_generator_pkg.exercise_variants import resolve_exercise_variants

@@ -1,4 +1,4 @@
-"""Leg geometry for exercise motion."""
+"""Knee bounds, bend transport and rigid leg candidates for contact preparation and solving."""
 from __future__ import annotations
 
 import numpy as np

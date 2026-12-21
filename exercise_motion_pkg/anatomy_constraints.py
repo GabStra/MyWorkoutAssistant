@@ -1,4 +1,4 @@
-"""Anatomy constraints for exercise motion."""
+"""Joint angles, source-relative anatomy bounds and physical motion checks."""
 from __future__ import annotations
 
 import numpy as np

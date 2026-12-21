@@ -1,4 +1,4 @@
-"""Fit observations for exercise motion."""
+"""Source foot rays, hinge coordinates and projection residuals."""
 from __future__ import annotations
 
 import numpy as np

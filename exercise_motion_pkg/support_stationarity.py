@@ -1,4 +1,4 @@
-"""Support stationarity for exercise motion."""
+"""Verify stationary source tracks and materialize timed visual contacts."""
 
 import hashlib
 import json
@@ -168,7 +168,7 @@ def _verified_source_pose_track_proof(video_path, side, expected_digest):
     reference_path = (video_path.parent.parent / 'segment_detection'
                       / 'exact_source_pose_reference.json').resolve()
     try:
-        from .bake_and_rank import load_verified_source_pose_reference
+        from .source_pose_metrics import load_verified_source_pose_reference
         reference = load_verified_source_pose_reference(reference_path, video_path)
         if (not isinstance(reference, dict)
                 or reference.get('sourceVideoSha256') != expected_digest):
@@ -207,7 +207,7 @@ def stationary_source_track(source_pose, joint, *, max_leading_gap_ratio=0.15):
 
 def source_track_stationarity(source_pose, joint, *, max_leading_gap_ratio=0.15):
     """Distinguish a moving track from missing or sparse evidence."""
-    from .bake_and_rank import (
+    from .source_pose_metrics import (
         SOURCE_POSE_SUPPORT_STATIONARY_CHUNK_RANGE_RATIO_THRESHOLD,
         SOURCE_POSE_SUPPORT_STATIONARY_ENDPOINT_RATIO_THRESHOLD,
     )

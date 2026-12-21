@@ -5,11 +5,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from exercise_motion_pkg.youtube import (
-    EXERCISE_MOTION_CONTRACT_CACHE_VERSION, ExerciseEntry,
-    exercise_motion_contract_is_usable,
-    exercise_motion_contract_uses_candidate_evidence,
-    normalize_definition_exercise_motion_contract_response,
+from .discovery_vision import (
+    EXERCISE_MOTION_CONTRACT_CACHE_VERSION, normalize_definition_exercise_motion_contract_response,
+)
+from .discovery_contract import (
+    ExerciseEntry, exercise_motion_contract_is_usable, exercise_motion_contract_uses_candidate_evidence,
 )
 
 

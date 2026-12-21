@@ -1,4 +1,4 @@
-"""Fit constraints for exercise motion."""
+"""Fixed-rig constraints, trajectory solving and fit reuse checks."""
 from __future__ import annotations
 
 import math

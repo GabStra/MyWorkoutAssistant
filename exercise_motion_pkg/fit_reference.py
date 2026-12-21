@@ -1,4 +1,4 @@
-"""Fit reference for exercise motion."""
+"""Transform a placed candidate reference back into the fitting coordinate system."""
 from __future__ import annotations
 
 import numpy as np

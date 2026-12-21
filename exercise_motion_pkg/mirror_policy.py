@@ -1,4 +1,4 @@
-"""Mirror policy for exercise motion."""
+"""Select authoritative sides for bilateral execution chains."""
 
 import numpy as np
 

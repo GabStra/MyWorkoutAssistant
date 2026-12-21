@@ -1,4 +1,4 @@
-"""Material axes for exercise motion."""
+"""Resolve and validate native material axes against calibrated bone sides."""
 
 import numpy as np
 from scipy.spatial.transform import Rotation

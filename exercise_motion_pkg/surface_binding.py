@@ -1,4 +1,4 @@
-"""Surface binding for exercise motion."""
+"""Bind body surface records and native axes to the fitted pose and frame clock."""
 from __future__ import annotations
 
 import json

@@ -391,7 +391,7 @@ def stabilize_exported_sequence(payload, *, max_evaluations=35, timeout_seconds=
     # denoised view as a solver reference above, but never rewrite the evidence.
     transport_corrected_bone_sides(payload['frames'], candidate)
     refresh_motion_bounds(candidate)
-    from .bake_and_rank import compute_kinematic_plausibility_metrics_from_payload
+    from .candidate_validation import compute_kinematic_plausibility_metrics_from_payload
     final_metrics = compute_kinematic_plausibility_metrics_from_payload(candidate)
     if final_metrics['severeArtifact']:
         # Only a defect class the input itself did not carry is a regression:

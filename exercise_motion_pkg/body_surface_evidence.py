@@ -43,7 +43,7 @@ def _reopen_source_identity(
     source_pose_reference_path=None, source_pose_reference_sha256=None,
 ):
     from .body_surface_contacts import normalize_body_surface_contact
-    from .bake_and_rank import load_verified_source_pose_reference
+    from .source_pose_metrics import load_verified_source_pose_reference
     from .pose_fidelity import _canonical_source_pose_sha256
     from .source_frame_clock import load_verified_source_frame_clock, source_frame_clock_path_for_video
 
@@ -361,7 +361,7 @@ def review_body_surface_contact_samples(
 ) -> dict[str, Any]:
     """Ask for enum-only visual choices on exact full frames and persist a content-addressed receipt."""
     from .body_surface_contacts import normalize_body_surface_contact
-    from .bake_and_rank import call_caption_images_json
+    from .source_pose_metrics import call_caption_images_json
 
     contact = normalize_body_surface_contact(record)
     if not callable(caption_images) or not isinstance(review_identity, dict) or not review_identity:

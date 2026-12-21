@@ -1,4 +1,4 @@
-"""Sole orientation for exercise motion."""
+"""Foot heading, sole pitch and paired material orientation for stance initialization."""
 from __future__ import annotations
 
 import numpy as np

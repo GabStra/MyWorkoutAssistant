@@ -1,4 +1,4 @@
-"""Fit geometry for exercise motion."""
+"""Bilateral reference geometry, bone transport and derived candidate binding."""
 from __future__ import annotations
 
 import hashlib
@@ -273,7 +273,7 @@ def bind_derived_fit_artifact_state(parent, candidate, *,
     rebound_candidate = candidate
     recovered_cycle_selection = False
     if kind == CYCLIC_REBAKE and (candidate.get('loop') or {}).get('enabled') is True:
-        from .bake_and_rank import (
+        from .source_interval import (
             attach_materialized_source_interval, selection_evidence_for_materialized_interval,
         )
         if 'cycleSelection' not in evidence and lineage_parent_payload is not None:
@@ -327,9 +327,8 @@ def _verified_source_owned_cycle_choice(payload, selection):
     """Confirm a source-owned exact interval before deferring its 3D boundary to fit."""
     proof = selection.get('sourceOwnedCycleAuthority') if isinstance(selection, dict) else None
     if isinstance(proof, dict) and 'retainedPhaseSha256' in proof:
-        from .bake_and_rank import (
-            RETAINED_SOURCE_MAPPING_IDENTITY_KEYS,
-            exact_phase_authority_sha256,
+        from .source_interval import (
+            RETAINED_SOURCE_MAPPING_IDENTITY_KEYS, exact_phase_authority_sha256,
             verified_full_cut_source_phase,
         )
 

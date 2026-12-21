@@ -1,4 +1,4 @@
-"""Fit identity for exercise motion."""
+"""Canonical solver and source digests, sampled rig payloads and mirrored coordinates."""
 from __future__ import annotations
 
 import hashlib

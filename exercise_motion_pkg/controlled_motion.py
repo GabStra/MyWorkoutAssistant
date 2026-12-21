@@ -17744,7 +17744,7 @@ def _source_foot_ray_coverage_by_side(source_projection_constraint, names, frame
 
 def _observed_forefoot_ray_cycle_sides(payload, constraint, tracks, names, count):
     """Find complete source-ray cycles with native forefoot support."""
-    from .bake_and_rank import phase_track_signal_evidence
+    from .source_pose_metrics import phase_track_signal_evidence
     from .repetition_phase import complete_repetition
     if not ((payload.get('loop') or {}).get('enabled') and _source_phase_confirms_interval(payload)
             and constraint.get('available') and (tracks or {}).get('version') == 2):
@@ -20709,17 +20709,14 @@ def _first_verified_source_orientation_cycle(payload):
             or not isinstance(contract, dict)):
         return None, {"reason": "source_pose_or_contract_unavailable"}
     from .pose_fidelity import source_pose_reference_for_motion
-    from .bake_and_rank import (
-        _selected_interval_source_foot_orientation_tracks,
-        body_height_from_payload_frames,
-        dominant_observable_motion_phase_track,
-        full_repetition_phase_completeness_metrics_from_payload,
-        phase_track_signal_evidence,
-        selected_interval_source_phase_preflight,
-        target_motion_contract_from_ranking_payload,
+    from .candidate_validation import (
+        _selected_interval_source_foot_orientation_tracks, body_height_from_payload_frames,
+        dominant_observable_motion_phase_track, full_repetition_phase_completeness_metrics_from_payload,
+        selected_interval_source_phase_preflight, target_motion_contract_from_ranking_payload,
     )
     from .repetition_phase import major_phase_runs
     from .target_motion import observable_motion_spec_for_contract
+    from .source_pose_metrics import phase_track_signal_evidence
     from .loop_cycles import cycle_boundary_motion_metrics, slice_loop_cycle
 
     ranking = {"exerciseMotionContract": contract}
@@ -20824,7 +20821,7 @@ def _fit_first_verified_source_orientation_cycle(
         max_evaluations=max_evaluations,
         timeout_seconds=bounded_timeout,
     )
-    from .bake_and_rank import full_repetition_phase_completeness_metrics_from_payload
+    from .candidate_validation import full_repetition_phase_completeness_metrics_from_payload
     post_phase = full_repetition_phase_completeness_metrics_from_payload(
         fitted, exercise_name="", ranking_payload={
             "exerciseMotionContract": candidate.get("exerciseMotionContract") or {},
@@ -21889,7 +21886,7 @@ def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=Non
     # poison the reusable fit identity.
     episode = report.get('serializedEpisodeFit') or {}
     if report.get('applied') and episode.get('requiresIndependentReadback'):
-        from .bake_and_rank import pre_render_deterministic_gate
+        from .candidate_validation import pre_render_deterministic_gate
         from .coupled_trajectory_initialization import validate_episode_readback
 
         readback = validate_episode_readback(

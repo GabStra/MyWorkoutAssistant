@@ -1,4 +1,4 @@
-"""Shoe regions for exercise motion."""
+"""Map observed shoe regions to mesh triangles and finite support patches."""
 from __future__ import annotations
 
 import numpy as np

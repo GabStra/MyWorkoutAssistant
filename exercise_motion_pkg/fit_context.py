@@ -68,7 +68,7 @@ def prepare_inferred_stationary_ankle_authority(candidate, *, artifact_path=None
     All identities and frame mappings are checked against receipt bytes and the
     actual source-pose/contact producer records; payload labels are not authority.
     """
-    from .bake_and_rank import source_pose_stationary_support_evidence
+    from .source_pose_metrics import source_pose_stationary_support_evidence
     from .source_frame_clock import load_verified_source_frame_clock
 
     def fail(reason):

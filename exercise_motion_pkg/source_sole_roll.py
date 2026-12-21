@@ -354,7 +354,7 @@ def apply_source_supported_sole_roll_alignment(
         report["reason"] = "elevated_support_surfaces_unsupported"
         return payload, report
 
-    from .bake_and_rank import _fixed_rig_reproduction_error
+    from .source_metrics import _fixed_rig_reproduction_error
     from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .native_foot_geometry import validated_native_foot_geometry
     from .material_axes import material_axes
@@ -498,7 +498,7 @@ def apply_source_supported_sole_roll_alignment(
                 bone_sides[key] = targets[side][index].tolist()
                 frame["boneSides"] = bone_sides
 
-    from .bake_and_rank import _resync_fixed_rig_with_corrected_frames
+    from .source_metrics import _resync_fixed_rig_with_corrected_frames
     try:
         consistent = _resync_fixed_rig_with_corrected_frames(
             working, working_frames, None,

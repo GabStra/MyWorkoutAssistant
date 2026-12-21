@@ -36,7 +36,7 @@ def full_stance(answer, side):
 
 def review_boundaries(finding, side, answer, pages, cache_dir, model, caption_images,
                       page_size, group_size):
-    from .bake_and_rank import call_caption_images_json
+    from .source_pose_metrics import call_caption_images_json
     from .segment_detection import extract_json_object
     from .review_questions import answer_question
     if not full_stance(answer, side):

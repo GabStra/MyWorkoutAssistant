@@ -1,4 +1,4 @@
-"""Shoe geometry for exercise motion."""
+"""Build and sample shoe surfaces from poses, orientation tracks and native material."""
 
 import numpy as np
 from contextvars import ContextVar

@@ -35,7 +35,7 @@ def validate_demonstration_bundle_receipts(
 
 
 def source_contract_clearance_sha256(contract: dict[str, Any] | None) -> str:
-    from .youtube import exercise_motion_contract_prompt_sha256
+    from .discovery_contract import exercise_motion_contract_prompt_sha256
 
     return exercise_motion_contract_prompt_sha256(contract)
 
@@ -43,7 +43,7 @@ def source_contract_clearance_sha256(contract: dict[str, Any] | None) -> str:
 def _source_manifest_contract_matches_clearance(
     clearance: dict[str, Any], expected_contract: dict[str, Any] | None,
 ) -> bool:
-    from .youtube import exercise_motion_contract_prompt_identity_matches
+    from .discovery_contract import exercise_motion_contract_prompt_identity_matches
 
     source_manifest_path = Path(str(clearance.get("sourceManifestPath") or ""))
     try:
@@ -159,7 +159,7 @@ def source_selection_clearance_is_current(
         if expected_status == "not_required":
             return hashes_current
         if connected:
-            from .bake_and_rank import source_selection_clearance_for_workspace
+            from .source_metrics import source_selection_clearance_for_workspace
 
             # Connected cuts bind a production checkpoint and decoded frame clock,
             # not a scorecard frame inventory. Recheck that proof with its owner.
@@ -380,7 +380,7 @@ def _floor_support_conflict(payload, contract):
 
 def postprocess_geometry_rejections(payload, contract=None, *, reusable=None):
     """Validate the actual output, not the pre-correction fit or a cached verdict."""
-    from .bake_and_rank import controlled_motion_execution_policy
+    from .source_metrics import controlled_motion_execution_policy
     from .fit_constraints import can_reuse_controlled_motion
     from .rig_playback import canonical_execution_policy_evidence
     from .feco_contact import missing_bilateral_evidence

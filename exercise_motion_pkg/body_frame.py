@@ -1,4 +1,4 @@
-"""Body frame for exercise motion."""
+"""Body-local frames, hinge transport and endpoint geometry."""
 from __future__ import annotations
 
 import math

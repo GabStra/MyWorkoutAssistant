@@ -679,7 +679,7 @@ def _accept_source_preserving_refinement_step(
         }
     from .articulation_trajectory import temporal_quality_comparison
     temporal_quality = temporal_quality_comparison(before, proposed)
-    from .bake_and_rank import materialized_source_endpoint_mismatch_is_decisive
+    from .source_metrics import materialized_source_endpoint_mismatch_is_decisive
     introduced_endpoint_mismatches = [
         name for name in proposed_metrics.get("perAngleEndpointMetrics", {})
         if materialized_source_endpoint_mismatch_is_decisive(proposed_metrics, name)

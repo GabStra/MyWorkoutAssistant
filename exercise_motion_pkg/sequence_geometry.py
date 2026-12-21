@@ -1,4 +1,4 @@
-"""Sequence geometry for exercise motion."""
+"""Frame bases, contact masks and pose identity shared by fitting and stabilization."""
 from __future__ import annotations
 
 import hashlib

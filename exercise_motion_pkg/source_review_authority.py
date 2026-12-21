@@ -261,7 +261,7 @@ def candidate_source_review_replay_identity(workspace: Path) -> str | None:
     contract_identity = None
     if isinstance(contract, dict):
         try:
-            from exercise_motion_pkg.youtube import exercise_motion_contract_prompt_sha256
+            from .discovery_contract import exercise_motion_contract_prompt_sha256
             contract_identity = {
                 "policyVersion": contract.get("contractPolicyVersion"),
                 "promptSha256": exercise_motion_contract_prompt_sha256(contract),

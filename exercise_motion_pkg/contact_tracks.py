@@ -1,4 +1,4 @@
-"""Contact tracks for exercise motion."""
+"""Validate native contact tracks and determine which foot pins they replace."""
 from __future__ import annotations
 
 import numpy as np

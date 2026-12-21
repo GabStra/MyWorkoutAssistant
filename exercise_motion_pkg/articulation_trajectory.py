@@ -539,11 +539,9 @@ def _clip_payload_digest(clip) -> str:
 
 def temporal_quality_comparison(before: MotionClip, proposed: MotionClip) -> dict:
     """Protect local failures, not only average jerk, at one physical scale."""
-    from .bake_and_rank import (
-        compute_bone_length_instability_metrics,
-        compute_distal_step_spike_metrics,
-        compute_joint_angle_step_metrics,
-        skeleton_joint_tracks_and_body_height,
+    from .source_metrics import (
+        compute_bone_length_instability_metrics, compute_distal_step_spike_metrics,
+        compute_joint_angle_step_metrics, skeleton_joint_tracks_and_body_height,
     )
     from .temporal_quality import introduced_joint_spikes
 

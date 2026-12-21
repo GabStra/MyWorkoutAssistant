@@ -1,4 +1,4 @@
-"""Contact exposures for exercise motion."""
+"""Resolve selected frame lineage and contact times against the source clock."""
 from __future__ import annotations
 
 import numpy as np

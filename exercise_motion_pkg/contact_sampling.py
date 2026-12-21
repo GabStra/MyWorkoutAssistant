@@ -1,4 +1,4 @@
-"""Contact sampling for exercise motion."""
+"""Interpolate ankle and sole contact tracks and resolve sampled leg geometry."""
 from __future__ import annotations
 
 import numpy as np

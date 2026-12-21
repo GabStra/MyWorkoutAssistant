@@ -45,6 +45,12 @@ SCREEN_STATUS_ELIGIBLE = "eligible_for_full_validation"
 # includes every module directly imported by controlled_motion.py so the code
 # receipt covers the actual fit owners as well as its central coordinator.
 DEFAULT_CODE_MODULES = (
+    "exercise_motion_pkg/candidate_validation.py",
+    "exercise_motion_pkg/discovery_contract.py",
+    "exercise_motion_pkg/discovery_vision.py",
+    "exercise_motion_pkg/source_interval.py",
+    "exercise_motion_pkg/source_metrics.py",
+    "exercise_motion_pkg/source_pose_metrics.py",
     "exercise_motion_pkg/active_coupled_solve.py",
     "exercise_motion_pkg/anatomy_constraints.py",
     "exercise_motion_pkg/body_frame.py",

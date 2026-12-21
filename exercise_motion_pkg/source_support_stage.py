@@ -697,7 +697,7 @@ def _reconstruction_only_pending_support_is_valid(
     evidence = stage.get("evidence")
     if not isinstance(evidence, dict):
         return False
-    from .bake_and_rank import source_pose_support_contract_fingerprint
+    from .source_metrics import source_pose_support_contract_fingerprint
 
     if (evidence.get("sourceVideoSha256") != video_sha
             or evidence.get("sourcePoseSupportEvidencePolicyVersion") != 3
@@ -1141,9 +1141,8 @@ def _pending_required_foot_ground_material_inference(
     from .pose_fidelity import _canonical_source_pose_sha256
     from .source_frame_clock import load_verified_source_frame_clock, source_frame_clock_path_for_video
     from .source_support_tracking import FOOT_MATERIAL_POLICY_VERSION
-    from .bake_and_rank import (
-        SOURCE_POSE_SUPPORT_EVIDENCE_POLICY_VERSION,
-        source_pose_support_contract_fingerprint,
+    from .source_metrics import (
+        SOURCE_POSE_SUPPORT_EVIDENCE_POLICY_VERSION, source_pose_support_contract_fingerprint,
     )
 
     video = Path(selected_video).expanduser().resolve()
@@ -1325,7 +1324,15 @@ def source_foot_reconstruction_hypotheses(
     import math
     from itertools import groupby
 
-    from . import bake_and_rank as bake
+    from .source_metrics import (
+        SOURCE_POSE_SUPPORT_EVIDENCE_POLICY_VERSION,
+        _read_connected_pinned_json,
+        bind_cached_pose_association_to_verified_clock,
+        body_support_contract_evidence_status,
+        source_pose_support_contract_fingerprint,
+        source_selection_clearance_for_workspace,
+    )
+    from .source_pose_metrics import file_sha256, load_verified_source_pose_reference
     from . import body_support_observation as bso
     from . import foot_contact_observation as fco
     from .source_frame_clock import (
@@ -1345,11 +1352,11 @@ def source_foot_reconstruction_hypotheses(
         return math.isclose(float(left), float(right), abs_tol=1e-6, rel_tol=0.)
 
     try:
-        clearance = bake.source_selection_clearance_for_workspace(
+        clearance = source_selection_clearance_for_workspace(
             workspace, required=True, expected_exercise_name=contract["exerciseName"],
             expected_contract=contract,
         )
-        video_sha = bake.file_sha256(video)
+        video_sha = file_sha256(video)
         if (clearance.get("status") != "cleared"
                 or clearance.get("selectedSegmentSha256") != video_sha
                 or Path(clearance["selectedSegmentPath"]).resolve() != video.resolve()
@@ -1357,9 +1364,9 @@ def source_foot_reconstruction_hypotheses(
                 or not clearance.get("sourceManifestSha256")
                 or evidence.get("sourceVideoSha256") != video_sha
                 or evidence.get("sourcePoseSupportEvidencePolicyVersion")
-                != bake.SOURCE_POSE_SUPPORT_EVIDENCE_POLICY_VERSION
+                != SOURCE_POSE_SUPPORT_EVIDENCE_POLICY_VERSION
                 or evidence.get("sourcePoseSupportContractFingerprint")
-                != bake.source_pose_support_contract_fingerprint(contract)):
+                != source_pose_support_contract_fingerprint(contract)):
             return None
         manifest_bytes = Path(clearance["sourceManifestPath"]).read_bytes()
         manifest = loads_reconstruction_metadata(manifest_bytes)
@@ -1369,10 +1376,10 @@ def source_foot_reconstruction_hypotheses(
             return None
         path, digest = _pose_reference_receipt_from_workspace(workspace)
         approved_phase = manifest.get("exactSourcePhaseValidation") or {}
-        if (path is None or digest != bake.file_sha256(path)
+        if (path is None or digest != file_sha256(path)
                 or digest != approved_phase.get("sourcePoseReferenceSha256")):
             return None
-        pose = bake.load_verified_source_pose_reference(path, video)
+        pose = load_verified_source_pose_reference(path, video)
         if not pose or (pose.get("sourcePoseEvidenceAudit") or {}).get("unresolved") is not False:
             return None
         patch = evidence.get("footPatchEvidence") or {}
@@ -1387,7 +1394,7 @@ def source_foot_reconstruction_hypotheses(
             return None
         pending_support = None
         if requirements.get("required"):
-            status = bake.body_support_contract_evidence_status(
+            status = body_support_contract_evidence_status(
                 contract, evidence, source_pose=pose, selected_video_path=video,
             )
             pending_support = status.get("pendingInferenceRequirements")
@@ -1399,7 +1406,7 @@ def source_foot_reconstruction_hypotheses(
                 original_clock = load_verified_source_frame_clock(
                     source_frame_clock_path_for_video(original_cut), expected_video_path=original_cut,
                 )
-                stage = bake._read_connected_pinned_json(connected["pendingSupport"])
+                stage = _read_connected_pinned_json(connected["pendingSupport"])
                 if (not clock.get("exactOrdinalInterval")
                         or original_clock["exactOrdinalInterval"] != clock["exactOrdinalInterval"]
                         or original_clock["frames"] != clock["frames"]
@@ -1437,7 +1444,7 @@ def source_foot_reconstruction_hypotheses(
             # Keep the original pose for foot-patch identity; bind a copy to
             # the verified clock for ordinal checks without rewriting evidence.
             import copy
-            binding = bake.bind_cached_pose_association_to_verified_clock(
+            binding = bind_cached_pose_association_to_verified_clock(
                 source_pose_payload=copy.deepcopy(pose), source_video_path=video,
                 source_video_sha256=video_sha,
             )
@@ -1566,7 +1573,7 @@ def source_foot_reconstruction_hypotheses(
             "sourceManifestSha256": clearance["sourceManifestSha256"],
             "exerciseMotionContractSha256": clearance["exerciseMotionContractSha256"],
             "clockSha256": rows[0]["clockSha256"],
-            "selectedClockReceiptSha256": bake.file_sha256(clock_path),
+            "selectedClockReceiptSha256": file_sha256(clock_path),
             "parentVideoSha256": rows[0]["parentVideoSha256"],
             "optionalSupportObservation": observation_status, "feet": feet,
             **({"independentPendingSupport": pending_support} if pending_support else {}),
@@ -1875,7 +1882,8 @@ def produce_pending_foot_reconstruction_stage(
 
 
 _DISPOSITION_CODE_MODULES = (
-        "support_answers.py", "support_stationarity.py", "support_contacts.py", "contact_exposures.py", "support_masks.py", "support_evidence.py", "surface_binding.py",
+    "support_answers.py", "support_stationarity.py", "support_contacts.py", "contact_exposures.py",
+    "support_masks.py", "support_evidence.py", "surface_binding.py",
     "source_support_stage.py", "source_observability.py", "support_geometry.py",
     "body_support_observation.py", "foot_contact_observation.py", "source_support_tracking.py",
     "inferred_foot_support.py", "sole_transition.py", "regional_foot_contact.py", "contact_constraints.py",

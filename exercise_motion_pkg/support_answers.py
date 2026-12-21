@@ -1,4 +1,4 @@
-"""Support answers for exercise motion."""
+"""Validate body support observations, visibility and contact timeline answers."""
 
 import numpy as np
 from copy import deepcopy

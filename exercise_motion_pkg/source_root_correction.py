@@ -130,7 +130,7 @@ def apply_source_supported_lateral_root_correction(payload):
     from .loop_seam import seam_errors
     from .anatomy_constraints import body_scale
     from .sequence_stabilization import denoise_features
-    from .bake_and_rank import (
+    from .source_metrics import (
         _fixed_rig_reproduction_error, _resync_fixed_rig_with_corrected_frames,
         source_confirmed_support_stationarity_metrics,
     )

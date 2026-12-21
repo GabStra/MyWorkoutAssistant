@@ -157,9 +157,8 @@ def _review_model_identity(caption_images):
         # Keep non-llama reviewers in a separate namespace. The identity is
         # attached by the code-owned callback, never accepted from model output.
         return {'sourceReviewer': normalized}
-    from .bake_and_rank import (
-        _DETECTION_IDENTITY_NON_SEMANTIC_VLM_SETTINGS,
-        source_review_model_identity,
+    from .source_pose_metrics import (
+        _DETECTION_IDENTITY_NON_SEMANTIC_VLM_SETTINGS, source_review_model_identity,
     )
     settings = getattr(owner, 'settings', None)
     identity = source_review_model_identity(settings)
@@ -313,7 +312,7 @@ def source_support_observation_needed(source_pose, evidence, exercise_motion_con
 
 def body_support_discovery_hint_items(exercise_motion_contract):
     """Return validated discovery-only hints: regions to inspect, not requirements."""
-    from .youtube import normalize_body_support_requirements
+    from .discovery_contract import normalize_body_support_requirements
 
     value = normalize_body_support_requirements(
         (exercise_motion_contract or {}).get('bodySupportDiscoveryHints'))
@@ -2304,7 +2303,7 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
                 'status': 'unknown', 'reason': 'support_timeline_observer_unavailable',
                 'requestSha256': request_sha, 'samples': [],
                 'reviewIdentity': review_identity}
-    from .bake_and_rank import call_caption_images_json
+    from .source_pose_metrics import call_caption_images_json
     from .model_response import callable_accepts_keyword
     if candidates and not callable_accepts_keyword(caption_images, 'response_schema'):
         return {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
@@ -2802,7 +2801,7 @@ def _nonfoot_visibility_batch_response(raw, batch, alias_to_sample_id, *, allow_
 def observe_nonfoot_contact_visibility(video_path, source_pose, source_foot_support_evidence,
                                      caption_images, cache_dir, *, contact_timeline=None):
     """Independently review visibility (visible/occluded/unknown) on unmarked crops."""
-    from .bake_and_rank import call_caption_images_json
+    from .source_pose_metrics import call_caption_images_json
     from .model_response import callable_accepts_keyword
 
     video_path, cache_dir = Path(video_path), Path(cache_dir)
@@ -3480,7 +3479,7 @@ def observe_stationary_sole_intervals(video_path, source_pose_reference, evidenc
                                       *, ground_contact_mode=None):
     """Review every exposure of a measured stationary stance, using qualitative choices."""
     import cv2
-    from .bake_and_rank import call_caption_images_json, source_review_model_identity
+    from .source_pose_metrics import call_caption_images_json, source_review_model_identity
     from .segment_detection import extract_json_object
     from .review_questions import answer_question
 

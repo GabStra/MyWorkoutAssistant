@@ -1,4 +1,4 @@
-"""Periodic phase for exercise motion."""
+"""Compile and sample periodic body and object phase curves."""
 
 import numpy as np
 import re

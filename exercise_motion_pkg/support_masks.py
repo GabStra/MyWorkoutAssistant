@@ -1,4 +1,4 @@
-"""Support masks for exercise motion."""
+"""Map approved support requirements and timed contacts to joint masks."""
 from __future__ import annotations
 
 import numpy as np
@@ -19,11 +19,9 @@ def _validated_structured_definition_support(contract):
     if (not isinstance(definition, dict)
             or (definition.get('review') or {}).get('status') != 'approved'):
         return None
-    from .youtube import (
-        EXERCISE_MOTION_CONTRACT_POLICY_VERSION,
-        exercise_motion_context_action_definition,
-        normalize_bilateral_execution,
-        normalize_body_support_requirements,
+    from .discovery_contract import (
+        EXERCISE_MOTION_CONTRACT_POLICY_VERSION, exercise_motion_context_action_definition,
+        normalize_bilateral_execution, normalize_body_support_requirements,
     )
     if contract.get('contractPolicyVersion') != EXERCISE_MOTION_CONTRACT_POLICY_VERSION:
         return None
