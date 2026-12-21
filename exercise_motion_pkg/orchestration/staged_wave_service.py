@@ -469,6 +469,13 @@ def _request_deadline_snapshot(
     return source_activities, checkpoint_stage, known_deadlines
 
 
+def _clear_request_stall(state: dict[str, Any], request_id: str) -> None:
+    """Under the state lock, preserve diagnostics owned by a different request."""
+    stalled = state.get("stalledOperation")
+    if isinstance(stalled, dict) and stalled.get("requestId") == request_id:
+        state.pop("stalledOperation", None)
+
+
 def _run_staged_wave_service_locked(
     queue_root: Path,
     *,
@@ -488,6 +495,10 @@ def _run_staged_wave_service_locked(
     cancelled_runs = queue_root / "cancelled_runs"
     state_path = queue_root / "worker_state.json"
     stop_path = queue_root / "stop.request"
+    if not recover_only:
+        # A supervisor can request shutdown as soon as it sees a recovered result.
+        # Clear the previous service's marker before publishing any results.
+        stop_path.unlink(missing_ok=True)
     for directory in (requests, processing, results, consumed, ambiguous, cancelled_runs):
         directory.mkdir(parents=True, exist_ok=True)
     recovery_paths = list(processing.glob("*.json"))
@@ -550,7 +561,6 @@ def _run_staged_wave_service_locked(
             os.replace(claimed_path, ambiguous / claimed_path.name)
     if recover_only:
         return 0
-    stop_path.unlink(missing_ok=True)
     _prune_staged_wave_records(queue_root)
 
     state_lock = threading.Lock()
@@ -595,6 +605,7 @@ def _run_staged_wave_service_locked(
                 entry, now_epoch
             )
             earliest_deadline = known_deadlines[0] if known_deadlines else None
+            deadline_epoch = earliest_deadline.get("deadlineEpoch") if earliest_deadline else None
             with state_lock:
                 current = active_requests.get(str(entry.get("requestId")))
                 if current is not None:
@@ -608,24 +619,9 @@ def _run_staged_wave_service_locked(
                         current["lastProgress"] = (
                             f"{earliest_deadline.get('exerciseName', '')}: {earliest_deadline.get('operation', current.get('phase'))}"
                         )[:1000]
-                        if current.get("stallDiagnosticDeadlineEpoch") != earliest_deadline["deadlineEpoch"]:
-                            current.pop("stallDiagnosticPath", None)
-                            current.pop("stallDiagnosticError", None)
-                            current.pop("operationDeadlineExceededAtEpoch", None)
-                            current.pop("stallDiagnosticDeadlineEpoch", None)
-                            stalled = state.get("stalledOperation")
-                            if isinstance(stalled, dict) and stalled.get("requestId") == entry.get("requestId"):
-                                state.pop("stalledOperation", None)
                     else:
                         current.pop("operationDeadlineEpoch", None)
                         current.pop("operationDeadlineSource", None)
-                        current.pop("stallDiagnosticPath", None)
-                        current.pop("stallDiagnosticError", None)
-                        current.pop("operationDeadlineExceededAtEpoch", None)
-                        current.pop("stallDiagnosticDeadlineEpoch", None)
-                        stalled = state.get("stalledOperation")
-                        if isinstance(stalled, dict) and stalled.get("requestId") == entry.get("requestId"):
-                            state.pop("stalledOperation", None)
                         if source_activities:
                             latest = source_activities[-1]
                             elapsed = latest.get("elapsedSeconds")
@@ -634,8 +630,13 @@ def _run_staged_wave_service_locked(
                                 f"{latest.get('exerciseName', '')}: "
                                 f"{latest.get('operation', current.get('phase'))}{age}"
                             )[:1000]
+                    if not earliest_deadline or current.get("stallDiagnosticDeadlineEpoch") != deadline_epoch:
+                        current.pop("stallDiagnosticPath", None)
+                        current.pop("stallDiagnosticError", None)
+                        current.pop("operationDeadlineExceededAtEpoch", None)
+                        current.pop("stallDiagnosticDeadlineEpoch", None)
+                        _clear_request_stall(state, entry.get("requestId"))
             publish_active_state()
-            deadline_epoch = earliest_deadline.get("deadlineEpoch") if earliest_deadline else None
             if (
                 not isinstance(deadline_epoch, (int, float))
                 or now_epoch < float(deadline_epoch) + STALLED_OPERATION_GRACE_SECONDS
@@ -741,9 +742,7 @@ def _run_staged_wave_service_locked(
         finally:
             with state_lock:
                 active_requests.pop(claimed_path.stem, None)
-                stalled = state.get("stalledOperation")
-                if isinstance(stalled, dict) and stalled.get("requestId") == claimed_path.stem:
-                    state.pop("stalledOperation", None)
+                _clear_request_stall(state, claimed_path.stem)
             publish_active_state()
 
     def process_claimed_request(claimed_path):
@@ -849,8 +848,7 @@ def _run_staged_wave_service_locked(
             )
 
         request_path = requests / claimed_path.name
-        wave_id = claimed_path.stem
-        result_path = results / f"{wave_id}.json"
+        result_path = results / f"{request_key}.json"
         if result_path.exists():
             claimed_path.unlink(missing_ok=True)
             request_path.unlink(missing_ok=True)
@@ -866,7 +864,7 @@ def _run_staged_wave_service_locked(
             if not isinstance(decoded_request, dict):
                 raise ValueError("Staged-wave service request must be a JSON object")
             request_payload = decoded_request
-            request_id = _request_id(request_payload, wave_id)
+            _request_id(request_payload, request_key)
             wave_id_value = str(request_payload.get("waveId") or "")
             if not wave_id_value:
                 raise ValueError("Staged-wave request has no wave ID")
@@ -920,20 +918,9 @@ def _run_staged_wave_service_locked(
                     pass
         finally:
             elapsed = time.perf_counter() - started
-            try:
-                request_id = _request_id(request_payload, wave_id)
-            except (TypeError, ValueError):
-                request_id = wave_id
-            result_wave_id = (
-                str(request_payload.get("waveId") or wave_id)
-                if isinstance(request_payload, dict)
-                else wave_id
-            )
-            request_run_id = (
-                _request_run_id(request_payload)
-                if isinstance(request_payload, dict)
-                else ""
-            )
+            # The claim filename owns the result path even when decoding or ID validation fails.
+            result_wave_id = str(request_payload.get("waveId") or request_key)
+            request_run_id = _request_run_id(request_payload)
             cancelled_without_successful_execution = bool(
                 request_run_id
                 and not execution_completed_successfully
@@ -941,7 +928,7 @@ def _run_staged_wave_service_locked(
             )
             _publish_result(
                 results,
-                request_id=request_id,
+                request_id=request_key,
                 wave_id=result_wave_id,
                 exit_code=(
                     130

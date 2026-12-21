@@ -18430,52 +18430,10 @@ def propose_tight_skeleton_motion_window(
                 continue
             displacements.append(point_distance(points[index - 1], points[index]) / body_height)
         motion_values.append(statistics.median(displacements) if displacements else 0.0)
-    smoothed = smooth_series(motion_values, radius=2)
-    max_motion = max(smoothed) if smoothed else 0.0
-    if max_motion <= 1e-6:
-        return None
-    threshold = max(0.003, max_motion * 0.20)
-    active_indices = [index for index, value in enumerate(smoothed) if value >= threshold]
-    if len(active_indices) < 2:
-        return None
-    active_group = strongest_merged_active_group(
-        active_indices,
-        smoothed,
-        frame_times,
-        max_internal_pause_seconds=1.75,
-    )
-    if len(active_group) < 2:
-        return None
-    start_index = max(0, active_group[0])
-    end_index = min(len(frame_times) - 1, active_group[-1])
-    start_seconds = max(timeline_window.start_seconds, frame_times[start_index] - padding_seconds)
-    end_seconds = min(timeline_window.end_seconds, frame_times[end_index] + padding_seconds)
-    min_duration = 0.75
-    if end_seconds - start_seconds < min_duration:
-        center = (start_seconds + end_seconds) * 0.5
-        start_seconds = max(timeline_window.start_seconds, center - min_duration * 0.5)
-        end_seconds = min(timeline_window.end_seconds, center + min_duration * 0.5)
-    full_duration = max(1e-6, timeline_window.end_seconds - timeline_window.start_seconds)
-    active_duration = max(0.0, end_seconds - start_seconds)
-    if active_duration >= full_duration - 0.10:
-        return None
-    return ActiveMotionWindowProposal(
-        window=DetectionWindow(
-            index=timeline_window.index,
-            start_seconds=start_seconds,
-            end_seconds=end_seconds,
-        ),
-        metrics={
-            "source": "skeleton_active_motion_threshold",
-            "threshold": threshold,
-            "maxMotion": max_motion,
-            "activeFrameCount": len(active_indices),
-            "selectedActiveFrameCount": len(active_group),
-            "frameCount": len(frames),
-            "paddingSeconds": padding_seconds,
-            "fullDurationSeconds": full_duration,
-            "activeDurationSeconds": active_duration,
-        },
+    return _active_motion_proposal(
+        timeline_window, frame_times, smooth_series(motion_values, radius=2),
+        padding_seconds=padding_seconds, min_threshold=0.003, min_duration=0.75,
+        source="skeleton_active_motion_threshold",
     )
 
 
@@ -18529,50 +18487,71 @@ def propose_tight_source_pixel_motion_window(
         for previous, current in zip(gray_frames, gray_frames[1:]):
             diff = cv2.absdiff(previous, current)
             motion_values.append(float(np.mean(diff)) / 255.0)
-        smoothed = smooth_series(motion_values, radius=1)
-        max_motion = max(smoothed) if smoothed else 0.0
-        if max_motion <= 1e-6:
-            return None
-        threshold = max(0.01, max_motion * 0.20)
-        active_indices = [index for index, value in enumerate(smoothed) if value >= threshold]
-        if len(active_indices) < 2:
-            return None
-        active_group = strongest_merged_active_group(
-            active_indices,
-            smoothed,
-            times,
-            max_internal_pause_seconds=1.75,
-        )
-        if len(active_group) < 2:
-            return None
-        active_start = max(0, active_group[0])
-        active_end = min(len(times) - 1, active_group[-1])
-        proposed_start = max(timeline_window.start_seconds, times[active_start] - padding_seconds)
-        proposed_end = min(timeline_window.end_seconds, times[active_end] + padding_seconds)
-        full_duration = max(1e-6, timeline_window.end_seconds - timeline_window.start_seconds)
-        active_duration = max(0.0, proposed_end - proposed_start)
-        if active_duration >= full_duration - 0.10:
-            return None
-        return ActiveMotionWindowProposal(
-            window=DetectionWindow(
-                index=timeline_window.index,
-                start_seconds=proposed_start,
-                end_seconds=proposed_end,
-            ),
-            metrics={
-                "source": "source_pixel_motion_threshold",
-                "threshold": threshold,
-                "maxMotion": max_motion,
-                "activeFrameCount": len(active_indices),
-                "selectedActiveFrameCount": len(active_group),
-                "frameCount": len(gray_frames),
-                "paddingSeconds": padding_seconds,
-                "fullDurationSeconds": full_duration,
-                "activeDurationSeconds": active_duration,
-            },
+        return _active_motion_proposal(
+            timeline_window, times, smooth_series(motion_values, radius=1),
+            padding_seconds=padding_seconds, min_threshold=0.01,
+            source="source_pixel_motion_threshold",
         )
     finally:
         capture.release()
+
+
+def _active_motion_proposal(
+    timeline_window: DetectionWindow,
+    frame_times: list[float],
+    smoothed: list[float],
+    *,
+    padding_seconds: float,
+    min_threshold: float,
+    source: str,
+    min_duration: float | None = None,
+) -> ActiveMotionWindowProposal | None:
+    """Select the strongest activity on the caller's sample clock."""
+    max_motion = max(smoothed) if smoothed else 0.0
+    if max_motion <= 1e-6:
+        return None
+    threshold = max(min_threshold, max_motion * 0.20)
+    active_indices = [index for index, value in enumerate(smoothed) if value >= threshold]
+    if len(active_indices) < 2:
+        return None
+    active_group = strongest_merged_active_group(
+        active_indices,
+        smoothed,
+        frame_times,
+        max_internal_pause_seconds=1.75,
+    )
+    if len(active_group) < 2:
+        return None
+    start_index = max(0, active_group[0])
+    end_index = min(len(frame_times) - 1, active_group[-1])
+    start_seconds = max(timeline_window.start_seconds, frame_times[start_index] - padding_seconds)
+    end_seconds = min(timeline_window.end_seconds, frame_times[end_index] + padding_seconds)
+    if min_duration is not None and end_seconds - start_seconds < min_duration:
+        center = (start_seconds + end_seconds) * 0.5
+        start_seconds = max(timeline_window.start_seconds, center - min_duration * 0.5)
+        end_seconds = min(timeline_window.end_seconds, center + min_duration * 0.5)
+    full_duration = max(1e-6, timeline_window.end_seconds - timeline_window.start_seconds)
+    active_duration = max(0.0, end_seconds - start_seconds)
+    if active_duration >= full_duration - 0.10:
+        return None
+    return ActiveMotionWindowProposal(
+        window=DetectionWindow(
+            index=timeline_window.index,
+            start_seconds=start_seconds,
+            end_seconds=end_seconds,
+        ),
+        metrics={
+            "source": source,
+            "threshold": threshold,
+            "maxMotion": max_motion,
+            "activeFrameCount": len(active_indices),
+            "selectedActiveFrameCount": len(active_group),
+            "frameCount": len(smoothed),
+            "paddingSeconds": padding_seconds,
+            "fullDurationSeconds": full_duration,
+            "activeDurationSeconds": active_duration,
+        },
+    )
 
 
 def strongest_merged_active_group(
@@ -26816,6 +26795,24 @@ def prepare_candidate_input_video(
     )
     if pre_reconstruction_validation_enabled and request.exercise_motion_contract_enabled:
         require_current_source_contract(exercise_motion_contract, ranked_candidate)
+
+    def require_exact_phase(video: Path, contract: dict[str, Any] | None, rejection_context: str) -> None:
+        validation = validate_exact_source_with_cached_gpu_handoff(
+            caption_images=pre_reconstruction_caption_images,
+            source_video_path=video,
+            exercise_name=ranked_candidate.exercise_name,
+            exercise_motion_contract=contract,
+            cache_path=candidate_workspace / "segment_detection" / "exact_source_phase_validation.json",
+            shared_cache_dir=candidate_workspace.parent / "source-review-cache" / "exact-source-phase",
+        )
+        promote_and_require_exact_source_phase_validation(
+            candidate_workspace=candidate_workspace,
+            exercise_name=ranked_candidate.exercise_name,
+            validation=validation,
+            exercise_motion_contract=contract,
+            rejection_context=rejection_context,
+        )
+
     source_dir = candidate_workspace / "source"
     if ranked_candidate.candidate.get("retainedSourceInterval") is not None and (
         not request.pre_reconstruction_source_validation
@@ -26855,24 +26852,9 @@ def prepare_candidate_input_video(
         )
         if cached_exercise_motion_contract is None:
             raise ValueError("Imported source interval has no reusable exercise contract")
-        exact_phase_validation = validate_exact_source_with_cached_gpu_handoff(
-            caption_images=pre_reconstruction_caption_images,
-            source_video_path=retained_segment,
-            exercise_name=ranked_candidate.exercise_name,
-            exercise_motion_contract=cached_exercise_motion_contract,
-            cache_path=(candidate_workspace / "segment_detection" / "exact_source_phase_validation.json"),
-            shared_cache_dir=(
-                candidate_workspace.parent
-                / "source-review-cache"
-                / "exact-source-phase"
-            ),
-        )
-        promote_and_require_exact_source_phase_validation(
-            candidate_workspace=candidate_workspace,
-            exercise_name=ranked_candidate.exercise_name,
-            validation=exact_phase_validation,
-            exercise_motion_contract=cached_exercise_motion_contract,
-            rejection_context="Retained exact-source validation rejected the imported interval",
+        require_exact_phase(
+            retained_segment, cached_exercise_motion_contract,
+            "Retained exact-source validation rejected the imported interval",
         )
         return retained_segment
 
@@ -26946,28 +26928,9 @@ def prepare_candidate_input_video(
             cached_segment_selection
         )
         if cached_exercise_motion_contract is not None:
-            exact_phase_validation = validate_exact_source_with_cached_gpu_handoff(
-                caption_images=pre_reconstruction_caption_images,
-                source_video_path=cached_selected_segment,
-                exercise_name=ranked_candidate.exercise_name,
-                exercise_motion_contract=cached_exercise_motion_contract,
-                cache_path=(
-                    candidate_workspace
-                    / "segment_detection"
-                    / "exact_source_phase_validation.json"
-                ),
-                shared_cache_dir=(
-                    candidate_workspace.parent
-                    / "source-review-cache"
-                    / "exact-source-phase"
-                ),
-            )
-            promote_and_require_exact_source_phase_validation(
-                candidate_workspace=candidate_workspace,
-                exercise_name=ranked_candidate.exercise_name,
-                validation=exact_phase_validation,
-                exercise_motion_contract=cached_exercise_motion_contract,
-                rejection_context="Cached pre-RECONSTRUCTION exact-source validation rejected the movement cut",
+            require_exact_phase(
+                cached_selected_segment, cached_exercise_motion_contract,
+                "Cached pre-RECONSTRUCTION exact-source validation rejected the movement cut",
             )
         return cached_selected_segment
     if request.reuse_reconstruction_cache and cached_segment_selection.exists():
@@ -26984,39 +26947,8 @@ def prepare_candidate_input_video(
     use_parent_source_window_fallback = (
         parse_optional_bool(ranked_candidate.candidate.get("sourceWindowParentFallback")) is True
     )
-    if use_parent_source_window_fallback and source_chunk_hint is not None:
-        if pre_reconstruction_caption_images is not None:
-            return choose_pre_reconstruction_source_cut_or_reject(
-                ranked_candidate=ranked_candidate,
-                candidate_workspace=candidate_workspace,
-                source_video_path=source_video_path,
-                detection_source_video_path=source_video_path,
-                source_window=DetectionWindow(
-                    index=0,
-                    start_seconds=source_chunk_hint.start_seconds,
-                    end_seconds=source_chunk_hint.end_seconds,
-                ),
-                detection_source_offset_seconds=0.0,
-                source_chunk_hint=source_chunk_hint,
-                caption_images=pre_reconstruction_caption_images,
-                exercise_motion_contract=exercise_motion_contract,
-                source_reference_mapping=getattr(request, "source_reference_mapping", None),
-                min_segment_seconds=explicit_segment_min_seconds(request.segment_min_seconds),
-                max_vlm_workers=request.review_llm_workers,
-                request_timeout_seconds=resolve_source_review_request_timeout_seconds(request),
-                visual_decision_backend=request.visual_decision_backend,
-                clef_systemone_base_url=request.clef_systemone_base_url,
-                clef_systemone_model=request.clef_systemone_model,
-            )
-        return trim_ranked_source_chunk_hint(
-            ranked_candidate=ranked_candidate,
-            candidate_workspace=candidate_workspace,
-            source_video_path=source_video_path,
-            source_chunk_hint=source_chunk_hint,
-            source_prep_reason=PARENT_SOURCE_WINDOW_FALLBACK_ATTEMPT_MODE,
-            fallback_reason=str(ranked_candidate.candidate.get("sourceWindowParentFallbackReason") or ""),
-        )
-    if not request.detect_source_segment:
+    parent_fallback = use_parent_source_window_fallback and source_chunk_hint is not None
+    if not parent_fallback and not request.detect_source_segment:
         # Detection is optional; the selected input and its provenance are not.
         selected_video_path = trim_ranked_source_chunk_hint(
             ranked_candidate=ranked_candidate,
@@ -27029,36 +26961,17 @@ def prepare_candidate_input_video(
             ),
         )
         if pre_reconstruction_validation_enabled and request.exercise_motion_contract_enabled:
-            validation = validate_exact_source_with_cached_gpu_handoff(
-                caption_images=pre_reconstruction_caption_images,
-                source_video_path=selected_video_path,
-                exercise_name=ranked_candidate.exercise_name,
-                exercise_motion_contract=exercise_motion_contract,
-                cache_path=(
-                    candidate_workspace
-                    / "segment_detection"
-                    / "exact_source_phase_validation.json"
-                ),
-                shared_cache_dir=(
-                    candidate_workspace.parent
-                    / "source-review-cache"
-                    / "exact-source-phase"
-                ),
-            )
-            promote_and_require_exact_source_phase_validation(
-                candidate_workspace=candidate_workspace,
-                exercise_name=ranked_candidate.exercise_name,
-                validation=validation,
-                exercise_motion_contract=exercise_motion_contract,
-                rejection_context="Exact-source validation rejected the unsegmented source",
+            require_exact_phase(
+                selected_video_path, exercise_motion_contract,
+                "Exact-source validation rejected the unsegmented source",
             )
         return selected_video_path
-    authoritative_attempt_mode = ranked_candidate.candidate.get("sourceWindowAttemptMode") in {
+    authoritative_attempt_mode = not parent_fallback and ranked_candidate.candidate.get("sourceWindowAttemptMode") in {
         PARENT_SOURCE_WINDOW_FALLBACK_ATTEMPT_MODE,
         TERMINAL_SETTLE_TRIM_ATTEMPT_MODE,
     }
-    if authoritative_attempt_mode and should_use_ranked_source_chunk_directly(
-        source_chunk_hint, request=request
+    if parent_fallback or (
+        authoritative_attempt_mode and should_use_ranked_source_chunk_directly(source_chunk_hint, request=request)
     ):
         if pre_reconstruction_caption_images is not None:
             return choose_pre_reconstruction_source_cut_or_reject(
@@ -27082,6 +26995,15 @@ def prepare_candidate_input_video(
                 visual_decision_backend=request.visual_decision_backend,
                 clef_systemone_base_url=request.clef_systemone_base_url,
                 clef_systemone_model=request.clef_systemone_model,
+            )
+        if parent_fallback:
+            return trim_ranked_source_chunk_hint(
+                ranked_candidate=ranked_candidate,
+                candidate_workspace=candidate_workspace,
+                source_video_path=source_video_path,
+                source_chunk_hint=source_chunk_hint,
+                source_prep_reason=PARENT_SOURCE_WINDOW_FALLBACK_ATTEMPT_MODE,
+                fallback_reason=str(ranked_candidate.candidate.get("sourceWindowParentFallbackReason") or ""),
             )
         return trim_ranked_source_chunk_hint(
             ranked_candidate=ranked_candidate,
@@ -31382,7 +31304,8 @@ def _choose_pre_reconstruction_source_cut_or_reject_uncached(
         progressive_source_selection=not validating_padded_chunk,
         prefer_largest_padded_candidate=validating_padded_chunk,
     )
-    if source_choice is None:
+
+    def record_selection(choice: LoopRanking | None, render_seconds: float, vlm_seconds: float) -> None:
         write_pre_reconstruction_source_selection_manifest(
             ranked_candidate=ranked_candidate,
             candidate_workspace=candidate_workspace,
@@ -31391,14 +31314,17 @@ def _choose_pre_reconstruction_source_cut_or_reject_uncached(
             source_window=source_window,
             detection_source_offset_seconds=detection_source_offset_seconds,
             source_chunk_hint=source_chunk_hint,
-            ranking=None,
-            render_seconds=0.0,
-            vlm_seconds=0.0,
+            ranking=choice,
+            render_seconds=render_seconds,
+            vlm_seconds=vlm_seconds,
             exercise_motion_contract=exercise_motion_contract,
             source_detection_result=source_detection_result,
             chunk_estimate=chunk_estimate,
             segment_settings=segment_settings,
         )
+
+    if source_choice is None:
+        record_selection(None, 0.0, 0.0)
         raise SourceCandidateRejected(
             "Pre-RECONSTRUCTION source validation found no source-window candidates.",
             reason_tags=("source_candidate_window_choice_no_candidates",),
@@ -31577,22 +31503,7 @@ def _choose_pre_reconstruction_source_cut_or_reject_uncached(
             }
         )
         ranking = replace(ranking, payload=ranking_payload)
-    write_pre_reconstruction_source_selection_manifest(
-        ranked_candidate=ranked_candidate,
-        candidate_workspace=candidate_workspace,
-        source_video_path=source_video_path,
-        detection_source_video_path=detection_source_video_path,
-        source_window=source_window,
-        detection_source_offset_seconds=detection_source_offset_seconds,
-        source_chunk_hint=source_chunk_hint,
-        ranking=ranking,
-        render_seconds=render_seconds,
-        vlm_seconds=vlm_seconds,
-        exercise_motion_contract=exercise_motion_contract,
-        source_detection_result=source_detection_result,
-        chunk_estimate=chunk_estimate,
-        segment_settings=segment_settings,
-    )
+    record_selection(ranking, render_seconds, vlm_seconds)
     if ranking.score < SOURCE_CUT_MIN_SELECTED_SCORE:
         raise SourceCandidateRejected(
             ("Source review is unresolved; no interval was approved: "
@@ -31687,22 +31598,7 @@ def _choose_pre_reconstruction_source_cut_or_reject_uncached(
         }
     )
     ranking = replace(ranking, payload=ranking_payload)
-    write_pre_reconstruction_source_selection_manifest(
-        ranked_candidate=ranked_candidate,
-        candidate_workspace=candidate_workspace,
-        source_video_path=source_video_path,
-        detection_source_video_path=detection_source_video_path,
-        source_window=source_window,
-        detection_source_offset_seconds=detection_source_offset_seconds,
-        source_chunk_hint=source_chunk_hint,
-        ranking=ranking,
-        render_seconds=render_seconds,
-        vlm_seconds=vlm_seconds,
-        exercise_motion_contract=exercise_motion_contract,
-        source_detection_result=source_detection_result,
-        chunk_estimate=chunk_estimate,
-        segment_settings=segment_settings,
-    )
+    record_selection(ranking, render_seconds, vlm_seconds)
     selected_segment_path = candidate_workspace / "input" / "selected_segment.mp4"
     selected_segment_path.parent.mkdir(parents=True, exist_ok=True)
     confirmed_video_value = ranking_payload.get(
@@ -40651,6 +40547,35 @@ def fuse_reconstructed_support_evidence(
     if body_span <= 1e-6:
         return source_support_evidence, {"applied": False, "reason": "invalid_reconstructed_body_span"}
 
+    def observed_points(joint_name: str) -> list[list[float]]:
+        # Use the measured joint itself, including heels. Do not synthesize missing samples.
+        return [
+            point3_to_float_list(frame["joints"][joint_name])
+            for frame in frames
+            if isinstance(frame, dict)
+            and isinstance(frame.get("joints"), dict)
+            and is_point3(frame["joints"].get(joint_name))
+        ]
+
+    def support_motion_ratios(points: list[list[float]]) -> tuple[float, float] | None:
+        chunk_size = max(3, math.ceil(len(points) / 5))
+        chunk_centers = [
+            [statistics.median(point[axis] for point in chunk) for axis in range(3)]
+            for start in range(0, len(points), chunk_size)
+            if len(chunk := points[start : start + chunk_size]) >= 3
+        ]
+        if len(chunk_centers) < 2:
+            return None
+        center_ranges = [
+            max(point[axis] for point in chunk_centers)
+            - min(point[axis] for point in chunk_centers)
+            for axis in range(3)
+        ]
+        return (
+            math.sqrt(sum(value * value for value in center_ranges)) / body_span,
+            math.dist(chunk_centers[0], chunk_centers[-1]) / body_span,
+        )
+
     stationary_range_limit = float(
         source_support_evidence.get(
             "chunkCenterRangeRatioThreshold",
@@ -40699,34 +40624,13 @@ def fuse_reconstructed_support_evidence(
             and float(foot_evidence["endpointDisplacementRatio"]) <= endpoint_limit
         )
         joint_name = f"{side}_foot"
-        points = [
-            point3_to_float_list(frame["joints"][joint_name])
-            for frame in frames
-            if isinstance(frame, dict)
-            and isinstance(frame.get("joints"), dict)
-            and is_point3(frame["joints"].get(joint_name))
-        ]
+        points = observed_points(joint_name)
         if not source_stationary or len(points) != len(frames):
             continue
-        chunk_size = max(3, math.ceil(len(points) / 5))
-        chunk_centers = [
-            [statistics.median(point[axis] for point in chunk) for axis in range(3)]
-            for start in range(0, len(points), chunk_size)
-            if len(chunk := points[start : start + chunk_size]) >= 3
-        ]
-        if len(chunk_centers) < 2:
+        ratios = support_motion_ratios(points)
+        if ratios is None:
             continue
-        center_ranges = [
-            max(point[axis] for point in chunk_centers)
-            - min(point[axis] for point in chunk_centers)
-            for axis in range(3)
-        ]
-        reconstructed_range_ratio = math.sqrt(
-            sum(value * value for value in center_ranges)
-        ) / body_span
-        reconstructed_endpoint_ratio = math.dist(
-            chunk_centers[0], chunk_centers[-1]
-        ) / body_span
+        reconstructed_range_ratio, reconstructed_endpoint_ratio = ratios
         reconstructed_plane_range_ratio = (
             max(point[1] for point in points) - min(point[1] for point in points)
         ) / body_span
@@ -40776,30 +40680,13 @@ def fuse_reconstructed_support_evidence(
             and joint_name.endswith(("_foot", "_ankle", "_heel"))
         ):
             continue
-        points = [
-            point3_to_float_list(frame["joints"][joint_name])
-            for frame in frames
-            if isinstance(frame, dict)
-            and isinstance(frame.get("joints"), dict)
-            and is_point3(frame["joints"].get(joint_name))
-        ]
+        points = observed_points(joint_name)
         if not joint_name or len(points) != len(frames):
             continue
-        chunk_size = max(3, math.ceil(len(points) / 5))
-        chunk_centers = [
-            [statistics.median(point[axis] for point in chunk) for axis in range(3)]
-            for start in range(0, len(points), chunk_size)
-            if len(chunk := points[start : start + chunk_size]) >= 3
-        ]
-        if len(chunk_centers) < 2:
+        ratios = support_motion_ratios(points)
+        if ratios is None:
             continue
-        axis_ranges = [
-            max(point[axis] for point in chunk_centers)
-            - min(point[axis] for point in chunk_centers)
-            for axis in range(3)
-        ]
-        reconstructed_range_ratio = math.sqrt(sum(value * value for value in axis_ranges)) / body_span
-        reconstructed_endpoint_ratio = math.dist(chunk_centers[0], chunk_centers[-1]) / body_span
+        reconstructed_range_ratio, reconstructed_endpoint_ratio = ratios
         if (
             reconstructed_range_ratio > stationary_range_limit
             or reconstructed_endpoint_ratio > endpoint_limit
@@ -46822,10 +46709,8 @@ def movement_cut_candidate_motion_coverage_metrics(
     return payload
 
 
-def movement_cut_candidate_passes_motion_coverage(candidate: SourceCutCandidate) -> bool:
-    if not candidate.motion_coverage:
-        return True
-    return bool(candidate.motion_coverage.get("passed", True))
+# Historical name for callers that rank movement windows directly.
+movement_cut_candidate_passes_motion_coverage = source_cut_candidate_passes_motion_coverage
 
 
 def movement_cut_candidate_hard_motion_rejection_reasons(candidate: SourceCutCandidate) -> list[str]:
@@ -49980,6 +49865,21 @@ def prepend_cut_refinement_stage(
     )
 
 
+def _partition_movement_cut_candidates(
+    candidates: list[SourceCutCandidate],
+) -> tuple[list[SourceCutCandidate], list[str]]:
+    """Only hard rejections exclude a window from visual review."""
+    eligible = []
+    reasons = []
+    for candidate in candidates:
+        rejected = movement_cut_candidate_hard_motion_rejection_reasons(candidate)
+        if rejected:
+            reasons.extend(rejected)
+        else:
+            eligible.append(candidate)
+    return eligible, dedupe_text(reasons)
+
+
 def rank_movement_cut_candidates_with_caption_images(
     *,
     item: ReviewItem,
@@ -50052,22 +49952,9 @@ def rank_movement_cut_candidates_with_caption_images(
             render_seconds,
             0.0,
         )
-    hard_motion_rejected_count = sum(
-        1
-        for candidate in candidates
-        if movement_cut_candidate_has_hard_motion_rejection(candidate)
-    )
-    hard_motion_rejection_reasons = dedupe_text(
-        reason
-        for candidate in candidates
-        for reason in movement_cut_candidate_hard_motion_rejection_reasons(candidate)
-    )
+    eligible_vlm_candidates, hard_motion_rejection_reasons = _partition_movement_cut_candidates(candidates)
+    hard_motion_rejected_count = len(candidates) - len(eligible_vlm_candidates)
     target_motion_gate_failed = "movement_cut_low_target_region_motion" in hard_motion_rejection_reasons
-    eligible_vlm_candidates = [
-        candidate
-        for candidate in candidates
-        if not movement_cut_candidate_has_hard_motion_rejection(candidate)
-    ]
     duration_eligible_vlm_candidates = [
         candidate
         for candidate in eligible_vlm_candidates
@@ -50075,11 +49962,14 @@ def rank_movement_cut_candidates_with_caption_images(
     ]
     duration_floor_filtered_count = len(eligible_vlm_candidates) - len(duration_eligible_vlm_candidates)
     vlm_candidates = shortlist_movement_cut_vlm_candidates(duration_eligible_vlm_candidates)
-    motion_coverage_fallback = any(
-        not movement_cut_candidate_passes_motion_coverage(candidate)
-        and not movement_cut_candidate_has_hard_motion_rejection(candidate)
-        for candidate in candidates
-    )
+    coverage_evidence = {
+        "movementCutMotionCoverageFallback": any(
+            not source_cut_candidate_passes_motion_coverage(candidate) for candidate in eligible_vlm_candidates
+        ),
+        "movementCutHardMotionRejectedCount": hard_motion_rejected_count,
+        "movementCutHardMotionRejectionReasons": hard_motion_rejection_reasons,
+        "movementCutTargetMotionGateFailed": target_motion_gate_failed,
+    }
     if not vlm_candidates:
         return (
             LoopRanking(
@@ -50104,10 +49994,7 @@ def rank_movement_cut_candidates_with_caption_images(
                     "movementCutVisualIntegrityFilteredCount": len(all_candidates) - len(candidates),
                     "movementCutVisualIntegrityFallback": visual_integrity_fallback,
                     "movementCutMotionCoverageFilteredCount": len(candidates),
-                    "movementCutMotionCoverageFallback": motion_coverage_fallback,
-                    "movementCutHardMotionRejectedCount": hard_motion_rejected_count,
-                    "movementCutHardMotionRejectionReasons": hard_motion_rejection_reasons,
-                    "movementCutTargetMotionGateFailed": target_motion_gate_failed,
+                    **coverage_evidence,
                     "movementCutVlmEligibleCandidateCount": len(eligible_vlm_candidates),
                     "movementCutDurationFloorFilteredCount": duration_floor_filtered_count,
                     "movementCutMinSelectedDurationSeconds": min_selected_duration_seconds,
@@ -50241,7 +50128,6 @@ def rank_movement_cut_candidates_with_caption_images(
     all_filter_candidates = [*candidates, *targeted_candidates]
     all_vlm_candidates = [*vlm_candidates, *targeted_candidates]
     reviewed_vlm_candidates = cut_candidates_with_ids(all_vlm_candidates, all_reviewed_candidate_ids)
-    movement_cut_motion_coverage_filtered_count = len(candidates) - len(eligible_vlm_candidates)
     movement_cut_vlm_shortlist_filtered_count = len(duration_eligible_vlm_candidates) - len(vlm_candidates)
     movement_cut_scorecard_rows = collect_ranking_payload_rows(
         all_review_rankings,
@@ -50253,90 +50139,29 @@ def rank_movement_cut_candidates_with_caption_images(
         else 0
     )
     if ranking is None:
+        ranking_payload = {"score": 0.0, "modelScore": 0.0}
+    else:
+        ranking_payload = dict(ranking.payload) if isinstance(ranking.payload, dict) else {}
+    ranking_payload["movementCutCandidates"] = source_cut_candidates_payload(all_candidates_for_payload)
+    ranking_payload["movementCutVlmInputCandidates"] = source_cut_candidates_payload(reviewed_vlm_candidates)
+    if ranking is None:
         manual_trim_reason = (
             "movement_cut_scorecard_no_passing_candidate"
             if movement_cut_scorecard_rows
             else "movement_cut_candidate_choice_invalid_response"
         )
-        return (
-            LoopRanking(
-                score=0.0,
-                reasons=dedupe_text(["movement_cut_candidate_window_choice_failed", manual_trim_reason]),
-                raw_response=all_raw_responses[-1] if all_raw_responses else None,
-                payload={
-                    "score": 0.0,
-                    "modelScore": 0.0,
-                    "movementCutCandidates": source_cut_candidates_payload(all_candidates_for_payload),
-                    "movementCutVlmInputCandidates": source_cut_candidates_payload(reviewed_vlm_candidates),
-                    **movement_cut_manual_trim_payload(
-                        reason=manual_trim_reason,
-                        candidates=all_candidates_for_payload,
-                        scorecard_rows=movement_cut_scorecard_rows,
-                    ),
-                    "movementCutMotionCoverageFilteredCount": movement_cut_motion_coverage_filtered_count,
-                    "movementCutMotionCoverageFallback": motion_coverage_fallback,
-                    "movementCutHardMotionRejectedCount": hard_motion_rejected_count,
-                    "movementCutHardMotionRejectionReasons": hard_motion_rejection_reasons,
-                    "movementCutTargetMotionGateFailed": target_motion_gate_failed,
-                    "movementCutChoiceInvalidResponse": True,
-                    "movementCutVlmReviewedCandidateCount": len(reviewed_vlm_candidates),
-                    "movementCutVlmReviewedRequestCount": (
-                        review_choice.reviewed_request_count
-                        + targeted_refinement_reviewed_request_count
-                    ),
-                    "movementCutVlmRequestPolicy": "one_candidate_per_request",
-                    "movementCutVlmEligibleCandidateCount": len(eligible_vlm_candidates),
-                    "movementCutDurationFloorFilteredCount": duration_floor_filtered_count,
-                    "movementCutVlmShortlistedCandidateCount": len(vlm_candidates),
-                    "movementCutVlmShortlistMaxCandidateCount": MOVEMENT_CUT_MAX_INITIAL_VLM_CANDIDATES,
-                    "movementCutVlmShortlistFilteredCount": movement_cut_vlm_shortlist_filtered_count,
-                    "movementCutVlmShortlistCandidateIds": [candidate.candidate_id for candidate in vlm_candidates],
-                    "movementCutVlmRequestTimeoutSeconds": CUT_CANDIDATE_VLM_REQUEST_TIMEOUT_SECONDS,
-                    "movementCutMinSelectedDurationSeconds": min_selected_duration_seconds,
-                    "movementCutVlmRequestErrors": all_errors,
-                    "movementCutScorecardCandidates": movement_cut_scorecard_rows,
-                    "movementCutScorecardContractPresent": movement_scorecard_has_contract,
-                    "movementCutScorecardThresholds": source_cut_scorecard_thresholds(
-                        has_contract=movement_scorecard_has_contract,
-                    ),
-                    "movementCutTargetedBoundaryRefinementEnabled": True,
-                    "movementCutTargetedBoundaryRefinementAllowed": targeted_refinement_allowed,
-                    "movementCutTargetedBoundaryRefinementTriggered": bool(targeted_refinement_specs),
-                    "movementCutTargetedBoundaryRefinementSpecCount": len(targeted_refinement_specs),
-                    "movementCutTargetedBoundaryRefinementCandidateCount": len(targeted_all_candidates),
-                    "movementCutTargetedBoundaryRefinementVlmCandidateCount": len(targeted_candidates),
-                    "movementCutTargetedBoundaryRefinementVisualIntegrityFilteredCount": (
-                        len(targeted_all_candidates) - len(targeted_candidates)
-                    ),
-                    "movementCutTargetedBoundaryRefinementReviewedRequestCount": (
-                        targeted_refinement_reviewed_request_count
-                    ),
-                    "movementCutTargetedBoundaryRefinementCandidates": (
-                        source_cut_candidates_payload(targeted_all_candidates)
-                    ),
-                    "exerciseMotionContractEnabled": use_exercise_motion_contract,
-                    **(
-                        {"exerciseMotionContract": exercise_motion_contract}
-                        if exercise_motion_contract is not None
-                        else {}
-                    ),
-                    "finalCutResponsibility": "movement_window_selection_only",
-                },
-                model_score=0.0,
-            ),
-            render_seconds,
-            vlm_seconds,
-        )
-    ranking_payload = dict(ranking.payload) if isinstance(ranking.payload, dict) else {}
-    ranking_payload["movementCutCandidates"] = source_cut_candidates_payload(all_candidates_for_payload)
-    ranking_payload["movementCutVlmInputCandidates"] = source_cut_candidates_payload(reviewed_vlm_candidates)
-    ranking_payload["movementCutVisualIntegrityFilteredCount"] = len(all_candidates_for_payload) - len(all_filter_candidates)
-    ranking_payload["movementCutVisualIntegrityFallback"] = visual_integrity_fallback
-    ranking_payload["movementCutMotionCoverageFilteredCount"] = movement_cut_motion_coverage_filtered_count
-    ranking_payload["movementCutMotionCoverageFallback"] = motion_coverage_fallback
-    ranking_payload["movementCutHardMotionRejectedCount"] = hard_motion_rejected_count
-    ranking_payload["movementCutHardMotionRejectionReasons"] = hard_motion_rejection_reasons
-    ranking_payload["movementCutTargetMotionGateFailed"] = target_motion_gate_failed
+        ranking_payload.update(movement_cut_manual_trim_payload(
+            reason=manual_trim_reason,
+            candidates=all_candidates_for_payload,
+            scorecard_rows=movement_cut_scorecard_rows,
+        ))
+    else:
+        ranking_payload["movementCutVisualIntegrityFilteredCount"] = len(all_candidates_for_payload) - len(all_filter_candidates)
+        ranking_payload["movementCutVisualIntegrityFallback"] = visual_integrity_fallback
+    ranking_payload["movementCutMotionCoverageFilteredCount"] = hard_motion_rejected_count
+    ranking_payload.update(coverage_evidence)
+    if ranking is None:
+        ranking_payload["movementCutChoiceInvalidResponse"] = True
     ranking_payload["movementCutVlmReviewedCandidateCount"] = len(reviewed_vlm_candidates)
     ranking_payload["movementCutVlmReviewedRequestCount"] = (
         review_choice.reviewed_request_count
@@ -50352,10 +50177,11 @@ def rank_movement_cut_candidates_with_caption_images(
     ranking_payload["movementCutVlmRequestTimeoutSeconds"] = CUT_CANDIDATE_VLM_REQUEST_TIMEOUT_SECONDS
     ranking_payload["movementCutMinSelectedDurationSeconds"] = min_selected_duration_seconds
     ranking_payload["movementCutVlmRequestErrors"] = all_errors
-    ranking_payload["movementCutUnreviewedCandidateCount"] = max(
-        0,
-        len(eligible_vlm_candidates) + len(targeted_candidates) - len(reviewed_vlm_candidates),
-    )
+    if ranking is not None:
+        ranking_payload["movementCutUnreviewedCandidateCount"] = max(
+            0,
+            len(eligible_vlm_candidates) + len(targeted_candidates) - len(reviewed_vlm_candidates),
+        )
     ranking_payload["movementCutScorecardCandidates"] = movement_cut_scorecard_rows
     ranking_payload["movementCutScorecardContractPresent"] = movement_scorecard_has_contract
     ranking_payload["movementCutScorecardThresholds"] = source_cut_scorecard_thresholds(
@@ -50380,6 +50206,18 @@ def rank_movement_cut_candidates_with_caption_images(
     if exercise_motion_contract is not None:
         ranking_payload["exerciseMotionContract"] = exercise_motion_contract
     ranking_payload["finalCutResponsibility"] = "movement_window_selection_only"
+    if ranking is None:
+        return (
+            LoopRanking(
+                score=0.0,
+                reasons=dedupe_text(["movement_cut_candidate_window_choice_failed", manual_trim_reason]),
+                raw_response=all_raw_responses[-1] if all_raw_responses else None,
+                payload=ranking_payload,
+                model_score=0.0,
+            ),
+            render_seconds,
+            vlm_seconds,
+        )
     if ranking.score <= 0.0:
         ranking_payload.update(
             movement_cut_manual_trim_payload(
@@ -51209,6 +51047,35 @@ def _review_source_cut_shortlists(
     )
 
 
+def _source_cut_filter_counts(
+    candidates: list[SourceCutCandidate], *, include_skipped_visual: bool,
+) -> dict[str, int]:
+    """Count sequential visual filters and independent motion diagnostics."""
+    visual = pose = frame_motion = coverage = required_region = 0
+    for candidate in candidates:
+        if not source_cut_candidate_passes_visual_integrity(candidate):
+            if include_skipped_visual or not source_cut_candidate_render_was_skipped(candidate):
+                visual += 1
+        elif not source_cut_candidate_passes_frame_motion(candidate):
+            frame_motion += 1
+        elif not source_cut_candidate_passes_pose_prefilter(candidate):
+            pose += 1
+        if not source_cut_candidate_passes_motion_coverage(candidate):
+            coverage += 1
+        region = candidate.motion_coverage.get("requiredRegionObservations")
+        if (isinstance(region, dict) and region.get("required") is True
+                and region.get("available") is True and region.get("passed") is False):
+            required_region += 1
+    return {
+        "sourceCutVisualIntegrityFilteredCount": visual,
+        "sourceCutPosePrefilterFilteredCount": pose,
+        "sourceCutFrameMotionFilteredCount": frame_motion,
+        "sourceCutMotionCoverageFilteredCount": coverage,
+        "sourceCutMotionCoverageDiagnosticFailedCount": coverage,
+        "sourceCutRequiredRegionFilteredCount": required_region,
+    }
+
+
 def rank_source_video_cut_candidates_with_caption_images(
     *,
     video_path: Path,
@@ -51747,37 +51614,7 @@ def rank_source_video_cut_candidates_with_caption_images(
             candidate_window_specs = [*candidate_window_specs, *incomplete_expansion_specs]
     render_seconds = elapsed_seconds(render_started)
     if not candidates:
-        required_region_filtered_count = sum(
-            1
-            for candidate in all_candidates
-            if (
-                isinstance(candidate.motion_coverage.get("requiredRegionObservations"), dict)
-                and candidate.motion_coverage["requiredRegionObservations"].get("required") is True
-                and candidate.motion_coverage["requiredRegionObservations"].get("available") is True
-                and candidate.motion_coverage["requiredRegionObservations"].get("passed") is False
-            )
-        )
-        visual_filtered_count = sum(
-            1
-            for candidate in all_candidates
-            if (
-                not source_cut_candidate_render_was_skipped(candidate)
-                and not source_cut_candidate_passes_visual_integrity(candidate)
-            )
-        )
-        pose_filtered_count = sum(
-            1
-            for candidate in all_candidates
-            if source_cut_candidate_passes_visual_integrity(candidate)
-            and source_cut_candidate_passes_frame_motion(candidate)
-            and not source_cut_candidate_passes_pose_prefilter(candidate)
-        )
-        frame_motion_filtered_count = sum(
-            1
-            for candidate in all_candidates
-            if source_cut_candidate_passes_visual_integrity(candidate)
-            and not source_cut_candidate_passes_frame_motion(candidate)
-        )
+        counts = _source_cut_filter_counts(all_candidates, include_skipped_visual=False)
         from exercise_motion_pkg.source_review_authority import source_cut_pose_evidence_needs_review
 
         pose_evidence_review_candidate_ids = [
@@ -51793,7 +51630,7 @@ def rank_source_video_cut_candidates_with_caption_images(
             reason for candidate in all_candidates
             for reason in candidate.visual_integrity.get("rejectionReasons", [])
             if reason.startswith(("source_scene_", "source_cut_scene_", "source_pose_viewpoint_"))]))
-        if required_region_filtered_count:
+        if counts["sourceCutRequiredRegionFilteredCount"]:
             reasons.append("source_cut_required_region_unobserved")
         reasons.append("source_cut_deterministic_candidate_filter_failed")
         if pose_evidence_review_candidate_ids:
@@ -51812,20 +51649,12 @@ def rank_source_video_cut_candidates_with_caption_images(
                     ),
                     "sourceCutDeterministicCandidateFilterFailed": True,
                     "sourceCutPoseEvidenceReviewCandidateIds": pose_evidence_review_candidate_ids,
-                    "sourceCutVisualIntegrityFilteredCount": visual_filtered_count,
-                    "sourceCutFrameMotionFilteredCount": frame_motion_filtered_count,
-                    "sourceCutMotionCoverageFilteredCount": sum(
-                        1
-                        for candidate in all_candidates
-                        if not source_cut_candidate_passes_motion_coverage(candidate)
-                    ),
-                    "sourceCutMotionCoverageDiagnosticFailedCount": sum(
-                        1
-                        for candidate in all_candidates
-                        if candidate.motion_coverage and not bool(candidate.motion_coverage.get("passed", True))
-                    ),
-                    "sourceCutRequiredRegionFilteredCount": required_region_filtered_count,
-                    "sourceCutPosePrefilterFilteredCount": pose_filtered_count,
+                    "sourceCutVisualIntegrityFilteredCount": counts["sourceCutVisualIntegrityFilteredCount"],
+                    "sourceCutFrameMotionFilteredCount": counts["sourceCutFrameMotionFilteredCount"],
+                    "sourceCutMotionCoverageFilteredCount": counts["sourceCutMotionCoverageFilteredCount"],
+                    "sourceCutMotionCoverageDiagnosticFailedCount": counts["sourceCutMotionCoverageDiagnosticFailedCount"],
+                    "sourceCutRequiredRegionFilteredCount": counts["sourceCutRequiredRegionFilteredCount"],
+                    "sourceCutPosePrefilterFilteredCount": counts["sourceCutPosePrefilterFilteredCount"],
                     "sourceCutSourcePoseSampleCount": source_pose_sample_count,
                     "sourceCutFrameDecodeCache": source_frame_cache_diagnostics,
                     "sourceCutProgressiveDisabledReason": (
@@ -52067,44 +51896,7 @@ def rank_source_video_cut_candidates_with_caption_images(
                     "modelScore": 0.0,
                     "sourceCutCandidates": source_cut_candidates_payload(all_candidates),
                     "sourceCutVlmInputCandidates": source_cut_candidates_payload(reviewed_vlm_candidates),
-                    "sourceCutVisualIntegrityFilteredCount": sum(
-                        1
-                        for candidate in all_candidates
-                        if not source_cut_candidate_passes_visual_integrity(candidate)
-                    ),
-                    "sourceCutPosePrefilterFilteredCount": sum(
-                        1
-                        for candidate in all_candidates
-                        if source_cut_candidate_passes_visual_integrity(candidate)
-                        and source_cut_candidate_passes_frame_motion(candidate)
-                        and not source_cut_candidate_passes_pose_prefilter(candidate)
-                    ),
-                    "sourceCutFrameMotionFilteredCount": sum(
-                        1
-                        for candidate in all_candidates
-                        if source_cut_candidate_passes_visual_integrity(candidate)
-                        and not source_cut_candidate_passes_frame_motion(candidate)
-                    ),
-                    "sourceCutMotionCoverageFilteredCount": sum(
-                        1
-                        for candidate in all_candidates
-                        if not source_cut_candidate_passes_motion_coverage(candidate)
-                    ),
-                    "sourceCutMotionCoverageDiagnosticFailedCount": sum(
-                        1
-                        for candidate in all_candidates
-                        if candidate.motion_coverage and not bool(candidate.motion_coverage.get("passed", True))
-                    ),
-                    "sourceCutRequiredRegionFilteredCount": sum(
-                        1
-                        for candidate in all_candidates
-                        if (
-                            isinstance(candidate.motion_coverage.get("requiredRegionObservations"), dict)
-                            and candidate.motion_coverage["requiredRegionObservations"].get("required") is True
-                            and candidate.motion_coverage["requiredRegionObservations"].get("available") is True
-                            and candidate.motion_coverage["requiredRegionObservations"].get("passed") is False
-                        )
-                    ),
+                    **_source_cut_filter_counts(all_candidates, include_skipped_visual=True),
                     "sourceChoiceInvalidResponse": not bool(source_cut_scorecard_rows),
                     "sourceCutVlmReviewedCandidateCount": len(reviewed_vlm_candidates),
                     "sourceCutVlmReviewedRequestCount": review_choice.reviewed_request_count,
@@ -52171,47 +51963,7 @@ def rank_source_video_cut_candidates_with_caption_images(
         ranking = replace(ranking, reasons=dedupe_text([*ranking.reasons, "source_cut_boundary_review_required"]))
     ranking_payload["sourceCutVlmInputCandidates"] = source_cut_candidates_payload(reviewed_vlm_candidates)
     ranking_payload["sourceCutDeterministicDirectSelection"] = False
-    ranking_payload["sourceCutVisualIntegrityFilteredCount"] = sum(
-        1
-        for candidate in all_candidates
-        if (
-            not source_cut_candidate_render_was_skipped(candidate)
-            and not source_cut_candidate_passes_visual_integrity(candidate)
-        )
-    )
-    ranking_payload["sourceCutPosePrefilterFilteredCount"] = sum(
-        1
-        for candidate in all_candidates
-        if source_cut_candidate_passes_visual_integrity(candidate)
-        and source_cut_candidate_passes_frame_motion(candidate)
-        and not source_cut_candidate_passes_pose_prefilter(candidate)
-    )
-    ranking_payload["sourceCutFrameMotionFilteredCount"] = sum(
-        1
-        for candidate in all_candidates
-        if source_cut_candidate_passes_visual_integrity(candidate)
-        and not source_cut_candidate_passes_frame_motion(candidate)
-    )
-    ranking_payload["sourceCutMotionCoverageFilteredCount"] = sum(
-        1
-        for candidate in all_candidates
-        if not source_cut_candidate_passes_motion_coverage(candidate)
-    )
-    ranking_payload["sourceCutMotionCoverageDiagnosticFailedCount"] = sum(
-        1
-        for candidate in all_candidates
-        if candidate.motion_coverage and not bool(candidate.motion_coverage.get("passed", True))
-    )
-    ranking_payload["sourceCutRequiredRegionFilteredCount"] = sum(
-        1
-        for candidate in all_candidates
-        if (
-            isinstance(candidate.motion_coverage.get("requiredRegionObservations"), dict)
-            and candidate.motion_coverage["requiredRegionObservations"].get("required") is True
-            and candidate.motion_coverage["requiredRegionObservations"].get("available") is True
-            and candidate.motion_coverage["requiredRegionObservations"].get("passed") is False
-        )
-    )
+    ranking_payload.update(_source_cut_filter_counts(all_candidates, include_skipped_visual=False))
     ranking_payload["sourceCutVlmReviewedCandidateCount"] = len(reviewed_vlm_candidates)
     ranking_payload["sourceCutVlmReviewedRequestCount"] = review_choice.reviewed_request_count
     ranking_payload["sourceCutVlmRequestPolicy"] = scorecard_request_policy

@@ -3459,6 +3459,58 @@ def test_fit_anatomy_hinge_margin_makes_active_boundary_differentiable():
     np.testing.assert_array_equal(full_fit[:, len(labels):], default_repair[:, len(labels):])
 
 
+def test_source_projection_heel_event_combines_interpolated_seam_and_exact_samples():
+    from types import SimpleNamespace
+    from exercise_motion_pkg.orchestration.controlled_motion import _source_projection_patterns
+
+    rig = SimpleNamespace(width=3, dependencies=np.repeat(np.eye(3), 3, axis=0))
+    heel = dict(sourceSide='left', ankleJointIndex=0, footJointIndex=2)
+    constraint = {
+        'sourceFootHeelImageObservations': [
+            dict(heel, sourceTime=0., leftFrame=2, rightFrame=0, alpha=.25),
+            dict(heel, sourceTime=.1, leftFrame=1, rightFrame=2, alpha=0.),
+        ],
+        'sourceFootHeelTrajectoryEvents': [
+            dict(sourceSide=side, observationTimes=[0., .1]) for side in ('left', 'right')
+        ],
+    }
+    points, rays, heels = _source_projection_patterns(constraint, rig, 3)
+    assert points.shape == rays.shape == (0, 9)
+    assert [row.indices.tolist() for row in heels] == [
+        [0, 2, 6, 8], [0, 2, 6, 8], [3, 5], [3, 5], [0, 2, 3, 5, 6, 8], [],
+    ]
+
+
+def _bind_selected_pose_clock(current, source_origin, first_parent_frame):
+    from exercise_motion_pkg.pose_fidelity import _canonical_source_pose_sha256
+    selected_source_sha = 'a' * 64
+    parent_source_sha = 'b' * 64
+    selected_receipt_sha = 'c' * 64
+    source_pose_payload = current['sourcePoseCameraReference']['sourcePose']
+    for index, source_frame in enumerate(source_pose_payload['frames']):
+        source_frame['sourceTimeSec'] = index / current['fps']
+    source_pose_payload['sourceTimeOriginSec'] = 0.0
+    current['sourcePoseCameraReference']['sourceTimelineMapping'] = {
+        'schemaVersion': 1,
+        'verified': True,
+        'mappingKind': 'selected_segment_to_parent_source',
+        'selectedSegmentSha256': selected_source_sha,
+        'parentSourceSha256': parent_source_sha,
+        'selectedFrameClockReceiptSha256': selected_receipt_sha,
+        'selectedOutputFps': current['fps'],
+        'parentSourceFps': current['fps'],
+        'selectedFrameCount': len(current['frames']),
+        'selectedFrameLineage': [{
+            'selectedFrameIndex': index,
+            'selectedFrameTimeSec': index / current['fps'],
+            'parentSourceFrameIndex': first_parent_frame + index,
+            'parentSourceTimeSec': source_origin + index / current['fps'],
+        } for index in range(len(current['frames']))],
+        'sourcePosePayloadSha256': _canonical_source_pose_sha256(source_pose_payload),
+    }
+    return selected_source_sha
+
+
 def test_source_projection_constraint_enters_the_production_fit_jacobian(monkeypatch):
     from types import SimpleNamespace
     from scipy.sparse import vstack
@@ -3538,32 +3590,7 @@ def test_source_projection_constraint_enters_the_production_fit_jacobian(monkeyp
     # The source observations are stored against a selected cut whose local
     # timestamps begin at zero. Bind them to the exact parent exposures so the
     # fit must use per-frame lineage rather than adding the requested cut start.
-    from exercise_motion_pkg.pose_fidelity import _canonical_source_pose_sha256
-    selected_source_sha = 'a' * 64
-    parent_source_sha = 'b' * 64
-    selected_receipt_sha = 'c' * 64
-    source_pose_payload = current['sourcePoseCameraReference']['sourcePose']
-    for index, source_frame in enumerate(source_pose_payload['frames']):
-        source_frame['sourceTimeSec'] = index / current['fps']
-    source_pose_payload['sourceTimeOriginSec'] = 0.0
-    current['sourcePoseCameraReference']['sourceTimelineMapping'] = {
-        'schemaVersion': 1,
-        'verified': True,
-        'mappingKind': 'selected_segment_to_parent_source',
-        'selectedSegmentSha256': selected_source_sha,
-        'parentSourceSha256': parent_source_sha,
-        'selectedFrameClockReceiptSha256': selected_receipt_sha,
-        'selectedOutputFps': current['fps'],
-        'parentSourceFps': current['fps'],
-        'selectedFrameCount': len(points),
-        'selectedFrameLineage': [{
-            'selectedFrameIndex': index,
-            'selectedFrameTimeSec': index / current['fps'],
-            'parentSourceFrameIndex': index,
-            'parentSourceTimeSec': source_origin + index / current['fps'],
-        } for index in range(len(points))],
-        'sourcePosePayloadSha256': _canonical_source_pose_sha256(source_pose_payload),
-    }
+    selected_source_sha = _bind_selected_pose_clock(current, source_origin, 0)
     current['sourceFootSupportEvidence'] = {
         'sourceVideoSha256': selected_source_sha,
         'footPatchEvidence': {
@@ -4193,22 +4220,29 @@ def test_material_heel_jacobian_differentiates_renderer_side_transport():
     current['footRestPitchRadians'] = {'left': .36, 'right': -.28}
     current['sourcePoseCameraReference']['camera']['bilateralAssignment'] = 'swapped'
     ray_rows = [
-        {'sourceTimeSec': origin + index / current['fps'],
+        {'sourceTimeSec': index / current['fps'],
          'ankleToToeImageRay': [.12, .01 * np.sin(index)],
          'toeImagePoint': [.62 + .01 * index, .6], 'confidence': .95,
          'state': 'full_sole', 'stationaryAnchorGroupId': 'right:toe:0'}
         for index in range(len(points))
     ]
     heel_rows = [
-        {'sourceTimeSec': origin + index / current['fps'],
+        {'sourceTimeSec': index / current['fps'],
          'heelImagePoint': [.65, .61], 'toeImagePoint': [.62, .60],
          'heelConfidence': .96, 'toeConfidence': .95,
          'state': 'full_sole', 'stationaryAnchorGroupId': 'right:toe:0'}
         for index in range(len(points))
     ]
-    current['sourceFootSupportEvidence'] = {'footPatchEvidence': {'feet': {
-        'right': {'rayObservations': ray_rows, 'heelImageObservations': heel_rows},
-    }}}
+    selected_sha = _bind_selected_pose_clock(current, origin, current['frames'][0]['sourceFrameIndex'])
+    current['sourceFootSupportEvidence'] = {
+        'sourceVideoSha256': selected_sha,
+        'footPatchEvidence': {
+            'sourceVideoSha256': selected_sha,
+            'sourceTimeBasis': 'selected_segment_local', 'sourceTimeOriginSec': 0.,
+            'sourceFps': current['fps'],
+            'feet': {'right': {'rayObservations': ray_rows, 'heelImageObservations': heel_rows}},
+        },
+    }
     constraint = motion._prepare_source_projection_fit_constraints(
         current, current['frames'], names, points,
         np.zeros(points.shape[:2], dtype=bool), .5)

@@ -16402,6 +16402,91 @@ def _source_physical_foot_legacy_difference(residual, values, pattern):
         abs_step=1e-6, sparsity=(pattern, group_columns(pattern))))
 
 
+def _source_projection_patterns(constraint, rig, count):
+    """Match the residual row order, including events that span several samples."""
+    width = count * rig.width
+    dependencies = {}
+
+    def active_columns(joints):
+        if joints not in dependencies:
+            dependencies[joints] = np.unique(np.concatenate([
+                np.flatnonzero(np.max(rig.dependencies[j * 3:j * 3 + 3], axis=0) > 0)
+                for j in joints
+            ]))
+        return dependencies[joints]
+
+    def mark(pattern, row, link, columns, *, paired=True):
+        endpoints = [(link['leftFrame'], 1. - link['alpha'])]
+        if link['rightFrame'] != link['leftFrame']:
+            endpoints.append((link['rightFrame'], link['alpha']))
+        for frame, weight in endpoints:
+            if weight <= 0.:
+                continue
+            indices = frame * rig.width + columns
+            pattern[row, indices] = 1
+            if paired:
+                pattern[row + 1, indices] = 1
+
+    def foot_columns(observation):
+        return active_columns((observation['ankleJointIndex'], observation['footJointIndex']))
+
+    points = _source_projection_point_observations(constraint)
+    point_pattern = lil_matrix((2 * len(points), width), dtype=np.int8)
+    for index, point in enumerate(points):
+        mark(point_pattern, 2 * index, point, active_columns((point['jointIndex'],)))
+    blocks = [point_pattern.tocsr()]
+
+    # Keep validating the raw observation indices even when the material
+    # sampler supplies the final interpolation and IK stencil.
+    rays = constraint.get('sourceFootRayObservations') or []
+    ray_pattern = lil_matrix((len(rays), width), dtype=np.int8)
+    for index, ray in enumerate(rays):
+        mark(ray_pattern, index, ray, foot_columns(ray), paired=False)
+
+    heels = constraint.get('sourceFootHeelImageObservations') or []
+    events = constraint.get('sourceFootHeelTrajectoryEvents') or []
+    if heels:
+        heel_pattern = lil_matrix((2 * len(heels) + len(events), width), dtype=np.int8)
+        by_time = {
+            (heel['sourceSide'], round(float(heel['sourceTime']), 8)): heel
+            for heel in heels
+        }
+        for index, heel in enumerate(heels):
+            mark(heel_pattern, 2 * index, heel, foot_columns(heel))
+        for index, event in enumerate(events, start=2 * len(heels)):
+            for time in event['observationTimes']:
+                heel = by_time.get((event['sourceSide'], round(float(time), 8)))
+                if heel is not None and not np.isnan(heel['alpha']):
+                    mark(heel_pattern, index, heel, foot_columns(heel), paired=False)
+
+    if getattr(rig, 'material_frames', None) is not None:
+        blocks.append(_source_physical_foot_layout(constraint, rig, rig.initial)['pattern'])
+    else:
+        # Native ankle-to-toe angle is report-only and contributes no rows.
+        blocks.append(ray_pattern.tocsr())
+        if heels:
+            blocks.append(heel_pattern.tocsr())
+
+    pairs = _source_support_relative_fit_pairs(constraint)
+    if pairs:
+        relative = lil_matrix((2 * len(pairs), width), dtype=np.int8)
+        for index, pair in enumerate(pairs):
+            for point in pair:
+                joints = (*point['centerJointIndices'], point['supportJointIndex'])
+                mark(relative, 2 * index, point, active_columns(joints))
+        blocks.append(relative.tocsr())
+
+    postures = constraint.get('endpointPostureObservations') or []
+    if postures:
+        endpoint = lil_matrix((2 * len(postures), width), dtype=np.int8)
+        for index, posture in enumerate(postures):
+            columns = active_columns((posture['jointIndex'], *posture['centerJointIndices']))
+            for link in posture['fitLinks']:
+                mark(endpoint, 2 * index, link, columns)
+        blocks.append(endpoint.tocsr())
+    return blocks
+
+
 def _source_physical_foot_layout(constraint, rig, coordinates):
     """Shared row ownership for physical-foot fitting and its Jacobian."""
     from exercise_motion_pkg.native_foot_observations import SourceFootMarkerSampler
@@ -25344,175 +25429,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         pattern_blocks.append(kron(csr_matrix(excess_pattern), csr_matrix(excess_dependencies)))
     pattern_blocks.append(kron(abs(world_d3), temporal_pattern))
     if source_projection_constraint.get('available'):
-        source_start = len(pattern_blocks)
-        source_observations = _source_projection_point_observations(
-            source_projection_constraint)
-        source_pattern = lil_matrix(
-            (len(source_observations) * 2, count * rig.width), dtype=np.int8,
-        )
-        for observation_index, observation in enumerate(source_observations):
-            joint = observation['jointIndex']
-            joint_dependencies_mask = np.max(
-                rig.dependencies[joint * 3:joint * 3 + 3], axis=0,
-            ) > 0
-            active_columns = np.flatnonzero(joint_dependencies_mask)
-            endpoints = [(observation['leftFrame'], 1. - observation['alpha'])]
-            if observation['rightFrame'] != observation['leftFrame']:
-                endpoints.append((observation['rightFrame'], observation['alpha']))
-            for frame_index, interpolation_weight in endpoints:
-                if interpolation_weight <= 0.:
-                    continue
-                columns = frame_index * rig.width + active_columns
-                source_pattern[observation_index * 2, columns] = 1
-                source_pattern[observation_index * 2 + 1, columns] = 1
-        source_ray_observations = (
-            source_projection_constraint.get('sourceFootRayObservations') or [])
-        source_ray_pattern = lil_matrix(
-            (len(source_ray_observations), count * rig.width), dtype=np.int8,
-        )
-        for observation_index, observation in enumerate(source_ray_observations):
-            joint_indices = (observation['ankleJointIndex'], observation['footJointIndex'])
-            active_columns = np.unique(np.concatenate([
-                np.flatnonzero(np.max(
-                    rig.dependencies[joint * 3:joint * 3 + 3], axis=0) > 0)
-                for joint in joint_indices
-            ]))
-            endpoints = [(observation['leftFrame'], 1. - observation['alpha'])]
-            if observation['rightFrame'] != observation['leftFrame']:
-                endpoints.append((observation['rightFrame'], observation['alpha']))
-            for frame_index, interpolation_weight in endpoints:
-                if interpolation_weight <= 0.:
-                    continue
-                columns = frame_index * rig.width + active_columns
-                source_ray_pattern[observation_index, columns] = 1
-        # Native ankle-to-toe angle remains report-only; rendered material
-        # heel rows below own observed lift preservation.
-        source_phase_observations = []
-        source_phase_pattern = lil_matrix(
-            (len(source_phase_observations), count * rig.width), dtype=np.int8,
-        )
-        for observation_index, observation in enumerate(source_phase_observations):
-            joint_indices = (observation['ankleJointIndex'], observation['footJointIndex'])
-            active_columns = np.unique(np.concatenate([
-                np.flatnonzero(np.max(
-                    rig.dependencies[joint * 3:joint * 3 + 3], axis=0) > 0)
-                for joint in joint_indices
-            ]))
-            endpoints = [(observation['leftFrame'], 1. - observation['alpha'])]
-            if observation['rightFrame'] != observation['leftFrame']:
-                endpoints.append((observation['rightFrame'], observation['alpha']))
-            for frame_index, interpolation_weight in endpoints:
-                if interpolation_weight <= 0.:
-                    continue
-                source_phase_pattern[observation_index,
-                                     frame_index * rig.width + active_columns] = 1
-        pattern_blocks.extend([source_pattern.tocsr(), source_ray_pattern.tocsr(),
-                               source_phase_pattern.tocsr()])
-        source_heel_observations = (
-            source_projection_constraint.get('sourceFootHeelImageObservations') or [])
-        source_heel_events = (
-            source_projection_constraint.get('sourceFootHeelTrajectoryEvents') or [])
-        if source_heel_observations:
-            source_heel_pattern = lil_matrix(
-                (2 * len(source_heel_observations) + len(source_heel_events),
-                 count * rig.width), dtype=np.int8,
-            )
-            heel_index_by_key = {
-                (row['sourceSide'], round(float(row['sourceTime']), 8)): index
-                for index, row in enumerate(source_heel_observations)
-            }
-            for observation_index, observation in enumerate(source_heel_observations):
-                joint_indices = (observation['ankleJointIndex'], observation['footJointIndex'])
-                active_columns = np.unique(np.concatenate([
-                    np.flatnonzero(np.max(
-                        rig.dependencies[joint * 3:joint * 3 + 3], axis=0) > 0)
-                    for joint in joint_indices
-                ]))
-                endpoints = [(observation['leftFrame'], 1. - observation['alpha'])]
-                if observation['rightFrame'] != observation['leftFrame']:
-                    endpoints.append((observation['rightFrame'], observation['alpha']))
-                for frame_index, interpolation_weight in endpoints:
-                    if interpolation_weight <= 0.:
-                        continue
-                    columns = frame_index * rig.width + active_columns
-                    source_heel_pattern[observation_index * 2, columns] = 1
-                    source_heel_pattern[observation_index * 2 + 1, columns] = 1
-            for event_index, event in enumerate(source_heel_events):
-                for source_time in event['observationTimes']:
-                    observation_index = heel_index_by_key.get((
-                        event['sourceSide'], round(float(source_time), 8)))
-                    if observation_index is None:
-                        continue
-                    observation = source_heel_observations[observation_index]
-                    joint_indices = (observation['ankleJointIndex'],
-                                     observation['footJointIndex'])
-                    active_columns = np.unique(np.concatenate([
-                        np.flatnonzero(np.max(
-                            rig.dependencies[joint * 3:joint * 3 + 3], axis=0) > 0)
-                        for joint in joint_indices
-                    ]))
-                    endpoints = [(observation['leftFrame'], 1. - observation['alpha'])]
-                    if observation['rightFrame'] != observation['leftFrame']:
-                        endpoints.append((observation['rightFrame'], observation['alpha']))
-                    row = 2 * len(source_heel_observations) + event_index
-                    for frame_index, interpolation_weight in endpoints:
-                        if interpolation_weight > 0.:
-                            columns = frame_index * rig.width + active_columns
-                            source_heel_pattern[row, columns] = 1
-            pattern_blocks.append(source_heel_pattern.tocsr())
-        if getattr(rig, 'material_frames', None) is not None:
-            # Physical source rows include material-gauge hinge and native
-            # marker vectors, not just the legacy ray/heel point layout.
-            # Their owner also accounts for the full interpolation/IK stencil.
-            physical_layout = _source_physical_foot_layout(
-                source_projection_constraint, rig, rig.initial)
-            pattern_blocks[source_start:] = [source_pattern.tocsr(), physical_layout['pattern']]
-        support_relative_pairs = _source_support_relative_fit_pairs(source_projection_constraint)
-        if support_relative_pairs:
-            support_relative_pattern = lil_matrix(
-                (len(support_relative_pairs) * 2, count * rig.width), dtype=np.int8,
-            )
-            for observation_index, pair in enumerate(support_relative_pairs):
-                for observation in pair:
-                    joint_indices = (
-                        *observation['centerJointIndices'], observation['supportJointIndex'])
-                    active_columns = np.unique(np.concatenate([
-                        np.flatnonzero(np.max(
-                            rig.dependencies[joint * 3:joint * 3 + 3], axis=0) > 0)
-                        for joint in joint_indices
-                    ]))
-                    endpoints = [(observation['leftFrame'], 1. - observation['alpha'])]
-                    if observation['rightFrame'] != observation['leftFrame']:
-                        endpoints.append((observation['rightFrame'], observation['alpha']))
-                    for frame_index, interpolation_weight in endpoints:
-                        if interpolation_weight <= 0.:
-                            continue
-                        columns = frame_index * rig.width + active_columns
-                        support_relative_pattern[observation_index * 2, columns] = 1
-                        support_relative_pattern[observation_index * 2 + 1, columns] = 1
-            pattern_blocks.append(support_relative_pattern.tocsr())
-        endpoint_observations = source_projection_constraint.get('endpointPostureObservations') or []
-        if endpoint_observations:
-            endpoint_pattern = lil_matrix(
-                (len(endpoint_observations) * 2, count * rig.width), dtype=np.int8,
-            )
-            for observation_index, observation in enumerate(endpoint_observations):
-                joint_indices = (observation['jointIndex'], *observation['centerJointIndices'])
-                active_columns = np.unique(np.concatenate([
-                    np.flatnonzero(np.max(rig.dependencies[joint * 3:joint * 3 + 3], axis=0) > 0)
-                    for joint in joint_indices
-                ]))
-                for link in observation['fitLinks']:
-                    endpoints = [(link['leftFrame'], 1. - link['alpha'])]
-                    if link['rightFrame'] != link['leftFrame']:
-                        endpoints.append((link['rightFrame'], link['alpha']))
-                    for frame_index, interpolation_weight in endpoints:
-                        if interpolation_weight <= 0.:
-                            continue
-                        columns = frame_index * rig.width + active_columns
-                        endpoint_pattern[observation_index * 2, columns] = 1
-                        endpoint_pattern[observation_index * 2 + 1, columns] = 1
-            pattern_blocks.append(endpoint_pattern.tocsr())
+        pattern_blocks.extend(_source_projection_patterns(source_projection_constraint, rig, count))
     if support_range_fit_tracks:
         pattern_blocks.append(support_range_sparsity(rig, count, support_range_fit_tracks))
     if positional_range_fit_enabled:
@@ -26319,16 +26236,6 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         fk_unc = rig.fk_jacobian(coordinates, project_socket=False)
         _record_jacobian_section('keyFkJacobian', monotonic() - fk_started)
 
-        def sparse_from(entries, rows, columns, shape):
-            if not entries:
-                return csr_matrix(shape)
-            return coo_matrix((np.concatenate(entries),
-                               (np.concatenate(rows), np.concatenate(columns))),
-                              shape=shape).tocsr()
-
-        def joint_colors(supports):
-            return _greedy_joint_colors(supports)
-
         def pattern_joint_support(row_indices):
             key = np.asarray(row_indices).tobytes()
             cached = pattern_support_cache.get(key)
@@ -26381,7 +26288,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 joint_support=pattern_joint_support,
                 budget_check=check_optimizer_budget,
                 section_timing=_record_jacobian_section,
-                joint_colors=joint_colors, label=label,
+                label=label,
                 previous_sample_rows=previous_sample_rows,
                 column_owner=column_owner, column_unknown=column_unknown,
                 batch_evaluate=lambda sets: shared_pool().evaluate(evaluate, sets))
@@ -26417,7 +26324,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         def _frame_local_point_jacobian(eval_fn, base_points, base_policy, col_start, stride):
             n_frames, width = base_policy.shape
             if not width:
-                return sparse_from([], [], [], (n_frames * stride, n_frames * joints * 3))
+                return _sparse_from([], [], [], (n_frames * stride, n_frames * joints * 3))
             rows_out, cols_out, vals_out = [], [], []
             for joint_index in range(joints):
                 for comp in range(3):
@@ -26431,7 +26338,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     rows_out.append(hit_f * stride + col_start + hit_c)
                     cols_out.append((hit_f * joints + joint_index) * 3 + comp)
                     vals_out.append(diff[hit_f, hit_c])
-            return sparse_from(vals_out, rows_out, cols_out,
+            return _sparse_from(vals_out, rows_out, cols_out,
                                (n_frames * stride, n_frames * joints * 3))
 
         key_policy_width = int(policy_alignment_dependencies(
@@ -26597,7 +26504,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         axis_columns.append(frame_indices * rig.width + coordinate_column)
                         axis_values.append(derivative[frame_indices, row_columns])
             if axis_values:
-                J_key_chain = J_key_chain + sparse_from(
+                J_key_chain = J_key_chain + _sparse_from(
                     axis_values, axis_rows, axis_columns,
                     (count * w_key_total, count * rig.width))
 
@@ -26660,7 +26567,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             rows = np.repeat(row_ids.ravel(), coo.nnz)
             columns = np.tile(coo.col, len(row_frames))
             values = np.tile(-contact_weight * coo.data / count_e, len(row_frames))
-            return sparse_from([values], [rows], [columns],
+            return _sparse_from([values], [rows], [columns],
                                (rows_per_frame, count * rig.width))
 
         def rotation_prior_rows(point_coordinates):
@@ -26680,7 +26587,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             rp_rows.append(fr * (3 * n_rot) + out)
             rp_columns.append(fr * rig.width + 3 + 3 * (out // 3) + comp)
             rp_entries.append(diff[fr, out])
-        J_rp = sparse_from(rp_entries, rp_rows, rp_columns, (count * 3 * n_rot, count * rig.width))
+        J_rp = _sparse_from(rp_entries, rp_rows, rp_columns, (count * 3 * n_rot, count * rig.width))
 
         key_correction_parts = []
         for episode in height_only_contract.get('episodes') or []:
@@ -26753,7 +26660,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             _cyclic_frame_probe_colors(count) if cyclic
             else (np.arange(count, dtype=int) % 3, 3)
         )
-        for group in joint_colors(supports_so):
+        for group in _greedy_joint_colors(supports_so):
             for comp in range(3):
                 for c in range(orientation_color_count):
                     check_optimizer_budget()
@@ -26786,7 +26693,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         so_rows.append(hit)
                         so_cols.append((frames_hit * joints + j) * 3 + comp)
                         so_entries.append(diff[hit])
-        J_settle_orient = sparse_from(so_entries, so_rows, so_cols,
+        J_settle_orient = _sparse_from(so_entries, so_rows, so_cols,
                                       (base_so.size, count * joints * 3))
         J_temporal = vstack([J_accel_pt, J_jerk_pt, J_settle_orient[:L_s],
                              J_root_acc_pt, J_root_jerk_pt, J_settle_orient[L_s:]],
@@ -27060,7 +26967,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                             out < 3, 3 + comp, 3 + 3 * ((out - 3) // 3) + comp
                         ),
                     )
-        J_hermite = sparse_from(J_hermite_entries, J_hermite_rows, J_hermite_columns,
+        J_hermite = _sparse_from(J_hermite_entries, J_hermite_rows, J_hermite_columns,
                                 (subframe_count * rig.width, count * rig.width))
         _record_jacobian_section('hermiteJacobian', monotonic() - hermite_started)
         check_optimizer_budget()
@@ -27183,7 +27090,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                                 active.size, (frame * joints + joint) * 3 + component))
                             axis_cross_values.append(derivative[active])
             if axis_cross_values:
-                J_axis_cross_points = sparse_from(
+                J_axis_cross_points = _sparse_from(
                     axis_cross_values, axis_cross_rows, axis_cross_columns,
                     (subframe_count * w_sub_total, count * joints * 3))
                 J_sub_src = J_sub_src + J_axis_cross_points @ fk
@@ -27306,7 +27213,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                                 sample_idx[f_nz] * w_sub_total + production_start + joints + joint_ids[f_nz])
                             production_columns.append(global_cols[f_nz])
                             production_values.append(f_deriv[f_nz])
-            production_jacobian = sparse_from(
+            production_jacobian = _sparse_from(
                 production_values, production_rows, production_columns,
                 (subframe_count * w_sub_total, subframe_count * rig.width)) @ J_hermite
             keep = np.ones(subframe_count * w_sub_total)
@@ -27403,7 +27310,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         seam_rows_idx.append(dr)
                         seam_cols_idx.append(np.full(dr.size, (frame * joints + j) * 3 + comp))
                         seam_entries.append(diff[dr])
-            parts.append(sparse_from(seam_entries, seam_rows_idx, seam_cols_idx,
+            parts.append(_sparse_from(seam_entries, seam_rows_idx, seam_cols_idx,
                                      (base_seam.size, count * joints * 3)) @ fk)
         _record_jacobian_section('support.seam', monotonic() - source_jacobian_started)
         parts.append(J_world)
@@ -35575,7 +35482,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             continue
         # Stage-A: rigid registration precedes any planted-chain deformation.
         if (stage == 'A' and 'contacts' in failed_checks
-                and not refinement.get('contactRootPoseProjection')):
+                and not (refinement.get('contactRootPoseProjection')
+                         and refinement.get('contactPlantProjection'))):
             previous_coordinates = solved.x.copy()
             previous_report = deepcopy(report)
             previous_candidate = candidate
@@ -35583,26 +35491,37 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             previous_rig_offsets = rig.offsets.copy()
             previous_failed = set(failed_checks)
             previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
-            pose_registration = bool(refinement.get('contactRootProjection'))
-            projection_key = ('contactRootPoseProjection' if pose_registration
-                              else 'contactRootProjection')
-            if pose_registration:
-                from exercise_motion_pkg.support_contacts import motion_support_contacts
-                anchor_ids = np.array(rig.contact_anchor_ids, dtype=object, copy=True)
-                timed_names = {contact.get('jointName') for contact in motion_support_contacts(body_support)}
-                source_digest = body_support.get('sourceVideoSha256')
-                if body_support.get('status') == 'confirmed' and source_digest:
-                    for name in body_support.get('stationaryJoints') or []:
-                        if name in names and name not in timed_names:
-                            # The existing direct summary owns this joint's whole-clip scope.
-                            anchor_ids[:, names.index(name)] = f'{source_digest}:{name}:summary'
-                projected = project_contact_root_pose_coordinates(
+            if refinement.get('contactRootPoseProjection'):
+                projection_key = 'contactPlantProjection'
+                method = 'contact_plant_projection'
+                pose_registration = False
+                plant_budget = min(12., max(1., remaining - 1.))
+                projected = project_contact_plant_coordinates(
                     solved.x.reshape(count, rig.width), rig, pinned, contact_targets,
-                    source_reference=target, stationary_anchor_ids=anchor_ids)
-                projected = construct_temporal_policy_proposal(projected)
+                    max_nfev=25 if remaining >= 8. else 12,
+                    deadline=min(started + timeout_seconds, monotonic() + plant_budget))
             else:
-                projected = project_contact_root_translation(
-                    solved.x.reshape(count, rig.width), rig, pinned, contact_targets)
+                pose_registration = bool(refinement.get('contactRootProjection'))
+                projection_key = ('contactRootPoseProjection' if pose_registration
+                                  else 'contactRootProjection')
+                if pose_registration:
+                    from exercise_motion_pkg.support_contacts import motion_support_contacts
+                    anchor_ids = np.array(rig.contact_anchor_ids, dtype=object, copy=True)
+                    timed_names = {contact.get('jointName') for contact in motion_support_contacts(body_support)}
+                    source_digest = body_support.get('sourceVideoSha256')
+                    if body_support.get('status') == 'confirmed' and source_digest:
+                        for name in body_support.get('stationaryJoints') or []:
+                            if name in names and name not in timed_names:
+                                # The existing direct summary owns this joint's whole-clip scope.
+                                anchor_ids[:, names.index(name)] = f'{source_digest}:{name}:summary'
+                    projected = project_contact_root_pose_coordinates(
+                        solved.x.reshape(count, rig.width), rig, pinned, contact_targets,
+                        source_reference=target, stationary_anchor_ids=anchor_ids)
+                    projected = construct_temporal_policy_proposal(projected)
+                else:
+                    projected = project_contact_root_translation(
+                        solved.x.reshape(count, rig.width), rig, pinned, contact_targets)
+                method = 'contact_root_pose_registration' if pose_registration else 'contact_root_projection'
             projected = projected.ravel()
             solved = SimpleNamespace(x=projected, nfev=solved.nfev, status=getattr(solved, 'status', 1))
             candidate, report = validate_solution(solved, allow_repairs=not pose_registration)
@@ -35610,44 +35529,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             block_failed = failed_check_names(report.get('checks'))
             refinement['blocks'].append({
                 'costBefore': None, 'costAfter': None,
-                'method': 'contact_root_pose_registration' if pose_registration else 'contact_root_projection',
-                'stage': stage, 'failedChecks': block_failed,
-                'contactBefore': previous_contact,
-                'contactAfter': report.get('maximumContactErrorMeters')})
-            if report.get('applied'):
-                break
-            new_contact = float(report.get('maximumContactErrorMeters') or 0.)
-            regression = (new_contact > previous_contact * 1.01 + 1e-9
-                    or set(block_failed) - previous_failed
-                    or polish_worsened_jerk(report, previous_report.get('jerkAfter')))
-            refinement['blocks'][-1]['retained'] = not bool(regression)
-            if regression:
-                solved = SimpleNamespace(x=previous_coordinates, nfev=solved.nfev, status=0)
-                rig.initial[:], rig.offsets[:] = previous_rig_initial, previous_rig_offsets
-                candidate, report = previous_candidate, previous_report
-                report['boundedRefinement'] = refinement
-            continue
-        if (stage == 'A' and 'contacts' in failed_checks
-                and refinement.get('contactRootPoseProjection')
-                and not refinement.get('contactPlantProjection')):
-            previous_coordinates = solved.x.copy()
-            previous_report = deepcopy(report)
-            previous_candidate = candidate
-            previous_rig_initial = rig.initial.copy()
-            previous_rig_offsets = rig.offsets.copy()
-            previous_failed = set(failed_checks)
-            previous_contact = float(report.get('maximumContactErrorMeters') or 0.)
-            plant_budget = min(12., max(1., remaining - 1.))
-            projected = project_contact_plant_coordinates(
-                solved.x.reshape(count, rig.width), rig, pinned, contact_targets,
-                max_nfev=25 if remaining >= 8. else 12,
-                deadline=min(started + timeout_seconds, monotonic() + plant_budget)).ravel()
-            solved = SimpleNamespace(x=projected, nfev=solved.nfev, status=getattr(solved, 'status', 1))
-            candidate, report = validate_solution(solved)
-            refinement['contactPlantProjection'] = True
-            block_failed = failed_check_names(report.get('checks'))
-            refinement['blocks'].append({
-                'costBefore': None, 'costAfter': None, 'method': 'contact_plant_projection',
+                'method': method,
                 'stage': stage, 'failedChecks': block_failed,
                 'contactBefore': previous_contact,
                 'contactAfter': report.get('maximumContactErrorMeters')})

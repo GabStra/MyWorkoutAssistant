@@ -57,3 +57,19 @@ Of 5,640 earlier top-level class and function lookups, 5,629 still resolve. Thes
 | source_pose_metrics | `_file_identity_metadata` |
 
 The per-side direction gate, tested arm correction and symmetry refusal remain live. Preview tests patch the decoder in `discovery_vision` and alignment tests patch the verified clock in `infrastructure.verified_frame_clock`. The unused YouTube decoder re-export and bake imports of model cache internals were removed. The installed console entry and three module help outputs matched prior text. Model pickle bytes round-tripped across both readers. Unknown external imports of private helpers cannot be ruled out.
+
+## Phase 8 compatibility
+
+All 251 historical module paths remain. Wave support observability imports the defining module directly because a cold concurrent import could expose a partially initialized adapter. The installed wheels preserve both import orders, old serialized references, parser defaults, error exits and packaged assets. The stop marker for the old service run is cleared before a recovered result can trigger a new stop request. Six cursor writes share per-exercise state. There is no process-wide cursor or new serialization format.
+
+The prior 11 private retirements remain. The 15 additional private names below have no remaining tracked caller. Two test patches now target the shared depth reader. Unknown external imports remain possible. Restore the corresponding caller, producer and tests together.
+
+| Owner | Private names retired |
+|---|---|
+| cleanup | `_generic_contact_candidates`, `_level_frame_contacts`, `_video_alignment_pitch_degrees` |
+| source_motion_cleanup | `_rebuild_with_bone_lengths` |
+| video_world_alignment | `_closest_plane_point_in_neighborhood`, `_collect_video_floor_distance_observations`, `_collect_video_floor_distance_samples`, `_motion_reference_points`, `_support_axis`, `_video_reference_points` |
+| preview | `_add_points`, `_build_full_normal_alignment_payload`, `_midpoint`, `_rendered_torso_plane_normal_and_pivot` |
+| reconstruction_smpl_preview | `_is_point_list` |
+
+See [rollback evidence](identity.md#phase-8-combined-rollback) and [retention criteria](phase8.md). Keep the mounted worker, public support-mode hint, callback signature checks and browser lifecycle until their separate consumers can be exercised.

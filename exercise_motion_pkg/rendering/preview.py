@@ -1722,87 +1722,6 @@ def _build_horizontal_normal_alignment_payload(
     }
 
 
-def _build_full_normal_alignment_payload(
-    frames: list[dict[str, object]],
-    *,
-    base_payload: dict[str, object],
-    normal: tuple[float, float, float],
-    coherence: float,
-    extra: dict[str, object] | None = None,
-) -> dict[str, object]:
-    resolved_normal = _normalize(normal)
-    if _vector_length(resolved_normal) <= 1e-5:
-        return {
-            **base_payload,
-            "status": "ambiguous_alignment_normal",
-            "coherence": coherence,
-            **(extra or {}),
-        }
-    positive_target_normal = (
-        BAKED_SAGITTAL_PLANE_TARGET_NORMAL[0],
-        0.0,
-        BAKED_SAGITTAL_PLANE_TARGET_NORMAL[1],
-    )
-    # A plane normal is undirected: n and -n describe the same sagittal plane.
-    # Pick the antipode requiring the smaller rotation.  Forcing every normal
-    # to +Z can turn an upright skeleton onto its side when the estimator
-    # happens to return the equivalent -Z normal.
-    target_sign = 1.0 if _dot(resolved_normal, positive_target_normal) >= 0.0 else -1.0
-    target_normal = tuple(component * target_sign for component in positive_target_normal)
-    rotation = _rotation_between_vectors(
-        resolved_normal,
-        target_normal,
-        minimum_degrees=BAKED_SAGITTAL_PLANE_ALIGNMENT_MIN_DEGREES,
-    )
-    bounds = _compute_transformed_joint_bounds(frames)
-    pivot = _bounds_center(bounds)
-    horizontal_length = math.hypot(resolved_normal[0], resolved_normal[2])
-    horizontal_normal = (
-        [resolved_normal[0] / horizontal_length, 0.0, resolved_normal[2] / horizontal_length]
-        if horizontal_length > 1e-5
-        else [0.0, 0.0, 0.0]
-    )
-    facing_yaw_radians = math.pi if target_sign < 0.0 else 0.0
-    applied = rotation is not None or facing_yaw_radians != 0.0
-    rotation_axis, rotation_radians = rotation if rotation is not None else ((0.0, 1.0, 0.0), 0.0)
-    rotation_sequence = []
-    if rotation is not None:
-        rotation_sequence.append(
-            {"axis": _point_to_list(rotation_axis), "radians": rotation_radians, "reason": "level_sagittal_plane"}
-        )
-    if facing_yaw_radians != 0.0:
-        rotation_sequence.append(
-            {"axis": [0.0, 1.0, 0.0], "radians": facing_yaw_radians, "reason": "resolve_positive_x_facing"}
-        )
-    horizontal_forward = [horizontal_normal[2], 0.0, -horizontal_normal[0]]
-    yaw_radians = _normalize_signed_angle(math.atan2(horizontal_forward[2], horizontal_forward[0]))
-    return {
-        **base_payload,
-        "applied": applied,
-        "status": "applied" if applied else "already_aligned",
-        "targetDirection": "+x",
-        "resolvedTargetNormal": _point_to_list(target_normal),
-        "targetNormalSign": int(target_sign),
-        "rotationSequence": rotation_sequence,
-        "facingYawRadians": facing_yaw_radians,
-        "facingYawDegrees": math.degrees(facing_yaw_radians),
-        "rotationAxis": _point_to_list(rotation_axis),
-        "rotationRadians": rotation_radians,
-        "rotationDegrees": math.degrees(rotation_radians),
-        "yawRadians": yaw_radians,
-        "yawDegrees": math.degrees(yaw_radians),
-        "normalBefore": _point_to_list(resolved_normal),
-        "normalAfter": _point_to_list(positive_target_normal if applied else resolved_normal),
-        "horizontalNormalBefore": horizontal_normal,
-        "horizontalForwardBefore": horizontal_forward,
-        "horizontalNormalAfter": [positive_target_normal[0], 0.0, positive_target_normal[2]] if applied else horizontal_normal,
-        "horizontalForwardAfter": [1.0, 0.0, 0.0] if applied else horizontal_forward,
-        "pivot": _point_to_list(pivot),
-        "coherence": coherence,
-        **(extra or {}),
-    }
-
-
 def _estimate_baked_movement_plane_alignment(
     frames: list[dict[str, object]],
 ) -> dict[str, object] | None:
@@ -2616,13 +2535,6 @@ def _stabilize_bilateral_joint_symmetry(
     }
 
 
-def _midpoint(
-    left: tuple[float, float, float],
-    right: tuple[float, float, float],
-) -> tuple[float, float, float]:
-    return tuple((left[axis] + right[axis]) * 0.5 for axis in range(3))
-
-
 def _lerp_point(
     source: tuple[float, float, float],
     target: tuple[float, float, float],
@@ -2850,45 +2762,6 @@ def _rendered_torso_axis_and_pivot(
     if _vector_length(torso_axis) <= 1e-5:
         return None
     return _normalize(torso_axis), hip_center
-
-
-def _rendered_torso_plane_normal_and_pivot(
-    frame: MotionFrame,
-) -> tuple[tuple[float, float, float], tuple[float, float, float]] | None:
-    left_hip = frame.joints.get("left_hip")
-    right_hip = frame.joints.get("right_hip")
-    pelvis = frame.joints.get("pelvis")
-    hip_center = (
-        _average_preview_points([left_hip, right_hip])
-        if left_hip is not None and right_hip is not None
-        else pelvis
-    )
-    left_shoulder = frame.joints.get("left_shoulder")
-    right_shoulder = frame.joints.get("right_shoulder")
-    if hip_center is None or left_shoulder is None or right_shoulder is None:
-        return None
-    left_axis = _subtract_points(left_shoulder, hip_center)
-    right_axis = _subtract_points(right_shoulder, hip_center)
-    normal = _cross(left_axis, right_axis)
-    if _vector_length(normal) <= 1e-5:
-        return None
-    return _normalize(normal), hip_center
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 def _collect_spine_vectors(frames: list[MotionFrame]) -> list[tuple[float, float, float]]:
@@ -3534,17 +3407,6 @@ def _subtract_points(
         left[0] - right[0],
         left[1] - right[1],
         left[2] - right[2],
-    )
-
-
-def _add_points(
-    left: tuple[float, float, float],
-    right: tuple[float, float, float],
-) -> tuple[float, float, float]:
-    return (
-        left[0] + right[0],
-        left[1] + right[1],
-        left[2] + right[2],
     )
 
 

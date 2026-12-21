@@ -355,21 +355,11 @@ def align_motion_clip_to_video(
         return _empty_alignment_result(clip, reason="camera_floor_plane_unavailable")
 
     camera_plane = _median_plane(floor_planes)
-    video_distance_samples = _collect_video_floor_distance_samples(
-        depth_samples,
-        pose_payload=source_pose_payload,
-        plane=camera_plane,
+    measurements = _sample_video_floor_distances(
+        depth_samples, pose_payload=source_pose_payload, plane=camera_plane,
     )
-    video_distance_observations = _collect_video_floor_distance_observations(
-        depth_samples,
-        pose_payload=source_pose_payload,
-        plane=camera_plane,
-    )
-    video_distances = {
-        name: float(np.median(values))
-        for name, values in video_distance_samples.items()
-        if values
-    }
+    video_distance_samples = _floor_distance_values(measurements)
+    video_distances = _floor_distance_medians(video_distance_samples)
     if len(video_distances) < MIN_PITCH_JOINTS + 1:
         return _empty_alignment_result(clip, reason="insufficient_video_floor_distances")
     camera_plane, video_distances = _orient_plane_with_body_above(
@@ -428,9 +418,9 @@ def align_motion_clip_to_video(
         for name, distance in video_distances.items()
     }
     normalized_video_distance_observations: dict[str, list[dict[str, float]]] = {}
-    for joint_name, observations in video_distance_observations.items():
+    for joint_name, observations in measurements.items():
         normalized: list[dict[str, float]] = []
-        for time_sec, distance in observations:
+        for time_sec, distance in _filter_floor_distance_outliers(observations):
             normalized.append(
                 {
                     "timeSeconds": float(time_sec),
@@ -758,62 +748,24 @@ def collect_video_floor_distances(
     plane: PlaneEstimate,
     support_mode_hint: str | None,
 ) -> dict[str, float]:
-    collected = _collect_video_floor_distance_samples(
-        depth_samples,
-        pose_payload=pose_payload,
-        plane=plane,
+    measurements = _sample_video_floor_distances(
+        depth_samples, pose_payload=pose_payload, plane=plane,
     )
-    return {
-        name: float(np.median(values))
-        for name, values in collected.items()
-        if values
-    }
+    return _floor_distance_medians(_floor_distance_values(measurements))
 
 
-def _collect_video_floor_distance_samples(
-    depth_samples: list[DepthFrameSample],
-    *,
-    pose_payload: dict[str, Any],
-    plane: PlaneEstimate,
+def _floor_distance_values(
+    measurements: dict[str, list[tuple[float, float]]],
 ) -> dict[str, list[float]]:
-    collected: dict[str, list[float]] = {}
-    for sample in depth_samples:
-        pose_frame = _nearest_pose_frame(pose_payload, sample.time_seconds)
-        if pose_frame is None:
-            continue
-        joints = pose_frame.get("joints")
-        if not isinstance(joints, dict):
-            continue
-        coordinate_space = str(
-            pose_payload.get("coordinateSpace")
-            or pose_payload.get("coordinate_space")
-            or "normalized_image_xy"
-        )
-        for joint_name in FLOOR_DISTANCE_JOINTS:
-            pixel = _normalized_keypoint_to_pixel(
-                joints.get(joint_name),
-                width=sample.width,
-                height=sample.height,
-                coordinate_space=coordinate_space,
-                source_width=sample.source_width,
-                source_height=sample.source_height,
-            )
-            if pixel is None:
-                continue
-            camera_point = _median_neighborhood_point(
-                sample,
-                pixel_x=pixel[0],
-                pixel_y=pixel[1],
-            )
-            if camera_point is None:
-                continue
-            collected.setdefault(joint_name, []).append(
-                plane_signed_distance(plane, camera_point)
-            )
-    return collected
+    # Orientation constraints and raw medians must still see depth outliers.
+    return {name: [distance for _, distance in rows] for name, rows in measurements.items()}
 
 
-def _collect_video_floor_distance_observations(
+def _floor_distance_medians(samples: dict[str, list[float]]) -> dict[str, float]:
+    return {name: float(np.median(values)) for name, values in samples.items() if values}
+
+
+def _sample_video_floor_distances(
     depth_samples: list[DepthFrameSample],
     *,
     pose_payload: dict[str, Any],
@@ -857,23 +809,20 @@ def _collect_video_floor_distance_observations(
                 (float(sample.time_seconds), float(distance))
             )
 
-    # Robust outlier filtering per joint (depth noise can produce extreme values).
-    for joint_name, observations in list(collected.items()):
-        if len(observations) <= 2:
-            continue
-        distances = np.asarray([distance for _t, distance in observations], dtype=np.float64)
-        median = float(np.median(distances))
-        abs_dev = np.abs(distances - median)
-        mad = float(np.median(abs_dev)) + 1e-8
-        # Conservative: keep points within either 3.5*MAD or 0.05m.
-        threshold = 3.5 * mad + 0.05
-        collected[joint_name] = [
-            (t, distance)
-            for (t, distance) in observations
-            if abs(distance - median) <= threshold
-        ]
-
     return collected
+
+
+def _filter_floor_distance_outliers(
+    observations: list[tuple[float, float]],
+) -> list[tuple[float, float]]:
+    """Filter only the evidence exported for this joint, preserving sample order."""
+    if len(observations) <= 2:
+        return observations
+    distances = np.asarray([distance for _, distance in observations], dtype=np.float64)
+    median = float(np.median(distances))
+    mad = float(np.median(np.abs(distances - median))) + 1e-8
+    threshold = 3.5 * mad + 0.05
+    return [(t, distance) for t, distance in observations if abs(distance - median) <= threshold]
 
 
 def _orient_plane_with_body_above(
@@ -1245,18 +1194,6 @@ def rotation_around_axis(axis: np.ndarray, radians: float) -> np.ndarray:
     return (cosine * np.eye(3)) + (sine * skew) + ((1.0 - cosine) * np.outer(unit, unit))
 
 
-def _support_axis(points: list[np.ndarray]) -> np.ndarray | None:
-    if len(points) >= 2:
-        axis = points[-1] - points[0]
-        unit = _unit(axis)
-        if unit is not None:
-            return unit
-    stacked = np.stack(points, axis=0)
-    centered = stacked - np.mean(stacked, axis=0)
-    _, _, vh = np.linalg.svd(centered, full_matrices=False)
-    return _unit(vh[0])
-
-
 def _unit(vector: np.ndarray) -> np.ndarray | None:
     norm = float(np.linalg.norm(vector))
     if norm <= 1e-8:
@@ -1274,32 +1211,6 @@ def _skew_symmetric(vector: np.ndarray) -> np.ndarray:
         ],
         dtype=np.float64,
     )
-
-
-def _closest_plane_point_in_neighborhood(
-    depth_sample: DepthFrameSample,
-    *,
-    plane: PlaneEstimate,
-    pixel_x: float,
-    pixel_y: float,
-    radius: int = 2,
-) -> tuple[float, float, float] | None:
-    best_point = None
-    best_distance = float("inf")
-    for row_offset in range(-radius, radius + 1):
-        for column_offset in range(-radius, radius + 1):
-            point = _camera_point_from_depth_sample(
-                depth_sample,
-                pixel_x=pixel_x + column_offset,
-                pixel_y=pixel_y + row_offset,
-            )
-            if point is None:
-                continue
-            distance = abs(plane_signed_distance(plane, point))
-            if distance < best_distance:
-                best_distance = distance
-                best_point = point
-    return best_point
 
 
 def _median_neighborhood_point(
@@ -1420,66 +1331,6 @@ def _camera_point_from_depth_sample(
     if depth <= 1e-4:
         return None
     return float(point[0]), float(point[1]), float(point[2])
-
-
-def _video_reference_points(
-    pose_frame: dict[str, Any],
-    depth_sample: DepthFrameSample,
-    *,
-    pose_payload: dict[str, Any],
-    support_mode_hint: str | None,
-) -> tuple[list[tuple[float, float, float]], tuple[str, ...]]:
-    joints = pose_frame.get("joints")
-    if not isinstance(joints, dict):
-        return [], ()
-    coordinate_space = str(
-        pose_payload.get("coordinateSpace")
-        or pose_payload.get("coordinate_space")
-        or "normalized_image_xy"
-    )
-    preferred = list(ALIGNMENT_JOINTS)
-    for joint_name in support_joint_names_for_mode(support_mode_hint):
-        if joint_name not in preferred:
-            preferred.insert(0, joint_name)
-
-    target_points: list[tuple[float, float, float]] = []
-    used_names: list[str] = []
-    for joint_name in preferred:
-        pixel = _normalized_keypoint_to_pixel(
-            joints.get(joint_name),
-            width=depth_sample.width,
-            height=depth_sample.height,
-            coordinate_space=coordinate_space,
-            source_width=depth_sample.source_width,
-            source_height=depth_sample.source_height,
-        )
-        if pixel is None:
-            continue
-        camera_point = _camera_point_from_depth_sample(
-            depth_sample,
-            pixel_x=pixel[0],
-            pixel_y=pixel[1],
-        )
-        if camera_point is None:
-            continue
-        target_points.append(camera_point)
-        used_names.append(joint_name)
-    return target_points, tuple(used_names)
-
-
-def _motion_reference_points(
-    clip: MotionClip,
-    time_seconds: float,
-    joint_names: Iterable[str],
-) -> list[tuple[float, float, float]]:
-    frame = min(clip.frames, key=lambda item: abs(item.time_sec - time_seconds))
-    points: list[tuple[float, float, float]] = []
-    for joint_name in joint_names:
-        point = frame.joints.get(joint_name)
-        if point is None:
-            continue
-        points.append((float(point[0]), float(point[1]), float(point[2])))
-    return points
 
 
 def _collect_floor_candidate_points(

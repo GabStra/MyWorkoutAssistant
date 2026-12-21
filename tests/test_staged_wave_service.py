@@ -654,6 +654,26 @@ def test_queue_service_retains_ambiguous_processing_request_without_replaying(tm
     assert result["processed"] == 0
 
 
+def test_recovery_keeps_stop_requested_in_response_to_published_result(tmp_path, monkeypatch):
+    from exercise_motion_pkg import staged_wave_service as service
+
+    processing = tmp_path / "processing"
+    processing.mkdir()
+    request = {"requestId": "claimed", "waveId": "wave"}
+    (processing / "claimed.json").write_text(json.dumps(request))
+    stop = tmp_path / "stop.request"
+    stop.write_text("stale")
+    publish = service._publish_result
+
+    def publish_then_stop(*args, **kwargs):
+        publish(*args, **kwargs)
+        stop.write_text("stop after recovery")
+
+    monkeypatch.setattr(service, "_publish_result", publish_then_stop)
+    assert run_staged_wave_service(tmp_path, poll_interval_seconds=0.01, idle_timeout_seconds=0.2) == 0
+    assert stop.read_text() == "stop after recovery"
+
+
 @pytest.mark.parametrize("recover_only", [False, True])
 @pytest.mark.parametrize("request_directory", ["processing", "requests"])
 def test_queue_service_terminalizes_cancelled_processing_request_without_replaying(tmp_path: Path, recover_only, request_directory):

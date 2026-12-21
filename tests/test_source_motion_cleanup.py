@@ -376,12 +376,12 @@ def test_bone_side_refresh_failure_fails_closed(monkeypatch):
     # A cleaned candidate must never ship with stale mesh roll: if the bone-side
     # transport cannot re-attach the authoritative axes, reject the proposal and
     # return the untouched payload.
-    import exercise_motion_pkg.temporal_quality as temporal_quality
+    from exercise_motion_pkg.fitting.contacts import bone_transport
 
     def boom(*args, **kwargs):
         raise ValueError("Malformed qualified bone side for left_ankle->left_foot.")
 
-    monkeypatch.setattr(temporal_quality, "transport_corrected_bone_sides", boom)
+    monkeypatch.setattr(bone_transport, "transport_corrected_bone_sides", boom)
     clean = np.stack([_rest_pose()] * COUNT)
     spiked = _rotation_spike(clean, 0.2, 12)
     payload = _payload(spiked, reference=clean)

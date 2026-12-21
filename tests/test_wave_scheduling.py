@@ -838,12 +838,13 @@ def test_ready_sources_defer_later_attempts_and_resume_next_candidate(tmp_path, 
         path.write_bytes(candidate.video_id.encode())
         return path
     monkeypatch.setattr(wave, 'prepare_candidate_input_video', prepare)
-    from exercise_motion_pkg import support_geometry
+    from exercise_motion_pkg import resource_budget, support_evidence
+    monkeypatch.setattr(resource_budget, 'staged_generation_cpu_workers', lambda: 2)
     monkeypatch.setattr(bake, 'load_pre_reconstruction_exact_source_phase_metrics',
                         lambda workspace: {'sourceFootSupportEvidence': {}}
                         if workspace.name == candidates['slow'][0].workspace_slug else {})
     monkeypatch.setattr(bake, 'load_verified_source_pose_reference', lambda *_args: None)
-    monkeypatch.setattr(support_geometry, 'pre_reconstruction_source_support_readiness',
+    monkeypatch.setattr(support_evidence, 'pre_reconstruction_source_support_readiness',
                         lambda _evidence, **_kwargs: {'passed': False, 'status': 'incomplete',
                                           'rejectionReasons': ['source_support_contact_evidence_incomplete']})
 

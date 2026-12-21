@@ -1,6 +1,6 @@
 # Exercise movement generator roadmap
 
-**Phase 6 complete. Phase 7 awaits authorization.** See the [simplification evidence](motion_map/README.md#phase-6-result) and [remaining risks](motion_map/identity.md#phase-6-verification). Keep generation and publication stopped.
+**Phase 8 verified for the fixed browser pair.** [Combined results and open limits](#phase-8-results). The existing incline support gap remains open. Nothing was published.
 
 The goal is to make each stage independently understandable and testable while preserving movement quality, runtime, cache reuse and validation. Each change should leave the generator usable and easy to roll back.
 
@@ -9,12 +9,13 @@ The goal is to make each stage independently understandable and testable while p
 | Phase | Status | Completion evidence or exit condition |
 |---|---|---|
 | 1. Remove import cycles | Complete | Through `5e1d73dd6`, zero reciprocal pairs and zero nontrivial strongly connected components, including function-local imports. Keep the regression guard. |
-| 2. Stabilize the baseline | Complete for known failures | Through `2aafd78db`, eight failures and fixture errors resolved. 92 focused tests passed. Full-suite and fresh generation checks remain open. |
+| 2. Stabilize the baseline | Complete for known failures | Through `2aafd78db`, eight failures and fixture errors resolved. 92 focused tests passed. Full-suite coverage remains open. See Phase 7 for fresh runs. |
 | 3. Establish boundaries | Mapping complete | [257 module assignments](motion_map/modules.md), [dependency rules and pilot](motion_map/README.md) and [isolated checks](../tests/test_motion_boundaries.py). Migration decisions remain open. |
 | 4. Decompose large functions | Review complete | [All 51 reviewed](motion_map/splits.md). In-place extractions in 18 modules. Eight definitions now span at most 500 lines. The other 43 have documented constraints and evidence needed for further work. |
 | 5. Migrate to subpackages | Complete | [632 modules](motion_map/modules.md), 2,050 imports, zero cycles and zero policy exceptions. Historical imports and standalone deployment paths preserved. See [identity checks](motion_map/identity.md#completed-migration). |
 | 6. Simplify | Complete | [Private retirements](motion_map/interfaces.md#phase-6-compatibility), [shared owners](motion_map/splits.md#phase-6-ownership) and [nine identity probes](motion_map/identity.md#phase-6-verification). 632 modules, 2,052 imports, zero cycles or forbidden edges. |
-| 7. Verify end to end | Awaiting generation authorization | Compare fresh runs against the retained pair and record acceptance, visual review, timings and remaining issues. |
+| 7. Verify end to end | Verified for the fixed pair | Fresh generation from retained reconstructions, source clearance, dense checks, production selection and three-view playback complete. Incline visual concern remains. |
+| 8. Deepen simplification and consolidation | Combined comparison complete for the fixed pair | [Production changes and deferrals](motion_map/phase8.md), [timing and playback](#phase-8-results). Native verification remains open. |
 
 ### Baseline at 2026-12-21
 
@@ -88,13 +89,84 @@ During consolidation, remove compatibility paths only after checking all consume
 - Use `.venv-linux/bin/python` for focused pytest and compilation. Recheck the complete import graph, including local imports. Never hide dependencies with dynamic imports or weaken a scan to pass.
 - Verify path and content identity, invalidation coverage, acceptance decisions, retry budgets and resource limits. Stop and investigate unexpected changes. Avoid exercise-specific fixes.
 - Refresh CodeGraph and check its coverage. Compare the same retained candidates where relevant. Label retained evidence, tests exercising changed code and fresh runs separately.
-- Preserve the active run handoff, retained inputs, caches, workers and desktop safeguards. Keep generation and publication stopped.
+- Preserve the active run handoff, retained inputs, caches, workers and desktop safeguards. Keep generation within the authorized scope and publication stopped.
 
-### Phase 7 evidence still needed
+### Phase 7 results
 
-Retained incline press (104 frames) and lateral raise (71 frames) matched prior dense and terminal checks. The 96 retained image hashes matched. The incline press side-view gap remains open. The original woodchopper fit archive was unavailable, so portable fixture coverage cannot establish exact replay of that fit.
+Codex ran the fixed pair on local master at `88678f260`. See [identity and controls](motion_map/identity.md#phase-7-fixed-source-integration) and the local handoff `/var/tmp/motion7.ozIDzT6p/phase7.md`. This was a staged integration with verified handoffs at generation and bake. Source discovery, approved cuts, contracts and GVHMR predictions were reused. New normalization, cleanup, previews, fits, FECO evidence, browser renders and final selection ran locally. No worker deployment, publication or device test.
 
-Once authorized, compare fresh runtime, peak memory, cache reuse and acceptance for both movements. Inspect front, side and top playback through every phase and loop seam. Check articulation, range, timing, asymmetry, support and contact. Investigate the incline gap and expand coverage only for a specific generalization risk.
+| Movement | Retained → fresh frames | Generation s | Bake s | Warm replay s | Selector s | Peak RSS KiB / scope bytes | Decision |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Incline dumbbell bench press | 104 → 106 | 18.43 | 110.77 | 5.45 | 20.25 | 1,625,648 / 3,353,935,872 | Valid 0.9100, source-1 |
+| Dumbbell lateral raise | 71 → 71 | 11.99 | 82.49 | 3.57 | 10.25 | 1,226,896 / 3,598,446,592 | Valid 0.9779, full-input |
+
+Single observations. Each column times a separate invocation, including its own setup and waits after imports. Bake and selection include generation hits. Generation and bake each missed initially, then both hit on the paired warm replay. No solver fit was reused on the cold bakes. Peaks are the largest driver RSS and cgroup memory peak across stages, excluding GPU memory. The historical 15.10 s incline measurement was fit only and the historic lateral check used an existing fit. These numbers cannot establish a speed change.
+
+Both winners cleared source and final render checks on the same skeleton bytes, 26/26 physical checks and both 16-subdivision grids with 213 and 218 margin families respectively. Shared source frames differed from the retained fitted joints by a median 2.28 mm and 1.28 mm respectively. The separate normalized-input controls reproduced all 104 and 71 fitted joint positions and passed at 0.9089 and 0.9246. The normalized 120-frame press failed cycle repair after 240.81 s. Its 104-frame sibling passed. The fresh PKL route produced a valid 120-frame alternative, but the selector chose the 106-frame cycle.
+
+Front, side and top browser playback included every frame, four fractional seam positions and the first two frames again. The press lowers to frame 49 and extends with slightly different wrist paths. Elbows span 70–128°. The raise reaches its low point at 9 and peaks at 37. The arms lift slightly above shoulder height, elbows open from 101° to 161°, and feet remain planted. The wrist step across the raise seam is 63.5 mm versus 63.6 mm retained. No visible restart snap. The press still lifts clear of both pads on 27/106 frames around wrap, compared with 26/104 retained. Maximum backrest and seat gaps are 8.31 and 5.86 mm. The native and browser mesh calculations agree. A static pad shift would violate penetration limits elsewhere.
+
+Keep the visual issue open with the coupled trajectory and bench-contact owners. Test distributed torso support across the seam with simultaneous foot, articulation and collision checks before changing geometry. Coordinate the worker memo fix separately. The original woodchopper fit remains unavailable.
+
+## Phase 8 deeper simplification and consolidation
+
+**Start from the verified Phase 7 handoff.** Reduce the number of places that decide the same thing, the state each operation needs and the work repeated per candidate. Keep a split only when it makes the production path easier to follow or test. File size and module count are review signals. A shorter function that merely forwards a large argument list is still unfinished.
+
+### 8.1 Establish controls and rank the work
+
+1. Freeze the exact revision, dirty inputs, source and artifact hashes, settings, model and tool versions, hardware, concurrency limits and cache state. Keep [retained controls](exercise_motion_baselines.md) separate from fresh outputs. Record each movement’s accepted evidence, known defects and unavailable checks. Never adopt a visible defect as the quality target.
+2. Refresh CodeGraph and the recursive import scan. Reconcile the [split register](motion_map/splits.md), [module map](motion_map/modules.md), [runtime interfaces](motion_map/interfaces.md) and [identity register](motion_map/identity.md) with live callers. Start with Phase 6’s 43 definitions over 500 lines, 40 exact duplicate groups and 251 historical module paths. Rescan for new cases, near-duplicates, unused branches, pass-through wrappers, long parameter lists and mutable state shared across stages.
+3. For each candidate record production callers, owner, inputs, outputs, side effects, repeated work, risk, prerequisite evidence and rollback unit. Rank by measured cost, frequency of changes, duplicated decisions and failure impact. Pilot one reversible change per dependency chain. Compare it with the unchanged path before extending the pattern.
+
+### 8.2 Consolidate in dependency order
+
+| Area | Work | Evidence required before integration |
+|---|---|---|
+| Contracts and calculations | Give units, frame and exposure clocks, coordinate transforms, interpolation, geometry, masks, support intervals, evidence provenance and version rules one owner each where semantics agree. Preserve independent acceptance checks. | Compare units, axes, tolerances, rounding, sample order and missing versus empty inputs. Exercise mirrored sides, partial support and seam boundaries. |
+| State and interfaces | Trace mutable globals, captured variables, callback introspection and long argument chains. Separate immutable inputs from per-attempt state, process resources and returned results. Pass the smallest coherent values. Remove unused flags and redundant conversions. | Compare success, failure, cancellation, concurrent requests and resume. Verify cleanup, ownership of borrowed resources and isolation between candidates. |
+| Discovery, review and reconstruction | Consolidate repeated source lookup, media probing, window selection, evidence parsing and reconstruction reuse. Keep model choices separate from exact calculations. | Replay identical source windows and rejected candidates. Compare ordering, exclusions, camera selection, timestamps, frame lineage, confidence and model call counts. |
+| Fit and recovery | Decompose `controlled_motion`, trajectory and contact solvers around explicit inputs, residual blocks, derivative assembly, trial evaluation and recovery decisions. Reuse geometry only for the same iterate and evidence. | Compare residual values and order, sparse Jacobian structure and values, masks, objective terms, admissibility, stopping reasons, fallback choices and evaluation budgets. Check analytical derivatives against independent probes. |
+| Bake, selection and scheduling | Separate `bake_and_rank` and wave coordination into candidate preparation, stage execution, validation, ranking, retry and checkpoint transitions. Keep one owner for each deadline, permit, retry budget and final decision. | Replay interrupted work, duplicate completions, competing claims, timeouts, exhausted budgets and restart. Compare selected bytes, rejection reasons, progress accounting and resource release. |
+| Rendering and export | Consolidate repeated payload construction, sampling and serialization. Extract embedded preview code only with equivalent asset loading and lifecycle behavior. | Compare browser and device playback, consecutive loop and range exports, orientation, camera, contact, frame pacing, schema and packaged assets. Keep publication separate. |
+| Caches and workers | Map each producer to its semantic inputs and actual readers. Remove repeated hashing, decoding and allocation only after measuring them. Investigate the standalone GVHMR worker’s stale same-size, restored-mtime hash in isolation. | Mutate relevant and irrelevant inputs independently. Check in-place edits, replacements, repeat hits, corrupt records, failed writes, eviction, concurrent reads and rollback. Preserve conservative invalidation until equivalence is proved. Coordinate any worker deployment separately. |
+| Compatibility and cleanup | Migrate internal callers to canonical owners before retiring shims. Remove dead implementations, test-only indirection and obsolete configuration where supported. Consolidate fixtures without losing independent assertions. | Check Python and PowerShell launchers, dynamic imports, patch sites, CLI defaults and errors, replay seals, old pickles, installed wheel, mounted scripts and mixed-version readers. Retain any path with an unresolved consumer. |
+
+### 8.3 Protect performance and movement quality
+
+- **Performance.** Compare before and after on the same machine and inputs with identical limits. Measure isolated cold and warm runs separately. Record per-stage and end-to-end wall time, CPU and accelerator time where available, peak RAM and VRAM, queue waits, cache reuse, bytes read or written, model calls, solver evaluations and render counts. Alternate comparable runs to estimate noise. Report samples, median and spread for each movement. Investigate variance and repeat inconclusive measurements. Reject reproducible slowdowns, higher peak resource use or lost reuse. Never average away a regression in one movement or hide it with extra concurrency.
+- **Movement.** Compare identical candidates first, then verify the integrated production path on fresh incline press and lateral raise outputs under the applicable authorization. Preserve exercise identity, anatomy, articulation, range, timing, asymmetry, support, equipment contact and temporal continuity. Check every physical and terminal decision, dense nominal and shifted grids, frame timing and loop seam. Compare front, side and top playback through every phase. Inspect press contact with both pads around the seam and raise shoulder, elbow and wrist paths through reversal. Record frame-level evidence for differences. Passing numerical checks alone cannot close a visible gap.
+- **Behavior.** Require exact equality for deterministic contracts, identities and outputs where unchanged. Explain intentional source-key changes and verify their miss scope. Use existing numerical tolerances and independent validation. Never reduce sampling, freeze motion, weaken a gate, change retry policy or introduce exercise-specific behavior to obtain parity. Handle behavior fixes separately with a reproducer and a new verified control. Expand beyond the pair only for a documented generalization risk.
+
+### 8.4 Completion and rollback
+
+- [x] Every inventory item has a measured outcome or a retention reason, owner and specific evidence needed to revisit it. Report before and after counts for large functions, duplicate groups, adapters, shared state and repeated expensive operations. Identify the production paths that became simpler.
+- [x] Each batch passes the [batch checks](#verification-for-each-batch), focused regressions and applicable negative cases. Verify the combined checkout, both indexes, zero cycles, zero forbidden imports, installed package, launchers, serialization and replay. Reproduce baseline failures separately.
+- [x] Demonstrate rollback in isolation with matched code, readers, assets and worker versions. Restore prior bytes and keys, confirm prior records remain readable and protect retained caches.
+- [x] Both movements meet the performance and quality requirements above. Record fresh and retained evidence separately, including timings, visual findings and unresolved risks. Revert or defer any change that cannot demonstrate safety. Leave missing required checks open.
+- [x] Update the roadmap, architecture map, identity and compatibility registers, and handoff with receipts and remaining decisions. Phase 8 planning grants no additional deployment, generation or publication authority.
+
+- [ ] Native comparison remains open for any device-facing change. No attached device. Preserve the existing browser lifecycle until then.
+
+### Phase 8 results
+
+At `88678f260` plus the local edits, the [batch register](motion_map/phase8.md) records 955 fewer production lines, 227 fewer branch points and five fewer exact duplicate groups. The [compatibility register](motion_map/interfaces.md#phase-8-compatibility) covers retired private names. The [rollback](motion_map/identity.md#phase-8-combined-rollback) restored 763 files and all ten key variants. No worker deployment or publication. Local evidence and handoff are in `/var/tmp/motion8.ASqgRcSq/phase8.md`.
+
+**Timed production path.** A is the frozen Phase 7 code, B the combined package. A8/B8, A9/B9 and A10/B10 alternated sequentially with one solver core, 6 GiB per scope, no swap, leased GPU 0 for FECO and CPU fitting. Cold means empty private stage outputs with shared installed models and ordinary OS caching. Each total includes generation from the supplied reconstruction, bake, a warm replay, cleaned recovery verification and selection. Playback audit time is separate. No new discovery, VLM choice or GVHMR extraction. Times are seconds. Parentheses give maximum minus minimum.
+
+| Movement | Total samples A → B | Median total A → B | Cold median A → B | Warm median A → B |
+|---|---|---|---|---|
+| Incline | 124.78, 120.95, 122.43 → 119.93, 119.08, 120.13 | 122.43 (3.83) → 119.93 (1.05) | 89.89 (2.74) → 87.65 (0.44) | 5.81 (0.58) → 5.66 (0.20) |
+| Lateral | 74.80, 74.42, 74.42 → 74.57, 73.77, 74.69 | 74.42 (0.39) → 74.57 (0.92) | 52.84 (0.52) → 52.95 (0.87) | 3.80 (0.03) → 3.83 (0.05) |
+
+Incline improved in all three pairs. Lateral was quicker twice and slower once. Reverse-order warm repeats gave B/A 3.89/3.86 and 3.82/3.85 with both cache hits preserved. Median CPU seconds were 141.74 → 139.23 and 83.19 → 83.18. Median scope peaks in MB were 2,528 → 2,529 and 2,438 → 2,438. B9 incline reached 2,673 MB once and B10 returned to 2,514 MB. Median maximum process RSS rose by 6 and 19 MiB respectively with overlapping samples. One-second whole-GPU peak samples had medians 3,905 → 3,855 and 3,905 → 3,905 MiB. Short-lived maxima varied on both sides. No repeatable end-to-end slowdown or loss of reuse was established. Small differences remain uncertain. See `release-perf.log` for every sample, stage, queue wait, block I/O, RSS, GPU activity and spread. Accelerator kernel time was unavailable.
+
+**Acceptance and playback.** All six runs matched Phase 7 raw and cleaned frames, trajectory objectives at the 80-evaluation limit, selected frames, timing and scores. Raw validation failed as before, authorized cleaned recovery passed. Generation missed then hit twice, bake missed then hit. Two incline loops and one lateral loop rendered. Each winner had source clearance, required render evidence bound to its own bytes, all 26 physical checks and terminal acceptance. Whole-file hashes change with workspace references, fit clocks, receipt digests and the new local bake hash. No clock or pose normalization was used to compare frames.
+
+A10, B10 and the same Phase 7 winners replayed on the combined code matched 213/218 dense margin families on both 16-subdivision grids and every front, side and top image through wrap (336 incline, 231 lateral). Separate replay of Phase 7 normalized controls matched its own 330/231 images. Retained checkpoints and wrong-key refusals were rechecked. The earlier temporary QA directory expired at reboot. Its pre-reboot comparison is in `quality/control.log`. The normalized path still lacks forearm axes. The small raw-input perturbation amplified by source alignment in Phase 7 did not recur between matched arms.
+
+The 106-frame press scored 0.910010. The low point at 49, asymmetrical wrist paths and elbow range persist. Both pads still clear the torso on frames 0–9 and 89–105. Backrest and seat maxima are 8.31 and 5.86 mm. Moving the pads uniformly would turn the opposite extremes into 19.29 and 14.41 mm penetration, beyond 12 mm. Keep a separate coupled-support investigation open. The 71-frame raise scored 0.977949. Shoulders, elbows and wrists match through the low at 9 and reversal at 37. The 63.55 mm seam step exceeds adjacent steps of 16.60 and 15.40 mm. No new visible snap. Native device playback remains unverified because no device was attached. No browser lifecycle, packaged asset or device change was accepted.
+
+**Verification limits.** Compilation, both indexes, 632 modules, 2,052 imports, zero cycles or forbidden edges, the changed-path regressions and isolated rollback passed. The two broader comparisons reproduced the same 37 and 18 failing cases respectively on both snapshots, plus one skipped retained fixture. These include stale source receipts, missing media, scene-service preconditions and prior retry and heel expectations. Two additional Node checks failed equally on both versions (missing grid helper in an extracted script and 236 display versus 48 contact triangles). Keep these separate from production playback. No full-suite or native-device pass is claimed.
 
 ## Maintaining this roadmap
 
@@ -122,3 +194,6 @@ Related local references include the [architecture guide](exercise_motion_archit
 | 2026-12-21 | Codex · Phase 6.1 · Host file identity | Same-size rewrites with restored mtime reproduced stale lineage, model and preview hits. Shared stamp and owner patch checks passed. | Preserve persistent formats and standalone deployments. |
 | 2026-12-21 | Codex · Phase 6.2 · Review and solver ownership | Two transports, borrowed and owned rankers, 32 vector cases, exact event derivatives and budget comparisons matched the Phase 5 snapshot. | Keep session binding and per-client lifetimes. |
 | 2026-12-21 | Codex · Phase 6.3 · Compatibility and integration | 251 historical module paths kept, 11 private definitions retired. Both indexes, wheel, key rollback and retained pair verified. [Failures and limitations](motion_map/identity.md#phase-6-verification). | Await explicit Phase 7 authorization. |
+| 2026-12-21 | Codex · Phase 8 planning | Added an inventory, consolidation order, performance and playback comparisons, and rollback criteria. | Finish Phase 7 and establish verified controls before implementation. |
+| 2026-12-21 | Codex · Phase 7 at `88678f260` | [Fixed-pair results](#phase-7-results), verified warm hits, pre-migration parity, four accepted winners and three-view playback. | Follow up incline support, trajectory sensitivity and coordinated worker rollout. |
+| 2026-12-21 | Codex · Phase 8 on local master | [Seven batches](motion_map/phase8.md), rollback, fresh pair, normalized controls and three paired trials verified. | Keep device verification, prior failures, incline support and worker rollout separate. |

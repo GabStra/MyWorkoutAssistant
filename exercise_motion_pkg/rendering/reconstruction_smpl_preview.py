@@ -7,8 +7,9 @@ from pathlib import Path
 
 from exercise_motion_pkg.legacy_smpl_compat import ensure_legacy_smpl_runtime_compat
 from exercise_motion_pkg.models import MotionClip, Point3
-from exercise_motion_pkg.preview import (
+from .preview import (
     _apply_rotations_to_point,
+    _bounds_center,
     _center_preview_clip_for_render,
     _clip_requests_raw_motion_render,
     _compute_preview_auto_alignment,
@@ -16,6 +17,7 @@ from exercise_motion_pkg.preview import (
     _detect_preview_loops,
     _find_root_joint,
     _fixed_root_translation,
+    _is_serialized_point,
     _prepare_preview_clip,
     _serialize_bounds,
 )
@@ -497,7 +499,7 @@ def _compute_vertex_bounds(frames: list[dict[str, object]]) -> dict[str, float]:
         if not isinstance(vertices, list):
             continue
         for vertex in vertices:
-            if not _is_point_list(vertex):
+            if not _is_serialized_point(vertex):
                 continue
             x, y, z = float(vertex[0]), float(vertex[1]), float(vertex[2])
             min_x = min(min_x, x)
@@ -525,14 +527,6 @@ def _compute_vertex_bounds(frames: list[dict[str, object]]) -> dict[str, float]:
     }
 
 
-def _bounds_center(bounds: dict[str, float]) -> Point3:
-    return (
-        (bounds["minX"] + bounds["maxX"]) * 0.5,
-        (bounds["minY"] + bounds["maxY"]) * 0.5,
-        (bounds["minZ"] + bounds["maxZ"]) * 0.5,
-    )
-
-
 def _subtract_scene_origin_from_mesh_frames(
     frames: list[dict[str, object]],
     scene_origin: Point3,
@@ -548,7 +542,7 @@ def _subtract_scene_origin_from_mesh_frames(
                 float(vertex[2]) - scene_origin[2],
             ]
             for vertex in vertices
-            if _is_point_list(vertex)
+            if _is_serialized_point(vertex)
         ] if isinstance(vertices, list) else []
         centered_frames.append(centered_frame)
     return centered_frames
@@ -600,7 +594,3 @@ def _distance(a: Point3, b: Point3) -> float:
 
 def _point_to_list(point: Point3) -> list[float]:
     return [float(point[0]), float(point[1]), float(point[2])]
-
-
-def _is_point_list(value: object) -> bool:
-    return isinstance(value, (list, tuple)) and len(value) >= 3

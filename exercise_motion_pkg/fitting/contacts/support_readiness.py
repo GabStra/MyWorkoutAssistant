@@ -6,6 +6,12 @@ import numpy as np
 from pathlib import Path
 from ...support_masks import _validated_structured_definition_support
 from ...surface_binding import _body_surface_contact_records, _body_surface_verification_input, _required_body_surface_direct_contact_ids
+from .contact_exposures import (
+    _indistinguishable_forefoot_patch_at_time,
+    _neutral_pitch_forefoot_patch_at_time,
+    _same_source_time,
+    is_stationary_contact,
+)
 from .inferred_playback import (
     _inferred_proof_matches,
 )
@@ -70,7 +76,6 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
     """
     from .sole_support import materialize_stationary_sole_support
     from ...contracts.support_answers import validated_body_support_answer, validated_body_support_contact_timeline
-    from ...contact_exposures import is_stationary_contact
     from ...support_contacts import motion_support_contacts, validated_support_contact_timeline_row
     from ...contact_constraints import source_support_mapping_unresolved
     if source_support_mapping_unresolved(payload):
@@ -437,14 +442,6 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
     return result
 
 
-def _same_source_time(left, right):
-    try:
-        left, right = float(left), float(right)
-    except (TypeError, ValueError, OverflowError):
-        return False
-    return np.isfinite(left) and np.isfinite(right) and abs(left - right) <= 1e-6
-
-
 def source_support_contact_conflicts(evidence, timeline_rows):
     """Return explicit same-side, same-time visual/patch disagreements.
 
@@ -469,9 +466,6 @@ def source_support_contact_conflicts(evidence, timeline_rows):
         'full_sole': 'full_sole', 'toe_only': 'forefoot',
         'heel_only': 'heel_only', 'airborne': 'airborne',
     }
-    from ...contact_exposures import (
-        _indistinguishable_forefoot_patch_at_time, _neutral_pitch_forefoot_patch_at_time,
-    )
     conflicts = []
     for row in timeline_rows:
         if (not isinstance(row, dict)

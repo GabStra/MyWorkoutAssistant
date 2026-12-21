@@ -67,3 +67,9 @@ At `2aafd78db` the 51 synchronous or asynchronous definitions spanning over 500 
 - The two reduced-work policies share the positive finite measurement parser. Ball and epigraph rows share vector construction and exact-event dispatch. Each retains its own scaling, derivatives and limits. Frame-clock recovery uses the existing finite time parser.
 - Skeleton and source hashing now take a path and one version stamp. Separate memo capacities preserve their different reuse patterns. The model cache uses the insertion order of its locked dictionary for FIFO eviction. The second mutable order list is gone.
 - The duplicate scan found 40 exact body/signature groups. Equal source text alone cannot establish equal inputs or ownership. Leave closure-bound residuals, numerical tolerances, transport-specific behavior and independent validation separate. The remaining large solvers still need the controls above.
+
+## Phase 8 ownership
+
+The [ordered measurements and retention register](phase8.md) supersede earlier counts. All 43 large definitions and 103 wide signatures remain above their respective thresholds. The largest fit now spans 14,297 lines. Projection row dependencies belong to the projection builder for one call. Rig state and the rejection snapshot belong to the current contact trial. Later trajectory rollback has different state and admission rules. Keep independent derivative probes and terminal validation.
+
+Source windows share the activity calculation. Depth alignment reads each neighborhood once before filtering. The cut owner partitions hard rejections once and keeps motion diagnostics independent of the sequential visual filters. A per-exercise cursor records six wave transitions. The caller still owns reservation order, deadlines and retry choices. Do not lift those decisions into a generic dispatcher. See the register for the evidence required before extending any of these changes.

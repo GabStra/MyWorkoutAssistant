@@ -6,6 +6,7 @@ Phase 3 mapped `2aafd78db`. Phase 4 preserved the import graph. Phase 5 moved th
 - [Phase 4 decisions, exceptions and evidence for all 51 definitions](splits.md)
 - [CLI, package, callbacks, workers, files and browser interfaces](interfaces.md)
 - [Cache inputs, serialization, invalidation and proof obligations](identity.md)
+- [Phase 8 production changes, measurements and retention decisions](phase8.md)
 
 ## Reading a move
 

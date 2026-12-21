@@ -111,3 +111,31 @@ The final focused groups recorded 629 passing invocations, 11 failures and eight
 The wheel installed all 632 modules. Retained incline press and lateral raise matched at 104 and 71 frames, including 213 and 218 dense margin families on both grids, terminal decisions, four checkpoint reads, and the projection residual and sparse Jacobian. The private dense and gate checks took 2.81 s and 1.83 s respectively. Fresh runtime, device playback, the incline side-view gap and the missing original woodchopper fit remain open.
 
 The incline checkpoint refers to the baked input. Dense checks used the separate archived 104-frame fit, byte-checked against the baseline fit. Lateral raise used the already fitted 71-frame artifact. All 96 historical image hashes verified on disk. Phase 6 did not render new frames. Seven final graph checks also passed.
+
+## Phase 7 fixed-source integration
+
+The private run at `88678f260` uses the two [baseline](../exercise_motion_baselines.md) source windows. Start with `/var/tmp/motion7.ozIDzT6p/phase7.md`. The inputs are retained videos, clocks, exact phase and support evidence, contracts and explicit GVHMR reconstruction files. These files are supplied inputs, so no reconstruction cache hit or new GPU reconstruction is claimed. Both generation and bake checkpoints were initially absent. The production generator re-sanitized the original inference clips, normalized the reconstructions, ran cleanup and generated new previews. Both raw kinematic findings also occur on retained inputs. Production cleanup recovery passed all four cases.
+
+The private `2aafd78db` comparison used the same reconstructions and settings as the migrated package. Maximum raw and cleaned joint coordinate differences between those runs were zero for both exercises. Against the older workspaces, raw joint coordinates differed by up to 2.22 × 10⁻¹⁶ m. Cleaned differences reached 10.23 mm for incline and 7.05 mm for lateral. The detected incline start changed from 16 to 14 with end 119 unchanged. Feeding the saved raw JSON through the normalized input path reproduced both archived cleaned joint arrays and the original start of 16. Keep these lineages separate. Never substitute the retained interval or fit to obtain a matching digest.
+
+The standalone worker memo returned stale hashes after in-place and atomic replacement of both source and copy with the same size and restored mtime. The private patch in `worker/worker.patch` adds device, inode and ctime to the local version. Four mutation tests failed before and passed after, alongside two existing tests. The checkout script is a direct container mount and part of the reconstruction identity. Preserve immutable inputs through each job and coordinate replacement and key invalidation with the next worker deployment. No live worker was patched or restarted.
+
+Changing only the joint coordinates in a private replay kept the maximum difference at floating-point scale through canonicalization, cleanup and camera retention. The first large change appeared in `_align_body_to_source_pose` (9.60 mm incline, 7.08 mm lateral). Both versions used the same 80-evaluation limit and produced identical fresh objectives. This is sensitivity to the input of the source-guided trajectory fit. Do not round inputs, extend budgets or change admission criteria to force old output.
+
+Retained payloads rendered in the current browser reproduced 96/96 reference images. The normalized JSON controls recovered every fitted joint position, yet their frames lack the two forearm roll axes carried by the reconstruction route. The JSON route has no SMPL retarget sidecar. Swapping only the frame records restored all three reference views at cursor zero in both cases. Support evidence also differs, including the relocated clock receipt and incline FECO counts. Only an in-memory support substitution was used to explain the pose hashes. Neither probe supplied acceptance evidence. Verify full skeleton hashes and actual images in addition to the narrower pose digest.
+
+## Phase 8 combined rollback
+
+The isolated before, combined and restored installations use the same fixed input and path for each comparison. See `/var/tmp/motion8.ASqgRcSq/rollback4` for `verified.log`, `attribution.log`, `receipt.log`, `alias.log`, `final-tests.log` and the three reader installations. The combined package changes nine of ten key variants. These source probes measure invalidation scope. They do not predict the live hit rate.
+
+| Producer | Result and reason |
+|---|---|
+| GVHMR | Unchanged worker and inputs. |
+| FECO support, both settings | The support readiness source participates even when inference is off. |
+| Fit and selected section | Conservative source sets include geometry, alignment, cleanup and fitting. |
+| Bake, raw bake and local bake | Fit and preview sources affect the broad hashes. The local bake digest changed with the bake owner. Compare raw paths at the same root. |
+| Selection code and terminal | Bake changes selection. Wave, fit and preview sources also participate in terminal validation. |
+
+The service and source-motion cleanup edits independently changed none of these ten probes. Each installed wheel matched all 632 sources and passed 19 replay tests. Four retained stage envelopes were readable under stored keys. Mixed readers rejected mismatched records and exercised repeat hits, corruption, failed replacement and concurrent reads. The restored installation reproduced all 763 scoped files, ten keys and prior record reads. Seven changed tests were restored separately in scratch. Roll back sources, launchers, assets, readers and worker as one matched set. Leave retained records untouched.
+
+The standalone worker still returned stale identities in four of six mutation cases, including same-size replacement with restored mtime. The isolated Phase 7 patch passed all six. Keep job inputs immutable and coordinate any deployment, restart and new identity separately. No live worker changed.

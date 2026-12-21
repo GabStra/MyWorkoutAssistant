@@ -134,29 +134,6 @@ def introduced_excess(output, reference, *, body_scale_m=None, reference_allowan
     return np.maximum(0.0, jerk_out - allowance), jerk_out, jerk_ref
 
 
-def _rebuild_with_bone_lengths(positions, original, names):
-    """Keep cleaned directions but restore each bone's original per-frame length."""
-    parents = _parents(names)
-    order = _breadth_first_order(parents, positions.shape[1])
-    count = positions.shape[0]
-    lengths = {}
-    for child, parent in parents.items():
-        lengths[child] = np.linalg.norm(original[:, child] - original[:, parent], axis=-1)
-    rebuilt = positions.copy()
-    for child in order:
-        parent = parents.get(child)
-        if parent is None:
-            continue
-        direction = positions[:, child] - positions[:, parent]
-        norm = np.linalg.norm(direction, axis=-1, keepdims=True)
-        safe = norm > 1e-9
-        fallback = original[:, child] - original[:, parent]
-        fallback_norm = np.maximum(np.linalg.norm(fallback, axis=-1, keepdims=True), 1e-9)
-        unit = np.where(safe, direction / np.maximum(norm, 1e-12), fallback / fallback_norm)
-        rebuilt[:, child] = rebuilt[:, parent] + unit * lengths[child][:, None]
-    return rebuilt
-
-
 def _unit(values):
     return values / np.maximum(np.linalg.norm(values, axis=-1, keepdims=True), 1e-12)
 

@@ -181,38 +181,6 @@ def _median_spine_verticality(clip: MotionClip) -> float | None:
     return verticalities[len(verticalities) // 2]
 
 
-def _video_alignment_pitch_degrees(clip: MotionClip) -> float | None:
-    payload = clip.metadata.get("videoWorldAlignment") if isinstance(clip.metadata, dict) else None
-    if not isinstance(payload, dict):
-        return None
-    rotation = payload.get("rotationMatrix")
-    if not (isinstance(rotation, list) and len(rotation) == 3 and all(isinstance(row, list) for row in rotation)):
-        return None
-    try:
-        r00 = float(rotation[0][0])
-        r01 = float(rotation[0][1])
-        r02 = float(rotation[0][2])
-        r10 = float(rotation[1][0])
-        r11 = float(rotation[1][1])
-        r12 = float(rotation[1][2])
-        r20 = float(rotation[2][0])
-        r21 = float(rotation[2][1])
-        r22 = float(rotation[2][2])
-    except (TypeError, ValueError):
-        return None
-
-    # Use the same pitch extraction that we used for debugging:
-    # pitch ~ asin(-R[2,1]) (deg).
-    try:
-        v = max(-1.0, min(1.0, -r21))
-        pitch = math.degrees(math.asin(v))
-    except ValueError:
-        return None
-    if not math.isfinite(pitch):
-        return None
-    return pitch
-
-
 def _estimate_torso_axis_average(clip: MotionClip) -> Point3 | None:
     """Average normalized pelvis->(neck|head|spine3) vector across frames."""
     axes: list[Point3] = []
@@ -295,73 +263,6 @@ def _authoritative_world_floor_normal(clip: MotionClip) -> Point3 | None:
     return normalized
 
 
-def _generic_contact_candidates(clip: MotionClip) -> list[str]:
-    metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
-    alignment = metadata.get("videoWorldAlignment")
-    if isinstance(alignment, dict):
-        inferred = alignment.get("inferredSupportJointNames")
-        if isinstance(inferred, list):
-            available_inferred = [
-                str(name)
-                for name in inferred
-                if isinstance(name, str) and name in clip.joint_names
-            ]
-            if available_inferred:
-                return available_inferred
-
-    distances = video_floor_distances(clip)
-    representatives: list[tuple[str, float]] = []
-    for group in GENERIC_CONTACT_JOINT_GROUPS:
-        available = [name for name in group if name in clip.joint_names]
-        if not available:
-            continue
-        with_distance = [name for name in available if name in distances]
-        if with_distance:
-            representative = min(with_distance, key=lambda name: abs(distances[name]))
-            representatives.append((representative, abs(distances[representative])))
-
-    if representatives:
-        near_floor = [
-            name
-            for name, distance in representatives
-            if distance <= CONTACT_ALIGNMENT_DISTANCE_TOLERANCE
-        ]
-        if near_floor:
-            return near_floor
-        return []
-
-    # No video distances: use only joints occupying the lowest persistent
-    # height band. This fallback is intentionally conservative.
-    median_heights: list[tuple[str, float]] = []
-    for group in GENERIC_CONTACT_JOINT_GROUPS:
-        available = [name for name in group if name in clip.joint_names]
-        if not available:
-            continue
-        representative = min(
-            available,
-            key=lambda name: statistics.median(
-                support_surface_height(frame.joints[name][1])
-                for frame in clip.frames
-                if name in frame.joints
-            ),
-        )
-        heights = [
-            support_surface_height(frame.joints[representative][1])
-            for frame in clip.frames
-            if representative in frame.joints
-        ]
-        if heights:
-            median_heights.append((representative, statistics.median(heights)))
-    if not median_heights:
-        return []
-    lowest_height = min(height for _name, height in median_heights)
-    return [
-        name
-        for name, height in median_heights
-        if height <= lowest_height + CONTACT_ALIGNMENT_DISTANCE_TOLERANCE
-    ]
-
-
 def _generic_contact_frame_joints(
     clip: MotionClip,
     candidate_names: list[str],
@@ -413,66 +314,6 @@ def _generic_contact_frame_joints(
         contacts.append(frame_contacts)
         previous_contacts = set(frame_contacts)
     return contacts
-
-
-def _level_frame_contacts(
-    frame: MotionFrame,
-    contact_names: list[str],
-) -> tuple[MotionFrame, float]:
-    points = [
-        frame.joints[name]
-        for name in contact_names
-        if name in frame.joints
-    ]
-    if len(points) < 2:
-        return frame, 0.0
-    values = np.asarray(points, dtype=np.float64)
-    pivot_array = np.mean(values, axis=0)
-    source_normal: np.ndarray | None = None
-    if len(points) >= 3:
-        centered = values - pivot_array
-        try:
-            _u, singular_values, vh = np.linalg.svd(centered, full_matrices=False)
-        except np.linalg.LinAlgError:
-            return frame, 0.0
-        if len(singular_values) >= 2 and float(singular_values[1]) > 1e-6:
-            source_normal = vh[-1]
-    if source_normal is None:
-        source_axis = values[-1] - values[0]
-        horizontal_axis = np.asarray([source_axis[0], 0.0, source_axis[2]])
-        source_length = float(np.linalg.norm(source_axis))
-        horizontal_length = float(np.linalg.norm(horizontal_axis))
-        if source_length <= 1e-8 or horizontal_length <= 1e-8:
-            return frame, 0.0
-        source_normal = source_axis / source_length
-        target = horizontal_axis / horizontal_length
-    else:
-        source_normal = source_normal / max(float(np.linalg.norm(source_normal)), 1e-8)
-        if source_normal[1] < 0.0:
-            source_normal = -source_normal
-        target = np.asarray([0.0, 1.0, 0.0])
-
-    axis = np.cross(source_normal, target)
-    axis_length = float(np.linalg.norm(axis))
-    alignment = float(np.clip(np.dot(source_normal, target), -1.0, 1.0))
-    angle = math.acos(alignment)
-    if axis_length <= 1e-8 or angle <= 1e-8:
-        return frame, 0.0
-    axis = axis / axis_length
-    pivot = (float(pivot_array[0]), float(pivot_array[1]), float(pivot_array[2]))
-    rotated_joints = {
-        name: rotate_point_about_axis(
-            point,
-            pivot=pivot,
-            axis=(float(axis[0]), float(axis[1]), float(axis[2])),
-            angle_radians=angle,
-        )
-        for name, point in frame.joints.items()
-    }
-    return (
-        frame.with_joints(rotated_joints, rigid_rotation=axis_angle_rotation(axis, angle)),
-        math.degrees(angle),
-    )
 
 
 def _dominant_contact_pair(

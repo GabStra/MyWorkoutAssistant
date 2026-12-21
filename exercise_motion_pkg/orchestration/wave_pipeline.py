@@ -1532,7 +1532,7 @@ def _record_attempt_support_observability(
 ) -> None:
     """Record measured foot visibility from the cut's cached landmarks for later ranking."""
     from exercise_motion_pkg import foot_contact_observation as fco
-    from exercise_motion_pkg.source_observability import (
+    from exercise_motion_pkg.source_validation.source_observability import (
         foot_landmark_visibility_measurement, record_support_observability, support_observability_root,
     )
     try:
@@ -2030,6 +2030,73 @@ def _source_review_cursor_strings(resume: dict[str, Any], field: str) -> dict[st
     }
 
 
+class _SourceReviewCursor:
+    """One exercise's review reservations and exclusions for the next source turn."""
+
+    def __init__(self, path: Path, resume: dict[str, Any]) -> None:
+        self.path = path
+        self.prior_keys = [str(key) for key in resume.get("attemptedCandidateKeys", [])]
+        self.prior_video_ids = [
+            str(video_id) for video_id in resume.get("attemptedVideoIds", []) if str(video_id).strip()
+        ]
+        self.acknowledged = _source_review_cursor_strings(resume, "acknowledgedSourceReviewEvidenceByCandidateKey")
+        self.replays = _source_review_cursor_strings(resume, "sourceReviewReplayReservationsByCandidateKey")
+        self.inputs = _source_review_cursor_strings(resume, "sourceReviewInputReservationsByCandidateKey")
+        details = resume.get("sourceReviewInputReservationDetailsByCandidateKey")
+        self.details = {
+            str(key): value for key, value in details.items()
+            if str(key).strip() and isinstance(value, dict)
+        } if isinstance(details, dict) else {}
+        history = resume.get("sourceReviewInputReservationHistoryByCandidateKey")
+        self.history = {
+            str(key): [str(value) for value in values if isinstance(value, str)]
+            for key, values in history.items() if str(key).strip() and isinstance(values, list)
+        } if isinstance(history, dict) else {}
+
+    def reserve_input(self, key: str, identity: str, details: dict[str, Any]) -> None:
+        history = list(self.history.get(key, []))
+        for value in (self.inputs.get(key), identity):
+            if isinstance(value, str) and value not in history:
+                history.append(value)
+        self.history[key] = history
+        self.inputs[key] = identity
+        self.details[key] = details
+
+    def save(
+        self,
+        budget: _SourceTurnBudget,
+        next_key: str | None,
+        attempts: list[dict[str, Any]],
+        *,
+        retry_statuses: tuple[str, ...] = (),
+        prefer_untried_video: bool | None = None,
+    ) -> None:
+        """Snapshot exclusions without consuming attempts still eligible for retry."""
+        keys = list(self.prior_keys)
+        videos = list(self.prior_video_ids)
+        for attempt in attempts:
+            if attempt.get("status") in retry_statuses:
+                continue
+            keys.append(attempt["candidateKey"])
+            if attempt.get("videoId"):
+                videos.append(attempt["videoId"])
+        _write_json_atomic(self.path, {
+            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
+            "sourceTurnExerciseIdentity": budget.exercise_identity,
+            "sourceReviewTurnId": budget.turn_identity,
+            "nextCandidateKey": next_key,
+            **({"preferUntriedVideo": prefer_untried_video} if prefer_untried_video is not None else {}),
+            "attemptedCandidateKeys": list(dict.fromkeys(keys)),
+            "acknowledgedSourceReviewEvidenceByCandidateKey": dict(self.acknowledged),
+            "sourceReviewReplayReservationsByCandidateKey": dict(self.replays),
+            "sourceReviewInputReservationsByCandidateKey": dict(self.inputs),
+            "sourceReviewInputReservationDetailsByCandidateKey": dict(self.details),
+            "sourceReviewInputReservationHistoryByCandidateKey": dict(self.history),
+            "attemptedVideoIds": list(dict.fromkeys(videos)),
+            **budget.resume_fields(),
+        })
+
+
 def _source_preparation_failure(exc: Exception) -> tuple[dict[str, Any], str]:
     failure = {
         "status": "failed",
@@ -2439,9 +2506,6 @@ def _run_staged_bake_wave(
                         item.request.authoritative_exercise_motion_context,
                     )
                     source_review_turn_id = str(item.source_review_turn_id or item.run_id or "").strip() or None
-                    historical_attempt_keys: list[str] = []
-                    prior_attempt_video_ids_from_resume: list[str] = []
-                    resume: dict[str, Any] = {}
                     budget_ledger: dict[str, Any] = {}
                     try:
                         budget_ledger = loads_reconstruction_metadata(
@@ -2459,42 +2523,7 @@ def _run_staged_bake_wave(
                         ),
                         source_review_turn_id=source_review_turn_id,
                     ) or {}
-                    historical_attempt_keys = [
-                        str(key) for key in resume.get("attemptedCandidateKeys", [])
-                    ]
-                    acknowledged_review_identities = _source_review_cursor_strings(
-                        resume, "acknowledgedSourceReviewEvidenceByCandidateKey"
-                    )
-                    legacy_replay_reservations = _source_review_cursor_strings(
-                        resume, "sourceReviewReplayReservationsByCandidateKey"
-                    )
-                    source_review_input_reservations = _source_review_cursor_strings(
-                        resume, "sourceReviewInputReservationsByCandidateKey"
-                    )
-                    source_review_input_reservation_details = resume.get(
-                        "sourceReviewInputReservationDetailsByCandidateKey", {}
-                    )
-                    if not isinstance(source_review_input_reservation_details, dict):
-                        source_review_input_reservation_details = {}
-                    source_review_input_reservation_details = {
-                        str(key): value
-                        for key, value in source_review_input_reservation_details.items()
-                        if str(key).strip() and isinstance(value, dict)
-                    }
-                    source_review_input_reservation_history = resume.get(
-                        "sourceReviewInputReservationHistoryByCandidateKey", {}
-                    )
-                    if not isinstance(source_review_input_reservation_history, dict):
-                        source_review_input_reservation_history = {}
-                    source_review_input_reservation_history = {
-                        str(key): [str(value) for value in values if isinstance(value, str)]
-                        for key, values in source_review_input_reservation_history.items()
-                        if str(key).strip() and isinstance(values, list)
-                    }
-                    prior_attempt_video_ids_from_resume = [
-                        str(video_id) for video_id in resume.get("attemptedVideoIds", [])
-                        if str(video_id).strip()
-                    ]
+                    cursor = _SourceReviewCursor(resume_path, resume)
                     current_validated_review_identities: dict[str, str] = {}
                     cached_review_identity = getattr(
                         _bake_and_rank, "cached_source_review_resume_identity", None
@@ -2502,8 +2531,8 @@ def _run_staged_bake_wave(
                     if callable(cached_review_identity):
                         for candidate in candidates:
                             candidate_key = _candidate_key(candidate)
-                            if (candidate_key not in historical_attempt_keys
-                                    and candidate_key not in acknowledged_review_identities):
+                            if (candidate_key not in cursor.prior_keys
+                                    and candidate_key not in cursor.acknowledged):
                                 continue
                             try:
                                 identity = cached_review_identity(
@@ -2530,11 +2559,11 @@ def _run_staged_bake_wave(
                     for candidate in candidates:
                         candidate_key = _candidate_key(candidate)
                         if (
-                            candidate_key not in historical_attempt_keys
-                            or candidate_key in acknowledged_review_identities
+                            candidate_key not in cursor.prior_keys
+                            or candidate_key in cursor.acknowledged
                             or candidate_key in current_validated_review_identities
                             or (
-                                candidate_key in source_review_input_reservation_details
+                                candidate_key in cursor.details
                                 and candidate_key not in (source_review_input_supersessions or {})
                             )
                         ):
@@ -2549,12 +2578,12 @@ def _run_staged_bake_wave(
                             visual_spec_policy_version, visual_spec_sha256, legacy_input_identity,
                         ) = input_result
                         candidate_workspace = item.request.workspace / candidate.workspace_slug
-                        prior_input_identity = source_review_input_reservations.get(candidate_key)
+                        prior_input_identity = cursor.inputs.get(candidate_key)
                         visual_spec_upgrade = (
                             isinstance(prior_input_identity, str)
                             and prior_input_identity.casefold() == legacy_input_identity.casefold()
                             and request_identity.casefold() != legacy_input_identity.casefold()
-                            and candidate_key not in source_review_input_reservation_details
+                            and candidate_key not in cursor.details
                             and visual_spec_policy_version > 0
                             and len(visual_spec_sha256) == 64
                         )
@@ -2571,16 +2600,16 @@ def _run_staged_bake_wave(
                                 "source_reference_target_exercise_id",
                                 None,
                             ),
-                            historical_attempt=candidate_key in historical_attempt_keys,
-                            acknowledged=candidate_key in acknowledged_review_identities,
+                            historical_attempt=candidate_key in cursor.prior_keys,
+                            acknowledged=candidate_key in cursor.acknowledged,
                             current_validated_pass=candidate_key in current_validated_review_identities,
-                            prior_details_present=candidate_key in source_review_input_reservation_details,
-                            prior_reservation_details=source_review_input_reservation_details.get(candidate_key),
-                            input_history=source_review_input_reservation_history.get(candidate_key, []),
+                            prior_details_present=candidate_key in cursor.details,
+                            prior_reservation_details=cursor.details.get(candidate_key),
+                            input_history=cursor.history.get(candidate_key, []),
                         )
                         if explicit_supersession is not None:
                             visual_spec_upgrade = True
-                        if candidate_key in source_review_input_reservations and not visual_spec_upgrade:
+                        if candidate_key in cursor.inputs and not visual_spec_upgrade:
                             continue
                         if not _legacy_source_review_mapping_context_is_new(
                             candidate_workspace, mapping_context_sha256,
@@ -2604,21 +2633,21 @@ def _run_staged_bake_wave(
                         for candidate in candidates
                     }
                     retained_attempt_keys = retained_source_attempt_keys(
-                        historical_attempt_keys, candidate_workspaces,
+                        cursor.prior_keys, candidate_workspaces,
                         current_validated_review_identities=current_validated_review_identities,
-                        acknowledged_review_identities=acknowledged_review_identities,
-                        legacy_replay_reservations=legacy_replay_reservations,
+                        acknowledged_review_identities=cursor.acknowledged,
+                        legacy_replay_reservations=cursor.replays,
                         current_source_review_input_identities=current_source_review_input_identities,
-                        source_review_input_reservations=source_review_input_reservations,
-                        source_review_input_reservation_history=source_review_input_reservation_history,
+                        source_review_input_reservations=cursor.inputs,
+                        source_review_input_reservation_history=cursor.history,
                         eligible_legacy_input_keys=eligible_legacy_input_keys,
                         allow_visual_spec_upgrade_keys=allow_visual_spec_upgrade_keys)
                     blocked_acknowledged_keys = {
-                        key for key in acknowledged_review_identities
+                        key for key in cursor.acknowledged
                         if _source_review_authority.source_review_evidence_blocks_attempt(
-                            key, current_validated_review_identities, acknowledged_review_identities,
+                            key, current_validated_review_identities, cursor.acknowledged,
                             candidate_workspace=candidate_workspaces.get(key),
-                            legacy_replay_reservations=legacy_replay_reservations,
+                            legacy_replay_reservations=cursor.replays,
                         )
                     }
                     blocked_candidate_keys = set(retained_attempt_keys)
@@ -2632,7 +2661,7 @@ def _run_staged_bake_wave(
                         # without letting its other windows monopolize the turn.
                         fresh: dict[str, str] = {}
                         for candidate in candidates:
-                            if candidate.video_id and candidate.video_id not in prior_attempt_video_ids_from_resume:
+                            if candidate.video_id and candidate.video_id not in cursor.prior_video_ids:
                                 fresh.setdefault(candidate.video_id, _candidate_key(candidate))
                         preferred_keys = list(dict.fromkeys([
                             *previous_selected_candidate_keys.get(item.exercise_id, []),
@@ -2642,7 +2671,7 @@ def _run_staged_bake_wave(
                     if not candidates:
                         if source_progress_stop_reasons:
                             source_filter_exhaustion_reason = source_progress_stop_reasons[0]
-                        elif historical_attempt_keys or acknowledged_review_identities:
+                        elif cursor.prior_keys or cursor.acknowledged:
                             source_filter_exhaustion_reason = "source_attempt_history_exhausted"
                         else:
                             source_filter_exhaustion_reason = "no_source_candidates_available"
@@ -2651,11 +2680,11 @@ def _run_staged_bake_wave(
                     retained_candidate_by_key = {
                         _candidate_key(candidate): candidate for candidate in candidates
                     }
-                    prior_attempt_video_ids = list(dict.fromkeys([
-                        *prior_attempt_video_ids_from_resume,
+                    cursor.prior_video_ids = list(dict.fromkeys([
+                        *cursor.prior_video_ids,
                         *(
                             candidate.video_id
-                            for key in historical_attempt_keys
+                            for key in cursor.prior_keys
                             if (candidate := retained_candidate_by_key.get(key)) is not None
                             and candidate.video_id
                         ),
@@ -2686,7 +2715,7 @@ def _run_staged_bake_wave(
                     )
                     source_turn_budget.attempts_used = max(
                         source_turn_budget.attempts_used,
-                        len([key for key in historical_attempt_keys
+                        len([key for key in cursor.prior_keys
                              if key not in source_turn_budget.refunded_keys]),
                     )
                     source_turn_incomplete = False
@@ -2694,8 +2723,8 @@ def _run_staged_bake_wave(
                     resume_candidate_key: str | None = None
                     with checkpoint_lock:
                         item_states[item.exercise_id]["source"]["sourceSelectionPolicyVersion"] = SOURCE_SELECTION_POLICY_VERSION
-                        item_states[item.exercise_id]["source"]["priorAttemptedCandidateKeys"] = list(historical_attempt_keys)
-                        item_states[item.exercise_id]["source"]["priorAttemptedVideoIds"] = prior_attempt_video_ids
+                        item_states[item.exercise_id]["source"]["priorAttemptedCandidateKeys"] = list(cursor.prior_keys)
+                        item_states[item.exercise_id]["source"]["priorAttemptedVideoIds"] = cursor.prior_video_ids
                     for candidate_number, candidate in enumerate(candidates, start=1):
                         resume_candidate_key = _candidate_key(candidate)
                         stop_reason = source_turn_budget.stop_reason()
@@ -2718,32 +2747,17 @@ def _run_staged_bake_wave(
                             )
                         request_alternate = (
                             item.allow_alternate_video_discovery and not selected_sources
-                            and not prior_attempt_video_ids and not source_turn_budget.attempts_before
+                            and not cursor.prior_video_ids and not source_turn_budget.attempts_before
                             and source_turn_budget.attempts_used == 1 and len(attempts) == 1
                             and _needs_alternate_video(attempts[0], candidates)
                         )
                         if yield_source_turn or request_alternate:
                             source_turn_incomplete = False
                             source_turn_stop_reason = None
-                            _write_json_atomic(resume_path, {
-                                "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-                                "sourceTurnExerciseIdentity": exercise_identity,
-                                "sourceReviewTurnId": source_review_turn_id,
-                                "nextCandidateKey": _candidate_key(candidate),
-                                "preferUntriedVideo": request_alternate,
-                                "attemptedCandidateKeys": list(dict.fromkeys([
-                                    *historical_attempt_keys, *[attempt["candidateKey"] for attempt in attempts],
-                                ])),
-                                "acknowledgedSourceReviewEvidenceByCandidateKey": dict(acknowledged_review_identities),
-                                "sourceReviewReplayReservationsByCandidateKey": dict(legacy_replay_reservations),
-                                "sourceReviewInputReservationsByCandidateKey": dict(source_review_input_reservations),
-                                "sourceReviewInputReservationDetailsByCandidateKey": dict(source_review_input_reservation_details),
-                                "sourceReviewInputReservationHistoryByCandidateKey": dict(source_review_input_reservation_history),
-                                "attemptedVideoIds": list(dict.fromkeys([
-                                    *prior_attempt_video_ids, *[attempt["videoId"] for attempt in attempts if attempt.get("videoId")],
-                                ])),
-                                **source_turn_budget.resume_fields(),
-                            })
+                            cursor.save(
+                                source_turn_budget, _candidate_key(candidate), attempts,
+                                prefer_untried_video=request_alternate,
+                            )
                             with checkpoint_lock:
                                 item_states[item.exercise_id]["source"].update({
                                     "deferred": True, "failureReason": "source_turn_deferred",
@@ -2773,47 +2787,20 @@ def _run_staged_bake_wave(
                         ):
                             # Reserve the sole legacy/current-input migration and
                             # persist the charged attempt before any source review.
-                            reservation_history = list(
-                                source_review_input_reservation_history.get(candidate_key, [])
+                            cursor.reserve_input(
+                                candidate_key, request_input_identity, current_source_review_input_details[candidate_key],
                             )
-                            previous_reservation = source_review_input_reservations.get(candidate_key)
-                            for reserved_identity in (previous_reservation, request_input_identity):
-                                if (isinstance(reserved_identity, str)
-                                        and reserved_identity not in reservation_history):
-                                    reservation_history.append(reserved_identity)
-                            source_review_input_reservation_history[candidate_key] = reservation_history
-                            source_review_input_reservations[candidate_key] = request_input_identity
-                            source_review_input_reservation_details[candidate_key] = (
-                                current_source_review_input_details[candidate_key]
-                            )
-                            _write_json_atomic(resume_path, {
-                                "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-                                "sourceTurnExerciseIdentity": exercise_identity,
-                                "sourceReviewTurnId": source_review_turn_id,
-                                "nextCandidateKey": candidate_key,
-                                "attemptedCandidateKeys": list(dict.fromkeys([
-                                    *historical_attempt_keys, candidate_key,
-                                ])),
-                                "acknowledgedSourceReviewEvidenceByCandidateKey": dict(acknowledged_review_identities),
-                                "sourceReviewReplayReservationsByCandidateKey": dict(legacy_replay_reservations),
-                                "sourceReviewInputReservationsByCandidateKey": dict(source_review_input_reservations),
-                                "sourceReviewInputReservationDetailsByCandidateKey": dict(source_review_input_reservation_details),
-                                "sourceReviewInputReservationHistoryByCandidateKey": dict(source_review_input_reservation_history),
-                                "attemptedVideoIds": list(dict.fromkeys([
-                                    *prior_attempt_video_ids, *([candidate.video_id] if candidate.video_id else []),
-                                ])),
-                                **source_turn_budget.resume_fields(),
-                            })
+                            cursor.save(source_turn_budget, candidate_key, [attempt])
                             _write_json_atomic(budget_path, source_turn_budget.resume_fields())
                         candidate_review_identity = current_validated_review_identities.get(
                             candidate_key
                         )
                         if candidate_review_identity is not None:
-                            acknowledged_review_identities[candidate_key] = candidate_review_identity
+                            cursor.acknowledged[candidate_key] = candidate_review_identity
                         else:
                             legacy_identity = current_legacy_review_identities.get(candidate_key)
                             if legacy_identity is not None:
-                                legacy_replay_reservations[candidate_key] = legacy_identity
+                                cursor.replays[candidate_key] = legacy_identity
                         if not bool(readiness.get("eligible")):
                             attempt["status"] = "rejected_first_attempt_readiness"
                             attempt["reasons"] = readiness.get("reasons", [])
@@ -3043,7 +3030,7 @@ def _run_staged_bake_wave(
                                 except Exception:
                                     identity = None
                                 if isinstance(identity, str) and len(identity) == 64:
-                                    acknowledged_review_identities[_candidate_key(candidate)] = identity
+                                    cursor.acknowledged[_candidate_key(candidate)] = identity
                         except Exception as exc:
                             if is_storage_failure(exc):
                                 raise
@@ -3117,35 +3104,11 @@ def _run_staged_bake_wave(
                                         ),
                                         None,
                                     )
-                                    attempted_keys = [
-                                        value["candidateKey"] for value in attempts
-                                        if value.get("status") != "needs_source_review"
-                                    ]
-                                    attempted_video_ids = [
-                                        value["videoId"] for value in attempts
-                                        if value.get("status") != "needs_source_review" and value.get("videoId")
-                                    ]
-                                    _write_json_atomic(resume_path, {
-                                        "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-                                        "sourceTurnExerciseIdentity": exercise_identity,
-                                        "sourceReviewTurnId": source_review_turn_id,
-                                        # Keep the failed source retryable by leaving it
-                                        # out of attemptedCandidateKeys. Continue the
-                                        # next staged resume with another distinct
-                                        # source when available; if none remains, retry
-                                        # this source on the next resume.
-                                        "nextCandidateKey": _candidate_key(
-                                            next_distinct_candidate or candidate
-                                        ),
-                                        "attemptedCandidateKeys": list(dict.fromkeys([*historical_attempt_keys, *attempted_keys])),
-                                        "acknowledgedSourceReviewEvidenceByCandidateKey": dict(acknowledged_review_identities),
-                                        "sourceReviewReplayReservationsByCandidateKey": dict(legacy_replay_reservations),
-                                        "sourceReviewInputReservationsByCandidateKey": dict(source_review_input_reservations),
-                                        "sourceReviewInputReservationDetailsByCandidateKey": dict(source_review_input_reservation_details),
-                                        "sourceReviewInputReservationHistoryByCandidateKey": dict(source_review_input_reservation_history),
-                                        "attemptedVideoIds": list(dict.fromkeys([*prior_attempt_video_ids, *attempted_video_ids])),
-                                        **source_turn_budget.resume_fields(),
-                                    })
+                                    # Leave the failed review retryable, preferring a distinct source if available.
+                                    cursor.save(
+                                        source_turn_budget, _candidate_key(next_distinct_candidate or candidate),
+                                        attempts, retry_statuses=("needs_source_review",),
+                                    )
                                     with checkpoint_lock:
                                         source = item_states[item.exercise_id]["source"]
                                         source.update({"deferred": True, "failureReason": "source_turn_deferred"})
@@ -3267,28 +3230,10 @@ def _run_staged_bake_wave(
                         if source_turn_stop_reason is not None:
                             source_turn_incomplete = True
                     if source_turn_incomplete:
-                        attempted_keys = [
-                            attempt["candidateKey"] for attempt in attempts
-                            if attempt.get("status") != "needs_source_review"
-                        ]
-                        attempted_video_ids = [
-                            attempt["videoId"] for attempt in attempts
-                            if attempt.get("status") != "needs_source_review" and attempt.get("videoId")
-                        ]
-                        _write_json_atomic(resume_path, {
-                            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-                            "sourceTurnExerciseIdentity": exercise_identity,
-                            "sourceReviewTurnId": source_review_turn_id,
-                            "nextCandidateKey": resume_candidate_key,
-                            "attemptedCandidateKeys": list(dict.fromkeys([*historical_attempt_keys, *attempted_keys])),
-                            "acknowledgedSourceReviewEvidenceByCandidateKey": dict(acknowledged_review_identities),
-                            "sourceReviewReplayReservationsByCandidateKey": dict(legacy_replay_reservations),
-                            "sourceReviewInputReservationsByCandidateKey": dict(source_review_input_reservations),
-                            "sourceReviewInputReservationDetailsByCandidateKey": dict(source_review_input_reservation_details),
-                            "sourceReviewInputReservationHistoryByCandidateKey": dict(source_review_input_reservation_history),
-                            "attemptedVideoIds": list(dict.fromkeys([*prior_attempt_video_ids, *attempted_video_ids])),
-                            **source_turn_budget.resume_fields(),
-                        })
+                        cursor.save(
+                            source_turn_budget, resume_candidate_key, attempts,
+                            retry_statuses=("needs_source_review",),
+                        )
                         with checkpoint_lock:
                             source_state = item_states[item.exercise_id]["source"]
                             source_state["turn"] = source_turn_budget.report(stop_reason=source_turn_stop_reason)
@@ -3310,50 +3255,14 @@ def _run_staged_bake_wave(
                                      "reasons": a["cutDisposition"].get("reasons"),
                                      "videoId": a.get("videoId")}
                                     for a in review_attempts]
-                        attempted_keys = [attempt["candidateKey"] for attempt in attempts]
-                        attempted_video_ids = [
-                            attempt["videoId"] for attempt in attempts if attempt.get("videoId")
-                        ]
-                        _write_json_atomic(resume_path, {
-                            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-                            "sourceTurnExerciseIdentity": exercise_identity,
-                            "sourceReviewTurnId": source_review_turn_id,
-                            "nextCandidateKey": None,
-                            "attemptedCandidateKeys": list(dict.fromkeys([*historical_attempt_keys, *attempted_keys])),
-                            "acknowledgedSourceReviewEvidenceByCandidateKey": dict(acknowledged_review_identities),
-                            "sourceReviewReplayReservationsByCandidateKey": dict(legacy_replay_reservations),
-                            "sourceReviewInputReservationsByCandidateKey": dict(source_review_input_reservations),
-                            "sourceReviewInputReservationDetailsByCandidateKey": dict(source_review_input_reservation_details),
-                            "sourceReviewInputReservationHistoryByCandidateKey": dict(source_review_input_reservation_history),
-                            "attemptedVideoIds": list(dict.fromkeys([*prior_attempt_video_ids, *attempted_video_ids])),
-                            **source_turn_budget.resume_fields(),
-                        })
+                        cursor.save(source_turn_budget, None, attempts)
                     elif selected_sources:
                         # Preparation is not terminal: retain failed-source exclusions
                         # while reconstruction/validation may still need a resume.
-                        _write_json_atomic(resume_path, {
-                            "sourceSelectionPolicyVersion": SOURCE_SELECTION_POLICY_VERSION,
-                            "sourceTurnExerciseIdentity": exercise_identity,
-                            "sourceReviewTurnId": source_review_turn_id,
-                            "nextCandidateKey": _candidate_key(selected_sources[0][0]),
-                            "attemptedCandidateKeys": list(dict.fromkeys([
-                                *historical_attempt_keys,
-                                *[attempt["candidateKey"] for attempt in attempts
-                                  if attempt.get("status") not in {"prepared", "needs_source_review"}],
-                            ])),
-                            "acknowledgedSourceReviewEvidenceByCandidateKey": dict(acknowledged_review_identities),
-                            "sourceReviewReplayReservationsByCandidateKey": dict(legacy_replay_reservations),
-                            "sourceReviewInputReservationsByCandidateKey": dict(source_review_input_reservations),
-                            "sourceReviewInputReservationDetailsByCandidateKey": dict(source_review_input_reservation_details),
-                            "sourceReviewInputReservationHistoryByCandidateKey": dict(source_review_input_reservation_history),
-                            "attemptedVideoIds": list(dict.fromkeys([
-                                *prior_attempt_video_ids,
-                                *[attempt["videoId"] for attempt in attempts
-                                  if attempt.get("videoId")
-                                  and attempt.get("status") not in {"prepared", "needs_source_review"}],
-                            ])),
-                            **source_turn_budget.resume_fields(),
-                        })
+                        cursor.save(
+                            source_turn_budget, _candidate_key(selected_sources[0][0]), attempts,
+                            retry_statuses=("prepared", "needs_source_review"),
+                        )
                     for attempt in attempts:
                         attempt.setdefault("requestedPortfolioSize", requested_portfolio_size)
                     if (not selected_sources and not attempts and progress_turn is not None
