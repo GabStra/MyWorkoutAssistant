@@ -294,6 +294,11 @@ def test_rehashed_bundle_payload_tampering_still_fails_sealed_payload_digest(tmp
         ("source", "exercise_motion_pkg/support_geometry.py", False),
         ("pose", "exercise_motion_pkg/sequence_stabilization.py", True),
         ("source", "exercise_motion_pkg/controlled_motion.py", True),
+        ("pose", "exercise_motion_pkg/sequence_geometry.py", True),
+        ("pose", "exercise_motion_pkg/support_contacts.py", True),
+        ("source", "exercise_motion_pkg/fit_identity.py", True),
+        ("pose", "exercise_motion_pkg/fit_identity.py", False),
+        ("source", "exercise_motion_pkg/sequence_geometry.py", False),
     ],
 )
 def test_digest_mismatch_requires_its_owning_code_to_change(

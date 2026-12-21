@@ -47,7 +47,7 @@ def propagate_material_frame_jacobian(history, local_jacobians):
 
 def _sample_jacobian(rig, coordinates, cursors, cyclic, step):
     """Color the existing interpolator's four-frame, joint-decoupled stencil."""
-    from .controlled_motion import _sampling_payload
+    from .fit_identity import _sampling_payload
     count, width = coordinates.shape
     first = np.floor(cursors).astype(int)
     neighbors = first[:, None] + np.arange(-1, 3)
@@ -126,7 +126,7 @@ class MaterialFloorConstraint:
             return
         if check:
             self._check()
-        from .controlled_motion import _sampling_payload
+        from .fit_identity import _sampling_payload
         self.points = self.context.copy()
         self.points[self.positions] = self.rig.decode(values)
         frames = [{'joints': dict(zip(self.names, row.tolist()))} for row in self.points]

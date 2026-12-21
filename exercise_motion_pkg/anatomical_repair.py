@@ -570,7 +570,7 @@ def _joints_for_repair_label(label, names, parents):
 
 def repair_residual_dependencies(rig, points, *, span_targets=None, reference=None, head_reference=None):
     """Match every anatomy gate row to its existing affected-joint ownership."""
-    from .controlled_motion import joint_dependencies
+    from .fit_identity import joint_dependencies
     labels = repair_residuals(points, rig.names, span_targets, reference=reference,
                               head_reference=head_reference)[1]
     from .surface_binding import _head_articulation_dependencies

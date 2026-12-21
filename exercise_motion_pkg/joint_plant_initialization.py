@@ -45,7 +45,7 @@ def _frame_state(specs, frame, translation):
         return margins, knees
     if knees is None:
         return np.r_[margins, np.full(len(specs), np.pi)], knees
-    from .controlled_motion import hinge_coordinates, transported_hinge_dots
+    from .fit_observations import hinge_coordinates, transported_hinge_dots
     names, points, source_reference, source_parent, source_bend, reliable = context
     candidate = points[frame:frame+1].copy() + translation
     for spec, knee in zip(specs, knees):
@@ -1170,7 +1170,7 @@ def _native_fullsole_solver_constraints(
                 **track, 'active': eligible, 'episodes': episodes,
             }
         try:
-            from .controlled_motion import _native_fullsole_camera_yaw_by_side
+            from .fit_constraints import _native_fullsole_camera_yaw_by_side
             base_material_axes = None
             if getattr(rig, 'material_frames', None) is not None:
                 base_material_axes = {side:np.asarray(axis).copy() for side,axis in current_axes.items()}
@@ -1621,7 +1621,7 @@ def _native_fullsole_solver_constraints(
         report['sourceCameraYaw'] = camera_yaw_report
         if mirror_pair is not None and source_projection_constraint is not None:
             try:
-                from .controlled_motion import _source_foot_ray_fit_evidence
+                from .fit_observations import _source_foot_ray_fit_evidence
                 coupled_points = points.copy()
                 for side in ('left', 'right'):
                     ankle_i, toe_i = (rig.names.index(f'{side}_ankle'),
@@ -2326,7 +2326,7 @@ def _temporal_playback_floor_margins(rig, coordinates, frame, *, project, tracks
     Keep the complete clock/material binding, sampling only that neighborhood;
     slicing the rig would change both the interpolation and contact ownership.
     """
-    from .controlled_motion import _sampling_payload
+    from .fit_identity import _sampling_payload
     from .contact_sampling import ContactFootIKUnreachable
     from .contact_interpolation import refresh_contact_foot_tracks
     from .shoe_geometry import shoe_vertices
@@ -2886,7 +2886,7 @@ def _native_playback_sole_clearance(rig, encoded, native_foot_tracks, native_foo
                                     foot_scale, floor_y, rest_pitch_radians, cyclic,
                                     subdivisions=4, query_cursors=None):
     """Signed rendered sole clearance at the contact-corrected playback clocks."""
-    from .controlled_motion import _sampling_payload
+    from .fit_identity import _sampling_payload
     from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .native_foot_geometry import validated_native_foot_geometry
     from .rig_sampling import sample_rig
@@ -3002,7 +3002,7 @@ def _final_playback_floor_correction(rig, encoded, tracks, geometry, foot_scale,
     this leaves the ankle and material anchor fixed. Observed contact endpoints
     are not optimization variables. Every proposal uses refreshed playback.
     """
-    from .controlled_motion import _refresh_native_foot_contact_tracks
+    from .fit_constraints import _refresh_native_foot_contact_tracks
     from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
     from .surface_binding import _native_side_axes_for_coordinates
     from scipy.optimize import least_squares
@@ -3220,7 +3220,7 @@ def _level_free_foot_frames(rig, encoded, side, frames, native_foot_tracks,
     frame.
     """
     from scipy.spatial.transform import Rotation
-    from .controlled_motion import _sampling_payload
+    from .fit_identity import _sampling_payload
     from .shoe_geometry import shoe_vertices
     from .native_foot_geometry import validated_native_foot_geometry
     from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES as _NATIVE_SHOE_SOLE_RING_VERTICES
@@ -3359,7 +3359,7 @@ def _align_inferred_material_anchors(rig, encoded, tracks, native_foot_geometry,
     alignments = 0
     for _ in range(max(1, int(iterations))):
         points = rig.decode(q)
-        from .controlled_motion import _sampling_payload
+        from .fit_identity import _sampling_payload
         payload = {
             'fixedRig': _sampling_payload(rig, q),
             'jointNames': names,
@@ -3473,9 +3473,8 @@ def _free_foot_playback_clearance(rig, encoded, native_foot_tracks, native_foot_
                 and articulation_reference is not None and fps is not None
                 and count >= 5 and (count - 1) % 4 == 0 and count - 1 <= 240
                 and baseline_worst > float(limit)):
-            from .controlled_motion import (
-                _material_foot_ray_observations, _sampling_payload,
-            )
+            from .fit_observations import _material_foot_ray_observations
+            from .fit_identity import _sampling_payload
             from .coupled_foot_clearance import solve_coupled_foot_clearance
             from .shoe_geometry import shoe_vertices, foot_scale_from_pose
             from .native_foot_geometry import validated_native_foot_geometry
@@ -3964,8 +3963,9 @@ def _rigid_stationary_foot_vectors(source_vector, rows, ankle_targets, side_axes
 def _camera_stationary_pair(rig, points, directions, axes, full_rows, pins, targets,
                             tracks, mirror, constraint, geometry, scale):
     """Choose one mirrored pair in the planted plane, not two independent yaws."""
-    from .controlled_motion import (_material_foot_ray_observations,
-                                    _source_foot_ray_heading_tolerance_radians)
+    from .fit_observations import (
+        _material_foot_ray_observations, _source_foot_ray_heading_tolerance_radians,
+    )
     from .native_foot_geometry import native_foot_marker_world
 
     if directions is None or axes is None or not (constraint or {}).get('available'):
@@ -4390,7 +4390,8 @@ def _make_specs(names, points, pinned, targets, reference, *,
             'ankleTolerance': np.deg2rad(allowed),
         })
     root_seed = root_seed_sum / np.maximum(root_seed_count[:, None], 1.)
-    from .controlled_motion import hinge_coordinates, source_hinge_reliability
+    from .fit_observations import hinge_coordinates
+    from .fit_projection import source_hinge_reliability
     from .physical_validation import hinge_direction_mask
     source_parent, source_bend, source_sine = hinge_coordinates(reference, names)
     reliable = source_hinge_reliability(source_parent, source_bend, source_sine, fps)
@@ -5725,7 +5726,7 @@ def initialize_joint_plant_coordinates(rig, coordinates, pinned, contact_targets
     if floor_y is not None:
         if monotonic() >= deadline:
             raise TimeoutError('joint plant material-floor validation exceeded deadline')
-        from .controlled_motion import _sampling_payload
+        from .fit_identity import _sampling_payload
         from .shoe_geometry import _sample_material_foot_geometry, shoe_vertices
         from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
         from .rig_sampling import sample_rig

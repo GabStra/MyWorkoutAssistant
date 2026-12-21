@@ -45,6 +45,62 @@ SCREEN_STATUS_ELIGIBLE = "eligible_for_full_validation"
 # includes every module directly imported by controlled_motion.py so the code
 # receipt covers the actual fit owners as well as its central coordinator.
 DEFAULT_CODE_MODULES = (
+    "exercise_motion_pkg/active_coupled_solve.py",
+    "exercise_motion_pkg/anatomy_constraints.py",
+    "exercise_motion_pkg/body_frame.py",
+    "exercise_motion_pkg/contact_exposures.py",
+    "exercise_motion_pkg/contact_sampling.py",
+    "exercise_motion_pkg/contact_tracks.py",
+    "exercise_motion_pkg/coupled_feasibility.py",
+    "exercise_motion_pkg/coupled_playback.py",
+    "exercise_motion_pkg/coupled_solver_worker.py",
+    "exercise_motion_pkg/coupled_support_objective.py",
+    "exercise_motion_pkg/coupled_support_state.py",
+    "exercise_motion_pkg/coupled_symmetric_basis.py",
+    "exercise_motion_pkg/coupled_trajectory_initialization.py",
+    "exercise_motion_pkg/equipment_geometry.py",
+    "exercise_motion_pkg/equipment_grasp_inference.py",
+    "exercise_motion_pkg/feco_contact.py",
+    "exercise_motion_pkg/fit_constraints.py",
+    "exercise_motion_pkg/fit_geometry.py",
+    "exercise_motion_pkg/fit_identity.py",
+    "exercise_motion_pkg/fit_observations.py",
+    "exercise_motion_pkg/fit_projection.py",
+    "exercise_motion_pkg/fit_reference.py",
+    "exercise_motion_pkg/inferred_foot_support.py",
+    "exercise_motion_pkg/kinematic_policy.py",
+    "exercise_motion_pkg/leg_geometry.py",
+    "exercise_motion_pkg/material_axes.py",
+    "exercise_motion_pkg/material_phase_keys.py",
+    "exercise_motion_pkg/mirror_policy.py",
+    "exercise_motion_pkg/motion_metrics.py",
+    "exercise_motion_pkg/parallel_probe_pool.py",
+    "exercise_motion_pkg/parallel_tail_jacobian.py",
+    "exercise_motion_pkg/periodic_contact_keys.py",
+    "exercise_motion_pkg/periodic_phase.py",
+    "exercise_motion_pkg/quarter_frame_playback.py",
+    "exercise_motion_pkg/render_geometry.py",
+    "exercise_motion_pkg/repetition_phase.py",
+    "exercise_motion_pkg/rig_coordinates.py",
+    "exercise_motion_pkg/rig_sampling.py",
+    "exercise_motion_pkg/sequence_geometry.py",
+    "exercise_motion_pkg/shoe_geometry.py",
+    "exercise_motion_pkg/shoe_regions.py",
+    "exercise_motion_pkg/sole_orientation.py",
+    "exercise_motion_pkg/sole_transition.py",
+    "exercise_motion_pkg/solver_result_cache.py",
+    "exercise_motion_pkg/source_coupled_inference.py",
+    "exercise_motion_pkg/source_frame_clock.py",
+    "exercise_motion_pkg/source_grounded_support.py",
+    "exercise_motion_pkg/source_support_tracking.py",
+    "exercise_motion_pkg/stationary_loop.py",
+    "exercise_motion_pkg/support_answers.py",
+    "exercise_motion_pkg/support_contacts.py",
+    "exercise_motion_pkg/support_evidence.py",
+    "exercise_motion_pkg/support_masks.py",
+    "exercise_motion_pkg/support_stationarity.py",
+    "exercise_motion_pkg/surface_binding.py",
+    "exercise_motion_pkg/target_motion.py",
     "exercise_motion_pkg/native_material_frames.py",
     "exercise_motion_pkg/anatomical_repair.py",
     "exercise_motion_pkg/artifact_state.py",
@@ -114,6 +170,15 @@ SOURCE_EVIDENCE_DIGEST_CODE_OWNERS = frozenset({
     "exercise_motion_pkg/controlled_motion.py",
     "exercise_motion_pkg/native_foot_geometry.py",
 })
+
+# Earlier sealed bundles record the original modules only. New seals also
+# track the extracted implementations, without changing old receipt hashes.
+SPLIT_POSE_DIGEST_OWNERS = frozenset({
+    "exercise_motion_pkg/sequence_geometry.py",
+    "exercise_motion_pkg/support_contacts.py",
+    "exercise_motion_pkg/contact_exposures.py",
+})
+SPLIT_SOURCE_DIGEST_OWNERS = frozenset({"exercise_motion_pkg/fit_identity.py"})
 
 NORMAL_OWNER_VALIDATION = {
     "required": True,
@@ -1125,6 +1190,9 @@ def _load_and_validate_bundle(
     required_digest_owners = (
         POSE_DIGEST_CODE_OWNERS | SOURCE_EVIDENCE_DIGEST_CODE_OWNERS
     )
+    split_owners = SPLIT_POSE_DIGEST_OWNERS | SPLIT_SOURCE_DIGEST_OWNERS
+    if split_owners.intersection(code_baseline):
+        required_digest_owners |= split_owners
     missing_digest_owners = sorted(required_digest_owners - set(code_baseline))
     if missing_digest_owners:
         raise ReplayError(
@@ -1148,11 +1216,11 @@ def _load_and_validate_bundle(
     changed_modules = set(code_comparison.get("changedModules") or [])
     pose_digest_mismatch_owner_changed = (
         pose_digest_matches is False
-        and bool(changed_modules & POSE_DIGEST_CODE_OWNERS)
+        and bool(changed_modules & (POSE_DIGEST_CODE_OWNERS | SPLIT_POSE_DIGEST_OWNERS))
     )
     source_digest_mismatch_owner_changed = (
         source_evidence_matches is False
-        and bool(changed_modules & SOURCE_EVIDENCE_DIGEST_CODE_OWNERS)
+        and bool(changed_modules & (SOURCE_EVIDENCE_DIGEST_CODE_OWNERS | SPLIT_SOURCE_DIGEST_OWNERS))
     )
     code_comparison["poseDigestMismatchOwnerChanged"] = pose_digest_mismatch_owner_changed
     code_comparison["sourceEvidenceMismatchOwnerChanged"] = source_digest_mismatch_owner_changed

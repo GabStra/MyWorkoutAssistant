@@ -101,7 +101,7 @@ class ShoeFloorConstraint:
                            if self.full_fk_material else
                            native_shoe_material_context(self.payload, points, self.rig.names))
         if self.full_fk_material:
-            from .controlled_motion import _sampling_payload
+            from .fit_identity import _sampling_payload
             from .material_axes import material_axes
             current = np.asarray(values).reshape(len(self.positions), self.rig.width)
             if len(points) == len(self.rig.initial):

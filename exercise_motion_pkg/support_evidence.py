@@ -1531,7 +1531,7 @@ def pre_reconstruction_source_support_readiness(
                     'rejectionReasons': ['continuous_full_sole_claim_unverified']}
     if readiness['passed'] and ground_contact_mode in {'continuous', 'intermittent'}:
         from .body_support_observation import materialize_stationary_sole_support
-        from .controlled_motion import source_support_authority
+        from .fit_projection import source_support_authority
         authority = source_support_authority(
             payload, materialize_stationary_sole_support(payload), {})
         if authority.get('reason') in {

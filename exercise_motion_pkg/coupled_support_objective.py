@@ -258,7 +258,7 @@ class CoupledSupportObjective:
         return result.tocsr()
 
     def solve(self, max_evaluations):
-        from .controlled_motion import solve_trajectory
+        from .fit_constraints import solve_trajectory
 
         initial_rows = self.residual(self.initial)
         # A supplied Jacobian needs only the shape; no coloring pattern is used.

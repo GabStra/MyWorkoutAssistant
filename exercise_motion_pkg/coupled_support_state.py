@@ -18,7 +18,7 @@ def native_torso_support_coordinate_dependencies(rig):
     the fixed material binding. Contact-foot IK changes only knee/ankle/foot
     positions; final reachability remains an independent playback constraint.
     """
-    from .controlled_motion import FixedRig
+    from .fit_constraints import FixedRig
 
     if not isinstance(rig, FixedRig):
         raise ValueError('torso dependency mask requires FixedRig')
@@ -167,7 +167,7 @@ class CoupledSupportState:
         Subframe rows require composition with the interpolation dependency.
         """
         from scipy.sparse import lil_matrix
-        from .controlled_motion import FixedRig
+        from .fit_constraints import FixedRig
 
         if (not isinstance(rig, FixedRig) or rig.width != self.coordinate_width
                 or len(rig.initial) != self.frame_count

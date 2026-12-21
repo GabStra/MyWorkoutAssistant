@@ -19,7 +19,7 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from .controlled_motion import FixedRig
+from .fit_constraints import FixedRig
 from .coupled_trajectory_initialization import ProductionTrajectory
 from .equipment_constraints import (
     _sampled_grasp_collision_from_surfaces,
@@ -158,7 +158,8 @@ class RegisteredPeriodicProposal:
 def run_registered_periodic_proposal(contract, *, payload, rig, tracks, source_points,
                                      projection, source_digest, deadline, prepare_target_in_slot):
     """Prepare a fresh producer seed, before the stock joint-plant initializer."""
-    from .controlled_motion import _sampling_payload, _source_projection_point_observations
+    from .fit_identity import _sampling_payload
+    from .fit_observations import _source_projection_point_observations
     from .source_support_timeline import build_support_timeline
 
     started = monotonic()
@@ -260,9 +261,8 @@ def run_registered_periodic_proposal(contract, *, payload, rig, tracks, source_p
                     allow_grasp_alternative="inferredGrasp" not in shared,
                     branch_directory=directory / "contact-first-trials")
                 if not construction.get("fullReplayScreenPassed") and monotonic() < construction_deadline:
-                    from .controlled_motion import (
-                        _trajectory_fit_target_from_authority, canonical_solver_input_digest,
-                    )
+                    from .fit_constraints import _trajectory_fit_target_from_authority
+                    from .fit_identity import canonical_solver_input_digest
                     context = _registered_contact_first_context(
                         payload, hypotheses, dict(contract.support_mapping), candidate)
                     context_digest = canonical_solver_input_digest(context)
@@ -404,7 +404,7 @@ def run_registered_periodic_proposal(contract, *, payload, rig, tracks, source_p
 
 def _registered_contact_first_context(payload, hypotheses, mapping, candidate):
     """Rebuild authority from registration, not from candidate motion or source metadata."""
-    from .controlled_motion import _immutable_candidate_source_identity
+    from .fit_constraints import _immutable_candidate_source_identity
     from .equipment_constraints import bind_inferred_grasp
 
     context = {**deepcopy(payload), **deepcopy(hypotheses),
@@ -452,7 +452,7 @@ def admit_registered_contact_first_replay(source, fallback, report, contract, co
                                           prepare_target, validate_candidate):
     """Contextually validate the identical two-grid replay; leave blind review pending."""
     from pathlib import Path
-    from .controlled_motion import canonical_solver_input_digest
+    from .fit_identity import canonical_solver_input_digest
 
     evidence = dict(passed=False, blindHoldouts=list(contract.object_holdout_frames))
     result = {**report, "registeredContextualAdmission": evidence}
@@ -1292,7 +1292,7 @@ class SourceCoupledInference:
         )
         from .projected_trajectory_fit import source_relative_training_rows
         from .anatomy_constraints import body_scale
-        from .controlled_motion import (
+        from .fit_constraints import (
             ROOT_TRAVEL_MINIMUM_PRESERVED_RATIO, ROOT_TRAVEL_PRESERVATION_TOLERANCE_METERS,
             ROOT_TRAVEL_SMALL_MOTION_BODY_RATIO,
         )
@@ -1929,10 +1929,10 @@ class SourceCoupledInference:
         from pathlib import Path
         from .contact_sampling import ContactFootIKUnreachable
         from .contact_interpolation import native_material_playback_residuals
-        from .controlled_motion import (
-            _material_foot_ray_observations, _prepare_source_projection_fit_constraints,
-            _source_foot_ray_heading_tolerance_radians,
+        from .fit_observations import (
+            _material_foot_ray_observations, _source_foot_ray_heading_tolerance_radians,
         )
+        from .fit_projection import _prepare_source_projection_fit_constraints
         from .equipment_constraints import sampled_nonhand_object_clearance
         from .shoe_geometry import _sample_material_foot_geometry, foot_scale_from_pose
         from .foot_geometry import validate_material_shoes
@@ -5112,7 +5112,7 @@ class SourceCoupledInference:
             # Validate precisely the serialized artifact the consumer would read.
             nonlocal pending_replay, rejected_guard_value, screen_baseline, pending_screen
             nonlocal guard_cut_base_digest, rejected_guard_digest
-            from .controlled_motion import playback_path_admission_regressions
+            from .fit_constraints import playback_path_admission_regressions
 
             pending_replay = None
             pending_screen = None
@@ -5746,7 +5746,7 @@ class SourceCoupledInference:
         rows = {}
         norm_families = {}
         if require_native_material:
-            from .controlled_motion import native_material_contact_domain
+            from .fit_constraints import native_material_contact_domain
             from .rig_coordinates import decode_rig, sample_rig_coordinates
             from .rig_sampling import sample_rig_pose_coordinates
             from .surface_binding import _native_side_axes_for_coordinates

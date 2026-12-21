@@ -185,7 +185,7 @@ def physical_metrics_from_payload(payload):
         report['sourceDeviationEvents'] = [
             event for event in report['events']
             if event['reason'] in SOURCE_RELATIVE_REPAIR_REASONS]
-        from .controlled_motion import intentional_open_loop_seam
+        from .fit_projection import intentional_open_loop_seam
         from .rig_playback import validate_rig_playback
         open_seam = intentional_open_loop_seam(payload)
         # Intentional open seams already labeled requires_cycle_repair. Evaluate

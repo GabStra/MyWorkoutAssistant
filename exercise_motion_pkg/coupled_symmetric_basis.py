@@ -420,13 +420,12 @@ def solve_coupled_smooth_proposal(
         evaluate_contact_patch,
     )
     from .kinematic_policy import ANATOMY_FIT_MARGIN
-    from .controlled_motion import (
-        SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO,
-        _source_foot_pose_constraint,
-        _source_support_relative_fit_rows,
+    from .anatomy_constraints import ARTICULATIONS, angles
+    from .fit_observations import (
+        SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO, _source_foot_pose_constraint,
         body_relative_points,
     )
-    from .anatomy_constraints import ARTICULATIONS, angles
+    from .fit_constraints import _source_support_relative_fit_rows
     from .coupled_feasibility import coupled_source_support_margins
     from .equipment_constraints import grip_residual
     from .shoe_geometry import foot_scale_from_pose, shoe_vertices
@@ -1044,12 +1043,11 @@ def solve_coupled_ground_smooth_proposal(
     from .contact_sampling import ContactFootIKUnreachable
     from .contact_interpolation import native_height_material_plane_residuals
     from .kinematic_policy import ANATOMY_FIT_MARGIN
-    from .controlled_motion import (
-        SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO,
-        _source_foot_pose_constraint,
+    from .anatomy_constraints import ARTICULATIONS, angles, body_scale
+    from .fit_observations import (
+        SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO, _source_foot_pose_constraint,
         body_relative_points,
     )
-    from .anatomy_constraints import ARTICULATIONS, angles, body_scale
     from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .native_foot_observations import SourceFootMarkerSampler, projected_foot_vectors
     from .quarter_frame_playback import seam_velocity_excess
@@ -1613,7 +1611,7 @@ def _build_ray_sampler_context(
     *, native_foot_tracks=None,
 ):
     """Initialize SourceFootMarkerSampler and target camera rays when available."""
-    from .controlled_motion import _source_foot_pose_constraint
+    from .fit_observations import _source_foot_pose_constraint
     from .native_foot_observations import SourceFootMarkerSampler
 
     base_sampling = (dict(production_sampling_rig(q0))
@@ -1652,7 +1650,7 @@ def _upper_body_smooth_polish(
     """Run fast Stage-2 upper-body smoothing while holding pelvis/leg coeffs fixed."""
     from .anatomical_repair import repair_residuals
     from .anatomy_constraints import angles
-    from .controlled_motion import weighted_settling_speed
+    from .fit_constraints import weighted_settling_speed
     from .positional_range import positional_spans
 
     if not non_active_cols:
@@ -1759,7 +1757,7 @@ def solve_coupled_forefoot_pivot_proposal(
     from .contact_interpolation import native_material_playback_residuals, refresh_contact_foot_tracks
     from .anatomy_constraints import ARTICULATIONS, angles
     from .kinematic_policy import ANATOMY_FIT_MARGIN
-    from .controlled_motion import weighted_settling_speed
+    from .fit_constraints import weighted_settling_speed
     from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .native_foot_geometry import validated_native_foot_geometry
     from .native_foot_observations import projected_foot_vectors
@@ -2360,7 +2358,8 @@ def solve_coupled_nonfoot_smooth_proposal(
     from .anatomical_repair import repair_residuals
     from .anatomy_constraints import ARTICULATIONS, angles, body_scale
     from .kinematic_policy import ANATOMY_FIT_MARGIN
-    from .controlled_motion import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO, weighted_settling_speed
+    from .fit_observations import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO
+    from .fit_constraints import weighted_settling_speed
     from .native_foot_observations import projected_foot_vectors
     from .positional_range import positional_spans
     from .quarter_frame_playback import seam_velocity_excess

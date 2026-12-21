@@ -657,7 +657,7 @@ class ContactConsistentTrajectory:
         from .periodic_contact_keys import _publish_native_candidate_keys
         _publish_native_candidate_keys(out, self.rig, self.q, closed)
         out.update(accepted=False, promotable=False, diagnosticOnly=True)
-        from .controlled_motion import invalidate_changed_controlled_motion_receipt
+        from .fit_identity import invalidate_changed_controlled_motion_receipt
         return invalidate_changed_controlled_motion_receipt(out)
 
 

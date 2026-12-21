@@ -208,7 +208,7 @@ def standing_bar_reference(rig, values, payload, pinned):
 
 def preserve_bar_shoulder_range(rig, values, tracks):
     """Swivel the elbows around the reach axes without moving the hand endpoints."""
-    from .controlled_motion import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO
+    from .fit_observations import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO
     from .anatomy_constraints import angles
     from .equipment_scene import _unit
 
@@ -319,7 +319,7 @@ def smooth_stance_candidate(rig, values, tracks, policy, pinned, fps, reference,
     """Filter in a shared local chart before solving the two planted chains."""
     from scipy.ndimage import gaussian_filter1d
     from .canonical_rig_projection import exact_canonical_coordinates
-    from .controlled_motion import _sampling_payload
+    from .fit_identity import _sampling_payload
 
     count = len(values)
     rotations = Rotation.from_rotvec(values[:, 3:].reshape(-1, 3)).as_matrix().reshape(count, -1, 3, 3)
@@ -358,10 +358,10 @@ def smooth_stance_candidate(rig, values, tracks, policy, pinned, fps, reference,
 
 def project_mirrored_stance(rig, values, projected, tracks, execution, pinned):
     """Center the pelvis in the stance plane and close both legs on the original shoes."""
-    from .controlled_motion import _leg_plant_chain
+    from .fit_projection import _leg_plant_chain
     from .rig_playback import canonical_pose_margins
     from .contact_interpolation import _same_native_material_geometry
-    from .controlled_motion import _sampling_payload
+    from .fit_identity import _sampling_payload
     from .contact_heel_repair import _encode_targets, _encode_foot_world_orientations
 
     if (execution.get('stance') != 'stationary_bilateral'
@@ -470,7 +470,7 @@ def _plant(rig, values, axes, chains, source, source_world):
 
 
 def _full_sole_chains(rig, values, tracks, sides=("left", "right")):
-    from .controlled_motion import _leg_plant_chain
+    from .fit_projection import _leg_plant_chain
 
     count = len(values)
     if (count < 5 or not isinstance(tracks, dict) or tracks.get('version') != 2
@@ -501,7 +501,8 @@ def supported_plant_proposal(rig, values, tracks, sides, protected, jerk_limit):
     Only adjust a free leg chain. The original upper-body/bench constraints
     and all playback and anatomy checks remain binding.
     """
-    from .controlled_motion import _sampling_payload, ROOT_CONTACT_REPAIR_MAX_CORRECTION_METERS
+    from .fit_identity import _sampling_payload
+    from .fit_projection import ROOT_CONTACT_REPAIR_MAX_CORRECTION_METERS
     chains = _full_sole_chains(rig, values, tracks, sides)
     if not chains or len(chains) != 1:
         return None
@@ -549,8 +550,9 @@ def cyclic_stance_seed(rig, values, tracks, *, execution, pinned, targets,
     This is only a proposal. Do not transport an asymmetric or mobile stance,
     change time, move material anchors, or infer pins from the solution.
     """
-    from .controlled_motion import (KEYFRAME_CONTACT_LIMIT_METERS, _sampling_payload,
-                                    canonical_bilateral_reference)
+    from .fit_projection import KEYFRAME_CONTACT_LIMIT_METERS
+    from .fit_identity import _sampling_payload
+    from .fit_geometry import canonical_bilateral_reference
     if (not isinstance(execution, dict) or execution.get('stance') != 'stationary_bilateral'
             or execution.get('legs') != 'mirrored' or execution.get('torso') != 'sagittal'):
         return None
@@ -650,8 +652,10 @@ def cyclic_stance_seed(rig, values, tracks, *, execution, pinned, targets,
 
 def stationary_loop_proposal(rig, values, tracks, *, fps, scale, jerk_limit, deadline):
     """Generate a bounded alternative only for a failing, fully planted wrap."""
-    from .controlled_motion import (_sampling_payload, _dense_cyclic_root_samples,
-                                    _worst_dense_root_sample, ROOT_CONTACT_REPAIR_MAX_CORRECTION_METERS)
+    from .fit_identity import _sampling_payload
+    from .fit_projection import (
+        _dense_cyclic_root_samples, _worst_dense_root_sample, ROOT_CONTACT_REPAIR_MAX_CORRECTION_METERS,
+    )
     from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS, sample_rig_coordinates
 
     count = len(values)

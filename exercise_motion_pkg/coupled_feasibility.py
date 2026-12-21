@@ -44,7 +44,7 @@ def inferred_scene_rotation_contacts_allowed(names, fit_pinned, source_pinned, a
 def coupled_joint_and_canonical_margins(points, targets, pinned, dense_points, names, execution,
                                         *, canonical_vectors_out=None):
     """Use the final stored joint-contact and dense canonical-pose limits."""
-    from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS
+    from .fit_projection import KEYFRAME_CONTACT_LIMIT_METERS
     from .rig_playback import canonical_pose_margins
 
     points = np.asarray(points, dtype=float)
@@ -78,7 +78,7 @@ def coupled_joint_and_canonical_margins(points, targets, pinned, dense_points, n
 
 def coupled_source_support_margins(points, constraint, *, vectors_out=None):
     """Use the final source-relative path and travel gates in the joint model."""
-    from .controlled_motion import (
+    from .fit_constraints import (
         _source_support_relative_fit_evidence, _source_support_relative_fit_pairs,
         _projected_source_support_delta,
     )
@@ -249,7 +249,7 @@ def coupled_dense_joint_contact_margins(payload, sampling_rig, key_points, targe
 def coupled_canonical_stance_margins(payload, sampling_rig, key_points, targets,
                                       dense_points, cursors, dense_axes, *, vectors_out=None):
     """Use canonical stance's exact sampled pivot, floor and drift limits."""
-    from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS
+    from .fit_projection import KEYFRAME_CONTACT_LIMIT_METERS
     from .rig_playback import canonical_execution_policy_evidence
 
     if (payload.get('canonicalExecution') or {}).get('stance') != 'stationary_bilateral':
@@ -372,7 +372,7 @@ def coupled_source_support_direction(rig, coordinates, constraint, pinned, *, ja
     """
     from scipy.sparse import eye, vstack
     from scipy.sparse.linalg import lsmr
-    from .controlled_motion import (
+    from .fit_constraints import (
         _source_support_relative_fit_jacobian, _source_support_relative_fit_rows,
     )
 
@@ -419,7 +419,7 @@ def coupled_canonical_contact_direction(rig, coordinates, execution, targets, pi
     Full native playback and the original source gates still validate every step.
     """
     from scipy.spatial.transform import Rotation
-    from .controlled_motion import canonical_bilateral_reference
+    from .fit_geometry import canonical_bilateral_reference
 
     coordinates = np.asarray(coordinates, dtype=float)
     points = np.asarray(rig.decode(coordinates), dtype=float)
@@ -757,7 +757,7 @@ def coupled_discontinuity_margins(points, names, *, root_joint, fps, reference_t
 
 def coupled_source_foot_margins(points, constraint, *, sampling_rig):
     """Use the production source-camera foot-direction evidence per side."""
-    from .controlled_motion import _source_foot_pose_constraint, _source_foot_ray_fit_evidence
+    from .fit_observations import _source_foot_pose_constraint, _source_foot_ray_fit_evidence
 
     bound = _source_foot_pose_constraint(constraint, sampling_rig=sampling_rig)
     evidence = _source_foot_ray_fit_evidence(points, bound)
@@ -785,7 +785,7 @@ def coupled_source_foot_margins(points, constraint, *, sampling_rig):
 def coupled_knee_excursion_margins(points, reference, names, *, interior=0.):
     """Use the qualified source guard, optionally seeking a search interior."""
     from .anatomy_constraints import ARTICULATIONS, angles
-    from .controlled_motion import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO
+    from .fit_observations import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO
 
     points, reference = np.asarray(points, dtype=float), np.asarray(reference, dtype=float)
     interior = float(interior)
@@ -1448,7 +1448,7 @@ def coupled_feasibility_snapshot(*, layout, state, rig, sampling_rig, cursors,
     """Measure actual keyframe/playback bench, material feet and anatomy rows."""
     from .body_surface_geometry import check_native_torso_surface_contact_clearance
     from .contact_interpolation import native_material_playback_residuals
-    from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS
+    from .fit_projection import KEYFRAME_CONTACT_LIMIT_METERS
     from .anatomy_constraints import validate_physical_motion
     from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
     from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS

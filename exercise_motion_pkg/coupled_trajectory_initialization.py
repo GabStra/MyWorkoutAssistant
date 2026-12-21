@@ -618,7 +618,7 @@ class ProductionTrajectory:
         Legacy contact keys remain legacy keys. In particular supplying source
         observations does not opt into continuous contact retraction.
         """
-        from .controlled_motion import FixedRig
+        from .fit_constraints import FixedRig
         from .anatomy_constraints import immutable_articulation_context
         from .rig_sampling import _native_sampling_rig
 
@@ -710,7 +710,7 @@ class ProductionTrajectory:
                  geometry, scale, floor_y, cyclic, height_episodes,
                  region_observations=None, source_observations=None, fps=30.,
                  fullsole_orientations=None):
-        from .controlled_motion import _sampling_payload
+        from .fit_identity import _sampling_payload
         from .sole_orientation import _resolve_ankle_height_episodes
 
         self.rig, self.baseline, self.specs = rig, baseline.copy(), specs
@@ -1154,7 +1154,7 @@ class ProductionTrajectory:
         return q, points, axes, refreshed, payload
 
     def _reference_samples_for_subdivisions(self, subdivisions, first, last, alpha):
-        from .controlled_motion import hinge_coordinates
+        from .fit_observations import hinge_coordinates
         from .rig_playback import playback_reference_samples
         from .sequence_geometry import frame_basis
         from .motion_metrics import body_orientation_axes
@@ -1191,7 +1191,7 @@ class ProductionTrajectory:
 
     def foot_ray_evidence(self, payload, points):
         """Use the final heading gate on exact exposures of this contact trajectory."""
-        from .controlled_motion import _source_foot_ray_fit_evidence
+        from .fit_observations import _source_foot_ray_fit_evidence
         from .native_foot_observations import foot_markers_from_pose, projected_foot_vectors
 
         observation = self.foot_rays
@@ -1319,10 +1319,7 @@ class ProductionTrajectory:
         from .contact_interpolation import (
             native_material_playback_residuals, refresh_contact_foot_tracks,
         )
-        from .controlled_motion import (
-            hinge_coordinates,
-            transported_hinge_dots,
-        )
+        from .fit_observations import hinge_coordinates, transported_hinge_dots
         from .shoe_geometry import shoe_vertices
         from .sole_orientation import _foot_pose_report
         from .anatomy_constraints import ARTICULATIONS, angles
@@ -2683,7 +2680,7 @@ class MaterialPhaseTrajectory:
         candidate.update(accepted=False, promotable=False, diagnosticOnly=True)
         if not detached:
             return candidate
-        from .controlled_motion import invalidate_changed_controlled_motion_receipt
+        from .fit_identity import invalidate_changed_controlled_motion_receipt
         return invalidate_changed_controlled_motion_receipt(candidate)
 
     def _close_grasp(self, candidate, coordinates):
@@ -2995,7 +2992,7 @@ def _stationary_material_key_margins(candidate, names, stored, native):
     from .contact_interpolation import (
         native_material_key_sample_requirements, native_material_playback_residuals,
     )
-    from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS
+    from .fit_projection import KEYFRAME_CONTACT_LIMIT_METERS
     from .shoe_geometry import _sample_material_foot_geometry, foot_scale_from_pose
 
     tracks = native["contactFootTracks"]

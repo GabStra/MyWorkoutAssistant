@@ -1446,6 +1446,12 @@ def candidate_result_has_terminal_quality_decision(result: dict[str, Any]) -> bo
 
 
 _TERMINAL_DECISION_CODE_INPUTS = (
+    "fit_reference.py",
+    "fit_identity.py",
+    "fit_geometry.py",
+    "fit_observations.py",
+    "fit_projection.py",
+    "fit_constraints.py",
     "support_masks.py",
     "surface_binding.py",
     "support_evidence.py",
@@ -2013,7 +2019,7 @@ def pending_inference_is_terminal(pending: Any) -> bool:
 
 def diagnostic_fit_outcome(export_payload: Any) -> dict[str, Any]:
     """The controlled-fit result of one diagnostic bake, with whether a budget ended it."""
-    from .controlled_motion import controlled_fit_processing_incomplete
+    from .fit_constraints import controlled_fit_processing_incomplete
 
     fit = (export_payload or {}).get("controlledMotionFit") if isinstance(export_payload, dict) else None
     fit = fit if isinstance(fit, dict) else {}
@@ -21259,7 +21265,7 @@ def prefer_baseline_safe_support_lock_artifacts(
         if not is_support_repair:
             non_foot_lock_artifacts.append(artifact)
             continue
-        from .controlled_motion import can_reuse_controlled_motion
+        from .fit_constraints import can_reuse_controlled_motion
         if can_reuse_controlled_motion(artifact.export_payload):
             # A verified rig is owned by the whole-body fitter. A settings flag
             # is not evidence that this was a distal-only edit of the baseline.
@@ -24805,9 +24811,8 @@ def compute_kinematic_plausibility_metrics_from_payload(
     controlled_fit_fallback = None
     reusable = False
     if controlled_report is not None:
-        from .controlled_motion import (
-            can_reuse_controlled_motion,
-            controlled_fit_processing_incomplete,
+        from .fit_constraints import (
+            can_reuse_controlled_motion, controlled_fit_processing_incomplete,
             controlled_motion_fit_raw_fallback,
         )
         if controlled_fit_processing_incomplete(controlled_report):
@@ -28006,7 +28011,7 @@ def revalidate_library_workspace(
 
     def current_artifact_identity(exercise_workspace: Path) -> dict[str, Any] | None:
         from .preview import preview_runtime_signature
-        from .controlled_motion import CONTROLLED_MOTION_STRATEGY
+        from .fit_constraints import CONTROLLED_MOTION_STRATEGY
 
         directory = exercise_workspace / "selected"
         try:
@@ -28242,7 +28247,7 @@ def revalidate_library_workspace(
                     )
                 except (OSError, json.JSONDecodeError):
                     return "invalid", ["selected_controlled_motion_fit_receipt_unreadable"]
-                from .controlled_motion import CONTROLLED_MOTION_STRATEGY
+                from .fit_constraints import CONTROLLED_MOTION_STRATEGY
 
                 fit_problem = selected_fit_receipt_problem(
                     selected_payload, CONTROLLED_MOTION_STRATEGY,
@@ -31232,9 +31237,8 @@ def _record_fit_session_spending(artifacts, session):
 
 def incomplete_controlled_fit_diagnostics(baked_artifacts):
     """Summarize the candidate fit whose incomplete result blocked review."""
-    from .controlled_motion import (
-        controlled_fit_processing_incomplete, controlled_retry_minimum_budget_seconds,
-    )
+    from .fit_constraints import controlled_fit_processing_incomplete
+    from .controlled_motion import controlled_retry_minimum_budget_seconds
 
     has_applied_controlled_motion = any(
         isinstance(artifact.export_payload.get("controlledMotionFit"), dict)
@@ -42162,7 +42166,7 @@ def finalize_controlled_motion_result(
         or fit_report.get("validationOnly") is True
         or "immutableValidationBinding" in fit_report
     ):
-        from .controlled_motion import canonical_solver_input_digest, immutable_fit_output_digest
+        from .fit_identity import canonical_solver_input_digest, immutable_fit_output_digest
 
         binding = fit_report.get("immutableValidationBinding")
         expected = {
@@ -42292,15 +42296,12 @@ def repair_rejected_fit_candidate(
     share one deadline computed from the caller's remaining budget.
     """
     from .controlled_motion import (
-        CANDIDATE_REPAIR_REQUIRED_CHECKS,
-        OUT_OF_BAND_GENERATION_FIT_REPORT,
-        SAME_INVOCATION_GENERATION_FIT_REPORT,
-        canonical_solver_input_digest,
-        candidate_repair_non_regression,
-        candidate_repair_strict_progress,
-        repair_controlled_motion_candidate,
+        CANDIDATE_REPAIR_REQUIRED_CHECKS, OUT_OF_BAND_GENERATION_FIT_REPORT,
+        SAME_INVOCATION_GENERATION_FIT_REPORT, candidate_repair_non_regression,
+        candidate_repair_strict_progress, repair_controlled_motion_candidate,
         root_travel_authority_from_generation_fit_report,
     )
+    from .fit_identity import canonical_solver_input_digest
     from .sequence_geometry import pose_digest
 
     evidence: dict[str, Any] = {'requested': True, 'applied': False, 'passes': []}
@@ -42768,7 +42769,7 @@ def constrain_baked_payload_to_source_articulation(
                 })
     if use_controlled_motion_fit and validation_candidate is None:
         from .body_support_observation import calibrate_material_sole_floor
-        from .controlled_motion import can_reuse_controlled_motion
+        from .fit_constraints import can_reuse_controlled_motion
         if source_support_video_path is not None:
             from .foot_contact_observation import recover_missing_heel_vectors
             support = payload.get("sourceFootSupportEvidence") or {}
@@ -42910,7 +42911,7 @@ def constrain_baked_payload_to_source_articulation(
                 frame["controlledArticulationReferenceJoints"] = copy.deepcopy(frame["sourceJoints"])
         if canonical_execution and validation_candidate is None:
             import numpy as np
-            from .controlled_motion import canonical_bilateral_reference
+            from .fit_geometry import canonical_bilateral_reference
             # Condition both the rig seed and its target before support fitting.
             for field in ("joints", "controlledArticulationReferenceJoints"):
                 track = np.asarray([[frame[field][name] for name in joint_names]
@@ -42992,7 +42993,7 @@ def constrain_baked_payload_to_source_articulation(
         if retained_interval_reserve_seconds > 0.:
             fit_kwargs["retained_interval_reserve_seconds"] = float(retained_interval_reserve_seconds)
         from .sequence_geometry import pose_digest
-        from .controlled_motion import controlled_motion_fit_source_evidence_digest
+        from .fit_identity import controlled_motion_fit_source_evidence_digest
         fit_input_pose_digest = pose_digest(payload)
         fit_input_source_evidence_digest = controlled_motion_fit_source_evidence_digest(payload)
         selected_preflight = working.get("selectedIntervalSourcePhasePreflight")
@@ -43015,10 +43016,8 @@ def constrain_baked_payload_to_source_articulation(
             fit_call_kwargs = dict(fit_kwargs)
             if validation_candidate is not None:
                 fit_call_kwargs['max_evaluations'] = 0
-            from .controlled_motion import (
-                CONTROLLED_MOTION_STRATEGY,
-                controlled_motion_fit_source_evidence_digest,
-            )
+            from .fit_constraints import CONTROLLED_MOTION_STRATEGY
+            from .fit_identity import controlled_motion_fit_source_evidence_digest
             from .sequence_geometry import pose_digest
 
             solver_input_pose_digest = pose_digest(working)
@@ -43073,12 +43072,10 @@ def constrain_baked_payload_to_source_articulation(
                     "solverInputPayloadDigest": solver_input_payload_digest,
                 }
             from .controlled_motion import (
-                SAME_INVOCATION_GENERATION_FIT_REPORT,
-                canonical_solver_input_digest,
-                capture_rejected_fit_candidate,
-                capture_source_registration,
-                source_registration_matches_input,
+                SAME_INVOCATION_GENERATION_FIT_REPORT, capture_rejected_fit_candidate,
+                capture_source_registration, source_registration_matches_input,
             )
+            from .fit_identity import canonical_solver_input_digest
             from .fit_serialization import jsonable as _jsonable
 
             # The failed fit's exact child is the repair input. Capturing it is
@@ -43406,7 +43403,7 @@ def constrain_baked_payload_to_source_articulation(
         # authorization record; it remains fail-closed otherwise.
         result, sole_roll_report = _apply_source_sole_roll_at_production_boundary(result)
         metadata["sourceSoleRollAlignment"] = _source_sole_roll_metadata(sole_roll_report)
-        from .controlled_motion import invalidate_changed_controlled_motion_receipt
+        from .fit_identity import invalidate_changed_controlled_motion_receipt
         result = invalidate_changed_controlled_motion_receipt(result)
         return result, metadata
     constrained_clip, post_ik_spike_metadata = suppress_post_ik_anatomical_spikes(
@@ -43560,7 +43557,7 @@ def constrain_baked_payload_to_source_articulation(
     # grounded vertex, mirror symmetry or an exercise name.
     payload, sole_roll_report = _apply_source_sole_roll_at_production_boundary(payload)
     metadata["sourceSoleRollAlignment"] = _source_sole_roll_metadata(sole_roll_report)
-    from .controlled_motion import invalidate_changed_controlled_motion_receipt
+    from .fit_identity import invalidate_changed_controlled_motion_receipt
     payload = invalidate_changed_controlled_motion_receipt(payload)
     return payload, metadata
 
@@ -43916,6 +43913,12 @@ def bake_preview_loops_with_playwright(
     }
     key, bake_key_components = cache_key_with_components(settings, [preview_html_path,
                               Path(__file__).with_name("browser_workers.py"),
+                              Path(__file__).with_name("fit_reference.py"),
+                              Path(__file__).with_name("fit_identity.py"),
+                              Path(__file__).with_name("fit_geometry.py"),
+                              Path(__file__).with_name("fit_observations.py"),
+                              Path(__file__).with_name("fit_projection.py"),
+                              Path(__file__).with_name("fit_constraints.py"),
                               Path(__file__).with_name("support_masks.py"),
                               Path(__file__).with_name("surface_binding.py"),
                               Path(__file__).with_name("support_evidence.py"),
@@ -44183,7 +44186,7 @@ def bake_preview_loops_with_playwright(
         shutil.copy2(artifact.review_video_path, cached_video)
         entries.append({"artifact": asdict(artifact), "cachedVideo": str(cached_video)})
         outputs.append(cached_video)
-    from .controlled_motion import controlled_fit_processing_incomplete
+    from .fit_constraints import controlled_fit_processing_incomplete
     cache_payload = {
         "artifacts": entries,
         "eligibleLoops": [asdict(loop) for loop in eligible_loops],
@@ -45507,10 +45510,8 @@ def _bake_preview_loops_with_playwright_uncached(
                 artifact.export_payload["rawMotionFallbackEvidence"] = copy.deepcopy(
                     raw_motion_fallback_evidence
                 )
-        from .controlled_motion import (
-            controlled_motion_fit_raw_fallback,
-            controlled_fit_unusable_for_more_preview_work,
-        )
+        from .fit_constraints import controlled_motion_fit_raw_fallback
+        from .controlled_motion import controlled_fit_unusable_for_more_preview_work
         if all(
             controlled_fit_unusable_for_more_preview_work(artifact.export_payload.get("controlledMotionFit"))
             and controlled_motion_fit_raw_fallback(artifact.export_payload) is None
@@ -49535,7 +49536,7 @@ def _encode_rotation_joints_from_frames(
     """
     import numpy as np
     from scipy.spatial.transform import Rotation
-    from .controlled_motion import transported_bone_rotations
+    from .fit_geometry import transported_bone_rotations
 
     names = list(rig["jointNames"])
     parents = list(rig["parents"])
@@ -56848,7 +56849,7 @@ def attach_materialized_source_interval(
     fit_source_evidence_digest = None
     if not immutable_fit and isinstance(fit_report, dict) and fit_report.get("applied") is True:
         from .sequence_geometry import pose_digest
-        from .controlled_motion import controlled_motion_fit_source_evidence_digest
+        from .fit_identity import controlled_motion_fit_source_evidence_digest
 
         fit_pose_digest = pose_digest(movement_payload)
         fit_source_evidence_digest = controlled_motion_fit_source_evidence_digest(movement_payload)
@@ -56859,7 +56860,7 @@ def attach_materialized_source_interval(
         "sourceEndTimeSec": interval.get("endTimeSec"),
     })
     if immutable_fit:
-        from .controlled_motion import invalidate_changed_controlled_motion_receipt
+        from .fit_identity import invalidate_changed_controlled_motion_receipt
 
         checked = invalidate_changed_controlled_motion_receipt(movement_payload)
         movement_payload["controlledMotionFit"] = checked["controlledMotionFit"]
@@ -56878,7 +56879,7 @@ def attach_materialized_source_interval(
         and fit_report.get("applied") is True
         and fit_report.get("fitSourceEvidenceDigest") == fit_source_evidence_digest
     ):
-        from .controlled_motion import controlled_motion_fit_source_evidence_digest
+        from .fit_identity import controlled_motion_fit_source_evidence_digest
 
         fit_report["fitSourceEvidenceDigest"] = controlled_motion_fit_source_evidence_digest(
             movement_payload

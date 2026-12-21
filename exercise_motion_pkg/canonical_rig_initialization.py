@@ -57,7 +57,7 @@ def propose_canonical_contact_rig(coordinates, rig, execution, pinned, contact_t
     before_error = _maximum_canonical_residual(
         source_points, names, execution, authority)
     try:
-        from .controlled_motion import FixedRig
+        from .fit_constraints import FixedRig
 
         proposal = FixedRig(canonical_points, names)
     except (ValueError, KeyError, IndexError, FloatingPointError) as error:
@@ -157,7 +157,7 @@ def propose_canonical_contact_rig(coordinates, rig, execution, pinned, contact_t
 
 
 def _canonical_reference(points, names, execution, authority):
-    from .controlled_motion import canonical_bilateral_reference
+    from .fit_geometry import canonical_bilateral_reference
 
     return canonical_bilateral_reference(
         points, names, execution, authoritative_sides=authority)

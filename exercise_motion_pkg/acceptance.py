@@ -381,7 +381,7 @@ def _floor_support_conflict(payload, contract):
 def postprocess_geometry_rejections(payload, contract=None, *, reusable=None):
     """Validate the actual output, not the pre-correction fit or a cached verdict."""
     from .bake_and_rank import controlled_motion_execution_policy
-    from .controlled_motion import can_reuse_controlled_motion
+    from .fit_constraints import can_reuse_controlled_motion
     from .rig_playback import canonical_execution_policy_evidence
     from .feco_contact import missing_bilateral_evidence
 
@@ -443,7 +443,7 @@ def selected_fit_receipt_problem(
     if report.get("strategy") != expected_strategy:
         return "controlled_motion_fit_strategy_mismatch"
     try:
-        from .controlled_motion import can_reuse_controlled_motion
+        from .fit_constraints import can_reuse_controlled_motion
 
         if not can_reuse_controlled_motion(payload):
             return "controlled_motion_fit_receipt_invalid"

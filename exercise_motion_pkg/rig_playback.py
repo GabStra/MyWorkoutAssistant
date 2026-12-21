@@ -658,7 +658,7 @@ def mirrored_arm_policy_evidence(payload, points=None):
             cyclic = bool((payload.get('loop') or {}).get('enabled'))
             cursors = np.arange(count * 4 if cyclic else (count - 1) * 4 + 1) / 4
             points = sample_rig(rig, cursors, wrap=cyclic)
-        from .controlled_motion import canonical_bilateral_reference
+        from .fit_geometry import canonical_bilateral_reference
         arm_indices = [names.index(side + '_' + part) for side in ('left', 'right')
                        for part in ('shoulder', 'elbow', 'wrist', 'hand')]
         canonical = canonical_bilateral_reference(points, names, {'arms': 'mirrored'})
@@ -673,7 +673,8 @@ def mirrored_arm_policy_evidence(payload, points=None):
 
 def canonical_pose_margins(points, names, execution, *, vectors_out=None):
     """Signed dense-pose margins used by canonical playback admission."""
-    from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS, canonical_bilateral_reference
+    from .fit_projection import KEYFRAME_CONTACT_LIMIT_METERS
+    from .fit_geometry import canonical_bilateral_reference
 
     points = np.asarray(points, dtype=float)
     reference = canonical_bilateral_reference(points, names, execution)
@@ -768,7 +769,7 @@ def canonical_execution_policy_evidence(payload, points=None, *,
 
     if pose_required:
         try:
-            from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS
+            from .fit_projection import KEYFRAME_CONTACT_LIMIT_METERS
             margins = canonical_pose_margins(samples, names, pose_execution)
             residual = KEYFRAME_CONTACT_LIMIT_METERS - margins
             if dense_margins_out is not None:
@@ -819,7 +820,7 @@ def canonical_execution_policy_evidence(payload, points=None, *,
                                 and compatibility.get('passed') is True)
         toe_checks = {}
         try:
-            from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS
+            from .fit_projection import KEYFRAME_CONTACT_LIMIT_METERS
             if len(samples) < 2:
                 raise ValueError('stationary stance requires at least two samples')
             frames = payload.get('frames') or []
@@ -1603,7 +1604,7 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         required = native_material_key_sample_requirements(contact_tracks)[
             'keyframeStationarySampleCount']
         if required:
-            from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS
+            from .fit_projection import KEYFRAME_CONTACT_LIMIT_METERS
             from .shoe_geometry import foot_scale_from_pose
             key_cursors = np.arange(count, dtype=float)
             # The sampler preserves integer poses even when a native target

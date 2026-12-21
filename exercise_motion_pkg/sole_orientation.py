@@ -145,7 +145,7 @@ def _flat_sole_foot_pitch(heading, length, side_axis, foot_scale, native_geometr
 def _canonical_stance_heading_seed(rig, coordinates, contact_targets, execution, *,
                                    articulation_reference_out=None):
     """Encode canonical stance heading as a rigid root rotation and translation."""
-    from .controlled_motion import canonical_stance_heading_target
+    from .fit_observations import canonical_stance_heading_target
 
     seed = np.asarray(coordinates, dtype=float)
     points = rig.decode(seed)

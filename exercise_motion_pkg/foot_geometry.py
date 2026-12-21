@@ -48,7 +48,7 @@ def upgrade_native_foot_profile(payload):
     result['nativeFootGeometry'] = geometry
     rig['contactFootTracks'] = tracks
     if payload.get('artifactState') is not None:
-        from .controlled_motion import bind_derived_fit_artifact_state
+        from .fit_geometry import bind_derived_fit_artifact_state
         result['footProfileDerivation'] = bind_derived_fit_artifact_state(payload, result)
     # Old acceptance belongs to the old geometry. Keep its source diagnostics,
     # but never publish them as acceptance of the migrated material surface.

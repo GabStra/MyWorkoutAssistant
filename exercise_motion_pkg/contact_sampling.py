@@ -80,7 +80,7 @@ def mirrored_leg_pairs_in_phase(points, names, tolerance=0.0005):
     articulation. This is the sample-time half of the shared
     ``mirrored_leg_coupling_authority`` semantics.
     """
-    from .controlled_motion import canonical_bilateral_reference
+    from .fit_geometry import canonical_bilateral_reference
 
     points = np.asarray(points, dtype=float)
     leg_joints = [names.index(f'{side}_{part}')

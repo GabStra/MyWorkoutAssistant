@@ -13,7 +13,7 @@ def sample_rig_pose_coordinates(rig, cursors, *, wrap=False):
     # rotation interpolation. Re-apply the same analytic clamp on samples so
     # residual, export, and playback validate one consistent neck attachment.
     from .kinematic_policy import ANATOMY_FIT_MARGIN
-    from .controlled_motion import project_neck_attachment_values
+    from .fit_geometry import project_neck_attachment_values
     from .anatomy_constraints import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
     names = list(rig['jointNames'])
     active = [names.index(name) for name in rig['rotationJointNames']]
@@ -31,7 +31,7 @@ def sample_rig_pose_coordinates(rig, cursors, *, wrap=False):
 
 def _project_sampled_sibling_socket(rig, coordinates, maximum_lateral_ratio):
     """Clamp against posed sibling collars, not their neutral offset plane."""
-    from .controlled_motion import align_vectors
+    from .fit_geometry import align_vectors
 
     names = rig['jointNames']
     slots = {name: 3 + 3*i for i, name in enumerate(rig['rotationJointNames'])}

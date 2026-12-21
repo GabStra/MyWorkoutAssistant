@@ -382,7 +382,7 @@ def _encode_root_adjusted_pose(rig, coordinates, specs, offsets):
 
 def _quarter_angle_deltas(rig, coordinates, tracks, reference, fps, cursors,
                           *, preserve_keys=True):
-    from .controlled_motion import _sampling_payload
+    from .fit_identity import _sampling_payload
     from .contact_sampling import sample_contact_foot_tracks
     from .rig_sampling import sample_rig
 
@@ -594,7 +594,7 @@ def _propose_camera_ray_mirrored_free_foot_repair(
         rig, coordinates, *, payload, source_projection_constraint,
         anatomical_reference, pinned, deadline, cyclic=False):
     """Fit one bounded mirrored yaw/pitch pair for unpinned, non-owned feet."""
-    from .controlled_motion import _source_foot_ray_fit_evidence
+    from .fit_observations import _source_foot_ray_fit_evidence
     from .contact_sampling import build_contact_foot_tracks
 
     if monotonic() >= deadline:
@@ -768,7 +768,7 @@ def _propose_camera_ray_mirrored_toe_repair(
     candidate validator remains the final owner of all anatomy, support,
     source, playback, and temporal checks.
     """
-    from .controlled_motion import _source_foot_ray_fit_evidence
+    from .fit_observations import _source_foot_ray_fit_evidence
     from .contact_sampling import build_contact_foot_tracks
 
     if monotonic() >= deadline or (payload.get('canonicalExecution') or {}).get('legs') != 'mirrored':
@@ -944,10 +944,7 @@ def _coupled_root_fit(
     jerk_limit, body_scale,
 ):
     """Solve the complete root-offset trajectory with contact and temporal rows."""
-    from .controlled_motion import (
-        _source_projection_fit_rows,
-        root_relative_acceleration,
-    )
+    from .fit_observations import _source_projection_fit_rows, root_relative_acceleration
 
     coordinates = np.asarray(coordinates, dtype=float)
     reference = np.asarray(reference, dtype=float)

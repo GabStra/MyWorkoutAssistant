@@ -487,7 +487,7 @@ def _native_side_axes_for_coordinates(rig, coordinates, evidence, frame_indices=
     one rigid shoe deform during a claimed stationary contact.
     """
     if publication and getattr(rig, 'material_frames', None) is not None:
-        from .controlled_motion import _sampling_payload
+        from .fit_identity import _sampling_payload
         from .material_axes import material_axes
         values = np.asarray(coordinates, dtype=float).reshape(-1, rig.width)
         positions = (frame_positions if frame_positions is not None else
@@ -636,7 +636,7 @@ def _head_articulation_residual(points, reference, names):
 
 
 def _head_articulation_dependencies(rig, points):
-    from .controlled_motion import joint_dependencies
+    from .fit_identity import joint_dependencies
     if not _head_articulation_residual(points, points, rig.names).shape[1]:
         return np.empty((0, rig.width))
     return joint_dependencies(rig, ('pelvis', 'left_hip', 'right_hip', 'neck', 'head'))[None, :]

@@ -63,7 +63,7 @@ def alignment_errors(points, reference_features, names, evidence, *, bounded=Fal
 def alignment_dependencies(rig, evidence):
     if support_normal(evidence, rig.names) is None:
         return np.empty((0, rig.width))
-    from .controlled_motion import joint_dependencies
+    from .fit_identity import joint_dependencies
     return np.array([joint_dependencies(rig, ANCHORS),
                      *(joint_dependencies(rig, ANCHORS+(n,)) for n in SPINE),
                      joint_dependencies(rig, ('left_hip', 'right_hip')),
@@ -151,7 +151,7 @@ def contact_consistent_policy_target(points, names, execution, pinned, anchors, 
                                      root_index=0, root_reference=None):
     """Place contacts before deriving the mirrored target of an unsupported chain."""
     from .motion_placement import contact_consistent_target
-    from .controlled_motion import canonical_bilateral_reference
+    from .fit_geometry import canonical_bilateral_reference
 
     points, _, placement = contact_consistent_target(
         points, pinned, anchors, root_index=root_index, root_reference=root_reference)
@@ -170,7 +170,7 @@ def policy_alignment_errors(points, names, execution, pinned=None):
     if not any(mode == 'mirrored' or group == 'torso' and mode in {'sagittal', 'support_aligned'}
                for group, mode in (execution or {}).items()):
         return np.empty((len(points), 0))
-    from .controlled_motion import canonical_bilateral_reference
+    from .fit_geometry import canonical_bilateral_reference
     projected = canonical_bilateral_reference(
         points, names, execution,
         authoritative_sides=authoritative_mirror_sides(pinned, names, execution))

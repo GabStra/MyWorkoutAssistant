@@ -514,7 +514,8 @@ def temporal_gate_metrics_and_jacobian(
     if any(value is not None for value in settling_inputs):
         if any(value is None for value in settling_inputs):
             raise ValueError('settling weights, limit, and fps must be supplied together')
-        from .controlled_motion import body_relative_points, weighted_settling_speed
+        from .fit_observations import body_relative_points
+        from .fit_constraints import weighted_settling_speed
         from .sequence_geometry import frame_basis
         from .motion_metrics import body_orientation_axes
 
@@ -618,7 +619,8 @@ def canonical_pose_metrics_and_jacobian(coordinates, rig, policy, *, projected_c
     rows and the Jacobian is a matching all-zero matrix. Every evaluation refreshes
     pose-derived contact-track geometry while preserving activity and anchor IDs.
     """
-    from .controlled_motion import canonical_bilateral_reference, KEYFRAME_CONTACT_LIMIT_METERS
+    from .fit_geometry import canonical_bilateral_reference
+    from .fit_projection import KEYFRAME_CONTACT_LIMIT_METERS
     from .rig_sampling import sample_rig
     from .contact_interpolation import refresh_contact_foot_tracks
     values=np.asarray(coordinates,dtype=float).reshape(-1,rig.width); count=len(values)

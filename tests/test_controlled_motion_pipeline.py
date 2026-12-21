@@ -1139,6 +1139,8 @@ def test_controlled_fit_queue_wait_uses_exercise_timeout(monkeypatch):
     controlled_motion.fit_controlled_motion({}, timeout_seconds=10.0)
     assert captured == {
         'slotTimeoutSeconds': 10.0,
+        'cycle_only': False,
+        'retained_interval_reserve_seconds': 0.0,
         'max_evaluations': None,
         'timeout_seconds': 6.0,
     }

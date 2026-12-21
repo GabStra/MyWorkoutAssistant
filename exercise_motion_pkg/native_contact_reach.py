@@ -114,7 +114,8 @@ class NativeContactReachConstraint:
         self._values = None
 
     def residual(self, values):
-        from .controlled_motion import _refresh_native_foot_contact_tracks, _sampling_payload
+        from .fit_constraints import _refresh_native_foot_contact_tracks
+        from .fit_identity import _sampling_payload
         from .rig_playback import sample_contact_reach_margins
 
         values = np.asarray(values, dtype=float).reshape(self.rig.initial.shape)

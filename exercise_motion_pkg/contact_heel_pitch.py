@@ -115,7 +115,7 @@ def calibrate_anatomical_heel_markers(payload, points, names, projection, observ
             return {}
         # Neutral rig placement follows the existing explicit technique policy,
         # independently of subsequent fitted/support-corrected candidate joints.
-        from .controlled_motion import canonical_bilateral_reference
+        from .fit_geometry import canonical_bilateral_reference
         source_points = canonical_bilateral_reference(
             source_points, names, payload.get('canonicalExecution') or {})
     except (KeyError, ValueError, TypeError):

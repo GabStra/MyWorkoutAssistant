@@ -283,9 +283,9 @@ def _refine_stance(problem, close, initial, side, trajectory, hold_weights, smoo
     """Fit the closed chain in place, measuring holds in the moving body frame."""
     from scipy import sparse
     from scipy.sparse.linalg import spsolve
-    from .controlled_motion import (
-        SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO, body_relative_points,
-        hinge_coordinates, transported_hinge_dots,
+    from .fit_observations import (
+        SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO, body_relative_points, hinge_coordinates,
+        transported_hinge_dots,
     )
     from .anatomy_constraints import ARTICULATIONS, angles, torso_bend_floor
 
@@ -577,7 +577,7 @@ def close_mirrored_stance(problem, coordinates, side, anchor_frame, trajectory, 
 
     origin = row[ankle] + .5 * sole
     if getattr(problem, 'geometry', None) and getattr(rig, 'material_frames', None):
-        from .controlled_motion import _sampling_payload
+        from .fit_identity import _sampling_payload
         sampling = _sampling_payload(rig, coordinates)
         axes = material_axes(sampling, [anchor_frame], coordinates=coordinates[[anchor_frame]])
         vertices = sole_vertices(points[[anchor_frame]], names, axes, problem.geometry, side)[0]
@@ -723,7 +723,7 @@ def mirrored_source_gauge(frames):
 def plant_ankles(rig, points, stationary, mirrored):
     """Transport knee poles to stationary ankle targets, retaining leg lengths."""
     from .contact_sampling import _solve_knee
-    from .controlled_motion import align_vectors
+    from .fit_geometry import align_vectors
     names = rig['jointNames']
     q = np.array(rig['coordinates'], dtype=float)
     points = points.copy()

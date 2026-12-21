@@ -477,7 +477,7 @@ def trusted_fit_endpoint_targets(context, *, source_digest, candidate,
     # envelope rows cross the placement boundary; inverse-transforming the full
     # matrix would shift untouched rows (notably when originAfterRotation != 0).
     if placed_rows:
-        from .controlled_motion import _unplace_candidate_reference
+        from .fit_reference import _unplace_candidate_reference
         placed = np.zeros_like(targets)
         for frame, index, xyz in placed_rows:
             placed[frame, index] = xyz

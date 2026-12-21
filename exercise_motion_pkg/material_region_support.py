@@ -172,7 +172,7 @@ def native_region_geometry(payload, points=None, cursors=None, *, dense_margins_
     reasons = [] if passed else ['material_region_surface_geometry_mismatch']
     projected_error = None
     if any(contact.get('sourceImageRegion') for contact in contacts):
-        from .controlled_motion import _prepare_source_projection_fit_constraints
+        from .fit_projection import _prepare_source_projection_fit_constraints
         constraint = _prepare_source_projection_fit_constraints(
             payload, payload['frames'], names, keyframes, np.zeros(keyframes.shape[:2], dtype=bool), 1.)
         if not constraint.get('available'):
@@ -239,7 +239,13 @@ def calibrate_material_regions(rig, payload, coordinates, pinned, targets,
     from time import monotonic
     from scipy.optimize import least_squares
     from copy import deepcopy, copy
-    from . import controlled_motion as c
+    from .fit_projection import (
+        ANATOMY_FIT_WEIGHT,
+        CONTACT_FIT_WEIGHT,
+        fit_anatomy_structure_residuals,
+        support_initialization_articulation_regressions,
+    )
+    from .fit_observations import SUPPORT_ARTICULATION_FIT_WEIGHT, _source_projection_fit_rows
     from .shoe_floor import ShoeFloorConstraint
     sides = observed_region_sides(payload)
     if not sides:
@@ -356,7 +362,7 @@ def calibrate_material_regions(rig, payload, coordinates, pinned, targets,
                                                                source_constraint, image_aspect,
                                                                image_height=retained['sourcePose']['imageHeight']).ravel())
         guards = dict.fromkeys(keys, 0.)
-        for event in c.support_initialization_articulation_regressions(
+        for event in support_initialization_articulation_regressions(
                 reference, points, rig.names, fps=fps,
                 direction_authority=direction_authority):
             delta = (event['minimumPreservedRatio'] - event['preservedRatio']
@@ -364,10 +370,10 @@ def calibrate_material_regions(rig, payload, coordinates, pinned, targets,
                          event.get('p95ChangeDegrees', event.get('changeDegrees', 0.))
                          - event.get('toleranceDegrees', 0.)))
             guards[(event['feature'], event.get('frameIndex', -1))] = max(0., delta)
-        rows = np.r_[c._source_projection_fit_rows(points, source_constraint),
-                     c.CONTACT_FIT_WEIGHT * (points - targets)[pinned].ravel(),
-                     c.SUPPORT_ARTICULATION_FIT_WEIGHT * np.asarray([guards[key] for key in keys]),
-                     c.ANATOMY_FIT_WEIGHT * c.fit_anatomy_structure_residuals(
+        rows = np.r_[_source_projection_fit_rows(points, source_constraint),
+                     CONTACT_FIT_WEIGHT * (points - targets)[pinned].ravel(),
+                     SUPPORT_ARTICULATION_FIT_WEIGHT * np.asarray([guards[key] for key in keys]),
+                     ANATOMY_FIT_WEIGHT * fit_anatomy_structure_residuals(
                          points, rig.names, reference).ravel(),
                      2000. * np.concatenate(region_rows),
                      np.concatenate(image_rows),
@@ -398,7 +404,7 @@ def calibrate_material_regions(rig, payload, coordinates, pinned, targets,
     deadline = saved_deadline
     q = unpack(values)
     points = rig.decode(q)
-    guards = c.support_initialization_articulation_regressions(
+    guards = support_initialization_articulation_regressions(
         reference, points, rig.names, fps=fps, direction_authority=direction_authority)
     material_rows = np.concatenate([finite_patch_shoe_errors(
         shoes.material_vertices(shoes.points, shoes.resolved, shoes.scale)[side], contact)
@@ -411,7 +417,7 @@ def calibrate_material_regions(rig, payload, coordinates, pinned, targets,
                           for contact, region in zip(contacts, image_regions))
     passed = (error <= TOLERANCE_METERS and penetration <= PLAYBACK_FLOOR_LIMIT_METERS
               and projected_error <= 1e-9 and not guards
-              and np.max(c.fit_anatomy_structure_residuals(points, rig.names, reference), initial=0.) < 1e-6)
+              and np.max(fit_anatomy_structure_residuals(points, rig.names, reference), initial=0.) < 1e-6)
     report = {'required': True, 'passed': bool(passed), **status,
               'maximumSurfaceErrorMeters': error, 'articulationRegressions': guards,
               'maximumMaterialPenetrationMeters': penetration,

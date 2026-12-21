@@ -249,7 +249,7 @@ def geometry_constraint_errors(points, names, evidence, *, frame_positions=None,
 
 def geometry_dependencies(rig, evidence):
     """Sparse dependency rows in exactly the same order as geometry_errors."""
-    from .controlled_motion import joint_dependencies
+    from .fit_identity import joint_dependencies
     rows = []
     for contact in evidence.get('soleContacts', []):
         knee, ankle, toe = contact['joints']
@@ -367,9 +367,8 @@ def calibrate_support_pose(rig, points, evidence, alignment_reference=None, *, a
     from scipy.optimize import least_squares
     from .anatomy_constraints import anatomical_structure_residuals, collision_clearances, body_scale
     from .kinematic_policy import ANATOMY_FIT_MARGIN, PLAYBACK_FLOOR_LIMIT_METERS
-    from .controlled_motion import (
-        SUPPORT_HEAD_ARTICULATION_FIT_WEIGHT,
-        SUPPORT_REFERENCE_CONTACT_LIMIT_METERS,
+    from .fit_constraints import (
+        SUPPORT_HEAD_ARTICULATION_FIT_WEIGHT, SUPPORT_REFERENCE_CONTACT_LIMIT_METERS,
     )
 
     if evidence.get('status') != 'confirmed' or not evidence_is_complete(evidence, rig.names):
@@ -434,7 +433,7 @@ def calibrate_support_pose(rig, points, evidence, alignment_reference=None, *, a
         marker_evidence = {**local_geometry, '_nativeFootMaterialTracks': native_foot_tracks}
         axes = _native_side_axes_for_coordinates(
             rig, values, marker_evidence, [closest]) or {}
-        from .controlled_motion import _source_native_marker_vector_fit_rows
+        from .fit_observations import _source_native_marker_vector_fit_rows
         return _source_native_marker_vector_fit_rows(
             candidate, marker_constraint, axes)
 
@@ -490,7 +489,8 @@ def calibrate_support_pose(rig, points, evidence, alignment_reference=None, *, a
     # the residual's exact row order) so grouped differences cost a dozen
     # evaluations per Jacobian instead of seventy, with identical values.
     from .anatomy_constraints import collision_specs
-    from .controlled_motion import joint_dependencies, anatomical_structure_dependencies
+    from .fit_identity import joint_dependencies
+    from .fit_constraints import anatomical_structure_dependencies
     initial_points = rig.decode(initial[None, :])
     rows: list[np.ndarray] = []
     for index, _name in enumerate(rig.names):
@@ -632,7 +632,7 @@ def preserve_free_limb_motion(rig, original, stationary_names, frozen_columns):
     rotations transports its calibration twist into the arms and changes grip.
     """
     from scipy.spatial.transform import Rotation
-    from .controlled_motion import align_vectors
+    from .fit_geometry import align_vectors
 
     anchored = {rig.names.index(n) for n in stationary_names}
     calibrated = rig.decode(rig.initial)
@@ -696,7 +696,7 @@ def _support_foot_p95_rows(rig, coordinates, reference, direction_authority=None
     ``heading_authority`` optionally removes heading rows whose yaw is owned by
     observed camera rays; pitch rows keep their existing qualified mask.
     """
-    from .controlled_motion import support_foot_direction_changes
+    from .fit_projection import support_foot_direction_changes
     from .anatomy_constraints import ARTICULATIONS
     from scipy.sparse import csr_matrix
     points = rig.decode(coordinates)
@@ -759,15 +759,12 @@ def restore_supported_foot_directions(rig, coordinates, reference, evidence, dea
     from copy import deepcopy
     from scipy.sparse import csr_matrix, vstack
     from .anatomy_constraints import ARTICULATIONS
-    from .controlled_motion import (
-        TRAJECTORY_SOLVER_FTOL,
-        _source_foot_pose_constraint,
-        _sampling_payload,
-        supported_reference_projection_metrics,
-        support_initialization_articulation_regressions,
-    )
+    from .fit_constraints import TRAJECTORY_SOLVER_FTOL, supported_reference_projection_metrics
     from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
     from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+    from .fit_observations import _source_foot_pose_constraint
+    from .fit_identity import _sampling_payload
+    from .fit_projection import support_initialization_articulation_regressions
     from .anatomy_constraints import CHEST_ATTACHMENT_MAX_ANGLE_RADIANS, body_scale
     from .trajectory_restoration import (_append_active_anatomy_metrics,
         inequality_gate_restoration_step, representable_backtracking_trials)
@@ -884,11 +881,8 @@ def initialize_supported_motion(rig, original, evidence, pose, calibration, dead
     """Project observed articulation onto contacts without locking ancestors."""
     from time import monotonic
     from scipy.sparse import eye, kron, csr_matrix, vstack
-    from .controlled_motion import (
-        joint_dependencies,
-        solve_trajectory,
-        SUPPORT_HEAD_ARTICULATION_FIT_WEIGHT,
-    )
+    from .fit_identity import joint_dependencies
+    from .fit_constraints import solve_trajectory, SUPPORT_HEAD_ARTICULATION_FIT_WEIGHT
     from .kinematic_policy import ANATOMY_FIT_MARGIN, PLAYBACK_FLOOR_LIMIT_METERS
     from .anatomy_constraints import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
     from .anatomy_constraints import collision_clearances, collision_specs, body_scale
@@ -904,8 +898,9 @@ def initialize_supported_motion(rig, original, evidence, pose, calibration, dead
         anatomy_span_targets = {label: target for label, (_, target) in
                                 span_rigidity_violations(original, rig.names).items()}
     count = len(original)
-    from .controlled_motion import (hinge_coordinates, source_hinge_reliability,
-                                    reliable_knee_hinge_residuals, reliable_knee_hinge_dependencies)
+    from .fit_observations import hinge_coordinates
+    from .fit_projection import source_hinge_reliability, reliable_knee_hinge_residuals
+    from .fit_constraints import reliable_knee_hinge_dependencies
     hinge_reference = None
     if angular_reference is not None:
         parent, bend, sine = hinge_coordinates(angular_reference, rig.names)
@@ -971,7 +966,8 @@ def initialize_supported_motion(rig, original, evidence, pose, calibration, dead
              if shoe_payload else None)
     entry_shoe_floor = (np.minimum(shoes.heights(source_coordinates.ravel(), check=False),
                                   -PLAYBACK_FLOOR_LIMIT_METERS) if shoes is not None else None)
-    from .controlled_motion import SUPPORT_ARTICULATION_FIT_WEIGHT, support_articulation_guard_required
+    from .fit_observations import SUPPORT_ARTICULATION_FIT_WEIGHT
+    from .fit_constraints import support_articulation_guard_required
     foot_indices = [index for index, name in enumerate(rig.names) if name.endswith(('_ankle', '_foot'))]
     foot_contact_owned = bool(foot_indices and np.any(contact_active[:, foot_indices]))
     guard_reference = (angular_reference if frame_positions is None and angular_reference is not None

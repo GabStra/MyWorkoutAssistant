@@ -134,7 +134,7 @@ def sampled_path_rows(rig, points, axes, tracks, *, geometry, scale, floor, fps,
             sampled, names, reference=reference_samples, margin=ANATOMY_FIT_MARGIN)
         rows = np.c_[rows, anatomy*100]
         if reference_hinges is not None:
-            from .controlled_motion import reliable_knee_hinge_residuals
+            from .fit_projection import reliable_knee_hinge_residuals
             rows = np.c_[rows, reliable_knee_hinge_residuals(
                 sampled, names, *reference_hinges, basis_points=reference_samples)]
         _, orientations = sampled_orientation_frames(
@@ -214,7 +214,8 @@ def reconstruct_main_path(payload, *, moving_support, native_geometry, foot_scal
         if not wrap:
             clock = np.minimum(clock, n-1)
         reference_samples = sample_rig(sampling_context, clock, wrap=wrap)
-        from .controlled_motion import hinge_coordinates, source_hinge_reliability
+        from .fit_observations import hinge_coordinates
+        from .fit_projection import source_hinge_reliability
         parent, bend, strength = hinge_coordinates(reference_samples, names)
         reference_hinges = (parent, bend, source_hinge_reliability(
             parent, bend, strength, 4*float(payload["fps"])))

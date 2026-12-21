@@ -343,7 +343,7 @@ def exact_canonical_coordinates(fixed_rig, execution, authoritative_sides=None):
     if legs:
         _mirror_legs(coordinates, names, index, parents, offsets, slots, order, root, authority)
     if arms:
-        from .controlled_motion import exact_mirrored_arm_coordinates
+        from .fit_identity import exact_mirrored_arm_coordinates
 
         coordinates = exact_mirrored_arm_coordinates(
             {**fixed_rig, "coordinates": coordinates}, execution)
@@ -362,7 +362,7 @@ def exact_canonical_coordinate_jacobian(fixed_rig, execution, authoritative_side
     if not (torso or legs or arms):
         return eye(values.size, format="csr")
     if arms and not torso and not legs:
-        from .controlled_motion import exact_mirrored_arm_coordinate_jacobian
+        from .fit_identity import exact_mirrored_arm_coordinate_jacobian
 
         return exact_mirrored_arm_coordinate_jacobian(fixed_rig, execution)
     frames, width = values.shape
