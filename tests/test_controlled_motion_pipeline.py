@@ -584,8 +584,7 @@ def test_pipeline_reuse_skips_earlier_positional_repairs(monkeypatch):
     assert pose_digest(result)==before
 
 
-def test_support_materialization_keeps_source_and_rig_evidence_separate(monkeypatch):
-    from exercise_motion_pkg import body_support_observation, controlled_motion, support_geometry
+def test_support_materialization_keeps_source_and_rig_evidence_separate():
     from exercise_motion_pkg import scene_placement
     from exercise_motion_pkg.contact_constraints import (
         _source_evidence_from_motion_space, motion_space_support_evidence,
@@ -593,11 +592,12 @@ def test_support_materialization_keeps_source_and_rig_evidence_separate(monkeypa
     )
     from exercise_motion_pkg.sequence_stabilization import contact_mask
 
-    payload = accepted_payload()
+    payload = scene_placement.normalize_scene_placement(accepted_payload())
     payload['sourcePoseCameraReference'] = {
         'camera': {'bilateralAssignment': 'swapped'},
     }
     source_evidence = {
+        'supportContacts': [],
         'contacts': [{'jointName': 'left_foot', 'contactMotion': 'stationary'}],
     }
     rig_evidence = {
@@ -608,21 +608,22 @@ def test_support_materialization_keeps_source_and_rig_evidence_separate(monkeypa
     payload['sourceFootSupportEvidence'] = copy.deepcopy(source_evidence)
     source_view = motion_space_support_evidence(payload)
     payload['motionSpaceSupportEvidence'] = copy.deepcopy(source_view)
-    monkeypatch.setattr(support_geometry, 'declare_support_requirements', lambda *_: None)
-    for name in ('materialize_body_support', 'materialize_hand_support',
-                 'materialize_observed_ground_contacts'):
-        monkeypatch.setattr(body_support_observation, name, lambda *_: None)
-    monkeypatch.setattr(body_support_observation, 'materialize_stationary_sole_support',
-                        lambda _: copy.deepcopy(rig_evidence))
-    monkeypatch.setattr(controlled_motion, 'can_reuse_controlled_motion', lambda _: True)
-    monkeypatch.setattr(scene_placement, 'normalize_scene_placement', lambda value: value)
+    payload['controlledMotionFit']['outputPoseDigest'] = pose_digest(payload)
     payload['controlledMotionFit']['fitSourceEvidenceDigest'] = (
         controlled_motion_fit_source_evidence_digest(payload)
     )
 
-    result, _ = bake_and_rank.constrain_baked_payload_to_source_articulation(payload)
+    assert can_reuse_controlled_motion(payload)
+    result, report = bake_and_rank.constrain_baked_payload_to_source_articulation(payload)
 
-    assert result is payload
+    # Retained-source preparation attaches its report to a copy of the input.
+    assert result is not payload
+    assert 'retainedSourceCyclePreparation' in result
+    assert 'retainedSourceCyclePreparation' not in payload
+    assert report['reason'] == 'controlled_motion_reused'
+    assert result['controlledMotionFit']['reused'] is True
+    assert pose_digest(result) == pose_digest(payload)
+    assert payload['sourceFootSupportEvidence'] == source_evidence
     assert result['sourceFootSupportEvidence'] == source_evidence
     assert result['motionSpaceSupportEvidence'] == source_view
     assert _source_evidence_from_motion_space(result['motionSpaceSupportEvidence']) == source_evidence
@@ -630,8 +631,6 @@ def test_support_materialization_keeps_source_and_rig_evidence_separate(monkeypa
     with fit_motion_space_support_evidence_scope(result, rig_evidence):
         assert pose_digest(result) == portable_digest
 
-    monkeypatch.setattr(body_support_observation, 'materialize_stationary_sole_support',
-                        lambda _: copy.deepcopy(rig_evidence))
     pinned = contact_mask(result, result['jointNames'], len(result['frames']))
     assert pinned[:, result['jointNames'].index('right_foot')].all()
     assert not pinned[:, result['jointNames'].index('left_foot')].any()
@@ -696,7 +695,7 @@ def test_stale_materialized_source_recovers_only_matching_valid_rig_view():
 
 def test_timed_contact_rematerialization_preserves_swapped_source_digest():
     from exercise_motion_pkg.body_support_observation import (
-        materialize_timed_visual_contact_points,
+        CONTACT_TIMELINE_POLICY_VERSION, materialize_timed_visual_contact_points,
     )
     from exercise_motion_pkg.contact_constraints import (
         _source_evidence_from_motion_space, motion_space_support_evidence,
@@ -712,7 +711,7 @@ def test_timed_contact_rematerialization_preserves_swapped_source_digest():
             'sourceVideoSha256': digest,
             'contactTimeline': {
                 'schemaVersion': 1,
-                'policyVersion': 1,
+                'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
                 'source': 'exact_source_visual_contact_timeline',
                 'sourceVideoSha256': digest,
                 'sourceClock': 'video_frame_zero_seconds',
