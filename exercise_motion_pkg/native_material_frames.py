@@ -683,7 +683,7 @@ def partial_forefoot_stance(problem, sampling, tracks):
 def mirrored_forefoot_stance(problem, sampling, tracks):
     """Close mirrored leg chains on two stationary toes without editing either binding."""
     from .canonical_rig_projection import exact_canonical_coordinates
-    from .joint_plant_initialization import _canonical_stance_heading_seed
+    from .sole_orientation import _canonical_stance_heading_seed
 
     rig = problem.rig
     q = sampling['coordinates']

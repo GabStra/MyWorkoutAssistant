@@ -253,7 +253,7 @@ def realize_leg_grounding(points, names, side, delta):
     length are preserved); the knee is re-solved against the fixed hip with the
     original ankle->toe heading.  Returns ``(points, reachable_mask)``.
     """
-    from .foot_kinematics import _flat_leg_pose, _source_knee_poles
+    from .leg_geometry import _flat_leg_pose, _source_knee_poles
 
     names = list(names)
     hip, knee, ankle, toe = (
@@ -347,7 +347,7 @@ def realize_bilateral_root_articulation(
             raise ValueError("support mask shape mismatch")
         support_masks[side] = mask
 
-    from .foot_kinematics import _flat_leg_pose, _source_knee_poles
+    from .leg_geometry import _flat_leg_pose, _source_knee_poles
 
     leg = {}
     for side in sides:

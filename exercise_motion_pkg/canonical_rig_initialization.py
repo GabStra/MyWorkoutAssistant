@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from .rig_playback import RIG_NUMERICAL_CONSISTENCY_METERS
-from .support_alignment import authoritative_mirror_sides
+from .mirror_policy import authoritative_mirror_sides
 
 
 def propose_canonical_contact_rig(coordinates, rig, execution, pinned, contact_targets,

@@ -493,7 +493,7 @@ def fit_chain_rotations(
     its source bone lengths. The body's moving coordinate frame prevents a
     whole-body turn from being mistaken for articulation noise.
     """
-    from .structural_refinement import _body_local_frame
+    from .body_frame import _body_local_frame
 
     if source.frame_count < 3 or any(
         name not in frame.joints for frame in source.frames for name in chain

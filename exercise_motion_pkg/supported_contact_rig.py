@@ -581,7 +581,7 @@ def mirrored_leg_coupling_authority(rig, coordinates, native_tracks, execution,
         return None
     if source_contact_pinned is None:
         return None
-    from .support_alignment import authoritative_mirror_sides
+    from .mirror_policy import authoritative_mirror_sides
 
     authority = authoritative_mirror_sides(
         source_contact_pinned, rig.names, execution).get('legs')

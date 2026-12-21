@@ -1,5 +1,7 @@
 """Bounded local restoration on the serialized, projected material trajectory."""
 
+from .material_phase_keys import recompile_material_phase_keys
+
 import json
 from time import perf_counter
 
@@ -207,45 +209,6 @@ def branch_aware_native_restoration(chart, oracle, state, directions, groups, *,
         _, state, (payload, margins, ids, vectors, rms, temporal) = best
     report["sampledFeasible"] = bool(np.all(margins >= 0))
     return payload, report
-
-
-def recompile_material_phase_keys(owner, previous, current, *, body):
-    """Keep the authoritative wire curve synchronized with changed pose keys.
-
-    Preserve the existing rate *offsets*, not stale polynomial coefficients.
-    Unsupported curve representations fail closed instead of silently ignoring
-    the requested key edit. An unchanged key set retains the exact track.
-    """
-    from .material_phase_playback import (
-        compile_periodic_body_phase, compile_periodic_object_phase,
-        periodic_body_phase_rate_offsets, sample_phase_track,
-    )
-
-    track = owner.get("materialPhaseTrack")
-    unchanged = np.array_equal(previous, current) if body else previous == current
-    if track is None or unchanged:
-        return
-    if track.get("version") != 1 or track.get("cyclic") is not True:
-        raise ValueError("key mutation requires a cyclic v1 material phase")
-    if body:
-        rates = periodic_body_phase_rate_offsets(track, previous)
-        owner["materialPhaseTrack"] = compile_periodic_body_phase(
-            current, rates, track["sourceBinding"])
-    else:
-        count = len(previous)
-        nominal = compile_periodic_object_phase(
-            previous, np.zeros((count, 6)), track["sourceBinding"])
-        actual_keys, velocity = sample_phase_track(
-            track, np.arange(count), wrap=True, count=count, width=7, with_velocity=True)
-        expected_keys, nominal_velocity = sample_phase_track(
-            nominal, np.arange(count), wrap=True, count=count, width=7, with_velocity=True)
-        if (not np.allclose(actual_keys[:, :3], expected_keys[:, :3], atol=1e-10, rtol=0.)
-                or not np.allclose(Rotation.from_quat(actual_keys[:, 3:]).as_matrix(),
-                                   Rotation.from_quat(expected_keys[:, 3:]).as_matrix(),
-                                   atol=1e-10, rtol=0.)):
-            raise ValueError("object phase does not represent its retained pose keys")
-        owner["materialPhaseTrack"] = compile_periodic_object_phase(
-            current, velocity - nominal_velocity, track["sourceBinding"])
 
 
 def construct_named_two_grip_keys(payload, rig, supporting_coordinates, pose_prior, *,
@@ -596,7 +559,7 @@ class ContactConsistentTrajectory:
                                count=self.count, width=7, with_velocity=True)[1]
             - sample_phase_track(nominal, np.arange(self.count), wrap=True,
                                  count=self.count, width=7, with_velocity=True)[1])
-        from .source_coupled_inference import _inferred_forefoot_episodes
+        from .periodic_contact_keys import _inferred_forefoot_episodes
         tracks = fixed.get("contactFootTracks") or {}
         self.support_keys = {
             side: np.asarray(sorted({
@@ -637,7 +600,7 @@ class ContactConsistentTrajectory:
         out = deepcopy(self.payload)
         w = self.body_width
         if self.support_keys:
-            from .source_coupled_inference import (
+            from .periodic_contact_keys import (
                 _rotate_foot_track_keys, _validate_foot_orientation_tracks,
             )
             tracks = out["fixedRig"]["contactFootTracks"]
@@ -669,7 +632,7 @@ class ContactConsistentTrajectory:
             pose["quaternionXYZW"] = (
                 Rotation.from_rotvec(change[3:]) * Rotation.from_quat(pose["quaternionXYZW"])
             ).as_quat().tolist()
-        from .source_coupled_inference import _roll_about_grip_line
+        from .periodic_contact_keys import _roll_about_grip_line
         translations = np.asarray([pose["translation"] for pose in shared["poses"]])
         rotations = Rotation.from_quat([pose["quaternionXYZW"] for pose in shared["poses"]])
         if self.depth_axis is not None:
@@ -692,7 +655,7 @@ class ContactConsistentTrajectory:
             out, self.rig, swivel, close_support=True,
             alternate_flex=False if branch is None else branch)
         out["fixedRig"].update(coordinates=closed.tolist(), materialPhaseTrack=phase)
-        from .source_coupled_inference import _publish_native_candidate_keys
+        from .periodic_contact_keys import _publish_native_candidate_keys
         _publish_native_candidate_keys(out, self.rig, self.q, closed)
         out.update(accepted=False, promotable=False, diagnosticOnly=True)
         from .controlled_motion import invalidate_changed_controlled_motion_receipt
@@ -717,7 +680,7 @@ class NativeMaterialKeyTrajectory:
                             np.full(3, .035), np.full(3, .45)]
         self.contact_axis_keys = []
         if inferred_contact_axes:
-            from .source_coupled_inference import _inferred_forefoot_episodes
+            from .periodic_contact_keys import _inferred_forefoot_episodes
 
             tracks = fixed.get("contactFootTracks") or {}
             if tracks.get("version") == 2:
@@ -731,7 +694,7 @@ class NativeMaterialKeyTrajectory:
             self.limits = np.r_[self.limits, np.full(3 * len(self.contact_axis_keys), .45)]
 
     def materialize(self, controls):
-        from .source_coupled_inference import _publish_native_candidate_keys
+        from .periodic_contact_keys import _publish_native_candidate_keys
 
         changes = np.asarray(controls, float).reshape(self.count, len(self.limits))
         candidate = json.loads(self.seed)
@@ -758,8 +721,9 @@ class NativeMaterialKeyTrajectory:
                 ).as_quat().tolist()
         _publish_native_candidate_keys(candidate, self.rig, self.coordinates, coordinates)
         if self.contact_axis_keys:
-            from .source_coupled_inference import (
-                _rotate_foot_track_keys, _validate_foot_orientation_tracks)
+            from .periodic_contact_keys import (
+                _rotate_foot_track_keys, _validate_foot_orientation_tracks,
+            )
 
             original = json.loads(self.seed)["fixedRig"]["contactFootTracks"]
             tracks = candidate["fixedRig"]["contactFootTracks"]

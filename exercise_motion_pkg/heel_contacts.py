@@ -7,7 +7,7 @@ from .contact_constraints import (
     contact_frame_bounds, is_observed_ground_contact, is_stationary_contact,
     motion_support_contacts, stationary_target_track,
 )
-from .foot_kinematics import HEEL_BEHIND_ANKLE_RATIO
+from .leg_geometry import HEEL_BEHIND_ANKLE_RATIO
 from .foot_geometry import material_foot_points
 
 

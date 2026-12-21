@@ -619,7 +619,7 @@ def condition_reference(points, names, native, sides):
 
 def level_soles(rig, points, native, sides, stationary=()):
     """Rotate the foot offset in ankle space without displacing the ankle."""
-    from .joint_plant_initialization import _flat_sole_foot_pitch
+    from .sole_orientation import _flat_sole_foot_pitch
     from .native_foot_geometry import native_foot_bone_frame
     names = rig['jointNames']
     q = np.array(rig['coordinates'], dtype=float)

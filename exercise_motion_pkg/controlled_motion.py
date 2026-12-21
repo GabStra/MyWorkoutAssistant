@@ -3311,7 +3311,7 @@ def canonical_bilateral_reference(points, names, execution, authoritative_sides=
     """Construct a technique target without changing observed source evidence."""
     points = np.asarray(points, dtype=float)
     result = points.copy()
-    from .support_alignment import BILATERAL_EXECUTION_CHAINS
+    from .mirror_policy import BILATERAL_EXECUTION_CHAINS
     chains = BILATERAL_EXECUTION_CHAINS
     authoritative_sides = authoritative_sides or {}
     if execution.get('torso') == 'sagittal':
@@ -6316,7 +6316,7 @@ def project_source_contact_articulation(coordinates, rig, reference, tracks,
     from .contact_heel_repair import _encode_targets
     from .foot_geometry import foot_scale_from_pose
     from .native_material_frames import material_axes
-    from .support_alignment import authoritative_mirror_sides
+    from .mirror_policy import authoritative_mirror_sides
 
     names = list(rig.names)
     coords = np.asarray(coordinates, dtype=float).copy()
@@ -7826,8 +7826,8 @@ def project_reliable_knee_hinge_planes(coordinates, rig, source_references, *,
     ``validate_rig_playback``. Existing hinge tolerances remain authoritative,
     with a half-degree interior margin for numerical/interpolation stability.
     """
-    from .foot_kinematics import _source_knee_poles, _transport_knee_poles
-    from .structural_refinement import _source_branch_is_temporally_supported
+    from .leg_geometry import _source_knee_poles, _transport_knee_poles
+    from .body_frame import _source_branch_is_temporally_supported
     from .rig_playback import sample_rig
 
     coords = np.asarray(coordinates, dtype=float).copy()
@@ -11491,7 +11491,7 @@ def hinge_coordinates(points, names, *, basis_points=None):
 
 
 def source_hinge_reliability(parent, bend, sine, fps):
-    from .structural_refinement import _source_branch_is_temporally_supported
+    from .body_frame import _source_branch_is_temporally_supported
     reliable = np.empty(sine.shape, dtype=bool)
     radius = max(1, round(fps * .1))
     for column in range(parent.shape[1]):
@@ -29581,10 +29581,12 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             refreshed_tracks, fit_support_evidence, body_support,
             local_geometry_evidence)
         return native_foot_tracks
-    from .support_alignment import (alignment_features, alignment_constraint_errors, alignment_dependencies, policy_alignment_errors, policy_alignment_dependencies,
-                                    POLICY_ALIGNMENT_FIT_WEIGHT,
-                                    validate_alignment, payload_alignment_reference,
-                                    authoritative_mirror_sides, contact_consistent_policy_target)
+    from .support_alignment import (
+        alignment_features, alignment_constraint_errors, alignment_dependencies,
+        policy_alignment_errors, policy_alignment_dependencies, POLICY_ALIGNMENT_FIT_WEIGHT,
+        validate_alignment, payload_alignment_reference, contact_consistent_policy_target,
+    )
+    from .mirror_policy import authoritative_mirror_sides
     alignment_source = payload_alignment_reference(payload)
     if alignment_source is None:
         # Preserve valid source structure, not a malformed relationship that
@@ -31919,7 +31921,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     }
     subframe_reference_parent, subframe_reference_bend, subframe_reference_sine = hinge_coordinates(
         subframe_articulation_reference, names)
-    from .structural_refinement import _source_branch_is_temporally_supported
+    from .body_frame import _source_branch_is_temporally_supported
     subframe_hinge_specs = [spec for spec in ARTICULATIONS
                             if spec[0].endswith(('_knee', '_elbow'))]
     knee_hinge_indices = [i for i, spec in enumerate(subframe_hinge_specs)

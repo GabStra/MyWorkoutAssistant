@@ -710,7 +710,7 @@ class ProductionTrajectory:
                  region_observations=None, source_observations=None, fps=30.,
                  fullsole_orientations=None):
         from .controlled_motion import _sampling_payload
-        from .joint_plant_initialization import _resolve_ankle_height_episodes
+        from .sole_orientation import _resolve_ankle_height_episodes
 
         self.rig, self.baseline, self.specs = rig, baseline.copy(), specs
         self.pins, self.targets = pins.copy(), targets.copy()
@@ -1322,7 +1322,7 @@ class ProductionTrajectory:
             transported_hinge_dots,
         )
         from .foot_geometry import shoe_vertices
-        from .joint_plant_initialization import _foot_pose_report
+        from .sole_orientation import _foot_pose_report
         from .physical_validation import ARTICULATIONS, angles, source_articulation_fit_bounds
         from .rig_playback import (
             PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS,
@@ -1503,7 +1503,7 @@ class ProductionTrajectory:
         # A relative episode owns stationarity, not the reconstruction's
         # absolute height. Use one mean of this candidate's stored key pose
         # for the whole episode, exactly as immutable playback validation does.
-        from .joint_plant_initialization import _resolve_ankle_height_episodes
+        from .sole_orientation import _resolve_ankle_height_episodes
         height_episodes = (_resolve_ankle_height_episodes(self.heights, points)
                            if self.regions else self.heights)
         for index, episode in enumerate(height_episodes):
@@ -1633,7 +1633,7 @@ class ProductionTrajectory:
         from .anatomical_repair import repair_residuals
         from .contact_interpolation import native_material_playback_residuals
         from .foot_geometry import shoe_vertices
-        from .joint_plant_initialization import _resolve_ankle_height_episodes
+        from .sole_orientation import _resolve_ankle_height_episodes
         from .rig_playback import (
             PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS,
             PLAYBACK_FLOOR_SOLVER_CLEARANCE_METERS,
@@ -4520,7 +4520,7 @@ def solve_coupled_trajectory(rig, baseline, specs, pins, targets, *, project,
                     seed_rotation @ np.swapaxes(base_rotation, -1, -2)).as_rotvec()
             initial[:problem.pose_size] = pose.ravel()
     if problem.regions:
-        from .joint_plant_initialization import _paired_material_seed
+        from .sole_orientation import _paired_material_seed
         initial = _paired_material_seed(problem, initial, bounds)
         q, offsets, report = _solve_observed_trajectory(
             problem, initial, bounds, deadline, coarse_seed=coarse_seed)
@@ -6485,7 +6485,7 @@ def _ankle_height_csr_jacobian(problem, active, expand, reduced, base_margins,
         _adjust_scheme_to_bounds, _compute_absolute_step, group_columns,
     )
     from scipy.sparse import csr_matrix
-    from .joint_plant_initialization import _resolve_ankle_height_episodes
+    from .sole_orientation import _resolve_ankle_height_episodes
 
     width = len(problem.labels)
     row_indices = np.asarray(row_indices, dtype=int)

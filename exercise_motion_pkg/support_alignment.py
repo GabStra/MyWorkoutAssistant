@@ -1,4 +1,6 @@
 """Preserve supported torso structure independently of placement and sag repair."""
+
+from .mirror_policy import BILATERAL_EXECUTION_CHAINS, authoritative_mirror_sides
 import numpy as np
 
 ANCHORS = ('pelvis', 'left_hip', 'right_hip', 'left_shoulder', 'right_shoulder')
@@ -117,10 +119,6 @@ def validate_payload_alignment(payload, points=None, cursors=None):
     return validate_alignment(points, original, names, evidence)
 
 
-BILATERAL_EXECUTION_CHAINS = {
-    'arms': ('shoulder', 'elbow', 'wrist', 'hand'),
-    'legs': ('hip', 'knee', 'ankle', 'foot'),
-}
 POLICY_ALIGNMENT_FIT_WEIGHT = 2000.
 
 
@@ -130,27 +128,6 @@ def mirrored_policy_joint_pairs(names, execution):
             for group, chain in BILATERAL_EXECUTION_CHAINS.items()
             if (execution or {}).get(group) == 'mirrored'
             for part in chain if {f'left_{part}', f'right_{part}'}.issubset(names)]
-
-
-def authoritative_mirror_sides(pinned, names, execution):
-    """Use the supported chain only when the opposite chain has no contact pins."""
-    if pinned is None:
-        return {}
-    mask = np.asarray(pinned, dtype=bool)
-    if mask.ndim != 2 or mask.shape[1] != len(names):
-        return {}
-    index = {name: position for position, name in enumerate(names)}
-    authority = {}
-    for group, chain in BILATERAL_EXECUTION_CHAINS.items():
-        if (execution or {}).get(group) != 'mirrored':
-            continue
-        supported = {}
-        for side in ('left', 'right'):
-            columns = [index[f'{side}_{part}'] for part in chain if f'{side}_{part}' in index]
-            supported[side] = bool(np.any(mask[:, columns])) if columns else False
-        if supported['left'] != supported['right']:
-            authority[group] = 'left' if supported['left'] else 'right'
-    return authority
 
 
 def world_fixed_mirror_groups(names, execution, pinned, anchors, authority):

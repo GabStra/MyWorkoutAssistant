@@ -103,7 +103,8 @@ from exercise_motion_pkg.foot_contact_observation import (
     source_pose_sample_interval_seconds,
 )
 from exercise_motion_pkg.source_support_tracking import FOOT_MATERIAL_POLICY_VERSION
-from exercise_motion_pkg.foot_kinematics import HEEL_BEHIND_ANKLE_RATIO, source_knee_angle_bounds
+from .leg_geometry import HEEL_BEHIND_ANKLE_RATIO
+from .foot_kinematics import source_knee_angle_bounds
 from exercise_motion_pkg.kinematic_cut import (
     DEFAULT_SPAN_PAD_SECONDS,
     MAX_POSE_OBSERVATION_GAP_SECONDS,
@@ -1444,6 +1445,9 @@ def candidate_result_has_terminal_quality_decision(result: dict[str, Any]) -> bo
 
 
 _TERMINAL_DECISION_CODE_INPUTS = (
+    "sole_orientation.py",
+    "body_frame.py",
+    "leg_geometry.py",
     "video_materialization_cache.py",
     "youtube_sanitization.py",
     "coupled_solver_worker.py",
@@ -43902,6 +43906,10 @@ def bake_preview_loops_with_playwright(
     }
     key, bake_key_components = cache_key_with_components(settings, [preview_html_path,
                               Path(__file__).with_name("browser_workers.py"),
+                              Path(__file__).with_name("sole_orientation.py"),
+                              Path(__file__).with_name("mirror_policy.py"),
+                              Path(__file__).with_name("body_frame.py"),
+                              Path(__file__).with_name("leg_geometry.py"),
                               Path(__file__).with_name("coupled_solver_worker.py"),
                               Path(__file__).with_name("coupled_playback.py"),
                               Path(__file__).with_name("equipment_grasp_inference.py"),

@@ -477,7 +477,7 @@ class PreparedHingeContext:
 def _hinge_body_frame(frame, label):
     """Knees are read in the pelvis frame; the chest twisting relative to the
     pelvis (which a symmetric torso removes) is not a knee bend-plane change."""
-    from .structural_refinement import _body_local_frame
+    from .body_frame import _body_local_frame
     return _body_local_frame(frame, pelvis_lateral=label.endswith('_knee'))
 
 
@@ -487,7 +487,7 @@ def hinge_direction_events(points, names, reference, *, fps=30., direction_autho
     index = {name: i for i, name in enumerate(names)}
     events = []
     from .models import MotionFrame
-    from .structural_refinement import (
+    from .body_frame import (
         _body_local_frame, _local_hinge_bend, _source_branch_is_temporally_supported,
         _transport_hinge_bend,
     )

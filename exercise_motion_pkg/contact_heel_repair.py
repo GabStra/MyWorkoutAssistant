@@ -9,7 +9,7 @@ from scipy.sparse import lil_matrix
 from scipy.spatial.transform import Rotation
 
 from .contact_interpolation import build_contact_foot_tracks
-from .foot_kinematics import _source_knee_poles, _transport_knee_poles
+from .leg_geometry import _source_knee_poles, _transport_knee_poles
 from .physical_validation import ARTICULATIONS, angles
 
 

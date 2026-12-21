@@ -10,7 +10,7 @@ from .models import MotionClip
 
 
 def repair_limb_bend_bursts(clip: MotionClip, *, maximum_burst_seconds: float = .12) -> tuple[MotionClip, dict]:
-    from .structural_refinement import _body_local_frame, _fixed_endpoint_bend
+    from .body_frame import _body_local_frame, _fixed_endpoint_bend
 
     if not math.isfinite(maximum_burst_seconds) or maximum_burst_seconds <= 0:
         raise ValueError("Maximum burst duration must be positive and finite")

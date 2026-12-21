@@ -20,7 +20,7 @@ from typing import Any, Callable
 
 import numpy as np
 
-from .foot_kinematics import HEEL_BEHIND_ANKLE_RATIO
+from .leg_geometry import HEEL_BEHIND_ANKLE_RATIO
 
 LEG_CHAIN_JOINTS = {
     "left": ("left_hip", "left_knee", "left_ankle", "left_foot"),

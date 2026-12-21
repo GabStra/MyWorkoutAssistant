@@ -967,7 +967,7 @@ def stationary_material_canonical_rotation(track, side, frame, sole_normal_local
     normal_local = normal_local / local_length
     normal = normal / normal_length
     reference_normal = left_handed @ normal_local
-    from .joint_plant_initialization import _native_fullsole_material_rotation
+    from .sole_orientation import _native_fullsole_material_rotation
     correction = _native_fullsole_material_rotation(
         reference_normal, direction, normal, direction)
     if correction is None or not np.isfinite(correction).all():
@@ -3212,7 +3212,7 @@ def _sample_leg_track(track, first, last, alpha, *, wrap, smooth_limiter):
 
 def _solve_knee(hip, knee, ankle, target_ankle, thigh_length, shin_length, side):
     """Reach the ankle with exact two-bone lengths and transported knee pole."""
-    from .foot_kinematics import _transport_knee_poles
+    from .leg_geometry import _transport_knee_poles
 
     def lengths(value, label):
         result = np.asarray(value, dtype=float)

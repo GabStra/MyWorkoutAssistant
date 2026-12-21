@@ -11,7 +11,7 @@ from .contact_constraints import InfeasibleContactCorrection
 
 class ContactTrajectory:
     def __init__(self, root, prepared, reach_constraints, fps, source_bounds):
-        from . import foot_kinematics as geometry
+        from . import leg_geometry as geometry
 
         self.geometry = geometry
         self.count = len(root)
