@@ -1843,7 +1843,7 @@ def run_staged_bake_wave(
         scene_backend()
     wave_started = time.perf_counter()
     if accelerator_phase is None:
-        from .staged_wave_service import WaveGpuGate
+        from .wave_admission import WaveGpuGate
         accelerator_phase = WaveGpuGate().phase
     # Speculative post-RECONSTRUCTION bake/fit must not oversubscribe the shared CPU fit.
     from .resource_budget import render_prefetch_enabled as is_render_prefetch_enabled

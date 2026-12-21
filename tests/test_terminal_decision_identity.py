@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from exercise_motion_pkg import bake_and_rank as bake
 
 
@@ -46,9 +48,10 @@ def test_pre_reconstruction_rejection_without_selected_cut_has_an_identity(tmp_p
     assert _identity(tmp_path, {"candidateSourceWindow": {"startSeconds": 1.0, "endSeconds": 2.0}}) is not None
 
 
-def test_terminal_identity_tracks_browser_runtime(tmp_path, monkeypatch):
+@pytest.mark.parametrize("module", ["fit_runtime.py", "wave_admission.py"])
+def test_terminal_identity_tracks_runtime_dependencies(tmp_path, monkeypatch, module):
     monkeypatch.setattr(bake, "__file__", str(tmp_path / "bake_and_rank.py"))
-    runtime = tmp_path / "fit_runtime.py"
+    runtime = tmp_path / module
     runtime.write_text("before")
     original = _identity(tmp_path, {})
     assert original and _identity(tmp_path, {}) == original

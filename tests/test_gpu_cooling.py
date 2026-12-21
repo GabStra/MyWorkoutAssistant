@@ -15,14 +15,14 @@ _temperature_probe = gpu_lock.query_gpu_temperature_c
 @pytest.fixture(autouse=True)
 def isolated_gpu_admission(tmp_path, monkeypatch):
     monkeypatch.setenv(gpu_lock.GPU_LOCK_PATH_ENV_VAR, str(tmp_path / "gpu.lock"))
-    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda: 45)
+    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda device=None: 45)
     monkeypatch.setattr(gpu_lock, "_TEMPERATURE_WARNING_SHOWN", False)
 
 
 def test_cooling_waits_until_resume_temperature(monkeypatch, capsys):
     temperatures = iter([80, 79, 75, 74])
     sleeps = []
-    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda: next(temperatures))
+    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda device=None: next(temperatures))
     monkeypatch.setattr(gpu_lock.time, "sleep", sleeps.append)
     gpu_lock.wait_for_gpu_cooling("reconstruction")
     assert sleeps == [2.0, 2.0, 2.0]
@@ -30,13 +30,13 @@ def test_cooling_waits_until_resume_temperature(monkeypatch, capsys):
 
 
 def test_cool_gpu_does_not_sleep(monkeypatch):
-    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda: 79)
+    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda device=None: 79)
     monkeypatch.setattr(gpu_lock.time, "sleep", lambda _: pytest.fail("Unexpected cooling pause"))
     gpu_lock.wait_for_gpu_cooling("review")
 
 
 def test_unavailable_temperature_warns_without_blocking(monkeypatch, capsys):
-    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda: None)
+    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda device=None: None)
     gpu_lock.wait_for_gpu_cooling("review")
     gpu_lock.wait_for_gpu_cooling("review")
     assert capsys.readouterr().err.count("temperature unavailable") == 1
@@ -44,7 +44,7 @@ def test_unavailable_temperature_warns_without_blocking(monkeypatch, capsys):
 
 def test_losing_temperature_during_cooling_does_not_admit_work(monkeypatch):
     temperatures = iter([80, None])
-    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda: next(temperatures))
+    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda device=None: next(temperatures))
     monkeypatch.setattr(gpu_lock.time, "sleep", lambda _: None)
     with pytest.raises(RuntimeError, match="became unavailable"):
         gpu_lock.wait_for_gpu_cooling("review")
@@ -56,25 +56,25 @@ def test_cooling_wait_is_bounded_and_releases_gpu_lease(monkeypatch, tmp_path, c
     monkeypatch.setattr(gpu_lock.time, "perf_counter", lambda: clock[0])
     monkeypatch.setattr(gpu_lock.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
     monkeypatch.setattr(gpu_lock, "GPU_COOLING_TIMEOUT_SECONDS", 4.0)
-    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda: 80)
+    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda device=None: 80)
     with pytest.raises(TimeoutError, match="cooling wait"):
         with gpu_lock.GlobalGpuLock(stage="reconstruction", deadline=candidate_budget):
             pytest.fail("Hot GPU admitted work")
     assert clock[0] == (candidate_budget or 4.0)
     assert not (tmp_path / "gpu.lock").exists()
-    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda: 45)
+    monkeypatch.setattr(gpu_lock, "query_gpu_temperature_c", lambda device=None: 45)
     with gpu_lock.GlobalGpuLock(stage="next"):
         pass
 
 
 def test_cooling_blocks_new_gpu_work_but_cpu_phase_and_active_work_continue(monkeypatch):
-    from exercise_motion_pkg.staged_wave_service import WaveGpuGate
+    from exercise_motion_pkg.wave_admission import WaveGpuGate
 
     cooling_started = threading.Event()
     active_finished = threading.Event()
     admitted = threading.Event()
 
-    def temperature():
+    def temperature(device=None):
         cooling_started.set()
         return 74 if active_finished.is_set() else 80
 

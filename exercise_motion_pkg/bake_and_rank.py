@@ -10,6 +10,7 @@ from exercise_motion_pkg.acceptance import (
     postprocess_geometry_rejections,
 )
 from exercise_motion_pkg.source_turn_budget import SourceReviewIncomplete
+from exercise_motion_pkg.wave_admission import CandidateWallTimeBudgetExpired
 from exercise_motion_pkg.source_frame_clock import reuse_verified_clock_decodes
 from exercise_motion_pkg.artifact_state import (
     BOUNDED_MOVEMENT_REBAKE,
@@ -1451,7 +1452,7 @@ _TERMINAL_DECISION_CODE_INPUTS = (
     "feco_contact.py", "feco_review.py", "feco_inference.py",
     "ground_contact_plane.py",
     "rig_interpolation.py", "loop_cycles.py", "loop_seam.py", "repetition_phase.py",
-    "wave_pipeline.py", "support_geometry.py", "body_support_observation.py", "source_support_tracking.py",
+    "wave_admission.py", "wave_pipeline.py", "support_geometry.py", "body_support_observation.py", "source_support_tracking.py",
     "source_support_stage.py",
     "body_surface_contacts.py", "body_surface_evidence.py", "body_surface_geometry.py",
     "trajectory_restoration.py",
@@ -4672,10 +4673,6 @@ def remaining_budget_cannot_complete_request(
         fastest_observed_success_seconds is not None
         and remaining_seconds < fastest_observed_success_seconds
     )
-
-
-class CandidateWallTimeBudgetExpired(TimeoutError):
-    """A candidate deadline, rather than the VLM service, ended a request."""
 
 
 VISION_LIFECYCLE_EVENT_LIMIT = 512
