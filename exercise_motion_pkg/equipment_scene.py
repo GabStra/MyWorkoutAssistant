@@ -835,7 +835,7 @@ def _tether_anchor(contract, points, names, centers):
 
 
 def _tether_clearance(item, points, names, center):
-    from .physical_validation import segment_distance
+    from .anatomy_constraints import segment_distance
     anchor = np.asarray(item["tetherAnchor"], float)
     if anchor.shape != (3,) or not np.isfinite(anchor).all():
         raise ValueError("invalid resistance anchor")

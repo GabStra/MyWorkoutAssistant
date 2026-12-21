@@ -12,7 +12,7 @@ def solve_rack(rig, values, payload, equipment, pinned, deadline, reference=None
     from .equipment_scene import _parts, bind_scene, SceneRows
     from .pose_fidelity import materialized_camera_pose_fidelity_metrics, source_pose_reference_for_motion
 
-    from .physical_validation import ARTICULATIONS, angles
+    from .anatomy_constraints import ARTICULATIONS, angles
 
     if (not equipment.get('available') or equipment.get('handRelationship') != 'rigid_pair'
             or list(equipment.get('endpointPair') or ()) != ['left_hand', 'right_hand']):

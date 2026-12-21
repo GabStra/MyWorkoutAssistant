@@ -20,7 +20,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .fit_serialization import _numeric_array, jsonable as _jsonable
-from .sequence_stabilization import pose_digest
+from .sequence_geometry import pose_digest
 
 
 SCHEMA_VERSION = 1
@@ -395,7 +395,7 @@ def trusted_fit_endpoint_targets(context, *, source_digest, candidate,
     determine which rows may be consumed. The observed joint pin mask is never
     modified.
     """
-    from .sequence_stabilization import pose_digest as _pose_digest
+    from .sequence_geometry import pose_digest as _pose_digest
 
     if not isinstance(context, VerifiedFitReplayContext):
         raise ValueError("trusted_fit_context_missing")

@@ -353,7 +353,7 @@ def _floor_support_conflict(payload, contract):
     """Flag complete separation without converting a discovery hint into joint pins."""
     from .body_support_observation import validated_body_support_answer
     from .render_geometry import native_torso_shell_geometry
-    from .support_geometry import TOLERANCE_METERS
+    from .kinematic_policy import SUPPORT_TOLERANCE_METERS as TOLERANCE_METERS
 
     hints = ((contract or {}).get('bodySupportDiscoveryHints') or {}).get('required') or ()
     if not any(row.get('surface') == 'floor' and row.get('region') in ('torso', 'upper_back', 'back')

@@ -8,7 +8,8 @@ from typing import Any
 
 import numpy as np
 
-from exercise_motion_pkg.ground import PlaneEstimate, percentile
+from .ground import PlaneEstimate
+from .models import percentile
 from exercise_motion_pkg.models import (
     MotionClip, MotionFrame, Point3, rotate_point_about_axis, video_floor_distances,
 )

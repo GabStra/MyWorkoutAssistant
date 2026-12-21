@@ -130,7 +130,7 @@ def apply_source_supported_lateral_root_correction(payload):
 
     from .controlled_motion import _two_bone_knee
     from .loop_seam import seam_errors
-    from .physical_validation import body_scale
+    from .anatomy_constraints import body_scale
     from .sequence_stabilization import denoise_features
     from .bake_and_rank import (
         _fixed_rig_reproduction_error, _resync_fixed_rig_with_corrected_frames,

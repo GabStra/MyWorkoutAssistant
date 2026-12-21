@@ -2,7 +2,7 @@
 
 import numpy as np
 from scipy.spatial.transform import Rotation
-from .rig_playback import _native_sampling_rig, sample_rig
+from .rig_sampling import _native_sampling_rig, sample_rig
 
 
 def _publish_native_candidate_keys(candidate, rig, reference_coordinates, coordinates):

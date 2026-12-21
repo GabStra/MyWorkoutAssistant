@@ -11,9 +11,9 @@ from scipy.ndimage import gaussian_filter1d
 
 from .contact_constraints import (contact_frame_bounds, motion_support_contacts,
                                  motion_space_support_evidence, vertical_only_contact_mask)
-from .physical_validation import body_scale
-from .sequence_stabilization import contact_mask, pose_digest
-from .temporal_quality import refresh_motion_bounds
+from .anatomy_constraints import body_scale
+from .sequence_geometry import contact_mask, pose_digest
+from .motion_metrics import refresh_motion_bounds
 from .repetition_phase import complete_repetition
 
 

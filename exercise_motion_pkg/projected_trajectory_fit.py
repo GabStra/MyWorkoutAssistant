@@ -390,7 +390,8 @@ def close_material_arm_samples(payload, rig, coordinates, targets, swivel, *,
     degenerates or reverses. Reject such branches by replaying the consumer.
     The caller owns source/pose bounds and must validate the compiled curve.
     """
-    from .equipment_constraints import displayed_equipment_joints, equipment_attachment_points
+    from .equipment_geometry import displayed_equipment_joints
+    from .equipment_constraints import equipment_attachment_points
     from .supported_contact_rig import _shortest_rotations
 
     coordinates = np.asarray(coordinates, dtype=float)
@@ -461,10 +462,8 @@ def compile_closed_material_arm_phase(payload, rig, swivel, *, match_tangents=Tr
     from scipy.interpolate import CubicSpline
 
     from .equipment_constraints import sample_shared_object_contacts
-    from .material_phase_playback import (
-        compile_periodic_body_phase,
-        periodic_body_phase_rate_offsets,
-        sample_phase_track,
+    from .periodic_phase import (
+        compile_periodic_body_phase, periodic_body_phase_rate_offsets, sample_phase_track,
     )
 
     fixed = payload["fixedRig"]
@@ -482,7 +481,7 @@ def compile_closed_material_arm_phase(payload, rig, swivel, *, match_tangents=Tr
 
     def retract(samples, coordinates):
         if close_support:
-            from .rig_playback import _native_sampling_rig, sample_rig_pose_coordinates
+            from .rig_sampling import _native_sampling_rig, sample_rig_pose_coordinates
             coordinates = sample_rig_pose_coordinates(
                 _native_sampling_rig(payload), samples, wrap=True)
         return close_material_arm_samples(
@@ -527,7 +526,7 @@ class ContactConsistentTrajectory:
 
     def __init__(self, payload, rig, *, object_depth_axis=None):
         from copy import deepcopy
-        from .material_phase_playback import (
+        from .periodic_phase import (
             compile_periodic_body_phase, compile_periodic_object_phase,
             periodic_body_phase_rate_offsets, sample_phase_track, source_binding,
             validate_rigid_object_phase,
@@ -592,7 +591,7 @@ class ContactConsistentTrajectory:
 
     def materialize(self, controls, *, branch=None):
         from copy import deepcopy
-        from .material_phase_playback import compile_periodic_body_phase, compile_periodic_object_phase
+        from .periodic_phase import compile_periodic_body_phase, compile_periodic_object_phase
 
         controls = np.asarray(controls, dtype=float).reshape(self.initial.shape)
         if not np.isfinite(controls).all() or np.any(abs(controls) > self.limits + 1e-12):
@@ -2403,7 +2402,7 @@ def scan_periodic_nonhand_clearance(payload, *, max_depth=3, speed_bounds=None):
     surfaces are constructed from one common playback scope.
     """
     from .equipment_constraints import sampled_nonhand_object_clearance
-    from .rig_playback import _native_sampling_rig, sample_rig
+    from .rig_sampling import _native_sampling_rig, sample_rig
 
     if max_depth < 0:
         raise ValueError("invalid swept margin depth")

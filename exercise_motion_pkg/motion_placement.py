@@ -251,7 +251,7 @@ def root_motion_quality(root, fps, scale):
 
 
 def root_motion_quality_from_payload(payload):
-    from .physical_validation import body_scale
+    from .anatomy_constraints import body_scale
 
     frames = payload.get('frames') or []
     names = [n for n in payload.get('jointNames', [])

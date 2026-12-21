@@ -163,7 +163,7 @@ def stabilize_rigid_feet(clip: MotionClip) -> tuple[MotionClip, dict[str, object
             # Foot heading is relative to its shin. Smoothing world vectors
             # holds the foot back during leg swing and creates ankle snaps.
             # A transported shin frame removes that swing before fitting.
-            from .temporal_quality import transport_side
+            from .motion_metrics import transport_side
             axes = _unit(shin_vectors)
             bases = []
             lateral = None

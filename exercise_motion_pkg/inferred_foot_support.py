@@ -102,7 +102,7 @@ def infer_foot_material_support(workspace, video, contract, evidence, plan, raw_
     from .motion_io import load_motion_json
     from .pipeline import canonicalize_camera_motion_clip
     from .source_support_stage import source_foot_reconstruction_hypotheses
-    from .foot_geometry import foot_scale_from_pose, shoe_vertices
+    from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .native_foot_geometry import native_foot_geometry_from_prior
 
     def unavailable(reason):
@@ -333,8 +333,9 @@ def tapered_regional_forefoot_rows(payload, cursors, points, feet):
     The verified review bounds the interval; a missing interior ray does not
     split it into independent plants. No constraint is added to the far foot.
     """
-    from .foot_geometry import _sampled_shoe_vertices, foot_scale_from_pose
-    from .material_region_support import shoe_triangles
+    from .foot_geometry import _sampled_shoe_vertices
+    from .shoe_geometry import foot_scale_from_pose
+    from .shoe_regions import shoe_triangles
 
     evidence = payload["sourceFootSupportEvidence"]
     review = evidence["connectedRegionalFootReview"]
@@ -403,8 +404,8 @@ def regional_heel_clearance_gate(payload):
 
 def inferred_floor_payload(payload, points, names, side_axes, keys):
     """Estimate a fit scene gauge, not a measured physical floor height."""
-    from .foot_geometry import foot_scale_from_pose, shoe_vertices
-    from .material_region_support import shoe_triangles
+    from .shoe_geometry import foot_scale_from_pose, shoe_vertices
+    from .shoe_regions import shoe_triangles
     from .native_foot_geometry import validated_native_foot_geometry
 
     if payload.get("renderFloorY") is not None:

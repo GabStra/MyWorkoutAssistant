@@ -4,9 +4,9 @@ from copy import deepcopy
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from .physical_validation import angles
-from .sequence_stabilization import contact_mask, pose_digest
-from .temporal_quality import refresh_motion_bounds
+from .anatomy_constraints import angles
+from .sequence_geometry import contact_mask, pose_digest
+from .motion_metrics import refresh_motion_bounds
 
 
 def normalize_scene_placement(payload, *, placement_override=None):

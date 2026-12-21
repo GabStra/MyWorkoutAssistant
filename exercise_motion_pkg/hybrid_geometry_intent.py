@@ -6,7 +6,7 @@ from scipy.spatial.transform import Rotation
 
 
 def torso_forward(points, names):
-    from .temporal_quality import body_orientation_axes
+    from .motion_metrics import body_orientation_axes
 
     axes = body_orientation_axes(points, names)
     forward = np.cross(axes[:, 1], axes[:, 0])
@@ -127,7 +127,7 @@ def _seed_reachable_root(problem, value, bounds):
     )
     from .support_geometry import _native_side_axes_for_coordinates
     from .coupled_playback import _physical_acceleration
-    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
 
     q = problem.pose_coordinates(value)
     points = problem.rig.decode(q)

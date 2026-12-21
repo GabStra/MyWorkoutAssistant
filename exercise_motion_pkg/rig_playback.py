@@ -1,13 +1,23 @@
 """Independent checks of the poses produced between exported rig samples."""
 from __future__ import annotations
 
+from .rig_sampling import (
+    _native_sampling_rig, _project_sampled_sibling_socket, sample_rig, sample_rig_pose_coordinates,
+)
+from .rig_coordinates import (
+    PLAYBACK_CONTACT_LIMIT_METERS, _decode_rig_coordinate_motion, _decode_rig_matrices,
+    _sample_rig_coordinates, decode_rig, native_material_sampling_payload, sample_rig_coordinates,
+)
+
 import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES
-from .physical_validation import angles, body_scale, validate_physical_motion, source_hinge_direction_authority
+from .anatomy_constraints import (
+    angles, body_scale, validate_physical_motion, source_hinge_direction_authority,
+)
 from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
-from .sequence_stabilization import contact_mask
+from .sequence_geometry import contact_mask
 from .contact_constraints import (stationary_target_track, stationary_contact_anchor_ids, interpolated_contact_mask,
                                    observed_ground_contact_mask, calibrate_shared_contact_pair,
                                    motion_support_contacts,
@@ -18,12 +28,6 @@ from .contact_constraints import (stationary_target_track, stationary_contact_an
                                    height_only_contract_heights,
                                    height_only_contract_sample_residuals)
 
-# Mid-sample contact tolerance for hermite-interpolated samples. The fit's
-# keyframe anchor standard stays at 0.5mm (a solver-precision demand the
-# optimizer satisfies); the spline overshoots between keyframes, so this
-# limit is calibrated to the rendering-perception scale instead — 3mm is
-# sub-pixel at wear-preview resolution and ~100x below visible skating.
-PLAYBACK_CONTACT_LIMIT_METERS = .003
 # The shifted 127@0.5 playback holdout interpolates ~0.08mm below the nominal
 # 2mm floor limit. Solver rows demand 0.2mm clearance inside that limit;
 # validation limits remain unchanged.
@@ -368,45 +372,6 @@ def rig_contact_targets(points, names, pinned, offsets, *, stationary_positions=
     return anchors, maximum_calibration
 
 
-def decode_rig(rig, coordinates):
-    values = np.asarray(coordinates,dtype=float)
-    rotations = Rotation.from_rotvec(values[:,3:].reshape(-1,3)).as_matrix().reshape(
-        len(values), len(rig['rotationJointNames']), 3, 3)
-    return _decode_rig_matrices(rig, values[:, :3], rotations)
-
-
-def _decode_rig_matrices(rig, roots, rotations, *, velocity=None):
-    """Share forward kinematics without round-tripping interpolated rotations."""
-    names, parents = rig['jointNames'], rig['parents']
-    slots = {names.index(n):i for i,n in enumerate(rig['rotationJointNames'])}
-    points=np.empty((len(roots),len(names),3));matrices={}
-    identity = np.broadcast_to(np.eye(3), (len(roots), 3, 3))
-    if velocity is not None:
-        point_rates = np.empty_like(points)
-        angular_rates = np.empty_like(points)
-        local_rates = velocity[:, 3:].reshape(len(roots), len(slots), 3)
-    for joint in rig['order']:
-        parent=parents[joint]
-        local=rotations[:,slots[joint]] if joint in slots else identity
-        matrices[joint]=local if parent<0 else matrices[parent]@local
-        if parent < 0:
-            points[:, joint] = roots
-        else:
-            arm = np.einsum('fij,j->fi', matrices[joint], rig['offsets'][joint])
-            points[:, joint] = points[:, parent] + arm
-        if velocity is not None:
-            omega = local_rates[:, slots[joint]] if joint in slots else np.zeros_like(roots)
-            if parent < 0:
-                angular_rates[:, joint] = omega
-                point_rates[:, joint] = velocity[:, :3]
-            else:
-                angular_rates[:, joint] = angular_rates[:, parent] + np.einsum(
-                    'fij,fj->fi', matrices[parent], omega)
-                point_rates[:, joint] = point_rates[:, parent] + np.cross(
-                    angular_rates[:, joint], arm)
-    return points if velocity is None else (points, point_rates, angular_rates)
-
-
 def sample_native_phase_joint_motion(rig, cursors, *, wrap=False):
     """Uncorrected serialized FK positions and world linear/angular rates per key.
 
@@ -417,151 +382,6 @@ def sample_native_phase_joint_motion(rig, cursors, *, wrap=False):
         raise ValueError('native phase joint motion requires a material phase track')
     pose, velocity = sample_rig_coordinates(rig, cursors, wrap=wrap, with_velocity=True)
     return _decode_rig_coordinate_motion(rig, pose, velocity)
-
-
-def _decode_rig_coordinate_motion(rig, pose, velocity):
-    slots = len(rig['rotationJointNames'])
-    rotations = Rotation.from_rotvec(pose[:, 3:].reshape(-1, 3)).as_matrix()
-    rotations = rotations.reshape(len(pose), slots, 3, 3)
-    return _decode_rig_matrices(rig, pose[:, :3], rotations, velocity=velocity)
-
-
-def sample_rig_coordinates(rig, cursors, *, wrap=False, with_velocity=False):
-    """Interpolate stored coordinates before enforcing the playback socket guard."""
-    from .render_geometry import geometry_dependency_value
-    inputs = (np.asarray(rig["coordinates"], dtype=float),
-              "materialPhaseTrack" in rig, rig.get("materialPhaseTrack"), rig.get("interpolation"),
-              np.asarray(cursors), wrap, with_velocity)
-    return geometry_dependency_value(
-        "sample_rig_coordinates", inputs,
-        lambda: _sample_rig_coordinates(rig, cursors, wrap=wrap, with_velocity=with_velocity))
-
-
-def _sample_rig_coordinates(rig, cursors, *, wrap=False, with_velocity=False):
-    values=np.asarray(rig['coordinates'],dtype=float)
-    cursors=np.asarray(cursors,dtype=float)
-    if 'materialPhaseTrack' in rig:
-        from .material_phase_playback import sample_phase_track
-        joint_count = (values.shape[1]-3)//3
-        sampled = sample_phase_track(rig['materialPhaseTrack'], cursors, wrap=wrap,
-                                     count=len(values), width=3+4*joint_count,
-                                     with_velocity=with_velocity)
-        if with_velocity:
-            sampled, velocity = sampled
-        rotations = Rotation.from_quat(sampled[:, 3:].reshape(-1, 4)).as_rotvec()
-        coordinates = np.concatenate((sampled[:, :3], rotations.reshape(len(cursors), 3*joint_count)), axis=1)
-        return (coordinates, velocity) if with_velocity else coordinates
-    cursors=np.mod(cursors,len(values)) if wrap else np.clip(cursors,0,len(values)-1)
-    first=np.floor(cursors).astype(int);last=(first+1)%len(values) if wrap else np.minimum(first+1,len(values)-1)
-    alpha=cursors-first
-    # Convert each stored rotation once, rather than once per subframe endpoint.
-    # Quaternion SLERP follows the same shortest rotation arc as the rotvec
-    # composition; sinc keeps the identical/near-identical case differentiable.
-    joint_count = (values.shape[1]-3)//3
-    quaternions = Rotation.from_rotvec(values[:,3:].reshape(-1,3)).as_quat().reshape(len(values),joint_count,4)
-    from .rig_interpolation import INTERPOLATION, LEGACY_INTERPOLATION, hermite_samples
-    if rig.get('interpolation') in (INTERPOLATION, LEGACY_INTERPOLATION):
-        smooth_limiter = rig.get('interpolation') == INTERPOLATION
-        interpolated = hermite_samples(quaternions, first, last, alpha, wrap=wrap, quaternion=True,
-                                       smooth_limiter=smooth_limiter, with_velocity=with_velocity)
-        roots = hermite_samples(values[:, :3], first, last, alpha, wrap=wrap,
-                                smooth_limiter=smooth_limiter, with_velocity=with_velocity)
-        if with_velocity:
-            from .material_phase_playback import _quat_spatial_velocity
-            interpolated, quaternion_rates = interpolated
-            roots, root_rates = roots
-            angular_rates = _quat_spatial_velocity(interpolated, quaternion_rates)
-    else:
-        left, right = quaternions[first], quaternions[last]
-        dot = np.sum(left*right, axis=-1, keepdims=True)
-        right = np.where(dot < 0., -right, right)
-        theta = np.arccos(np.clip(abs(dot), 0., 1.)) / np.pi
-        amount = alpha[:,None,None]
-        interpolated = (left*(1.-amount)*np.sinc((1.-amount)*theta)
-                        + right*amount*np.sinc(amount*theta)) / np.sinc(theta)
-        roots = values[first,:3]*(1.-alpha[:,None])+values[last,:3]*alpha[:,None]
-        if with_velocity:
-            root_rates = values[last, :3] - values[first, :3]
-            angular_rates = (Rotation.from_quat(right.reshape(-1, 4))
-                             * Rotation.from_quat(left.reshape(-1, 4)).inv()).as_rotvec()
-    rotvecs = Rotation.from_quat(interpolated.reshape(-1, 4)).as_rotvec().reshape(len(cursors), 3*joint_count)
-    coordinates = np.concatenate([roots, rotvecs], axis=1)
-    if not with_velocity:
-        return coordinates
-    return coordinates, np.column_stack((root_rates, angular_rates.reshape(len(cursors), 3*joint_count)))
-
-
-def sample_rig_pose_coordinates(rig, cursors, *, wrap=False):
-    """The actual interpolated FK coordinates, including the socket clamp."""
-    coordinates = sample_rig_coordinates(rig, cursors, wrap=wrap)
-    # Keyframe socket projection does not preserve the collar plane under
-    # rotation interpolation. Re-apply the same analytic clamp on samples so
-    # residual, export, and playback validate one consistent neck attachment.
-    from .controlled_motion import ANATOMY_FIT_MARGIN, project_neck_attachment_values
-    from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
-    names = list(rig['jointNames'])
-    active = [names.index(name) for name in rig['rotationJointNames']]
-    limit = SOCKET_ALIGNMENT_MAX_LATERAL_RATIO - ANATOMY_FIT_MARGIN
-    required = ('neck', 'head', 'left_collar', 'right_collar')
-    if (all(name in names for name in required)
-            and len({rig['parents'][names.index(name)]
-                     for name in ('neck', 'left_collar', 'right_collar')}) == 1):
-        coordinates = _project_sampled_sibling_socket(rig, coordinates, limit)
-    else:
-        coordinates = project_neck_attachment_values(
-            coordinates, np.asarray(rig['offsets'], dtype=float), names, active, limit)
-    return coordinates
-
-
-def _project_sampled_sibling_socket(rig, coordinates, maximum_lateral_ratio):
-    """Clamp against posed sibling collars, not their neutral offset plane."""
-    from .controlled_motion import align_vectors
-
-    names = rig['jointNames']
-    slots = {name: 3 + 3*i for i, name in enumerate(rig['rotationJointNames'])}
-    if 'neck' not in slots or 'head' not in slots:
-        return coordinates
-    values = coordinates.copy()
-    offsets = np.asarray(rig['offsets'], dtype=float)
-
-    def rotation(name):
-        if name not in slots:
-            return Rotation.identity(len(values))
-        slot = slots[name]
-        return Rotation.from_rotvec(values[:, slot:slot+3])
-
-    def vector(name):
-        return rotation(name).apply(np.tile(offsets[names.index(name)], (len(values), 1)))
-
-    left, right, neck = (vector(name) for name in
-                         ('left_collar', 'right_collar', 'neck'))
-    span = right-left
-    width = np.linalg.norm(span, axis=1)
-    lateral = span / np.maximum(width[:, None], 1e-12)
-    center = np.sum((left+right)*.5*lateral, axis=1)
-    component = np.sum(neck*lateral, axis=1)
-    limit = maximum_lateral_ratio*width
-    active = (width > 1e-12) & (abs(component-center) > limit)
-    if not np.any(active):
-        return coordinates
-    length = np.linalg.norm(offsets[names.index('neck')])
-    corrected = np.clip(center + np.clip(component-center, -limit, limit),
-                        -length, length)
-    orthogonal = neck-component[:, None]*lateral
-    magnitude = np.linalg.norm(orthogonal, axis=1)
-    fallback = np.cross(lateral, np.eye(3)[np.argmin(abs(lateral), axis=1)])
-    fallback /= np.maximum(np.linalg.norm(fallback, axis=1)[:, None], 1e-12)
-    direction = np.where((magnitude > 1e-12)[:, None],
-                         orthogonal/np.maximum(magnitude[:, None], 1e-12), fallback)
-    target = (direction*np.sqrt(np.maximum(length**2-corrected**2, 0.))[:, None]
-              + corrected[:, None]*lateral)
-    old_neck, old_head = rotation('neck'), rotation('head')
-    new_neck = Rotation.from_rotvec(align_vectors(neck[active], target[active])) * old_neck[active]
-    neck_slot, head_slot = slots['neck'], slots['head']
-    values[active, neck_slot:neck_slot+3] = new_neck.as_rotvec()
-    values[active, head_slot:head_slot+3] = (
-        new_neck.inv()*old_neck[active]*old_head[active]).as_rotvec()
-    return values
 
 
 def sample_contact_reach_margins(rig, cursors, *, wrap=False):
@@ -584,22 +404,6 @@ def sample_contact_reach_margins(rig, cursors, *, wrap=False):
         foot_scale=rig.get('_nativeFootScaleForSampling'),
         measure_unprotected_reach=True, signed_reach_margins=True,
         sampled_coordinates=coordinates)
-
-
-def sample_rig(rig, cursors, *, wrap=False, native_foot_geometry=None, foot_scale=None,
-               return_side_axes=False, _contact_reach_out=None):
-    coordinates = sample_rig_pose_coordinates(rig, cursors, wrap=wrap)
-    points = decode_rig(rig, coordinates)
-    from .contact_interpolation import sample_contact_foot_tracks
-    if native_foot_geometry is None:
-        native_foot_geometry = rig.get('_nativeFootGeometryForSampling')
-    if foot_scale is None:
-        foot_scale = rig.get('_nativeFootScaleForSampling')
-    return sample_contact_foot_tracks(
-        rig, cursors, points, wrap=wrap,
-        native_foot_geometry=native_foot_geometry, foot_scale=foot_scale,
-        sampled_coordinates=coordinates if 'materialPhaseTrack' in rig else None,
-        return_side_axes=return_side_axes, _contact_reach_out=_contact_reach_out)
 
 
 def final_pose_contract_state(rig, coordinates, contract, *, cyclic=False,
@@ -669,52 +473,6 @@ def final_pose_contract_state(rig, coordinates, contract, *, cyclic=False,
         'sampling': 'production_sample_rig',
         'keyframeScalar': 'episode_mean_of_final_pose_keys',
     }
-
-
-def native_material_sampling_payload(rig):
-    """Legacy artifacts retain their original serialized material baseline."""
-    return rig.get('_nativeMaterialPayloadForSampling')
-
-
-def _native_sampling_rig(payload):
-    """Attach top-level geometry authority only to this ephemeral sampling view."""
-    rig = payload['fixedRig']
-    if 'materialFrames' in rig:
-        from .native_material_frames import validate_material_frames
-        validate_material_frames(rig)
-        if len(payload.get('frames', ())) != len(rig['coordinates']):
-            raise ValueError('materialFrames rig and payload frame clocks differ')
-    support_tracks = None
-    if 'supportJointTracks' in rig:
-        from .support_joint_tracks import validate_support_joint_tracks
-        support_tracks = validate_support_joint_tracks(
-            rig['supportJointTracks'], list(rig['jointNames']),
-            len(rig.get('coordinates') or []))
-    tracks = rig.get('contactFootTracks')
-    if not isinstance(tracks, dict) or tracks.get('version') != 2:
-        if support_tracks is None:
-            return rig
-        return {**rig, '_supportJointTracksForSampling': support_tracks}
-    from .foot_geometry import foot_scale_from_pose
-    from .native_foot_geometry import validated_native_foot_geometry
-    names = list(rig['jointNames'])
-    frames = payload.get('frames') or []
-    if not frames:
-        raise ValueError('native material sampling requires canonical frame-zero scale')
-    geometry = validated_native_foot_geometry(payload.get('nativeFootGeometry'))
-    if geometry is None:
-        raise ValueError('native material sampling requires root nativeFootGeometry')
-    points0 = np.asarray([frames[0]['joints'][name] for name in names], dtype=float)
-    canonical_execution = payload.get('canonicalExecution')
-    result = {**rig,
-            '_nativeMaterialPayloadForSampling': payload,
-            '_canonicalExecutionForSampling': (
-                dict(canonical_execution) if isinstance(canonical_execution, dict) else {}),
-            '_nativeFootGeometryForSampling': geometry,
-            '_nativeFootScaleForSampling': float(foot_scale_from_pose(points0, names))}
-    if support_tracks is not None:
-        result['_supportJointTracksForSampling'] = support_tracks
-    return result
 
 
 def unanchored_floor_clearance_lift(rig, floor, pinned, *, cyclic, subdivisions=4):
@@ -823,7 +581,7 @@ def free_material_floor_clearance_lift(payload, pinned, *, cyclic, subdivisions=
     if floor is None:
         return 0.0
 
-    from .foot_geometry import _sample_material_foot_geometry, foot_scale_from_pose, shoe_vertices
+    from .shoe_geometry import _sample_material_foot_geometry, foot_scale_from_pose, shoe_vertices
     from .contact_constraints import (
         contact_frame_bounds, motion_space_support_evidence, motion_support_contacts,
         observed_ground_contact_mask,
@@ -1043,8 +801,9 @@ def canonical_execution_policy_evidence(payload, points=None, *,
         support_evidence = None
         count = len(payload.get('frames') or [])
         try:
-            from .sequence_stabilization import (
-                canonical_stance_compatibility, fit_contact_mask, model_intent_planar_mask)
+            from .sequence_geometry import (
+                canonical_stance_compatibility, fit_contact_mask, model_intent_planar_mask,
+            )
             from .contact_constraints import motion_space_support_evidence
             if count < 2:
                 raise ValueError('stationary stance requires two native frames')
@@ -1080,12 +839,12 @@ def canonical_execution_policy_evidence(payload, points=None, *,
                 from .native_foot_geometry import validated_native_foot_geometry
                 if validated_native_foot_geometry(payload.get('nativeFootGeometry')) is None:
                     raise ValueError('native material stance geometry is unavailable')
-                from .foot_geometry import _sample_material_foot_geometry
+                from .shoe_geometry import _sample_material_foot_geometry
                 material_geometry = _sample_material_foot_geometry(
                     payload, playback_positions, samples,
                     side_axes_override=playback_side_axes)
-                from .foot_geometry import foot_scale_from_pose, shoe_vertices
-                from .material_region_support import shoe_triangles
+                from .shoe_geometry import foot_scale_from_pose, shoe_vertices
+                from .shoe_regions import shoe_triangles
                 from .body_surface_geometry import evaluate_contact_patch
                 native_geometry = validated_native_foot_geometry(
                     payload.get('nativeFootGeometry'))
@@ -1314,7 +1073,7 @@ def _playback_loop_reference_tracks(payload, names):
     frames = payload.get('frames') or []
     if not frames or not names:
         return None
-    from .physical_validation import source_articulation_reference_field
+    from .anatomy_constraints import source_articulation_reference_field
     field = source_articulation_reference_field(frames)
     if field == 'joints':
         return None
@@ -1415,7 +1174,7 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
     phase = 'materialPhaseTrack' in rig or 'materialPhaseTrack' in (
         (payload.get('equipmentConstraints') or {}).get('sharedObject') or {})
     if phase:
-        from .material_phase_playback import validate_rigid_object_phase, validate_source_binding
+        from .periodic_phase import validate_rigid_object_phase, validate_source_binding
         try:
             validate_source_binding(payload)
         except (KeyError, TypeError, ValueError) as error:
@@ -1431,7 +1190,7 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
     contact_tracks = rig.get('contactFootTracks')
     if isinstance(contact_tracks, dict) and contact_tracks.get('version') == 2:
         from .contact_interpolation import suppress_native_foot_pins
-        from .foot_geometry import foot_scale_from_pose
+        from .shoe_geometry import foot_scale_from_pose
         from .native_foot_geometry import validated_native_foot_geometry
         materialized_support['_nativeFootMaterialTracks'] = contact_tracks
         materialized_support['_nativeFootScale'] = float(foot_scale_from_pose(
@@ -1529,7 +1288,7 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
     heel_side_axes = resolved_foot_side_axes(unplaced, names)
     key_material_axes = None
     if 'materialFrames' in rig:
-        from .native_material_frames import material_axes
+        from .material_axes import material_axes
         key_material_axes = material_axes(
             rig, np.arange(count), wrap=cyclic if phase else False)
         reference_rig = {**rig, 'coordinates': rig['materialFrames']['referenceCoordinates']}
@@ -1569,7 +1328,7 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
     # Match keyframe anatomy authority: torso-bend floors follow the observed
     # articulation reference. For mid-samples, use the more flexed enclosing
     # keyframe so hermite interpolation of a legal hinge is not rejected.
-    from .physical_validation import immutable_articulation_context
+    from .anatomy_constraints import immutable_articulation_context
     try:
         articulation_context = immutable_articulation_context(payload, names)
     except ValueError:
@@ -1607,7 +1366,7 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
             points, names, fps=fps * subdivisions, signed_margins_out=physical_margins)
     # Fixed-rig bone lengths are checked via maximumBoneLengthVariationMeters;
     # all source-relative articulation checks use the time-aligned reference.
-    from .physical_validation import SOURCE_RELATIVE_REPAIR_REASONS
+    from .anatomy_constraints import SOURCE_RELATIVE_REPAIR_REASONS
     _playback_ignore = {'repair_bone_length_distortion'} | SOURCE_RELATIVE_REPAIR_REASONS
     # Keyframe anatomy is already gated on the exported joints. Hermite can
     # overshoot torso/spine residuals between accepted knots; reject structure
@@ -1675,7 +1434,7 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         # the seam-event verdict below will judge.
         seam_metrics['seamClosureScore'] = seam_closure_acceptance_score(
             originals, names, scale=scale)
-    from .temporal_quality import track_discontinuity_metrics
+    from .motion_metrics import track_discontinuity_metrics
     loop_motion = {'available': False, 'severe': False, 'events': []}
     if cyclic:
         repeated = np.concatenate((points, points), axis=0)
@@ -1714,7 +1473,8 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         # Seam owns only the wrap; the first copy is the unique intra-clip set.
         # The split is shared with the reduced-feasibility admission so both
         # owners judge exactly the same events.
-        from .temporal_quality import loop_motion_window, split_loop_motion_events
+        from .motion_metrics import loop_motion_window
+        from .temporal_quality import split_loop_motion_events
         seam_events, intra_clip_events, source_explained_events = (
             split_loop_motion_events(
                 loop_motion, knot_count=len(originals), fps=fps))
@@ -1806,9 +1566,9 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         'densePlayback': dense_shoe_orientation,
     }
     from .foot_geometry import (
-        canonical_material_shoe_evidence, canonical_shoe_calibration_evidence,
-        validate_material_shoes, _sample_material_foot_geometry,
+        canonical_material_shoe_evidence, canonical_shoe_calibration_evidence, validate_material_shoes,
     )
+    from .shoe_geometry import _sample_material_foot_geometry
     canonical_shoes = canonical_shoe_calibration_evidence(payload)
     # Both shoe checks used to rerun contact IK for the side axes on this
     # exact grid. Reuse this invocation's sampler, not solver-supplied state.
@@ -1843,7 +1603,7 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
             'keyframeStationarySampleCount']
         if required:
             from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS
-            from .foot_geometry import foot_scale_from_pose
+            from .shoe_geometry import foot_scale_from_pose
             key_cursors = np.arange(count, dtype=float)
             # The sampler preserves integer poses even when a native target
             # is wrong. Verify the actual rendered material point independently.
@@ -1877,7 +1637,7 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
                     for side in ('left', 'right')
                     for episode in (contact_tracks.get(side) or {}).get('episodes', []))):
         from .contact_interpolation import native_height_material_plane_residuals
-        from .foot_geometry import foot_scale_from_pose
+        from .shoe_geometry import foot_scale_from_pose
         native_height_material['applicable'] = True
         material_scale = float(foot_scale_from_pose(originals[0], names))
         stored_geometry = _sample_material_foot_geometry(
@@ -1976,7 +1736,7 @@ def validate_rig_playback(payload, *, subdivisions=4, dense_margins_out=None,
         for event in loop_motion.get(branch, ())
     )
     row_coverage = {}
-    from .physical_validation import SOURCE_RELATIVE_REPAIR_REASONS
+    from .anatomy_constraints import SOURCE_RELATIVE_REPAIR_REASONS
     for label, margins in sorted(dense_margins.items()):
         qualified = ~np.isnan(margins)
         row_coverage[label] = np.packbits(qualified).tobytes().hex()

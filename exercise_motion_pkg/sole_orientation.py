@@ -53,7 +53,7 @@ def _paired_material_seed(problem, initial, bounds):
     Only the initial tangential offsets change. The two measured intervals stay
     independent solver variables, and no contact is added between them.
     """
-    from .support_geometry import TOLERANCE_METERS
+    from .kinematic_policy import SUPPORT_TOLERANCE_METERS as TOLERANCE_METERS
 
     if (not (problem.observations or {}).get('mirroredLegs')
             or not problem.bench_pads or problem.pins.any()
@@ -122,8 +122,8 @@ def _flat_sole_foot_pitch(heading, length, side_axis, foot_scale, native_geometr
     Returns ``None`` when no pitch flattens the sole within tolerance, so a shoe
     that cannot lie flat is never forced to.
     """
-    from .foot_geometry import shoe_vertices
-    from .support_geometry import _NATIVE_SHOE_SOLE_RING_VERTICES
+    from .shoe_geometry import shoe_vertices
+    from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES as _NATIVE_SHOE_SOLE_RING_VERTICES
 
     def spread(pitches):
         count = len(pitches)
@@ -158,7 +158,7 @@ def _canonical_stance_heading_seed(rig, coordinates, contact_targets, execution,
         return None, {**report, 'applied': False,
                       'reason': 'canonical_stance_rig_root_unavailable'}
     try:
-        from .sequence_stabilization import frame_basis
+        from .sequence_geometry import frame_basis
         source_lateral = (points[:, rig.names.index('right_hip')]
                           - points[:, rig.names.index('left_hip')])
         target_lateral = (target[:, rig.names.index('right_hip')]

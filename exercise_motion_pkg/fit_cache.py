@@ -50,6 +50,15 @@ def fit_input_key(payload):
 # Persisted fitter results depend on this local import closure. Keep local
 # imports covered; bake_and_rank.py has its own scoped selected-bake digest.
 FIT_CACHE_SOURCE_MODULES = (
+    'rig_coordinates.py',
+    'rig_sampling.py',
+    'anatomy_constraints.py',
+    'shoe_geometry.py',
+    'material_axes.py',
+    'shoe_regions.py',
+    'periodic_phase.py',
+    'sequence_geometry.py',
+    'motion_metrics.py',
     'sole_orientation.py',
     'periodic_contact_keys.py',
     'material_phase_keys.py',

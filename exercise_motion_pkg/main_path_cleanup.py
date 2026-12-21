@@ -13,13 +13,14 @@ from scipy.optimize import least_squares
 from scipy.sparse import lil_matrix
 from scipy.spatial.transform import Rotation
 
-from .rig_playback import decode_rig, sample_rig, sample_rig_pose_coordinates
-from .native_material_frames import material_axes
-from .physical_validation import anatomical_structure_residuals, angles
+from .rig_coordinates import decode_rig
+from .rig_sampling import sample_rig, sample_rig_pose_coordinates
+from .material_axes import material_axes
+from .anatomy_constraints import anatomical_structure_residuals, angles
 from .contact_interpolation import (
     _native_material_points_at_poses, refresh_contact_foot_tracks,
 )
-from .foot_geometry import shoe_vertices
+from .shoe_geometry import shoe_vertices
 from .pose_fidelity import materialized_camera_placement_transform, source_pose_reference_for_motion
 
 
@@ -29,8 +30,8 @@ def sampled_orientation_frames(rig, cursors, points, side_axes, *, wrap):
     These frames are geometric playback diagnostics, not observed source
     orientations. Non-foot frames retain FK twist through minimal transport.
     """
-    from .native_material_frames import world_rotations
-    from .foot_geometry import transport_sides
+    from .material_axes import world_rotations
+    from .render_geometry import transport_sides
 
     rotations = world_rotations(
         rig, sample_rig_pose_coordinates(rig, cursors, wrap=wrap))
@@ -128,7 +129,7 @@ def sampled_path_rows(rig, points, axes, tracks, *, geometry, scale, floor, fps,
     rows = np.c_[acceleration.reshape(len(cursors), -1)*.025,
                  contact*1200, np.asarray(floor_rows).T*1800]
     if material_objective:
-        from .controlled_motion import ANATOMY_FIT_MARGIN
+        from .kinematic_policy import ANATOMY_FIT_MARGIN
         anatomy, _ = anatomical_structure_residuals(
             sampled, names, reference=reference_samples, margin=ANATOMY_FIT_MARGIN)
         rows = np.c_[rows, anatomy*100]
@@ -195,7 +196,7 @@ def reconstruct_main_path(payload, *, moving_support, native_geometry, foot_scal
     rig = output["fixedRig"]
     sampling_context = {}
     if sampled_objective:
-        from .rig_playback import _native_sampling_rig
+        from .rig_sampling import _native_sampling_rig
         sampling_context = _native_sampling_rig({**output, "nativeFootGeometry": native_geometry})
     q0 = np.asarray(rig["coordinates"], float)
     if not np.isfinite(geometry_precision) or geometry_precision <= 0:

@@ -1229,8 +1229,8 @@ def build_native_foot_contact_tracks(rig, keypoints, pinned_mask, side_axes, evi
                                       fit_frame_foot_patch_states_by_side,
                                       source_contact_is_ankle_height_only,
                                       _inferred_support_state_role)
-    from .foot_geometry import foot_scale_from_pose, shoe_vertices
-    from .material_region_support import shoe_triangles
+    from .shoe_geometry import foot_scale_from_pose, shoe_vertices
+    from .shoe_regions import shoe_triangles
     from .native_foot_geometry import validated_native_foot_geometry, native_foot_bone_frame
 
     names = list(rig.names if hasattr(rig, 'names') else rig['jointNames'])
@@ -1718,8 +1718,8 @@ def reselect_native_material_episode_at_pose(tracks, side, names, pose, side_axi
     """
     from .body_surface_geometry import (native_shoe_region_candidates,
                                         select_native_shoe_material_point)
-    from .foot_geometry import shoe_vertices
-    from .material_region_support import shoe_triangles
+    from .shoe_geometry import shoe_vertices
+    from .shoe_regions import shoe_triangles
     from .native_foot_geometry import (native_foot_bone_frame,
                                        validated_native_foot_geometry)
 
@@ -1817,8 +1817,8 @@ def rebind_native_contact_geometry(tracks, old_geometry, new_geometry, foot_scal
     identical point lies on the new surface. This is not contact re-inference.
     """
     from copy import deepcopy
-    from .foot_geometry import shoe_vertices
-    from .material_region_support import shoe_triangles
+    from .shoe_geometry import shoe_vertices
+    from .shoe_regions import shoe_triangles
     from .native_foot_geometry import validated_native_foot_geometry
 
     old = validated_native_foot_geometry(old_geometry)
@@ -2046,7 +2046,7 @@ def resolve_unobserved_contact_track_pitch(tracks, native_geometry, foot_scale,
     and validate the whole returned artifact before adopting any correction.
     """
     from copy import deepcopy
-    from .foot_geometry import shoe_vertices
+    from .shoe_geometry import shoe_vertices
     from .native_foot_geometry import validated_native_foot_geometry, native_foot_marker_world
 
     geometry = validated_native_foot_geometry(native_geometry)
@@ -2196,7 +2196,7 @@ def resign_inferred_material_targets(tracks, points, names, *, side_axes,
     Observed anchors (see ``is_unobserved_stationary_material_anchor``) and their
     support planes are left untouched.
     """
-    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
     if not isinstance(tracks, dict) or tracks.get('version') != 2:
         return tracks, {'available': False, 'reason': 'unsupported_track_version'}
     names = list(names)
@@ -2666,8 +2666,8 @@ def _native_lowest_admissible_sole_points(ankles, toes, side_axes, normals, role
     invocation-local; nothing is cached across poses.
     """
     from .body_surface_geometry import native_shoe_region_candidates
-    from .foot_geometry import shoe_vertices
-    from .material_region_support import shoe_triangles
+    from .shoe_geometry import shoe_vertices
+    from .shoe_regions import shoe_triangles
 
     ankles = np.asarray(ankles, dtype=float)
     toes = np.asarray(toes, dtype=float)
@@ -2794,8 +2794,8 @@ def _native_interval_contact_mask(start_active, end_active, first, last,
 
 def _native_material_point(ankle, foot, side_axis, episode, side_geometry, foot_scale):
     """Material triangle point on the actual calibrated shoe at one pose."""
-    from .foot_geometry import shoe_vertices
-    from .material_region_support import shoe_triangles
+    from .shoe_geometry import shoe_vertices
+    from .shoe_regions import shoe_triangles
 
     vertices = shoe_vertices(
         ankle, foot, side_axis, None, float(foot_scale), native_geometry=side_geometry)
@@ -2836,8 +2836,8 @@ def _native_material_points_at_poses(ankles, toes, side_axes, episodes,
     triangle/corner order and the exact native physical cage are unchanged.
     Every derived array is invocation-local; nothing is cached across poses.
     """
-    from .foot_geometry import shoe_vertices
-    from .material_region_support import shoe_triangles
+    from .shoe_geometry import shoe_vertices
+    from .shoe_regions import shoe_triangles
 
     ankles = np.asarray(ankles, dtype=float)
     toes = np.asarray(toes, dtype=float)
@@ -3126,8 +3126,8 @@ def suppress_native_foot_pins(pinned, names, tracks, *, support_evidence=None):
 def validate_native_contact_track_geometry(points, names, side_axes, tracks,
                                            native_geometry, foot_scale):
     """Verify cached local offsets equal their bound point on the native shoe mesh."""
-    from .foot_geometry import shoe_vertices
-    from .material_region_support import shoe_triangles
+    from .shoe_geometry import shoe_vertices
+    from .shoe_regions import shoe_triangles
     from .native_foot_geometry import native_foot_bone_frame, validated_native_foot_geometry
     points = np.asarray(points, dtype=float)
     names = list(names)
@@ -3313,7 +3313,7 @@ def _solve_interpolated_contact_leg(hip, knee, source_ankle, ankle, foot, pivot,
         return (_solve_knee(hip, knee, source_ankle, ankle, thigh_length,
                             shin_length, side), ankle, foot, reach_axis)
     except ContactFootIKUnreachable as error:
-        from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS
+        from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
 
         distance = np.asarray(error.distance, dtype=float)
         minimum = np.asarray(error.minimum, dtype=float)
@@ -3563,7 +3563,7 @@ def sample_contact_foot_tracks(rig, cursors, points, *, wrap=False, preserve_key
             active=np.zeros((len(cursors), 2), dtype=bool))
     if tracks is None:
         sampled = np.asarray(points, dtype=float).copy()
-        from .native_material_frames import material_axes
+        from .material_axes import material_axes
         axes = material_axes(
             rig, cursors, wrap=wrap, coordinates=sampled_coordinates) or {}
         return (sampled, axes) if return_side_axes else sampled
@@ -3681,7 +3681,7 @@ def _native_mirrored_leg_sampling_authority(rig, tracks):
     if isinstance(opposite_track, dict) and opposite_track.get('episodes'):
         return None
     try:
-        from .rig_playback import decode_rig
+        from .rig_coordinates import decode_rig
         exact_mirror = mirrored_leg_pairs_in_phase(
             decode_rig(rig, coordinates), list(rig['jointNames']))
     except (KeyError, TypeError, ValueError, IndexError):
@@ -3756,14 +3756,14 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
     sampled_side_axes = {}
     active_queries_by_side = {}
     contact_weights_by_side = {}
-    from .native_material_frames import material_axes
+    from .material_axes import material_axes
     original_side_axes = material_axes(
         rig, normalized, wrap=wrap, coordinates=sampled_coordinates) or {}
     if 'materialFrames' not in rig:
-        from .rig_playback import native_material_sampling_payload
+        from .rig_coordinates import native_material_sampling_payload
         material_payload = native_material_sampling_payload(rig)
         if material_payload is not None:
-            from .foot_geometry import _sample_material_foot_geometry
+            from .shoe_geometry import _sample_material_foot_geometry
             original_side_axes = {
                 side: frame['lateral'] for side, frame in
                 _sample_material_foot_geometry(material_payload, normalized, points).items()}
@@ -3878,8 +3878,8 @@ def _sample_native_material_contact_tracks(rig, cursors, points, *, wrap, preser
         ankle_i, foot_i = indices['ankle'], indices['foot']
         cache_queries = ((weight > 0.) | (exact_key & preserve_keys & active[first]))
         if np.any(cache_queries):
-            from .foot_geometry import shoe_vertices
-            from .material_region_support import shoe_triangles
+            from .shoe_geometry import shoe_vertices
+            from .shoe_regions import shoe_triangles
             from .native_foot_geometry import native_foot_bone_frame
             triangles = shoe_triangles()
             binding_queries = np.flatnonzero(cache_queries)
@@ -4731,7 +4731,7 @@ def native_support_material_stationarity(points, names, tracks, side_axes, evide
     about the planted endpoint must not be rejected.
     """
     from .contact_constraints import qualified_stationary_support_runs
-    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
 
     values = np.asarray(points, dtype=float)
     names = list(names)

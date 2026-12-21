@@ -30,9 +30,9 @@ from .fit_runtime import (
 )
 from .parallel_probe_pool import shared_pool
 from .parallel_tail_jacobian import TailJacobianOverlap
-from .sequence_stabilization import (contact_mask, fit_contact_mask,
-                                     canonical_stance_compatibility,
-                                     frame_basis, pose_digest, unit)
+from .sequence_geometry import (
+    contact_mask, fit_contact_mask, canonical_stance_compatibility, frame_basis, pose_digest, unit,
+)
 from .contact_constraints import (
     _airborne_epoch_track,
     _airborne_scoped_anchor_id,
@@ -45,11 +45,15 @@ from .contact_constraints import (
     verified_body_support_anchor_samples,
 )
 from .smpl_joint_names import SMPL_JOINT_NAMES, SMPL_JOINT_PARENTS
-from .physical_validation import ARTICULATIONS, angles, body_scale, collision_clearances, collision_specs, validate_physical_motion, anatomical_structure_residuals, source_articulation_fit_bounds
+from .anatomy_constraints import (
+    ARTICULATIONS, angles, body_scale, collision_clearances, collision_specs, validate_physical_motion,
+    anatomical_structure_residuals,
+)
+from .physical_validation import source_articulation_fit_bounds
+from .motion_metrics import body_orientation_axes, body_local_head_direction, refresh_motion_bounds
 from .temporal_quality import (
-    body_orientation_axes, body_orientation_noise, body_local_head_direction,
-    introduced_joint_spikes, refresh_motion_bounds,
-    third_difference_jerk_failure_evidence, transport_corrected_bone_sides,
+    body_orientation_noise, introduced_joint_spikes, third_difference_jerk_failure_evidence,
+    transport_corrected_bone_sides,
 )
 from .motion_placement import root_motion_quality, register_contact_placement, align_registered_contacts_above_floor
 from .rig_interpolation import INTERPOLATION
@@ -64,12 +68,9 @@ from .structural_refinement import (
     SOURCE_ARTICULATION_MAX_PREVENTED_EXCESS_DEGREES,
     SOURCE_ARTICULATION_ENVELOPE_TOLERANCE_DEGREES,
 )
-from .rig_playback import (
-    PLAYBACK_CONTACT_LIMIT_METERS,
-    PLAYBACK_FLOOR_LIMIT_METERS,
-    RIG_NUMERICAL_CONSISTENCY_METERS,
-    playback_reference_samples,
-)
+from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
+from .rig_playback import RIG_NUMERICAL_CONSISTENCY_METERS, playback_reference_samples
 
 KEYFRAME_CONTACT_LIMIT_METERS = .0005
 TRAJECTORY_SOLVER_FTOL = 1e-6
@@ -1175,7 +1176,7 @@ def support_initialization_articulation_regressions(
                         'minimumPreservedRatio': SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO,
                     })
 
-    from .physical_validation import hinge_direction_events
+    from .anatomy_constraints import hinge_direction_events
     regressions.extend(
         {**event, 'feature': event['joint'] + '_bend_direction'}
         for event in hinge_direction_events(corrected, names, source, fps=fps, direction_authority=direction_authority)
@@ -2595,7 +2596,8 @@ def _playback_preserves_passed_subchecks(previous_playback, trial_playback):
             if not isinstance(after, (list, tuple)) or after:
                 return False
 
-    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+    from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
     metric_limits = (
         (('maximumContactErrorMeters',), PLAYBACK_CONTACT_LIMIT_METERS),
@@ -4422,7 +4424,7 @@ class FixedRig:
             self.initial, self.offsets, self.names, self.active, maximum_lateral_ratio)
 
     def decode(self, values, *, project_socket=True):
-        from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
+        from .anatomy_constraints import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
         # Same analytic socket clamp as sample_rig / export projection so residual,
         # keyframe acceptance, and interpolated playback share one neck attachment.
         values = np.asarray(values, dtype=float)
@@ -4445,7 +4447,7 @@ class FixedRig:
 
     def global_rotations(self, values, *, project_socket=True):
         """Return the same FK world matrices used by decode for every joint."""
-        from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
+        from .anatomy_constraints import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
         values = np.asarray(values, dtype=float)
         if values.ndim == 1:
             values = values[None, :]
@@ -4491,7 +4493,7 @@ class FixedRig:
         piecewise; frames where it engages differentiate the clamp itself.
         """
         from scipy.sparse import coo_matrix
-        from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
+        from .anatomy_constraints import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
         values = np.asarray(values, dtype=float)
         count = len(values)
         clamp_limit = SOCKET_ALIGNMENT_MAX_LATERAL_RATIO - ANATOMY_FIT_MARGIN
@@ -4928,15 +4930,15 @@ def dense_torso_bend_maximum_excess_radians(candidate, *, subdivisions=4):
         cursors = np.arange(
             count * subdivisions if cyclic else (count - 1) * subdivisions + 1
         ) / float(subdivisions)
-        from .rig_playback import sample_rig
-        from .foot_geometry import foot_scale_from_pose
+        from .rig_sampling import sample_rig
+        from .shoe_geometry import foot_scale_from_pose
         points = sample_rig(
             rig_payload, cursors, wrap=cyclic,
             native_foot_geometry=candidate.get('nativeFootGeometry'),
             foot_scale=(foot_scale_from_pose(
                 np.asarray([frames[0]['joints'][name] for name in names], dtype=float), names)
                 if candidate.get('nativeFootGeometry') is not None else None))
-        from .physical_validation import (
+        from .anatomy_constraints import (
             _joint_array_from_frames, source_articulation_reference_field, torso_bend_floor,
         )
         reference_field = source_articulation_reference_field(frames)
@@ -5290,7 +5292,7 @@ def repair_motion_discontinuity_coordinates(coordinates, rig, names, *, cyclic, 
     those plant targets and re-project without dragging always-planted anchors
     via extremity gaussian.
     """
-    from .temporal_quality import track_discontinuity_metrics
+    from .motion_metrics import track_discontinuity_metrics
 
     repaired = np.asarray(coordinates, dtype=float).copy()
     root = names[rig.root]
@@ -6314,8 +6316,8 @@ def project_source_contact_articulation(coordinates, rig, reference, tracks,
         _native_material_point, reconcile_fragment_material_targets,
         refresh_contact_foot_tracks)
     from .contact_heel_repair import _encode_targets
-    from .foot_geometry import foot_scale_from_pose
-    from .native_material_frames import material_axes
+    from .shoe_geometry import foot_scale_from_pose
+    from .material_axes import material_axes
     from .mirror_policy import authoritative_mirror_sides
 
     names = list(rig.names)
@@ -6659,7 +6661,8 @@ def _ground_pose_check(admission, sampling, *, stance_payload=None):
     if stance_payload is not None:
         from .contact_constraints import rig_feco_contact
         from .feco_contact import validate_contact
-        from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, canonical_execution_policy_evidence
+        from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+        from .rig_playback import canonical_execution_policy_evidence
 
         # Use the same sampled positions, axes and refreshed binding as the
         # hard rows. Ground admission precedes export scene placement.
@@ -7146,7 +7149,7 @@ def sample_fresh_fit_subframe_points(rig, playback_rig, cursors, *, cyclic):
     positions = np.asarray(cursors, dtype=float).reshape(-1)
     if positions.size == 0:
         return np.zeros((0, len(rig.names), 3), dtype=float)
-    from .rig_playback import sample_rig_coordinates
+    from .rig_coordinates import sample_rig_coordinates
     return rig.decode(sample_rig_coordinates(
         {**playback_rig, 'coordinates': rig.initial}, positions, wrap=cyclic))
 
@@ -7410,7 +7413,7 @@ def rendered_native_material_contact_domain(
     wrapping and sample cursors the renderer consumes. Exact keyframes remain
     owned by the raw candidate domain and are deliberately excluded here.
     """
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     sampling = {**sampling_payload, 'contactFootTracks': tracks}
     active = native_material_tracks_active(tracks)
     positions = np.asarray(cursors, dtype=float).reshape(-1)
@@ -7657,7 +7660,7 @@ def _playback_contact_sample_error(coordinates, rig, pinned, contact_targets, *,
     count = len(coords)
     if count < 2 or not np.any(pinned):
         return 0.
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     interval_count = count if cyclic else count - 1
     cursors = (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
     first = np.floor(cursors).astype(int)
@@ -7703,7 +7706,7 @@ def _playback_vertical_contact_sample_error(
     relative = np.asarray(contract.get('relativeMask'), dtype=bool)
     if count < 2 or not (np.any(absolute) or np.any(relative)):
         return 0.
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     interval_count = count if cyclic else count - 1
     cursors = (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
     first = np.floor(cursors).astype(int)
@@ -7747,7 +7750,7 @@ def _playback_support_geometry_passed(coordinates, rig, payload, *, cyclic=False
     count = len(coordinates)
     if count < 2:
         return False
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     interval_count = count if cyclic else count - 1
     cursors = (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
     sampled = sample_rig(_sampling_payload(rig, coordinates), cursors, wrap=cyclic)
@@ -7759,7 +7762,7 @@ def _playback_support_geometry_passed(coordinates, rig, payload, *, cyclic=False
 def _playback_floor_penetration(coordinates, rig, *, cyclic=False, floor=None):
     if floor is None or len(coordinates) < 2:
         return 0.
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     count = len(coordinates)
     interval_count = count if cyclic else count - 1
     cursors = (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
@@ -7781,7 +7784,7 @@ def _playback_failing_intervals(coordinates, rig, pinned, contact_targets, *,
     count = len(coords)
     if count < 2 or not np.any(pinned):
         return []
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     interval_count = count if cyclic else count - 1
     cursors = (np.arange(interval_count)[:, None] + np.array([.25, .5, .75])).ravel()
     first = np.floor(cursors).astype(int)
@@ -7828,7 +7831,7 @@ def project_reliable_knee_hinge_planes(coordinates, rig, source_references, *,
     """
     from .leg_geometry import _source_knee_poles, _transport_knee_poles
     from .body_frame import _source_branch_is_temporally_supported
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
 
     coords = np.asarray(coordinates, dtype=float).copy()
     original_coords = coords.copy()
@@ -8120,7 +8123,7 @@ def project_reliable_knee_hinge_planes(coordinates, rig, source_references, *,
         return cursors, source
 
     playback_cursors, playback_refs = playback_reference_samples()
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     playback_info = make_source_info(playback_refs, float(fps)*4)
     if authority is not None:
         lo = np.floor(playback_cursors).astype(int) % len(authority)
@@ -8257,7 +8260,7 @@ def _root_shift_failing_playback_intervals(coordinates, rig, pinned, contact_tar
     count = len(coords)
     if not failing:
         return coords
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     sample_cursors = np.array([.25, .5, .75])
     gain = float(strength)
     for _ in range(max(1, int(passes))):
@@ -8351,7 +8354,7 @@ def _trf_playback_run_coupled(
     Mid samples are batched into one sample_rig call so sparse multi-seam polish
     stays deadline-friendly.
     """
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     coords = np.asarray(coordinates, dtype=float)
     targets = np.asarray(contact_targets, dtype=float)
     count = len(coords)
@@ -8594,7 +8597,7 @@ def _trf_playback_interval(pair, rig, pair_pin, pair_targets, active, chain, *,
     scoring on an isolated pair uses degenerate hermite tangents; once endpoints
     hold, use `_trf_playback_interval_in_clip` instead.
     """
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     sample_cursors = np.array([.25, .5, .75])
     parts = []
     for local_i in range(2):
@@ -8694,13 +8697,13 @@ def project_interval_playback_plants(coordinates, rig, pinned, contact_targets, 
     original_coordinates = coords.copy()
     original_points = rig.decode(coords)
     reference_points = original_points if spike_reference is None else np.asarray(spike_reference)
-    from .physical_validation import hinge_direction_events
+    from .anatomy_constraints import hinge_direction_events
 
     def jerk(points):
         return float(np.sqrt(np.mean(np.diff(points, n=3, axis=0)**2))) if len(points) > 3 else 0.
 
     jerk_bound = max(jerk(original_points), jerk(reference_points) * 1.05 + 1e-7)
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     root_scale = body_scale(original_points, rig.names)
 
     def root_acceleration_profile(values):
@@ -9429,7 +9432,7 @@ def _playback_grip_failing_intervals(coordinates, rig, names, equipment, *,
                                      cyclic=False):
     """Intervals whose hermite mid-samples miss the rigid_pair spacing gate."""
     from .equipment_constraints import grip_residual
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     if (equipment.get('handRelationship') != 'rigid_pair'
             or not equipment.get('available')):
         return []
@@ -9452,7 +9455,7 @@ def _playback_grip_failing_intervals(coordinates, rig, names, equipment, *,
 
 def _playback_grip_sample_error(coordinates, rig, names, equipment, *, cyclic=False):
     from .equipment_constraints import grip_residual
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     if (equipment.get('handRelationship') != 'rigid_pair'
             or not equipment.get('available')):
         return 0.
@@ -9475,7 +9478,7 @@ def project_playback_rigid_pair_grip(coordinates, rig, names, equipment, *,
     the same hermite-neighbor issue as planted contacts.
     """
     from .equipment_constraints import grip_residual
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     coords = np.asarray(coordinates, dtype=float).copy()
     if (coords.ndim != 2
             or equipment.get('handRelationship') != 'rigid_pair'
@@ -9591,8 +9594,8 @@ def project_playback_neck_clearance(coordinates, rig, *, cyclic=False, deadline=
     overshoot inside the stored-pose limit, changing only neck/head coordinates.
     Unresolved proposals are discarded; the caller still validates the motion.
     """
-    from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
-    from .rig_playback import sample_rig_coordinates
+    from .anatomy_constraints import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
+    from .rig_coordinates import sample_rig_coordinates
     original = np.asarray(coordinates, dtype=float)
     required = ('neck', 'head', 'left_collar', 'right_collar')
     if len(original) < 3 or any(name not in rig.names for name in required):
@@ -9643,8 +9646,8 @@ def repair_playback_velocity_continuity(coordinates, rig, pinned, contact_target
     0.5 mm playback plant gate. Grip is re-held afterward.
     """
     from .rig_interpolation import frame_boundary_velocity_jump
-    from .rig_playback import sample_rig
-    from .physical_validation import body_scale
+    from .rig_sampling import sample_rig
+    from .anatomy_constraints import body_scale
 
     coords = np.asarray(coordinates, dtype=float)
     if len(coords) < 3 or (deadline is not None and monotonic() >= deadline):
@@ -10466,7 +10469,7 @@ def source_guided_local_articulation_reencode(coordinates, rig, reference_coordi
                                       max_nfev=max_nfev).x
 
     candidate_values = np.concatenate([base, solved], axis=1)
-    from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
+    from .anatomy_constraints import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
     candidate_values = project_neck_attachment_values(
         candidate_values, offsets, names, rotation_joint_indices,
         SOCKET_ALIGNMENT_MAX_LATERAL_RATIO - ANATOMY_FIT_MARGIN)
@@ -11022,8 +11025,8 @@ def _replant_vertical_foot_offset(coordinates, sampling_rig, names, offsets_by_s
     foot world orientation is exactly preserved. Bone lengths and every other
     joint are untouched by construction.
     """
-    from .native_material_frames import world_rotations
-    from .rig_playback import decode_rig
+    from .material_axes import world_rotations
+    from .rig_coordinates import decode_rig
     from scipy.optimize import least_squares
 
     values = np.asarray(coordinates, dtype=float).copy()
@@ -11113,12 +11116,12 @@ def native_sole_plane_contact_repair(coordinates, rig, *, sampling_rig=None,
     coordinates changed. Otherwise the original coordinates are returned.
     """
     from .contact_interpolation import _validated_native_side_track
-    from .foot_geometry import (
-        _sample_material_foot_geometry, foot_scale_from_pose, shoe_vertices)
+    from .shoe_geometry import _sample_material_foot_geometry, foot_scale_from_pose, shoe_vertices
     from .native_foot_geometry import validated_native_foot_geometry
-    from .native_material_frames import material_axes
-    from .rig_playback import (PLAYBACK_FLOOR_LIMIT_METERS, decode_rig,
-                               sample_rig)
+    from .material_axes import material_axes
+    from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
+    from .rig_coordinates import decode_rig
+    from .rig_sampling import sample_rig
 
     values = np.asarray(coordinates, dtype=float).reshape(-1, rig.width).copy()
     count = len(values)
@@ -11563,7 +11566,7 @@ def _support_cache_key(evidence, points, names):
 
 def support_range_episode_tracks(reference, names, full_sole_masks, evidence_masks):
     """Return the final ankle-excursion gate's per-episode fit targets."""
-    from .physical_validation import ARTICULATIONS
+    from .anatomy_constraints import ARTICULATIONS
 
     reference = np.asarray(reference, dtype=float)
     tracks = []
@@ -12616,7 +12619,8 @@ class ProductionSurfaceConstraints:
                     'surface:shoe:support', 'surface:body:keys', 'surface:body:dense']
 
     def __call__(self, coordinates, *, evidence=False):
-        from .rig_playback import _native_sampling_rig, decode_rig, sample_rig
+        from .rig_sampling import _native_sampling_rig, sample_rig
+        from .rig_coordinates import decode_rig
         from .foot_geometry import validate_material_shoes
         from .support_geometry import _body_surface_contact_validation
         names = self.payload['jointNames']
@@ -15220,7 +15224,7 @@ class ReducedExecutionContext:
 
 def finalize_candidate_pose(candidate, points, *, canonicalize_reference, publish_material=True):
     """Production material-frame/shoe publication boundary, shared by replay."""
-    from .foot_geometry import shoe_orientation_tracks
+    from .shoe_geometry import shoe_orientation_tracks
     if publish_material and 'materialFrames' in candidate['fixedRig']:
         from .native_material_frames import publish_material_frames
         publish_material_frames(candidate, canonicalize_reference=canonicalize_reference)
@@ -15384,7 +15388,7 @@ def exact_intra_clip_directional_vectors(rig, coordinates, context, positions):
     source/reference is immutable, so added-vector derivatives are identical.
     Event detection and all acceptance decisions still use the scalar owner.
     """
-    from .temporal_quality import _metric_grid_samples
+    from .motion_metrics import _metric_grid_samples
 
     coordinates = np.asarray(coordinates, dtype=float)
     if coordinates.ndim != 2 or coordinates.shape[1] % rig.width:
@@ -20925,7 +20929,7 @@ def _source_native_marker_side_axes(rig, coordinates, constraint):
     if not observations:
         return None
     if getattr(rig, 'material_frames', None) is not None:
-        from .native_material_frames import material_axes
+        from .material_axes import material_axes
         return material_axes(_sampling_payload(rig, coordinates), np.arange(len(coordinates)))
     frames = (constraint.get('footGeometryPayload') or {}).get('frames') or []
     values = np.asarray(coordinates, dtype=float)
@@ -24766,7 +24770,7 @@ def validate_retained_rejected_candidate(capture_record, solver_input_payload, *
         # the exact pose this record retained.
         from .fit_context import _context_digest
         from .native_foot_geometry import native_foot_geometry_identity
-        from .sequence_stabilization import pose_digest as _pose_digest
+        from .sequence_geometry import pose_digest as _pose_digest
         context_geometry = context.get('nativeFootGeometry')
         context_identity = native_foot_geometry_identity(
             {'nativeFootGeometry': context_geometry})
@@ -24806,7 +24810,7 @@ def validate_retained_rejected_candidate(capture_record, solver_input_payload, *
 
 def _rejected_immutable_validation_result(candidate, report):
     """Keep failed validation bound to its submitted candidate, never context fallback."""
-    from .sequence_stabilization import pose_digest
+    from .sequence_geometry import pose_digest
 
     result = deepcopy(candidate)
     failed_report = deepcopy(report)
@@ -24828,7 +24832,7 @@ def _preserve_immutable_validation_candidate(payload, candidate, validated, repo
     loop have been proven equivalent to the successful validation result.
     """
     from .artifact_state import validate_artifact_state
-    from .sequence_stabilization import pose_digest
+    from .sequence_geometry import pose_digest
 
     names = candidate.get('jointNames') or []
     original_frames = candidate.get('frames') or []
@@ -25061,7 +25065,8 @@ def _immutable_candidate_coordinates(payload, candidate, rig):
         coordinates[:, slot:slot+3] = (
             rotation * Rotation.from_rotvec(coordinates[:, slot:slot+3])).as_rotvec()
     if 'materialFrames' in artifact:
-        from .native_material_frames import validate_material_frames, place_material_frames
+        from .material_axes import validate_material_frames
+        from .native_material_frames import place_material_frames
         binding_rig = deepcopy(artifact)
         validate_material_frames(binding_rig)
         if placement.get('version') == 1:
@@ -25098,7 +25103,7 @@ def _candidate_reference_values(candidate, names, frame_count, field, label):
 
 def _restoration_sampling_frame(candidate, accepted_coordinates):
     """Express the playback rig and its material frames in the solver's axes."""
-    from .rig_playback import _native_sampling_rig
+    from .rig_sampling import _native_sampling_rig
     from .scene_placement import _transform_scene
 
     placement = candidate.get('scenePlacement') or {}
@@ -25821,7 +25826,7 @@ def repair_controlled_motion_candidate(payload, candidate, *, timeout_seconds=No
     repair route validates root travel against the source-conditioned fit, not
     against the candidate's own realized span.
     """
-    from .sequence_stabilization import pose_digest
+    from .sequence_geometry import pose_digest
 
     submitted = deepcopy(candidate)
     result, report = fit_controlled_motion(
@@ -26541,7 +26546,7 @@ def apply_canonical_stance_targets(payload, targets, names, pinned, *,
         native_geometry = validated_native_foot_geometry(payload.get('nativeFootGeometry'))
         if native_geometry is not None:
             from .heel_contacts import resolved_foot_side_axes
-            from .foot_geometry import foot_scale_from_pose
+            from .shoe_geometry import foot_scale_from_pose
             side_axes = resolved_foot_side_axes(targets, names, frames)
             foot_scale = float(foot_scale_from_pose(targets[0], names))
     except (KeyError, TypeError, ValueError, IndexError):
@@ -26571,7 +26576,7 @@ def apply_canonical_stance_targets(payload, targets, names, pinned, *,
             # observed joint Y. Preserve its horizontal anchor and source foot
             # vector, placing the native shoe's lowest vertex on the inferred
             # floor across the stationary interval.
-            from .foot_geometry import shoe_vertices
+            from .shoe_geometry import shoe_vertices
             candidate_toe = np.broadcast_to(anchor, (len(targets), 3)).copy()
             candidate_ankle = candidate_toe - source_vector
             try:
@@ -27048,7 +27053,7 @@ def _verified_support_wrap_deferral(payload, selection=None, *, source_phase=Non
     Final contact, articulation and cyclic-playback gates still own acceptance.
     """
     from .contact_constraints import source_support_mapping_unresolved
-    from .sequence_stabilization import contact_mask
+    from .sequence_geometry import contact_mask
     from .body_support_observation import materialize_stationary_sole_support
     from .support_geometry import evidence_is_complete, support_contact_readiness
 
@@ -27125,12 +27130,12 @@ def _first_verified_source_orientation_cycle(payload):
         body_height_from_payload_frames,
         dominant_observable_motion_phase_track,
         full_repetition_phase_completeness_metrics_from_payload,
-        major_phase_runs,
-        observable_motion_spec_for_contract,
         phase_track_signal_evidence,
         selected_interval_source_phase_preflight,
         target_motion_contract_from_ranking_payload,
     )
+    from .repetition_phase import major_phase_runs
+    from .target_motion import observable_motion_spec_for_contract
     from .loop_cycles import cycle_boundary_motion_metrics, slice_loop_cycle
 
     ranking = {"exerciseMotionContract": contract}
@@ -28042,8 +28047,8 @@ def _registered_ground_contact_placement(payload, points, names, frames, evidenc
     ground = observed_ground_contact_mask(evidence, names, len(frames))
     if ground.shape != (len(frames), len(names)) or not ground.any():
         return payload, None
-    from .foot_geometry import material_foot_points, shoe_orientation_tracks
-    from .temporal_quality import rendered_leg_sides
+    from .shoe_geometry import material_foot_points, shoe_orientation_tracks
+    from .render_geometry import rendered_leg_sides
     points = np.asarray(points, dtype=float)
     try:
         tracks = shoe_orientation_tracks(payload, points)
@@ -28252,7 +28257,8 @@ def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=Non
         pass_evidence = _qualify_toe_only_fit_anchors(
             materialize_stationary_sole_support(pass_payload))
         with fit_motion_space_support_evidence_scope(pass_payload, pass_evidence):
-            from .foot_geometry import _build_shoe_orientation_context, shoe_orientation_context
+            from .shoe_geometry import _build_shoe_orientation_context
+            from .foot_geometry import shoe_orientation_context
             orientation_context = _build_shoe_orientation_context(pass_payload)
             with shoe_orientation_context(orientation_context):
                 return _fit_controlled_motion_impl(
@@ -28517,7 +28523,7 @@ def prepare_source_native_endpoint_authority(source_payload, *,
         promote_native_foot_geometry,
     )
     from .native_marker_projection import source_foot_span_estimate
-    from .sequence_stabilization import contact_mask, fit_contact_mask
+    from .sequence_geometry import contact_mask, fit_contact_mask
     from .joint_plant_initialization import native_fullsole_endpoint_eligibility
 
     def thaw(value):
@@ -28790,7 +28796,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     if not np.isfinite(reference).all():
         return payload, {**report, 'reason': 'nonfinite_articulation_reference'}
     # Keep the original source pose for articulation-preservation targets.
-    from .physical_validation import source_hinge_direction_authority, hinge_direction_mask, foot_direction_mask
+    from .anatomy_constraints import source_hinge_direction_authority
+    from .physical_validation import hinge_direction_mask, foot_direction_mask
     direction_authority = source_hinge_direction_authority(payload, names)
     anatomical_reference = reference.copy()
     # Source articulation and the hard anatomical gate have separate owners.
@@ -28830,7 +28837,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                         and payload.get('nativeFootGeometry')
                         else {})
     if payload.get('nativeFootGeometry') is not None:
-        from .foot_geometry import foot_scale_from_pose
+        from .shoe_geometry import foot_scale_from_pose
         existing_tracks = (
             _immutable_candidate_contact_tracks(validation_candidate)
             if validation_candidate is not None else None
@@ -29063,7 +29070,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     if native_foot_binding_pending:
         from .contact_interpolation import build_native_foot_contact_tracks
         from .heel_contacts import resolved_foot_side_axes
-        from .foot_geometry import foot_scale_from_pose
+        from .shoe_geometry import foot_scale_from_pose
         try:
             side_axes = resolved_foot_side_axes(points, names, frames)
             if inferred_floor_keys:
@@ -29100,7 +29107,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 support_evidence=fit_support_evidence)
             pinned_foot_contact_owned = bool(foot_contact_indices and
                                              np.any(pinned[:, foot_contact_indices]))
-    from .sequence_stabilization import model_intent_planar_mask, stance_contact_residuals
+    from .sequence_geometry import model_intent_planar_mask, stance_contact_residuals
     planar_stance = model_intent_planar_mask(
         payload, names, len(frames), native_foot_tracks,
         support_evidence=fit_support_evidence)
@@ -29175,13 +29182,13 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             rig.material_reference_coordinates = np.asarray(
                 rig.material_frames['referenceCoordinates'], dtype=float)
     if payload.get('nativeFootGeometry') is not None:
-        from .foot_geometry import foot_scale_from_pose
+        from .shoe_geometry import foot_scale_from_pose
         rig.native_foot_geometry_for_sampling = payload['nativeFootGeometry']
         rig.native_foot_scale_for_sampling = float(foot_scale_from_pose(points[0], names))
     rig.source_direction_authority = direction_authority
     from .contact_constraints import stationary_contact_anchor_ids
     rig.contact_anchor_ids = stationary_contact_anchor_ids(fit_support_evidence, names, len(frames))
-    from .sequence_stabilization import model_intent_contact_mask
+    from .sequence_geometry import model_intent_contact_mask
     rig.model_intent_contact_mask = model_intent_contact_mask(
         payload, names, len(frames), support_evidence=fit_support_evidence)
     from .anatomical_repair import (
@@ -29524,7 +29531,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             and 'sharedObject' in (payload.get('equipmentConstraints') or {})):
         equipment_payload = validation_candidate
     equipment = calibrated_grip_constraint(equipment_payload, points, names)
-    from .material_region_support import observed_region_sides, calibrate_material_regions
+    from .shoe_regions import observed_region_sides
+    from .material_region_support import calibrate_material_regions
     material_region_observed = observed_region_sides(payload)
     if material_region_observed:
         region_coordinates, region_calibration = calibrate_material_regions(
@@ -29632,7 +29640,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         side_axes = support_reference_native_side_axes(stage_coordinates, stage_points)
         material_geometry = {}
         if isinstance(side_axes, dict):
-            from .foot_geometry import foot_scale_from_pose, shoe_vertices
+            from .shoe_geometry import foot_scale_from_pose, shoe_vertices
             from .native_foot_geometry import validated_native_foot_geometry
             native_geometry = validated_native_foot_geometry(
                 payload.get('nativeFootGeometry'))
@@ -29737,7 +29745,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             return None, 'support_initialization_timed_out'
         from .joint_plant_initialization import initialize_joint_plant_coordinates
         from .coupled_trajectory_initialization import source_region_observations
-        from .foot_geometry import foot_scale_from_pose, _sample_material_foot_geometry
+        from .shoe_geometry import foot_scale_from_pose, _sample_material_foot_geometry
         from .native_foot_geometry import validated_native_foot_geometry
         region_observations = source_region_observations(payload)
         if region_observations is not None and validation_candidate is None:
@@ -30015,10 +30023,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # candidate. Take those rows from the candidate, but only where they are
         # stationary, inside the source-derived pin scope and consistent with the
         # source-owned endpoints; the bodySupport check still tests the surface.
-        from .support_geometry import (
-            TOLERANCE_METERS as SUPPORT_TOLERANCE_METERS, plant_only_body_support,
-            support_contact_masks,
-        )
+        from .kinematic_policy import SUPPORT_TOLERANCE_METERS
+        from .support_geometry import plant_only_body_support, support_contact_masks
         replay_plant_only = plant_only_body_support(body_support)
         try:
             (pinned, contact_targets, ankle_anchor_calibration,
@@ -30314,7 +30320,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             'maximumErrorMeters': reference_contact_error,
             'toleranceMeters': SUPPORT_REFERENCE_CONTACT_LIMIT_METERS,
         }
-        from .physical_validation import hinge_direction_events
+        from .anatomy_constraints import hinge_direction_events
         reference_hinge_events = hinge_direction_events(
             initialized_points, names, support_articulation_reference, fps=fps,
             direction_authority=direction_authority)
@@ -30899,7 +30905,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     # the socket boundary behind that guard. Commit the identical decoded pose
     # to coordinates before raw-geometry fitting, interpolation, and the rotation
     # prior are initialized; otherwise the main solve must undo hidden damage.
-    from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
+    from .anatomy_constraints import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
     rig.project_neck_attachment(
         maximum_lateral_ratio=SOCKET_ALIGNMENT_MAX_LATERAL_RATIO - ANATOMY_FIT_MARGIN)
     target_basis = (rig.decode(rig.initial) if independent_timeout_target_basis is None
@@ -31385,10 +31391,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             high[:,column] = np.minimum(high[:,column], np.deg2rad(164.9))
     # Every residual frame depends only on that frame's rig; temporal blocks
     # share those dependencies across adjacent frames, not the full sequence.
-    from .foot_geometry import (
-        _sample_material_foot_geometry, foot_scale_from_pose, material_floor_heights,
-    )
-    from .temporal_quality import rendered_leg_sides
+    from .shoe_geometry import _sample_material_foot_geometry, foot_scale_from_pose
+    from .foot_geometry import material_floor_heights
+    from .render_geometry import rendered_leg_sides
     foot_rest_pitches = payload['footRestPitchRadians']
     material_foot_scale = foot_scale_from_pose(points[0], names)
     rendered_source_leg_sides = rendered_leg_sides(payload['frames'])
@@ -31498,7 +31503,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         from its current solved pose; omitting it falls back to the source
         evidence so immutable validation never silently rebinds the artifact.
         """
-        from .rig_playback import sample_rig
+        from .rig_sampling import sample_rig
         if tracks is None:
             tracks = local_geometry_evidence.get('_nativeFootMaterialTracks')
         if not isinstance(tracks, dict) or tracks.get('version') != 2:
@@ -31548,13 +31553,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     collision_pattern = np.stack([np.max(rig.dependencies[np.ravel([[names.index(n)*3+k for k in range(3)] for n in (*a,*b)])],axis=0)
                                   for _,a,b,_,_ in collision_specs(names)])
     body_dependencies = joint_dependencies(rig,('pelvis','left_hip','right_hip','neck'))
-    from .physical_validation import (
-        SPAN_FIT_ACTIVATION_FRACTION,
-        SPAN_JOINT_PAIRS,
-        SPAN_TOLERANCE_METERS,
-        SPAN_TOLERANCE_RATIO,
-        span_rigidity_fit_residuals,
-        span_rigidity_violations,
+    from .physical_validation import SPAN_FIT_ACTIVATION_FRACTION, span_rigidity_fit_residuals
+    from .anatomy_constraints import (
+        SPAN_JOINT_PAIRS, SPAN_TOLERANCE_METERS, SPAN_TOLERANCE_RATIO, span_rigidity_violations,
     )
     source_span_measurements = span_rigidity_violations(reference, names)
     span_targets = {label: float(target)
@@ -31642,7 +31643,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     from .heel_contacts import resolved_foot_side_axes
     heel_side_axes = resolved_foot_side_axes(points, names, frames)
     if getattr(rig, 'material_frames', None) is not None:
-        from .native_material_frames import material_axes
+        from .material_axes import material_axes
         heel_side_axes = material_axes(_sampling_payload(rig, rig.material_reference_coordinates),
                                        np.arange(count))
     heel_contacts = heel_contact_tracks(points, names, fit_support_evidence,
@@ -31693,14 +31694,14 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                      kron(abs(d2),root_pattern),
                      kron(abs(d3),root_pattern),
                      kron(abs(d2),csr_matrix(np.tile(body_dependencies, (6, 1))))], format='csr')
-    from .rig_playback import sample_rig_coordinates
+    from .rig_coordinates import sample_rig_coordinates
     playback_rig = {'jointNames':names,'parents':rig.parents,'order':rig.order,'offsets':rig.offsets,
                     'rotationJointNames':[names[j] for j in rig.active],
                     'interpolation': INTERPOLATION}
     def bind_immutable_body_phase(candidate):
         fixed_rig = candidate.get('fixedRig') or {}
         if 'materialPhaseTrack' in fixed_rig:
-            from .material_phase_playback import validate_periodic_body_phase_keys_and_tangents
+            from .periodic_phase import validate_periodic_body_phase_keys_and_tangents
 
             validate_periodic_body_phase_keys_and_tangents(candidate)
             playback_rig['materialPhaseTrack'] = deepcopy(fixed_rig['materialPhaseTrack'])
@@ -31716,7 +31717,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     subframe_last = (subframe_first+1)%count
     from .contact_constraints import interpolated_contact_mask, stationary_contact_anchor_ids
     rig.contact_anchor_ids = stationary_contact_anchor_ids(fit_support_evidence, names, count)
-    from .sequence_stabilization import model_intent_contact_mask
+    from .sequence_geometry import model_intent_contact_mask
     rig.model_intent_contact_mask = model_intent_contact_mask(
         payload, names, count, support_evidence=fit_support_evidence)
     subframe_pinned = interpolated_contact_mask(
@@ -32172,7 +32173,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if body_support.get('_floorMaterialContacts') else None)
     if material_floor is not None:
         pattern_blocks.append(csr_matrix(material_floor.shape))
-    from .material_region_support import calibrated_region_contacts
+    from .shoe_regions import calibrated_region_contacts
     from .shoe_floor import ShoeFloorConstraint
     material_regions = (ShoeFloorConstraint(rig, payload, context=rig.decode(rig.initial),
                                            check_budget=lambda: check_optimizer_budget())
@@ -32262,8 +32263,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         except Exception as error:
             if type(error).__name__ != 'ContactFootIKUnreachable':
                 raise
-            from .rig_playback import decode_rig
-            from .rig_playback import sample_rig_coordinates as _sample_coords
+            from .rig_coordinates import decode_rig
+            from .rig_coordinates import sample_rig_coordinates as _sample_coords
             key = (rig.decode(np.asarray(coordinates, dtype=float))
                    if keyframe_points is None else np.asarray(keyframe_points, dtype=float))
             raw_sub_coords = _sample_coords(
@@ -34275,7 +34276,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             CoupledSupportState, native_torso_support_coordinate_dependencies,
         )
         from .render_geometry import native_torso_shell_geometry
-        from .rig_playback import sample_rig
+        from .rig_sampling import sample_rig
         from .contact_heel_repair import _ROOT_LIMIT_METERS
 
         source_payload, source_audit, fit_contract = inferred_support_context
@@ -34773,7 +34774,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     from .motion_placement import (
                         ROOT_MOTION_LIMIT_BODY_RATIO, root_motion_second_differences,
                     )
-                    from .physical_validation import body_scale
+                    from .anatomy_constraints import body_scale
                     dense = snapshot['densePoints']
                     root = dense[:, names.index('pelvis')]
                     # The repeated playback validator sees the same wrap rows.
@@ -35074,7 +35075,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     add_restoration_direction(smooth, 0., .25)
                 # Local source-relative events can be diluted by whole-clip
                 # smoothing; expose their shared correction to the same chart.
-                from .temporal_quality import track_discontinuity_metrics
+                from .motion_metrics import track_discontinuity_metrics
                 key_points = rig.decode(q)
                 event_tracks = {name: key_points[:, index] for index, name in enumerate(names)}
                 events = track_discontinuity_metrics(
@@ -35331,7 +35332,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         rendered_jump = 0.
         if cyclic:
             from .rig_interpolation import frame_boundary_velocity_jump
-            from .rig_playback import sample_rig
+            from .rig_sampling import sample_rig
             sampling = production_sampling_rig(coordinates)
             rendered_jump = frame_boundary_velocity_jump(
                 lambda query: sample_rig(sampling, query, wrap=True), [0], fps)
@@ -35935,7 +35936,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         world0, relative0 = _second_difference_vectors(points0)
         world_jerk0 = world_jerk_feasibility_constraint(
             points0, world_d3, jerk_fit_target)
-        from .temporal_quality import _metric_grid_samples
+        from .motion_metrics import _metric_grid_samples
         root_index = int(names.index('pelvis'))
         joint_indices = {name: int(index) for index, name in enumerate(names)}
         baseline_events = _intra_clip_signed_vectors(q0)
@@ -38239,7 +38240,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # project_playback_plants=False means the caller already owns mid-sample
         # plants / C1 continuity — do not re-run floor clearance or playback TRF
         # that recreate knot velocity jumps.
-        from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
+        from .anatomy_constraints import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
         repair_deadline = min(
             polish_until if repair_deadline is None else float(repair_deadline),
             started + timeout_seconds,
@@ -38959,7 +38960,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # fidelity is intentionally superseded, not anatomical/branch checks.
         source_events = physical['events']
         physical['events'] = [e for e in source_events if e['reason'] != 'repair_bone_length_distortion']
-        from .physical_validation import SOURCE_RELATIVE_REPAIR_REASONS
+        from .anatomy_constraints import SOURCE_RELATIVE_REPAIR_REASONS
         admission_events = [e for e in physical['events']
                             if e['reason'] not in SOURCE_RELATIVE_REPAIR_REASONS]
         physical['reasons'] = sorted({e['reason'] for e in admission_events})
@@ -39341,7 +39342,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             # Missing or invalid rendered proof fails closed; it never falls
             # back to the already-measured raw metric.
             try:
-                from .rig_playback import _native_sampling_rig
+                from .rig_sampling import _native_sampling_rig
                 (_, native_material_rendered_metrics,
                  native_material_rendered_required,
                  native_material_rendered_verdict) = (
@@ -39543,7 +39544,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     inferred_verification = {'passed': False, 'reason': str(error)}
             checks['inferredBodySupportGeometry'] = inferred_verification.get('passed') is True
             report['inferredBodySupportGeometry'] = inferred_verification
-        from .temporal_quality import track_discontinuity_metrics
+        from .motion_metrics import track_discontinuity_metrics
         validation_source_tracks = _validation_source_reference_tracks(payload, names, count)
         discontinuity = track_discontinuity_metrics(
             {name: result[:, j].tolist() for j, name in enumerate(names)},
@@ -39667,7 +39668,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             fixed_rig_payload['contactFootTracks'] = contact_foot_tracks
         candidate['fixedRig'] = fixed_rig_payload
         transport_corrected_bone_sides(frames,candidate)
-        from .foot_geometry import shoe_orientation_tracks
+        from .shoe_geometry import shoe_orientation_tracks
         candidate_points = np.asarray([
             [frame['joints'][name] for name in names] for frame in candidate['frames']
         ], dtype=float)
@@ -39694,7 +39695,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             try:
                 from .contact_interpolation import resign_inferred_material_targets
                 from .contact_constraints import observed_sole_plane_mask
-                from .foot_geometry import _sample_material_foot_geometry
+                from .shoe_geometry import _sample_material_foot_geometry
                 final_points = rig.decode(serialized_coordinates)
                 final_geometry = _sample_material_foot_geometry(
                     candidate, np.arange(len(final_points), dtype=float),
@@ -39785,7 +39786,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         # Absence of scenePlacement is itself the immutable candidate's gauge.
         # Choosing a new bounds-centred placement here changes its coordinates,
         # floor and source bindings after the exact proposal was measured.
-        from .rig_playback import _native_sampling_rig, sample_rig as sample_playback_rig
+        from .rig_sampling import _native_sampling_rig, sample_rig as sample_playback_rig
         from .contact_interpolation import ContactFootIKUnreachable
         from scipy.spatial.transform import Rotation
         placement_rotation = np.asarray(
@@ -40241,7 +40242,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     'sourceRangeRadians': float(np.ptp(source_angles[start_frame:stop_frame])),
                     'minimumPreservedRatio': SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO,
                 })
-        from .physical_validation import CHEST_ATTACHMENT_MAX_ANGLE_RADIANS
+        from .anatomy_constraints import CHEST_ATTACHMENT_MAX_ANGLE_RADIANS
         metric_options = {
             'world_d3': world_d3, 'jerk_limit': jerk_limit,
             'joint_shake_limits': dict(zip(names, shake_limits)),

@@ -1038,7 +1038,7 @@ def sample_shared_object_points(shared_object, cursors, local_points, *, wrap=Fa
     if cursors.ndim != 1 or not np.isfinite(cursors).all():
         raise ValueError('invalid shared object sample clock')
     if 'materialPhaseTrack' in shared_object:
-        from .material_phase_playback import sample_phase_track
+        from .periodic_phase import sample_phase_track
         sampled = sample_phase_track(shared_object['materialPhaseTrack'], cursors,
                                      wrap=wrap, count=count, width=7,
                                      with_velocity=with_velocity)
@@ -1079,7 +1079,7 @@ def sample_shared_object_points(shared_object, cursors, local_points, *, wrap=Fa
     rotation = Rotation.from_quat(resolved)
     velocity = None
     if with_velocity:
-        from .material_phase_playback import _quat_spatial_velocity
+        from .periodic_phase import _quat_spatial_velocity
         quaternion_rate = qb - qa
         angle_column = angle[curved, None]
         quaternion_rate[curved] = angle_column * (

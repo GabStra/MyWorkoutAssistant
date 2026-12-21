@@ -165,13 +165,13 @@ from exercise_motion_pkg.llama_defaults import (
     DEFAULT_TEXT_LLAMA_CPP_MMPROJ,
     DEFAULT_TEXT_LLAMA_CPP_MODEL,
 )
-from exercise_motion_pkg.pipeline import (
+from .pipeline import (
     GenerateRequest,
     GenerateResult,
     IncompleteReconstructionTrackingError,
-    default_reconstruction_global_cache_dir,
     run_generation_pipeline,
 )
+from .video_materialization_cache import default_reconstruction_global_cache_dir
 from exercise_motion_pkg.storage import write_json_atomic
 from exercise_motion_pkg.model_response import callable_accepts_keyword, parse_optional_bool
 from exercise_motion_pkg.pose_fidelity import (
@@ -1445,6 +1445,14 @@ def candidate_result_has_terminal_quality_decision(result: dict[str, Any]) -> bo
 
 
 _TERMINAL_DECISION_CODE_INPUTS = (
+    "rig_coordinates.py",
+    "rig_sampling.py",
+    "anatomy_constraints.py",
+    "shoe_geometry.py",
+    "material_axes.py",
+    "shoe_regions.py",
+    "sequence_geometry.py",
+    "motion_metrics.py",
     "sole_orientation.py",
     "body_frame.py",
     "leg_geometry.py",
@@ -22207,7 +22215,7 @@ def output_foot_orientation_phase_tracks(
     """
     fixed_rig = payload.get('fixedRig') or {}
     if 'materialFrames' in fixed_rig:
-        from .native_material_frames import validate_material_frames
+        from .material_axes import validate_material_frames
         validate_material_frames(fixed_rig)
     frame_values = [
         frame for frame in (frames if frames is not None else payload.get("frames") or [])
@@ -22256,7 +22264,7 @@ def output_foot_orientation_phase_tracks(
         return rows
 
     def generated_forward_vectors() -> dict[str, Any] | None:
-        from .foot_geometry import shoe_orientation_tracks
+        from .shoe_geometry import shoe_orientation_tracks
         points = []
         for frame in frame_values:
             joints = frame.get("joints")
@@ -25081,7 +25089,7 @@ def compute_distal_step_spike_metrics(
         or max_coordinated_snap_severity >= KINEMATIC_ISOLATED_SPIKE_SEVERE_MULTIPLIER
         or max_consecutive_threshold_exceedance_count >= KINEMATIC_PERSISTENT_SPIKE_MIN_COUNT
     )
-    from .temporal_quality import track_discontinuity_metrics
+    from .motion_metrics import track_discontinuity_metrics
     discontinuity = track_discontinuity_metrics(joint_tracks, root_joint=root_joint, fps=fps, body_height=body_height)
     severe = discontinuity['severe']
     score = 0.0 if severe else 1.0
@@ -25647,7 +25655,7 @@ def compute_loop_bridge_quality_metrics_from_payload(
             # fixed-rig track. Keep the stored proxy diagnostic-only here.
             import numpy as np
             from .loop_seam import seam_quality_metrics
-            from .physical_validation import body_scale
+            from .anatomy_constraints import body_scale
             points = np.asarray([[frame['joints'][name] for name in joint_names] for frame in frames])
             playback_seam = seam_quality_metrics(
                 points, fps=float(payload['fps']), scale=body_scale(points, joint_names))
@@ -30420,7 +30428,7 @@ def process_ranked_candidates_until_final_selection(
                 fallback = bool(rejected_primary and not selected_primary and not missing
                                 and "final_output_needs_retry" not in reasons)
             if fallback:
-                from .controlled_motion import MIN_USEFUL_FIT_SECONDS
+                from .fit_runtime import MIN_USEFUL_FIT_SECONDS
                 from .fit_runtime import CandidateFitSession, defer_fit_until
 
                 # The parent inherits actual spending, not the derived cycle's
@@ -41833,7 +41841,7 @@ def baked_leg_articulation_preservation_metrics(payload: dict[str, Any]) -> dict
     names = {"pelvis", "neck", "left_hip", "right_hip", "left_knee", "right_knee",
              "left_ankle", "right_ankle", "left_foot", "right_foot"}
     clips = []
-    from .physical_validation import source_articulation_reference_field, _joint_array_from_frames
+    from .anatomy_constraints import source_articulation_reference_field, _joint_array_from_frames
     source_field = source_articulation_reference_field(frames)
     if _joint_array_from_frames(frames, source_field, sorted(names)) is None:
         return {'available': False, 'invalidSupportReference': True,
@@ -42211,7 +42219,7 @@ def rejected_fit_capture_binding(
     fit_report: dict[str, Any] | None,
 ) -> dict[str, Any]:
     """Prove the captured child/report is the one the failed fit returned."""
-    from .sequence_stabilization import pose_digest
+    from .sequence_geometry import pose_digest
 
     if (not isinstance(candidate, dict)
             or not isinstance(captured_report, dict)
@@ -42293,7 +42301,7 @@ def repair_rejected_fit_candidate(
         repair_controlled_motion_candidate,
         root_travel_authority_from_generation_fit_report,
     )
-    from .sequence_stabilization import pose_digest
+    from .sequence_geometry import pose_digest
 
     evidence: dict[str, Any] = {'requested': True, 'applied': False, 'passes': []}
     if not isinstance(candidate, dict) or not isinstance(candidate.get('fixedRig'), dict):
@@ -42495,7 +42503,7 @@ def baseline_source_articulation_fit_budget(
     never re-derived from inside the primary cap, so the two layers cannot
     reserve the same seconds twice.
     """
-    from .controlled_motion import MIN_USEFUL_FIT_SECONDS, retained_interval_minimum_budget_seconds
+    from .fit_runtime import MIN_USEFUL_FIT_SECONDS, retained_interval_minimum_budget_seconds
     from .fit_runtime import candidate_fit_timeout_seconds
 
     available = candidate_fit_timeout_seconds(timeout_seconds)
@@ -42543,7 +42551,7 @@ def constrain_baked_payload_to_source_articulation(
         result = copy.deepcopy(validation_candidate)
         failure = copy.deepcopy(report)
         failure['applied'] = False
-        from .sequence_stabilization import pose_digest
+        from .sequence_geometry import pose_digest
         failure['outputPoseDigest'] = pose_digest(result)
         result['controlledMotionFit'] = copy.deepcopy(failure)
         return result, failure
@@ -42639,7 +42647,7 @@ def constrain_baked_payload_to_source_articulation(
                 }
             fit_input_lineage_state = copy.deepcopy(existing_state)
             fit_input_source_identity = baked_payload_identity(payload)
-            from .sequence_stabilization import pose_digest
+            from .sequence_geometry import pose_digest
             fit_input_source_pose_digest = pose_digest(payload)
     if exercise_motion_contract is not None:
         intent_problem = None
@@ -42878,7 +42886,8 @@ def constrain_baked_payload_to_source_articulation(
         metadata = {'applied': False, 'reason': 'immutable_candidate_validation'}
     if use_controlled_motion_fit:
         from .controlled_motion import fit_controlled_motion
-        from .temporal_quality import refresh_motion_bounds, transport_corrected_bone_sides
+        from .motion_metrics import refresh_motion_bounds
+        from .temporal_quality import transport_corrected_bone_sides
         working = copy.deepcopy(payload)
         playback_mode = str(
             (payload.get("playbackMode")
@@ -42938,7 +42947,7 @@ def constrain_baked_payload_to_source_articulation(
         if fit_input_lineage_state is not None:
             prepared_identity = baked_payload_identity(working)
             if prepared_identity != fit_input_source_identity:
-                from .sequence_stabilization import pose_digest
+                from .sequence_geometry import pose_digest
                 selection_evidence = copy.deepcopy(
                     fit_input_lineage_state.get("selectionEvidence") or {}
                 )
@@ -42982,7 +42991,7 @@ def constrain_baked_payload_to_source_articulation(
             fit_kwargs["timeout_seconds"] = max(0.0, float(timeout_seconds))
         if retained_interval_reserve_seconds > 0.:
             fit_kwargs["retained_interval_reserve_seconds"] = float(retained_interval_reserve_seconds)
-        from .sequence_stabilization import pose_digest
+        from .sequence_geometry import pose_digest
         from .controlled_motion import controlled_motion_fit_source_evidence_digest
         fit_input_pose_digest = pose_digest(payload)
         fit_input_source_evidence_digest = controlled_motion_fit_source_evidence_digest(payload)
@@ -43010,7 +43019,7 @@ def constrain_baked_payload_to_source_articulation(
                 CONTROLLED_MOTION_STRATEGY,
                 controlled_motion_fit_source_evidence_digest,
             )
-            from .sequence_stabilization import pose_digest
+            from .sequence_geometry import pose_digest
 
             solver_input_pose_digest = pose_digest(working)
             working_json = json.dumps(working, sort_keys=True, separators=(",", ":"))
@@ -43479,7 +43488,8 @@ def constrain_baked_payload_to_source_articulation(
         payload["sourceFootSupportEvidence"] = source_foot_support_evidence
     payload["postBakeAnatomicalSpikeSuppression"] = post_ik_spike_metadata
     payload.pop("postBakeContactSpikeSuppression", None)
-    from .temporal_quality import refresh_motion_bounds, transport_corrected_bone_sides
+    from .motion_metrics import refresh_motion_bounds
+    from .temporal_quality import transport_corrected_bone_sides
     transport_corrected_bone_sides(previous_orientation_frames, payload)
     refresh_motion_bounds(payload)
     # A serialized fixed rig is the renderer's articulation authority. Commit
@@ -43906,6 +43916,13 @@ def bake_preview_loops_with_playwright(
     }
     key, bake_key_components = cache_key_with_components(settings, [preview_html_path,
                               Path(__file__).with_name("browser_workers.py"),
+                              Path(__file__).with_name("rig_coordinates.py"),
+                              Path(__file__).with_name("rig_sampling.py"),
+                              Path(__file__).with_name("anatomy_constraints.py"),
+                              Path(__file__).with_name("shoe_geometry.py"),
+                              Path(__file__).with_name("material_axes.py"),
+                              Path(__file__).with_name("sequence_geometry.py"),
+                              Path(__file__).with_name("motion_metrics.py"),
                               Path(__file__).with_name("sole_orientation.py"),
                               Path(__file__).with_name("mirror_policy.py"),
                               Path(__file__).with_name("body_frame.py"),
@@ -45242,7 +45259,8 @@ def _bake_preview_loops_with_playwright_uncached(
                     needs_refit = needs_renderer_contact_fit or bool(correction_metrics.get("applied"))
                     can_refit = (correction_fit_timeout is None or correction_fit_timeout
                                  >= SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS)
-                    from .controlled_motion import _completed_fit_reusable, MIN_USEFUL_FIT_SECONDS
+                    from .controlled_motion import _completed_fit_reusable
+                    from .fit_runtime import MIN_USEFUL_FIT_SECONDS
                     from .fit_runtime import defer_fit_until
                     fit_report = export_payload.get("controlledMotionFit")
                     if (needs_refit and can_refit and pre_fit_fidelity is None
@@ -46857,7 +46875,7 @@ def contact_correction_validation(
     Material evidence must be measured when its target applies; a required but
     failed measurement blocks validation instead of passing vacuously.
     """
-    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
 
     contact_limit = float(PLAYBACK_CONTACT_LIMIT_METERS)
     if material_support_measurement is None:
@@ -49252,8 +49270,8 @@ def _reconcile_keyframes_to_fixed_rig(
         return payload, receipt
     try:
         import numpy as np
-        from .rig_playback import sample_rig, _native_sampling_rig
-        from .native_material_frames import material_axes
+        from .rig_sampling import sample_rig, _native_sampling_rig
+        from .material_axes import material_axes
 
         names = list(rig["jointNames"])
         count = len(frames)
@@ -49363,7 +49381,7 @@ def _fixed_rig_reproduction_error(
     rejected. Use the same sampling view the renderer uses.
     """
     import numpy as np
-    from .rig_playback import sample_rig, _native_sampling_rig
+    from .rig_sampling import sample_rig, _native_sampling_rig
 
     rig = payload.get("fixedRig")
     if not isinstance(rig, dict):
@@ -49405,7 +49423,7 @@ def _material_local_side_axes(
             or reference is None):
         return None
     try:
-        from .native_material_frames import world_rotations
+        from .material_axes import world_rotations
 
         reference = np.asarray(reference, dtype=float)
         sampled = np.asarray(reference_sides[side_key], dtype=float)
@@ -50532,7 +50550,7 @@ def apply_source_contact_sequence_correction(
             return retained, metrics
     corrected_payload.pop("controlledMotionFit", None)
     corrected_payload.pop("preRenderDeterministicGate", None)
-    from .temporal_quality import refresh_motion_bounds
+    from .motion_metrics import refresh_motion_bounds
     grip_enforcement = _enforce_contract_rigid_grip(corrected_payload)
     metrics = {**metrics, "rigidPairGripEnforcement": grip_enforcement}
     corrected_payload["sourceContactSequenceCorrection"] = metrics
@@ -56818,7 +56836,7 @@ def attach_materialized_source_interval(
     fit_pose_digest = None
     fit_source_evidence_digest = None
     if not immutable_fit and isinstance(fit_report, dict) and fit_report.get("applied") is True:
-        from .sequence_stabilization import pose_digest
+        from .sequence_geometry import pose_digest
         from .controlled_motion import controlled_motion_fit_source_evidence_digest
 
         fit_pose_digest = pose_digest(movement_payload)

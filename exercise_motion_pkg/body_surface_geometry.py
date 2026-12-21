@@ -204,7 +204,7 @@ def _limb_side_tracks(points, names, axes, binding, frames):
         foot_name = f"{side}_foot"
         if all(n in names for n in (thigh, shin, foot, foot_name)):
             try:
-                from .temporal_quality import rendered_leg_sides
+                from .render_geometry import rendered_leg_sides
                 leg_frames = frames or [{"joints": {n: points[i, names.index(n)].tolist() for n in
                                   (thigh, shin, foot, foot_name)}} for i in range(len(points))]
                 native = rendered_leg_sides(leg_frames)
@@ -314,7 +314,7 @@ def _ankle_ball_mesh(centers, axes, radii):
 def playback_arm_surface_binding(frames, points, names, cursors, *, wrap):
     """Reconstruct Wear's stored-key arm roll, not query-order transport."""
     from .render_geometry import leg_roll_closure_angle, material_body_axes
-    from .foot_geometry import transport_sides
+    from .render_geometry import transport_sides
 
     names = list(names)
     keys = np.asarray([[frame["joints"][name] for name in names] for frame in frames])
@@ -521,8 +521,8 @@ def body_surface_primitive_meshes(points, names, frames=None, binding=None):
     # The material-shoe builder and its native topology own footwear geometry.
     if all(name in names for side in ("left", "right")
            for name in (f"{side}_ankle", f"{side}_foot", f"{side}_knee")):
-        from .foot_geometry import foot_scale_from_pose, shoe_vertices
-        from .material_region_support import shoe_triangles
+        from .shoe_geometry import foot_scale_from_pose, shoe_vertices
+        from .shoe_regions import shoe_triangles
         from .render_geometry import material_leg_sides
         render_frames = (list(frames) if frames is not None else [
             {"joints": {name: row[index].tolist() for index, name in enumerate(names)}}

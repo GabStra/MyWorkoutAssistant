@@ -7,10 +7,10 @@ import numpy as np
 from scipy.optimize._numdiff import approx_derivative, group_columns
 from scipy.sparse import csr_matrix
 
-from .material_phase_playback import compile_periodic_body_phase, periodic_body_phase_rate_offsets
+from .periodic_phase import compile_periodic_body_phase, periodic_body_phase_rate_offsets
 from .native_foot_geometry import _normalized_side, native_foot_marker_world
-from .native_material_frames import material_axes, validate_material_frames
-from .rig_playback import decode_rig, sample_rig_coordinates
+from .material_axes import material_axes, validate_material_frames
+from .rig_coordinates import decode_rig, sample_rig_coordinates
 
 
 def foot_markers_from_pose(points, names, side_axes, observations, native_geometry):
@@ -69,7 +69,7 @@ def projected_foot_vectors(markers, projection):
 
 def playback_foot_markers(payload, observations, *, wrap=None):
     """Observe the actual contact-corrected playback pose and returned axes."""
-    from .rig_playback import _native_sampling_rig, sample_rig
+    from .rig_sampling import _native_sampling_rig, sample_rig
     wrap = bool((payload.get('loop') or {}).get('enabled')) if wrap is None else wrap
     sampler = SourceFootMarkerSampler(payload['fixedRig'], observations,
                                       payload['nativeFootGeometry'], wrap=wrap,
@@ -145,8 +145,8 @@ class SourceFootMarkerSampler:
             return self._fast_cache
         from scipy.spatial.transform import Rotation
         from .rig_interpolation import INTERPOLATION, LEGACY_INTERPOLATION, hermite_samples, limited_tangents
-        from .native_material_frames import _world_rotations_subset
-        from .rig_playback import sample_rig_coordinates
+        from .material_axes import _world_rotations_subset
+        from .rig_coordinates import sample_rig_coordinates
 
         rig = self.rig
         interp_mode = rig.get('interpolation')
@@ -220,7 +220,7 @@ class SourceFootMarkerSampler:
         ref_sampled = sample_rig_coordinates(reference_rig, positions, wrap=self.wrap)
         ref_world = _world_rotations_subset(rig, ref_sampled, foot_joints)
         ref_local_by_side = {}
-        from .native_material_frames import calibrated_reference_bone_sides
+        from .material_axes import calibrated_reference_bone_sides
         calibrated_sides = calibrated_reference_bone_sides(rig, binding)
         for side, (_, foot, _, side_key) in side_info.items():
             source_arr = np.asarray(calibrated_sides[side_key], dtype=float)

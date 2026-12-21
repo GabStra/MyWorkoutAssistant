@@ -19,7 +19,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS
+from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
 # Gate owners.  These are the same constants ``validate_material_shoes`` uses;
 # they are read here only to normalise the residual, never to change a gate.

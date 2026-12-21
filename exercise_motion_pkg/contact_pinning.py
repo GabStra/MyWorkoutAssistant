@@ -527,11 +527,9 @@ def apply_surface_support_anchor(payload: dict[str, Any]) -> dict[str, Any]:
     from .contact_constraints import (
         motion_space_support_evidence, observed_ground_contact_mask,
     )
-    from .foot_geometry import (
-        _sample_material_foot_geometry, foot_scale_from_pose, shoe_vertices,
-    )
+    from .shoe_geometry import _sample_material_foot_geometry, foot_scale_from_pose, shoe_vertices
 
-    from .controlled_motion import PLAYBACK_FLOOR_LIMIT_METERS
+    from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
     count = len(frames)
     floor_y = float(floor_y)
@@ -543,7 +541,7 @@ def apply_surface_support_anchor(payload: dict[str, Any]) -> dict[str, Any]:
     side_axes = None
     if (isinstance(rig, dict)
             and (rig.get("contactFootTracks") or {}).get("version") == 2):
-        from .rig_playback import _native_sampling_rig, sample_rig
+        from .rig_sampling import _native_sampling_rig, sample_rig
 
         _, side_axes = sample_rig(
             _native_sampling_rig(payload), cursors, wrap=cyclic,

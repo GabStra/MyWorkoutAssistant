@@ -4,8 +4,8 @@ from scipy.sparse import csr_matrix, eye
 
 from .render_geometry import (knee_support_region, material_body_axes, material_leg_sides,
                               leg_roll_closure_angle)
-from .temporal_quality import coordinate_knee_side
-from .rig_playback import sample_rig_coordinates
+from .render_geometry import coordinate_knee_side
+from .rig_coordinates import sample_rig_coordinates
 
 
 def _unit(value):
@@ -151,14 +151,14 @@ class MaterialFloorConstraint:
         self._jacobians = {}
 
     def residual(self, values, *, bounded=True, check=True):
-        from .support_geometry import TOLERANCE_METERS
+        from .kinematic_policy import SUPPORT_TOLERANCE_METERS as TOLERANCE_METERS
         self._prepare(values, check=check)
         raw = self.raw_values
         fitted = np.minimum(raw, 0.) + np.maximum(raw - TOLERANCE_METERS, 0.) if bounded else raw
         return np.where(self.active, fitted, np.minimum(raw, 0.)).ravel()
 
     def jacobian(self, values, *, bounded=True):
-        from .support_geometry import TOLERANCE_METERS
+        from .kinematic_policy import SUPPORT_TOLERANCE_METERS as TOLERANCE_METERS
         self._check()
         self._prepare(values)
         if bounded in self._jacobians:

@@ -419,22 +419,21 @@ def solve_coupled_smooth_proposal(
         check_native_torso_surface_contact_clearance,
         evaluate_contact_patch,
     )
+    from .kinematic_policy import ANATOMY_FIT_MARGIN
     from .controlled_motion import (
-        ANATOMY_FIT_MARGIN,
-        ARTICULATIONS,
         SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO,
         _source_foot_pose_constraint,
         _source_support_relative_fit_rows,
-        angles,
         body_relative_points,
     )
+    from .anatomy_constraints import ARTICULATIONS, angles
     from .coupled_feasibility import coupled_source_support_margins
     from .equipment_constraints import grip_residual
-    from .foot_geometry import foot_scale_from_pose, shoe_vertices
-    from .material_region_support import shoe_triangles
+    from .shoe_geometry import foot_scale_from_pose, shoe_vertices
+    from .shoe_regions import shoe_triangles
     from .native_foot_geometry import native_foot_marker_world
-    from .native_material_frames import material_axes
-    from .support_geometry import _NATIVE_SHOE_SOLE_RING_VERTICES
+    from .material_axes import material_axes
+    from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES as _NATIVE_SHOE_SOLE_RING_VERTICES
 
     started = monotonic()
     initial_state = layout._validate(initial_state).copy()
@@ -1046,24 +1045,20 @@ def solve_coupled_ground_smooth_proposal(
         ContactFootIKUnreachable,
         native_height_material_plane_residuals,
     )
+    from .kinematic_policy import ANATOMY_FIT_MARGIN
     from .controlled_motion import (
-        ANATOMY_FIT_MARGIN,
-        ARTICULATIONS,
         SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO,
         _source_foot_pose_constraint,
-        angles,
         body_relative_points,
-        body_scale,
     )
-    from .foot_geometry import foot_scale_from_pose, shoe_vertices
+    from .anatomy_constraints import ARTICULATIONS, angles, body_scale
+    from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .native_foot_observations import SourceFootMarkerSampler, projected_foot_vectors
     from .quarter_frame_playback import seam_velocity_excess
-    from .rig_playback import (
-        PLAYBACK_CONTACT_LIMIT_METERS,
-        PLAYBACK_FLOOR_LIMIT_METERS,
-        sample_rig,
-    )
-    from .support_geometry import _NATIVE_SHOE_SOLE_RING_VERTICES
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+    from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
+    from .rig_sampling import sample_rig
+    from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES as _NATIVE_SHOE_SOLE_RING_VERTICES
 
     started = monotonic()
     q0 = np.asarray(initial_coordinates, dtype=float).reshape(-1, rig.width)
@@ -1658,7 +1653,8 @@ def _upper_body_smooth_polish(
 ):
     """Run fast Stage-2 upper-body smoothing while holding pelvis/leg coeffs fixed."""
     from .anatomical_repair import repair_residuals
-    from .controlled_motion import angles, weighted_settling_speed
+    from .anatomy_constraints import angles
+    from .controlled_motion import weighted_settling_speed
     from .positional_range import positional_spans
 
     if not non_active_cols:
@@ -1766,17 +1762,16 @@ def solve_coupled_forefoot_pivot_proposal(
         native_material_playback_residuals,
         refresh_contact_foot_tracks,
     )
-    from .controlled_motion import ARTICULATIONS, ANATOMY_FIT_MARGIN, angles, weighted_settling_speed
-    from .foot_geometry import foot_scale_from_pose, shoe_vertices
+    from .anatomy_constraints import ARTICULATIONS, angles
+    from .kinematic_policy import ANATOMY_FIT_MARGIN
+    from .controlled_motion import weighted_settling_speed
+    from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .native_foot_geometry import validated_native_foot_geometry
     from .native_foot_observations import projected_foot_vectors
     from .positional_range import positional_spans
-    from .rig_playback import (
-        PLAYBACK_CONTACT_LIMIT_METERS,
-        PLAYBACK_FLOOR_LIMIT_METERS,
-        _native_sampling_rig,
-        sample_rig,
-    )
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+    from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
+    from .rig_sampling import _native_sampling_rig, sample_rig
 
     started = monotonic()
     q0 = np.asarray(initial_coordinates, dtype=float).reshape(-1, rig.width)
@@ -1931,7 +1926,7 @@ def solve_coupled_forefoot_pivot_proposal(
         float(np.max(np.linalg.norm(target_pts[:, None, rig.root] - target_pts[None, :, rig.root], axis=-1)))
         if target_pts is not None else 0.0
     )
-    from .physical_validation import body_scale
+    from .anatomy_constraints import body_scale
     tgt_pos_spans = (
         positional_spans(target_pts, rig.root)
         if target_pts is not None else np.zeros(len(names), dtype=float)
@@ -2368,18 +2363,14 @@ def solve_coupled_nonfoot_smooth_proposal(
 ):
     """Smooth symmetric cyclic proposal for pinned non-foot support (e.g. knee/ankle)."""
     from .anatomical_repair import repair_residuals
-    from .controlled_motion import (
-        ARTICULATIONS,
-        ANATOMY_FIT_MARGIN,
-        SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO,
-        angles,
-        body_scale,
-        weighted_settling_speed,
-    )
+    from .anatomy_constraints import ARTICULATIONS, angles, body_scale
+    from .kinematic_policy import ANATOMY_FIT_MARGIN
+    from .controlled_motion import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO, weighted_settling_speed
     from .native_foot_observations import projected_foot_vectors
     from .positional_range import positional_spans
     from .quarter_frame_playback import seam_velocity_excess
-    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, sample_rig
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+    from .rig_sampling import sample_rig
 
     started = monotonic()
     q0 = np.asarray(initial_coordinates, dtype=float).reshape(-1, rig.width)
@@ -2450,7 +2441,7 @@ def solve_coupled_nonfoot_smooth_proposal(
         float(np.max(np.linalg.norm(target_pts[:, None, rig.root] - target_pts[None, :, rig.root], axis=-1)))
         if target_pts is not None else 0.0
     )
-    from .physical_validation import body_scale
+    from .anatomy_constraints import body_scale
     tgt_pos_spans = (
         positional_spans(target_pts, rig.root)
         if target_pts is not None else np.zeros(len(names), dtype=float)

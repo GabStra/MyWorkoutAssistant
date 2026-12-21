@@ -5,8 +5,8 @@ from scipy.spatial.transform import Rotation
 
 from .render_geometry import NATIVE_SHOE_SOLE_RING_VERTICES
 from .feco_review import CHECKPOINT, REGION_SIZES, _digest, dense_review_evidence
-from .native_material_frames import material_axes, world_rotations
-from .foot_geometry import foot_scale_from_pose, shoe_vertices
+from .material_axes import material_axes, world_rotations
+from .shoe_geometry import foot_scale_from_pose, shoe_vertices
 
 SIDES = ('left', 'right')
 
@@ -249,8 +249,8 @@ def stationary_sole_sides(payload, evidence):
 
 def _stance_centers(points, names, side, loads, *, materialize=False):
     """Mass centers in the sagittal plane, before the second leg is mirrored."""
-    from .physical_validation import body_center_of_mass
-    from .supported_bar import rack_line
+    from .anatomy_constraints import body_center_of_mass
+    from .equipment_geometry import rack_line
 
     # Mirroring leaves height and forward position unchanged. Do not mix
     # the unconstrained seed leg into the body mass estimate.
@@ -287,7 +287,7 @@ def _refine_stance(problem, close, initial, side, trajectory, hold_weights, smoo
         SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO, body_relative_points,
         hinge_coordinates, transported_hinge_dots,
     )
-    from .physical_validation import ARTICULATIONS, angles, torso_bend_floor
+    from .anatomy_constraints import ARTICULATIONS, angles, torso_bend_floor
 
     rig = problem.rig
     reference = problem.admission_context['reference']
@@ -471,7 +471,7 @@ def close_mirrored_stance(problem, coordinates, side, anchor_frame, trajectory, 
     its lateral plane, keeping the hip plane stationary through the cycle.
     """
     from scipy.ndimage import gaussian_filter1d
-    from .physical_validation import ARTICULATIONS, angles
+    from .anatomy_constraints import ARTICULATIONS, angles
     from .supported_contact_rig import _shortest_rotations
 
     rig = problem.rig

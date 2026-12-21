@@ -22,17 +22,22 @@ from scipy.spatial.transform import Rotation
 from .controlled_motion import FixedRig
 from .coupled_trajectory_initialization import ProductionTrajectory
 from .equipment_constraints import (
-    _sampled_grasp_collision_from_surfaces, grasp_contact_points,
-    conditional_two_contact_poses, sample_shared_object_contacts, equipment_attachment_points,
-    scale_shared_object_geometry, sampled_grasp_collision,
+    _sampled_grasp_collision_from_surfaces,
+    grasp_contact_points,
+    sample_shared_object_contacts,
+    equipment_attachment_points,
+    scale_shared_object_geometry,
+    sampled_grasp_collision,
     grasp_object_surface_preflight,
 )
+from .equipment_geometry import conditional_two_contact_poses
 from .foot_geometry import sample_material_foot_points
-from .physical_validation import (
+from .anatomy_constraints import (
     SPAN_TOLERANCE_METERS, SPAN_TOLERANCE_RATIO, anatomical_structure_residuals,
     span_rigidity_violations,
 )
-from .rig_playback import _native_sampling_rig, decode_rig, sample_rig
+from .rig_sampling import _native_sampling_rig, sample_rig
+from .rig_coordinates import decode_rig
 from .source_coupled_coordinates import SourceCoupledCoordinates, periodic_source_basis
 from .source_support_timeline import support_height_margins
 
@@ -293,7 +298,7 @@ def run_registered_periodic_proposal(contract, *, payload, rig, tracks, source_p
                 registered_rig = problem.payload["fixedRig"]
                 motion_fields = {"coordinates", "contactFootTracks", "materialPhaseTrack"}
                 if "materialPhaseTrack" in submitted_rig:
-                    from .material_phase_playback import validate_periodic_body_phase_keys_and_tangents
+                    from .periodic_phase import validate_periodic_body_phase_keys_and_tangents
 
                     validate_periodic_body_phase_keys_and_tangents(candidate)
                 elif "materialPhaseTrack" in registered_rig:
@@ -1286,7 +1291,7 @@ class SourceCoupledInference:
             ContactConsistentTrajectory, NativeMaterialKeyTrajectory, coupled_phase_one_step,
         )
         from .projected_trajectory_fit import source_relative_training_rows
-        from .physical_validation import body_scale
+        from .anatomy_constraints import body_scale
         from .controlled_motion import (
             ROOT_TRAVEL_MINIMUM_PRESERVED_RATIO, ROOT_TRAVEL_PRESERVATION_TOLERANCE_METERS,
             ROOT_TRAVEL_SMALL_MOTION_BODY_RATIO,
@@ -1928,17 +1933,17 @@ class SourceCoupledInference:
             _source_foot_ray_heading_tolerance_radians,
         )
         from .equipment_constraints import sampled_nonhand_object_clearance
-        from .foot_geometry import _sample_material_foot_geometry, foot_scale_from_pose, validate_material_shoes
+        from .shoe_geometry import _sample_material_foot_geometry, foot_scale_from_pose
+        from .foot_geometry import validate_material_shoes
         from .loop_seam import seam_errors
         from .native_foot_observations import playback_foot_markers, projected_foot_vectors
-        from .physical_validation import (
-            SPAN_TOLERANCE_METERS, SPAN_TOLERANCE_RATIO, articulation_repair_margins,
-            body_scale, immutable_articulation_context, span_rigidity_violations,
+        from .anatomy_constraints import (
+            SPAN_TOLERANCE_METERS, SPAN_TOLERANCE_RATIO, articulation_repair_margins, body_scale,
+            immutable_articulation_context, span_rigidity_violations,
         )
-        from .rig_playback import (
-            PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS,
-            playback_reference_samples, sample_rig_coordinates,
-        )
+        from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS, sample_rig_coordinates
+        from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
+        from .rig_playback import playback_reference_samples
         from .source_support_timeline import inferred_support_samples
 
         if not hasattr(self, "registration_identity") or not (self.payload.get("loop") or {}).get("enabled"):
@@ -2646,7 +2651,7 @@ class SourceCoupledInference:
         if protect_arm_articulation:
             if phase_subdivisions == 1 or couple_body:
                 raise ValueError("arm articulation proposals require fractional independent controls")
-            from .physical_validation import ARTICULATIONS, angles, immutable_articulation_context
+            from .anatomy_constraints import ARTICULATIONS, angles, immutable_articulation_context
             from .rig_playback import playback_reference_samples
 
             first = cursors.astype(int)
@@ -2676,7 +2681,7 @@ class SourceCoupledInference:
             }
             weights = np.where(self.visible, np.sqrt(self.confidence), 0.)
         if fractional_floor:
-            from .physical_validation import (
+            from .anatomy_constraints import (
                 SPAN_JOINT_PAIRS, SPAN_TOLERANCE_METERS, SPAN_TOLERANCE_RATIO,
                 immutable_articulation_context,
             )
@@ -2753,10 +2758,10 @@ class SourceCoupledInference:
                 floor_errors = None
                 if fractional_floor:
                     from .contact_interpolation import native_material_playback_residuals
-                    from .foot_geometry import (
-                        _sample_material_foot_geometry, foot_scale_from_pose, validate_material_shoes,
-                    )
-                    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS
+                    from .shoe_geometry import _sample_material_foot_geometry, foot_scale_from_pose
+                    from .foot_geometry import validate_material_shoes
+                    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+                    from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
                     feet = _sample_material_foot_geometry(candidate, cursors, points,
                                                           side_axes_override=axes)
@@ -2809,7 +2814,7 @@ class SourceCoupledInference:
                         errors.append(.2 * np.maximum(values, 0.))
                     floor_errors = np.column_stack(errors)
                 return np.concatenate((palms, escape_points), axis=1), arm_angles, floor_errors
-            from .foot_geometry import _sample_material_foot_geometry
+            from .shoe_geometry import _sample_material_foot_geometry
 
             feet = _sample_material_foot_geometry(candidate, cursors, points,
                                                   side_axes_override=axes)
@@ -2819,9 +2824,8 @@ class SourceCoupledInference:
                 for anchor in (("toe", "heel") if escape_owners else ("toe",))])
             if restore_floor:
                 from .foot_geometry import validate_material_shoes
-                from .rig_playback import (
-                    PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS,
-                )
+                from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+                from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
                 floor = candidate["renderFloorY"] - PLAYBACK_FLOOR_LIMIT_METERS
                 shoe_margins = {}
@@ -3074,7 +3078,7 @@ class SourceCoupledInference:
                                          box_weight * np.maximum(2. - enclosure[active], 0.)]
                 root_rows = 0
                 if fractional_floor and self.chart.root_motion:
-                    from .physical_validation import body_scale
+                    from .anatomy_constraints import body_scale
                     from .rig_interpolation import INTERPOLATION, LEGACY_INTERPOLATION, hermite_samples
 
                     sampling_rig = _native_sampling_rig(seed)
@@ -3746,7 +3750,7 @@ class SourceCoupledInference:
         problem. Do not use a nonempty interval as an acceptance gate.
         """
         from .equipment_constraints import constant_target_obstruction
-        from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS
+        from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
         from .source_support_timeline import inferred_support_samples
 
         if type(subdivisions) is not int or subdivisions < 1:
@@ -4032,8 +4036,10 @@ class SourceCoupledInference:
         """Propose inferred shoe orientation without refitting material anchors."""
         from time import monotonic
         from scipy.optimize import minimize
-        from .foot_geometry import _sample_material_foot_geometry, validate_material_shoes
-        from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS
+        from .shoe_geometry import _sample_material_foot_geometry
+        from .foot_geometry import validate_material_shoes
+        from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+        from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
         tracks = candidate["fixedRig"].get("contactFootTracks", {})
         if tracks.get("version") != 2 or not any(
@@ -4753,7 +4759,8 @@ class SourceCoupledInference:
                         include_authorized_witnesses=False, dense_margins_out=clearance)
                 if shoe_witnesses:
                     from .foot_geometry import validate_material_shoes
-                    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS
+                    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+                    from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
                     shoe_vertices = {}
                     validate_material_shoes(
@@ -4765,7 +4772,7 @@ class SourceCoupledInference:
                         clearance[shoe_clearance_prefix + side] = margins.min(axis=1)
                 if any(family.startswith(material_point_floor_prefix)
                        for family in clearance_indices):
-                    from .rig_playback import PLAYBACK_FLOOR_LIMIT_METERS
+                    from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
                     for side, parts in sample_material_foot_points(
                             candidate, clearance_cursors).items():
@@ -4946,8 +4953,9 @@ class SourceCoupledInference:
                                 - np.linalg.norm(anchors[name] - targets[name], axis=1))
                     if any(family[6:].startswith(articulation_witness_prefix)
                            for family, _ in rows):
-                        from .physical_validation import (
-                            articulation_repair_margins, immutable_articulation_context)
+                        from .anatomy_constraints import (
+                            articulation_repair_margins, immutable_articulation_context,
+                        )
                         from .rig_playback import playback_reference_samples
 
                         reference = immutable_articulation_context(candidate, names)["reference"]
@@ -4966,8 +4974,8 @@ class SourceCoupledInference:
                                material_shoe_floor_witness_prefix)
                            for family, _ in rows):
                         from .foot_geometry import validate_material_shoes
-                        from .rig_playback import (
-                            PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS)
+                        from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+                        from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
                         vertices = {}
                         validate_material_shoes(
@@ -4981,8 +4989,8 @@ class SourceCoupledInference:
                         })
                     if any(family.split(":")[0] in inferred_labels
                            or family.startswith(material_point_floor_prefix) for family, _ in rows):
-                        from .rig_playback import (
-                            PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS)
+                        from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+                        from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
                         feet = sample_material_foot_points(candidate, cursors)
                         for side, foot in feet.items():
@@ -5512,8 +5520,10 @@ class SourceCoupledInference:
     def nonlinear_seam_proposal(self, candidate, *, max_evaluations=12):
         """Fit a signed local wrap mode; return only a screened proposal, not admission."""
         from scipy.optimize import least_squares
-        from .foot_geometry import _sample_material_foot_geometry, validate_material_shoes
-        from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS
+        from .shoe_geometry import _sample_material_foot_geometry
+        from .foot_geometry import validate_material_shoes
+        from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+        from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
         n = self.problem.count
         if n < 8 or not (candidate.get("loop") or {}).get("enabled"):
@@ -5678,12 +5688,14 @@ class SourceCoupledInference:
         by the immutable visibility mask; they are not certified by this fit.
         A fractional sample offset shifts dense checks, not source-key checks.
         """
-        from .physical_validation import (
+        from .anatomy_constraints import (
             articulation_repair_margins, body_scale, immutable_articulation_context,
-            hinge_direction_events, PreparedHingeContext)
-        from .rig_playback import (
-            PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS,
-            playback_reference_samples)
+            hinge_direction_events,
+        )
+        from .physical_validation import PreparedHingeContext
+        from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+        from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
+        from .rig_playback import playback_reference_samples
         from .source_support_timeline import inferred_support_samples
 
         if type(subdivisions) is not int or subdivisions < 1:
@@ -5734,7 +5746,8 @@ class SourceCoupledInference:
         norm_families = {}
         if require_native_material:
             from .controlled_motion import native_material_contact_domain
-            from .rig_playback import decode_rig, sample_rig_coordinates, sample_rig_pose_coordinates
+            from .rig_coordinates import decode_rig, sample_rig_coordinates
+            from .rig_sampling import sample_rig_pose_coordinates
             from .support_geometry import _native_side_axes_for_coordinates
 
             tracks = rig.get("contactFootTracks")

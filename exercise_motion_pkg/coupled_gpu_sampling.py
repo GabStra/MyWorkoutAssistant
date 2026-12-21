@@ -106,7 +106,7 @@ class SamplerStatic:
 
     def __init__(self, torch, device, center_payload, center_plan, cursors):
         from .contact_interpolation import _native_interval_contact_mask
-        from .native_material_frames import validate_material_frames
+        from .material_axes import validate_material_frames
 
         self.torch, self.device = torch, device
         rig = center_payload
@@ -140,8 +140,8 @@ class SamplerStatic:
         self._local_cache = {}
         self.reference_local = self.local_for(cursors)
         self.neck = {n: index[n] for n in ("neck", "head", "left_collar", "right_collar")}
-        from .controlled_motion import ANATOMY_FIT_MARGIN
-        from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
+        from .kinematic_policy import ANATOMY_FIT_MARGIN
+        from .anatomy_constraints import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
         self.socket_limit = SOCKET_ALIGNMENT_MAX_LATERAL_RATIO - ANATOMY_FIT_MARGIN
 
     def local_for(self, cursors):
@@ -154,11 +154,9 @@ class SamplerStatic:
         return cached
 
     def _reference_local_axes(self, rig, binding, cursors):
-        from .native_material_frames import (
-            _world_rotations_subset, calibrated_reference_bone_sides,
-        )
+        from .material_axes import _world_rotations_subset, calibrated_reference_bone_sides
         from .rig_interpolation import INTERPOLATION, hermite_samples
-        from .rig_playback import sample_rig_coordinates
+        from .rig_coordinates import sample_rig_coordinates
 
         torch, device = self.torch, self.device
         reference = np.asarray(binding["referenceCoordinates"], dtype=float)

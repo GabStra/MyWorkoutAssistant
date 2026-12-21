@@ -67,7 +67,7 @@ def _inferred_proof_matches(payload, proof):
 
 
 def _inferred_playback_proof(payload, originals, points, names, cursors):
-    from .rig_playback import _native_sampling_rig, sample_rig
+    from .rig_sampling import _native_sampling_rig, sample_rig
     rig = _native_sampling_rig(payload)
     cyclic = bool((payload.get('loop') or {}).get('enabled'))
     cursors = np.asarray(cursors, dtype=float)
@@ -383,7 +383,7 @@ def support_evidence(payload, *, materialized=None):
         if not any(support.get(key) for key in (
                 'stationaryJoints', 'soleContacts', 'coplanarGroups', 'nonPenetrationChains')):
             support['_bodySurfaceOnlyRequired'] = True
-    from .material_region_support import calibrated_region_contacts
+    from .shoe_regions import calibrated_region_contacts
     regions = calibrated_region_contacts(payload)
     if regions:
         support.update(required=True, status='confirmed', materialRegionContacts=regions)
@@ -409,7 +409,7 @@ def support_evidence(payload, *, materialized=None):
             support['_nativeFootMaterialTracks'] = contact_tracks
             if support.get('nativeFootGeometry') is None:
                 raise ValueError('native material contact lacks validated nativeFootGeometry')
-            from .foot_geometry import foot_scale_from_pose
+            from .shoe_geometry import foot_scale_from_pose
             first_points = np.asarray([payload['frames'][0]['joints'][name]
                                        for name in payload['jointNames']], dtype=float)
             support['_nativeFootScale'] = float(foot_scale_from_pose(first_points, payload['jointNames']))
@@ -695,7 +695,7 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
          for foot in ((evidence.get('footPatchEvidence') or {}).get('feet') or {}).values()),
         default=0)
     if count:
-        from .sequence_stabilization import contact_mask
+        from .sequence_geometry import contact_mask
         from .contact_constraints import stationary_contact_anchor_ids
         names = [f'{side}_{part}' for side in ('left', 'right') for part in ('ankle', 'foot')]
         contact_evidence = {'contacts': verified_contacts}
@@ -773,7 +773,7 @@ def support_contact_readiness(payload, *, evidence=None, source_pose=None, sourc
                               and answer.get(f'{side}FootContactContinuity') == 'continuous'))
             if not np.any(active) or (continuous and (not np.all(active) or changed_anchor)):
                 supported.discard(side)
-    from .material_region_support import observed_region_sides
+    from .shoe_regions import observed_region_sides
     region_required = {side for side in ('left', 'right')
                        if answer is not None and answer.get(side+'Foot') == 'supported_dorsum'}
     if ((payload.get('sourcePoseCameraReference') or {}).get('camera') or {}).get('bilateralAssignment') == 'swapped':
@@ -1526,10 +1526,8 @@ def audit_inferred_support_source(
     This deliberately permits *unknown* source contact when the approved
     contract permits inference, but rejects a visible no-contact review.
     """
-    from .bake_and_rank import (
-        body_support_contract_evidence_status, exercise_motion_contract_prompt_sha256,
-        load_verified_source_pose_reference,
-    )
+    from .bake_and_rank import body_support_contract_evidence_status, load_verified_source_pose_reference
+    from .youtube import exercise_motion_contract_prompt_sha256
     from .body_surface_evidence import verify_body_surface_contact_evidence
     from .source_frame_clock import load_verified_source_frame_clock
 
@@ -2543,8 +2541,8 @@ def _native_foot_material_contact_residuals(points, names, evidence, *, frame_po
             return np.full((len(points), len(declared_errors)), 2. * TOLERANCE_METERS), declared_errors
         return np.empty((len(points), 0)), []
     from .native_foot_geometry import validated_native_foot_geometry
-    from .foot_geometry import foot_scale_from_pose, shoe_vertices
-    from .material_region_support import shoe_triangles
+    from .shoe_geometry import foot_scale_from_pose, shoe_vertices
+    from .shoe_regions import shoe_triangles
     native = validated_native_foot_geometry(evidence.get('nativeFootGeometry'))
     if native is None:
         errors = declared_errors or ['native_foot_material_geometry_unavailable']
@@ -2818,7 +2816,7 @@ def _native_side_axes_for_coordinates(rig, coordinates, evidence, frame_indices=
     """
     if publication and getattr(rig, 'material_frames', None) is not None:
         from .controlled_motion import _sampling_payload
-        from .native_material_frames import material_axes
+        from .material_axes import material_axes
         values = np.asarray(coordinates, dtype=float).reshape(-1, rig.width)
         positions = (frame_positions if frame_positions is not None else
                      frame_indices if frame_indices is not None else np.arange(len(values)))
@@ -2846,7 +2844,7 @@ def _native_side_axes_for_coordinates(rig, coordinates, evidence, frame_indices=
         last = (first + 1) % frame_count if wrap else np.minimum(first + 1, frame_count - 1)
         alpha = positions - first
         from .rig_interpolation import INTERPOLATION, hermite_samples
-        from .rig_playback import sample_rig_coordinates
+        from .rig_coordinates import sample_rig_coordinates
         reference_rig = {'coordinates': reference, 'interpolation': INTERPOLATION}
         reference_coordinates = sample_rig_coordinates(
             reference_rig, positions, wrap=wrap)
@@ -3097,7 +3095,7 @@ def _floor_material_region(points, names, evidence, joint, positions):
         if body_sampled is not None:
             local = np.einsum('fai,fbi->fab',body_sampled,source_frame)
             body_sampled = np.einsum('fab,fbi->fai',local,candidate_frame)
-        from .foot_geometry import transport_sides
+        from .render_geometry import transport_sides
         unit = lambda a: a / np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-12)
         a,b = names.index(side+'_knee'),names.index(side+'_ankle')
         sampled = transport_sides(sampled,unit(source[:,b]-source[:,a]),
@@ -3186,7 +3184,7 @@ def support_contact_masks(evidence, names, count, *, frame_positions=None):
     direct whole-clip scope. Single-pose initializer probes have no frame clock
     and evaluate the supplied representative supported pose directly.
     """
-    from .sequence_stabilization import contact_mask
+    from .sequence_geometry import contact_mask
     from .contact_constraints import motion_support_contacts, stationary_contact_anchor_ids
 
     support = evidence if isinstance(evidence, dict) else {}
@@ -3369,7 +3367,7 @@ def _stationary_geometry_contact_masks(
 
 def _material_sole_plane_error(ankle, toe, normal, rest_pitch):
     """Signed heel-to-forefoot height using the renderer's calibrated shoe pitch."""
-    from .foot_geometry import SHOE_LENGTH_RATIO
+    from .shoe_geometry import SHOE_LENGTH_RATIO
 
     ankle = np.asarray(ankle, dtype=float)
     toe = np.asarray(toe, dtype=float)
@@ -3416,7 +3414,7 @@ def validate_final_support_geometry(payload):
             or observed.get('evidenceErrors') != ['body_surface_contact_source_review_unresolved']):
         return observed
 
-    from .rig_playback import _native_sampling_rig, sample_rig
+    from .rig_sampling import _native_sampling_rig, sample_rig
 
     try:
         names = payload['jointNames']
@@ -3576,7 +3574,7 @@ def _validate_skeletal_support_geometry(payload, points=None, names=None, *, fra
             drift = max(drift, float(np.linalg.norm(
                 np.ptp(points[episode, joint], axis=0))))
     if native_side_axes is None and 'materialFrames' in (payload.get('fixedRig') or {}):
-        from .foot_geometry import _sample_material_foot_geometry
+        from .shoe_geometry import _sample_material_foot_geometry
         cursors = np.arange(len(points)) if frame_positions is None else frame_positions
         native_side_axes = {side: frame['lateral'] for side, frame in
                             _sample_material_foot_geometry(payload, cursors, points).items()}
@@ -3825,7 +3823,7 @@ def validate_supported_shoe_orientation(payload, *, points=None, cursors=None,
     try:
         if not payload.get('frames'):
             raise ValueError('Missing frames')
-        from .foot_geometry import _sample_material_foot_geometry
+        from .shoe_geometry import _sample_material_foot_geometry
         try:
             geometry = _sample_material_foot_geometry(payload, sample_positions, points)
         except KeyError:
@@ -3834,7 +3832,7 @@ def validate_supported_shoe_orientation(payload, *, points=None, cursors=None,
             # renderer helper above; this fallback transports the stored side
             # onto the sampled ankle-to-toe axis for those partial fixtures.
                 geometry = {}
-                from .temporal_quality import transport_side
+                from .motion_metrics import transport_side
                 first = np.floor(sample_positions).astype(int)
                 last = np.minimum(first + 1, len(frames) - 1)
                 alpha = sample_positions - first
@@ -3898,7 +3896,7 @@ def validate_supported_shoe_orientation(payload, *, points=None, cursors=None,
                 if side_length < 1e-8:
                     raise ValueError('Degenerate shoe side')
                 side /= side_length
-                from .foot_geometry import material_foot_points
+                from .shoe_geometry import material_foot_points
                 orientation = material.get('orientation')
                 if orientation is not None:
                     material_forward = orientation['forward'][frame_index]
@@ -3936,7 +3934,7 @@ def validate_supported_shoe_orientation(payload, *, points=None, cursors=None,
 
 
 def _head_articulation_residual(points, reference, names):
-    from .temporal_quality import body_local_head_direction
+    from .motion_metrics import body_local_head_direction
     source = body_local_head_direction(reference, names)
     current = body_local_head_direction(points, names)
     if source is None or current is None:
@@ -3983,7 +3981,7 @@ def _single_pose_shoe_constraint(rig, payload, pose, source_frame, check_budget)
 
 def validate_static_support_pose(rig, points, evidence, pose, calibration):
     """A cached pose must clear the current physical owner, not its old report."""
-    from .controlled_motion import PLAYBACK_FLOOR_LIMIT_METERS
+    from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
     from .rig_playback import RIG_NUMERICAL_CONSISTENCY_METERS
     from .material_floor import MaterialFloorConstraint
     if _missing_material_sole_pitch_sides(
@@ -4024,9 +4022,12 @@ def calibrate_support_pose(rig, points, evidence, alignment_reference=None, *, a
     """Find one feasible fixed-rig support pose within the caller's support budget."""
     from time import monotonic
     from scipy.optimize import least_squares
-    from .physical_validation import anatomical_structure_residuals, collision_clearances, body_scale
-    from .controlled_motion import (ANATOMY_FIT_MARGIN, SUPPORT_HEAD_ARTICULATION_FIT_WEIGHT,
-                                    SUPPORT_REFERENCE_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS)
+    from .anatomy_constraints import anatomical_structure_residuals, collision_clearances, body_scale
+    from .kinematic_policy import ANATOMY_FIT_MARGIN, PLAYBACK_FLOOR_LIMIT_METERS
+    from .controlled_motion import (
+        SUPPORT_HEAD_ARTICULATION_FIT_WEIGHT,
+        SUPPORT_REFERENCE_CONTACT_LIMIT_METERS,
+    )
 
     if evidence.get('status') != 'confirmed' or not evidence_is_complete(evidence, rig.names):
         return None, {'passed': False, 'reason': 'supported_body_evidence_unresolved'}
@@ -4145,7 +4146,7 @@ def calibrate_support_pose(rig, points, evidence, alignment_reference=None, *, a
     # sparsity from the same dependency builders the trajectory fit uses (in
     # the residual's exact row order) so grouped differences cost a dozen
     # evaluations per Jacobian instead of seventy, with identical values.
-    from .physical_validation import collision_specs
+    from .anatomy_constraints import collision_specs
     from .controlled_motion import joint_dependencies, anatomical_structure_dependencies
     initial_points = rig.decode(initial[None, :])
     rows: list[np.ndarray] = []
@@ -4320,7 +4321,7 @@ def preserve_free_limb_motion(rig, original, stationary_names, frozen_columns):
 def moving_support_articulations(points, names, evidence, *, support_corrected_points=None,
                                 constraint_endpoints=()):
     """Meaningful articulation to retain while relocating support contacts."""
-    from .physical_validation import ARTICULATIONS, angles
+    from .anatomy_constraints import ARTICULATIONS, angles
     from .body_support_observation import BODY_SUPPORT_ANCHORS
     stationary = set(evidence.get('stationaryJoints', ()))
     body_frame_supported = set(BODY_SUPPORT_ANCHORS).issubset(stationary)
@@ -4352,7 +4353,8 @@ def _support_foot_p95_rows(rig, coordinates, reference, direction_authority=None
     ``heading_authority`` optionally removes heading rows whose yaw is owned by
     observed camera rays; pitch rows keep their existing qualified mask.
     """
-    from .controlled_motion import support_foot_direction_changes, ARTICULATIONS
+    from .controlled_motion import support_foot_direction_changes
+    from .anatomy_constraints import ARTICULATIONS
     from scipy.sparse import csr_matrix
     points = rig.decode(coordinates)
     changes = support_foot_direction_changes(
@@ -4413,11 +4415,17 @@ def restore_supported_foot_directions(rig, coordinates, reference, evidence, dea
     from time import monotonic
     from copy import deepcopy
     from scipy.sparse import csr_matrix, vstack
-    from .controlled_motion import (ARTICULATIONS, TRAJECTORY_SOLVER_FTOL,
-        PLAYBACK_FLOOR_LIMIT_METERS, PLAYBACK_CONTACT_LIMIT_METERS,
-        _source_foot_pose_constraint, _sampling_payload,
-        supported_reference_projection_metrics, support_initialization_articulation_regressions)
-    from .physical_validation import CHEST_ATTACHMENT_MAX_ANGLE_RADIANS, body_scale
+    from .anatomy_constraints import ARTICULATIONS
+    from .controlled_motion import (
+        TRAJECTORY_SOLVER_FTOL,
+        _source_foot_pose_constraint,
+        _sampling_payload,
+        supported_reference_projection_metrics,
+        support_initialization_articulation_regressions,
+    )
+    from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+    from .anatomy_constraints import CHEST_ATTACHMENT_MAX_ANGLE_RADIANS, body_scale
     from .trajectory_restoration import (_append_active_anatomy_metrics,
         inequality_gate_restoration_step, representable_backtracking_trials)
     from .foot_geometry import validate_material_shoes
@@ -4533,10 +4541,14 @@ def initialize_supported_motion(rig, original, evidence, pose, calibration, dead
     """Project observed articulation onto contacts without locking ancestors."""
     from time import monotonic
     from scipy.sparse import eye, kron, csr_matrix, vstack
-    from .controlled_motion import (joint_dependencies, solve_trajectory, ANATOMY_FIT_MARGIN,
-                                    SUPPORT_HEAD_ARTICULATION_FIT_WEIGHT, PLAYBACK_FLOOR_LIMIT_METERS)
-    from .physical_validation import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
-    from .physical_validation import collision_clearances, collision_specs, body_scale
+    from .controlled_motion import (
+        joint_dependencies,
+        solve_trajectory,
+        SUPPORT_HEAD_ARTICULATION_FIT_WEIGHT,
+    )
+    from .kinematic_policy import ANATOMY_FIT_MARGIN, PLAYBACK_FLOOR_LIMIT_METERS
+    from .anatomy_constraints import SOCKET_ALIGNMENT_MAX_LATERAL_RATIO
+    from .anatomy_constraints import collision_clearances, collision_specs, body_scale
 
     stationary = evidence['stationaryJoints']
     indices = [rig.names.index(n) for n in stationary]
@@ -4544,7 +4556,7 @@ def initialize_supported_motion(rig, original, evidence, pose, calibration, dead
     source_points = rig.decode(source_coordinates)
     head_reference = original if articulation_reference is None else articulation_reference
     from .anatomical_repair import repair_residuals, repair_residual_dependencies
-    from .physical_validation import span_rigidity_violations
+    from .anatomy_constraints import span_rigidity_violations
     if anatomy_span_targets is None:
         anatomy_span_targets = {label: target for label, (_, target) in
                                 span_rigidity_violations(original, rig.names).items()}
@@ -4751,12 +4763,12 @@ def repair_supported_motion_anatomy(rig, observed, evidence, pose, calibration, 
     from copy import copy
     from time import monotonic
     from .anatomical_repair import repair_residuals
-    from .physical_validation import span_rigidity_violations
+    from .anatomy_constraints import span_rigidity_violations
     reference = observed if articulation_reference is None else articulation_reference
     span_targets = {label: target for label, (_, target) in
                     span_rigidity_violations(observed, rig.names).items()}
     errors, labels = repair_residuals(observed, rig.names, span_targets, reference=reference)
-    from .physical_validation import hinge_direction_events
+    from .anatomy_constraints import hinge_direction_events
     hinge_events = (hinge_direction_events(observed, rig.names, angular_reference, fps=fps)
                     if angular_reference is not None else [])
     bad = np.union1d(np.flatnonzero(np.any(errors > 1e-6, axis=1)),

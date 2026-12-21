@@ -37,7 +37,7 @@ from time import monotonic
 import numpy as np
 from scipy.ndimage import convolve1d
 
-from .physical_validation import body_scale
+from .anatomy_constraints import body_scale
 from .smpl_joint_names import SMPL_JOINT_NAMES, SMPL_JOINT_PARENTS
 
 STRATEGY = "source_relative_excess_temporal_cleanup_v1"
@@ -1055,7 +1055,7 @@ def _apply_pelvis_cleanup(points, reference, names, protected_mask, *, root_inde
 
 
 def _event_identities(payload):
-    from .temporal_quality import track_discontinuity_metrics
+    from .motion_metrics import track_discontinuity_metrics
     names = list(payload.get("jointNames") or [])
     frames = payload.get("frames") or []
     if not frames or "pelvis" not in names:
@@ -1451,7 +1451,8 @@ def clean_source_motion(payload, *, reference_joints=None, equipment_constraints
         frame["joints"].update({n: p.tolist() for n, p in zip(names, values)})
     bone_side_refresh = "not_attempted"
     try:
-        from .temporal_quality import transport_corrected_bone_sides, refresh_motion_bounds
+        from .temporal_quality import transport_corrected_bone_sides
+        from .motion_metrics import refresh_motion_bounds
         trial = deepcopy(candidate)
         transport_corrected_bone_sides(payload["frames"], trial)
         trial["jointNames"] = list(names)
@@ -1713,7 +1714,7 @@ def _dense_rig_reproduction_error(candidate, *, subdivisions=4):
     frames = candidate.get("frames") or []
     if not isinstance(rig, dict) or len(frames) < 2:
         return 0.0
-    from .rig_playback import sample_rig, _native_sampling_rig
+    from .rig_sampling import sample_rig, _native_sampling_rig
     names = list(rig["jointNames"])
     count = len(frames)
     cursors = np.linspace(0.0, count - 1, (count - 1) * int(subdivisions) + 1)

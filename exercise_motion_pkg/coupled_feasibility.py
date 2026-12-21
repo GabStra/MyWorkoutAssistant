@@ -141,7 +141,7 @@ def coupled_source_support_margins(points, constraint, *, vectors_out=None):
 def coupled_canonical_shoe_margins(payload, sampling_rig, dense_points, cursors, dense_axes):
     """Use native rendered-shoe symmetry rows from the playback owner."""
     from .foot_geometry import canonical_material_shoe_evidence
-    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
 
     if (payload.get('canonicalExecution') or {}).get('legs') != 'mirrored':
         return None
@@ -214,8 +214,9 @@ def coupled_dense_joint_contact_margins(payload, sampling_rig, key_points, targe
     """Resolve dense joint contacts through playback's actual binding owner."""
     from .body_support_observation import materialize_stationary_sole_support
     from .contact_constraints import interpolated_contact_mask
-    from .foot_geometry import foot_scale_from_pose
-    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, playback_joint_contact_binding
+    from .shoe_geometry import foot_scale_from_pose
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+    from .rig_playback import playback_joint_contact_binding
 
     names = list(sampling_rig['jointNames'])
     key_points, dense_points, cursors = np.asarray(key_points, float), np.asarray(dense_points, float), np.asarray(cursors, float)
@@ -732,7 +733,7 @@ def coupled_temporal_margins(points, reference, *, fps, jerk_limit):
 
 def coupled_discontinuity_margins(points, names, *, root_joint, fps, reference_tracks):
     """Use the final source-relative discontinuity detector's signed rows."""
-    from .temporal_quality import track_discontinuity_metrics
+    from .motion_metrics import track_discontinuity_metrics
 
     points = np.asarray(points, dtype=float)
     if (points.ndim != 3 or points.shape[1:] != (len(names), 3)
@@ -783,7 +784,8 @@ def coupled_source_foot_margins(points, constraint, *, sampling_rig):
 
 def coupled_knee_excursion_margins(points, reference, names, *, interior=0.):
     """Use the qualified source guard, optionally seeking a search interior."""
-    from .controlled_motion import ARTICULATIONS, SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO, angles
+    from .anatomy_constraints import ARTICULATIONS, angles
+    from .controlled_motion import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO
 
     points, reference = np.asarray(points, dtype=float), np.asarray(reference, dtype=float)
     interior = float(interior)
@@ -1447,8 +1449,10 @@ def coupled_feasibility_snapshot(*, layout, state, rig, sampling_rig, cursors,
     from .body_surface_geometry import check_native_torso_surface_contact_clearance
     from .contact_interpolation import native_material_playback_residuals
     from .controlled_motion import KEYFRAME_CONTACT_LIMIT_METERS
-    from .physical_validation import validate_physical_motion
-    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS, sample_rig
+    from .anatomy_constraints import validate_physical_motion
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+    from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
+    from .rig_sampling import sample_rig
     from .coupled_support_state import sampled_support_activation
 
     coordinates, surface, activation = layout.unpack(state)

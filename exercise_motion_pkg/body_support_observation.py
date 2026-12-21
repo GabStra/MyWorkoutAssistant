@@ -2709,7 +2709,8 @@ def observe_foot_contact_timeline(video_path, source_pose, source_foot_support_e
                 'status': 'unknown', 'reason': 'support_timeline_observer_unavailable',
                 'requestSha256': request_sha, 'samples': [],
                 'reviewIdentity': review_identity}
-    from .bake_and_rank import call_caption_images_json, callable_accepts_keyword
+    from .bake_and_rank import call_caption_images_json
+    from .model_response import callable_accepts_keyword
     if candidates and not callable_accepts_keyword(caption_images, 'response_schema'):
         return {'schemaVersion': 1, 'policyVersion': CONTACT_TIMELINE_POLICY_VERSION,
                 'source': 'exact_source_visual_contact_timeline',
@@ -3206,7 +3207,8 @@ def _nonfoot_visibility_batch_response(raw, batch, alias_to_sample_id, *, allow_
 def observe_nonfoot_contact_visibility(video_path, source_pose, source_foot_support_evidence,
                                      caption_images, cache_dir, *, contact_timeline=None):
     """Independently review visibility (visible/occluded/unknown) on unmarked crops."""
-    from .bake_and_rank import call_caption_images_json, callable_accepts_keyword
+    from .bake_and_rank import call_caption_images_json
+    from .model_response import callable_accepts_keyword
 
     video_path, cache_dir = Path(video_path), Path(cache_dir)
     digest = hashlib.sha256(video_path.read_bytes()).hexdigest()
@@ -4078,7 +4080,8 @@ def observe_stationary_sole_intervals(video_path, source_pose_reference, evidenc
                                       *, ground_contact_mode=None):
     """Review every exposure of a measured stationary stance, using qualitative choices."""
     import cv2
-    from .bake_and_rank import call_caption_images_json, extract_json_object, source_review_model_identity
+    from .bake_and_rank import call_caption_images_json, source_review_model_identity
+    from .segment_detection import extract_json_object
     from .review_questions import answer_question
 
     video_path, cache_dir = Path(video_path), Path(cache_dir)

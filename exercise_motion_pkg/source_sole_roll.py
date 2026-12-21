@@ -284,7 +284,7 @@ def _sole_footprint(vertices, floor, tolerance):
 def _sole_contact(payload, axes, geometry, foot_scale, floor, names, count,
                   tolerance):
     """Per-side physical contact and positive full-footprint masks."""
-    from .foot_geometry import shoe_vertices
+    from .shoe_geometry import shoe_vertices
 
     points = np.asarray([[frame["joints"][name] for name in names]
                          for frame in payload["frames"]], dtype=float)
@@ -357,9 +357,9 @@ def apply_source_supported_sole_roll_alignment(
         return payload, report
 
     from .bake_and_rank import _fixed_rig_reproduction_error
-    from .foot_geometry import foot_scale_from_pose, shoe_vertices
+    from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .native_foot_geometry import validated_native_foot_geometry
-    from .native_material_frames import material_axes
+    from .material_axes import material_axes
 
     # A pre-existing stale rig cannot be repaired by a foot-roll edit; do not
     # label that upstream mismatch as this stage's failure.

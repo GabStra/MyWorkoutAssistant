@@ -183,8 +183,8 @@ def test_rendered_seam_check_keeps_interior_knot_velocity_validation(monkeypatch
     payload = export(rig)
     payload['fixedRig']['interpolation'] = 'limited_quaternion_hermite_v2'
     monkeypatch.setattr(
-        rig_interpolation, 'frame_boundary_velocity_jump',
-        lambda _sample, knots, _fps: 0. if len(knots) == 1 else 1.)
+        rig_interpolation, 'frame_boundary_velocity_jumps',
+        lambda _sample, knots, _fps: (np.asarray(knots)[:, None] != 0).astype(float))
     report = validate_rig_playback(payload)
     assert report['seamContinuous']
     assert not report['velocityContinuous']

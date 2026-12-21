@@ -8,12 +8,12 @@ from .contact_constraints import (
     motion_support_contacts, stationary_target_track,
 )
 from .leg_geometry import HEEL_BEHIND_ANKLE_RATIO
-from .foot_geometry import material_foot_points
+from .shoe_geometry import material_foot_points
 
 
 def resolved_foot_side_axes(points, names, frames=None):
     """Resolve current renderer bone sides without inventing a global-up frame."""
-    from .temporal_quality import rendered_leg_sides
+    from .render_geometry import rendered_leg_sides
     points = np.asarray(points, dtype=float)
     names = list(names)
     if frames is None:

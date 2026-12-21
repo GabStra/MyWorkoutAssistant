@@ -5,8 +5,9 @@ from scipy.optimize._numdiff import approx_derivative, group_columns
 
 
 def native_shoe_material_context(payload, points, names):
-    from .foot_geometry import foot_scale_from_pose, transport_sides
-    from .temporal_quality import rendered_leg_sides
+    from .shoe_geometry import foot_scale_from_pose
+    from .render_geometry import transport_sides
+    from .render_geometry import rendered_leg_sides
     sides = [side for side in ('left', 'right') if side+'_foot' in names]
     frames = [{'joints': dict(zip(names, row.tolist())),
                'boneSides': dict(source.get('boneSides') or {})}
@@ -34,13 +35,13 @@ def native_shoe_material_context(payload, points, names):
 
 class ShoeFloorConstraint:
     def __init__(self, rig, payload, *, frame_positions=None, context=None, check_budget=None, material_frame_positions=None):
-        from .foot_geometry import shoe_orientation_tracks
-        from .temporal_quality import rendered_leg_sides
+        from .shoe_geometry import shoe_orientation_tracks
+        from .render_geometry import rendered_leg_sides
         self.rig, self.payload, self.check_budget = rig, payload, check_budget
         artifact_rig = payload.get('fixedRig') or {}
         if 'materialFrames' in artifact_rig:
             from copy import deepcopy
-            from .native_material_frames import validate_material_frames
+            from .material_axes import validate_material_frames
             binding = validate_material_frames(artifact_rig)
             existing = getattr(rig, 'material_frames', None)
             if existing is not None and existing != binding:
@@ -57,7 +58,7 @@ class ShoeFloorConstraint:
         self.full_fk_material = getattr(rig, 'material_frames', None) is not None
         self.sides = [side for side in ('left', 'right')
                       if {side+'_ankle', side+'_foot'}.issubset(rig.names)]
-        from .material_region_support import calibrated_region_contacts, SHOE_REGION_FIT_ROW_COUNT
+        from .shoe_regions import calibrated_region_contacts, SHOE_REGION_FIT_ROW_COUNT
         self.region_contacts = calibrated_region_contacts(payload)
         self.floor_row_count = len(self.context)*len(self.sides)
         self.region_row_count = SHOE_REGION_FIT_ROW_COUNT
@@ -89,8 +90,9 @@ class ShoeFloorConstraint:
         self.groups = group_columns(self.pattern)
 
     def heights(self, values, *, check=True):
-        from .foot_geometry import foot_scale_from_pose, transport_sides
-        from .temporal_quality import rendered_leg_sides
+        from .shoe_geometry import foot_scale_from_pose
+        from .render_geometry import transport_sides
+        from .render_geometry import rendered_leg_sides
         if check and self.check_budget is not None:
             self.check_budget()
         points = self.context.copy()
@@ -100,7 +102,7 @@ class ShoeFloorConstraint:
                            native_shoe_material_context(self.payload, points, self.rig.names))
         if self.full_fk_material:
             from .controlled_motion import _sampling_payload
-            from .native_material_frames import material_axes
+            from .material_axes import material_axes
             current = np.asarray(values).reshape(len(self.positions), self.rig.width)
             if len(points) == len(self.rig.initial):
                 full = self.rig.initial.copy()
@@ -122,8 +124,8 @@ class ShoeFloorConstraint:
                          for side in self.sides], axis=1).ravel() if self.sides else np.empty(0)
 
     def material_vertices(self, points, resolved, scale):
-        from .foot_geometry import _sample_material_foot_geometry, shoe_vertices
-        from .material_region_support import dorsal_material_payload
+        from .shoe_geometry import _sample_material_foot_geometry, shoe_vertices
+        from .shoe_regions import dorsal_material_payload
         if getattr(self, 'full_fk_material', False):
             from .native_foot_geometry import validated_native_foot_geometry
             native = validated_native_foot_geometry(self.payload.get('nativeFootGeometry'))
@@ -150,7 +152,7 @@ class ShoeFloorConstraint:
     def _residual_rows(self, points, resolved, scale):
         rows = [np.minimum(self._heights(points, resolved, scale), 0.)]
         if self.region_contacts:
-            from .material_region_support import finite_patch_shoe_fit_rows
+            from .shoe_regions import finite_patch_shoe_fit_rows
             vertices = self.material_vertices(points, resolved, scale)
             rows.extend(finite_patch_shoe_fit_rows(vertices[contact['side']], contact).ravel()
                         for contact in self.region_contacts)
@@ -161,7 +163,7 @@ class ShoeFloorConstraint:
         return self._residual_rows(self.points, self.resolved, self.scale)
 
     def jacobian(self, values):
-        from .foot_geometry import foot_scale_from_pose
+        from .shoe_geometry import foot_scale_from_pose
         from .material_floor import propagate_material_frame_jacobian
         if self.full_fk_material:
             # Per-key full FK plus the frame-zero foot scale. No nonlocal
@@ -211,7 +213,8 @@ class ShoeFloorConstraint:
                     # frame's separate history. Keep that rare path exact too.
                     return csr_matrix(approx_derivative(self.residual, values, method='2-point'))
                 def side_value(row, old):
-                    from .temporal_quality import _unit, _cross3, transport_side, coordinate_knee_side
+                    from .render_geometry import _unit, _cross3, coordinate_knee_side
+                    from .motion_metrics import transport_side
                     knee, ankle, toe = row[ids]
                     foot, shin = _unit(toe-ankle), _unit(ankle-knee)
                     if exported is not None:

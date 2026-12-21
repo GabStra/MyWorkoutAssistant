@@ -58,7 +58,8 @@ from exercise_motion_pkg.video_world_alignment import (
     discover_source_pose_reference_path,
     load_source_pose_payload,
 )
-from exercise_motion_pkg.youtube import download_youtube, sanitize_video_for_processing
+from .youtube import download_youtube
+from .youtube_sanitization import sanitize_video_for_processing
 from exercise_motion_pkg.video_materialization_cache import default_reconstruction_global_cache_dir
 from exercise_motion_pkg.video_utils import read_basic_video_metadata, trim_video
 
@@ -891,6 +892,7 @@ def run_generation_pipeline(
     inputs = [value for value in settings.values() if isinstance(value, Path) and value.is_file()]
     inputs.extend(Path(__file__).with_name(name) for name in (
         "pipeline.py", "cleanup.py", "temporal_contact_solver.py", "structural_refinement.py", "video_world_alignment.py",
+        "leg_geometry.py", "body_frame.py",
         "unidepth_runner.py",
         "preview.py", "reconstruction_convert.py", "reconstruction_retarget_source.py", "ground.py", "models.py",
         "source_frame_clock.py",

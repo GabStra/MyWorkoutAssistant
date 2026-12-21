@@ -105,7 +105,7 @@ class GpuProbeBackend:
             return cached
         started = time.perf_counter()
         torch, device, problem = self._torch, self._device, self.problem
-        from .physical_validation import ARTICULATIONS
+        from .anatomy_constraints import ARTICULATIONS
 
         names = list(problem.rig.names)
         index = {name: i for i, name in enumerate(names)}
@@ -267,9 +267,8 @@ class GpuProbeBackend:
         return margins
 
     def _floor_margins(self, static, points, side_axes, floor_y, foot_scale, segment):
-        from .rig_playback import (
-            PLAYBACK_FLOOR_LIMIT_METERS, PLAYBACK_FLOOR_SOLVER_CLEARANCE_METERS,
-        )
+        from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
+        from .rig_playback import PLAYBACK_FLOOR_SOLVER_CLEARANCE_METERS
         torch = self._torch
         pos = static["position"]
         limit = PLAYBACK_FLOOR_LIMIT_METERS - PLAYBACK_FLOOR_SOLVER_CLEARANCE_METERS

@@ -11,9 +11,9 @@ def recompile_material_phase_keys(owner, previous, current, *, body):
     Unsupported curve representations fail closed instead of silently ignoring
     the requested key edit. An unchanged key set retains the exact track.
     """
-    from .material_phase_playback import (
-        compile_periodic_body_phase, compile_periodic_object_phase,
-        periodic_body_phase_rate_offsets, sample_phase_track,
+    from .periodic_phase import (
+        compile_periodic_body_phase, compile_periodic_object_phase, periodic_body_phase_rate_offsets,
+        sample_phase_track,
     )
 
     track = owner.get("materialPhaseTrack")

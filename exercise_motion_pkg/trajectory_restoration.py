@@ -125,7 +125,7 @@ def cyclic_hermite_root_rows(quarter_samples, *, fps, scale, sampled_root_jacobi
 
 def sample_dense_root_for_playback(rig, *, subdivisions=4, cyclic):
     """Sample root xyz using the exact fixed-rig playback interpolation clock."""
-    from .rig_playback import sample_rig_coordinates
+    from .rig_coordinates import sample_rig_coordinates
 
     coordinates = np.asarray(rig.get('coordinates'), dtype=float)
     if coordinates.ndim != 2 or len(coordinates) < 2 or coordinates.shape[1] < 3:
@@ -242,7 +242,7 @@ def _append_active_anatomy_metrics(points, names, append_metric, *,
     required = ('left_hip', 'right_hip', 'spine1')
     if not preserve_torso_bend or not all(name in names for name in required):
         return
-    from .physical_validation import torso_bend_floor
+    from .anatomy_constraints import torso_bend_floor
     reference = None if anatomy_reference is None else np.asarray(anatomy_reference, dtype=float)
     if reference is not None and reference.shape != points.shape:
         reference = None  # Same source-reference fallback as physical acceptance.
@@ -290,7 +290,7 @@ def temporal_gate_metrics_and_jacobian(
     supplied source angles expanded by the caller-supplied allowance. Limits
     and episode eligibility stay caller-owned.
     """
-    from .physical_validation import angles
+    from .anatomy_constraints import angles
 
     coordinates = np.asarray(coordinates, dtype=float).reshape(-1, rig.width)
     if not np.isfinite(coordinates).all():
@@ -515,8 +515,8 @@ def temporal_gate_metrics_and_jacobian(
         if any(value is None for value in settling_inputs):
             raise ValueError('settling weights, limit, and fps must be supplied together')
         from .controlled_motion import body_relative_points, weighted_settling_speed
-        from .sequence_stabilization import frame_basis
-        from .temporal_quality import body_orientation_axes
+        from .sequence_geometry import frame_basis
+        from .motion_metrics import body_orientation_axes
 
         weights = np.asarray(settling_weights, dtype=float)
         settling_limit = float(settling_limit)
@@ -619,7 +619,7 @@ def canonical_pose_metrics_and_jacobian(coordinates, rig, policy, *, projected_c
     pose-derived contact-track geometry while preserving activity and anchor IDs.
     """
     from .controlled_motion import canonical_bilateral_reference, KEYFRAME_CONTACT_LIMIT_METERS
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
     from .contact_interpolation import refresh_contact_foot_tracks
     values=np.asarray(coordinates,dtype=float).reshape(-1,rig.width); count=len(values)
     projected_values=(np.asarray(projected_coordinates,dtype=float).reshape(-1,rig.width)

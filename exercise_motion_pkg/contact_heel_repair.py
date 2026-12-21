@@ -10,7 +10,7 @@ from scipy.spatial.transform import Rotation
 
 from .contact_interpolation import build_contact_foot_tracks
 from .leg_geometry import _source_knee_poles, _transport_knee_poles
-from .physical_validation import ARTICULATIONS, angles
+from .anatomy_constraints import ARTICULATIONS, angles
 
 
 _ROOT_LIMIT_METERS = 0.12
@@ -384,7 +384,7 @@ def _quarter_angle_deltas(rig, coordinates, tracks, reference, fps, cursors,
                           *, preserve_keys=True):
     from .controlled_motion import _sampling_payload
     from .contact_interpolation import sample_contact_foot_tracks
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
 
     sample_payload = _sampling_payload(rig, coordinates)
     if preserve_keys:
@@ -886,7 +886,7 @@ def _propose_camera_ray_mirrored_toe_repair(
     angle = passing
     target_points, after = result
 
-    from .physical_validation import ARTICULATIONS
+    from .anatomy_constraints import ARTICULATIONS
     limits = {row[0]: np.deg2rad(float(row[4]) - _INTERIOR_MARGIN_DEGREES)
               for row in ARTICULATIONS}
     for side in ('left', 'right'):

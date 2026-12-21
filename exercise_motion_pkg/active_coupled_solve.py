@@ -18,7 +18,7 @@ class UnreachableCoupledPose(ValueError):
 def dense_admission_margins(key_points, dense_points, cursors, names, reference,
                             *, fps, direction_authority, cyclic, prepared_hinge=None):
     """Use the production hinge and loop owners on the actual sampled clock."""
-    from .physical_validation import body_scale, hinge_direction_events
+    from .anatomy_constraints import body_scale, hinge_direction_events
     from .rig_playback import playback_reference_samples
 
     keys = np.asarray(key_points, dtype=float)

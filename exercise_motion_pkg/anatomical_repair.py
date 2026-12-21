@@ -9,7 +9,7 @@ import numpy as np
 from scipy.optimize import least_squares
 from scipy.spatial.transform import Rotation
 
-from .physical_validation import anatomical_structure_residuals, angles, body_scale
+from .anatomy_constraints import anatomical_structure_residuals, angles, body_scale
 from .smpl_joint_names import SMPL_JOINT_NAMES, SMPL_JOINT_PARENTS
 
 
@@ -461,7 +461,7 @@ def repair_residuals(points, names, span_targets=None, *, reference=None, head_r
     def append_constraint(value):
         rows.append((value if signed else np.maximum(value, 0.))[:, None])
 
-    from .temporal_quality import body_local_head_direction
+    from .motion_metrics import body_local_head_direction
     head_source = reference if head_reference is None else head_reference
     if head_source is not None:
         source_direction = body_local_head_direction(head_source, names)
@@ -475,8 +475,9 @@ def repair_residuals(points, names, span_targets=None, *, reference=None, head_r
         value = angles(*(points[:, names.index(n)] for n in joints))
         append_constraint(np.maximum(np.deg2rad(35.1)-value, value-np.deg2rad(164.9)))
         labels.append('anatomy_ankle_collapse:'+side+'_ankle')
-    from .physical_validation import (SPAN_TOLERANCE_METERS, SPAN_TOLERANCE_RATIO,
-                                      span_rigidity_violations)
+    from .anatomy_constraints import (
+        SPAN_TOLERANCE_METERS, SPAN_TOLERANCE_RATIO, span_rigidity_violations,
+    )
     for label, (deviation, target) in span_rigidity_violations(points, names, span_targets).items():
         append_constraint(deviation-max(SPAN_TOLERANCE_METERS, target*SPAN_TOLERANCE_RATIO))
         labels.append('anatomy_span_variation:'+label)
@@ -637,7 +638,7 @@ def repair_rig_anatomy(rig, observed, *, deadline, reference=None, completion_de
             reference_points = candidate_reference
     from .fit_runtime import current_fit_session, fit_should_yield_for_priority
     session = current_fit_session()
-    from .physical_validation import span_rigidity_violations
+    from .anatomy_constraints import span_rigidity_violations
     span_targets = {label: target
                     for label, (_, target) in span_rigidity_violations(observed, names).items()}
     before, labels = repair_residuals(

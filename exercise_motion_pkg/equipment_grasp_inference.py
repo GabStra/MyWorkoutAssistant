@@ -14,7 +14,7 @@ def infer_fixed_grasp_contacts(payload, contact_sides):
     boundaries avoids per-frame topology changes or a nearest-vertex proxy.
     No pose, camera, clock, object geometry or uncertainty is changed.
     """
-    from .rig_playback import _native_sampling_rig, sample_rig
+    from .rig_sampling import _native_sampling_rig, sample_rig
 
     names = payload["jointNames"]
     cursors = np.arange(len(payload["frames"]), dtype=float)

@@ -99,8 +99,8 @@ def observed_ground_support_masks(observations, *, sides=("left", "right")):
 
 def playback_sole_gaps(payload, cursors=None):
     """Signed lowest-vertex sole clearance per side on the actual playback rig."""
-    from . import foot_geometry as fg
-    from .rig_playback import _native_sampling_rig, sample_rig
+    from .shoe_geometry import _sample_material_foot_geometry, foot_scale_from_pose, shoe_vertices
+    from .rig_sampling import _native_sampling_rig, sample_rig
 
     names = list(payload["jointNames"])
     count = len(payload["frames"])
@@ -109,15 +109,15 @@ def playback_sole_gaps(payload, cursors=None):
     wrap = bool((payload.get("loop") or {}).get("enabled"))
     points, axes = sample_rig(
         _native_sampling_rig(payload), cursors, wrap=wrap, return_side_axes=True)
-    geometry = fg._sample_material_foot_geometry(
+    geometry = _sample_material_foot_geometry(
         payload, cursors, points, side_axes_override=axes)
-    foot_scale = fg.foot_scale_from_pose(
+    foot_scale = foot_scale_from_pose(
         np.asarray([payload["frames"][0]["joints"][name] for name in names]), names)
     floor = float(payload["renderFloorY"])
     rest_pitch = payload.get("footRestPitchRadians") or {}
     gaps = {}
     for side, values in geometry.items():
-        vertices = fg.shoe_vertices(
+        vertices = shoe_vertices(
             points[:, names.index(f"{side}_ankle")],
             points[:, names.index(f"{side}_foot")],
             values["lateral"], rest_pitch.get(side), foot_scale,
@@ -919,7 +919,7 @@ def _legacy_material_anchored_source_target(points, names, native_foot_tracks, p
     """
     from .contact_interpolation import (
         _native_material_point, _solve_knee, project_supported_material_contact)
-    from .foot_geometry import foot_scale_from_pose, shoe_vertices
+    from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .heel_contacts import resolved_foot_side_axes
     from .native_foot_geometry import validated_native_foot_geometry
 
@@ -1298,7 +1298,7 @@ def material_anchored_source_target(points, names, native_foot_tracks, payload, 
 
     from .contact_interpolation import (
         _native_material_point, _solve_knee, project_supported_material_contact)
-    from .foot_geometry import foot_scale_from_pose, shoe_vertices
+    from .shoe_geometry import foot_scale_from_pose, shoe_vertices
     from .heel_contacts import resolved_foot_side_axes
     from .native_foot_geometry import validated_native_foot_geometry
 

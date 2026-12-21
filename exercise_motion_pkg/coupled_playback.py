@@ -24,7 +24,7 @@ def _sample_playback_domain(payload, cursors, *, cyclic, contact_reach_out=None)
     and an explicit negative reach margin makes every such proposal inadmissible.
     """
     from .contact_interpolation import ContactFootIKUnreachable
-    from .rig_playback import sample_rig
+    from .rig_sampling import sample_rig
 
     try:
         points, axes = sample_rig(

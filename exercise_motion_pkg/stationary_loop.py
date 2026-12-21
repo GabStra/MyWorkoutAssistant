@@ -6,7 +6,7 @@ from scipy.spatial.transform import Rotation
 from time import monotonic
 
 from .contact_interpolation import _solve_knee
-from .native_material_frames import material_axes
+from .material_axes import material_axes
 from .supported_contact_rig import _material_frame, _material_points, _shortest_rotations
 from .loop_seam import seam_closure_acceptance_score
 
@@ -209,7 +209,7 @@ def standing_bar_reference(rig, values, payload, pinned):
 def preserve_bar_shoulder_range(rig, values, tracks):
     """Swivel the elbows around the reach axes without moving the hand endpoints."""
     from .controlled_motion import SUPPORT_ARTICULATION_MINIMUM_PRESERVED_RATIO
-    from .physical_validation import angles
+    from .anatomy_constraints import angles
     from .equipment_scene import _unit
 
     shoulders = [(cols, np.ptp(track)) for label, cols, track in tracks
@@ -329,7 +329,7 @@ def smooth_stance_candidate(rig, values, tracks, policy, pinned, fps, reference,
     chart[:, 3:] = Rotation.from_matrix(relative.reshape(-1, 3, 3)).as_rotvec().reshape(count, -1)
     if np.max(np.abs(np.diff(chart[:, 3:], axis=0))) > np.pi / 2:
         return None
-    from .physical_validation import anatomical_structure_residuals, body_scale
+    from .anatomy_constraints import anatomical_structure_residuals, body_scale
     from .temporal_quality import loop_intra_clip_events
     doubled = np.concatenate((articulation, articulation, articulation[:1]))
     reference_tracks = {name: doubled[:, i] for i, name in enumerate(rig.names)}
@@ -652,7 +652,7 @@ def stationary_loop_proposal(rig, values, tracks, *, fps, scale, jerk_limit, dea
     """Generate a bounded alternative only for a failing, fully planted wrap."""
     from .controlled_motion import (_sampling_payload, _dense_cyclic_root_samples,
                                     _worst_dense_root_sample, ROOT_CONTACT_REPAIR_MAX_CORRECTION_METERS)
-    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, sample_rig_coordinates
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS, sample_rig_coordinates
 
     count = len(values)
     chains = _full_sole_chains(rig, values, tracks)

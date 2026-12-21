@@ -7,8 +7,9 @@ import time
 
 import numpy as np
 
-from .foot_geometry import SHOE_LENGTH_RATIO, calibrated_foot_rest_pitches
-from .rig_playback import decode_rig
+from .shoe_geometry import SHOE_LENGTH_RATIO
+from .foot_geometry import calibrated_foot_rest_pitches
+from .rig_coordinates import decode_rig
 
 def _check_deadline(deadline):
     if deadline is not None and time.monotonic() >= float(deadline):
@@ -57,7 +58,8 @@ def marker_pair_region_translation(heel, toe, low, high):
 def anatomical_marker_foot_geometry(ankle, toe, direction, marker, rest, scale, floor,
                                     *, ankle_anchor=None, toe_anchor=None):
     """Test orientation with the actual anchor ownership, not free seed placement."""
-    from .foot_geometry import free_foot_floor_translation, material_foot_points, shoe_vertices
+    from .foot_geometry import free_foot_floor_translation
+    from .shoe_geometry import material_foot_points, shoe_vertices
 
     ankle, toe = np.asarray(ankle), np.asarray(toe)
     length = float(np.linalg.norm(toe - ankle))
@@ -183,8 +185,9 @@ def _propose_anatomical_heel_pitch(points, names, payload, constraint, fps, dead
                                   contact_targets=None, *, pinned=None):
     from scipy.interpolate import PchipInterpolator
     from scipy.optimize import minimize
-    from .foot_geometry import foot_scale_from_pose
-    from .rig_playback import PLAYBACK_CONTACT_LIMIT_METERS, PLAYBACK_FLOOR_LIMIT_METERS
+    from .shoe_geometry import foot_scale_from_pose
+    from .rig_coordinates import PLAYBACK_CONTACT_LIMIT_METERS
+    from .kinematic_policy import PLAYBACK_FLOOR_LIMIT_METERS
 
     projection = _source_projection_for_points(constraint['projection'], payload)
     count = len(points)

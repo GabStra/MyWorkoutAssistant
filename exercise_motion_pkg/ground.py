@@ -34,7 +34,7 @@ def estimate_native_ground_plane_from_source_support(
     reconstruction = clip.metadata.get("reconstruction") if isinstance(clip.metadata, dict) else None
     prior = reconstruction.get("footMarkerPrior") if isinstance(reconstruction, dict) else None
     from .native_foot_geometry import native_foot_geometry_from_prior
-    from .foot_geometry import foot_scale_from_pose, shoe_vertices
+    from .shoe_geometry import foot_scale_from_pose, shoe_vertices
 
     native_geometry = native_foot_geometry_from_prior(prior)
     if native_geometry is None or not clip.frames:

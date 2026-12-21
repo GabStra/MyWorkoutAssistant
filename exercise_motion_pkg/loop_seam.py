@@ -244,7 +244,7 @@ def loop_motion_constraint_rows(points, names, reference, *, fps, scale, branch_
     Uses the detector's coordination and source-vector branches, not a proxy
     right-leg speed cap or a stricter, absolute-only whole-body seam score.
     """
-    from .temporal_quality import loop_motion_window, track_discontinuity_metrics
+    from .motion_metrics import loop_motion_window, track_discontinuity_metrics
 
     doubled = np.concatenate((points, points), axis=0)
     tracks = {name: doubled[:, i] for i, name in enumerate(names)}
