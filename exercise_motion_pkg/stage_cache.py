@@ -14,7 +14,7 @@ from typing import Any, Iterator
 _locks_guard = threading.Lock()
 _locks: dict[str, threading.RLock] = {}
 _file_id_cache_guard = threading.Lock()
-_file_id_cache: dict[str, tuple[int, int, str]] = {}
+_file_id_cache: dict[str, tuple[tuple[int, int, int, int, int], str]] = {}
 PROCESSING_ATTEMPT_ID = uuid.uuid4().hex
 _processing_attempt = ContextVar("motion_processing_attempt", default=None)
 
@@ -52,18 +52,20 @@ def file_identity(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return {"path": str(path), "exists": False}
     key = str(path)
-    stamp = (stat.st_mtime_ns, stat.st_size)
+    # A same-size edit or atomic replacement can preserve the modification time.
+    # Keep metadata local to the memo. Persisted keys still bind path and content.
+    stamp = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
     with _file_id_cache_guard:
         cached = _file_id_cache.get(key)
-        if cached is not None and cached[:2] == stamp:
-            return {"path": key, "sha256": cached[2]}
+        if cached is not None and cached[0] == stamp:
+            return {"path": key, "sha256": cached[1]}
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     sha = digest.hexdigest()
     with _file_id_cache_guard:
-        _file_id_cache[key] = (stamp[0], stamp[1], sha)
+        _file_id_cache[key] = (stamp, sha)
     return {"path": key, "sha256": sha}
 
 
