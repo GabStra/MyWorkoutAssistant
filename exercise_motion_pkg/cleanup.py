@@ -6,7 +6,9 @@ import statistics
 
 import numpy as np
 
-from exercise_motion_pkg.models import MotionClip, MotionFrame, Point3, axis_angle_rotation
+from exercise_motion_pkg.models import (
+    MotionClip, MotionFrame, Point3, axis_angle_rotation, rotate_point_about_axis, video_floor_distances,
+)
 from exercise_motion_pkg.render_geometry import (
     UNIFORM_CAPSULE_RADIUS,
     support_joint_height_for_surface,
@@ -237,24 +239,6 @@ def _estimate_torso_axis_average(clip: MotionClip) -> Point3 | None:
     return (avg[0] / avg_len, avg[1] / avg_len, avg[2] / avg_len)
 
 
-def _rotate_point_rodigues(point: Point3, *, pivot: Point3, axis: Point3, angle_radians: float) -> Point3:
-    kx, ky, kz = axis
-    vx = point[0] - pivot[0]
-    vy = point[1] - pivot[1]
-    vz = point[2] - pivot[2]
-    cos_a = math.cos(angle_radians)
-    sin_a = math.sin(angle_radians)
-    dot = vx * kx + vy * ky + vz * kz
-    # Rodrigues' rotation formula: v_rot = v*cos + (k×v)*sin + k*(k·v)*(1-cos)
-    cross_x = ky * vz - kz * vy
-    cross_y = kz * vx - kx * vz
-    cross_z = kx * vy - ky * vx
-    rx = vx * cos_a + cross_x * sin_a + kx * dot * (1.0 - cos_a)
-    ry = vy * cos_a + cross_y * sin_a + ky * dot * (1.0 - cos_a)
-    rz = vz * cos_a + cross_z * sin_a + kz * dot * (1.0 - cos_a)
-    return (rx + pivot[0], ry + pivot[1], rz + pivot[2])
-
-
 def _rotate_clip_about_axis(
     clip: MotionClip,
     *,
@@ -266,26 +250,11 @@ def _rotate_clip_about_axis(
     for frame in clip.frames:
         rotated_frames.append(
             frame.with_joints({
-                    name: _rotate_point_rodigues(pt, pivot=pivot, axis=axis, angle_radians=angle_radians)
+                    name: rotate_point_about_axis(pt, pivot=pivot, axis=axis, angle_radians=angle_radians)
                     for name, pt in frame.joints.items()
                 }, rigid_rotation=axis_angle_rotation(axis, angle_radians))
         )
     return replace(clip, frames=rotated_frames)
-
-
-def _video_floor_distances(clip: MotionClip) -> dict[str, float]:
-    metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
-    alignment = metadata.get("videoWorldAlignment")
-    if not isinstance(alignment, dict):
-        return {}
-    raw_distances = alignment.get("videoFloorDistances")
-    if not isinstance(raw_distances, dict):
-        return {}
-    return {
-        str(name): float(value)
-        for name, value in raw_distances.items()
-        if isinstance(value, (int, float)) and math.isfinite(float(value))
-    }
 
 
 def _authoritative_world_floor_normal(clip: MotionClip) -> Point3 | None:
@@ -338,7 +307,7 @@ def _generic_contact_candidates(clip: MotionClip) -> list[str]:
             if available_inferred:
                 return available_inferred
 
-    distances = _video_floor_distances(clip)
+    distances = video_floor_distances(clip)
     representatives: list[tuple[str, float]] = []
     for group in GENERIC_CONTACT_JOINT_GROUPS:
         available = [name for name in group if name in clip.joint_names]
@@ -490,7 +459,7 @@ def _level_frame_contacts(
     axis = axis / axis_length
     pivot = (float(pivot_array[0]), float(pivot_array[1]), float(pivot_array[2]))
     rotated_joints = {
-        name: _rotate_point_rodigues(
+        name: rotate_point_about_axis(
             point,
             pivot=pivot,
             axis=(float(axis[0]), float(axis[1]), float(axis[2])),
@@ -546,7 +515,7 @@ def _rotate_frame_about_contact_pair(
         (first[2] + second[2]) * 0.5,
     )
     return frame.with_joints({
-            name: _rotate_point_rodigues(
+            name: rotate_point_about_axis(
                 point,
                 pivot=pivot,
                 axis=normalized_axis,
@@ -633,7 +602,7 @@ def _apply_consistent_contact_hinge(
     pair = _dominant_contact_pair(frame_contacts)
     if pair is None:
         return clip, 0.0
-    target_distances = _video_floor_distances(clip)
+    target_distances = video_floor_distances(clip)
     metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
     alignment = metadata.get("videoWorldAlignment")
     if isinstance(alignment, dict):
@@ -2270,7 +2239,7 @@ def lock_support_pair_midpoint_rigidly(
                     )
                     for name, point in frame.joints.items()
                     for rotated in (
-                        _rotate_point_rodigues(
+                        rotate_point_about_axis(
                             point,
                             pivot=midpoint,
                             axis=rotation_axis,

@@ -104,6 +104,27 @@ def axis_angle_rotation(axis: Point3, angle_radians: float) -> tuple[tuple[float
     )
 
 
+def rotate_point_about_axis(
+    point: Point3, *, pivot: Point3, axis: Point3, angle_radians: float
+) -> Point3:
+    """Rotate a point around a unit axis through the pivot."""
+    kx, ky, kz = axis
+    vx = point[0] - pivot[0]
+    vy = point[1] - pivot[1]
+    vz = point[2] - pivot[2]
+    cos_a = math.cos(angle_radians)
+    sin_a = math.sin(angle_radians)
+    dot = vx * kx + vy * ky + vz * kz
+    # Rodrigues' rotation formula: v_rot = v*cos + (k×v)*sin + k*(k·v)*(1-cos)
+    cross_x = ky * vz - kz * vy
+    cross_y = kz * vx - kx * vz
+    cross_z = kx * vy - ky * vx
+    rx = vx * cos_a + cross_x * sin_a + kx * dot * (1.0 - cos_a)
+    ry = vy * cos_a + cross_y * sin_a + ky * dot * (1.0 - cos_a)
+    rz = vz * cos_a + cross_z * sin_a + kz * dot * (1.0 - cos_a)
+    return (rx + pivot[0], ry + pivot[1], rz + pivot[2])
+
+
 @dataclass(frozen=True)
 class MotionClip:
     fps: float
@@ -125,3 +146,18 @@ class MotionClip:
         if not self.frames:
             return 0.0
         return self.frames[-1].time_sec - self.frames[0].time_sec
+
+
+def video_floor_distances(clip: MotionClip) -> dict[str, float]:
+    metadata = clip.metadata if isinstance(clip.metadata, dict) else {}
+    alignment = metadata.get("videoWorldAlignment")
+    if not isinstance(alignment, dict):
+        return {}
+    raw_distances = alignment.get("videoFloorDistances")
+    if not isinstance(raw_distances, dict):
+        return {}
+    return {
+        str(name): float(value)
+        for name, value in raw_distances.items()
+        if isinstance(value, (int, float)) and math.isfinite(float(value))
+    }
