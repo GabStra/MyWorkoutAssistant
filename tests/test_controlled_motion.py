@@ -8294,6 +8294,49 @@ def test_initial_validation_preserves_polish_reserve_within_outer_budget(monkeyp
     assert report['polishUntilSeconds'] <= 60.
 
 
+@pytest.mark.parametrize("failure", [None, "margin", "gate"])
+def test_episode_readback_binds_serialized_candidate_to_original_evidence(monkeypatch, failure):
+    from hashlib import sha256
+    from types import SimpleNamespace
+    from exercise_motion_pkg import bake_and_rank as bake, controlled_motion as motion
+    from exercise_motion_pkg.coupled_trajectory_initialization import ProductionTrajectory
+
+    original = {"sourcePoseReference": {"frames": []}, "exerciseMotionContract": {"id": "source"}}
+    candidate = {"frames": [{"joints": {"pelvis": (0., 1., 0.)}}]}
+    episode = {"requiresIndependentReadback": True}
+    report = {"applied": True, "serializedEpisodeFit": episode}
+    monkeypatch.setattr(motion, "_fit_controlled_motion_impl", lambda *a, **kw: (candidate, report))
+
+    def restore(readback, *, source_pose):
+        assert source_pose is original["sourcePoseReference"]
+        assert readback["frames"][0]["joints"]["pelvis"] == [0., 1., 0.]
+        return None, SimpleNamespace(last_report={"passed": True}, serialized_contract=lambda p: {
+            "contact": [0., -0.01 if failure == "margin" else 0.]})
+
+    def gate(readback, source_pose, *, exercise_motion_contract):
+        assert failure != "margin" and readback is not candidate
+        assert source_pose is original["sourcePoseReference"]
+        assert exercise_motion_contract is original["exerciseMotionContract"]
+        return {"passed": failure != "gate", "rejectionReasons": ["artifact_class_not_accepted"]}
+
+    monkeypatch.setattr(ProductionTrajectory, "from_retained_payload", restore)
+    monkeypatch.setattr(bake, "pre_render_deterministic_gate", gate)
+    captured = []
+    with motion.capture_rejected_fit_candidate(lambda p, *_: captured.append(p) or "retained"):
+        published, outcome = motion._fit_controlled_motion(original)
+    if failure is None:
+        assert published is candidate and episode["admitted"] and not captured
+        encoded = json.dumps(candidate, sort_keys=True, separators=(",", ":"))
+        assert episode["readbackPayloadSha256"] == sha256(encoded.encode()).hexdigest()
+    else:
+        assert published is original and not outcome["applied"] and not episode["admitted"]
+        assert outcome["reason"] == "episode_readback_validation_failed"
+        assert captured[0] is candidate
+        assert outcome["rejectedCandidateIdentity"]["poseDigest"] == motion.pose_digest(candidate)
+        if failure == "gate":
+            assert episode["preRenderRejectionReasons"] == ["artifact_class_not_accepted"]
+
+
 def test_rejected_fit_boundary_names_the_measured_candidate(monkeypatch):
     """A rejected fit must report the pose it measured, not the returned input."""
     from exercise_motion_pkg import controlled_motion as motion

@@ -3,6 +3,7 @@
 Numerical restoration is not an infeasibility certificate. All acceptance is
 through production playback, with immutable contact identities and source time.
 """
+import hashlib
 import json
 import os
 from contextlib import contextmanager
@@ -2512,6 +2513,40 @@ class EpisodeSourceComparison:
                 self.last_report["passed"] &= all(
                     report.get("seamContinuous") is True for report in reports.values())
         return np.asarray(rows)
+
+
+def serialized_episode_passes(comparison, candidate):
+    """Check both playback grids and every signed source and contact margin."""
+    rows = comparison.serialized_contract(candidate)
+    return (comparison.last_report["passed"]
+            and all(np.all(np.asarray(row) >= 0.) for row in rows.values()))
+
+
+def validate_episode_readback(candidate, *, fit_input, pre_render_gate):
+    """Rebuild admission outside fit-local support scopes, using original source authority."""
+    evidence = {}
+    try:
+        encoded = json.dumps(candidate, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        readback = json.loads(encoded)
+        _, comparison = ProductionTrajectory.from_retained_payload(
+            readback, source_pose=fit_input.get("sourcePoseReference"))
+        if not serialized_episode_passes(comparison, readback):
+            raise ValueError("serialized source or playback admission rejected")
+        gate = pre_render_gate(
+            readback, fit_input["sourcePoseReference"],
+            exercise_motion_contract=fit_input.get("exerciseMotionContract"))
+        if not gate["passed"]:
+            evidence["preRenderRejectionReasons"] = gate["rejectionReasons"]
+            raise ValueError("serialized pre-render admission rejected")
+    except (KeyError, TypeError, ValueError) as error:
+        evidence.update(admitted=False, reason="independent_episode_readback_rejected",
+                        error=str(error))
+        return evidence
+    return {
+        "admitted": True,
+        "reason": "independent_episode_readback_passed",
+        "readbackPayloadSha256": hashlib.sha256(encoded.encode("utf-8")).hexdigest(),
+    }
 
 
 def _transport_native_track_basis(rig, reference, coordinates, tracks):

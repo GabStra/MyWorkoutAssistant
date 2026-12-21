@@ -28315,33 +28315,16 @@ def _fit_controlled_motion(payload, *, max_evaluations=None, timeout_seconds=Non
     episode = report.get('serializedEpisodeFit') or {}
     if report.get('applied') and episode.get('requiresIndependentReadback'):
         from .bake_and_rank import pre_render_deterministic_gate
-        from .coupled_trajectory_initialization import ProductionTrajectory
+        from .coupled_trajectory_initialization import validate_episode_readback
 
-        try:
-            encoded = json.dumps(result, sort_keys=True, separators=(',', ':'), allow_nan=False)
-            readback = json.loads(encoded)
-            _, comparison = ProductionTrajectory.from_retained_payload(
-                readback, source_pose=payload.get('sourcePoseReference'))
-            rows = comparison.serialized_contract(readback)
-            if not (comparison.last_report['passed']
-                    and all(np.all(np.asarray(row) >= 0.) for row in rows.values())):
-                raise ValueError('serialized source or playback admission rejected')
-            gate = pre_render_deterministic_gate(
-                readback, payload['sourcePoseReference'],
-                exercise_motion_contract=payload.get('exerciseMotionContract'))
-            if not gate['passed']:
-                episode['preRenderRejectionReasons'] = gate['rejectionReasons']
-                raise ValueError('serialized pre-render admission rejected')
-        except (KeyError, TypeError, ValueError) as error:
-            episode.update(admitted=False, reason='independent_episode_readback_rejected',
-                           error=str(error))
+        readback = validate_episode_readback(
+            result, fit_input=payload, pre_render_gate=pre_render_deterministic_gate)
+        episode.update(readback)
+        if not readback['admitted']:
             report.update(applied=False, reason='episode_readback_validation_failed')
             retain_rejected_fit_candidate(result, report, payload)
             record_rejected_candidate_identity(result, payload, report)
             return payload, report
-        episode.update(
-            admitted=True, reason='independent_episode_readback_passed',
-            readbackPayloadSha256=hashlib.sha256(encoded.encode('utf-8')).hexdigest())
     if report.get('applied'):
         report['fitSourceEvidenceDigest'] = controlled_motion_fit_source_evidence_digest(result)
     return result, report
@@ -41108,7 +41091,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if source is None and not payload.get('sourcePoseCameraReference'):
             return
         from .coupled_trajectory_initialization import (
-            ProductionTrajectory, restore_episode_reach, solve_episode_trajectory,
+            ProductionTrajectory, restore_episode_reach, serialized_episode_passes, solve_episode_trajectory,
         )
         from .contact_heel_repair import _ROOT_LIMIT_METERS
 
@@ -41189,9 +41172,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 checked['episodeRegionCorrespondence'] = proposal['episodeRegionCorrespondence']
             # Read back the candidate that will actually be returned, not the
             # numerical callback's candidate or its cached validator result.
-            final_rows = comparison.serialized_contract(checked)
-            if not (comparison.last_report['passed']
-                    and all(np.all(np.asarray(row) >= 0.) for row in final_rows.values())):
+            if not serialized_episode_passes(comparison, checked):
                 evidence['reason'] = 'independent_episode_readback_rejected'
                 return
             evidence.update(requiresIndependentReadback=True,
