@@ -11,7 +11,7 @@ import traceback
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from collections import deque
 from contextlib import nullcontext
-from contextvars import copy_context
+from contextvars import ContextVar, copy_context
 from queue import Empty, Queue
 from types import MethodType, SimpleNamespace
 from dataclasses import dataclass, replace
@@ -19,7 +19,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from exercise_motion_pkg.fit_runtime import abandon_speculative_workspace, final_validation_lane, prioritize_fit_workspaces
+from exercise_motion_pkg.fit_runtime import (
+    abandon_speculative_workspace, current_fit_pass, final_validation_lane,
+    prioritize_fit_workspaces, progressive_fit_pass,
+)
 
 from exercise_motion_pkg.bake_and_rank import (
     BakeAndRankRequest,
@@ -60,19 +63,22 @@ from exercise_motion_pkg.shared_llama_server import (
     write_generation_holder_marker,
 )
 from exercise_motion_pkg.source_outcomes import update_source_outcome_index
-from exercise_motion_pkg.source_review_preflight import SourceReviewIncomplete, review_prepared_source
+from exercise_motion_pkg.source_review_preflight import review_prepared_source
 from exercise_motion_pkg import source_review_authority as _source_review_authority
 from exercise_motion_pkg.source_review_authority import retained_source_attempt_keys
 from exercise_motion_pkg.process_lock import exclusive_workspace_lease
 from exercise_motion_pkg.storage import is_storage_failure, require_storage_reserve
 from exercise_motion_pkg.gpu_lock import exclusive_gpu_device
 from exercise_motion_pkg.source_turn_budget import (
+    SourceReviewIncomplete,
+    SourceTurnWaitBudgetExpired,
     _SourceTurnBudget,
     _source_turn_exercise_identity,
     load_source_turn_cursor,
     source_turn_budget_readiness,
 )
 from exercise_motion_pkg.source_support_stage import (
+    _reconstruction_only_pending_support_is_valid,
     contact_timeline_repair_key as _contact_timeline_repair_key,
     observe_source_support_stage,
     persist_exact_source_support_evidence as _persist_exact_source_support_evidence,
@@ -85,6 +91,7 @@ from exercise_motion_pkg.source_support_stage import (
 
 STAGED_SOURCE_PORTFOLIO_MAX_SIZE = 3
 STAGED_SOURCE_VALIDATION_MAX_WORKERS = 6
+continuous_stage_pools = ContextVar("continuous_stage_pools", default=None)
 ARTIFACT_LIFECYCLE_TRANSITIONS = {
     "awaiting_final_validation": {
         "accepted", "manual_review", "processing_incomplete", "rejected", "retryable",
@@ -161,6 +168,7 @@ class StagedWaveItem:
     run_id: str | None = None
     source_review_turn_id: str | None = None
     source_reference_target: dict[str, Any] | None = None
+    allow_alternate_video_discovery: bool = False
 
 
 def _source_review_request(item: StagedWaveItem) -> BakeAndRankRequest | SimpleNamespace:
@@ -755,261 +763,14 @@ def source_support_readiness_route(readiness: dict[str, Any]) -> tuple[str, list
     return _shared_source_support_readiness_route(readiness)
 
 
-def _reconstruction_only_pending_support_is_valid(
-    stage: dict[str, Any], *, selected_video: Path, source_pose_reference_path: Path,
-    contract: dict[str, Any],
-) -> bool:
-    """Allow raw reconstruction for typed, source-bound unknown contacts only.
-
-    This does not promote contract evidence or readiness. It is a narrow entry
-    route to the normal inference stage; the downstream support gate remains
-    responsible for qualification before any bake or export.
-    """
-    if isinstance(stage, dict) and "footReconstructionHypotheses" in stage:
-        from .source_support_stage import validated_foot_reconstruction_hypotheses
-
-        return validated_foot_reconstruction_hypotheses(
-            stage, source_pose_reference_path.parent.parent, selected_video, contract,
-        ) is not None
-    if (not isinstance(stage, dict)
-            or stage.get("reconstructionOnlyPendingInference") is not True
-            or stage.get("contradiction") is True
-            or stage.get("timelineError") is not None
-            or stage.get("contractInsufficient") is not True):
-        return False
-    status = stage.get("contractStatus")
-    readiness = stage.get("readiness")
-    if (not isinstance(status, dict)
-            or status.get("status") != "insufficient_evidence"
-            or not isinstance(readiness, dict)):
-        return False
-    failures = status.get("failures")
-    contract_pending = status.get("pendingInferenceRequirements")
-    pending = stage.get("pendingInferenceRequirements")
-    if (not isinstance(failures, list) or not failures
-            or not isinstance(contract_pending, list) or not contract_pending
-            or not isinstance(pending, list) or not pending):
-        return False
-    video_path = Path(selected_video).expanduser().resolve()
-    pose_path = Path(source_pose_reference_path).expanduser().resolve()
-    if not video_path.is_file() or not pose_path.is_file():
-        return False
-    video_sha = hashlib.sha256(video_path.read_bytes()).hexdigest()
-    pose_sha = hashlib.sha256(pose_path.read_bytes()).hexdigest()
-
-    def valid_unobserved_requirement(item: Any) -> bool:
-        if not isinstance(item, dict):
-            return False
-        requirement = item.get("requirement")
-        is_foot_inference = item.get("kind") == "required_foot_ground_material_inference"
-        states = item.get("observedPatchStates") if is_foot_inference else item.get("observedStates")
-        return bool(
-            isinstance(requirement, dict)
-            and requirement.get("region")
-            and requirement.get("side") in {"left", "right", "center", "both", "either"}
-            and item.get("sourceVideoSha256") == video_sha
-            and item.get("sourcePoseReferenceSha256") == pose_sha
-            and item.get("sourceApproval") is False
-            and item.get("geometryApproval") is False
-            and isinstance(states, list)
-            and "unknown" in states
-            and not {"no_contact", "airborne"}.intersection(states)
-            and (
-                is_foot_inference
-                or (isinstance(item.get("reviewContactIds"), list)
-                    and bool(item.get("reviewContactIds")))
-            )
-        )
-
-    # Every contract failure must map to one current, source-bound contract
-    # requirement. The normal source-stage owner uses this exact failure form.
-    requirements = [item.get("requirement") for item in contract_pending if isinstance(item, dict)]
-    expected_failures = {
-        f"required_{item.get('region')}_{item.get('side')}_support_unobserved"
-        for item in requirements if isinstance(item, dict)
-    }
-    if (len(requirements) != len(contract_pending)
-            or len(set(str(value) for value in failures)) != len(failures)
-            or set(failures) != expected_failures
-            or not all(valid_unobserved_requirement(item) for item in contract_pending)):
-        return False
-    if not all(any(item.get("requirement") == requirement for item in pending)
-               for requirement in requirements):
-        return False
-
-    evidence = stage.get("evidence")
-    if not isinstance(evidence, dict):
-        return False
-    from .bake_and_rank import source_pose_support_contract_fingerprint
-
-    if (evidence.get("sourceVideoSha256") != video_sha
-            or evidence.get("sourcePoseSupportEvidencePolicyVersion") != 3
-            or evidence.get("sourcePoseSupportContractFingerprint")
-            != source_pose_support_contract_fingerprint(contract)):
-        return False
-    pose_reference = None
-    try:
-        pose_reference = json.loads(pose_path.read_text(encoding="utf-8-sig"))
-    except (OSError, TypeError, ValueError, json.JSONDecodeError):
-        return False
-    pose_payload = pose_reference.get("pose") if isinstance(pose_reference, dict) else None
-    if (not isinstance(pose_payload, dict)
-            or pose_reference.get("sourceVideoSha256") != video_sha
-            or not isinstance(pose_payload.get("frames"), list)
-            or not pose_payload.get("frames")):
-        return False
-    patch = evidence.get("footPatchEvidence") or {}
-    foot_pending = [item for item in pending if isinstance(item, dict)
-                    and item.get("kind") == "required_foot_ground_material_inference"]
-    if not foot_pending:
-        return readiness.get("passed") is True
-
-    from .body_support_observation import (
-        validated_body_support_answer,
-        validated_body_support_contact_timeline,
-    )
-    from .foot_contact_observation import POLICY_VERSION as FOOT_PATCH_POLICY_VERSION
-    from .pose_fidelity import _canonical_source_pose_sha256
-    from .source_frame_clock import (
-        load_verified_source_frame_clock, source_frame_clock_path_for_video,
-        verified_review_frame_rows,
-    )
-    from .source_support_tracking import FOOT_MATERIAL_POLICY_VERSION
-    observation = evidence.get("bodySupportObservation")
-    answer = validated_body_support_answer(observation)
-    if (not isinstance(observation, dict)
-            or observation.get("sourceVideoSha256") != video_sha
-            or evidence.get("sourceVideoSha256") != video_sha
-            or not isinstance(answer, dict)):
-        return False
-    timeline = validated_body_support_contact_timeline(observation, expected_video_sha256=video_sha) or []
-    if any(row.get("contactState") in {"airborne", "no_contact"}
-           and row.get("visible") is True
-           and row.get("landmark", "foot") == "foot" for row in timeline):
-        return False
-    pose_payload_sha = _canonical_source_pose_sha256(pose_payload)
-    clock_path = source_frame_clock_path_for_video(video_path)
-    if not clock_path.is_file():
-        return False
-    clock_sha = hashlib.sha256(clock_path.read_bytes()).hexdigest()
-    try:
-        clock = load_verified_source_frame_clock(clock_path, expected_video_path=video_path)
-    except (OSError, TypeError, ValueError):
-        return False
-    clock_frames = clock.get("frames")
-    frame_count = clock.get("outputFrameCount")
-    if (type(frame_count) is not int or frame_count <= 0
-            or not isinstance(clock_frames, list) or len(clock_frames) != frame_count
-            or patch.get("available") is not True
-            or patch.get("policyVersion") != FOOT_PATCH_POLICY_VERSION
-            or patch.get("materialStationarityPolicyVersion") != FOOT_MATERIAL_POLICY_VERSION
-            or patch.get("sourceVideoSha256") != video_sha
-            or patch.get("sourcePoseVideoSha256") != video_sha
-            or patch.get("sourcePosePayloadSha256") != pose_payload_sha
-            or patch.get("sourcePoseFrameCount") != len(pose_payload["frames"])
-            or patch.get("sourceFrameCount") != frame_count
-            or len(patch.get("sourceTimesSec") or []) != frame_count):
-        return False
-    try:
-        from math import isclose
-
-        exposure_rows = verified_review_frame_rows(
-            clock, expected_video_path=video_path, frame_ordinals=list(range(frame_count)),
-        )
-        if len(exposure_rows) != frame_count or any(
-            not isclose(float(patch["sourceTimesSec"][index]), float(row["outputPtsSec"]),
-                        abs_tol=1e-6, rel_tol=0.)
-            for index, row in enumerate(exposure_rows)
-        ):
-            return False
-    except (OSError, KeyError, TypeError, ValueError, OverflowError):
-        return False
-
-    required_foot: dict[tuple[str, str, str], dict[str, Any]] = {}
-    for requirement in ((contract.get("bodySupportRequirements") or {}).get("required") or []):
-        if (not isinstance(requirement, dict)
-                or requirement.get("region") != "foot"
-                or requirement.get("surface") not in {"ground", "floor"}
-                or requirement.get("side") not in {"both", "left", "right"}):
-            continue
-        sides = ["left", "right"] if requirement["side"] == "both" else [requirement["side"]]
-        for side in sides:
-            required_foot[(side, requirement["surface"], requirement.get("contactMode", "stationary"))] = {
-                "region": "foot", "side": side,
-                "surface": requirement["surface"],
-                "contactMode": requirement.get("contactMode", "stationary"),
-            }
-    readiness_passed = readiness.get("passed") is True
-    readiness_reasons = readiness.get("rejectionReasons") or []
-    if not readiness_passed and (not readiness_reasons or any(not isinstance(reason, str) for reason in readiness_reasons)):
-        return False
-
-    foot_pending_sides: set[str] = set()
-    accounted_readiness_reasons: set[str] = set()
-    feet = patch.get("feet") or {}
-    for item in pending:
-        if not isinstance(item, dict):
-            return False
-        requirement = item.get("requirement")
-        if not valid_unobserved_requirement(item):
-            return False
-        if item.get("kind") != "required_foot_ground_material_inference":
-            # Contract-level requirements may remain pending while the raw
-            # reconstruction stage gathers their missing 3D evidence.
-            continue
-        side = requirement.get("side") if isinstance(requirement, dict) else None
-        key = (side, requirement.get("surface"), requirement.get("contactMode", "stationary"))
-        if (key not in required_foot
-                or requirement != required_foot[key]
-                or side not in {"left", "right"}
-                or side in foot_pending_sides
-                or item.get("sourcePosePayloadSha256") != pose_payload_sha
-                or item.get("sourceFrameClockReceiptSha256") != clock_sha
-                or item.get("footPatchEvidencePolicyVersion") != FOOT_PATCH_POLICY_VERSION
-                or item.get("materialStationarityPolicyVersion") != FOOT_MATERIAL_POLICY_VERSION
-                or item.get("sourceFrameCount") != frame_count
-                or item.get("sourcePoseFrameCount") != len(pose_payload["frames"])):
-            return False
-        foot = feet.get(side)
-        states = foot.get("states") if isinstance(foot, dict) else None
-        if not isinstance(states, list) or len(states) != frame_count or any(
-            state not in {"unknown", "toe_only", "full_sole", "heel_only"} for state in states
-        ):
-            return False
-        unknown_indexes = [index for index, state in enumerate(states) if state == "unknown"]
-        selected_unknown_indexes = [clock_frames[index].get("sourceFrameIndex") for index in unknown_indexes]
-        if (not unknown_indexes
-                or item.get("unknownFrameIndexes") != unknown_indexes
-                or item.get("unknownSelectedSourceFrameIndexes") != selected_unknown_indexes
-                or item.get("observedPatchStates") != sorted(set(states))):
-            return False
-        coarse_state = answer.get(f"{side}Foot")
-        coarse_surface = answer.get(f"{side}FootSurface")
-        if (coarse_state not in {"unknown", "stationary_full_sole", "stationary_forefoot", "supported_dorsum"}
-                or coarse_surface not in {"unknown", "ground", "floor"}
-                or item.get("coarseObservedState") != coarse_state
-                or item.get("coarseObservedSurface") != coarse_surface):
-            return False
-        reasons = item.get("accountsForReadinessReasons")
-        if reasons != ["source_support_contact_evidence_incomplete"]:
-            return False
-        accounted_readiness_reasons.update(reasons)
-        foot_pending_sides.add(side)
-    unresolved = set(readiness.get("unresolvedSides") or [])
-    if (not readiness_passed
-            and (not unresolved or not unresolved.issubset({"left", "right"})
-                 or not unresolved.issubset(foot_pending_sides)
-                 or not unresolved.issubset(set(readiness.get("requiredSides") or []))
-                 or not set(readiness_reasons).issubset(accounted_readiness_reasons))):
-        return False
-    return True
-
-
 def finalize_with_bounded_review_retry(operation: Callable[[], dict[str, Any]]) -> dict[str, Any]:
     """Retry missing review evidence once, using the same cached candidate work."""
     for attempt in range(2):
         manifest = operation()
         manifest["reviewAttemptCount"] = attempt + 1
+        progress = current_fit_pass()
+        if progress and progress.next_stage is not None:
+            break
         # The candidate reviewer owns its independent second opinion. Do not
         # multiply that budget at the outer pipeline layer (which can also
         # rebake the same motion). Missing evidence without a completed review
@@ -1082,7 +843,7 @@ def exhausted_candidate_fit_session(manifest: dict[str, Any]) -> bool:
 
 def _processing_attempt_diagnostics(manifest: dict[str, Any], *, attempt_number: int) -> dict[str, Any]:
     """Keep the small set of fit and timing evidence needed to audit a retry."""
-    from .stage_cache import PROCESSING_ATTEMPT_ID
+    from .stage_cache import processing_attempt_id
 
     candidate_attempts = []
     for candidate_result in manifest.get("candidateResults") or []:
@@ -1152,7 +913,7 @@ def _processing_attempt_diagnostics(manifest: dict[str, Any], *, attempt_number:
 
     return {
         "attemptNumber": attempt_number,
-        "processingAttemptId": PROCESSING_ATTEMPT_ID,
+        "processingAttemptId": processing_attempt_id(),
         "processingSeconds": (manifest.get("timings") or {}).get("totalSeconds"),
         "reviewAttemptCount": manifest.get("reviewAttemptCount"),
         "status": final_validation_outcome_status(manifest),
@@ -1235,13 +996,24 @@ def finalize_with_bounded_processing_retry(operation: Callable[[], dict[str, Any
             manifest,
             attempt_number=attempt + 1,
         ))
-        if deterministic_browser_failure:
+        progress = current_fit_pass()
+        if deterministic_browser_failure or (progress and (progress.stage or progress.reason)):
             break
         if retry_disposition != "retry_processing":
             break
         if exhausted_candidate_fit_session(manifest):
             manifest["processingRetrySkippedReason"] = "candidate_fit_session_exhausted"
             break
+        if progress is not None:
+            # Final fits return a stage receipt. Only the solver can authorize
+            # their continuation. Prefetch and infrastructure failures lack
+            # that receipt and still get their ordinary recovery attempt.
+            unfinished = [result for result in manifest.get("candidateResults") or []
+                          if _candidate_processing_retry_available(result)]
+            if unfinished and all((_candidate_fit_budget_from_result(result) or {}).get("stage") == progress.stage
+                                  for result in unfinished):
+                manifest["processingRetrySkippedReason"] = "no_resumable_fit_progress"
+                break
     manifest["processingAttempts"] = processing_attempts
     return manifest
 
@@ -1469,6 +1241,29 @@ def source_attempt_log_context(candidate: RankedCandidate, number: int, total: i
     window = (f"{hint.start_seconds:.2f}-{hint.end_seconds:.2f}s"
               if hint is not None else "automatic selection")
     return f"attempt {number}/{total} this turn | candidate window {window}"
+
+
+def _source_model_call(session, args, kwargs, *, accelerator_phase, wave_id, lane, deadline_epoch):
+    """Bound admission and inference by the same deadline the watchdog sees."""
+    deadline = None
+    if deadline_epoch is not None:
+        deadline = time.perf_counter() + (deadline_epoch - time.time())
+    if lane and deadline is not None and callable_accepts_keyword(accelerator_phase, "deadline"):
+        lane = {**lane, "deadline": deadline}
+    lease = (accelerator_phase(wave_id, "source_and_generation", **lane) if lane else nullcontext())
+    try:
+        with lease:
+            if deadline is not None:
+                remaining = deadline - time.perf_counter()
+                if remaining <= 0:
+                    raise SourceReviewIncomplete("Source review expired waiting for model admission.")
+                requested = float(kwargs.get("request_timeout_seconds") or 0)
+                kwargs["request_timeout_seconds"] = min(requested, remaining) if requested > 0 else remaining
+                if isinstance(session, _bake_and_rank.LazyLlamaCppVisionSession):
+                    kwargs["operation_deadline"] = deadline
+            return session.caption_images(*args, **kwargs)
+    except (_bake_and_rank.CandidateWallTimeBudgetExpired, SourceTurnWaitBudgetExpired) as exc:
+        raise SourceReviewIncomplete(f"Source model budget expired: {exc}") from exc
 
 
 def _record_source_review_progress(activity: dict[str, Any], now: float) -> bool:
@@ -1762,6 +1557,22 @@ def _wave_candidates_for_item(item: StagedWaveItem) -> list[RankedCandidate]:
             and candidate.exercise_name.strip().casefold() == normalized_name
         )
     ]
+
+
+def _needs_alternate_video(attempt: dict[str, Any], candidates: list[RankedCandidate]) -> bool:
+    """A cut-specific miss can change search order, never reject the whole video."""
+    video_id = attempt.get("videoId")
+    return (
+        bool(video_id)
+        and attempt.get("status") in {"rejected_source_validation", "needs_source_review"}
+        and bool({
+            "source_candidate_scorecard_no_passing_candidate", "paired_variant_not_confirmed",
+            "source_cut_scene_transition", "source_scene_camera_unverified",
+            "source_candidate_window_choice_no_candidates",
+        }.intersection(attempt.get("reasonTags") or []))
+        and not _bake_and_rank.source_rejection_contains_execution_failure(attempt.get("evidence"))
+        and all(candidate.video_id == video_id for candidate in candidates)
+    )
 
 
 def _previous_selected_candidate_keys(
@@ -2300,13 +2111,20 @@ def _run_staged_bake_wave(
 
     checkpoint_lock = threading.Lock()
     current_stage = "initializing"
+    downstream_ready = threading.Event()
 
     def checkpoint(stage: str, latest_exercise_name: str | None = None) -> None:
         nonlocal current_stage
         if stage in {"reconstruction_generation", "final_validation", "reconstruction_released"}:
             stage = "generation_and_validation"
-        current_stage = stage
         with checkpoint_lock:
+            # Source progress continues during streamed extraction and fitting.
+            # Keep the mixed stage visible to the supervisor after handoff.
+            if stage == "source_validation" and stream_source_handoffs and prepared:
+                stage = "generation_and_validation"
+            if downstream_ready.is_set() and stage in {"source_validation", "generation_and_validation"}:
+                stage = "final_validation"
+            current_stage = stage
             for state in item_states.values():
                 state["retryDisposition"] = wave_retry_disposition(state)
             _write_json_atomic(
@@ -2369,6 +2187,9 @@ def _run_staged_bake_wave(
         "predictionGpuDevice": "0" if gvhmr_stage_split else None,
     }
     metrics["cpuRenderPrefetch"] = {}
+    configured_parallelism = max(
+        1, int(items[0].request.llama_cpp_parallel or items[0].request.review_llm_workers or 1)
+    )
     source_lane_kwargs = (
         {"gpu_lane": "llama"}
         if separate_gpu_residency
@@ -2377,9 +2198,15 @@ def _run_staged_bake_wave(
         and callable_accepts_keyword(accelerator_phase, "gpu_lane")
         else {}
     )
+    if (source_lane_kwargs and getattr(items[0].request, "shared_llama_server", False)
+            and callable_accepts_keyword(accelerator_phase, "llama_slots")):
+        source_lane_kwargs["llama_slots"] = configured_parallelism
     # Independent GPU lanes can use the same bounded pipeline as split inference.
     # Hand off the whole approved portfolio so fitting needn't wait for unrelated reviews.
     stream_source_handoffs = gvhmr_stage_split or bool(source_lane_kwargs)
+    pools = continuous_stage_pools.get()
+    if pools and (len(items) != 1 or not source_lane_kwargs.get("llama_slots")):
+        raise ValueError("Continuous admission requires one exercise and a separate shared model lane.")
     reconstruction_lane = {"gpu_lane": "reconstruction"} if source_lane_kwargs else {}
     if source_lane_kwargs:
         metrics["earlyReconstructionOverlap"] = {}
@@ -2429,6 +2256,8 @@ def _run_staged_bake_wave(
                     list[tuple[RankedCandidate, Path]],
                     list[dict[str, Any]],
                 ]:
+                    from .motion_scheduler import check_run_cancelled
+                    check_run_cancelled()
                     item_source_started_at = time.perf_counter()
                     with checkpoint_lock:
                         item_states[item.exercise_id]["sourceActivity"] = {
@@ -2476,10 +2305,14 @@ def _run_staged_bake_wave(
                         kwargs.setdefault("request_timeout_seconds", source_request_timeout_seconds)
                         # Give a ready final review priority between model requests.
                         # CPU source checks must not reserve the shared server.
-                        lease = (accelerator_phase(wave_id, "source_and_generation", **source_lane_kwargs)
-                                 if source_lane_kwargs else nullcontext())
-                        with lease:
-                            response = source_session.caption_images(*args, **kwargs)
+                        with checkpoint_lock:
+                            activity = item_states[item.exercise_id].get("sourceActivity") or {}
+                            deadline_epoch = activity.get("operationDeadlineEpoch")
+                        with pools[0].waiting_for_device() if pools else nullcontext():
+                            response = _source_model_call(
+                                source_session, args, kwargs, accelerator_phase=accelerator_phase,
+                                wave_id=wave_id, lane=source_lane_kwargs, deadline_epoch=deadline_epoch,
+                            )
                         with checkpoint_lock:
                             activity = item_states[item.exercise_id].get("sourceActivity") or {}
                             flush = _record_source_review_progress(activity, time.time())
@@ -2741,10 +2574,22 @@ def _run_staged_bake_wave(
                     }
                     blocked_candidate_keys = set(retained_attempt_keys)
                     blocked_candidate_keys.update(blocked_acknowledged_keys)
-                    candidates = _prioritize_previously_prepared_sources(
-                        [candidate for candidate in candidates if _candidate_key(candidate) not in blocked_candidate_keys],
-                        preferred_keys=[str(resume.get("nextCandidateKey") or "")],
-                    )
+                    candidates = [
+                        candidate for candidate in candidates if _candidate_key(candidate) not in blocked_candidate_keys
+                    ]
+                    preferred_keys = [str(resume.get("nextCandidateKey") or "")]
+                    if resume.get("preferUntriedVideo") is True:
+                        # Give each new video one chance before the saved fallback,
+                        # without letting its other windows monopolize the turn.
+                        fresh: dict[str, str] = {}
+                        for candidate in candidates:
+                            if candidate.video_id and candidate.video_id not in prior_attempt_video_ids_from_resume:
+                                fresh.setdefault(candidate.video_id, _candidate_key(candidate))
+                        preferred_keys = list(dict.fromkeys([
+                            *previous_selected_candidate_keys.get(item.exercise_id, []),
+                            *fresh.values(), *preferred_keys,
+                        ]))
+                    candidates = _prioritize_previously_prepared_sources(candidates, preferred_keys=preferred_keys)
                     if not candidates:
                         if source_progress_stop_reasons:
                             source_filter_exhaustion_reason = source_progress_stop_reasons[0]
@@ -2822,7 +2667,13 @@ def _run_staged_bake_wave(
                             yield_source_turn = (
                                 not stream_source_handoffs and not selected_sources and bool(ready_source_ids)
                             )
-                        if yield_source_turn:
+                        request_alternate = (
+                            item.allow_alternate_video_discovery and not selected_sources
+                            and not prior_attempt_video_ids and not source_turn_budget.attempts_before
+                            and source_turn_budget.attempts_used == 1 and len(attempts) == 1
+                            and _needs_alternate_video(attempts[0], candidates)
+                        )
+                        if yield_source_turn or request_alternate:
                             source_turn_incomplete = False
                             source_turn_stop_reason = None
                             _write_json_atomic(resume_path, {
@@ -2830,6 +2681,7 @@ def _run_staged_bake_wave(
                                 "sourceTurnExerciseIdentity": exercise_identity,
                                 "sourceReviewTurnId": source_review_turn_id,
                                 "nextCandidateKey": _candidate_key(candidate),
+                                "preferUntriedVideo": request_alternate,
                                 "attemptedCandidateKeys": list(dict.fromkeys([
                                     *historical_attempt_keys, *[attempt["candidateKey"] for attempt in attempts],
                                 ])),
@@ -2845,8 +2697,11 @@ def _run_staged_bake_wave(
                             })
                             with checkpoint_lock:
                                 item_states[item.exercise_id]["source"].update({
-                                    "deferred": True, "failureReason": "source_turn_deferred"})
-                            source_event(f"Source review: {item.exercise_name} | deferred remaining attempts; ready movements take priority.")
+                                    "deferred": True, "failureReason": "source_turn_deferred",
+                                    "requestAlternateVideo": request_alternate,
+                                })
+                            reason = "look for another video" if request_alternate else "ready movements take priority"
+                            source_event(f"Source review: {item.exercise_name} | deferred remaining attempts; {reason}.")
                             break
                         readiness = first_attempt_readiness_assessment(
                             candidate,
@@ -3271,6 +3126,10 @@ def _run_staged_bake_wave(
                                     else "rejected_source_validation"
                                 )
                                 attempt["reasonTags"] = list(exc.reason_tags)
+                                if ("duplicate_effective_source_window" in exc.reason_tags
+                                        and exc.evidence.get("duplicateOfAttemptKey")):
+                                    source_turn_budget.refund_attempt(attempt["candidateKey"])
+                                    attempt["attemptRefunded"] = True
                                 attempt["error"] = f"{type(exc).__name__}: {exc}"
                                 if exc.evidence:
                                     attempt["evidence"] = exc.evidence
@@ -3499,21 +3358,13 @@ def _run_staged_bake_wave(
                         _write_json_atomic(progress_path, progress_state)
                     return item, selected_sources, attempts
 
-                configured_parallelism = max(
-                    1,
-                    int(
-                        items[0].request.llama_cpp_parallel
-                        or items[0].request.review_llm_workers
-                        or 1
-                    ),
-                )
                 source_worker_count = min(
                     STAGED_SOURCE_VALIDATION_MAX_WORKERS,
                     configured_parallelism,
                     len(items),
                 )
                 metrics["sourceValidationWorkers"] = source_worker_count
-                with ThreadPoolExecutor(max_workers=source_worker_count) as executor:
+                with (nullcontext(pools[0]) if pools else ThreadPoolExecutor(max_workers=source_worker_count)) as executor:
                     future_items = {
                         executor.submit(copy_context().run, prepare_item_source, item): item for item in items
                     }
@@ -3673,14 +3524,17 @@ def _run_staged_bake_wave(
 
     reconstruction_ready: dict[str, tuple[StagedWaveItem, list[tuple[RankedCandidate, Path]]]] = {}
 
-    final_ready = Queue()
+    final_ready = Queue(maxsize=len(items) + 1)
     warm_worker_handoff_lock = threading.Lock()
     generation_gpu_operation = generation_session.run_without_llama_overlap
     generation_gpu_operation_count = 0
 
     def run_reconstruction_gpu(operation):
         nonlocal generation_gpu_operation_count
-        with accelerator_phase(wave_id, "reconstruction", **reconstruction_lane) if accelerator_phase else nullcontext():
+        with (
+            pools[1].waiting_for_device() if pools else nullcontext(),
+            accelerator_phase(wave_id, "reconstruction", **reconstruction_lane) if accelerator_phase else nullcontext(),
+        ):
             if shared_llama_session_dir is not None:
                 if not separate_gpu_residency:
                     write_generation_holder_marker(shared_llama_session_dir, holder=wave_id)
@@ -3701,6 +3555,8 @@ def _run_staged_bake_wave(
                                    if deadlines is not None and callable_accepts_keyword(accelerator_phase, "deadline")
                                    else {})
                 lane = source_lane_kwargs if _stage == "final_review" else reconstruction_lane
+                from .fit_runtime import release_final_validation_lane
+                release_final_validation_lane()
                 with accelerator_phase(wave_id, _stage, **deadline_kwargs, **lane):
                     with warm_worker_handoff_lock:
                         _stop_warm_reconstruction_worker_before_vlm(items)
@@ -3723,6 +3579,8 @@ def _run_staged_bake_wave(
             wave_progress_by_exercise[exercise_id][1],
             configured_limit_seconds=configured_exercise_timeouts[exercise_id],
         )
+        from .motion_scheduler import check_run_cancelled
+        check_run_cancelled()
         reconstruction_started = time.perf_counter()
         candidate_identity = _candidate_key(candidate)
         generation_start_times[_candidate_key(candidate)] = reconstruction_started
@@ -3778,7 +3636,7 @@ def _run_staged_bake_wave(
     }
     def run_generation_jobs() -> None:
         nonlocal reconstruction_completed_count
-        with ThreadPoolExecutor(max_workers=reconstruction_worker_count) as executor:
+        with (nullcontext(pools[1]) if pools else ThreadPoolExecutor(max_workers=reconstruction_worker_count)) as executor:
             pending_candidates = deque(prepared_candidates)
             future_items = {}
             source_finished = not stream_source_handoffs
@@ -3964,6 +3822,9 @@ def _run_staged_bake_wave(
                         priority = {candidate.workspace_slug: index
                                     for index, (candidate, _path) in enumerate(prepared[exercise_id][1])}
                         ready_sources.sort(key=lambda source: priority[source[0].workspace_slug])
+                        if pools:
+                            downstream_ready.set()
+                            pools[2]()
                         final_ready.put((exercise_id, ready_item, list(ready_sources)))
                     checkpoint("reconstruction_generation", item.exercise_name)
                     announce(
@@ -3983,19 +3844,41 @@ def _run_staged_bake_wave(
         final_phase_started = time.perf_counter()
         final_session = generation_session
         configure_final_session(final_session)
-        # Do not oversubscribe the shared CPU fit: each final needs a real shot at
-        # the candidate budget. Extra ready exercises wait in the executor queue.
+        # One extra coordinator can start the next fit while a review waits.
+        # final_validation_lane still gates heavy work before its clock starts.
         from .resource_budget import final_validation_worker_limit, heavy_fit_slot_limit
-        final_worker_count = final_validation_worker_limit(
-            len(items) if stream_source_handoffs else len(prepared)
-        )
+        ready_count = len(items) if stream_source_handoffs else len(prepared)
+        final_worker_count = final_validation_worker_limit(ready_count, overlap_review=True)
         metrics["finalValidationWorkers"] = final_worker_count
         metrics["finalValidationFitSlots"] = heavy_fit_slot_limit()
         validation_start_times: dict[str, float] = {}
         validation_queued_times: dict[str, float] = {}
         validation_scheduling_times: dict[str, dict[str, float]] = {}
 
-        @final_validation_lane()
+        pass_history = {}
+        available_seconds = {}
+        spent = {}
+
+        def run_pass(exercise_id, item, ready_sources, stage):
+            from .stage_cache import processing_attempt_scope
+
+            with progressive_fit_pass(stage) as progress, processing_attempt_scope(resume=stage > 0):
+                with final_validation_lane():
+                    manifest = finalize_item(exercise_id, item, ready_sources)
+                attempts = pass_history.setdefault(exercise_id, [])
+                for attempt in manifest.get("processingAttempts", []):
+                    attempt.update(attemptNumber=len(attempts) + 1, fitPass=stage,
+                                   fitPassReason=progress.reason)
+                    attempts.append(attempt)
+                manifest["processingAttempts"] = attempts
+                manifest["processingAttemptCount"] = len(attempts)
+                if (progress.next_stage is not None and not manifest.get("selected")
+                        and _processing_retry_disposition(manifest) != "needs_definition_review"):
+                    if not stage < progress.next_stage <= 2:
+                        raise ValueError("Invalid fit pass transition")
+                    return manifest, progress.next_stage
+                return manifest, None
+
         def finalize_item(
             exercise_id: str,
             item: StagedWaveItem,
@@ -4025,7 +3908,7 @@ def _run_staged_bake_wave(
                 **progress_state,
                 "elapsedSeconds": (
                     float(progress_state.get("elapsedSeconds") or 0.0)
-                    + current_generation_seconds
+                    + current_generation_seconds + spent.get(exercise_id, 0.)
                 ),
             }
             item = _request_with_remaining_exercise_budget(
@@ -4033,6 +3916,10 @@ def _run_staged_bake_wave(
                 remaining_budget_progress,
                 configured_limit_seconds=configured_exercise_timeouts[exercise_id],
             )
+            limits = (item.request.exercise_timeout_seconds, item.request.candidate_timeout_seconds)
+            available_seconds.setdefault(exercise_id, min(
+                (limit for limit in limits if limit and limit > 0), default=float("inf"),
+            ))
             final_exercise_deadline = (
                 time.perf_counter() + float(item.request.exercise_timeout_seconds)
                 if float(item.request.exercise_timeout_seconds or 0.0) > 0.0
@@ -4128,19 +4015,27 @@ def _run_staged_bake_wave(
                     if future.cancel():
                         metrics["cpuRenderPrefetch"][key] = {"status": "cancelled_for_finalization", "cancelledBeforeStart": True}
                         continue
-                    with prioritize_fit_workspaces([item.request.workspace / candidate.workspace_slug]):
+                    from .fit_runtime import DEFAULT_CANDIDATE_FIT_BUDGET_SECONDS, release_final_validation_lane
+
+                    workspace = item.request.workspace / candidate.workspace_slug
+                    release_final_validation_lane()
+                    expires = min(
+                        final_exercise_deadline or float("inf"),
+                        time.perf_counter() + min(available_seconds[exercise_id], DEFAULT_CANDIDATE_FIT_BUDGET_SECONDS),
+                    )
+                    with prioritize_fit_workspaces([workspace]):
                         try:
                             with accelerator_phase(wave_id, "cpu_preparation") as cancelled:
                                 while not future.done():
                                     if callable(cancelled) and cancelled():
                                         raise KeyboardInterrupt("Motion run cancelled during CPU preparation")
-                                    try:
-                                        # The active fit owns its budget and must finish saving its cache.
-                                        future.result(timeout=0.25)
-                                    except TimeoutError:
-                                        if future.done():
-                                            raise
-                                        continue
+                                    remaining = expires - time.perf_counter()
+                                    if remaining <= 0:
+                                        # Signal the fit, then drain its cache writer before reuse.
+                                        abandon_speculative_workspace(workspace)
+                                        expires = float("inf")
+                                        remaining = .25
+                                    wait([future], timeout=min(.25, remaining))
                                 future.result()
                         except KeyboardInterrupt:
                             abandon_speculative_workspace(item.request.workspace / candidate.workspace_slug)
@@ -4158,6 +4053,9 @@ def _run_staged_bake_wave(
                 )
                 with bake_progress_activity(on_bake_progress):
                     request = item.request
+                    if request.candidate_timeout_seconds and spent.get(exercise_id):
+                        request = replace(request, candidate_timeout_seconds=max(
+                            .001, request.candidate_timeout_seconds - spent[exercise_id]))
                     if final_exercise_deadline is not None:
                         request = replace(
                             request,
@@ -4189,32 +4087,38 @@ def _run_staged_bake_wave(
                 with prioritize_fit_workspaces(primary_workspaces):
                     return process()
 
-            timings = validation_scheduling_times[exercise_id]
+            timings = {}
             try:
                 return run_timed_final_processing(
                     queued_at=validation_queued_times[exercise_id],
-                    wait_for_prefetch=join_or_abandon_prefetch,
+                    wait_for_prefetch=join_or_abandon_prefetch if exercise_id not in spent else lambda: None,
                     operation=process_with_priority,
                     timings=timings,
                 )
             finally:
+                totals = validation_scheduling_times[exercise_id]
+                for key, seconds in timings.items():
+                    totals[key] = totals.get(key, 0.) + seconds
+                spent[exercise_id] = totals.get("renderPrefetchWaitSeconds", 0.) + totals.get("pipelineProcessingSeconds", 0.)
                 clear_final_activity()
 
         final_executor = ThreadPoolExecutor(max_workers=final_worker_count)
         try:
             final_futures = {}
 
-            def submit_ready(exercise_id, item, ready_sources):
+            def submit_ready(exercise_id, item, ready_sources, stage=0):
                 validation_queued_times[exercise_id] = time.perf_counter()
-                validation_scheduling_times[exercise_id] = {}
+                validation_start_times.pop(exercise_id, None)
+                validation_scheduling_times.setdefault(exercise_id, {})
                 with checkpoint_lock:
                     item_states[exercise_id]["finalValidationActivity"] = {
                         "startedAt": _utc_now(),
                         "updatedAt": _utc_now(),
-                        "operation": "wait lane",
+                        "operation": "wait lane" if not stage else "wait for resumed fit",
+                        "fitPass": stage,
                         "candidateCount": len(ready_sources),
                     }
-                future = final_executor.submit(copy_context().run, finalize_item, exercise_id, item, ready_sources)
+                future = final_executor.submit(copy_context().run, run_pass, exercise_id, item, ready_sources, stage)
                 final_futures[future] = (exercise_id, item, ready_sources)
 
             def completed_futures():
@@ -4238,9 +4142,24 @@ def _run_staged_bake_wave(
             for future in completed_futures():
                 exercise_id, item, ready_sources = final_futures[future]
                 state = item_states[exercise_id]
-                validation_started = validation_start_times[exercise_id]
+                validation_started = validation_start_times.get(exercise_id, validation_queued_times[exercise_id])
+                if exercise_id not in validation_start_times:
+                    # Admission can time out before finalize_item starts.
+                    totals = validation_scheduling_times[exercise_id]
+                    totals["executorQueueWaitSeconds"] = (
+                        totals.get("executorQueueWaitSeconds", 0.0) + time.perf_counter() - validation_started
+                    )
+                    with checkpoint_lock:
+                        state.pop("finalValidationActivity", None)
                 try:
-                    manifest = future.result()
+                    manifest, stage = future.result()
+                    if stage is not None:
+                        if spent[exercise_id] >= available_seconds[exercise_id]:
+                            manifest["processingRetrySkippedReason"] = "processing_time_exhausted"
+                        else:
+                            submit_ready(exercise_id, item, ready_sources, stage)
+                            checkpoint("final_validation", item.exercise_name)
+                            continue
                     disposition = artifact_disposition(manifest)
                     lifecycle = transition_artifact_lifecycle(
                         state["artifactLifecycle"], disposition,
@@ -4504,7 +4423,9 @@ def _run_staged_bake_wave(
             state["reconstruction"]["status"] = "failed"
             state["status"] = "retry_required"
 
-    with accelerator_phase(wave_id, "reconstruction", **reconstruction_lane) if accelerator_phase else nullcontext():
+    # Separate devices keep the worker resident. Do not queue a no-op behind another extraction.
+    with (accelerator_phase(wave_id, "reconstruction", **reconstruction_lane)
+          if accelerator_phase and not separate_gpu_residency else nullcontext()):
         reconstruction_release = _stop_warm_reconstruction_worker_before_vlm(
             [item for item, _sources in prepared.values()]
         )

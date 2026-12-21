@@ -30,6 +30,15 @@ _GPU_STAGE_DEADLINE: ContextVar[float | None] = ContextVar(
 _CANDIDATE_DEADLINE: ContextVar[float | None] = ContextVar(
     "motion_candidate_deadline", default=None
 )
+run_cancelled = ContextVar("motion_run_cancelled", default=None)
+
+
+def check_run_cancelled():
+    cancelled = run_cancelled.get()
+    if cancelled is not None and cancelled():
+        raise KeyboardInterrupt("Motion run cancelled during stage admission")
+
+
 MACHINE_CPU_SLOT_WAIT_TIMEOUT_SECONDS = 6 * 60 * 60
 MACHINE_CPU_SLOT_LOCK_DIR_ENV_VAR = "EXERCISE_MOTION_CPU_SLOT_LOCK_DIR"
 
@@ -250,6 +259,9 @@ class MotionResourceScheduler:
         from .resource_budget import cpu_fit_slot_limit
 
         queued_at = time.perf_counter()
+        timeout_seconds = timeout_with_candidate_deadline(
+            timeout_seconds, current_gpu_stage_deadline(), stage_name="CPU work",
+        )
         deadline = (
             None
             if timeout_seconds is None
@@ -257,6 +269,7 @@ class MotionResourceScheduler:
         )
         machine_wait_started: float | None = None
         while True:
+            check_run_cancelled()
             with self._cpu_condition:
                 if priority:
                     self._cpu_priority_waiters += 1
@@ -265,6 +278,7 @@ class MotionResourceScheduler:
                         self._cpu_in_use >= max(1, int(cpu_fit_slot_limit()))
                         or (self._cpu_priority_waiters > 0 and not priority)
                     ):
+                        check_run_cancelled()
                         remaining = None if deadline is None else deadline - time.perf_counter()
                         if remaining is not None and remaining <= 0.0:
                             raise TimeoutError(
@@ -328,6 +342,15 @@ class MotionResourceScheduler:
             with self._cpu_condition:
                 self._cpu_in_use = max(0, self._cpu_in_use - 1)
                 self._cpu_condition.notify_all()
+
+    @contextmanager
+    def delegated_cpu_slot(self):
+        """A synchronous child runs under its waiting parent's machine lease."""
+        token = self._cpu_slot_depth.set(1)
+        try:
+            yield
+        finally:
+            self._cpu_slot_depth.reset(token)
 
     def run_cpu_task(self, operation: Callable[[], T]) -> T:
         """Run a worker task with a fresh permit even if submitter context held one."""

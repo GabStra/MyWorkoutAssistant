@@ -24,7 +24,7 @@ param(
     [int]$StagedWaveSize = 8,
 
     [ValidateRange(1, 2)]
-    [int]$MaxConcurrentStagedWaves = 1,
+    [Nullable[int]]$MaxConcurrentStagedWaves,
 
     [ValidateRange(1, 100000)]
     [int]$FirstPassCandidateBudget = 24,
@@ -251,7 +251,7 @@ $runSignatureSource = @(
     "$PrefetchWorkers",
     "$PrefetchQueueDepth",
     "$StagedWaveSize",
-    "$MaxConcurrentStagedWaves",
+    "$(if ($null -eq $MaxConcurrentStagedWaves) { 1 } else { $MaxConcurrentStagedWaves })",
     "discovery-turns-v1",
     "$FirstPassCandidateBudget", "$FirstPassReviewSeconds",
     "$DeferredCandidateBudget", "$DeferredReviewSeconds", "$StagedWaveMaxWaitSeconds",
@@ -392,11 +392,13 @@ function Invoke-MovementPass {
     if (-not $DisableStagedWaves) {
         $runnerArguments += @(
             "-StagedWaveSize", "$StagedWaveSize",
-            "-MaxConcurrentStagedWaves", "$MaxConcurrentStagedWaves",
             "-GpuDiscoveryBakeOverlap", $GpuDiscoveryBakeOverlap,
             "-WarmGvhmrWorker:`$true",
             "-KeepLlamaCppServer:`$true"
         )
+    }
+    if (-not $DisableStagedWaves -and $null -ne $MaxConcurrentStagedWaves) {
+        $runnerArguments += @("-MaxConcurrentStagedWaves", "$MaxConcurrentStagedWaves")
     }
     $exclusiveGpuIndex = 0
     $hasExclusiveGpuLane = [int]::TryParse(

@@ -1,6 +1,7 @@
 """One candidate budget and resumable, content-addressed anatomy repairs."""
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 import hashlib
 import json
 import threading
@@ -14,10 +15,14 @@ from .stage_cache import stage_lock
 
 
 _CURRENT = ContextVar('movement_fit_session', default=None)
+_PROGRESSIVE_PASS = ContextVar('progressive_fit_pass', default=None)
 _SPECULATIVE_FIT = ContextVar('speculative_fit', default=False)
 _FIT_GUARD = threading.Condition(threading.Lock())
 _FIT_IN_USE = 0
 _FINALIZATIONS_IN_USE = 0
+_FINAL_WAITERS = []
+_FINALIZATION = threading.local()
+_LOCAL_FIT = threading.Lock()
 _FIT_HISTORY_BY_INPUT: dict[tuple, tuple[float, dict]] = {}
 _PRIORITY_WORKSPACES: dict[str, int] = {}
 _ACTIVE_SPECULATIVE_WORKSPACES: set[str] = set()
@@ -59,6 +64,38 @@ FINALIZATION_FIT_RESERVE_SECONDS = 180.
 SPECULATIVE_CANDIDATE_FIT_BUDGET_SECONDS = max(
     0.0, DEFAULT_CANDIDATE_FIT_BUDGET_SECONDS - FINALIZATION_FIT_RESERVE_SECONDS
 )
+
+
+@dataclass
+class FitPass:
+    stage: int
+    next_stage: int | None = None
+    reason: str | None = None
+
+
+@contextmanager
+def progressive_fit_pass(stage: int):
+    """The staged coordinator owns retries. Browser workers inherit its context."""
+    progress = FitPass(stage)
+    token = _PROGRESSIVE_PASS.set(progress)
+    try:
+        yield progress
+    finally:
+        _PROGRESSIVE_PASS.reset(token)
+
+
+def current_fit_pass():
+    return None if _SPECULATIVE_FIT.get() else _PROGRESSIVE_PASS.get()
+
+
+def defer_fit_until(stage: int, reason: str) -> bool:
+    progress = current_fit_pass()
+    if progress is None or progress.stage >= stage:
+        return False
+    if progress.next_stage is None or stage < progress.next_stage:
+        progress.next_stage = stage
+        progress.reason = reason
+    return True
 
 
 def _workspace_key(workspace) -> str | None:
@@ -181,33 +218,76 @@ def prioritize_fit_workspaces(workspaces):
         _PRIORITY_DEPTH.reset(token)
 
 
-@contextmanager
-def final_validation_lane():
-    """Queue across wave executors before starting an exercise's fit clock.
-
-    Do not hold a numerical slot here. Finalization acquires it separately
-    for each fit and can also wait for reconstruction or rendering.
-    """
+def ensure_final_validation_lane():
+    """Re-enter after review only if this staged finalizer needs more heavy work."""
     global _FINALIZATIONS_IN_USE
+    if getattr(_FINALIZATION, "held", None) is not False:
+        return
+    from .motion_scheduler import check_run_cancelled, current_gpu_stage_deadline, timeout_with_candidate_deadline
+
+    timeout = timeout_with_candidate_deadline(
+        MACHINE_CPU_SLOT_WAIT_TIMEOUT_SECONDS, current_gpu_stage_deadline(),
+        stage_name="final validation",
+    )
     queued = monotonic()
+    progress = current_fit_pass()
+    ticket = (progress.stage if progress else 0, queued, threading.get_ident())
     with _FIT_GUARD:
-        if not _FIT_GUARD.wait_for(
-                lambda: _FINALIZATIONS_IN_USE < heavy_fit_slot_limit(),
-                timeout=MACHINE_CPU_SLOT_WAIT_TIMEOUT_SECONDS):
-            raise FitSlotTimeout(monotonic() - queued)
-        _FINALIZATIONS_IN_USE += 1
-    try:
-        yield
-    finally:
+        # Age resumed work into FIFO so a stream of new exercises cannot starve it.
+        _FINAL_WAITERS.append(ticket)
+        try:
+            while True:
+                check_run_cancelled()
+                now = monotonic()
+                if now - queued >= timeout:
+                    raise FitSlotTimeout(now - queued)
+                oldest = _FINAL_WAITERS[0]
+                next_ticket = oldest if now - oldest[1] >= 30 else min(_FINAL_WAITERS)
+                if next_ticket == ticket and _FINALIZATIONS_IN_USE < heavy_fit_slot_limit():
+                    break
+                _FIT_GUARD.wait(min(.25, timeout - (now - queued)))
+            _FINALIZATIONS_IN_USE += 1
+            _FINALIZATION.held = True
+        finally:
+            _FINAL_WAITERS.remove(ticket)
+            _FIT_GUARD.notify_all()
+
+
+def release_final_validation_lane():
+    """The owner can finish a review without queuing behind the next fit."""
+    global _FINALIZATIONS_IN_USE
+    if getattr(_FINALIZATION, "held", False):
         with _FIT_GUARD:
             _FINALIZATIONS_IN_USE -= 1
+            _FINALIZATION.held = False
             _FIT_GUARD.notify_all()
+
+
+@contextmanager
+def final_validation_lane():
+    """Admit each staged finalizer before starting its exercise clock.
+
+    A copied browser or solver context must not release its caller's permit.
+    Numerical slots are acquired separately by the actual CPU operations.
+    """
+    if hasattr(_FINALIZATION, "held"):
+        ensure_final_validation_lane()
+        yield
+        return
+    _FINALIZATION.held = False
+    try:
+        ensure_final_validation_lane()
+        yield
+    finally:
+        release_final_validation_lane()
+        del _FINALIZATION.held
 
 
 @contextmanager
 def cpu_fit_slot(*, timeout_seconds=None):
     """Bound concurrent solvers and stop waiting when the candidate budget expires."""
     global _FIT_IN_USE
+    from .motion_scheduler import check_run_cancelled
     queued = monotonic()
     session = current_fit_session()
     workspace = _workspace_key(session.path.parent) if session is not None and session.path else None
@@ -249,6 +329,7 @@ def cpu_fit_slot(*, timeout_seconds=None):
         with _FIT_GUARD:
             wait_started = monotonic()
             while True:
+                check_run_cancelled()
                 priority, abandoned, priority_blocked = fit_admission_locked()
                 if abandoned:
                     raise SpeculativePrefetchAbandoned()
@@ -286,6 +367,7 @@ def cpu_fit_slot(*, timeout_seconds=None):
             raise FitSlotTimeout(waited) from exc
         try:
             with _FIT_GUARD:
+                check_run_cancelled()
                 priority, abandoned, priority_blocked = fit_admission_locked()
                 if abandoned:
                     raise SpeculativePrefetchAbandoned()
@@ -367,6 +449,48 @@ class CandidateFitSession:
                     temporary.unlink(missing_ok=True)
 
 
+def _isolated_articulation(session, payload, options):
+    from .bake_and_rank import constrain_baked_payload_to_source_articulation
+    from .motion_scheduler import get_motion_resource_scheduler
+
+    # The submitting browser thread keeps its machine permit until we return.
+    scheduler = get_motion_resource_scheduler()
+    token = _CURRENT.set(session)
+    try:
+        with scheduler.delegated_cpu_slot():
+            result = constrain_baked_payload_to_source_articulation(payload, **options)
+            return result, session
+    finally:
+        _CURRENT.reset(token)
+
+
+def fit_browser_payload(payload, **options):
+    """Run outside Chromium and isolate overlapping Python solvers."""
+    ensure_final_validation_lane()
+    import os
+    from .bake_and_rank import constrain_baked_payload_to_source_articulation
+    session = current_fit_session()
+    if (os.environ.get("EXERCISE_MOTION_GUARDED_CPU") != "1" or session is None
+            or not session.automatic_final_budget):
+        return constrain_baked_payload_to_source_articulation(payload, **options)
+    if _LOCAL_FIT.acquire(blocking=False):
+        try:
+            return constrain_baked_payload_to_source_articulation(payload, **options)
+        finally:
+            _LOCAL_FIT.release()
+
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    with cpu_resource_slot(), ProcessPoolExecutor(
+            max_workers=1, mp_context=multiprocessing.get_context("spawn")) as worker:
+        result, updated = worker.submit(_isolated_articulation, session, payload, options).result()
+    # Preserve the shared result map used by retries in the parent process.
+    session.results.update(updated.results)
+    updated.results = session.results
+    vars(session).update(vars(updated))
+    return result
+
+
 def current_fit_session():
     return _CURRENT.get()
 
@@ -423,7 +547,6 @@ FIT_CACHE_SOURCE_MODULES = (
     'contact_interpolation.py',
     'contact_pinning.py',
     'contact_trajectory.py',
-    'cli.py',
     'contract_authority.py',
     'controlled_motion.py',
     'coupled_support_objective.py',
@@ -499,12 +622,9 @@ FIT_CACHE_SOURCE_MODULES = (
     'source_coupled_inference.py',
     'source_grounded_support.py',
     'source_review_authority.py',
-    'source_review_preflight.py',
     'source_support_stage.py',
     'source_support_timeline.py',
     'source_support_tracking.py',
-    'source_turn_budget.py',
-    'staged_wave_service.py',
     'stage_cache.py',
     'structural_refinement.py',
     'support_alignment.py',
@@ -516,7 +636,6 @@ FIT_CACHE_SOURCE_MODULES = (
     'temporal_rotation_smoothing.py',
     'trajectory_restoration.py',
     'trim_selector.py',
-    'wave_pipeline.py',
     'whole_body_repair.py',
     'artifact_state.py',
     'camera_stability.py',
@@ -563,6 +682,23 @@ FIT_CACHE_SOURCE_MODULES = (
     'video_world_alignment.py',
     'vlm_errors.py',
     'youtube.py',
+    'batched_least_squares.py',
+    'coupled_gpu_probes.py',
+    'coupled_gpu_sampling.py',
+    'coupled_parallel_margins.py',
+    'coupled_parallel_residual.py',
+    'coupled_smooth_minimax.py',
+    'coupled_symmetric_basis.py',
+    'docker_health.py',
+    'docker_nvidia_passthrough.py',
+    'gvhmr_prepare.py',
+    'parallel_probe_pool.py',
+    'parallel_tail_jacobian.py',
+    'regional_foot_contact.py',
+    'runtime_preflight.py',
+    'solver_result_cache.py',
+    'source_dissolve.py',
+    'source_work_receipts.py',
 )
 
 
@@ -604,6 +740,9 @@ def candidate_fit_session(workspace=None, *, budget_seconds=None):
         )
     session = CandidateFitSession(workspace, budget_seconds=budget_seconds)
     session.automatic_final_budget = automatic_final_budget
+    # Spawned numerical workers receive the session, not the browser context.
+    progress = current_fit_pass()
+    session.fit_stage = progress.stage if automatic_final_budget and progress else None
     token = _CURRENT.set(session)
     try:
         yield session

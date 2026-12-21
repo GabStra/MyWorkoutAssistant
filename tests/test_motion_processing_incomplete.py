@@ -143,7 +143,11 @@ def test_pre_render_gate_rejects_cleanup_support_and_required_loop_bridge(tmp_pa
         {"timeSec": 0.0, "joints": {"pelvis": [0.0, 1.0, 0.0]}},
         {"timeSec": 1.0, "joints": {"pelvis": [0.0, 1.0, 0.0]}},
     ]}
-    monkeypatch.setattr(bake, "compute_kinematic_plausibility_metrics_from_payload", lambda *_: {
+    payload["artifactState"] = bake.build_artifact_state(
+        artifact_class=bake.FULL_CLIP_BAKE, selection_class=bake.FULL_CLIP_BAKE,
+        required_class=None, selection_evidence={"fullClipBake": bake.baked_payload_identity(payload)},
+    )
+    monkeypatch.setattr(bake, "compute_kinematic_plausibility_metrics_from_payload", lambda *_, exercise_motion_contract: {
         "artifactReasons": [], "processingIncompleteReasons": [],
     })
     monkeypatch.setattr(bake, "materialized_source_pose_fidelity_metrics", lambda **_: {
@@ -181,7 +185,11 @@ def test_pre_render_gate_skips_loop_bridge_for_declared_nonloop_artifact(tmp_pat
         {"timeSec": 0.0, "joints": {"pelvis": [0.0, 1.0, 0.0]}},
         {"timeSec": 1.0, "joints": {"pelvis": [0.0, 1.0, 0.0]}},
     ]}
-    monkeypatch.setattr(bake, "compute_kinematic_plausibility_metrics_from_payload", lambda *_: {
+    payload["artifactState"] = bake.build_artifact_state(
+        artifact_class=bake.FULL_CLIP_BAKE, selection_class=bake.FULL_CLIP_BAKE,
+        required_class=None, selection_evidence={"fullClipBake": bake.baked_payload_identity(payload)},
+    )
+    monkeypatch.setattr(bake, "compute_kinematic_plausibility_metrics_from_payload", lambda *_, exercise_motion_contract: {
         "artifactReasons": [], "processingIncompleteReasons": [],
     })
     monkeypatch.setattr(bake, "materialized_source_pose_fidelity_metrics", lambda **_: {
@@ -311,6 +319,32 @@ def test_incomplete_fit_preserves_parent_retry_budget_and_dependent_cycle_diagno
     }
 
 
+@pytest.mark.parametrize("cycle_incomplete", [False, True])
+def test_retry_uses_final_session_spending_against_each_incomplete_route(cycle_incomplete):
+    from exercise_motion_pkg.fit_runtime import candidate_fit_session
+    from exercise_motion_pkg.wave_pipeline import exhausted_candidate_fit_session
+
+    def artifact(index, reason, cap, remaining):
+        return bake.BakedLoopArtifact(index, Path("clip.json"), Path("clip.webm"), {
+            "controlledMotionFit": {
+                "applied": False, "reason": reason,
+                "candidateFitBudget": {"seconds": cap, "remainingSeconds": remaining},
+            }
+        })
+
+    parent = artifact(-1, "fit_timeout", 360., 192.)
+    cycle = artifact(0, "fit_timeout" if cycle_incomplete else "fit_validation_failed", 757.5, 159.)
+    artifacts = [parent, cycle]
+    with candidate_fit_session() as session:
+        session.previously_spent = 602.
+        bake._record_fit_session_spending(artifacts, session)
+    diagnostics = bake.incomplete_controlled_fit_diagnostics(artifacts)
+    result = {"status": "needs_motion_processing", **diagnostics}
+    assert exhausted_candidate_fit_session({"candidateResults": [result]}) is not cycle_incomplete
+    assert diagnostics["candidateFitBudget"]["remainingSeconds"] == (155.5 if cycle_incomplete else 0.)
+    assert diagnostics["incompleteArtifactFits"][0]["candidateFitBudget"]["remainingSeconds"] == 192.
+
+
 def test_sibling_variant_timeout_does_not_mask_applied_controlled_motion():
     applied = bake.BakedLoopArtifact(
         0, Path("a.json"), Path("a.webm"),
@@ -338,6 +372,26 @@ def test_sibling_variant_timeout_does_not_mask_applied_controlled_motion():
     assert classify(mixed) is False
     assert bake.incomplete_controlled_fit_diagnostics(only_timeout) is not None
     assert bake.incomplete_controlled_fit_diagnostics(mixed) is None
+
+
+def test_bounded_processing_retry_does_not_repeat_a_stalled_final_fit():
+    from exercise_motion_pkg.fit_runtime import progressive_fit_pass
+    from exercise_motion_pkg.wave_pipeline import finalize_with_bounded_processing_retry
+
+    def operation():
+        return {"selected": None, "candidateResults": [{
+            "status": "needs_motion_processing",
+            "failures": [{"reason": "controlled_motion_processing_incomplete"}],
+            "controlledMotionFit": {
+                "applied": False, "reason": "fit_timeout",
+                "candidateFitBudget": {"seconds": 360., "remainingSeconds": 120., "fitCalls": 1, "stage": 0},
+            },
+        }]}
+
+    with progressive_fit_pass(0):
+        manifest = finalize_with_bounded_processing_retry(operation)
+    assert manifest["processingAttemptCount"] == 1
+    assert manifest["processingRetrySkippedReason"] == "no_resumable_fit_progress"
 
 
 def test_bounded_processing_retry_refits_after_incomplete_prefetch(monkeypatch):
@@ -793,11 +847,9 @@ def test_bake_skips_constrain_when_pre_fit_fidelity_fails(tmp_path, monkeypatch)
     constrain_calls = []
     pre_fit_camera_references = []
     camera = {'available': True, 'cameraImageTransform': [1, 0, 0, 0, 0, 0]}
-    cleaned_dir = tmp_path / 'candidate' / 'cleaned'
-    cleaned_dir.mkdir(parents=True)
-    (cleaned_dir / 'motion.cleaned.json').write_text(json.dumps({
-        'frames': baseline['frames'], 'metadata': {'structuralRefinement': {
-            'sourceGuidedArticulation': {'cameraRegistration': camera}}}}))
+    # The camera loader requires a verified frame clock. Exercise propagation
+    # here with its resolved output rather than a partial cleaned-motion file.
+    monkeypatch.setattr(bake, "load_baked_source_camera_reference", lambda *_: {"camera": camera})
     monkeypatch.setattr(bake, "browser_session", lambda launch: Context())
     monkeypatch.setattr(bake, "stage_preview_for_browser_if_needed", lambda path: (path, None))
     monkeypatch.setattr(bake, "plan_adaptive_preview_settings_variants",

@@ -84,3 +84,22 @@ def test_bounded_polish_readiness_distinguishes_unmeasured_from_zero():
         reserve_seconds=25., available_seconds=200.)
     assert zero['status'] == 'not_started_zero_work_unit'
     assert zero['started'] is False
+
+
+def test_deferred_polish_uses_measured_evaluation_and_requires_progress_for_full_solve():
+    work = {'jacobianWallSeconds': 149.62, 'jacobianEvaluationCount': 32,
+            'totalWallSeconds': 219.59, 'evaluations': 37}
+    readiness = motion.bounded_polish_readiness(
+        measured_work_unit_seconds=motion.measured_polish_unit_seconds(work),
+        validation_seconds=22.2, reserve_seconds=25., available_seconds=29.08)
+    assert readiness['status'] == 'ready'
+    refinement = {'initialFailedChecks': ['bodySupport', 'playback'],
+                  'evaluationsPerBlock': 5, 'blocks': []}
+    assert motion.continuation_evaluations(refinement, 37) == 5
+    block = {'failedChecks': ['bodySupport', 'playback'],
+             'acceptanceProgress': {'improved': False}}
+    refinement['blocks'].append(block)
+    assert motion.continuation_evaluations(refinement, 37) == 0
+    block['failedChecks'] = []
+    block['acceptanceProgress']['improved'] = True
+    assert motion.continuation_evaluations(refinement, 37) == 37

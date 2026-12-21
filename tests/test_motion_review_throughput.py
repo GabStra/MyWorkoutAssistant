@@ -187,6 +187,17 @@ def test_cpu_render_prefetch_uses_production_baker_without_caption_model(tmp_pat
     assert calls[0][1]["exercise_motion_contract"] == {"contract": "current"}
 
 
+def _prepare_both_sources(monkeypatch, tmp_path):
+    # Both turns must enter before the sequential source policy yields to a ready item.
+    preparing = threading.Barrier(2, timeout=2)
+
+    def prepare(candidate, **kwargs):
+        preparing.wait()
+        return tmp_path / "video.mp4"
+
+    monkeypatch.setattr(wave, "prepare_candidate_input_video", prepare)
+
+
 def test_wave_overlaps_cpu_render_with_extraction_and_releases_worker_for_review(tmp_path, monkeypatch):
     rendered = threading.Event()
     second_extracted = threading.Event()
@@ -204,11 +215,12 @@ def test_wave_overlaps_cpu_render_with_extraction_and_releases_worker_for_review
     monkeypatch.setattr(wave, "first_attempt_readiness_assessment", lambda *args, **kwargs: {"eligible": True})
     items = [wave.StagedWaveItem(name, name, bake.BakeAndRankRequest(
         candidates_json=tmp_path / "candidates.json", workspace=tmp_path / name,
-        body_model_root=None, fallback_candidates=0, max_final_output_rejections=0))
+        body_model_root=None, fallback_candidates=0, max_final_output_rejections=0, llama_cpp_parallel=2))
         for name in ("first", "second")]
     monkeypatch.setattr(wave, "_wave_candidates_for_item", lambda item: [bake.RankedCandidate(
         0, 1, item.exercise_id, item.exercise_name, item.exercise_id, {"videoId": item.exercise_id})])
-    monkeypatch.setattr(wave, "prepare_candidate_input_video", lambda candidate, **kwargs: tmp_path / "video.mp4")
+    _prepare_both_sources(monkeypatch, tmp_path)
+
     def generate(candidate, **kwargs):
         if candidate.exercise_id == "second":
             assert rendered.wait(5), "Rendering did not start while another extraction was active"
@@ -274,14 +286,14 @@ def test_finalization_drains_expired_speculative_prefetch_before_processing(tmp_
                 body_model_root=None,
                 fallback_candidates=0,
                 max_final_output_rejections=0,
-                llama_cpp_parallel=1,
+                llama_cpp_parallel=2,
             ),
         )
         for exercise_id, exercise_name in (("slow", "Slow"), ("other", "Other"))
     ]
     monkeypatch.setattr(wave, "_wave_candidates_for_item", lambda item: [bake.RankedCandidate(
         0, 1, item.exercise_id, item.exercise_name, item.exercise_id, {"videoId": item.exercise_id})])
-    monkeypatch.setattr(wave, "prepare_candidate_input_video", lambda candidate, **kwargs: tmp_path / "video.mp4")
+    _prepare_both_sources(monkeypatch, tmp_path)
 
     def generate(candidate, **kwargs):
         if candidate.exercise_id == "other":

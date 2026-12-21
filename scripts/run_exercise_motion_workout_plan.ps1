@@ -76,18 +76,14 @@ param(
     [int]$ExerciseWorkers = 1,
     [Nullable[int]]$DiscoveryWorkers,
     [Nullable[int]]$BakeWorkers,
+    [ValidateRange(1, 86400)]
+    [int]$OutputTimeoutSeconds = 600,
     [int]$StagedWaveSize = 0,
     [ValidateRange(1, 86400)]
     # Retained for wrapper compatibility; ready work is dispatched as soon as it arrives.
     [int]$StagedWaveMaxWaitSeconds = 300,
-    # Wave-overlap pipelining: how many staged waves may run at once. 1 is
-    # exactly the serialized behavior (one wave at a time, nothing else in
-    # the bake lane). Values > 1 only admit a new wave while every running
-    # wave is in its CPU-only cpu_preparation phase, and require
-    # -SharedLlamaServer: without it each wave's VLM phases spawn a dedicated
-    # ~8 GiB llama-server that cannot co-reside on the GPU (the run clamps
-    # the cap back to 1 in that case). The service shares the bounded CPU
-    # preparation executor across at most two active waves.
+    # Explicit caps constrain all staged requests. Automatic verified split
+    # placement may refill source slots as requests reach final validation.
     [ValidateRange(1, 8)]
     [int]$MaxConcurrentStagedWaves = 1,
     [ValidateRange(0, 100000)]
@@ -97,6 +93,7 @@ param(
     [switch]$CpuPrefetchDuringBake,
     [int]$PrefetchWorkers = 4,
     [int]$PrefetchQueueDepth = 40,
+    [ValidateRange(1, 1024)]
     [int]$SourceDownloadWorkers = 2,
     [int]$SourceDownloadCandidates = 3,
     [ValidateSet("auto", "allow", "avoid")]
@@ -2878,6 +2875,7 @@ function Get-SharedLlamaBakeRestartCounts {
     $safeCount = 0
     $unsafeCount = 0
     foreach ($job in @($RunningJobs)) {
+        if ($job.IsStagedCompletion) { continue }
         if (-not ($job.PSObject.Properties.Name -contains "IsStagedWave") -or
             -not $job.IsStagedWave -or
             -not ($job.PSObject.Properties.Name -contains "WaveWorkspace") -or
@@ -4418,6 +4416,16 @@ function Test-DiscoveryStageReady {
                 "$($signature.semanticArgumentsSha256)".ToLowerInvariant() -eq $WorkItem.discoverySemanticArgumentsSha256
         } else {
             "$($signature.argumentsSha256)".ToLowerInvariant() -eq $WorkItem.discoveryArgumentsSha256
+        }
+        if (-not $argumentsMatch -and $splitDiscoveryTurns) {
+            # A retained single-turn receipt must still match every original
+            # argument, including the previous default vision worker count.
+            $priorArgs = Set-DiscoveryArgumentValue $WorkItem.discoveryArgs '--vision-llm-workers' "$llamaParallelSlots"
+            $argumentsMatch = if ($null -ne $semanticHashProperty) {
+                $signature.semanticArgumentsSha256 -eq (Get-DiscoverySemanticArgumentArraySha256 -Arguments $priorArgs)
+            } else {
+                $signature.argumentsSha256 -eq (Get-ArgumentArraySha256 -Arguments $priorArgs)
+            }
         }
         if ($null -ne (Get-DefinitionReviewReason -Payload $Payload)) {
             $definitionFailure = @($Payload.exercises | Where-Object {
@@ -6350,24 +6358,61 @@ function Stop-MotionModelServicesAfterStagedWorker {
     return $true
 }
 
-function Get-InterruptedSourceWaveStates {
-    param([object]$Job, [object]$Result)
+function Get-InterruptedSourceBatchStates {
+    param([object[]]$Jobs)
 
-    # A missing waiter or stale heartbeat is never proof of quiescence. Only
-    # the waiter that verified and stopped the exact service can issue this receipt.
-    $stop = Get-ObjectProperty -Object $Result -Name 'stoppedSourceRequest'
-    if (-not $stop -or $stop.requestId -cne $Job.RequestId -or $stop.waveId -cne $Job.WaveId -or
-        -not $stop.candidateKey -or $stop.deadlineEpoch -le 0) { return }
+    # The sibling may observe the process exit before the terminating waiter
+    # returns its receipt. Join those waiters before consuming either result.
+    $finished = @($Jobs | Where-Object { $_.State -eq 'Completed' })
+    if (-not $finished) { return }
+    try {
+        $ready = @(Receive-Job -Job $finished -Keep -ErrorAction Stop)
+        if (-not ($ready | Where-Object { $_.serviceStatus -eq $StagedWaveAmbiguousRecoveryStatus })) { return }
+        Wait-Job -Job $Jobs -Timeout 8 -ErrorAction Stop | Out-Null
+        $stop = $null
+        foreach ($job in $Jobs) {
+            if ($job.State -ne 'Completed') { return }
+            $result = @(Receive-Job -Job $job -Keep -ErrorAction Stop)[-1]
+            if ($result.serviceStatus -ne $StagedWaveAmbiguousRecoveryStatus) { return }
+            if ($result.stoppedSourceRequest) {
+                if ($stop -or $result.stoppedSourceRequest.requestId -cne $job.RequestId -or
+                    $result.stoppedSourceRequest.waveId -cne $job.WaveId) { return }
+                $stop = $result.stoppedSourceRequest
+            }
+        }
+        if (-not $stop -or @($stop.activeRequests).Count -ne $Jobs.Count) { return }
+        $batch = @{}
+        foreach ($job in $Jobs) {
+            $matching = @($stop.activeRequests | Where-Object {
+                $_.requestId -ceq $job.RequestId -and $_.waveId -ceq $job.WaveId -and
+                $_.checkpointPath -ceq (Join-Path $job.WaveWorkspace 'staged_wave_checkpoint.json')
+            })
+            if ($matching.Count -ne 1 -or $batch.ContainsKey($job.RequestId)) { return }
+            $states = Get-InterruptedSourceWaveStates -Job $job -StopReceipt $stop
+            if (-not $states) { return }
+            $batch[$job.RequestId] = $states
+        }
+        return $batch
+    } catch { return }
+}
+
+function Get-InterruptedSourceWaveStates {
+    param([object]$Job, [object]$StopReceipt)
+
+    if (-not $StopReceipt.candidateKey -or $StopReceipt.deadlineEpoch -le 0) { return }
     try {
         $path = Join-Path $Job.WaveWorkspace 'staged_wave_checkpoint.json'
         $checkpoint = Get-Content -LiteralPath $path -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
         if ($checkpoint.schemaVersion -ne 2 -or $checkpoint.waveId -cne $Job.WaveId -or
-            $checkpoint.stage -ne 'source_validation' -or $checkpoint.items.Count -ne $Job.WorkItems.Count) { return }
-        $expired = @($checkpoint.items | Where-Object {
-            $_.sourceActivity.candidateKey -ceq $stop.candidateKey -and
-            $_.sourceActivity.operationDeadlineEpoch -eq $stop.deadlineEpoch
-        })
-        if ($expired.Count -ne 1) { return }
+            $checkpoint.stage -notin 'source_validation','generation_and_validation' -or
+            $checkpoint.items.Count -ne $Job.WorkItems.Count) { return }
+        if ($Job.RequestId -ceq $StopReceipt.requestId) {
+            $expired = @($checkpoint.items | Where-Object {
+                $_.sourceActivity.candidateKey -ceq $StopReceipt.candidateKey -and
+                $_.sourceActivity.operationDeadlineEpoch -eq $StopReceipt.deadlineEpoch
+            })
+            if ($expired.Count -ne 1) { return }
+        }
         $states = @{}
         foreach ($work in $Job.WorkItems) {
             $id = [string]$work.exerciseId
@@ -6376,10 +6421,16 @@ function Get-InterruptedSourceWaveStates {
             })
             if ($matchesForItem.Count -ne 1 -or $states.ContainsKey($id)) { return }
             $item = $matchesForItem[0]
-            $states[$id] = @{retryDisposition='operator_inspection'; recoveryError=$Result.error}
-            if ($item.sourceActivity -or $item.finalValidation.status -ne 'pending' -or
-                $item.reconstruction.status -ne 'pending') { continue }
-            if ($item.status -eq 'retry_required' -and $item.source.deferred -eq $true -and
+            $states[$id] = @{retryDisposition='operator_inspection'; recoveryError=$StopReceipt.error}
+            if ($item.sourceActivity) { continue }
+            # Preserve terminal review/processing outcomes without scheduling any work.
+            if ($item.status -eq 'retry_required' -and $item.retryDisposition -in 'retry_review','retry_processing','repair_evidence') {
+                $states[$id] = $item
+                continue
+            }
+            if ($item.finalValidation.status -ne 'pending' -or
+                ($item.finalValidationActivity -and $item.finalValidationActivity.operation -cne 'wait lane')) { continue }
+            if ($item.reconstruction.status -eq 'pending' -and $item.status -eq 'retry_required' -and $item.source.deferred -eq $true -and
                 $item.source.failureReason -eq 'source_turn_deferred' -and $item.retryDisposition -eq 'continue_source') {
                 $states[$id] = $item
                 continue
@@ -6399,8 +6450,18 @@ function Get-InterruptedSourceWaveStates {
                 $generation = Get-Content -LiteralPath (Join-Path $root 'generation_checkpoint.json') -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
                 $pkl = $generation.payload.reconstruction_results_pkl
                 $output = @($generation.outputs | Where-Object { $_.path -ceq $pkl })
-                if ($output.Count -ne 1 -or -not [IO.Path]::GetFullPath($pkl).StartsWith(
-                    (Join-Path $root 'raw/reconstruction/'), [StringComparison]::Ordinal) -or
+                if ($item.reconstruction.status -eq 'prepared') {
+                    $extractions = @($item.reconstruction.attempts | Where-Object {
+                        $_.status -eq 'prepared' -and $_.candidateKey -ceq $key -and $_.resultsPath -ceq $pkl
+                    })
+                    if ($extractions.Count -ne 1 -or $item.finalValidationActivity.operation -cne 'wait lane') { continue }
+                } elseif ($item.reconstruction.status -ne 'pending') { continue }
+                if (-not [IO.Path]::GetFullPath($pkl).StartsWith((Join-Path $root 'raw/reconstruction/'), [StringComparison]::Ordinal)) {
+                    $cacheKey = Split-Path (Split-Path $pkl -Parent) -Leaf
+                    if ($cacheKey -cnotmatch '^[a-f0-9]{64}$' -or -not $env:EXERCISE_MOTION_RECONSTRUCTION_CACHE_DIR -or
+                        $pkl -cne (Join-Path $env:EXERCISE_MOTION_RECONSTRUCTION_CACHE_DIR "$cacheKey/reconstruction_output.pkl")) { continue }
+                }
+                if ($output.Count -ne 1 -or
                     (Get-FileHash -LiteralPath $pkl -Algorithm SHA256 -ErrorAction Stop).Hash -ne $output[0].sha256) { continue }
                 $states[$id] = @{retryDisposition='continue_source'; source=$item.source}
             } catch { continue }
@@ -6437,22 +6498,32 @@ function Start-StagedBakeWaveJob {
         items = @(
             $WorkItems | ForEach-Object {
                 $candidateSnapshotPath = Join-Path $waveWorkspace ("candidates-{0}.json" -f [guid]::NewGuid().ToString('N'))
-                Copy-Item -LiteralPath $_.exerciseCandidatesPath -Destination $candidateSnapshotPath -ErrorAction Stop
+                $candidateInput = if ($_.alternateVideoFallback) { $_.alternateVideoFallback } else { $_.exerciseCandidatesPath }
+                Copy-Item -LiteralPath $candidateInput -Destination $candidateSnapshotPath -ErrorAction Stop
+                if ($_.alternateVideoFallback) { $_.alternateVideoFallback = $null }
+                $allowAlternateVideo = (
+                    -not $_.preparedCandidates -and -not $_.motionProcessingResumed -and
+                    $_.candidateReviewTargetSuitableCount -eq 1 -and
+                    ($DiscoveryCandidateBudget -le 0 -or $_.discoveryCandidatesReviewed -lt $DiscoveryCandidateBudget) -and
+                    ($DiscoveryTimeBudgetSeconds -le 0 -or $_.discoverySeconds -lt $DiscoveryTimeBudgetSeconds)
+                )
+                if ($allowAlternateVideo) {
+                    $_ | Add-Member -Force -NotePropertyName stagedCandidateSnapshot -NotePropertyValue $candidateSnapshotPath
+                }
                 [ordered]@{
                     exerciseId = $_.exerciseId
                     exerciseName = $_.exerciseName
                     exercisePlanJson = $_.exercisePlanPath
                     candidatesJson = $candidateSnapshotPath
+                    allowAlternateVideoDiscovery = $allowAlternateVideo
                     workspace = $_.bakeWorkspace
                 }
             }
         )
     }
     $wavePayload | ConvertTo-Json -Depth 16 | Set-Content -LiteralPath $waveManifestPath -Encoding UTF8
-    # A resumed worker may have left a request after its caller exited.
-    if ($effectiveWarmGvhmrWorker) {
-        Remove-Item -LiteralPath (Join-Path $resolvedGvhmrWorkerSessionDir 'start_requested.json') -Force -ErrorAction SilentlyContinue
-    }
+    # Stale markers are cleared once under the session lease. A marker
+    # published after that can belong to another active extraction.
     $applicationArguments = @($WorkItems[0].bakeArgs | Select-Object -Skip 2)
     $applicationArguments += @("--staged-wave-manifest", $waveManifestPath)
     $requestId = [guid]::NewGuid().ToString("N")
@@ -6466,6 +6537,7 @@ function Start-StagedBakeWaveJob {
         runId = $movementRunId
         waveId = $waveId
         allowCpuPhaseOverlap = $effectiveMaxConcurrentStagedWaves -gt 1
+        continuousItem = [bool]$continuousItems
         checkpointPath = Join-Path $waveWorkspace "staged_wave_checkpoint.json"
         sourceIdentityFingerprint = $script:MotionSourceIdentityFingerprint
         serviceConfigurationFingerprint = (Get-StagedBakeServiceConfigurationFingerprint `
@@ -6490,7 +6562,10 @@ function Start-StagedBakeWaveJob {
         }
     }
     Write-Host ("Starting batch {0} ({1} exercises)." -f $WaveIndex, $WorkItems.Count)
-    $job = Start-Job -Name "await-$waveId" -ScriptBlock {
+    # ThreadJob's throttle is shared by the process. Reserve room for every
+    # waiter, the independent output workers, and one coalesced package writer.
+    $threadLimit = [Math]::Max(5, [int]$stagedRequestLimit + [int]$stagedDownstreamLimit + [int]$completionWorkerLimit + 1)
+    $job = Start-ThreadJob -ThrottleLimit $threadLimit -Name "await-$waveId" -ScriptBlock {
         param(
             [string]$LogPath,
             [string]$WaveWorkspace,
@@ -6555,8 +6630,7 @@ function Start-StagedBakeWaveJob {
                             $serviceStatus = $using:StagedWaveAmbiguousRecoveryStatus
                             $errorMessage = "Staged report has an unexpected wave identity. Inspect the retained wave workspace before retrying."
                         } else {
-                            # Avoid serializing large nested JSON graphs through Start-Job CLIXML;
-                            # the parent reads reportPath directly from disk.
+                            # The supervisor reloads authoritative JSON with the compatibility parser.
                             $report = $null
                         }
                     } elseif ($exitCode -eq 0) {
@@ -6717,7 +6791,12 @@ function Start-StagedBakeWaveJob {
                             }).Count -gt 0
                         }
                     }
-                    if ($latestActive.Count -gt 0 -and $latestIdentityMatches -and $latestBudgetStillExpired -and
+                    # A request timeout must not kill a healthy sibling. The service
+                    # fences admission only once every active owner has expired.
+                    # Retain hard recovery if native code freezes the entire process.
+                    $watchdogCanStop = $latestState.watchdogStopRequests -contains $ExpectedRequestId -or
+                        ($latestState.updatedAtEpoch -and ($latestNowEpoch - [double]$latestState.updatedAtEpoch) -gt 20)
+                    if ($watchdogCanStop -and $latestActive.Count -gt 0 -and $latestIdentityMatches -and $latestBudgetStillExpired -and
                         [int]$latestState.pid -eq [int]$workerState.pid -and
                         [int64]$latestState.processIdentity -eq [int64]$workerState.processIdentity -and
                         [string]::Equals([string]$latestState.queueRoot, $QueueRoot, [StringComparison]::OrdinalIgnoreCase) -and
@@ -6737,6 +6816,7 @@ function Start-StagedBakeWaveJob {
                                     $fields = $_.Trim() -split '\s+'
                                     [pscustomobject]@{ Id = [int]$fields[0]; Parent = [int]$fields[1] }
                                 })
+                                $treeEnumerated = $LASTEXITCODE -eq 0
                                 $toStop = [System.Collections.Generic.List[int]]::new()
                                 $queue = [System.Collections.Generic.Queue[int]]::new()
                                 $queue.Enqueue([int]$latestState.pid)
@@ -6752,9 +6832,14 @@ function Start-StagedBakeWaveJob {
                             }
                         } catch {}
                         if ($terminated -and -not (Test-Path -LiteralPath $resultPath)) {
-                            if ($operationOwner -eq "source_activity_checkpoint" -and
-                                @($latestState.activeRequests).Count -eq 1 -and $latestCheckpoint.stage -eq "source_validation") {
+                            # A fitting subprocess may still own an exercise workspace.
+                            # Without evidence that the whole tree exited, keep the stop ambiguous.
+                            $treeStopped = $IsWindows -or ($treeEnumerated -and
+                                ($toStop.Count -eq 0 -or -not (Get-Process -Id $toStop.ToArray() -ErrorAction SilentlyContinue)))
+                            if ($treeStopped -and $operationOwner -eq "source_activity_checkpoint") {
                                 $stoppedSourceRequest = @{
+                                    activeRequests = @($latestState.activeRequests | Select-Object requestId, waveId, checkpointPath)
+                                    error = "Shared worker stopped after source timeout for $($expiredOperation.candidateKey)."
                                     requestId = $ExpectedRequestId
                                     waveId = $ExpectedWaveId
                                     candidateKey = $expiredOperation.candidateKey
@@ -6833,8 +6918,32 @@ function Start-StagedBakeWaveJob {
 function Start-StagedResultCompletionJob {
     param([object]$WorkItem)
 
-    $job = Start-Job -Name "complete-$($WorkItem.exerciseSlug)" -ScriptBlock {
-        [pscustomobject]@{
+    # Copy only trusted function bodies from this runner. Thread jobs keep the
+    # full artifact lineage without serializing nested objects through remoting.
+    $definitions = foreach ($name in @(
+        'Complete-BakeResult', 'Add-OptionalSeconds', 'Get-OptionalDouble', 'Get-ObjectProperty',
+        'Get-SelectionTimingSummary', 'Copy-SelectedFile', 'Assert-SelectedSkeletonReviewParity',
+        'Assert-PersistedMovementArtifactState', 'Invoke-PythonModule', 'ConvertTo-CanonicalArtifactStateJson',
+        'Get-WearSkeletonIdentity', 'Record-PackagedSkeletonReviewParity', 'New-PackagedArtifactState',
+        'Write-AtomicJsonDocument', 'Convert-SelectedSourceVideoToWebm', 'Copy-SelectedPreviewRuntimeAssets',
+        'ConvertTo-SelectedPreviewOptionsJson', 'Write-SelectedPreviewHtml', 'ConvertTo-HtmlAttribute',
+        'ConvertTo-UrlComponent', 'Copy-SelectedSourceAuditEvidence', 'Copy-SelectedFinalRenderContactSheets',
+        'Update-PackagedSelectionArtifactReferences', 'Write-PublishedSelectionAcceptanceMarker',
+        'Remove-ExerciseIntermediateArtifacts', 'Remove-IntermediateArtifactFile',
+        'Test-MotionRunCancelRequested', 'Write-MotionInterruptReceived'
+    )) {
+        "function $name {`n$((Get-Item -LiteralPath Function:$name).Definition)`n}"
+    }
+    $job = Start-ThreadJob -Name "complete-$($WorkItem.exerciseSlug)" -ArgumentList @(
+        $WorkItem, $repoRoot, $PythonCommand, $ArtifactRetention, $SelectionValidationPolicyVersion,
+        $SourceSelectionPolicyVersion, $RetainedSelectedRevalidationVersion, ($definitions -join "`n")
+    ) -ScriptBlock {
+        param($item, $repoRoot, $PythonCommand, $ArtifactRetention, $SelectionValidationPolicyVersion,
+              $SourceSelectionPolicyVersion, $RetainedSelectedRevalidationVersion, $definitions)
+        $ErrorActionPreference = 'Stop'
+        . (Join-Path $repoRoot 'scripts/reconstruction_compat.ps1')
+        . ([scriptblock]::Create($definitions))
+        Complete-BakeResult -WorkItem $item -JobResult ([pscustomobject]@{
             exitCode = 0
             stage = "staged_wave_completion"
             selectedResultCount = 1
@@ -6843,11 +6952,19 @@ function Start-StagedResultCompletionJob {
             discoveryAttemptCount = 0
             bakeAttemptCount = 1
             attempts = @()
-        }
+        })
     }
     $job | Add-Member -MemberType NoteProperty -Name WorkItem -Value $WorkItem
     $job | Add-Member -MemberType NoteProperty -Name IsStagedCompletion -Value $true
     return $job
+}
+
+function Stop-ExpiredOutputJob {
+    param($Job, [int]$TimeoutSeconds)
+    if ($Job.State -ne 'Running' -or -not $Job.PSBeginTime -or
+        ((Get-Date) - $Job.PSBeginTime).TotalSeconds -lt $TimeoutSeconds) { return }
+    Stop-Job -Job $Job
+    $Job | Add-Member -NotePropertyName OutputTimedOut -NotePropertyValue $true
 }
 
 function Complete-BakeJob {
@@ -6872,10 +6989,24 @@ function Complete-BakeJob {
         Remove-Job -Job $Job -Force
     }
 
+    if ($Job.IsStagedCompletion) {
+        if ($jobResult -and $jobResult.status -and $jobResult.exerciseId -eq $workItem.exerciseId) {
+            return $jobResult
+        }
+        if ($Job.OutputTimedOut) { $errorMessage = "Output processing timed out. Resume the retained bake." }
+        if (-not $errorMessage) { $errorMessage = "Output worker returned no matching exercise summary." }
+        return New-TerminalExerciseSummary -WorkItem $workItem -Status "failed" -Stage "selected_output" -ErrorMessage $errorMessage -ExitCode 1
+    }
     if ($jobResult -and $jobResult.exitCode -eq 75) {
         Write-Host "Movement generation stopped: insufficient free storage. Free space and resume."
         exit 75
     }
+    Complete-BakeResult -WorkItem $workItem -JobResult $jobResult -Status $status -ErrorMessage $errorMessage -FailureStage $failureStage
+}
+
+function Complete-BakeResult {
+    param([object]$WorkItem, [object]$JobResult, [string]$Status = "completed", [string]$ErrorMessage, [string]$FailureStage)
+
     if ($jobResult -and $jobResult.retryPending -eq $true) {
         $workItem.discoverySeconds = Add-OptionalSeconds -Current $workItem.discoverySeconds -Value (Get-OptionalDouble -Value $jobResult.discoverySeconds)
         $workItem.discoveryAttemptCount = [int]$workItem.discoveryAttemptCount + [int]$jobResult.discoveryAttemptCount
@@ -7331,24 +7462,6 @@ function Complete-BakeJob {
         }
     }
 
-    if ($status -eq "completed") {
-        $optionText = if ($selectedResultOutputs.Count -gt 1) { " ($($selectedResultOutputs.Count) options)" } else { "" }
-        $readyCount = @($summaryByIndex.Values | Where-Object {
-            "$($_.status)" -eq 'completed' -and "$($_.exerciseId)" -ne "$($workItem.exerciseId)"
-        }).Count + 1
-        Write-Host ("SUCCESS: {0} | Validated movement saved{1}. | Library: {2}/{3} ready" -f $workItem.exerciseName, $optionText, $readyCount, $workItems.Count)
-    } else {
-        $reasonText = if (-not [string]::IsNullOrWhiteSpace($errorMessage)) { " $errorMessage" } else { "" }
-        $outcomeLabel = switch ($status) {
-            'needs_manual_review' { 'Needs review' }
-            'needs_source_review' { 'Needs review' }
-            'needs_definition_review' { 'Needs definition review' }
-            'no_selection' { 'No suitable movement' }
-            default { 'Failed' }
-        }
-        Write-Host ("{0}: {1}.{2} See {3}" -f $outcomeLabel, $workItem.exerciseName, $reasonText, $workItem.logPath)
-    }
-
     return [ordered]@{
         exerciseId = $workItem.exerciseId
         exerciseName = $workItem.exerciseName
@@ -7389,6 +7502,30 @@ function Complete-BakeJob {
             bakeAttempts = [int](Get-ObjectProperty -Object $jobResult -Name "bakeAttemptCount")
             selection = $selectionTimingSummary
         }
+    }
+}
+
+function Write-BakeOutcome {
+    param($WorkItem, $Summary)
+    $status = $Summary.status
+    $errorMessage = $Summary.error
+    $selectedResultOutputs = $Summary.selectedResults
+    if ($status -eq "completed") {
+        $optionText = if ($selectedResultOutputs.Count -gt 1) { " ($($selectedResultOutputs.Count) options)" } else { "" }
+        $readyCount = @($summaryByIndex.Values | Where-Object {
+            "$($_.status)" -eq 'completed' -and "$($_.exerciseId)" -ne "$($workItem.exerciseId)"
+        }).Count + 1
+        Write-Host ("SUCCESS: {0} | Validated movement saved{1}. | Library: {2}/{3} ready" -f $workItem.exerciseName, $optionText, $readyCount, $workItems.Count)
+    } else {
+        $reasonText = if (-not [string]::IsNullOrWhiteSpace($errorMessage)) { " $errorMessage" } else { "" }
+        $outcomeLabel = switch ($status) {
+            'needs_manual_review' { 'Needs review' }
+            'needs_source_review' { 'Needs review' }
+            'needs_definition_review' { 'Needs definition review' }
+            'no_selection' { 'No suitable movement' }
+            default { 'Failed' }
+        }
+        Write-Host ("{0}: {1}.{2} See {3}" -f $outcomeLabel, $workItem.exerciseName, $reasonText, $workItem.logPath)
     }
 }
 
@@ -7708,7 +7845,8 @@ function Get-StagedWaveCheckpointStage {
     if (-not (Test-Path -LiteralPath $checkpointPath)) {
         return ""
     }
-    $checkpointVersion = (Get-Item -LiteralPath $checkpointPath).LastWriteTimeUtc.Ticks
+    $checkpointFile = Get-Item -LiteralPath $checkpointPath
+    $checkpointVersion = "$($checkpointFile.LastWriteTimeUtc.Ticks)/$($checkpointFile.Length)"
     $cachedStage = $script:StagedWaveCheckpointStageCacheByPath[$checkpointPath]
     if ($null -ne $cachedStage -and $cachedStage.version -eq $checkpointVersion) {
         return "$($cachedStage.stage)"
@@ -7744,17 +7882,6 @@ function Get-FlaggedJobCount {
     }).Count
 }
 
-# Wave-overlap admission (MaxConcurrentStagedWaves). A new staged wave may
-# start only while:
-#   - every running staged wave is parked in cpu_preparation (CPU-only
-#     fits; source_validation and reconstruction_generation would oversubscribe the
-#     per-process CPU fit lanes or contend for the exclusive GPU), and
-#   - the running staged wave count is below the overlap cap, and
-#   - no full GPU-capable pipeline (legacy fallback bake) is queued or
-#     running, keeping those exclusive.
-# Trivial staged completion jobs never block admission; they run in their own
-# bounded lane. With a cap of 1 this reduces to today's serialized behavior
-# except that in-flight completion jobs no longer hold back the next wave.
 function Test-VerifiedExclusiveGpuSplitPlacement {
     param([string]$Device, [string[]]$GpuRows)
 
@@ -7778,7 +7905,9 @@ function Test-StagedWaveOverlapAdmission {
     param(
         [object[]]$BakeRunningJobs,
         [int]$PendingLegacyBakeItemCount,
-        [int]$MaxConcurrentStagedWaves
+        [int]$MaxConcurrentStagedWaves,
+        [int]$DownstreamLimit = 0,
+        [switch]$ContinuousItems
     )
 
     $stagedWaveJobs = @($BakeRunningJobs | Where-Object {
@@ -7789,21 +7918,29 @@ function Test-StagedWaveOverlapAdmission {
         -not ($_.PSObject.Properties.Name -contains "IsStagedCompletion" -and $_.IsStagedCompletion)
     })
     $allWavesInFinalValidation = $true
+    $downstreamCount = 0
     foreach ($stagedWaveJob in $stagedWaveJobs) {
-        if ("$(Get-StagedWaveCheckpointStage -Job $stagedWaveJob)" -notin @("cpu_preparation", "generation_and_validation")) {
+        if ($ContinuousItems -and $DownstreamLimit -eq 0) { break }
+        $stage = Get-StagedWaveCheckpointStage -Job $stagedWaveJob
+        if ($ContinuousItems) {
+            if ($stage -in 'final_validation', 'completed') { $downstreamCount++ }
+            continue
+        }
+        if ($stage -notin @("cpu_preparation", "generation_and_validation")) {
             $allWavesInFinalValidation = $false
             break
         }
     }
     $admitted = (
-        $stagedWaveJobs.Count -lt $MaxConcurrentStagedWaves -and
-        $allWavesInFinalValidation -and
+        $stagedWaveJobs.Count -lt ($MaxConcurrentStagedWaves + [Math]::Min($downstreamCount, $DownstreamLimit)) -and
+        ($ContinuousItems -or $allWavesInFinalValidation) -and
         $fullPipelineBakeJobs.Count -eq 0 -and
         $PendingLegacyBakeItemCount -eq 0
     )
     return [pscustomobject]@{
         admitted = $admitted
         runningStagedWaveCount = $stagedWaveJobs.Count
+        downstreamCount = $downstreamCount
     }
 }
 
@@ -8291,11 +8428,11 @@ if ($useDualGpuDefaults) {
     }
     if ($parallelFeatures) {
         $env:EXERCISE_MOTION_GVHMR_FEATURE_DEVICES = "$secondaryGpuDevice,0"
-        # The service admits the second wave only while the first is doing CPU work.
+        # The persistent service owns per-resource admission on the verified split.
         if ($globalGpuLockEnabled -and -not $PSBoundParameters.ContainsKey('MaxConcurrentStagedWaves')) {
             $MaxConcurrentStagedWaves = 2
         }
-        Write-Host "Dual-GPU defaults: Basalt overlap, combined GVHMR worker with HMR2 on GPU 1 and ViTPose on GPU 0, up to $MaxConcurrentStagedWaves active waves."
+        Write-Host "Dual-GPU defaults: Basalt overlap, combined GVHMR worker with HMR2 on GPU 1 and ViTPose on GPU 0, staged concurrency setting $MaxConcurrentStagedWaves."
     } else {
         Write-Host "Dual-GPU defaults: primary GPU 0, preprocessing GPU $secondaryGpuDevice, shared inference and staged reconstruction."
     }
@@ -8963,6 +9100,19 @@ if ($stagedWavesEnabled -and $effectiveMaxConcurrentStagedWaves -gt 2) {
     Write-Warning "The persistent staged-wave service supports two active waves; MaxConcurrentStagedWaves is reduced to 2 for this run."
     $effectiveMaxConcurrentStagedWaves = 2
 }
+# Separate devices and a shared server allow independent item requests.
+# Explicit caps remain totals, and single-device requests keep exclusive admission.
+$continuousItems = $effectiveMaxConcurrentStagedWaves -gt 1 -and $effectiveSharedLlamaServer -and
+    $verifiedExclusiveGpuSplit -and $globalGpuLockEnabled -and -not $effectiveGvhmrStageSplit
+$stagedRequestLimit = $effectiveMaxConcurrentStagedWaves
+$stagedDownstreamLimit = 0
+if ($continuousItems -and -not $PSBoundParameters.ContainsKey('MaxConcurrentStagedWaves')) {
+    # Bound both the source window and the additional downstream backlog.
+    $stagedRequestLimit = [Math]::Max(2, [Math]::Min(6, [Math]::Min($StagedWaveSize, $llamaParallelSlots + 2)))
+    $stagedDownstreamLimit = $stagedRequestLimit
+}
+$readyQueueLimit = if ($stagedWavesEnabled) { $stagedRequestLimit } else { [Math]::Max($SourceDownloadWorkers, $resolvedBakeWorkers) }
+$completionWorkerLimit = if ($continuousItems -and $null -eq $BakeWorkers) { 2 } else { $resolvedBakeWorkers }
 $resolvedSharedLlamaServerSessionDir = $null
 if ($effectiveSharedLlamaServer) {
     $activeSharedLlamaSessionDir = if ([string]::IsNullOrWhiteSpace($SharedLlamaServerSessionDir)) {
@@ -9501,6 +9651,11 @@ if ($workItems.Count -eq 0) {
     }
     throw "No exercises were queued for movement generation."
 }
+# Discovery can wait on model I/O after releasing the cross-process YOLO
+# lease. Divide the existing vision slots between two independent turns.
+$splitDiscoveryTurns = $continuousItems -and $posePrefilterUsesGpu -and $null -eq $DiscoveryWorkers -and
+    -not $visionLlmWorkersExplicit -and $llamaParallelSlots -ge 2 -and $workItems.Count -gt 1
+if ($splitDiscoveryTurns) { $resolvedDiscoveryWorkers = 2 }
 $activeDiscoveryWorkerBudget = [Math]::Max(1, [Math]::Min($resolvedDiscoveryWorkers, $workItems.Count))
 $resolvedDiscoveryVisionLlmWorkers = if ($visionLlmWorkersExplicit) {
     [Math]::Max(1, [int]$VisionLlmWorkers)
@@ -9549,12 +9704,11 @@ if (-not $NoExerciseMotionContract -and -not $SkipVisionRanking -and -not $SkipE
         if ($workItem.definitionReadinessStatus -ne "ready") { continue }
         if ($ReuseExistingSelected -and $null -ne (Get-SelectedOutputArtifacts -WorkItem $workItem)) {
             $retainedContractWorkItems += $workItem
-        } elseif ($workItem.sourceReviewBudgetReady) {
+        } elseif (-not $stagedWavesEnabled -and $workItem.sourceReviewBudgetReady) {
+            # Staged discovery loads or creates its own contract on demand.
+            # Only retained selections need binding evidence before admission.
             $newContractWorkItems += $workItem
         }
-    }
-    if ($StagedWaveSize -gt 0 -and $newContractWorkItems.Count -gt $StagedWaveSize) {
-        $newContractWorkItems = @($newContractWorkItems | Select-Object -First $StagedWaveSize)
     }
     $contractPrefetchWorkItems = @(
         @($retainedContractWorkItems) + @($newContractWorkItems) |
@@ -9623,45 +9777,70 @@ $summaryByIndex = @{}
 $script:LastIncrementalMobilePackageSuccessfulCount = -1
 $script:NextIncrementalMobilePackageAttemptAt = [datetime]::MinValue
 
-function Update-IncrementalMobilePackage {
-    param([int]$SuccessfulCount)
+$script:IncrementalPackageJob = $null
+$script:RequestedPackageCount = -1
+$script:PackageExportClosed = $false
 
-    if (Test-MotionRunCancelRequested) { return }
-    if ([string]::IsNullOrWhiteSpace($IncrementalMobilePackageOutputJson)) {
-        return
+function Receive-IncrementalMobilePackage {
+    param([switch]$Drain)
+    $job = $script:IncrementalPackageJob
+    if (-not $job) { return }
+    if ($Drain) {
+        while ($job.State -in 'NotStarted', 'Running' -and -not (Test-MotionRunCancelRequested)) {
+            Stop-ExpiredOutputJob -Job $job -TimeoutSeconds $OutputTimeoutSeconds
+            Wait-Job -Job $job -Timeout 1 | Out-Null
+        }
     }
-    if ($SuccessfulCount -eq $script:LastIncrementalMobilePackageSuccessfulCount) {
-        return
-    }
-    if ((Get-Date) -lt $script:NextIncrementalMobilePackageAttemptAt) {
-        return
-    }
-
-    $mobilePackageBuilder = Join-Path $PSScriptRoot "build_workout_plan_movement_package.ps1"
-    $resolvedIncrementalOutputJson = [System.IO.Path]::GetFullPath($IncrementalMobilePackageOutputJson)
-    $builderOutput = @(
-        & pwsh -NoProfile -File $mobilePackageBuilder `
-            -WorkoutPlanPackageJson $resolvedWorkoutPlanJson `
-            @sourceReferenceBuilderArguments `
-            -MotionSummaryJson $progressCheckpointPath `
-            -OutputJson $resolvedIncrementalOutputJson `
-            -StrictIdMatch `
-            -AllowEmpty 2>&1
-    )
-    $builderExitCode = $LASTEXITCODE
-    if (Test-MotionRunCancelRequested) { return }
-    $exportConfirmed = @($builderOutput | Where-Object { "$_" -like "wrote $resolvedIncrementalOutputJson with *" }).Count -gt 0
-    if ($builderExitCode -ne 0 -or -not $exportConfirmed -or
-        -not (Test-Path -LiteralPath $resolvedIncrementalOutputJson -PathType Leaf)) {
+    if (Test-MotionRunCancelRequested) { Stop-Job -Job $job }
+    Stop-ExpiredOutputJob -Job $job -TimeoutSeconds $OutputTimeoutSeconds
+    if ($job.State -in 'NotStarted', 'Running') { return }
+    $script:IncrementalPackageJob = $null
+    try {
+        $result = Receive-Job -Job $job -ErrorAction Stop
+        if (Test-MotionRunCancelRequested) { return }
+        if (-not $result.confirmed) { throw "Package builder did not confirm export. $($result.error)" }
+        $script:LastIncrementalMobilePackageSuccessfulCount = $result.count
+        $script:NextIncrementalMobilePackageAttemptAt = [datetime]::MinValue
+        Write-Host ("Mobile package updated: {0} approved movement(s) at {1}" -f $result.count, $result.path)
+    } catch {
         $script:NextIncrementalMobilePackageAttemptAt = (Get-Date).AddSeconds(30)
-        $builderError = ($builderOutput | ForEach-Object { "$_" }) -join " "
-        Write-Warning "Could not refresh the mobile import package; it will be retried. $builderError"
-        return
+        Write-Warning "Could not refresh the mobile import package. $($_.Exception.Message)"
+    } finally {
+        Remove-Job -Job $job -Force
     }
+}
 
-    $script:LastIncrementalMobilePackageSuccessfulCount = $SuccessfulCount
-    $script:NextIncrementalMobilePackageAttemptAt = [datetime]::MinValue
-    Write-Host ("Mobile package updated: {0} approved movement(s) at {1}" -f $SuccessfulCount, $resolvedIncrementalOutputJson)
+function Update-IncrementalMobilePackage {
+    param([int]$SuccessfulCount, [switch]$Drain)
+    if ($script:PackageExportClosed -or [string]::IsNullOrWhiteSpace($IncrementalMobilePackageOutputJson)) { return }
+    $script:RequestedPackageCount = $SuccessfulCount
+    Receive-IncrementalMobilePackage -Drain:$Drain
+    # One writer owns the output. While busy, coalesce checkpoints to the latest count.
+    if ($script:IncrementalPackageJob -or (Test-MotionRunCancelRequested) -or
+        $SuccessfulCount -eq $script:LastIncrementalMobilePackageSuccessfulCount -or
+        (Get-Date) -lt $script:NextIncrementalMobilePackageAttemptAt) { return }
+    $script:IncrementalPackageJob = Start-ThreadJob -Name 'incremental-package' -ArgumentList @(
+        (Join-Path $repoRoot 'scripts/build_workout_plan_movement_package.ps1'), $resolvedWorkoutPlanJson,
+        $sourceReferenceBuilderArguments, $progressCheckpointPath,
+        [System.IO.Path]::GetFullPath($IncrementalMobilePackageOutputJson), $SuccessfulCount
+    ) -ScriptBlock {
+        param($mobilePackageBuilder, $resolvedWorkoutPlanJson, $sourceReferenceBuilderArguments,
+              $progressCheckpointPath, $resolvedIncrementalOutputJson, $count)
+        $builderOutput = @(
+            & pwsh -NoProfile -File $mobilePackageBuilder `
+                -WorkoutPlanPackageJson $resolvedWorkoutPlanJson `
+                @sourceReferenceBuilderArguments `
+                -MotionSummaryJson $progressCheckpointPath `
+                -OutputJson $resolvedIncrementalOutputJson `
+                -StrictIdMatch `
+                -AllowEmpty 2>&1
+        )
+        $confirmed = $LASTEXITCODE -eq 0 -and
+            @($builderOutput | Where-Object { "$_" -like "wrote $resolvedIncrementalOutputJson with *" }).Count -gt 0 -and
+            (Test-Path -LiteralPath $resolvedIncrementalOutputJson -PathType Leaf)
+        [pscustomobject]@{ confirmed=$confirmed; count=$count; path=$resolvedIncrementalOutputJson; error=($builderOutput -join ' ') }
+    }
+    if ($Drain) { Receive-IncrementalMobilePackage -Drain }
 }
 
 function Write-JsonAtomically {
@@ -10042,6 +10221,9 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                 break
             }
             Assert-MotionRuntimeHealthy
+            if ($script:IncrementalPackageJob) {
+                Update-IncrementalMobilePackage -SuccessfulCount $script:RequestedPackageCount
+            }
             if ($null -ne $warmGvhmrWorkerInstance) {
                 $workersToCheck = if ($warmGvhmrWorkerInstance.PSObject.Properties.Name -contains "workers") {
                     @($warmGvhmrWorkerInstance.workers)
@@ -10122,6 +10304,7 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                 Write-ProgressCheckpoint
             }
 
+            $activeBakeCount = @($bakeRunningJobs | Where-Object { -not $_.IsStagedCompletion }).Count
             # Keep the extractor resident while a staged batch is still filling
             # from the ready queue; stopping here forced a cold model reload
             # during the admission wait even though reconstruction work remained.
@@ -10129,38 +10312,26 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                 $null -ne $warmGvhmrWorkerInstance -and
                 $pendingBakeItems.Count -eq 0 -and
                 $pendingLegacyBakeItems.Count -eq 0 -and
-                $bakeRunningJobs.Count -eq 0
+                $activeBakeCount -eq 0
             ) {
                 Stop-GvhmrWarmWorker -Worker $warmGvhmrWorkerInstance
                 $warmGvhmrWorkerInstance = $null
             }
 
-            $discoveryAndDownloadDrained = (
-                $pendingDiscoveryItems.Count -eq 0 -and
-                $discoveryRunningJobs.Count -eq 0 -and
-                $pendingSourceDownloadItems.Count -eq 0 -and
-                $pendingFallbackSourceDownloadItems.Count -eq 0 -and
-                $sourceDownloadRunningJobs.Count -eq 0
-            )
             $stagedWaveAdmission = Test-StagedWaveOverlapAdmission `
                 -BakeRunningJobs $bakeRunningJobs `
                 -PendingLegacyBakeItemCount $pendingLegacyBakeItems.Count `
-                -MaxConcurrentStagedWaves $effectiveMaxConcurrentStagedWaves
+                -MaxConcurrentStagedWaves $stagedRequestLimit `
+                -DownstreamLimit $stagedDownstreamLimit `
+                -ContinuousItems:$continuousItems
             if ($stagedWaveAdmission.runningStagedWaveCount -gt $runningStagedWaveHighWater) {
                 $runningStagedWaveHighWater = $stagedWaveAdmission.runningStagedWaveCount
             }
-            # Once a reconstruction is ready, stop admitting discovery turns,
-            # drain only active reviews, and hand off the available cohort as
-            # soon as they finish; StagedWaveSize remains a maximum, not a goal.
+            # On an exclusive device, yield at the next safe discovery
+            # checkpoint as soon as one reconstruction can be admitted.
             $stagedWaveReady = $stagedWavesEnabled -and $pendingBakeItems.Count -gt 0
             $shouldYieldDiscoveryForStagedWave = (
-                $stagedWaveReady -and
-                $stagedWaveAdmission.admitted -and
-                $avoidGpuDiscoveryBakeOverlap -and
-                (
-                    $pendingBakeItems.Count -ge $StagedWaveSize -or
-                    $discoveryRunningJobs.Count -eq 0
-                )
+                $stagedWaveReady -and $stagedWaveAdmission.admitted -and $avoidGpuDiscoveryBakeOverlap
             )
             if ($shouldYieldDiscoveryForStagedWave) {
                 foreach ($discoveryJob in $discoveryRunningJobs) {
@@ -10176,16 +10347,20 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                 $avoidGpuDiscoveryBakeOverlap -and
                 (
                     $pendingBakeItems.Count -gt 0 -or
-                    $bakeRunningJobs.Count -gt 0 -or
+                    @($bakeRunningJobs | Where-Object { -not $_.IsStagedCompletion }).Count -gt 0 -or
                     $pendingLegacyBakeItems.Count -gt 0
                 )
             )
-            while ($canLaunchDiscovery -and $pendingDiscoveryItems.Count -gt 0 -and $discoveryRunningJobs.Count -lt $resolvedDiscoveryWorkers) {
+            while ($canLaunchDiscovery -and $pendingDiscoveryItems.Count -gt 0 -and
+                $discoveryRunningJobs.Count -lt $resolvedDiscoveryWorkers -and
+                ($discoveryRunningJobs.Count + $pendingSourceDownloadItems.Count +
+                    $pendingFallbackSourceDownloadItems.Count) -lt $PrefetchQueueDepth) {
                 $discoveryRunningJobs += Start-InitialDiscoveryJob -WorkItem ($pendingDiscoveryItems.Dequeue())
                 Write-ProgressCheckpoint
             }
 
-            while ($pendingSourceDownloadItems.Count -gt 0 -and $sourceDownloadRunningJobs.Count -lt $SourceDownloadWorkers) {
+            while ($pendingSourceDownloadItems.Count -gt 0 -and $sourceDownloadRunningJobs.Count -lt $SourceDownloadWorkers -and
+                ($pendingBakeItems.Count + $sourceDownloadRunningJobs.Count) -lt $readyQueueLimit) {
                 $primaryDownloadItem = $pendingSourceDownloadItems.Dequeue()
                 $sourceDownloadRunningJobs += Start-SourceDownloadJob -WorkItem $primaryDownloadItem -Arguments $primaryDownloadItem.primarySourceDownloadArgs -Kind "primary"
                 Write-ProgressCheckpoint
@@ -10201,30 +10376,16 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                 $discoveryRunningJobs.Count -gt 0
             )
 
-            # Wave-overlap admission replaces the old serialized
-            # "no bake jobs at all" requirement: a new staged wave may start
-            # while every running wave is in its CPU-only cpu_preparation
-            # phase, below the overlap cap, and with no full GPU-capable
-            # pipeline (legacy fallback bake) queued or running. Trivial
-            # completion jobs no longer block the next wave; they run in
-            # their own bounded lane below. The discovery mutual exclusion
-            # ($canLaunchBake) and wave readiness conditions are unchanged.
+            # Continuous requests share bounded service pools. Legacy waves
+            # still wait for a compatible checkpoint before overlapping.
             $canStartStagedWave = (
-                $stagedWavesEnabled -and
-                $canLaunchBake -and
-                $stagedWaveAdmission.admitted -and
-                $pendingBakeItems.Count -gt 0 -and
-                ($stagedWaveReady -or $discoveryAndDownloadDrained)
+                $stagedWaveReady -and $canLaunchBake -and $stagedWaveAdmission.admitted
             )
 
-            # Completion jobs are in-process PowerShell bookkeeping (no child
-            # python process, no GPU), so they get their own bounded lane of
-            # $resolvedBakeWorkers instead of competing with waves for the
-            # bake-worker budget: counting them against $bakeRunningJobs (the
-            # old gate) would starve them for the whole overlap window
-            # whenever a wave is running. The lane keeps spawning bounded.
+            # Validation, video conversion and artifact copies run independently
+            # of the GPU workers. Only this supervisor commits summary updates.
             $runningCompletionJobCount = Get-FlaggedJobCount -Jobs $bakeRunningJobs -FlagPropertyName "IsStagedCompletion"
-            while ($pendingCompletionItems.Count -gt 0 -and $runningCompletionJobCount -lt $resolvedBakeWorkers) {
+            while ($pendingCompletionItems.Count -gt 0 -and $runningCompletionJobCount -lt $completionWorkerLimit) {
                 $bakeRunningJobs += Start-StagedResultCompletionJob -WorkItem ($pendingCompletionItems.Dequeue())
                 $runningCompletionJobCount += 1
                 Write-ProgressCheckpoint
@@ -10243,7 +10404,7 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
             } else {
                 @((Join-Path $lazyWarmWorkerSessionDir 'start_requested.json'))
             }
-            $lazyWorkerRequested = $lazyWarmWorkerEffective -and $bakeRunningJobs.Count -gt 0 -and @(
+            $lazyWorkerRequested = $lazyWarmWorkerEffective -and $activeBakeCount -gt 0 -and @(
                 $workerStartMarkers | Where-Object { Test-Path -LiteralPath $_ }
             ).Count -gt 0
             # A warm CUDA worker may load models during startup. Only start it
@@ -10261,27 +10422,26 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                 }
             }
 
-            if ($canStartStagedWave) {
+            $availableRequests = if ($continuousItems) {
+                # Reserve a completion slot for each new request before dispatch.
+                $waitingOutputs = @($pendingCompletionItems | Where-Object { $_ -and -not $_.bakeReused }).Count
+                $running = $stagedWaveAdmission.runningStagedWaveCount
+                [Math]::Min(
+                    $stagedRequestLimit - $running + [int]$stagedWaveAdmission.downstreamCount,
+                    $stagedRequestLimit + $stagedDownstreamLimit - $running - $waitingOutputs
+                )
+            } else { 1 }
+            if ($canStartStagedWave) { Optimize-PendingBakeQueue -Queue $pendingBakeItems }
+            while ($canStartStagedWave -and $availableRequests -gt 0 -and $pendingBakeItems.Count -gt 0) {
+                $availableRequests--
                 $stagedWaveAdmissionReason = if ($stagedWaveAdmission.runningStagedWaveCount -gt 0) {
                     "overlap_admission"
-                } elseif ($stagedWaveReady -and $pendingBakeItems.Count -ge $StagedWaveSize) {
-                    "full_wave_ready"
-                } elseif ($stagedWaveReady) {
-                    "ready_item_available"
-                } elseif ($stagedWaveIndex -eq 0 -and @($pendingBakeItems | Where-Object {
-                    $_.primarySourceDownloadReused -or $_.motionProcessingResumed
-                }).Count -gt 0) {
-                    "first_wave_reused_inputs"
-                } else {
-                    "discovery_drained"
-                }
-                Optimize-PendingBakeQueue -Queue $pendingBakeItems
-                $waveItems = @()
-                while ($pendingBakeItems.Count -gt 0 -and $waveItems.Count -lt $StagedWaveSize) {
-                    $waveItem = $pendingBakeItems.Dequeue()
-                    $waveItem.PSObject.Properties.Remove('PendingBakePriority')
-                    $waveItems += $waveItem
-                }
+                } else { "ready_item_available" }
+                # One manifest per exercise, including on an exclusive device.
+                # Device policy limits concurrent requests, not cohort size.
+                $waveItem = $pendingBakeItems.Dequeue()
+                $waveItem.PSObject.Properties.Remove('PendingBakePriority')
+                $waveItems = @($waveItem)
                 $stagedWaveIndex += 1
                 $stagedWaveJob = Start-StagedBakeWaveJob -WorkItems $waveItems -WaveIndex $stagedWaveIndex
                 $bakeRunningJobs += $stagedWaveJob
@@ -10295,17 +10455,21 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                 foreach ($waveItem in $waveItems) {
                     Add-SchedulerTimelineItemEvent -WorkItem $waveItem -WaveId $stagedWaveJob.WaveId -MarkAdmitted -Timestamp $stagedWaveAdmittedAtUtc
                 }
+                $stagedWaveAdmission.runningStagedWaveCount++
+                $runningStagedWaveHighWater = [Math]::Max($runningStagedWaveHighWater, $stagedWaveAdmission.runningStagedWaveCount)
                 Write-ProgressCheckpoint
             }
 
             # Staged fallbacks can re-enter GPU-backed discovery. Run these
             # jobs literally one at a time so independent llama.cpp/YOLO
             # subprocesses cannot wait on each other's server or GPU lock.
-            while ($canLaunchBake -and $pendingLegacyBakeItems.Count -gt 0 -and $bakeRunningJobs.Count -eq 0) {
+            $activeBakeCount = @($bakeRunningJobs | Where-Object { -not $_.IsStagedCompletion }).Count
+            if ($canLaunchBake -and $pendingLegacyBakeItems.Count -gt 0 -and $activeBakeCount -eq 0) {
+                $activeBakeCount++
                 $legacyItem = $pendingLegacyBakeItems.Dequeue()
                 # This item already ran in the staged wave. Skip the exact
                 # terminal windows so the individual fallback can only do new
-            # work and then expand discovery if none remain.
+                # work and then expand discovery if none remain.
                 $useExistingForLegacyPass = -not (
                     $legacyItem.PSObject.Properties.Name -contains "individualRetryPassCount" -and
                     [int]$legacyItem.individualRetryPassCount -gt 0
@@ -10317,7 +10481,8 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                 Write-ProgressCheckpoint
             }
 
-            while (-not $stagedWavesEnabled -and $canLaunchBake -and $pendingBakeItems.Count -gt 0 -and $bakeRunningJobs.Count -lt $resolvedBakeWorkers) {
+            while (-not $stagedWavesEnabled -and $canLaunchBake -and $pendingBakeItems.Count -gt 0 -and $activeBakeCount -lt $resolvedBakeWorkers) {
+                $activeBakeCount++
                 $bakeRunningJobs += Start-BakeJob `
                     -WorkItem ($pendingBakeItems.Dequeue()) `
                     -UseExistingCandidatesForFirstAttempt $true `
@@ -10360,6 +10525,11 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
             if ($secondsUntilNextProgress -lt $jobWaitSeconds) {
                 $jobWaitSeconds = [Math]::Max(0, [int][Math]::Ceiling($secondsUntilNextProgress))
             }
+            foreach ($outputJob in $bakeRunningJobs) {
+                if ($outputJob.IsStagedCompletion) {
+                    Stop-ExpiredOutputJob -Job $outputJob -TimeoutSeconds $OutputTimeoutSeconds
+                }
+            }
             # Harvest all terminal jobs; -Any alone starves waves behind replenished upstream jobs.
             $finishedJobs = @($runningJobs | Where-Object { $_.State -in @('Completed', 'Failed', 'Stopped') })
             if ($finishedJobs.Count -eq 0) {
@@ -10378,6 +10548,14 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
             $discoveryJobIds = @($discoveryRunningJobs | ForEach-Object { $_.Id })
             $sourceDownloadJobIds = @($sourceDownloadRunningJobs | ForEach-Object { $_.Id })
             $bakeJobIds = @($bakeRunningJobs | ForEach-Object { $_.Id })
+            $interruptedBatch = $null
+            $stagedJobs = @($bakeRunningJobs | Where-Object { $_.IsStagedWave })
+            if ($stagedJobs.Count -gt 0) {
+                $interruptedBatch = Get-InterruptedSourceBatchStates -Jobs $stagedJobs
+                if ($interruptedBatch) {
+                    $finishedJobs += @($stagedJobs | Where-Object { $_.Id -notin $finishedJobs.Id })
+                }
+            }
             foreach ($job in $finishedJobs) {
                 Exit-IfMotionRunInterrupted
                 if ($prefetchJobIds -contains $job.Id) {
@@ -10456,6 +10634,16 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                         }
                     }
 
+                    # Optional discovery must never strand the original approved video.
+                    # Its immutable manifest and exact next-window cursor are still valid.
+                    if ($workItem.alternateVideoFallback -and -not $jobResult.definitionReviewReason -and
+                        ($status -eq "failed" -or [int]$jobResult.recommendedCount -lt 2)) {
+                        Add-SchedulerTimelineItemEvent -WorkItem $workItem -ReadyReason "resume_original_video" -MarkEnqueued
+                        $pendingBakeItems.Enqueue($workItem)
+                        $discoveryCompletedCount += 1
+                        continue
+                    }
+                    if ($workItem.alternateVideoFallback) { $workItem.alternateVideoFallback = $null }
                     if ($status -eq "failed") {
                         Write-Host ("Could not find a source for {0}. See {1}" -f $workItem.exerciseName, $workItem.logPath)
                         $discoveryExitCode = if ($jobResult) { $jobResult.exitCode } else { "unknown" }
@@ -10678,8 +10866,8 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                         }
                         $waveStates = @{}
                         $isolatedSourceStates = $null
-                        if ($waveAmbiguousRecovery -and -not $siblingStagedWaveRunning) {
-                            $isolatedSourceStates = Get-InterruptedSourceWaveStates -Job $job -Result $waveResult
+                        if ($waveAmbiguousRecovery -and $interruptedBatch) {
+                            $isolatedSourceStates = $interruptedBatch[$job.RequestId]
                         }
                         if ($isolatedSourceStates) {
                             $waveStates = $isolatedSourceStates
@@ -10824,9 +11012,22 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                                 (Get-ObjectProperty -Object $waveState -Name 'retryDisposition') -eq 'continue_source' -or
                                 $waveState.source.failureReason -eq 'source_turn_deferred'
                             )) {
-                                Add-SchedulerTimelineItemEvent -WorkItem $waveItem -ReadyReason "source_turn_deferred" -MarkEnqueued
-                                $pendingBakeItems.Enqueue($waveItem)
-                                Write-Host ("Continuing source review: {0} - remaining approved-source attempts resume from the saved candidate cursor." -f $waveItem.exerciseName)
+                                $remainingSeconds = if ($DiscoveryTimeBudgetSeconds -gt 0) {
+                                    $DiscoveryTimeBudgetSeconds - [double]$waveItem.discoverySeconds
+                                } else { 0 }
+                                if ($waveState.source.requestAlternateVideo -and $waveItem.stagedCandidateSnapshot -and
+                                    -not $waveItem.preparedCandidates -and $waveItem.candidateReviewTargetSuitableCount -eq 1 -and
+                                    ($DiscoveryTimeBudgetSeconds -le 0 -or $remainingSeconds -gt 0) -and
+                                    (Set-BoundedSourceRecoveryDiscovery -WorkItem $waveItem -WaveState $null `
+                                        -CandidateBudget $DiscoveryCandidateBudget -TimeBudgetSeconds $remainingSeconds)) {
+                                    $waveItem | Add-Member -Force -NotePropertyName alternateVideoFallback -NotePropertyValue $waveItem.stagedCandidateSnapshot
+                                    Add-SchedulerTimelineItemEvent -WorkItem $waveItem -ReadyReason "alternate_video_discovery" -MarkEnqueued
+                                    $pendingDiscoveryItems.Enqueue($waveItem)
+                                } else {
+                                    Add-SchedulerTimelineItemEvent -WorkItem $waveItem -ReadyReason "source_turn_deferred" -MarkEnqueued
+                                    $pendingBakeItems.Enqueue($waveItem)
+                                    Write-Host ("Continuing source review: {0} - remaining approved-source attempts resume from the saved candidate cursor." -f $waveItem.exerciseName)
+                                }
                             } elseif ($waveState -and (
                                 (Get-ObjectProperty -Object $waveState -Name 'retryDisposition') -eq 'source_work_parked' -or
                                 ((Get-ObjectProperty -Object $waveState -Name 'retryDisposition') -eq 'retry_infrastructure' -and
@@ -10884,6 +11085,21 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                                     $bakeCompletedCount += 1
                                     Write-Host ("Deferred: {0} - bounded source recovery exhausted." -f $waveItem.exerciseName)
                                 }
+                            } elseif ($continuousItems) {
+                                # A legacy fallback takes exclusive ownership of all GPUs.
+                                # Retry a terminal service failure once through the same
+                                # bounded queues, preserving this item's checkpoint.
+                                if (-not $waveItem.stagedInfrastructureRetried) {
+                                    $waveItem | Add-Member -Force -NotePropertyName stagedInfrastructureRetried -NotePropertyValue $true
+                                    $waveItem | Add-Member -Force -NotePropertyName SourceWorkTurns -NotePropertyValue ([int]$waveItem.SourceWorkTurns + 1)
+                                    Add-SchedulerTimelineItemEvent -WorkItem $waveItem -ReadyReason "staged_infrastructure_retry" -MarkEnqueued
+                                    $pendingBakeItems.Enqueue($waveItem)
+                                } else {
+                                    Add-SchedulerTimelineItemEvent -WorkItem $waveItem -FinalStatus "failed"
+                                    $summaryByIndex[$waveItem.index] = New-TerminalExerciseSummary -WorkItem $waveItem -Status "failed" -ErrorMessage "Staged request failed again. Retained inputs are available for resume. $($waveResult.error)" -Stage "staged_wave" -ExitCode 1
+                                    $completedCount += 1
+                                    $bakeCompletedCount += 1
+                                }
                             } else {
                                 $pendingLegacyBakeItems.Enqueue($waveItem)
                             }
@@ -10905,7 +11121,7 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                             $waveLog = if ($waveResult) { $waveResult.logPath } else { "the staged-wave log" }
                             $waveExitCode = if ($waveResult) { "$($waveResult.exitCode)" } else { "unavailable" }
                             $waveError = if ($waveResult) { "$($waveResult.error)" } else { "waiter returned no result" }
-                            Write-Warning "Staged movement wave did not finish cleanly (exit code $waveExitCode); retrying its exercises individually. Details: $waveLog. $waveError"
+                            Write-Warning "Staged movement wave did not finish cleanly (exit code $waveExitCode). Details: $waveLog. $waveError"
                         }
                         Write-ProgressCheckpoint
                         if ($waveAmbiguousRecovery) {
@@ -10965,6 +11181,7 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
                                 $pendingLegacyBakeItems.Enqueue($retryWorkItem)
                             }
                         } else {
+                            Write-BakeOutcome -WorkItem $job.WorkItem -Summary $bakeSummary
                             $summaryByIndex[$job.WorkItem.index] = $bakeSummary
                             $completedCount += 1
                             $bakeCompletedCount += 1
@@ -11003,6 +11220,10 @@ if ($pendingPrefetchItems.Count -gt 0 -or $pendingDiscoveryItems.Count -gt 0 -or
             }
             $stagedWaveShutdownConfirmed = [bool](Stop-StagedBakeQueueService -Cancel)
         } elseif (-not $schedulerCompleted) {
+            foreach ($job in @($bakeRunningJobs | Where-Object { $_.IsStagedCompletion })) {
+                Stop-Job -Job $job -ErrorAction SilentlyContinue
+                Remove-Job -Job $job -Force -ErrorAction SilentlyContinue
+            }
             # Fatal errors and `exit` paths both run this finally. Cancel any
             # active wave before releasing the model services it may depend on.
             $stagedWaveShutdownConfirmed = [bool](Stop-StagedBakeQueueService -RunFailure)
@@ -11090,9 +11311,14 @@ $summary = [ordered]@{
     exerciseWorkers = $ExerciseWorkers
     discoveryWorkers = $resolvedDiscoveryWorkers
     bakeWorkers = $resolvedBakeWorkers
+    completionWorkers = $completionWorkerLimit
+    outputTimeoutSeconds = $OutputTimeoutSeconds
     stagedWaveSize = $StagedWaveSize
     stagedWavesEnabled = $stagedWavesEnabled
     maxConcurrentStagedWaves = $effectiveMaxConcurrentStagedWaves
+    continuousItems = $continuousItems
+    stagedRequestLimit = $stagedRequestLimit
+    stagedDownstreamLimit = $stagedDownstreamLimit
     runningStagedWaveCountHighWater = $runningStagedWaveHighWater
     candidateWorkers = $CandidateWorkers
     maxReconstructionCandidateAttempts = $MaxReconstructionCandidateAttempts
@@ -11166,6 +11392,9 @@ Write-Host "Workout plan JSON: $resolvedWorkoutPlanJson"
 Write-Host "Workout-plan exercises JSON: $exerciseListPath"
 Write-Host "Summary JSON: $summaryPath"
 
+# Finish the single incremental writer before the optional final package.
+Update-IncrementalMobilePackage -SuccessfulCount $summary.successfulExerciseCount -Drain
+$script:PackageExportClosed = $true
 if (-not [string]::IsNullOrWhiteSpace($MobilePackageOutputJson)) {
     $incompleteExercises = @(
         $summaryItems | Where-Object {
@@ -11200,6 +11429,11 @@ if (-not [string]::IsNullOrWhiteSpace($MobilePackageOutputJson)) {
 }
 $script:MotionRunOutcome = "completed"
 } finally {
+    $script:PackageExportClosed = $true
+    if ($script:IncrementalPackageJob) {
+        Stop-Job -Job $script:IncrementalPackageJob -ErrorAction SilentlyContinue
+        Remove-Job -Job $script:IncrementalPackageJob -Force -ErrorAction SilentlyContinue
+    }
     if (-not $script:MotionServiceShutdownUnconfirmed -and
         ($null -ne $warmGvhmrWorkerInstance -or $null -ne $sharedLlamaServerInstance)) {
         $stagedWorkerStopped = Stop-StagedBakeQueueService -RunComplete

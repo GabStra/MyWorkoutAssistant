@@ -52,10 +52,10 @@ def launch(command: list[str]) -> int:
         # The overlap profile can otherwise pin another copy of the peer's
         # experts in host RAM before the fit and source workers have started.
         os.environ["EXERCISE_MOTION_BASALT_PEER_EXCLUSIVE"] = "1"
-        # Keep a single heavy finalization. A second numerical lane lets
-        # reconstruction progress while that fit holds the first.
+        # Reserve a numerical lane for reconstruction. The second fit
+        # requires live memory headroom after the models have loaded.
         os.environ["EXERCISE_MOTION_GUARDED_CPU"] = "1"
-        os.environ.setdefault("EXERCISE_MOTION_FIT_LANES", "2")
+        os.environ.setdefault("EXERCISE_MOTION_FIT_LANES", "3")
         os.environ.setdefault("EXERCISE_MOTION_SOLVER_POOL_CORES", "2")
         os.environ.setdefault("EXERCISE_MOTION_RENDER_PREFETCH", "off")
     os.environ["EXERCISE_MOTION_WORKER_MEMORY"] = f"{WORKER_GIB}g"

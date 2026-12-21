@@ -1607,6 +1607,7 @@ def run_staged_bake_wave_manifest(
                 exercise_id=exercise_id,
                 exercise_name=exercise_name,
                 source_reference_target=source_reference_target,
+                allow_alternate_video_discovery=item_payload.get("allowAlternateVideoDiscovery") is True,
                 run_id=str(wave_payload.get("runId") or "") or None,
                 source_review_turn_id=str(wave_payload.get("sourceReviewTurnId") or "") or None,
                 request=replace(

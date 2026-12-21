@@ -17,6 +17,10 @@ DEFAULT_SOURCE_TURN_WAIT_TIMEOUT_SECONDS = 180.0
 MAX_RECOVERABLE_SOURCE_REVIEW_FAILURES_PER_TURN = 2
 
 
+class SourceReviewIncomplete(RuntimeError):
+    """The bounded source review did not establish a usable verdict."""
+
+
 class SourceTurnWaitBudgetExpired(TimeoutError):
     """A source turn spent its bounded allowance waiting for shared VLM access."""
 

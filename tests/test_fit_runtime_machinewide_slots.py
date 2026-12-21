@@ -168,6 +168,51 @@ def test_overlapping_waves_queue_before_timed_fit_and_release_on_failure(monkeyp
         assert future.result(timeout=2)
 
 
+def test_model_review_yields_final_lane_until_next_materialization(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from exercise_motion_pkg import bake_and_rank as bake, fit_runtime, resource_budget
+    from exercise_motion_pkg.motion_scheduler import candidate_deadline_scope
+
+    monkeypatch.setenv("EXERCISE_MOTION_FIT_LANES", "1")
+    workers = resource_budget.final_validation_worker_limit(2, overlap_review=True)
+    assert workers == 2 and resource_budget.heavy_fit_slot_limit() == 1
+    skeleton = tmp_path / "skeleton.json"
+    skeleton.write_text('{"frames":[{}]}')
+    item = SimpleNamespace(candidate_workspace=tmp_path, skeleton_path=skeleton, settings_options={})
+    request = bake.BakeAndRankRequest(
+        candidates_json=tmp_path / "candidates.json", workspace=tmp_path, body_model_root=None,
+        final_output_validation=True, two_scale_source_validation=True,
+    )
+    monkeypatch.setattr(bake, "build_final_output_review_window_evidence", lambda *a, **k: ({}, {}))
+    monkeypatch.setattr(bake, "final_output_validation_artifact_slug", lambda _: "fixture")
+    monkeypatch.setattr(bake, "final_output_preview_contact_sheets", lambda *a, **k: [skeleton])
+    entered, finish = threading.Event(), threading.Event()
+
+    def sibling():
+        with fit_runtime.final_validation_lane():
+            entered.set()
+            assert finish.wait(3)
+
+    def review(*args, **kwargs):
+        assert entered.wait(1)
+        raise TimeoutError("required source review")
+
+    monkeypatch.setattr(bake, "validate_final_output_with_caption_images", review)
+    with ThreadPoolExecutor(max_workers=workers) as pool, fit_runtime.final_validation_lane():
+        future = pool.submit(sibling)
+        try:
+            assert not entered.wait(0.05)
+            result = bake.final_output_validation_metrics(
+                item, None, request=request, deterministic_metrics={"passed": True}, caption_images=review)
+            assert entered.is_set() and not result["passed"] and result["failureOwner"] == "source"
+            with candidate_deadline_scope(time.perf_counter() + 0.05), pytest.raises(fit_runtime.FitSlotTimeout):
+                bake.materialize_selection_candidate((item, None), request=request, materialized_quality_rescore_enabled=False)
+        finally:
+            finish.set()
+        future.result(timeout=2)
+        fit_runtime.ensure_final_validation_lane()
+
+
 def test_guarded_reconstruction_can_overlap_only_one_final_fit(monkeypatch, tmp_path):
     from exercise_motion_pkg import fit_runtime, resource_budget
 
@@ -201,3 +246,37 @@ def test_guarded_reconstruction_can_overlap_only_one_final_fit(monkeypatch, tmp_
                 with pytest.raises(fit_runtime.FitSlotTimeout):
                     executor.submit(structural_refinement).result(timeout=2)
         assert executor.submit(another_final).result(timeout=2)
+
+
+def test_browser_wait_releases_fit_and_expires_only_queued_render(tmp_path, monkeypatch):
+    from exercise_motion_pkg import browser_workers, fit_runtime, stage_cache
+    from exercise_motion_pkg.motion_scheduler import candidate_deadline_scope
+
+    monkeypatch.setenv("EXERCISE_MOTION_FIT_LANES", "1")
+    monkeypatch.setenv("EXERCISE_MOTION_CPU_SLOT_LOCK_DIR", str(tmp_path))
+    workers = browser_workers.BrowserWorkers(workers=1)
+    monkeypatch.setattr(browser_workers, "_workers", workers)
+    entered, finish = threading.Event(), threading.Event()
+
+    def render():
+        entered.set()
+        assert finish.wait(3)
+
+    def first():
+        with fit_runtime.final_validation_lane():
+            stage_cache.render_with_cpu_slot(render)
+
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            job = pool.submit(first)
+            try:
+                assert entered.wait(2)
+                with candidate_deadline_scope(time.perf_counter() + .1), fit_runtime.final_validation_lane():
+                    with pytest.raises(TimeoutError):
+                        stage_cache.render_with_cpu_slot(lambda: pytest.fail("expired render started"))
+            finally:
+                finish.set()
+            job.result(timeout=2)
+        assert workers.run(lambda: True)
+    finally:
+        workers.close()

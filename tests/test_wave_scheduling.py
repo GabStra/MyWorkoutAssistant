@@ -392,10 +392,12 @@ def test_render_prefetch_setting_controls_overlap_with_unfinished_generation(
     assert report['metrics']['renderPrefetchWorkers'] == (1 if render_prefetch_enabled else 0)
 
 
+@pytest.mark.parametrize("resume", [False, True])
 def test_split_gpu_hands_first_approved_source_to_reconstruction_while_reviews_continue(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, resume
 ):
     from contextlib import contextmanager
+    from exercise_motion_pkg import fit_runtime, stage_cache
     from exercise_motion_pkg.staged_wave_service import WaveGpuGate
 
     monkeypatch.setattr(wave, "exclusive_gpu_device", lambda: "1")
@@ -471,8 +473,15 @@ def test_split_gpu_hands_first_approved_source_to_reconstruction_while_reviews_c
     monkeypatch.setattr(wave, "review_prepared_source", review)
     monkeypatch.setattr(wave, "generate_candidate_motion", generate)
 
+    passes = []
+    original_attempt = stage_cache.processing_attempt_id()
+
     def finalize(request, **kwargs):
         if request.workspace.name == "first":
+            passes.append((fit_runtime.current_fit_pass().stage, stage_cache.processing_attempt_id()))
+            if resume and len(passes) == 1:
+                assert fit_runtime.defer_fit_until(1, "resume_incomplete_trajectory")
+                return {"selected": None, "candidateResults": [{"status": "needs_motion_processing"}]}
             kwargs["shared_vision_session"].caption_images()
             first_finalized.set()
         return {"selected": {"selectedWearSkeletonPath": str(tmp_path / "wear.json")}}
@@ -490,6 +499,9 @@ def test_split_gpu_hands_first_approved_source_to_reconstruction_while_reviews_c
     assert second_review_finished.is_set()
     assert report["metrics"]["earlyReconstructionOverlap"]
     assert generation_calls == {"first": 1, "second": 1}
+    assert [stage for stage, _ in passes] == ([0, 1] if resume else [0])
+    assert len({attempt for _, attempt in passes}) == len(passes)
+    assert stage_cache.processing_attempt_id() == original_attempt
 
 
 def test_gvhmr_stage_split_keeps_only_two_candidates_in_flight(tmp_path, monkeypatch):

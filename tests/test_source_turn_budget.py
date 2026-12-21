@@ -558,3 +558,64 @@ def test_review_progress_renews_only_live_idle_watchdog():
     hard_limit = {"operationDeadlineEpoch": 300.}
     assert not wave._record_source_review_progress(hard_limit, 267.)
     assert hard_limit["operationDeadlineEpoch"] == 300.
+
+
+def test_source_watchdog_bounds_queue_and_remaining_transport():
+    from exercise_motion_pkg.staged_wave_service import WaveGpuGate
+
+    gate = WaveGpuGate()
+    lane = {"gpu_lane": "llama"}
+    calls = []
+    session = SimpleNamespace(caption_images=lambda **kw: calls.append(kw["request_timeout_seconds"]))
+
+    def submit(seconds):
+        wave._source_model_call(
+            session, (), {"request_timeout_seconds": 240}, accelerator_phase=gate.phase,
+            wave_id="source", lane=lane, deadline_epoch=time.time() + seconds,
+        )
+
+    with gate.phase("other", "final_review", **lane):
+        with pytest.raises(wave.SourceReviewIncomplete):
+            submit(.05)
+    assert not calls
+    submit(10)
+    assert 0 < calls[0] <= 10
+
+
+def test_source_expiry_survives_parallel_scorecard_review(monkeypatch):
+    from exercise_motion_pkg.segment_detection import DetectionWindow
+
+    monkeypatch.setattr(bake, "build_llama_cpp_vision_settings",
+                        lambda _: SimpleNamespace(llama_cpp_parallel=1))
+    session = bake.LazyLlamaCppVisionSession(SimpleNamespace(shared_llama_server=False))
+    session._active_calls = 1
+    # Prevent an unbounded wait if session admission stops honoring the deadline.
+    def release():
+        with session._condition:
+            session._active_calls = 0
+            session._condition.notify_all()
+
+    timer = threading.Timer(1, release)
+    session._ranker = SimpleNamespace(client=SimpleNamespace(
+        caption_images=lambda **kw: pytest.fail("expired request reached transport")))
+    deadline = time.time() + .05
+
+    def caption(**kwargs):
+        return wave._source_model_call(
+            session, (), kwargs, accelerator_phase=None, wave_id="blocked",
+            lane={}, deadline_epoch=deadline,
+        )
+
+    timer.start()
+    try:
+        with pytest.raises(wave.SourceReviewIncomplete, match="VLM slot"):
+            bake.rank_cut_candidates_with_caption_images(
+                candidates=[bake.SourceCutCandidate(str(i), DetectionWindow(i, 0, 1), [])
+                            for i in range(4)],
+                caption_images=caption, max_workers=2, batch_size=2,
+                prompt_builder=lambda _: "", batch_prompt_builder=lambda _: "",
+                parser=lambda *_: None,
+            )
+    finally:
+        timer.cancel()
+        release()

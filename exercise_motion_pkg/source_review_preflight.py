@@ -3,10 +3,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from exercise_motion_pkg import bake_and_rank as bake
-
-
-class SourceReviewIncomplete(RuntimeError):
-    """The bounded source review did not establish a usable verdict."""
+from .source_turn_budget import SourceReviewIncomplete
 
 
 def review_prepared_source(candidate: bake.RankedCandidate, *, request: bake.BakeAndRankRequest,

@@ -193,8 +193,8 @@ def test_candidate_budget_covers_distinct_variants_and_reuses_exact_fit(monkeypa
 
     monkeypatch.setattr(motion, '_fit_observed_cycles', fit)
     with fit_runtime.candidate_fit_session(budget_seconds=100.) as session:
-        motion.fit_controlled_motion({'frames': [], 'variant': 1})
-        _, reused = motion.fit_controlled_motion({'frames': [], 'variant': 1})
+        motion.fit_controlled_motion({'frames': [], 'variant': 1}, timeout_seconds=100.)
+        _, reused = motion.fit_controlled_motion({'frames': [], 'variant': 1}, timeout_seconds=39.)
         assert reused['reusedCandidateFit']
         motion.fit_controlled_motion({'frames': [], 'variant': 2})
         _, exhausted = motion.fit_controlled_motion({'frames': [], 'variant': 3})
@@ -202,6 +202,16 @@ def test_candidate_budget_covers_distinct_variants_and_reuses_exact_fit(monkeypa
         assert session.fit_calls == 2
     assert calls == [100., 40.]
     assert fit_runtime.current_fit_session() is None
+
+
+def test_completed_rejection_reuses_queue_jitter_but_retries_unfinished_or_better_funded_routes():
+    report = {'reason': 'fit_validation_failed', 'checks': {'bodySupport': False},
+              'candidateFitBudget': {'allocatedSeconds': 239.9997}}
+    assert motion._completed_fit_reusable(report, 239.9998)
+    assert not motion._completed_fit_reusable(report, 360.)
+    report['cycleSelectionAttempts'] = [
+        {'reason': 'retained_interval_skipped_insufficient_validation_budget'}]
+    assert not motion._completed_fit_reusable(report, 239.)
 
 
 def test_incomplete_candidate_fit_retries_with_remaining_session_budget(monkeypatch):
@@ -1046,3 +1056,70 @@ def test_acceptance_stalled_helpers_match_prod_timeout_signatures():
         'initialFailedChecks': ['jointRange'],
         'blocks': [{'failedChecks': ['jointRange']}],
     })
+
+
+def test_progressive_fit_yields_only_a_scored_trajectory_and_revalidates(tmp_path, monkeypatch):
+    from test_controlled_motion_pipeline import accepted_payload
+    from exercise_motion_pkg.bake_and_rank import _defer_resumable_fit
+    payload = accepted_payload()
+    payload.pop('fixedRig')
+    payload.pop('controlledMotionFit')
+    for index, frame in enumerate(payload['frames']):
+        frame['joints']['head'][0] += .002*(-1)**index
+    # Shorten just the voluntary first slice, leaving the true caller limit intact.
+    original = motion.fit_time_budget
+    monkeypatch.setattr(motion, 'fit_time_budget', lambda payload, timeout_seconds=None:
+                        0. if timeout_seconds is None else original(payload, timeout_seconds))
+    with fit_runtime.progressive_fit_pass(0) as progress, fit_runtime.candidate_fit_session(tmp_path) as first:
+        _, report = motion.fit_controlled_motion(payload, max_evaluations=3, timeout_seconds=180.)
+        assert report.get('progressiveSliceEnded') and not report['applied'], report.get('reason')
+        assert _defer_resumable_fit(report)
+        assert progress.next_stage == 1
+        assert first.trajectories and first.previously_spent > 0.
+    with fit_runtime.progressive_fit_pass(1), fit_runtime.candidate_fit_session(tmp_path) as second:
+        assert second.previously_spent == first.previously_spent
+        _, resumed = motion.fit_controlled_motion(payload, max_evaluations=3, timeout_seconds=180.)
+        assert resumed.get('resumedTrajectory') and resumed.get('checks')
+        assert not resumed.get('progressiveSliceEnded')
+        assert second.previously_spent > first.previously_spent
+
+
+def test_progressive_fit_rescue_requires_retained_acceptance_progress():
+    report = dict(applied=False, reason='fit_evaluation_limit', trajectoryCheckpointUpdated=True)
+    assert not motion._progressive_fit_resume(report, 1, 120.)
+    report['evaluationContinuation'] = dict(retained=True, acceptanceProgress=dict(improved=True))
+    assert motion._progressive_fit_resume(report, 1, 120.)
+    assert not motion._progressive_fit_resume(report, 1, 1.)
+    assert not motion._progressive_fit_resume(report, 2, 120.)
+    report['evaluationContinuation']['retained'] = False
+    report['boundedRefinement'] = dict(blocks=[dict(acceptanceProgress=dict(improved=True))])
+    assert not motion._progressive_fit_resume(report, 1, 120.)
+    assert not motion._progressive_fit_resume(report, 0, 120.)
+
+
+def test_progressive_fit_runs_on_owner_and_leaves_browser_available(tmp_path, monkeypatch):
+    from threading import get_ident
+    from exercise_motion_pkg import bake_and_rank as bake
+    from exercise_motion_pkg import browser_workers
+    owner = get_ident()
+    workers = browser_workers.BrowserWorkers(workers=1)
+    monkeypatch.setattr(browser_workers, '_workers', workers)
+
+    class StopBeforeRender(Exception):
+        pass
+
+    def before_render(*args, **kwargs):
+        assert get_ident() == owner
+        assert workers.run(get_ident) != owner
+        assert workers.run(fit_runtime.current_fit_pass) is fit_runtime.current_fit_pass()
+        assert bake._defer_resumable_fit(dict(applied=False, progressiveFitResume='resume_incomplete_trajectory'))
+        raise StopBeforeRender
+
+    monkeypatch.setattr(bake, 'load_verified_source_pose_reference', before_render)
+    try:
+        with fit_runtime.progressive_fit_pass(0) as progress, pytest.raises(StopBeforeRender):
+            bake._bake_preview_loops_with_playwright_uncached(tmp_path/'preview.html', [], tmp_path, 3)
+        assert progress.next_stage == 1
+        assert workers.run(fit_runtime.current_fit_pass) is None
+    finally:
+        workers.close()

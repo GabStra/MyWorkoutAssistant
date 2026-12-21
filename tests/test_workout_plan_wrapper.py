@@ -169,7 +169,7 @@ def test_staged_wave_waiter_survives_locked_worker_heartbeat(tmp_path: Path) -> 
         $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Start-StagedBakeWaveJob'
     }, $true)
     $startJob = $function.Find({ param($node)
-        $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Start-Job'
+        $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Start-ThreadJob'
     }, $true)
     $waiterText = ($startJob.CommandElements | Where-Object {
         $_ -is [System.Management.Automation.Language.ScriptBlockExpressionAst]
@@ -186,7 +186,7 @@ def test_staged_wave_waiter_survives_locked_worker_heartbeat(tmp_path: Path) -> 
     '{}' | Set-Content -LiteralPath $statePath
     $lockedState = [IO.File]::Open($statePath, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
     try {
-        $job = Start-Job -ScriptBlock $waiter -ArgumentList '', $waveWorkspace, 'test-wave', 'test-request', $queueRoot
+        $job = Start-ThreadJob -ScriptBlock $waiter -ArgumentList '', $waveWorkspace, 'test-wave', 'test-request', $queueRoot
         Start-Sleep -Milliseconds 1500
         @{requestId='test-request'; waveId='test-wave'; exitCode=0; status='completed'} |
             ConvertTo-Json | Set-Content -LiteralPath (Join-Path $queueRoot 'results/test-request.json')
@@ -1157,7 +1157,7 @@ def test_staged_wave_deadline_supervisor_only_terminates_the_verified_owned_serv
         $ast = [System.Management.Automation.Language.Parser]::ParseFile($env:MOTION_WRAPPER_PATH, [ref]$tokens, [ref]$parseErrors)
         if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
         $functionAst = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Start-StagedBakeWaveJob' }, $true)
-        $startJob = $functionAst.Find({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Start-Job' }, $true)
+        $startJob = $functionAst.Find({ param($node) $node -is [System.Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Start-ThreadJob' }, $true)
         $scriptBlockIndex = -1
         for ($i = 0; $i -lt $startJob.CommandElements.Count; $i++) {
             if ($startJob.CommandElements[$i] -is [System.Management.Automation.Language.CommandParameterAst] -and $startJob.CommandElements[$i].ParameterName -eq 'ScriptBlock') { $scriptBlockIndex = $i + 1; break }
@@ -1183,7 +1183,7 @@ def test_staged_wave_deadline_supervisor_only_terminates_the_verified_owned_serv
             ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $queue 'worker_state.json') -Encoding UTF8
         $global:StagedWaveAmbiguousRecoveryStatus = 'ambiguous_recovery'
         $global:StagedWaveAmbiguousRecoveryExitCode = 76
-        $job = Start-Job -ScriptBlock $waiter -ArgumentList @((Join-Path $wave 'wave.log'), $wave, 'wave', 'request', $queue)
+        $job = Start-ThreadJob -ScriptBlock $waiter -ArgumentList @((Join-Path $wave 'wave.log'), $wave, 'wave', 'request', $queue)
         try {
             if (-not (Wait-Job -Job $job -Timeout 15)) { throw 'The staged-wave waiter did not finish within its fixture bound.' }
             $result = Receive-Job -Job $job
@@ -2801,8 +2801,8 @@ def test_staged_wave_job_returns_only_the_job_after_source_worker_replacement(tm
             param([string]$QueueRoot, [switch]$IncludeLegacyCompatibility, [scriptblock]$Operation)
             return (& $Operation)
         }
-        function Start-Job {
-            param([string]$Name, [scriptblock]$ScriptBlock, [object[]]$ArgumentList)
+        function Start-ThreadJob {
+            param([string]$Name, [scriptblock]$ScriptBlock, [object[]]$ArgumentList, [int]$ThrottleLimit)
             return [pscustomobject]@{ Name = $Name; marker = 'actual-job' }
         }
         foreach ($directoryName in @('requests', 'processing', 'results', 'ambiguous', 'cancelled_runs')) {

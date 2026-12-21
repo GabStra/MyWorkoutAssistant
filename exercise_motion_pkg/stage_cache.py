@@ -2,6 +2,7 @@
 from exercise_motion_pkg.reconstruction_compat import loads_reconstruction_metadata
 """Content-checked checkpoints for expensive deterministic motion stages."""
 from contextlib import contextmanager
+from contextvars import ContextVar
 import hashlib
 import json
 import os
@@ -15,11 +16,29 @@ _locks: dict[str, threading.RLock] = {}
 _file_id_cache_guard = threading.Lock()
 _file_id_cache: dict[str, tuple[int, int, str]] = {}
 PROCESSING_ATTEMPT_ID = uuid.uuid4().hex
+_processing_attempt = ContextVar("motion_processing_attempt", default=None)
+
+
+def processing_attempt_id():
+    return _processing_attempt.get() or PROCESSING_ATTEMPT_ID
+
+
+@contextmanager
+def processing_attempt_scope(*, resume=False):
+    """A refit may invalidate only this job's incomplete checkpoints."""
+    token = _processing_attempt.set(uuid.uuid4().hex if resume else processing_attempt_id())
+    try:
+        yield
+    finally:
+        _processing_attempt.reset(token)
 
 
 def advance_processing_attempt() -> str:
     """Start a new processing attempt so incomplete bake caches must refit."""
     global PROCESSING_ATTEMPT_ID
+    if _processing_attempt.get() is not None:
+        _processing_attempt.set(uuid.uuid4().hex)
+        return processing_attempt_id()
     PROCESSING_ATTEMPT_ID = uuid.uuid4().hex
     return PROCESSING_ATTEMPT_ID
 
@@ -195,4 +214,6 @@ def cached_paths(checkpoint: Path, key: str, compute: Any, *, supporting_outputs
 def render_with_cpu_slot(compute: Any, *, task_name: str | None = None) -> Any:
     """Bound browser CPU pressure while other workers can submit GPU reviews."""
     from exercise_motion_pkg.browser_workers import run_browser_work
+    from .fit_runtime import release_final_validation_lane
+    release_final_validation_lane()
     return run_browser_work(compute, task_name=task_name)

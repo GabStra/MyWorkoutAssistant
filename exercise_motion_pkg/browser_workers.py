@@ -12,7 +12,8 @@ from typing import Any, Callable, Iterator
 
 class BrowserWorkers:
     def __init__(self, workers: int = 4) -> None:
-        self._queue: Queue = Queue()
+        self._queue: Queue = Queue(maxsize=workers)
+        self._space = threading.Condition()
         self._local = threading.local()
         self._lock = threading.Lock()
         self._threads: list[threading.Thread] = []
@@ -29,18 +30,27 @@ class BrowserWorkers:
             return operation()
         task_name = (task_name or getattr(operation, "__qualname__", None) or
                      getattr(operation, "__name__", None) or type(operation).__name__)
+        from .motion_scheduler import check_run_cancelled, current_gpu_stage_deadline, timeout_with_candidate_deadline
+
+        deadline = current_gpu_stage_deadline()
+        submitted = time.perf_counter()
         future = Future()
-        with self._lock:
+        # One waiting job per worker. Never block a producer while holding the
+        # metrics lock that a finishing browser needs before it can drain work.
+        with self._space:
+            while self._queue.full() and not self._closed:
+                check_run_cancelled()
+                self._space.wait(timeout_with_candidate_deadline(.2, deadline, stage_name=task_name))
             if self._closed:
                 raise RuntimeError("Browser workers are closed")
+            check_run_cancelled()
+            timeout_with_candidate_deadline(None, deadline, stage_name=task_name)
             if not self._threads:
                 for index in range(self._workers):
                     thread = threading.Thread(target=self._work, name=f"motion-browser-{index}", daemon=True)
                     self._threads.append(thread)
                     thread.start()
-            # Fit ownership and cancellation belong to the submitting task,
-            # not to the reusable browser thread or its workspace.
-            self._queue.put((future, copy_context(), operation, time.perf_counter(), task_name))
+            self._queue.put_nowait((future, copy_context(), operation, submitted, task_name))
         try:
             while True:
                 try:
@@ -48,6 +58,9 @@ class BrowserWorkers:
                 except TimeoutError:
                     if future.done():
                         raise
+                    check_run_cancelled()
+                    if not future.running():
+                        timeout_with_candidate_deadline(None, deadline, stage_name=task_name)
         except BaseException:
             if not future.cancel():
                 try:
@@ -61,6 +74,8 @@ class BrowserWorkers:
         try:
             while True:
                 job = self._queue.get()
+                with self._space:
+                    self._space.notify()
                 if job is None:
                     break
                 future, context, operation, submitted, task_name = job
@@ -148,12 +163,13 @@ class BrowserWorkers:
                     self._discard_browser()
 
     def close(self) -> None:
-        with self._lock:
+        with self._space:
             if self._closed:
                 return
             self._closed = True
-            for _thread in self._threads:
-                self._queue.put(None)
+            self._space.notify_all()
+        for _thread in self._threads:
+            self._queue.put(None)
         for thread in self._threads:
             thread.join()
 

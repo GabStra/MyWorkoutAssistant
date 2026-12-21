@@ -82,7 +82,7 @@ $decision = [scriptblock]::Create((@(
     (Get-AssignmentText '$stagedWaveReady'),
     (Get-AssignmentText '$shouldYieldDiscoveryForStagedWave'),
     (Get-AssignmentText '$canLaunchDiscovery'), (Get-AssignmentText '$canLaunchBake'),
-    (Get-AssignmentText '$discoveryAndDownloadDrained'), (Get-AssignmentText '$canStartStagedWave'),
+    (Get-AssignmentText '$canStartStagedWave'),
     '@{ ready=$stagedWaveReady; yield=$shouldYieldDiscoveryForStagedWave; discover=$canLaunchDiscovery; bake=$canStartStagedWave }'
 ) -join "`n"))
 $overlapPolicy = [scriptblock]::Create((Get-AssignmentText '$effectiveGpuDiscoveryBakeOverlap') + "`n`$effectiveGpuDiscoveryBakeOverlap")
@@ -111,7 +111,7 @@ $stagedWavesEnabled = $true
 $stagedWaveIndex = 0
 $StagedWaveSize = 32
 $StagedWaveMaxWaitSeconds = 300
-$effectiveMaxConcurrentStagedWaves = 1
+$stagedRequestLimit = 1
 
 $recoveryWorkspace = Join-Path ([System.IO.Path]::GetTempPath()) ("motion-source-recovery-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $recoveryWorkspace | Out-Null
@@ -288,7 +288,7 @@ if (-not $result.ready -or $result.yield -or -not $result.bake -or -not $result.
 $avoidGpuDiscoveryBakeOverlap = $true
 $discoveryRunningJobs = @(1)
 $result = & $decision
-if (-not $result.ready -or $result.yield -or $result.bake -or $result.discover) { throw 'A ready item must drain active source work without admitting queued work or starting reconstruction.' }
+if (-not $result.ready -or -not $result.yield -or $result.bake -or $result.discover) { throw 'One ready item must request a safe yield without overlapping GPU work.' }
 $pendingBakeItems = @(1..32)
 $result = & $decision
 if (-not $result.yield -or $result.bake -or $result.discover) { throw 'A full ready queue must request cooperative yield at the configured cap.' }
@@ -300,17 +300,31 @@ $pendingBakeItems = @(1..32)
 $discoveryRunningJobs = @()
 $result = & $decision
 if (-not $result.ready -or -not $result.bake) { throw 'Full batch should start immediately.' }
-$effectiveMaxConcurrentStagedWaves = 0
+$stagedRequestLimit = 0
 $result = & $decision
 if (-not $result.ready -or $result.bake -or $result.discover) { throw 'A ready cohort must wait for GPU admission without starting more GPU discovery.' }
-$effectiveMaxConcurrentStagedWaves = 1
+$stagedRequestLimit = 1
 
-# Handoff drains ready work only up to StagedWaveSize.
+$discover = [scriptblock]::Create((Get-AssignmentText '$splitDiscoveryTurns') + "`n`$splitDiscoveryTurns")
+$continuousItems = $posePrefilterUsesGpu = $true
+$workItems = @(1,2)
+$llamaParallelSlots = 4
+$visionLlmWorkersExplicit = $false
+$DiscoveryWorkers = $null
+if (-not (& $discover)) { throw 'Split discovery must allow a sibling when a model request stalls' }
+$DiscoveryWorkers = 1
+if (& $discover) { throw 'Explicit discovery capacity must be preserved' }
+$DiscoveryWorkers = $null
+$llamaParallelSlots = 1
+if (& $discover) { throw 'A single model slot must not be oversubscribed' }
+$continuousItems = $false
+
+# Hand off a singleton even when the device must serialize requests.
 $handoff = $ast.Find({ param($node)
-    $node -is [System.Management.Automation.Language.WhileStatementAst] -and
-    $node.Condition.Extent.Text -match '\$waveItems\.Count -lt \$StagedWaveSize'
+    $node -is [System.Management.Automation.Language.AssignmentStatementAst] -and
+    $node.Left.Extent.Text -eq '$waveItems' -and $node.Right.Extent.Text -eq '@($waveItem)'
 }, $true)
-if (-not $handoff) { throw 'Wave handoff must preserve StagedWaveSize as a maximum.' }
+if (-not $handoff) { throw 'Each staged request must contain a single exercise.' }
 
 # Cached review work must not consume this run's bounded CPU preparation buffer.
 $prefetchLoop = $ast.Find({ param($node)
@@ -326,7 +340,7 @@ $pendingDiscoveryItems = @(1..42 | ForEach-Object { [pscustomobject]@{ prefetchR
 if (-not (& $prefetchDecision)) { throw 'Cached source-review backlog blocked CPU preparation.' }
 $pendingDiscoveryItems += @(1..40 | ForEach-Object { [pscustomobject]@{ prefetchReused = $false } })
 if (& $prefetchDecision) { throw 'CPU preparation buffer is not bounded.' }
-Write-Output 'Scheduling checks passed: partial wait, full batch, empty queue, and exclusive GPU ownership.'
+Write-Output 'Scheduling checks passed: singleton, full queue, empty queue, and exclusive GPU ownership.'
 
 # Execute the production yield block without starting any job or GPU work.
 $yieldBlock = $ast.Find({ param($node)
@@ -334,7 +348,7 @@ $yieldBlock = $ast.Find({ param($node)
     $node.Clauses[0].Item1.Extent.Text -eq '$shouldYieldDiscoveryForStagedWave'
 }, $true)
 if (-not $yieldBlock) { throw 'Missing cooperative discovery yield block.' }
-$testDirectory = Join-Path $root ('build/test-discovery-yield/' + [guid]::NewGuid().ToString('N'))
+$testDirectory = Join-Path ([IO.Path]::GetTempPath()) ('motion-discovery-yield-' + [guid]::NewGuid().ToString('N'))
 [void][System.IO.Directory]::CreateDirectory($testDirectory)
 $discoveryRunningJobs = @([pscustomobject]@{ WorkItem = [pscustomobject]@{
     exerciseCandidatesPath = Join-Path $testDirectory 'youtube_candidates.json'; exerciseName = 'Test movement'

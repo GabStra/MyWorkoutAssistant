@@ -24,6 +24,11 @@ def test_low_memory_scope_preserves_arguments_and_leaves_host_headroom(monkeypat
     monkeypatch.setattr(resource_budget, "_pool_memory_capacity", lambda: 2)
     monkeypatch.setattr(resource_budget, "logical_core_count", lambda: 4)
     assert resource_budget.cpu_fit_slot_limit() == 2
+    monkeypatch.setattr(resource_budget, "_pool_memory_capacity", lambda: 10)
+    assert resource_budget.cpu_fit_slot_limit() == 3
+    assert resource_budget.heavy_fit_slot_limit() == resource_budget.browser_worker_limit() == 2
+    monkeypatch.setattr(resource_budget, "_pool_memory_capacity", lambda: 9)
+    assert resource_budget.heavy_fit_slot_limit() == 1
     monkeypatch.setattr(resource_budget, "logical_core_count", lambda: 1)
     assert resource_budget.cpu_fit_slot_limit() == 1
     monkeypatch.setattr(resource_budget, "logical_core_count", lambda: 4)

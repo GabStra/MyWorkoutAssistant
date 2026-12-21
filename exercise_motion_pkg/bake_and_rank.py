@@ -9,6 +9,7 @@ from exercise_motion_pkg.acceptance import (
     selected_fit_receipt_problem,
     postprocess_geometry_rejections,
 )
+from exercise_motion_pkg.source_turn_budget import SourceReviewIncomplete
 from exercise_motion_pkg.source_frame_clock import reuse_verified_clock_decodes
 from exercise_motion_pkg.artifact_state import (
     BOUNDED_MOVEMENT_REBAKE,
@@ -4875,7 +4876,10 @@ class LazyLlamaCppVisionSession:
 
         set_current_candidate_deadline(deadline)
 
-    def caption_endpoint_images(self, *, frame_paths: list[Path], prompt: str, **kwargs: Any) -> str:
+    def caption_endpoint_images(
+        self, *, frame_paths: list[Path], prompt: str,
+        on_miss: Callable[..., str] | None = None, **kwargs: Any,
+    ) -> str:
         """Reuse exact, deterministic observations across overlapping windows and GPU swaps."""
         with self._condition:
             if self._closed:
@@ -4884,9 +4888,11 @@ class LazyLlamaCppVisionSession:
             remaining = deadline - time.perf_counter() if deadline is not None else None
         if remaining is not None and remaining <= 0:
             raise CandidateWallTimeBudgetExpired("Candidate budget expired before endpoint observation.")
+        # A staged source callback owns admission and the current operation deadline.
+        caption = on_miss or self.caption_images
         temperature = kwargs.get("temperature", self.settings.llama_cpp_temperature)
         if temperature != 0:
-            return self.caption_images(frame_paths=frame_paths, prompt=prompt, **kwargs)
+            return caption(frame_paths=frame_paths, prompt=prompt, **kwargs)
         settings = vlm_settings_with_file_identities({
             key: value for key, value in vars(self.settings).items() if key.startswith("llama_cpp_")
         })
@@ -4904,7 +4910,7 @@ class LazyLlamaCppVisionSession:
         try:
             return self._endpoint_observations.get_or_compute(
                 frame_paths=frame_paths, prompt=prompt, settings=settings, timeout=timeout,
-                compute=lambda: self.caption_images(frame_paths=frame_paths, prompt=prompt, **kwargs),
+                compute=lambda: caption(frame_paths=frame_paths, prompt=prompt, **kwargs),
                 cacheable=valid_observation,
             )
         except TimeoutError:
@@ -4919,7 +4925,7 @@ class LazyLlamaCppVisionSession:
         return self._shared is not None and (
             self._shared.stop_intent_live() or self._shared.resident_compute_intent_live())
 
-    def _shared_request_admitted_locked(self) -> bool:
+    def _shared_request_admitted_locked(self, deadline) -> bool:
         # Sessions count admitted requests through the coordinator's counted
         # scopes (not absolute publishes) so concurrent client-level counts in
         # this same pid add up instead of clobbering each other.
@@ -4927,7 +4933,7 @@ class LazyLlamaCppVisionSession:
             from exercise_motion_pkg.motion_scheduler import monotonic_deadline_from_perf_counter
 
             return self._shared.try_begin_counted_request(
-                deadline=monotonic_deadline_from_perf_counter(self._candidate_deadlines.get())
+                deadline=monotonic_deadline_from_perf_counter(deadline)
             )
         return True
 
@@ -4935,7 +4941,15 @@ class LazyLlamaCppVisionSession:
         if self._shared is not None:
             self._shared.end_counted_request()
 
-    def caption_images(self, *args: Any, **kwargs: Any) -> str:
+    def caption_images(self, *args: Any, operation_deadline: float | None = None, **kwargs: Any) -> str:
+        # A source idle deadline also bounds session admission. Shared wait
+        # accounting can extend the active turn, never this individual call.
+        def effective_deadline():
+            candidate = self._candidate_deadlines.get()
+            if operation_deadline is None:
+                return candidate
+            return operation_deadline if candidate is None else min(operation_deadline, candidate)
+
         queued_at = time.perf_counter()
         with self._condition:
             wait_checkpoint = queued_at
@@ -4957,9 +4971,13 @@ class LazyLlamaCppVisionSession:
 
             def remaining_wait_seconds() -> float | None:
                 callback = self._candidate_wait_remaining_callbacks.get()
-                if callback is None:
-                    return None
-                return max(0.0, float(callback()))
+                remaining = max(0.0, float(callback())) if callback else None
+                if operation_deadline is None:
+                    return remaining
+                available = operation_deadline - time.perf_counter()
+                if available <= 0:
+                    raise CandidateWallTimeBudgetExpired("Source budget expired waiting for a VLM slot.")
+                return available if remaining is None else min(available, remaining)
 
             while True:
                 # Once CUDA-exclusive work is queued, drain it before admitting
@@ -4974,7 +4992,7 @@ class LazyLlamaCppVisionSession:
                 ):
                     if self._closed:
                         raise RuntimeError("llama.cpp vision session was already closed.")
-                    deadline = self._candidate_deadlines.get()
+                    deadline = effective_deadline()
                     if deadline is not None and time.perf_counter() >= deadline:
                         raise CandidateWallTimeBudgetExpired("Candidate budget expired waiting for a VLM slot.")
                     wait_timeout = 0.25
@@ -5029,19 +5047,19 @@ class LazyLlamaCppVisionSession:
                         startupSeconds=round(startup_seconds, 3),
                         gpuLockWaitSeconds=round(float(gpu_lock_wait_seconds), 3),
                     )
-                    deadline = self._candidate_deadlines.get()
+                    deadline = effective_deadline()
                     if deadline is not None and time.perf_counter() >= deadline:
                         raise CandidateWallTimeBudgetExpired(
                             "Candidate budget expired waiting for VLM startup."
                         )
                 ranker = self._ranker
-                if not self._shared_request_admitted_locked():
-                    self._condition.wait(timeout=0.25)
+                if not self._shared_request_admitted_locked(effective_deadline()):
+                    self._condition.wait(timeout=min(0.25, remaining_wait_seconds() or 0.25))
                     account_wait()
                     continue
                 self._active_calls += 1
                 self._peak_active_calls = max(self._peak_active_calls, self._active_calls)
-                candidate_deadline = self._candidate_deadlines.get()
+                candidate_deadline = effective_deadline()
                 break
             self.queue_wait_seconds += time.perf_counter() - queued_at
         candidate_budget_limited_request = False
@@ -6464,6 +6482,8 @@ def materialize_selection_candidate(
     materialized_quality_rescore_enabled: bool,
     final_output_caption_images: Callable[..., str] | None = None,
 ) -> tuple[SelectedArtifact | None, SelectedArtifact | None]:
+    from .fit_runtime import ensure_final_validation_lane
+    ensure_final_validation_lane()
     item, ranking = original
     selection_block_reason = selection_blocking_ranking_reason(ranking)
     if selection_block_reason is not None:
@@ -9301,6 +9321,10 @@ def final_output_validation_metrics(
                           hardRejectionReasons=["required_source_review_unavailable"],
                           rejectionReasons=["required_source_review_unavailable"])
         return result
+    # Rendering and deterministic validation are complete. Release admission
+    # before the first model queue wait, including all subsequent review calls.
+    from .fit_runtime import release_final_validation_lane
+    release_final_validation_lane()
     try:
         observations = validate_final_output_with_caption_images(item, ranking, request=request,
                             caption_images=caption_images, deterministic_metrics=deterministic_metrics)
@@ -26747,6 +26771,8 @@ def run_bake_and_rank_pipeline(
     prepared_candidates: Sequence[RankedCandidate] | None = None,
     prepared_candidate_video_paths: Mapping[str, Path] | None = None,
 ) -> dict[str, Any]:
+    from .fit_runtime import ensure_final_validation_lane
+    ensure_final_validation_lane()
     if request.pre_reconstruction_source_validation and preview_baker is None:
         from .runtime_preflight import scene_backend
         scene_backend()
@@ -30405,8 +30431,26 @@ def process_ranked_candidates_until_final_selection(
                 _, missing = _interval_review_outcome(rejected_primary, reasons)
                 fallback = bool(rejected_primary and not selected_primary and not missing
                                 and "final_output_needs_retry" not in reasons)
-            if fallback and (
-                    candidate_deadline is None or time.perf_counter() < candidate_deadline):
+            if fallback:
+                from .controlled_motion import MIN_USEFUL_FIT_SECONDS
+                from .fit_runtime import CandidateFitSession, defer_fit_until
+
+                # The parent inherits actual spending, not the derived cycle's
+                # extended allowance or a cached artifact's historical budget.
+                workspace = request.workspace / ranked_candidate.workspace_slug
+                remaining = CandidateFitSession(workspace).remaining()
+                if candidate_deadline is not None:
+                    remaining = min(remaining, candidate_deadline - time.perf_counter())
+                if remaining < MIN_USEFUL_FIT_SECONDS:
+                    result["intervalFallbackSkippedReason"] = "insufficient_parent_fit_budget"
+                    fallback = False
+                elif not local_review_items and defer_fit_until(2, "verified_parent_interval"):
+                    # The complete cycle rejection is checkpointed separately.
+                    # Never carry a pending review across an interval change.
+                    result.update(status="needs_motion_processing",
+                                  progressiveFitDeferred="verified_parent_interval")
+                    fallback = False
+            if fallback:
                 # Same prepared candidate, fit ledger and absolute deadline. An
                 # interval rejection is not a new source or reconstruction attempt.
                 first_result = result
@@ -31181,9 +31225,19 @@ def _support_fit_failure_details(payload):
     }}
 
 
+def _record_fit_session_spending(artifacts, session):
+    # The next attempt inherits all fit time, including corrections that never
+    # became artifacts. A speculative prefetch has its own smaller budget.
+    if session.automatic_final_budget:
+        for artifact in artifacts:
+            artifact.preview_bake_diagnostics["fitSessionSpentSeconds"] = session.previously_spent
+
+
 def incomplete_controlled_fit_diagnostics(baked_artifacts):
     """Summarize the candidate fit whose incomplete result blocked review."""
-    from .controlled_motion import controlled_fit_processing_incomplete
+    from .controlled_motion import (
+        controlled_fit_processing_incomplete, controlled_retry_minimum_budget_seconds,
+    )
 
     has_applied_controlled_motion = any(
         isinstance(artifact.export_payload.get("controlledMotionFit"), dict)
@@ -31194,6 +31248,7 @@ def incomplete_controlled_fit_diagnostics(baked_artifacts):
         return None
 
     diagnostics = None
+    retry_funded = False
     incomplete_fits = []
     for artifact in baked_artifacts:
         controlled = artifact.export_payload.get("controlledMotionFit")
@@ -31213,10 +31268,23 @@ def incomplete_controlled_fit_diagnostics(baked_artifacts):
             "supportInitializationSeconds": controlled.get("supportInitializationSeconds"),
             "candidateFitBudget": controlled.get("candidateFitBudget"),
         })
-        # The first incomplete fit still owns retry decisions. Sibling budgets
-        # are snapshots at different times and must not be combined.
-        if diagnostics is not None:
+        # Re-evaluate each unfinished route against its own cap. The dependent
+        # cycle's larger allowance cannot be spent on its earlier parent.
+        budget = controlled.get("candidateFitBudget")
+        spent = artifact.preview_bake_diagnostics.get("fitSessionSpentSeconds")
+        if diagnostics is not None and (retry_funded or spent is None):
             continue
+        if (spent is not None and isinstance(budget, dict)
+                and isinstance(budget.get("seconds"), (int, float))):
+            remaining = max(0., budget["seconds"] - spent)
+            budget = {**budget, "remainingSeconds": remaining}
+            funded = remaining >= controlled_retry_minimum_budget_seconds(controlled)
+            if diagnostics is not None and not funded:
+                continue
+            retry_funded = funded
+        else:
+            # Unknown or speculative budgets cannot prove exhaustion.
+            retry_funded = True
         diagnostics = {
             "incompleteArtifactFits": incomplete_fits,
             "controlledMotionFit": {
@@ -31237,7 +31305,6 @@ def incomplete_controlled_fit_diagnostics(baked_artifacts):
         }
         if review_required:
             diagnostics["controlledMotionFit"]["reviewRequired"] = True
-        budget = controlled.get("candidateFitBudget")
         if isinstance(budget, dict):
             diagnostics["candidateFitBudget"] = budget
     return diagnostics
@@ -31341,6 +31408,8 @@ def process_ranked_candidate(
     interval_pass: str | None = None,
     deadline: float | None = None,
 ) -> dict[str, Any]:
+    from .fit_runtime import ensure_final_validation_lane
+    ensure_final_validation_lane()
     candidate_started = time.perf_counter()
     candidate_workspace = request.workspace / ranked_candidate.workspace_slug
     result_payload: dict[str, Any] = {
@@ -31777,6 +31846,13 @@ def process_ranked_candidate(
             request.review_frames,
             **preview_baker_kwargs,
         )
+        from .fit_runtime import current_fit_pass
+        progress = current_fit_pass()
+        if not baked_artifacts and progress and progress.next_stage is not None:
+            result_payload.update(status="needs_motion_processing", progressiveFitDeferred=progress.reason)
+            record_timing_seconds(result_payload, "previewBakeSeconds", stage_started)
+            write_candidate_bake_manifest(candidate_workspace, result_payload)
+            return result_payload
         preview_bake_diagnostics = [
             artifact.preview_bake_diagnostics
             for artifact in baked_artifacts
@@ -32395,7 +32471,7 @@ def generate_candidate_motion(
                     "Independent source review is required before reconstruction.",
                     reason_tags=["source_cut_review_required"],
                 )
-            from .source_review_preflight import SourceReviewIncomplete, review_prepared_source
+            from .source_review_preflight import review_prepared_source
 
             try:
                 review_prepared_source(
@@ -43615,9 +43691,10 @@ def bake_preview_loops_with_playwright(
 ) -> list[BakedLoopArtifact]:
     from dataclasses import asdict
     from exercise_motion_pkg.stage_cache import (
-        cache_key_with_components, load_stage_with_reason, save_stage, stage_lock, render_with_cpu_slot,
-        PROCESSING_ATTEMPT_ID, record_key_components,
+        cache_key_with_components, load_stage_with_reason, save_stage, stage_lock,
+        processing_attempt_id, record_key_components,
     )
+    attempt_id = processing_attempt_id()
 
     # A fallback has a different loop inventory. Keep it from evicting
     # the primary checkpoint on each bounded retry of the same candidate.
@@ -43871,7 +43948,7 @@ def bake_preview_loops_with_playwright(
                 outputs = []
             if outputs:
                 consumed = dict(cached)
-                consumed["processingAttemptId"] = f"consumed:{PROCESSING_ATTEMPT_ID}"
+                consumed["processingAttemptId"] = f"consumed:{attempt_id}"
                 save_stage(checkpoint, key, consumed, outputs)
         return artifacts
 
@@ -43880,7 +43957,7 @@ def bake_preview_loops_with_playwright(
         if cached is None:
             bake_lookup["outcome"] = miss_reason or "checkpoint_paths_not_verified"
             return None
-        if cached.get("processingAttemptId", PROCESSING_ATTEMPT_ID) != PROCESSING_ATTEMPT_ID:
+        if cached.get("processingAttemptId", attempt_id) != attempt_id:
             bake_lookup["outcome"] = "attempt_scope_invalidated"
             return None
         restored_inventory = cached_eligible_inventory(cached)
@@ -43920,8 +43997,8 @@ def bake_preview_loops_with_playwright(
         from .fit_runtime import candidate_fit_session, SpeculativePrefetchAbandoned
         if should_abort_speculative():
             raise SpeculativePrefetchAbandoned()
-        with candidate_fit_session(candidate_workspace):
-            return _bake_preview_loops_with_playwright_uncached(
+        with candidate_fit_session(candidate_workspace) as session:
+            baked = _bake_preview_loops_with_playwright_uncached(
                 preview_html_path, eligible_loops, candidate_workspace, review_frames,
                 rank_preview_variants=rank_preview_variants, adaptive_preview_settings=adaptive_preview_settings,
                 max_adaptive_preview_settings=max_adaptive_preview_settings, caption_images=caption_images,
@@ -43936,10 +44013,12 @@ def bake_preview_loops_with_playwright(
                 **({"independent_pending_support": True} if independent_pending_support else {}),
             )
 
-    artifacts = render_with_cpu_slot(
-        bake_candidate,
-        task_name="preview_loop_bake_and_fit",
-    )
+            _record_fit_session_spending(baked, session)
+            return baked
+
+    artifacts = bake_candidate()
+    if not artifacts:
+        return artifacts
     entries = []
     outputs = []
     for index, artifact in enumerate(artifacts):
@@ -43963,7 +44042,7 @@ def bake_preview_loops_with_playwright(
            for artifact in artifacts):
         # Prefetch and final processing share this attempt. Reuse its
         # unresolved result once, but retry it in a later process/run.
-        cache_payload["processingAttemptId"] = PROCESSING_ATTEMPT_ID
+        cache_payload["processingAttemptId"] = attempt_id
     with stage_lock(checkpoint):
         if should_abort_speculative():
             raise SpeculativePrefetchAbandoned()
@@ -44214,7 +44293,33 @@ def _preview_fit_loop_order(eligible_loops: list[EligibleLoop]) -> list[Eligible
 _UNSET_REFERENCE = object()
 
 
-@browser_worker(task_name="preview_loop_bake_and_fit")
+def _defer_resumable_fit(report):
+    # Only the owning finalizer can schedule another pass from the fit receipt.
+    from .fit_runtime import current_fit_pass, defer_fit_until
+    progress = current_fit_pass()
+    return bool(progress and progress.stage < 2 and isinstance(report, dict)
+                and not report.get("applied") and report.get("progressiveFitResume")
+                and defer_fit_until(progress.stage + 1, report["progressiveFitResume"]))
+
+
+def _with_preview_page(path, operation, *, task_name, diagnostics=None):
+    """Only page operations run on the Chromium thread. Never transfer a live page."""
+    from .stage_cache import render_with_cpu_slot
+
+    def run():
+        started = time.perf_counter()
+        with browser_session(launch_chromium_browser) as browser:
+            page = browser.new_page(viewport={"width": 960, "height": 720}, device_scale_factor=1)
+            page.goto(path.resolve().as_uri(), wait_until="domcontentloaded")
+            page.wait_for_function("() => window.exerciseMotionAutomation != null")
+            if diagnostics is not None:
+                diagnostics["browserStartupAndPageReadySeconds"] += time.perf_counter() - started
+            return operation(page)
+
+    return render_with_cpu_slot(run, task_name=task_name)
+
+
+
 def _bake_preview_loops_with_playwright_uncached(
     preview_html_path: Path,
     eligible_loops: list[EligibleLoop],
@@ -44299,35 +44404,14 @@ def _bake_preview_loops_with_playwright_uncached(
     browser_preview_html_path, staged_preview_temp = stage_preview_for_browser_if_needed(
         preview_html_path
     )
-    browser_ctx = None
-    page = None
-
-    def ensure_browser_page():
-        nonlocal browser_ctx, page
-        if page is not None:
-            return page
-        open_started = time.perf_counter()
-        browser_ctx = browser_session(launch_chromium_browser)
-        active_browser = browser_ctx.__enter__()
-        page = active_browser.new_page(viewport={"width": 960, "height": 720}, device_scale_factor=1)
-        page.goto(browser_preview_html_path.resolve().as_uri(), wait_until="networkidle")
-        page.wait_for_function("() => window.exerciseMotionAutomation != null")
-        preview_bake_diagnostics["browserStartupAndPageReadySeconds"] += (
-            time.perf_counter() - open_started
+    def evaluate_preview(*args):
+        return _with_preview_page(
+            browser_preview_html_path, lambda page: page.evaluate(*args),
+            task_name="preview_export", diagnostics=preview_bake_diagnostics,
         )
-        return page
-
-    def close_browser_page():
-        nonlocal browser_ctx, page
-        ctx = browser_ctx
-        browser_ctx = None
-        page = None
-        if ctx is not None:
-            ctx.__exit__(None, None, None)
 
     try:
-        page = ensure_browser_page()
-        payload_summary = page.evaluate("() => window.exerciseMotionAutomation.getPayloadSummary()")
+        payload_summary = evaluate_preview("() => window.exerciseMotionAutomation.getPayloadSummary()")
         motion_tuning_enabled = bool(
             payload_summary.get("motionTuningEnabled", True)
             if isinstance(payload_summary, dict)
@@ -44428,8 +44512,7 @@ def _bake_preview_loops_with_playwright_uncached(
                     expected_parent_frame_bounds: tuple[int, int] | None = None,
                 ) -> dict[str, Any]:
                     export_started = time.perf_counter()
-                    active_page = ensure_browser_page()
-                    baked = active_page.evaluate(
+                    baked = evaluate_preview(
                         """({ loopIndex, startSeconds, endSeconds, explicitFrameRange,
                               explicitTimeRange, startFrame, endFrame, options }) =>
                             explicitFrameRange
@@ -44735,8 +44818,8 @@ def _bake_preview_loops_with_playwright_uncached(
                         source_support_evidence=artifact_source_support_evidence,
                     )
                     source_fit_started = time.perf_counter()
-                    close_browser_page()
-                    export_payload, _ = constrain_baked_payload_to_source_articulation(
+                    from .fit_runtime import fit_browser_payload
+                    export_payload, _ = fit_browser_payload(
                         export_payload,
                         source_foot_support_evidence=(
                             baked_source_support_evidence(
@@ -44762,6 +44845,8 @@ def _bake_preview_loops_with_playwright_uncached(
                     preview_bake_diagnostics["sourceArticulationFitSeconds"] += source_fit_elapsed
                     from .controlled_motion import controlled_fit_unusable_for_more_preview_work
                     fit_report = export_payload.get("controlledMotionFit")
+                    if _defer_resumable_fit(fit_report):
+                        return []
                     if isinstance(fit_report, dict):
                         loop_diagnostics["controlledFitReportedSeconds"] += float(
                             fit_report.get("elapsedSeconds") or 0.0
@@ -45033,6 +45118,16 @@ def _bake_preview_loops_with_playwright_uncached(
                     needs_refit = needs_renderer_contact_fit or bool(correction_metrics.get("applied"))
                     can_refit = (correction_fit_timeout is None or correction_fit_timeout
                                  >= SOURCE_CONFIRMED_CYCLE_MINIMUM_BUDGET_SECONDS)
+                    from .controlled_motion import _completed_fit_reusable, MIN_USEFUL_FIT_SECONDS
+                    from .fit_runtime import defer_fit_until
+                    fit_report = export_payload.get("controlledMotionFit")
+                    if (needs_refit and can_refit and pre_fit_fidelity is None
+                            and isinstance(fit_report, dict) and fit_report.get("candidateFitBudget")
+                            and correction_fit_timeout is not None
+                            and correction_fit_timeout >= retained_reserve + MIN_USEFUL_FIT_SECONDS
+                            and _completed_fit_reusable(fit_report, correction_fit_timeout - retained_reserve)
+                            and defer_fit_until(1, "source_contact_correction")):
+                        return []
                     if needs_renderer_contact_fit and can_refit:
                         used_renderer_contact_ik = True
                         corrected_options = {
@@ -45076,9 +45171,8 @@ def _bake_preview_loops_with_playwright_uncached(
                             selection_evidence=lineage_evidence,
                             source_parent_payload=lineage_parent_payload,
                         )
-                        close_browser_page()
                         corrected_payload, articulation_constraint = (
-                            constrain_baked_payload_to_source_articulation(
+                            fit_browser_payload(
                                 corrected_payload,
                                 source_foot_support_evidence=corrected_raw_support_evidence,
                                 exercise_motion_contract=exercise_motion_contract,
@@ -45098,6 +45192,8 @@ def _bake_preview_loops_with_playwright_uncached(
                                 lineage_parent_payload=lineage_parent_payload,
                             )
                         )
+                        if _defer_resumable_fit(corrected_payload.get("controlledMotionFit")):
+                            return []
                         if not used_renderer_contact_ik:
                             correction_metrics = {**correction_metrics,
                                                   "articulationConstraint": articulation_constraint}
@@ -45246,7 +45342,9 @@ def _bake_preview_loops_with_playwright_uncached(
                             ] = bool(correction_metrics.get("applied"))
             preview_bake_diagnostics["artifacts"].append(loop_diagnostics)
             if stop_after_incomplete_fit:
-                if eligible_loop.artifact_class == FULL_CLIP_BAKE:
+                if eligible_loop.artifact_class == FULL_CLIP_BAKE and any(
+                    loop.artifact_class == CYCLE_SELECTION for loop in eligible_loop_queue
+                ):
                     # Keep only one source-preflight-passed interval that was
                     # not already fit by the parent. It receives the normal
                     # fit, artifact-state, and acceptance gates below.
@@ -45268,7 +45366,6 @@ def _bake_preview_loops_with_playwright_uncached(
         ):
             # No variant can continue through review. Still persist the final
             # deterministic rejection gate without spending time on videos.
-            close_browser_page()
             reference = source_pose_reference
             for artifact in artifacts:
                 payload = artifact.export_payload
@@ -45287,14 +45384,15 @@ def _bake_preview_loops_with_playwright_uncached(
                 write_json_atomic(artifact.skeleton_path, payload)
         else:
             render_started = time.perf_counter()
-            active_page = ensure_browser_page()
             render_prechecked_baked_artifacts(
-                active_page,
+                None,
                 artifacts,
                 candidate_workspace,
                 exercise_motion_contract=exercise_motion_contract,
                 cached_source_pose_reference=source_pose_reference,
                 cached_source_camera_reference=source_camera_reference,
+                preview_path=browser_preview_html_path,
+                browser_diagnostics=preview_bake_diagnostics,
             )
             render_elapsed = time.perf_counter() - render_started
             preview_bake_diagnostics["artifactReviewRenderSeconds"] += render_elapsed
@@ -45309,14 +45407,13 @@ def _bake_preview_loops_with_playwright_uncached(
                     if artifact.review_video_path.exists() else 0
                 )
     finally:
-        close_browser_page()
+        if staged_preview_temp is not None:
+            staged_preview_temp.cleanup()
     write_json_atomic(candidate_workspace / "preview_bake_diagnostics.json", preview_bake_diagnostics)
     for artifact in artifacts:
         artifact.preview_bake_diagnostics["aggregate"] = {
             key: value for key, value in preview_bake_diagnostics.items() if key != "artifacts"
         }
-    if staged_preview_temp is not None:
-        staged_preview_temp.cleanup()
     return artifacts
 
 
@@ -46390,6 +46487,8 @@ def render_prechecked_baked_artifacts(
     exercise_motion_contract: dict[str, Any] | None = None,
     cached_source_pose_reference: Any = _UNSET_REFERENCE,
     cached_source_camera_reference: Any = _UNSET_REFERENCE,
+    preview_path: Path | None = None,
+    browser_diagnostics: dict[str, Any] | None = None,
 ) -> None:
     if cached_source_pose_reference is not _UNSET_REFERENCE:
         source_pose = cached_source_pose_reference
@@ -46464,13 +46563,22 @@ def render_prechecked_baked_artifacts(
             continue
         indices = dense_loop_review_video_frame_indices(payload)
         capture_started = time.perf_counter()
-        urls = render_baked_wear_frames_with_playwright(
-            page, export_payload=payload, frame_indices=indices, options=artifact.settings_options)
+        def capture(active_page):
+            return render_baked_wear_frames_with_playwright(
+                active_page, export_payload=payload, frame_indices=indices, options=artifact.settings_options)
+
+        urls = capture(page) if preview_path is None else _with_preview_page(
+            preview_path, capture, task_name="review_frames", diagnostics=browser_diagnostics,
+        )
         if isinstance(diagnostics, dict):
             diagnostics["reviewFrameCaptureSeconds"] = time.perf_counter() - capture_started
         fps = parse_review_video_fps(payload, frame_count=len(urls))
         video_write_started = time.perf_counter()
-        encoded_path, quality = write_validated_review_video_from_data_urls(urls, artifact.review_video_path, fps=fps)
+        from .motion_scheduler import cpu_resource_slot
+        with cpu_resource_slot():
+            encoded_path, quality = write_validated_review_video_from_data_urls(
+                urls, artifact.review_video_path, fps=fps,
+            )
         if isinstance(diagnostics, dict):
             diagnostics["reviewVideoWriteAndQualityCheckSeconds"] = (
                 time.perf_counter() - video_write_started
@@ -51167,7 +51275,6 @@ def preview_options_changed(
     return any(before.get(option_id) != after.get(option_id) for option_id in option_ids)
 
 
-@browser_worker(task_name="selected_time_range_bake")
 def bake_preview_time_range_with_playwright(
     *,
     preview_html_path: Path,
@@ -51255,10 +51362,8 @@ def bake_preview_time_range_with_playwright(
     except ImportError as exc:
         raise RuntimeError("Playwright is required for LLM-selected section baking. Install with: pip install playwright && playwright install chromium") from exc
 
-    with browser_session(launch_chromium_browser) as browser:
-        page = browser.new_page(viewport={"width": 960, "height": 720}, device_scale_factor=1)
-        page.goto(preview_html_path.resolve().as_uri(), wait_until="networkidle")
-        page.wait_for_function("() => window.exerciseMotionAutomation != null")
+    def export_range(page):
+        nonlocal effective_options
         export_payload = page.evaluate(
             """({ startSeconds, endSeconds, options }) => window.exerciseMotionAutomation.bakeTimeRange(startSeconds, endSeconds, options)""",
             {
@@ -51290,89 +51395,99 @@ def bake_preview_time_range_with_playwright(
                     "options": effective_options,
                 },
             )
-        if source_camera_reference is not None:
-            export_payload["sourcePoseCameraReference"] = copy.deepcopy(
-                source_camera_reference
-            )
-        if isinstance(source_support_evidence, dict):
-            local_source_support_evidence = baked_source_support_evidence(
-                export_payload,
-                evidence_override=source_support_evidence,
-            )
-            if isinstance(local_source_support_evidence, dict):
-                export_payload["sourceFootSupportEvidence"] = local_source_support_evidence
-                from .contact_constraints import motion_space_support_evidence
+        return export_payload, camera_yaw_selection, post_bake_orientation_hint, post_bake_orientation_applied
 
-                export_payload["motionSpaceSupportEvidence"] = motion_space_support_evidence(
-                    export_payload,
-                    evidence_override=local_source_support_evidence,
-                )
-        selection_evidence = rematerialized_selection_evidence(
-            parent_state=lineage_parent_state,
-            parent_payload=lineage_parent_payload,
-            movement_payload=export_payload,
-            selection_class=selection_class,
+    export_payload, camera_yaw_selection, post_bake_orientation_hint, post_bake_orientation_applied = (
+        _with_preview_page(preview_html_path, export_range, task_name="selected_time_range_bake")
+    )
+    from .fit_runtime import ensure_final_validation_lane
+    ensure_final_validation_lane()
+    if source_camera_reference is not None:
+        export_payload["sourcePoseCameraReference"] = copy.deepcopy(
+            source_camera_reference
         )
-        # The fitter needs the selected interval and source camera before it
-        # builds source-projection constraints. Rebuild the state after fitting
-        # below so its baked-payload identity describes the fitted result.
-        artifact_state_for_baked_payload(
+    if isinstance(source_support_evidence, dict):
+        local_source_support_evidence = baked_source_support_evidence(
             export_payload,
-            contract=exercise_motion_contract,
-            selection_class=selection_class,
-            selection_evidence=selection_evidence,
-            source_parent_payload=lineage_parent_payload,
+            evidence_override=source_support_evidence,
         )
-        export_payload, _ = constrain_baked_payload_to_source_articulation(
-            export_payload,
-            exercise_motion_contract=exercise_motion_contract,
-            source_pose_reference=source_pose_reference,
-            fit_input_capture_directory=candidate_workspace,
-            fit_input_variant_identity=f"selected-section-{artifact_slug}",
-            source_interval_authority=pre_reconstruction_source_interval_authority(
-                candidate_workspace=candidate_workspace, exercise_motion_contract=exercise_motion_contract),
-            lineage_selection_evidence=selection_evidence,
-            lineage_parent_payload=lineage_parent_payload,
-        )
-        selection_evidence = rematerialized_selection_evidence(
-            parent_state=lineage_parent_state,
-            parent_payload=lineage_parent_payload,
-            movement_payload=export_payload,
-            selection_class=selection_class,
-        )
-        artifact_state = artifact_state_for_baked_payload(
-            export_payload,
-            contract=exercise_motion_contract,
-            selection_class=selection_class,
-            selection_evidence=selection_evidence,
-            source_parent_payload=lineage_parent_payload,
-        )
-        annotate_export_payload_post_bake_scene_orientation(
-            export_payload,
-            orientation_hint=post_bake_orientation_hint,
-            applied=post_bake_orientation_applied,
-        )
-        export_payload["deterministicPreviewCameraSelection"] = camera_yaw_selection
-        export_payload["selectedSectionBakeCacheVersion"] = SELECTED_SECTION_BAKE_CACHE_VERSION
-        export_payload["selectedSectionBakePathCodeDigest"] = _selected_section_bake_code_digest()["sha256"]
-        export_payload["selectedSectionPreviewSource"] = preview_source
-        export_payload["selectedSectionFitInputIdentity"] = fit_input_identity
-        write_json_atomic(skeleton_path, export_payload)
-        frame_indices = dense_loop_review_video_frame_indices(export_payload)
-        frame_data_urls = render_baked_wear_frames_with_playwright(
-            page,
-            export_payload=export_payload,
-            frame_indices=frame_indices,
-            options=effective_options,
-        )
-        review_video_frame_data_urls = repeated_review_frame_data_urls(
-            frame_data_urls,
-            repeats=SELECTED_SECTION_REVIEW_VIDEO_LOOP_REPEATS,
-        )
-        review_video_fps = parse_review_video_fps(
-            export_payload,
-            frame_count=len(frame_data_urls),
-        )
+        if isinstance(local_source_support_evidence, dict):
+            export_payload["sourceFootSupportEvidence"] = local_source_support_evidence
+            from .contact_constraints import motion_space_support_evidence
+
+            export_payload["motionSpaceSupportEvidence"] = motion_space_support_evidence(
+                export_payload,
+                evidence_override=local_source_support_evidence,
+            )
+    selection_evidence = rematerialized_selection_evidence(
+        parent_state=lineage_parent_state,
+        parent_payload=lineage_parent_payload,
+        movement_payload=export_payload,
+        selection_class=selection_class,
+    )
+    # The fitter needs the selected interval and source camera before it
+    # builds source-projection constraints. Rebuild the state after fitting
+    # below so its baked-payload identity describes the fitted result.
+    artifact_state_for_baked_payload(
+        export_payload,
+        contract=exercise_motion_contract,
+        selection_class=selection_class,
+        selection_evidence=selection_evidence,
+        source_parent_payload=lineage_parent_payload,
+    )
+    export_payload, _ = constrain_baked_payload_to_source_articulation(
+        export_payload,
+        exercise_motion_contract=exercise_motion_contract,
+        source_pose_reference=source_pose_reference,
+        fit_input_capture_directory=candidate_workspace,
+        fit_input_variant_identity=f"selected-section-{artifact_slug}",
+        source_interval_authority=pre_reconstruction_source_interval_authority(
+            candidate_workspace=candidate_workspace, exercise_motion_contract=exercise_motion_contract),
+        lineage_selection_evidence=selection_evidence,
+        lineage_parent_payload=lineage_parent_payload,
+    )
+    selection_evidence = rematerialized_selection_evidence(
+        parent_state=lineage_parent_state,
+        parent_payload=lineage_parent_payload,
+        movement_payload=export_payload,
+        selection_class=selection_class,
+    )
+    artifact_state = artifact_state_for_baked_payload(
+        export_payload,
+        contract=exercise_motion_contract,
+        selection_class=selection_class,
+        selection_evidence=selection_evidence,
+        source_parent_payload=lineage_parent_payload,
+    )
+    annotate_export_payload_post_bake_scene_orientation(
+        export_payload,
+        orientation_hint=post_bake_orientation_hint,
+        applied=post_bake_orientation_applied,
+    )
+    export_payload["deterministicPreviewCameraSelection"] = camera_yaw_selection
+    export_payload["selectedSectionBakeCacheVersion"] = SELECTED_SECTION_BAKE_CACHE_VERSION
+    export_payload["selectedSectionBakePathCodeDigest"] = _selected_section_bake_code_digest()["sha256"]
+    export_payload["selectedSectionPreviewSource"] = preview_source
+    export_payload["selectedSectionFitInputIdentity"] = fit_input_identity
+    write_json_atomic(skeleton_path, export_payload)
+    frame_indices = dense_loop_review_video_frame_indices(export_payload)
+    frame_data_urls = _with_preview_page(
+        preview_html_path,
+        lambda page: render_baked_wear_frames_with_playwright(
+            page, export_payload=export_payload, frame_indices=frame_indices, options=effective_options,
+        ),
+        task_name="selected_time_range_render",
+    )
+    review_video_frame_data_urls = repeated_review_frame_data_urls(
+        frame_data_urls,
+        repeats=SELECTED_SECTION_REVIEW_VIDEO_LOOP_REPEATS,
+    )
+    review_video_fps = parse_review_video_fps(
+        export_payload,
+        frame_count=len(frame_data_urls),
+    )
+    from .motion_scheduler import cpu_resource_slot
+    with cpu_resource_slot():
         write_review_video_from_data_urls(
             review_video_frame_data_urls,
             review_video_path,
@@ -51384,44 +51499,44 @@ def bake_preview_time_range_with_playwright(
             review_video_frame_data_urls,
         )
         review_video_quality["encodeFidelity"] = review_video_encode_fidelity
-        if not bool(review_video_encode_fidelity.get("passed", False)):
-            review_video_quality["passed"] = False
-            review_video_quality["rejectionReasons"] = dedupe_text(
-                [
-                    *[
-                        str(reason)
-                        for reason in review_video_quality.get("rejectionReasons", [])
-                        if str(reason)
-                    ],
-                    "review_video_encode_fidelity_failed",
-                ]
-            )
-        if not bool(review_video_quality.get("passed", False)):
-            raise RuntimeError(
-                "Selected review video export failed quality validation: "
-                + ", ".join(
+    if not bool(review_video_encode_fidelity.get("passed", False)):
+        review_video_quality["passed"] = False
+        review_video_quality["rejectionReasons"] = dedupe_text(
+            [
+                *[
                     str(reason)
                     for reason in review_video_quality.get("rejectionReasons", [])
                     if str(reason)
-                )
-            )
-        review_video_metadata_path.write_text(
-            json.dumps(
-                {
-                    "schemaVersion": SELECTED_SECTION_REVIEW_VIDEO_CACHE_VERSION,
-                    "bakePathCodeDigest": _selected_section_bake_code_digest()["sha256"],
-                    "frameCount": len(frame_data_urls),
-                    "fps": review_video_fps,
-                    "repeats": SELECTED_SECTION_REVIEW_VIDEO_LOOP_REPEATS,
-                    "sourceFrameCount": int(export_payload.get("frameCount") or 0),
-                    "renderSource": "baked_wear_payload",
-                    "exportPayloadSignature": selected_section_export_payload_signature(export_payload),
-                    "reviewVideoQuality": review_video_quality,
-                },
-                indent=2,
-            ),
-            encoding="utf-8",
+                ],
+                "review_video_encode_fidelity_failed",
+            ]
         )
+    if not bool(review_video_quality.get("passed", False)):
+        raise RuntimeError(
+            "Selected review video export failed quality validation: "
+            + ", ".join(
+                str(reason)
+                for reason in review_video_quality.get("rejectionReasons", [])
+                if str(reason)
+            )
+        )
+    review_video_metadata_path.write_text(
+        json.dumps(
+            {
+                "schemaVersion": SELECTED_SECTION_REVIEW_VIDEO_CACHE_VERSION,
+                "bakePathCodeDigest": _selected_section_bake_code_digest()["sha256"],
+                "frameCount": len(frame_data_urls),
+                "fps": review_video_fps,
+                "repeats": SELECTED_SECTION_REVIEW_VIDEO_LOOP_REPEATS,
+                "sourceFrameCount": int(export_payload.get("frameCount") or 0),
+                "renderSource": "baked_wear_payload",
+                "exportPayloadSignature": selected_section_export_payload_signature(export_payload),
+                "reviewVideoQuality": review_video_quality,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     return BakedLoopArtifact(
         loop_index=-1,
         skeleton_path=skeleton_path,
@@ -60614,6 +60729,8 @@ def rank_cut_candidates_with_caption_images(
                 index = futures[future]
                 try:
                     results_by_index[index] = future.result()
+                except SourceReviewIncomplete:
+                    raise
                 except Exception as exc:
                     if is_critical_vlm_interaction_error(exc):
                         add_vlm_context(exc, stage="cut_candidate_parallel_batch_review",
@@ -60660,6 +60777,8 @@ def rank_cut_candidates_with_caption_images(
             candidate = candidates[index]
             try:
                 results_by_index[index] = future.result()
+            except SourceReviewIncomplete:
+                raise
             except Exception as exc:
                 if is_critical_vlm_interaction_error(exc):
                     add_vlm_context(
@@ -60771,6 +60890,8 @@ def rank_cut_candidate_batch_with_caption_images(
             batch_raw_responses.append(raw)
             if parsed_rankings is not None:
                 break
+    except SourceReviewIncomplete:
+        raise
     except Exception as exc:
         for candidate in candidates:
             write_cut_candidate_vlm_review_debug(
@@ -60888,6 +61009,8 @@ def rank_cut_candidate_batch_with_caption_images(
                 raw_response=json.dumps({"candidates": [candidate_rows[normalize_source_cut_candidate_id(candidate.candidate_id)]]}),
                 ranking=ranking,
             )
+        except SourceReviewIncomplete:
+            raise
         except Exception as exc:
             write_cut_candidate_vlm_review_debug(
                 candidate=candidate, prompt=candidate_prompt,
@@ -61842,7 +61965,11 @@ def review_source_cut_boundaries(
         responses = []
         endpoint_errors: dict[str, str] = {}
         use_clef_decision = request_kwargs.get("clef_visual_decision_backend") == "clef-systemone"
-        endpoint_caption = getattr(getattr(caption_images, "__self__", None), "caption_endpoint_images", caption_images)
+        owner = getattr(caption_images, "__self__", None)
+        endpoint_caption = getattr(owner, "caption_endpoint_images", caption_images)
+        if isinstance(owner, LazyLlamaCppVisionSession):
+            from functools import partial
+            endpoint_caption = partial(endpoint_caption, on_miss=caption_images)
         endpoint_paths = (("start", paths[0]), ("end", paths[-1]))
         if use_clef_decision:
             from .clef_systemone import (
@@ -62307,6 +62434,8 @@ def rank_cut_candidate_with_caption_images(
             independent_raw = (ranking.payload or {}).get("sourceReviewAssessment", {}).get("independentRawResponse")
             if independent_raw:
                 boundary_raw.append(independent_raw)
+    except SourceReviewIncomplete:
+        raise
     except Exception as exc:
         write_cut_candidate_vlm_review_debug(
             candidate=candidate,
@@ -65615,6 +65744,9 @@ def rank_review_items_with_llama_cpp(
                 ranking if ranking is not None else LoopRanking(score=0.0, reasons=["review_item_ranking_missing"])
                 for ranking in rankings
             ]
+        # Release on the owning thread before dispatching parallel model calls.
+        from .fit_runtime import release_final_validation_lane
+        release_final_validation_lane()
         workers = max(1, min(request.review_llm_workers, len(llm_indices)))
         if workers == 1:
             for index in llm_indices:

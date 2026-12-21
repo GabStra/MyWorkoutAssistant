@@ -38,6 +38,38 @@ ADMISSION_MUTEX_NAME = r"Global\MyWorkoutAssistant.StagedWaveAdmission.v1"
 ADMISSION_MUTEX_PREFIX = r"Global\MyWorkoutAssistant.StagedWaveAdmission.v2."
 
 
+class StagePool(ThreadPoolExecutor):
+    """Bound CPU preparation separately from coordinators waiting for a device."""
+
+    def __init__(self, items, workers, name):
+        super().__init__(max_workers=items, thread_name_prefix=name)
+        self.capacity = threading.BoundedSemaphore(workers)
+        self.local = threading.local()
+
+    def submit(self, fn, /, *args, **kwargs):
+        def run():
+            with self.capacity:
+                self.local.active = True
+                try:
+                    return fn(*args, **kwargs)
+                finally:
+                    self.local.active = False
+        return super().submit(run)
+
+    @contextmanager
+    def waiting_for_device(self):
+        if not getattr(self.local, "active", False):
+            yield
+            return
+        self.local.active = False
+        self.capacity.release()
+        try:
+            yield
+        finally:
+            self.capacity.acquire()
+            self.local.active = True
+
+
 class WaveGpuGate:
     """Share a wave's VLM slots; serialize extraction and prefer ready reviews."""
 
@@ -48,8 +80,13 @@ class WaveGpuGate:
         self.review_waiters = 0
         self._lanes = {"__global__": {"owner": None, "users": 0, "review_waiters": 0}}
 
+    def has_shared_model_capacity(self):
+        with self.condition:
+            lane = self._lanes.get("llama", {})
+            return lane.get("users", 0) < lane.get("slots", 0)
+
     @contextmanager
-    def phase(self, wave_id, stage, cancelled=lambda: False, *, deadline=None, gpu_lane=None):
+    def phase(self, wave_id, stage, cancelled=lambda: False, *, deadline=None, gpu_lane=None, llama_slots=None):
         if stage == "cpu_preparation":
             yield cancelled
             return
@@ -61,12 +98,20 @@ class WaveGpuGate:
         key = (wave_id, stage)
         review = stage == "final_review"
         lane_name = str(gpu_lane) if gpu_lane is not None else "__global__"
+        pooled = (
+            lane_name == "llama" and (review or stage == "source_and_generation")
+            and llama_slots is not None and llama_slots > 0
+        )
         queued_at = time.perf_counter()
         next_wait_log = queued_at + 5.0
         with self.condition:
             lane = self._lanes.setdefault(
                 lane_name, {"owner": None, "users": 0, "review_waiters": 0}
             )
+            # FIFO within each class. Allow at most two reviews to pass a waiting source.
+            ticket = (review, object())
+            waiting = lane.setdefault("waiting", [])
+            waiting.append(ticket)
             if review:
                 lane["review_waiters"] += 1
                 if lane_name == "__global__":
@@ -88,10 +133,24 @@ class WaveGpuGate:
                         if lane_name == "__global__"
                         else lane["review_waiters"] + global_lane["review_waiters"]
                     )
-                    same_lane_conflict = lane["owner"] is not None and not (
-                        lane["owner"] == key and (review or (lane_name == "llama" and stage == "source_and_generation"))
-                    )
-                    if not same_lane_conflict and not exclusive_conflict and (review or not review_waiters):
+                    # Admit at the shared server limit before the session's own queue.
+                    # A waiting review can then take the first slot a source releases.
+                    if pooled or lane.get("slots"):
+                        same_lane_conflict = bool(lane["users"]) and (
+                            not pooled or lane.get("slots") != llama_slots or lane["users"] >= llama_slots
+                        )
+                    else:
+                        same_lane_conflict = lane["owner"] is not None and not (
+                            lane["owner"] == key and (review or (lane_name == "llama" and stage == "source_and_generation"))
+                        )
+                    if pooled:
+                        prefer_review = bool(lane["review_waiters"]) and (
+                            lane.get("review_streak", 0) < 2 or all(entry[0] for entry in waiting)
+                        )
+                        turn = ticket == next(entry for entry in waiting if entry[0] == prefer_review)
+                    else:
+                        turn = review or not review_waiters
+                    if not same_lane_conflict and not exclusive_conflict and turn:
                         break
                     if cancelled():
                         raise KeyboardInterrupt("Motion run was cancelled waiting for the GPU")
@@ -103,16 +162,25 @@ class WaveGpuGate:
                                           "reviewWaiters": lane["review_waiters"],
                                           "waitSeconds": round(time.perf_counter() - queued_at, 3)}), flush=True)
                         next_wait_log = time.perf_counter() + 5.0
-                    self.condition.wait(timeout=0.25)
+                    timeout = 0.25 if deadline is None else min(0.25, deadline - time.perf_counter())
+                    self.condition.wait(timeout=timeout)
                 check_deadline()
                 if cancelled():
                     raise KeyboardInterrupt("Motion run was cancelled before the next GPU phase")
+                if pooled:
+                    lane["review_streak"] = (
+                        lane.get("review_streak", 0) + 1
+                        if review and any(not entry[0] for entry in waiting) else 0
+                    )
+                    lane["slots"] = llama_slots
+                    lane.setdefault("holders", []).append(key)
                 lane["owner"] = key
                 lane["users"] += 1
                 if lane_name == "__global__":
                     self.owner = lane["owner"]
                     self.users = lane["users"]
             finally:
+                waiting.remove(ticket)
                 if review:
                     lane["review_waiters"] -= 1
                     if lane_name == "__global__":
@@ -123,6 +191,12 @@ class WaveGpuGate:
         finally:
             with self.condition:
                 lane["users"] -= 1
+                if pooled:
+                    lane["holders"].remove(key)
+                    if lane["users"]:
+                        lane["owner"] = lane["holders"][-1]
+                    else:
+                        lane.pop("slots")
                 if not lane["users"]:
                     lane["owner"] = None
                 if lane_name == "__global__":
@@ -575,6 +649,7 @@ def _run_staged_wave_service_locked(
         "pid": os.getpid(),
         "processIdentity": process_identity(os.getpid()),
         "status": "idle",
+        "watchdogStopRequests": [],
         "currentWaveId": None,
         "updatedAtEpoch": time.time(),
     }
@@ -648,10 +723,12 @@ def _run_staged_wave_service_locked(
                 current = active_requests.get(str(entry.get("requestId")))
                 if current is not None:
                     current["sourceActivities"] = source_activities
+                    # Checkpoints describe concurrent work. Only accelerator leases
+                    # can change the phase used for cross-wave admission.
+                    current["checkpointStage"] = checkpoint_stage
                     if earliest_deadline:
                         current["operationDeadlineEpoch"] = earliest_deadline["deadlineEpoch"]
                         current["operationDeadlineSource"] = earliest_deadline["owner"]
-                        current["phase"] = checkpoint_stage or current.get("phase")
                         current["lastProgress"] = (
                             f"{earliest_deadline.get('exerciseName', '')}: {earliest_deadline.get('operation', current.get('phase'))}"
                         )[:1000]
@@ -674,7 +751,6 @@ def _run_staged_wave_service_locked(
                         if isinstance(stalled, dict) and stalled.get("requestId") == entry.get("requestId"):
                             state.pop("stalledOperation", None)
                         if source_activities:
-                            current["phase"] = checkpoint_stage or current.get("phase")
                             latest = source_activities[-1]
                             elapsed = latest.get("elapsedSeconds")
                             age = f" ({float(elapsed):.0f}s)" if isinstance(elapsed, (int, float)) else ""
@@ -765,7 +841,7 @@ def _run_staged_wave_service_locked(
     idle_since = time.monotonic()
     active_requests: dict[str, dict[str, Any]] = {}
     gpu_gate = WaveGpuGate()
-    gpu_lease_count = 0
+    gpu_leases = {}
     gpu_owner = None
 
     def publish_active_state():
@@ -797,6 +873,13 @@ def _run_staged_wave_service_locked(
     def process_claimed_request(claimed_path):
         request_key = claimed_path.stem
 
+        def cancelled():
+            with state_lock:
+                expired = active_requests.get(request_key, {}).get("operationDeadlineExceededAtEpoch")
+            if expired is not None:
+                raise TimeoutError("Staged request exceeded its operation deadline")
+            return bool(run_id and (cancelled_runs / f"{run_id}.json").exists())
+
         def record_progress(message: str) -> None:
             with state_lock:
                 entry = active_requests.get(request_key)
@@ -806,8 +889,8 @@ def _run_staged_wave_service_locked(
             publish_active_state()
 
         @contextmanager
-        def accelerator_phase(wave_id, stage, *, deadline=None, gpu_lane=None):
-            nonlocal gpu_owner, gpu_lease_count
+        def accelerator_phase(wave_id, stage, *, deadline=None, gpu_lane=None, llama_slots=None):
+            nonlocal gpu_owner
             operation_started_at = time.time()
             with state_lock:
                 entry = active_requests[request_key]
@@ -825,15 +908,14 @@ def _run_staged_wave_service_locked(
                 deadline_token = uuid.uuid4().hex
                 if active_deadline is not None:
                     entry.setdefault("activeDeadlines", {})[deadline_token] = active_deadline
-                if gpu_owner is None or gpu_owner.get("requestId") != request_key:
+                if not any(owner["requestId"] == request_key for owner in gpu_leases.values()):
                     entry["phase"] = stage if stage == "cpu_preparation" else "waiting_gpu"
                     entry["waitingForPhase"] = stage
                     entry["operationStartedAtEpoch"] = operation_started_at
             publish_active_state()
-            cancelled = lambda: bool(run_id and (cancelled_runs / f"{run_id}.json").exists())
             try:
                 with gpu_gate.phase(
-                    wave_id, stage, cancelled, deadline=deadline, gpu_lane=gpu_lane,
+                    wave_id, stage, cancelled, deadline=deadline, gpu_lane=gpu_lane, llama_slots=llama_slots,
                 ):
                     if stage == "cpu_preparation":
                         yield cancelled
@@ -841,17 +923,19 @@ def _run_staged_wave_service_locked(
                     with state_lock:
                         entry.pop("waitingForPhase", None)
                         entry["phase"] = stage
-                        gpu_lease_count += 1
-                        gpu_owner = dict(entry)
+                        gpu_owner = gpu_leases[deadline_token] = dict(entry)
                     publish_active_state()
                     try:
                         yield
                     finally:
                         with state_lock:
-                            gpu_lease_count -= 1
-                            if not gpu_lease_count:
-                                entry["phase"] = "cpu_preparation"
-                                gpu_owner = None
+                            gpu_leases.pop(deadline_token)
+                            gpu_owner = next(reversed(gpu_leases.values()), None)
+                            entry["phase"] = next(
+                                (owner["phase"] for owner in reversed(gpu_leases.values())
+                                 if owner["requestId"] == request_key),
+                                "cpu_preparation",
+                            )
                         publish_active_state()
             finally:
                 with state_lock:
@@ -862,12 +946,25 @@ def _run_staged_wave_service_locked(
                             entry.pop("activeDeadlines", None)
                     if entry.get("operationStartedAtEpoch") == operation_started_at:
                         entry.pop("operationStartedAtEpoch", None)
+                        entry.pop("waitingForPhase", None)
+                        if entry["phase"] == "waiting_gpu":
+                            entry["phase"] = "cpu_preparation"
                 publish_active_state()
 
         def execute(request):
             if execute_wave is not None:
                 with accelerator_phase(request["waveId"], "whole_wave"):
                     return execute_wave(request)
+            if request.get("continuousItem") is True:
+                from exercise_motion_pkg.wave_pipeline import continuous_stage_pools
+                from .motion_scheduler import run_cancelled
+                def downstream_ready():
+                    with state_lock:
+                        active_requests[request_key]["downstream"] = True
+                    publish_active_state()
+
+                continuous_stage_pools.set((source_pool, generation_pool, downstream_ready))
+                run_cancelled.set(cancelled)
             return _execute_wave_request(
                 request,
                 render_executor=render_executor,
@@ -989,7 +1086,13 @@ def _run_staged_wave_service_locked(
             claimed_path.unlink(missing_ok=True)
         return 1
 
-    request_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="motion-wave-service")
+    # Continuous requests contain a single exercise. Bound upstream work
+    # across them, independently of the model gate and final fit permits.
+    from exercise_motion_pkg.resource_budget import staged_generation_cpu_workers
+    item_limit = max(2, min(6, max_wave_items))
+    source_pool = StagePool(item_limit, min(4, item_limit), "motion-source")
+    generation_pool = StagePool(item_limit, staged_generation_cpu_workers(), "motion-generation")
+    request_executor = ThreadPoolExecutor(max_workers=2 * item_limit, thread_name_prefix="motion-wave-service")
     running_requests = {}
     try:
         while True:
@@ -1008,12 +1111,30 @@ def _run_staged_wave_service_locked(
                         if not list(requests.glob("*.json")):
                             update_state(status="stopping", currentRequestId=None, currentWaveId=None, publish=True)
                             break
+            # A hard stop is safe only after healthy owners have drained. Fence
+            # new claims while the supervisor rechecks the exact expired identities.
+            with state_lock:
+                expired_ids = sorted(key for key, entry in active_requests.items()
+                                     if entry.get("operationDeadlineExceededAtEpoch") is not None)
+                stop_ids = expired_ids if len(expired_ids) == len(running_requests) else []
+                if request_paths and not state["watchdogStopRequests"] and len(running_requests) < item_limit:
+                    stop_ids = []
+                changed = state["watchdogStopRequests"] != stop_ids
+                state["watchdogStopRequests"] = stop_ids
+            if changed:
+                write_state_snapshot()
+            if stop_ids:
+                time.sleep(max(.01, poll_interval_seconds))
+                continue
             for request_path in request_paths:
                 with state_lock:
                     active = list(active_requests.values())
                     can_overlap = bool(active) and all(entry.get("allowCpuPhaseOverlap") is True for entry in active)
                     cpu_ready = any(entry.get("phase") == "cpu_preparation" for entry in active)
-                if len(running_requests) >= 2 or (running_requests and not (can_overlap and cpu_ready)):
+                # Keep at most one bounded backlog behind reconstruction. A review
+                # or fit waiting downstream no longer occupies upstream admission.
+                downstream = sum(bool(entry.get("downstream")) for entry in active)
+                if len(running_requests) >= item_limit + min(item_limit, downstream):
                     break
                 try:
                     payload = json.loads(request_path.read_text(encoding="utf-8"))
@@ -1021,8 +1142,15 @@ def _run_staged_wave_service_locked(
                     payload = {}
                 if not isinstance(payload, dict):
                     payload = {}
-                if running_requests and payload.get("allowCpuPhaseOverlap") is not True:
-                    break
+                continuous = payload.get("continuousItem") is True
+                if running_requests:
+                    if not can_overlap or payload.get("allowCpuPhaseOverlap") is not True:
+                        break
+                    if any(entry["continuousItem"] != continuous for entry in active):
+                        break
+                    if not continuous and (len(running_requests) >= 2 or not (
+                            cpu_ready or gpu_gate.has_shared_model_capacity())):
+                        break
                 claimed_path = processing / request_path.name
                 try:
                     os.replace(request_path, claimed_path)
@@ -1034,9 +1162,10 @@ def _run_staged_wave_service_locked(
                         "waveId": payload.get("waveId"),
                         "runId": payload.get("runId"),
                         "phase": "starting",
-                "operationStartedAtEpoch": time.time(),
-                "lastProgressAtEpoch": time.time(),
+                        "operationStartedAtEpoch": time.time(),
+                        "lastProgressAtEpoch": time.time(),
                         "allowCpuPhaseOverlap": payload.get("allowCpuPhaseOverlap") is True,
+                        "continuousItem": continuous,
                     }
                 publish_active_state()
                 future = request_executor.submit(copy_context().run, process_request, claimed_path)
@@ -1051,6 +1180,8 @@ def _run_staged_wave_service_locked(
         raise
     finally:
         request_executor.shutdown(wait=True)
+        source_pool.shutdown(wait=True)
+        generation_pool.shutdown(wait=True)
         update_state(
             status="stopped",
             currentRequestId=None,

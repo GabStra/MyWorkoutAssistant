@@ -8,26 +8,6 @@ $node = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.Func
 . ([scriptblock]::Create($node.Extent.Text))
 $node = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-StagedBakeServiceConfigurationFingerprint' }, $true)
 . ([scriptblock]::Create($node.Extent.Text))
-function Start-Job {
-    param($Name, $ScriptBlock, $ArgumentList)
-    [pscustomobject]@{
-        Name = $Name
-        ScriptBlock = $ScriptBlock
-        Arguments = $ArgumentList
-    }
-}
-function Wait-Job {
-    param($Job)
-    return $Job
-}
-function Receive-Job {
-    param($Job)
-    $waiter = [scriptblock]::Create(
-        $Job.ScriptBlock.ToString().Replace('$using:StagedWaveAmbiguousRecoveryStatus', '$StagedWaveAmbiguousRecoveryStatus').Replace('$using:StagedWaveAmbiguousRecoveryExitCode', '$StagedWaveAmbiguousRecoveryExitCode')
-    )
-    $argumentList = $Job.Arguments
-    return (& $waiter @argumentList)
-}
 function Publish-StagedBakeQueueRequest {
     param($QueueRoot, $MaxWaveItems, $RequestTemporaryPath, $RequestPath)
     $requestDirectory = Split-Path -Parent $RequestPath
@@ -40,6 +20,7 @@ function Publish-StagedBakeQueueRequest {
     $script:PublishedWaveCount += 1
     @{ waveId=$reportedWaveId; items=@() } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $waveWorkspace 'staged_wave_report.json')
     Move-Item -LiteralPath $RequestTemporaryPath -Destination $RequestPath -Force
+    if ($script:PublishedWaveCount -eq 1) { return }
     $resultDirectory = Join-Path $QueueRoot 'results'
     New-Item -ItemType Directory -Force -Path $resultDirectory | Out-Null
     @{
@@ -76,8 +57,13 @@ $firstSnapshot = Get-Content $firstManifest.items[0].candidatesJson -Raw | Conve
 $secondSnapshot = Get-Content $manifest.items[0].candidatesJson -Raw | ConvertFrom-Json
 if ($firstSnapshot.version -ne 1 -or $secondSnapshot.version -ne 2) { throw 'Admitted candidates were rewritten' }
 if ($manifest.items[0].workspace -ne $item.bakeWorkspace) { throw 'Durable exercise cache changed' }
+if (-not (Wait-Job -Job $second -Timeout 8) -or $first.State -ne 'Running') {
+    throw 'A queued request blocked an unrelated terminal result'
+}
+@{ requestId=$first.RequestId; waveId=$first.WaveId; exitCode=0; status='completed' } |
+    ConvertTo-Json | Set-Content (Join-Path $script:StagedWaveServiceQueueRoot "results/$($first.RequestId).json")
 foreach ($job in @($first, $second)) {
-    Wait-Job -Job $job | Out-Null
+    if (-not (Wait-Job -Job $job -Timeout 8)) { throw 'Waiter stalled' }
     $result = Receive-Job -Job $job
     if ($job -eq $first) {
         if ($result.report -or $result.exitCode -eq 0) { throw 'Stale report accepted' }
@@ -86,6 +72,7 @@ foreach ($job in @($first, $second)) {
         throw 'Current report rejected'
     }
 }
+Remove-Job -Job @($first, $second)
 $requests = @(Get-ChildItem -LiteralPath (Join-Path $script:StagedWaveServiceQueueRoot 'requests') -Filter '*.json')
 if ($requests.Count -ne 2) { throw 'Expected one durable service request for each isolated wave' }
 $requestWaveIds = @($requests | ForEach-Object { (Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json).waveId })

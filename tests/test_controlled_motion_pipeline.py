@@ -833,6 +833,7 @@ def test_fit_cache_identity_includes_transitive_motion_constraint_dependencies()
     from exercise_motion_pkg import fit_runtime
 
     dependency_names = {path.name for path in fit_runtime.fit_cache_source_paths()}
+    assert dependency_names.isdisjoint({'cli.py', 'staged_wave_service.py', 'wave_pipeline.py'})
 
     assert {
         'fit_runtime.py',

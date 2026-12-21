@@ -97,3 +97,49 @@ def test_session_cache_survives_gpu_swaps_and_honors_deadline(tmp_path, monkeypa
     session.close()
     with pytest.raises(RuntimeError):
         session.caption_endpoint_images(**kwargs)
+
+
+def test_boundary_cache_miss_uses_staged_source_admission(tmp_path, monkeypatch):
+    from types import MethodType
+    from exercise_motion_pkg import wave_pipeline as wave
+    from exercise_motion_pkg.staged_wave_service import WaveGpuGate
+
+    gate = WaveGpuGate()
+    lane = dict(gpu_lane="llama", llama_slots=1)
+    session = bake.LazyLlamaCppVisionSession(bake.BakeAndRankRequest(
+        candidates_json=tmp_path / "candidates.json", workspace=tmp_path, body_model_root=None))
+    calls = []
+    raw = '{"supportMode":"standing","kneeState":"extended","torsoOrientation":"upright","handHeight":"hip","stance":"narrow"}'
+    monkeypatch.setattr(bake, "vlm_settings_with_file_identities", lambda settings: {})
+    monkeypatch.setattr(session, "caption_images", lambda **kwargs: calls.append(kwargs) or raw)
+    monkeypatch.setattr(bake, "source_cut_ranking_has_vlm_approval", lambda ranking: True)
+    monkeypatch.setattr(bake, "source_cut_review_contract", lambda *a, **k: {})
+    monkeypatch.setattr(bake, "write_boundary_evidence_review", lambda *a: None)
+    paths = [tmp_path / name for name in ("start.jpg", "end.jpg")]
+    for path in paths:
+        path.write_bytes(path.name.encode())
+    candidate = SimpleNamespace(sample_frame_paths=paths, motion_coverage={}, visual_integrity={},
+                                candidate_id="cut", window=SimpleNamespace(start_seconds=0, end_seconds=1))
+    ranking = bake.LoopRanking(score=1, reasons=[], payload={
+        "sourceCutMovementTopologyRequired": True,
+        "selectedScorecard": {"movementTopologyEvidence": {"completionMode": "return_to_start"}},
+    })
+
+    def staged(owner, **kwargs):
+        return wave._source_model_call(owner, (), kwargs, accelerator_phase=gate.phase,
+                                       wave_id="cut", lane=lane, deadline_epoch=time.time() + .1)
+
+    def review():
+        return bake.review_source_cut_boundaries(
+            candidate=candidate, ranking=ranking, original_prompt="",
+            caption_images=MethodType(staged, session), request_kwargs={"temperature": 0},
+        )
+
+    with gate.phase("busy", "final_review", **lane), pytest.raises(wave.SourceReviewIncomplete):
+        review()
+    assert not calls
+    review()
+    assert len(calls) == 2 and all(0 < call["request_timeout_seconds"] <= .1 for call in calls)
+    with gate.phase("busy", "final_review", **lane):
+        review()
+    assert len(calls) == 2

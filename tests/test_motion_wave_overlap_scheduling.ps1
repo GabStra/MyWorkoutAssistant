@@ -124,8 +124,7 @@ Set-Content -LiteralPath (Join-Path $corruptWorkspace 'staged_wave_checkpoint.js
 $corruptJob = New-FakeStagedWaveJob -WaveWorkspace $corruptWorkspace -Id 4
 Assert-True ((Get-StagedWaveCheckpointStage -Job $corruptJob) -eq '') 'Unparseable checkpoint must read as an early (empty) stage'
 
-# mtime cache: same LastWriteTimeUtc returns the cached stage even if the
-# file content changed; a bumped mtime forces a fresh read.
+# Atomic checkpoint replacements can change length at the same timestamp.
 $t1 = [datetime]::UtcNow
 $t2 = $t1.AddSeconds(2)
 $cachedWorkspace = New-WaveWorkspace -Stage 'source_validation' -LastWriteTimeUtc $t1
@@ -134,7 +133,7 @@ $cachedPath = Join-Path $cachedWorkspace 'staged_wave_checkpoint.json'
 Assert-True ((Get-StagedWaveCheckpointStage -Job $cachedJob) -eq 'source_validation') 'Cache seed read failed'
 @{ stage = 'cpu_preparation'; items = @() } | ConvertTo-Json | Set-Content -LiteralPath $cachedPath
 (Get-Item -LiteralPath $cachedPath).LastWriteTimeUtc = $t1
-Assert-True ((Get-StagedWaveCheckpointStage -Job $cachedJob) -eq 'source_validation') 'Unchanged mtime must serve the cached stage'
+Assert-True ((Get-StagedWaveCheckpointStage -Job $cachedJob) -eq 'cpu_preparation') 'Changed checkpoint length must refresh the cached stage'
 (Get-Item -LiteralPath $cachedPath).LastWriteTimeUtc = $t2
 Assert-True ((Get-StagedWaveCheckpointStage -Job $cachedJob) -eq 'cpu_preparation') 'Bumped mtime must force a fresh read'
 
@@ -218,18 +217,47 @@ Assert-True ((Test-Admission -Jobs $twoFinal -Max 3).admitted) 'Two cpu_preparat
 $oneEarly = @(New-WaveJobAtStage -Stage 'cpu_preparation' -Id 15; New-WaveJobAtStage -Stage 'reconstruction_generation' -Id 16)
 Assert-True (-not (Test-Admission -Jobs $oneEarly -Max 3).admitted) 'Any non-final-validation wave must block even below the cap'
 
+$continuous = @{ BakeRunningJobs = $oneEarly; MaxConcurrentStagedWaves = 3; ContinuousItems = $true }
+Assert-True (Test-StagedWaveOverlapAdmission @continuous).admitted 'An early stage must not block an independent item'
+Assert-True (-not (Test-StagedWaveOverlapAdmission @continuous -PendingLegacyBakeItemCount 1).admitted) 'Legacy work stays exclusive'
+$continuous.MaxConcurrentStagedWaves = 2
+Assert-True (-not (Test-StagedWaveOverlapAdmission @continuous).admitted) 'Continuous requests must respect the cap'
+
 # Legacy fallbacks are full GPU-capable pipelines: pending or running, they
 # keep the bake lane exclusive.
 Assert-True (-not (Test-Admission -Jobs @() -Max 2 -LegacyPending 1).admitted) 'Pending legacy bake item must block'
 $legacyRunning = Test-Admission -Jobs @((New-WaveJobAtStage -Stage 'cpu_preparation' -Id 17); (New-FakeLegacyBakeJob -Id 18)) -Max 2
 Assert-True (-not $legacyRunning.admitted) 'Running legacy bake job must block'
 
-# Completion jobs are trivial and must never block the next wave.
-function Start-Job {
-    param($Name, $ScriptBlock, $ArgumentList)
-    [pscustomobject]@{ Name = $Name; Worker = $ScriptBlock; Arguments = $ArgumentList }
+# Run the real output lane against private, deliberately invalid selections.
+# Block one read and prove the other is validated before it can return.
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+foreach ($node in $ast.FindAll({ param($n)
+    $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+    ($n.Name -in @('Complete-BakeJob', 'New-TerminalExerciseSummary', 'Get-CandidateManifestCounts', 'Stop-ExpiredOutputJob') -or
+        ${function:Start-StagedResultCompletionJob}.ToString().Contains("'$($n.Name)'"))
+}, $true)) {
+    . ([scriptblock]::Create($node.Extent.Text))
 }
-$completionWorkItem = [pscustomobject]@{ exerciseSlug = 'curl' }
+function Test-MotionRunCancelRequested { $false }
+function Write-MotionInterruptReceived {}
+$completionWorkItem = [pscustomobject]@{
+    exerciseSlug = 'curl'; exerciseId = 'curl'; exerciseWorkspace = $testRoot
+    exerciseCandidatesPath = Join-Path $testRoot 'none.json'; bakeWorkspace = $testRoot
+}
+'{"selected":{"wearSkeletonSettingsBaked":false}}' | Set-Content (Join-Path $testRoot 'selection_manifest.json')
+$originalTiming = ${function:Get-SelectionTimingSummary}
+function Get-SelectionTimingSummary {
+    param($Selection)
+    $WorkItem.started.Set()
+    Start-Sleep -Seconds 20
+}
+$blockedItem = $completionWorkItem.PSObject.Copy()
+$blockedItem.exerciseId = 'blocked'
+$blockedItem | Add-Member -NotePropertyName started -NotePropertyValue ([Threading.ManualResetEventSlim]::new())
+$blockedJob = Start-StagedResultCompletionJob -WorkItem $blockedItem
+if (-not $blockedItem.started.Wait(5000)) { throw 'Output stall not reached' }
+${function:Get-SelectionTimingSummary} = $originalTiming
 $completionJob = Start-StagedResultCompletionJob -WorkItem $completionWorkItem
 Assert-True ($completionJob.IsStagedCompletion) 'Completion jobs must be marked IsStagedCompletion'
 $besideCompletions = Test-Admission -Jobs @((New-WaveJobAtStage -Stage 'cpu_preparation' -Id 19); $completionJob; $completionJob) -Max 2
@@ -252,6 +280,45 @@ Assert-True ($newGateWouldAdmit) 'Completion lane must admit beside a running wa
 $fullLaneJobs = @($laneJobs[0]; $completionJob; $completionJob)
 $atCapacity = (Get-FlaggedJobCount -Jobs $fullLaneJobs -FlagPropertyName 'IsStagedCompletion') -lt $resolvedBakeWorkers
 Assert-True (-not $atCapacity) 'Completion lane must stay bounded by its own cap'
+
+if (-not (Wait-Job -Job $completionJob -Timeout 8)) { throw 'Output worker stalled' }
+$completionSummary = Complete-BakeJob -Job $completionJob
+Assert-True ($completionSummary.stage -eq 'selected_output_validation') "Output worker missed invalid settings: $($completionSummary.error)"
+
+Assert-True ($blockedJob.State -eq 'Running') 'Sibling output must finish while slow worker is blocked'
+Stop-ExpiredOutputJob -Job $blockedJob -TimeoutSeconds 0
+$timeoutSummary = Complete-BakeJob -Job $blockedJob
+Assert-True ($timeoutSummary.stage -eq 'selected_output' -and $timeoutSummary.error -match 'timed out') 'Output expiry must stay local'
+
+# Reserve downstream space while allowing cached completions to drain separately.
+$available = $ast.Find({ param($n)
+    $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$availableRequests'
+}, $true)
+$continuousItems = $true
+$stagedRequestLimit = 3
+$stagedDownstreamLimit = 0
+$stagedWaveAdmission = @{ runningStagedWaveCount = 1 }
+$pendingCompletionItems = @(@{bakeReused=$true}, @{bakeReused=$false}, @{bakeReused=$false})
+. ([scriptblock]::Create($available.Extent.Text))
+Assert-True ($availableRequests -eq 0) 'Full downstream queue must apply backpressure'
+$pendingCompletionItems = $pendingCompletionItems[0..1]
+. ([scriptblock]::Create($available.Extent.Text))
+Assert-True ($availableRequests -eq 1) 'A released slot must admit exactly one request'
+
+$stagedRequestLimit = $stagedDownstreamLimit = 2
+$pendingCompletionItems = @()
+$upstream = New-WaveJobAtStage -Stage 'generation_and_validation' -Id 31
+$downstream = New-WaveJobAtStage -Stage 'final_validation' -Id 32
+$active = @($upstream, $downstream)
+foreach ($expected in @(1, 0)) {
+    $stagedWaveAdmission = Test-StagedWaveOverlapAdmission -BakeRunningJobs $active -MaxConcurrentStagedWaves 2 -DownstreamLimit 2 -ContinuousItems
+    . ([scriptblock]::Create($available.Extent.Text))
+    Assert-True ($availableRequests -eq $expected -and $stagedWaveAdmission.admitted -eq ($expected -gt 0)) 'Only handed-off requests may free source slots'
+    $active += $upstream
+}
+$active = @($downstream, $downstream, $downstream, $downstream)
+Assert-True (-not (Test-StagedWaveOverlapAdmission -BakeRunningJobs $active -MaxConcurrentStagedWaves 2 -DownstreamLimit 2 -ContinuousItems).admitted) 'Combined queue must stay bounded'
+Assert-True (-not (Test-StagedWaveOverlapAdmission -BakeRunningJobs $active[0..1] -MaxConcurrentStagedWaves 2 -ContinuousItems).admitted) 'Explicit limit must include handed-off requests'
 
 # Library opt-in forwards the cap and enables the shared model server.
 $libraryRunner = Join-Path $PSScriptRoot '../scripts/run_exercise_motion_library.ps1'
@@ -282,6 +349,9 @@ $DisableCpuPrefetch = $true
 $DisableStagedWaves = $false
 $PassRestartAttempts = 1
 $StagedWaveSize = 8
+$MaxConcurrentStagedWaves = $null
+Invoke-MovementPass -FirstPass
+Assert-True ('-MaxConcurrentStagedWaves' -notin $script:ForwardedLibraryArguments) 'Library default must preserve automatic admission'
 foreach ($cap in @(1, 2)) {
     $MaxConcurrentStagedWaves = $cap
     Invoke-MovementPass -FirstPass

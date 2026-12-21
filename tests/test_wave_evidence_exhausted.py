@@ -144,3 +144,47 @@ def test_refunded_aliases_stay_refunded_when_the_next_turn_reconciles_attempted_
     _patch(monkeypatch, tmp_path, candidates2[3:], stage_calls)
     report = wave.run_staged_bake_wave([item2], workspace=tmp_path / "wave", wave_id="turn-2")
     assert report["items"][0]["source"]["turn"]["attemptsUsed"] == 1
+
+
+@pytest.mark.parametrize("alternate", [False, True])
+def test_one_cut_miss_prefers_fresh_footage_but_keeps_exact_fallback(tmp_path, monkeypatch, alternate):
+    from dataclasses import replace
+
+    candidates, item = _wave_item(tmp_path, 3)
+    item = replace(item, allow_alternate_video_discovery=True, source_review_turn_id="same-turn")
+    first, second, fresh = candidates
+    second = replace(second, candidate={**first.candidate, "sourceWindowAttemptIndex": 1})
+    eligible = [first, second]
+    _patch(monkeypatch, tmp_path, eligible, [])
+    calls = []
+
+    def reject(candidate, **kwargs):
+        calls.append(candidate.workspace_slug)
+        if candidate is second:
+            raise bake.SourceCandidateRejected("same cut", reason_tags=["duplicate_effective_source_window"],
+                                               evidence={"duplicateOfAttemptKey": "first-cut"})
+        raise bake.SourceCandidateRejected("transition", reason_tags=["source_cut_scene_transition", "source_cut_review_required"])
+
+    monkeypatch.setattr(wave, "prepare_candidate_input_video", reject)
+    state = wave.run_staged_bake_wave([item], workspace=tmp_path / "wave", wave_id="one")["items"][0]
+    assert wave.wave_retry_disposition(state) == "continue_source"
+    assert state["source"]["requestAlternateVideo"] and calls == [first.workspace_slug]
+    if alternate:
+        another = replace(fresh, candidate={**fresh.candidate, "sourceWindowAttemptIndex": 1})
+        eligible.extend([fresh, another])
+    resumed = wave.run_staged_bake_wave([item], workspace=tmp_path / "resume", wave_id="two")["items"][0]
+    expected = [first, fresh, second, another] if alternate else [first, second]
+    assert calls == [candidate.workspace_slug for candidate in expected]
+    assert resumed["source"]["turn"]["attemptsUsed"] == (3 if alternate else 1)
+    assert not resumed["source"].get("requestAlternateVideo")
+
+
+def test_alternate_discovery_requires_a_cut_verdict():
+    from types import SimpleNamespace
+
+    candidate = SimpleNamespace(video_id="original")
+    attempt = {"videoId": "original", "status": "needs_source_review", "reasonTags": ["source_cut_review_required"]}
+    assert not wave._needs_alternate_video(attempt, [candidate])
+    attempt.update(reasonTags=["source_cut_scene_transition"],
+                   evidence={"deterministicConfirmationAttempts": [{"error": "execution failed"}]})
+    assert not wave._needs_alternate_video(attempt, [candidate])

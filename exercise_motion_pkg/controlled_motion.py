@@ -3145,6 +3145,17 @@ def refinement_improved_acceptance(refinement):
         (blocks[-1] or {}).get('acceptanceProgress', {}).get('improved'))
 
 
+def continuation_evaluations(refinement, maximum):
+    """A deferred first update earns one polish block, not a second full solve."""
+    blocks = refinement.get('blocks') or []
+    if (blocks and blocks[-1].get('retained') is not False
+            and refinement_improved_acceptance(refinement)):
+        return int(maximum)
+    if blocks and 'acceptanceProgress' in blocks[-1]:
+        return 0
+    return min(int(maximum), int(refinement.get('evaluationsPerBlock') or 5))
+
+
 def acceptance_stalled_after_refinement(refinement):
     """Same failing checks across two refinement blocks: further LS is low-EV."""
     if not isinstance(refinement, dict):
@@ -11919,6 +11930,15 @@ def solver_work_report(solved):
             'totalWallSeconds': None,
         }
     return {'reported': True, **deepcopy(work)}
+
+
+def measured_polish_unit_seconds(work):
+    """Estimate a solver evaluation, including linear work, from the last block."""
+    elapsed = work.get('totalWallSeconds')
+    count = work.get('evaluations')
+    if elapsed is not None and count and count > 0:
+        return elapsed / count
+    return work.get('secondsPerJacobianEvaluation')
 
 
 def bounded_polish_readiness(*, measured_work_unit_seconds, validation_seconds,
@@ -26767,6 +26787,52 @@ def _cyclic_frame_probe_colors(frame_count):
     return colors, int(3 + remainder)
 
 
+def _completed_fit_reusable(report, allocated):
+    from .solver_result_cache import BUDGET_TOLERANCE_SECONDS
+
+    if report.get('applied'):
+        return True
+    # Treat admission jitter like the coupled solver cache, but give a
+    # materially better funded retry another chance after a rejection.
+    previous = (report.get('candidateFitBudget') or {}).get('allocatedSeconds')
+    if previous is not None and allocated > previous + BUDGET_TOLERANCE_SECONDS:
+        return False
+    if controlled_fit_processing_incomplete(report):
+        return False
+    # A decisive parent can still have an unfunded or unfinished child.
+    return not any(
+        controlled_fit_processing_incomplete(attempt.get('fitReport', attempt))
+        for attempt in report.get('cycleSelectionAttempts') or []
+    )
+
+
+def _progressive_fit_resume(report, stage, remaining):
+    """Only spend a second slice on a compatible numerical continuation."""
+    if (stage not in (0, 1) or report.get('applied') or report.get('reviewRequired')
+            or remaining < controlled_retry_minimum_budget_seconds(report)):
+        return None
+    refinement = report.get('boundedRefinement') or {}
+    if (report.get('termination') in EVIDENCE_TERMINATIONS
+            or refinement.get('stopReason') in EVIDENCE_TERMINATIONS
+            or not report.get('trajectoryCheckpointUpdated')):
+        return None
+    # The last attempted update owns the decision. Earlier progress cannot
+    # fund another retry after a later block was discarded or stalled.
+    continuation = report.get('evaluationContinuation') or {}
+    if continuation:
+        if continuation.get('retained') and (continuation.get('acceptanceProgress') or {}).get('improved'):
+            return 'resume_improving_trajectory'
+        return None
+    blocks = refinement.get('blocks') or []
+    if blocks and blocks[-1].get('retained') is False:
+        return None
+    if refinement_improved_acceptance(refinement):
+        return 'resume_improving_trajectory'
+    if stage == 0 and controlled_fit_processing_incomplete(report):
+        return 'resume_incomplete_trajectory'
+    return None
+
+
 def _fit_candidate_motion(payload, *, max_evaluations=None, timeout_seconds=None,
                           retained_interval_reserve_seconds=0., cycle_only=False):
     """Reuse equivalent fits and share one deadline across candidate variants."""
@@ -26777,19 +26843,28 @@ def _fit_candidate_motion(payload, *, max_evaluations=None, timeout_seconds=None
             payload, max_evaluations=max_evaluations, timeout_seconds=timeout_seconds,
             retained_interval_reserve_seconds=retained_interval_reserve_seconds,
             cycle_only=cycle_only)
+    # Admission and earlier fits change the remaining wall time on each call.
+    # Only completed evidence is reusable. An incomplete fit still receives
+    # the current remaining budget below.
     fit_key_payload = {'payload': payload, 'maxEvaluations': max_evaluations,
-                       'timeoutSeconds': timeout_seconds, 'cycleOnly': cycle_only,
+                       'cycleOnly': cycle_only,
                        'cudaClipping': os.environ.get('EXERCISE_MOTION_CUDA', 'auto')}
     if retained_interval_reserve_seconds > 0.:
         fit_key_payload['retainedIntervalReserveSeconds'] = retained_interval_reserve_seconds
     key = fit_input_key(fit_key_payload)
-    if key in session.results:
-        result, report = deepcopy(session.results[key])
-        if not controlled_fit_processing_incomplete(report):
-            session.reused_fits += 1
-            report['reusedCandidateFit'] = True
-            return result, report
     remaining = session.remaining()
+    # Explicit caller limits are hard caps. Otherwise the session can fund
+    # up to two frame-scaled cycle attempts.
+    base = fit_time_budget(payload, timeout_seconds)
+    allocated = min(remaining, 2. * base if timeout_seconds is None else base)
+    stage = getattr(session, 'fit_stage', None)
+    cached = session.results.get(key)
+    if (cached and not cached[1].get('progressiveFitResume')
+            and _completed_fit_reusable(cached[1], allocated)):
+        result, report = deepcopy(cached)
+        session.reused_fits += 1
+        report['reusedCandidateFit'] = True
+        return result, report
     candidate_fit_budget = {
         'seconds': session.budget_seconds,
         'remainingSeconds': remaining,
@@ -26814,27 +26889,25 @@ def _fit_candidate_motion(payload, *, max_evaluations=None, timeout_seconds=None
     session.fit_calls += 1
     session.started = monotonic()
     try:
-        # Cycle attempts share one deadline. When using the frame-scaled default,
-        # allow up to 2x that base if the candidate session still has time so a
-        # short single-fit floor cannot leave usable budget stranded mid-cycle.
-        # Explicit caller deadlines stay hard caps.
-        base = fit_time_budget(payload, timeout_seconds)
-        if timeout_seconds is None:
-            allocated = min(remaining, max(base, min(remaining, 2.0 * base)))
-        else:
-            allocated = min(remaining, base)
         result, report = _fit_observed_cycles(payload, max_evaluations=max_evaluations,
             timeout_seconds=allocated,
             retained_interval_reserve_seconds=retained_interval_reserve_seconds,
             cycle_only=cycle_only)
     finally:
         # Browser work and rendering between fits do not consume the fit budget.
-        session.previously_spent += max(0., monotonic() - session.started)
+        elapsed = max(0., monotonic() - session.started)
+        session.previously_spent += elapsed
         session.started = None
         session.save()
     report['candidateFitBudget'] = {'seconds': session.budget_seconds,
+        'allocatedSeconds': allocated,
         'remainingSeconds': session.remaining(), 'fitCalls': session.fit_calls,
         'reusedFits': session.reused_fits, 'reusedAnatomyFrames': session.reused_frames}
+    if stage is not None:
+        report['candidateFitBudget']['stage'] = stage
+        resume = _progressive_fit_resume(report, stage, min(session.remaining(), allocated - elapsed))
+        if resume:
+            report['progressiveFitResume'] = resume
     session.results[key] = deepcopy((result, report))
     return result, report
 
@@ -32573,6 +32646,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
     last_residual_state = None
     last_budget_check = None
     last_budget_unit_seconds = 0.
+    slice_deadline = None
+    initial_soft_cost = None
 
     def check_optimizer_budget():
         """Stop residual and Jacobian work one measured unit before the fence.
@@ -32589,6 +32664,15 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         if last_budget_check is not None:
             last_budget_unit_seconds = max(0., now - last_budget_check)
         last_budget_check = now
+        if (slice_deadline is not None and now >= slice_deadline
+                and initial_soft_cost is not None
+                and now + MIN_USEFUL_FIT_SECONDS < optimization_deadline):
+            # A pose checkpoint can only restart a fixed objective. Never
+            # interrupt coupled solves or discard an unscored initial pose.
+            cost = best_feasible_cost if best_feasible_coordinates is not None else best_cost
+            if cost < initial_soft_cost:
+                report['progressiveSliceEnded'] = True
+                raise TimeoutError
         if (fit_should_yield_for_priority()
                 or solve_fence_blocks_next_unit(
                     now=now, deadline=optimization_deadline,
@@ -32616,7 +32700,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             geometry_payload, source_projection_constraint)
 
     def residual(values, *, _geometry=None):
-        nonlocal last_residual_state
+        nonlocal last_residual_state, initial_soft_cost
         nonlocal best_coordinates, best_cost, best_feasible_coordinates, best_feasible_cost
         nonlocal best_feasible_heel_passed
         check_optimizer_budget()
@@ -32719,6 +32803,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             errors = np.r_[errors, QUARTER_FRAME_PLAYBACK_PENALTY_WEIGHT
                            * _quarter_frame_playback_rows(coordinates)]
         cost = float(errors@errors)
+        if slice_deadline is not None and initial_soft_cost is None:
+            initial_soft_cost = cost
         if np.isfinite(cost) and cost < best_cost:
             best_cost, best_coordinates = cost, values.copy()
         # Longer solves can improve soft cost while leaving the contact-feasible
@@ -38001,7 +38087,20 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                                 ArithmeticError, np.linalg.LinAlgError) as error:
                             report['stanceSeedUnavailable'] = str(error)
                     if stance_seed is None:
-                        solved = trajectory_solver(residual, current, pattern, int(max_evaluations))
+                        if (getattr(fit_session, 'fit_stage', None) == 0
+                                and trajectory_key not in fit_session.trajectories
+                                and not candidate_repair and validation_candidate is None
+                                and (not cyclic or payload.get('loopCycleSelection')
+                                     or ((payload.get('artifactState') or {}).get(
+                                         'selectionEvidence') or {}).get('cycleSelection'))):
+                            # Leave time for a useful continuation even when the
+                            # caller grants less than the default frame budget.
+                            window = max(MIN_USEFUL_FIT_SECONDS, (optimization_deadline - block_started) / 2)
+                            slice_deadline = block_started + min(fit_time_budget(payload), window)
+                        try:
+                            solved = trajectory_solver(residual, current, pattern, int(max_evaluations))
+                        finally:
+                            slice_deadline = None
                     else:
                         report['stanceSeed'] = dict(stance_seed[1], seconds=monotonic() - seed_started)
                         proposal = stance_seed[0]
@@ -38053,12 +38152,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                     report['postValidationPolishReserveSeconds'] = float(
                         post_validation_polish_reserve)
                     measured_solve_work = solver_work_report(solved)
-                    measured_unit = measured_solve_work.get('jacobianWallSeconds')
-                    if measured_unit is None:
-                        measured_unit = measured_solve_work.get(
-                            'totalWallSeconds')
                     report['polishReadiness'] = bounded_polish_readiness(
-                        measured_work_unit_seconds=measured_unit,
+                        measured_work_unit_seconds=measured_polish_unit_seconds(measured_solve_work),
                         validation_seconds=validation_reserve,
                         reserve_seconds=reserved_polish,
                         available_seconds=available_post_validation,
@@ -38118,9 +38213,17 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             else 'solve_phase_budget')
     finally:
         if fit_session is not None and best_coordinates is not None:
-            fit_session.trajectories[trajectory_key] = (
+            retained_coordinates = (
                 best_feasible_coordinates if best_feasible_coordinates is not None
                 else best_coordinates).tolist()
+            if (getattr(fit_session, 'fit_stage', None) is not None
+                    and retained_coordinates != fit_session.trajectories.get(trajectory_key)):
+                report['trajectoryCheckpointUpdated'] = True
+            fit_session.trajectories[trajectory_key] = retained_coordinates
+    if report.get('progressiveSliceEnded') and report.get('trajectoryCheckpointUpdated'):
+        # The next pass must validate the resumed pose through every gate.
+        return payload, {**report, 'applied': False, 'reason': 'fit_timeout',
+                         'elapsedSeconds': monotonic() - started}
     if getattr(solved, 'status', 1) == 0:
         report.setdefault('optimizerTermination', 'evaluation_limit')
     spike_projection_inputs = set()
@@ -42032,11 +42135,8 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
                 ),
             )
             measured_work = solver_work_report({'solverWork': report.get('solverWork')})
-            measured_work_unit = measured_work.get('jacobianWallSeconds')
-            if measured_work_unit is None:
-                measured_work_unit = measured_work.get('totalWallSeconds')
             readiness = bounded_polish_readiness(
-                measured_work_unit_seconds=measured_work_unit,
+                measured_work_unit_seconds=measured_polish_unit_seconds(measured_work),
                 validation_seconds=validation_reserve,
                 reserve_seconds=polish_reserve_seconds(
                     timeout_seconds, cyclic=cyclic),
@@ -43054,7 +43154,9 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
         remaining = max(0., started + timeout_seconds - monotonic())
     failed_now = failed_check_names(report.get('checks'))
     polishable_only = polishable_near_miss(failed_now)
+    extra_evaluations = continuation_evaluations(refinement, max_evaluations)
     if (allow_refinement and not report.get('applied')
+            and extra_evaluations > 0
             and remaining >= 5.
             and stop not in EVIDENCE_TERMINATIONS
             and not report.get('skippedSoftSolve')
@@ -43072,7 +43174,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             and not fit_should_yield_for_priority()):
         continuation = {
             'remainingSeconds': round(remaining, 3),
-            'extraEvaluations': int(max_evaluations),
+            'extraEvaluations': extra_evaluations,
             'stage': polish_stage_for_failures(failed_now),
         }
         continuation_started = monotonic()
@@ -43092,7 +43194,7 @@ def _fit_controlled_motion_impl(payload, *, max_evaluations=None, timeout_second
             report['optimizerTermination'] = optimizer_termination_after_refinement(
                 report, 'evaluation_limit')
         try:
-            solved = trajectory_solver(residual, solved.x, pattern, max_evaluations)
+            solved = trajectory_solver(residual, solved.x, pattern, extra_evaluations)
             solved.nfev = (solved.nfev or 0) + initial_evaluations
         except TimeoutError:
             report['optimizerTermination'] = 'time_budget'

@@ -29,14 +29,17 @@ def cpu_fit_slot_limit() -> int:
         return limit
     # The live scope includes model weights and active workers. Preserve the
     # pool's 2 GiB reserve and require another 2 GiB for concurrent work.
-    if limit < 2 or logical_core_count() < 2 or (_pool_memory_capacity() or 0) < 2:
+    capacity = _pool_memory_capacity() or 0
+    if limit < 2 or logical_core_count() < 2 or capacity < 2:
         return 1
-    return 2
+    # A third numerical permit keeps reconstruction independent of the two
+    # finalizers. Leave 12 GiB free before admitting the second browser + fit.
+    return 3 if limit >= 3 and logical_core_count() >= 3 and capacity >= 10 else 2
 
 
 def heavy_fit_slot_limit() -> int:
-    """Extra guarded numerical capacity is not another browser/final fit."""
-    return 1 if os.environ.get("EXERCISE_MOTION_GUARDED_CPU") == "1" else cpu_fit_slot_limit()
+    slots = cpu_fit_slot_limit()
+    return max(1, slots - 1) if os.environ.get("EXERCISE_MOTION_GUARDED_CPU") == "1" else slots
 
 
 def machinewide_cpu_fit_slot_limit() -> int:
@@ -60,10 +63,10 @@ def machinewide_cpu_fit_slot_limit() -> int:
     return max(1, min(host_default, configured_process_limit))
 
 
-def final_validation_worker_limit(ready_count: int) -> int:
-    """CPU fitting is independent of the separately bounded VLM request slots."""
+def final_validation_worker_limit(ready_count: int, *, overlap_review: bool = False) -> int:
+    """A review coordinator does not grant another fit or browser permit."""
     return min(
-        max(1, int(heavy_fit_slot_limit())),
+        max(1, int(heavy_fit_slot_limit())) + int(overlap_review),
         max(1, int(ready_count)),
     )
 

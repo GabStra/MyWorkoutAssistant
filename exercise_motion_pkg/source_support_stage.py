@@ -614,6 +614,254 @@ def source_support_readiness_route(readiness: dict[str, Any]) -> tuple[str, list
     return "incomplete", reasons
 
 
+def _reconstruction_only_pending_support_is_valid(
+    stage: dict[str, Any], *, selected_video: Path, source_pose_reference_path: Path,
+    contract: dict[str, Any],
+) -> bool:
+    """Allow raw reconstruction for typed, source-bound unknown contacts only.
+
+    This does not promote contract evidence or readiness. It is a narrow entry
+    route to the normal inference stage; the downstream support gate remains
+    responsible for qualification before any bake or export.
+    """
+    if isinstance(stage, dict) and "footReconstructionHypotheses" in stage:
+        return validated_foot_reconstruction_hypotheses(
+            stage, source_pose_reference_path.parent.parent, selected_video, contract,
+        ) is not None
+    if (not isinstance(stage, dict)
+            or stage.get("reconstructionOnlyPendingInference") is not True
+            or stage.get("contradiction") is True
+            or stage.get("timelineError") is not None
+            or stage.get("contractInsufficient") is not True):
+        return False
+    status = stage.get("contractStatus")
+    readiness = stage.get("readiness")
+    if (not isinstance(status, dict)
+            or status.get("status") != "insufficient_evidence"
+            or not isinstance(readiness, dict)):
+        return False
+    failures = status.get("failures")
+    contract_pending = status.get("pendingInferenceRequirements")
+    pending = stage.get("pendingInferenceRequirements")
+    if (not isinstance(failures, list) or not failures
+            or not isinstance(contract_pending, list) or not contract_pending
+            or not isinstance(pending, list) or not pending):
+        return False
+    video_path = Path(selected_video).expanduser().resolve()
+    pose_path = Path(source_pose_reference_path).expanduser().resolve()
+    if not video_path.is_file() or not pose_path.is_file():
+        return False
+    video_sha = hashlib.sha256(video_path.read_bytes()).hexdigest()
+    pose_sha = hashlib.sha256(pose_path.read_bytes()).hexdigest()
+
+    def valid_unobserved_requirement(item: Any) -> bool:
+        if not isinstance(item, dict):
+            return False
+        requirement = item.get("requirement")
+        is_foot_inference = item.get("kind") == "required_foot_ground_material_inference"
+        states = item.get("observedPatchStates") if is_foot_inference else item.get("observedStates")
+        return bool(
+            isinstance(requirement, dict)
+            and requirement.get("region")
+            and requirement.get("side") in {"left", "right", "center", "both", "either"}
+            and item.get("sourceVideoSha256") == video_sha
+            and item.get("sourcePoseReferenceSha256") == pose_sha
+            and item.get("sourceApproval") is False
+            and item.get("geometryApproval") is False
+            and isinstance(states, list)
+            and "unknown" in states
+            and not {"no_contact", "airborne"}.intersection(states)
+            and (
+                is_foot_inference
+                or (isinstance(item.get("reviewContactIds"), list)
+                    and bool(item.get("reviewContactIds")))
+            )
+        )
+
+    # Every contract failure must map to one current, source-bound contract
+    # requirement. The normal source-stage owner uses this exact failure form.
+    requirements = [item.get("requirement") for item in contract_pending if isinstance(item, dict)]
+    expected_failures = {
+        f"required_{item.get('region')}_{item.get('side')}_support_unobserved"
+        for item in requirements if isinstance(item, dict)
+    }
+    if (len(requirements) != len(contract_pending)
+            or len(set(str(value) for value in failures)) != len(failures)
+            or set(failures) != expected_failures
+            or not all(valid_unobserved_requirement(item) for item in contract_pending)):
+        return False
+    if not all(any(item.get("requirement") == requirement for item in pending)
+               for requirement in requirements):
+        return False
+
+    evidence = stage.get("evidence")
+    if not isinstance(evidence, dict):
+        return False
+    from .bake_and_rank import source_pose_support_contract_fingerprint
+
+    if (evidence.get("sourceVideoSha256") != video_sha
+            or evidence.get("sourcePoseSupportEvidencePolicyVersion") != 3
+            or evidence.get("sourcePoseSupportContractFingerprint")
+            != source_pose_support_contract_fingerprint(contract)):
+        return False
+    pose_reference = None
+    try:
+        pose_reference = json.loads(pose_path.read_text(encoding="utf-8-sig"))
+    except (OSError, TypeError, ValueError, json.JSONDecodeError):
+        return False
+    pose_payload = pose_reference.get("pose") if isinstance(pose_reference, dict) else None
+    if (not isinstance(pose_payload, dict)
+            or pose_reference.get("sourceVideoSha256") != video_sha
+            or not isinstance(pose_payload.get("frames"), list)
+            or not pose_payload.get("frames")):
+        return False
+    patch = evidence.get("footPatchEvidence") or {}
+    foot_pending = [item for item in pending if isinstance(item, dict)
+                    and item.get("kind") == "required_foot_ground_material_inference"]
+    if not foot_pending:
+        return readiness.get("passed") is True
+
+    from .body_support_observation import (
+        validated_body_support_answer,
+        validated_body_support_contact_timeline,
+    )
+    from .foot_contact_observation import POLICY_VERSION as FOOT_PATCH_POLICY_VERSION
+    from .pose_fidelity import _canonical_source_pose_sha256
+    from .source_frame_clock import (
+        load_verified_source_frame_clock, source_frame_clock_path_for_video,
+        verified_review_frame_rows,
+    )
+    from .source_support_tracking import FOOT_MATERIAL_POLICY_VERSION
+    observation = evidence.get("bodySupportObservation")
+    answer = validated_body_support_answer(observation)
+    if (not isinstance(observation, dict)
+            or observation.get("sourceVideoSha256") != video_sha
+            or evidence.get("sourceVideoSha256") != video_sha
+            or not isinstance(answer, dict)):
+        return False
+    timeline = validated_body_support_contact_timeline(observation, expected_video_sha256=video_sha) or []
+    if any(row.get("contactState") in {"airborne", "no_contact"}
+           and row.get("visible") is True
+           and row.get("landmark", "foot") == "foot" for row in timeline):
+        return False
+    pose_payload_sha = _canonical_source_pose_sha256(pose_payload)
+    clock_path = source_frame_clock_path_for_video(video_path)
+    if not clock_path.is_file():
+        return False
+    clock_sha = hashlib.sha256(clock_path.read_bytes()).hexdigest()
+    try:
+        clock = load_verified_source_frame_clock(clock_path, expected_video_path=video_path)
+    except (OSError, TypeError, ValueError):
+        return False
+    clock_frames = clock.get("frames")
+    frame_count = clock.get("outputFrameCount")
+    if (type(frame_count) is not int or frame_count <= 0
+            or not isinstance(clock_frames, list) or len(clock_frames) != frame_count
+            or patch.get("available") is not True
+            or patch.get("policyVersion") != FOOT_PATCH_POLICY_VERSION
+            or patch.get("materialStationarityPolicyVersion") != FOOT_MATERIAL_POLICY_VERSION
+            or patch.get("sourceVideoSha256") != video_sha
+            or patch.get("sourcePoseVideoSha256") != video_sha
+            or patch.get("sourcePosePayloadSha256") != pose_payload_sha
+            or patch.get("sourcePoseFrameCount") != len(pose_payload["frames"])
+            or patch.get("sourceFrameCount") != frame_count
+            or len(patch.get("sourceTimesSec") or []) != frame_count):
+        return False
+    try:
+        from math import isclose
+
+        exposure_rows = verified_review_frame_rows(
+            clock, expected_video_path=video_path, frame_ordinals=list(range(frame_count)),
+        )
+        if len(exposure_rows) != frame_count or any(
+            not isclose(float(patch["sourceTimesSec"][index]), float(row["outputPtsSec"]),
+                        abs_tol=1e-6, rel_tol=0.)
+            for index, row in enumerate(exposure_rows)
+        ):
+            return False
+    except (OSError, KeyError, TypeError, ValueError, OverflowError):
+        return False
+
+    required_foot: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for requirement in ((contract.get("bodySupportRequirements") or {}).get("required") or []):
+        if (not isinstance(requirement, dict)
+                or requirement.get("region") != "foot"
+                or requirement.get("surface") not in {"ground", "floor"}
+                or requirement.get("side") not in {"both", "left", "right"}):
+            continue
+        sides = ["left", "right"] if requirement["side"] == "both" else [requirement["side"]]
+        for side in sides:
+            required_foot[(side, requirement["surface"], requirement.get("contactMode", "stationary"))] = {
+                "region": "foot", "side": side,
+                "surface": requirement["surface"],
+                "contactMode": requirement.get("contactMode", "stationary"),
+            }
+    readiness_passed = readiness.get("passed") is True
+    readiness_reasons = readiness.get("rejectionReasons") or []
+    if not readiness_passed and (not readiness_reasons or any(not isinstance(reason, str) for reason in readiness_reasons)):
+        return False
+
+    foot_pending_sides: set[str] = set()
+    accounted_readiness_reasons: set[str] = set()
+    feet = patch.get("feet") or {}
+    for item in pending:
+        if not isinstance(item, dict):
+            return False
+        requirement = item.get("requirement")
+        if not valid_unobserved_requirement(item):
+            return False
+        if item.get("kind") != "required_foot_ground_material_inference":
+            # Contract-level requirements may remain pending while the raw
+            # reconstruction stage gathers their missing 3D evidence.
+            continue
+        side = requirement.get("side") if isinstance(requirement, dict) else None
+        key = (side, requirement.get("surface"), requirement.get("contactMode", "stationary"))
+        if (key not in required_foot
+                or requirement != required_foot[key]
+                or side not in {"left", "right"}
+                or side in foot_pending_sides
+                or item.get("sourcePosePayloadSha256") != pose_payload_sha
+                or item.get("sourceFrameClockReceiptSha256") != clock_sha
+                or item.get("footPatchEvidencePolicyVersion") != FOOT_PATCH_POLICY_VERSION
+                or item.get("materialStationarityPolicyVersion") != FOOT_MATERIAL_POLICY_VERSION
+                or item.get("sourceFrameCount") != frame_count
+                or item.get("sourcePoseFrameCount") != len(pose_payload["frames"])):
+            return False
+        foot = feet.get(side)
+        states = foot.get("states") if isinstance(foot, dict) else None
+        if not isinstance(states, list) or len(states) != frame_count or any(
+            state not in {"unknown", "toe_only", "full_sole", "heel_only"} for state in states
+        ):
+            return False
+        unknown_indexes = [index for index, state in enumerate(states) if state == "unknown"]
+        selected_unknown_indexes = [clock_frames[index].get("sourceFrameIndex") for index in unknown_indexes]
+        if (not unknown_indexes
+                or item.get("unknownFrameIndexes") != unknown_indexes
+                or item.get("unknownSelectedSourceFrameIndexes") != selected_unknown_indexes
+                or item.get("observedPatchStates") != sorted(set(states))):
+            return False
+        coarse_state = answer.get(f"{side}Foot")
+        coarse_surface = answer.get(f"{side}FootSurface")
+        if (coarse_state not in {"unknown", "stationary_full_sole", "stationary_forefoot", "supported_dorsum"}
+                or coarse_surface not in {"unknown", "ground", "floor"}
+                or item.get("coarseObservedState") != coarse_state
+                or item.get("coarseObservedSurface") != coarse_surface):
+            return False
+        reasons = item.get("accountsForReadinessReasons")
+        if reasons != ["source_support_contact_evidence_incomplete"]:
+            return False
+        accounted_readiness_reasons.update(reasons)
+        foot_pending_sides.add(side)
+    unresolved = set(readiness.get("unresolvedSides") or [])
+    if (not readiness_passed
+            and (not unresolved or not unresolved.issubset({"left", "right"})
+                 or not unresolved.issubset(foot_pending_sides)
+                 or not unresolved.issubset(set(readiness.get("requiredSides") or []))
+                 or not set(readiness_reasons).issubset(accounted_readiness_reasons))):
+        return False
+    return True
+
+
 def _downgrade_for_persistence_failure(readiness: dict[str, Any]) -> dict[str, Any]:
     downgraded = dict(readiness)
     downgraded.update(status="incomplete", available=False, passed=False)
@@ -1142,8 +1390,6 @@ def source_foot_reconstruction_hypotheses(
             return None
         pending_support = None
         if requirements.get("required"):
-            from .wave_pipeline import _reconstruction_only_pending_support_is_valid
-
             status = bake.body_support_contract_evidence_status(
                 contract, evidence, source_pose=pose, selected_video_path=video,
             )

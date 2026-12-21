@@ -811,6 +811,7 @@ def _native_fullsole_solver_constraints(
     derived_pins = pinned.copy()
     derived_targets = contact_targets.copy()
     orientations, coverage, report_sides = {}, {}, {}
+    roll_groups = {}
     from .contact_interpolation import (
         _STATIONARY_CANONICAL_FLIP, _stationary_track_basis,
         stationary_material_support_groups,
@@ -1047,6 +1048,7 @@ def _native_fullsole_solver_constraints(
                     int(item['start']), int(item['end']),
                     str(episode.get('anchorId'))))
             if len(gap_rows):
+                roll_groups.setdefault(side, []).append((gap_rows, target_normal))
                 add_orientations(
                     side, gap_rows, desired_world, local_axis, roll_only=True)
         for episode in episodes:
@@ -1286,6 +1288,12 @@ def _native_fullsole_solver_constraints(
                     derived_targets[frame, toe_i] = target[frame_index] + yaw_rotation @ (
                         derived_targets[frame, toe_i] - target[frame_index])
                     orientation_by_frame[int(frame)] = yaw_rotation @ rotation
+            # The same rigid shoe spans partial-contact rows. Carry its yaw
+            # through those rows without pinning their ankle or toe positions.
+            for rows, normal in roll_groups.get(side, ()):
+                yaw_rotation = Rotation.from_rotvec(normal * yaw).as_matrix()
+                for frame in rows:
+                    orientation_by_frame[int(frame)] = yaw_rotation @ orientation_by_frame[int(frame)]
             orientation_frames = sorted(orientation_by_frame)
             original_frames = np.asarray(
                 values.get('frames', ()), dtype=int)

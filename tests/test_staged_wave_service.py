@@ -1177,6 +1177,45 @@ def test_gpu_gate_global_phase_remains_exclusive_with_named_lanes():
     assert acquired.is_set()
 
 
+def test_gpu_gate_gives_next_shared_llama_slot_to_review_without_draining():
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import ExitStack
+    from exercise_motion_pkg.staged_wave_service import WaveGpuGate
+
+    gate = WaveGpuGate()
+    lane = {"gpu_lane": "llama", "llama_slots": 4}
+    source = ("second", "source_and_generation")
+    review = ("first", "final_review")
+    release = threading.Event()
+    queued = {key: threading.Event() for key in (source, review)}
+    entered = {key: threading.Event() for key in (source, review)}
+
+    def wait_for_call(key):
+        with gate.phase(*key, cancelled=lambda: queued[key].set(), **lane):
+            entered[key].set()
+            assert release.wait(5)
+
+    with ThreadPoolExecutor(max_workers=2) as pool, ExitStack() as held:
+        try:
+            for _ in range(2):
+                held.enter_context(gate.phase(*source, **lane))
+            with gate.phase(*source, **lane):
+                with gate.phase(*source, **lane):
+                    pending = pool.submit(wait_for_call, source)
+                    assert queued[source].wait(2)
+                    urgent = pool.submit(wait_for_call, review)
+                    assert queued[review].wait(2)
+                    with gate.condition:
+                        assert gate._lanes["llama"]["users"] == 4
+                assert entered[review].wait(2)
+                assert not entered[source].is_set()
+            assert entered[source].wait(2)
+        finally:
+            release.set()
+        urgent.result(timeout=3)
+        pending.result(timeout=3)
+
+
 def test_gpu_gate_keeps_final_review_priority_within_its_lane():
     from concurrent.futures import ThreadPoolExecutor
     from exercise_motion_pkg.staged_wave_service import WaveGpuGate
@@ -1209,3 +1248,174 @@ def test_gpu_gate_keeps_final_review_priority_within_its_lane():
         review.result(timeout=3)
         source.result(timeout=3)
     assert order == ["final_review", "source_and_generation"]
+
+
+def test_checkpoint_heartbeat_cannot_hide_available_cpu_overlap(tmp_path, monkeypatch):
+    from exercise_motion_pkg import staged_wave_service as service
+
+    queue = tmp_path / "queue"
+    requests = queue / "requests"
+    requests.mkdir(parents=True)
+    checkpoint = tmp_path / "checkpoint.json"
+    checkpoint.write_text(json.dumps({
+        "stage": "generation_and_validation",
+        "items": [{"sourceActivity": {"operation": "reviewing source",
+                                       "operationDeadlineEpoch": time.time() + 60}}],
+    }))
+    second_started = threading.Event()
+    snapshots = []
+
+    def enqueue(name):
+        (requests / f"{name}.json").write_text(json.dumps({
+            "requestId": name, "waveId": name, "allowCpuPhaseOverlap": True,
+            "checkpointPath": str(checkpoint),
+        }))
+
+    def execute(request, *, render_executor, accelerator_phase, on_progress=None):
+        name = request["waveId"]
+        with accelerator_phase(name, "source_and_generation", gpu_lane="llama"):
+            if name == "second":
+                second_started.set()
+                return {}
+        # The next wave becomes available only after a source heartbeat has
+        # published the overlapping finalization checkpoint.
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            state = json.loads((queue / "worker_state.json").read_text())
+            if state["activeRequests"][0].get("sourceActivities"):
+                snapshots.append(state)
+                break
+            time.sleep(.02)
+        enqueue("second")
+        assert second_started.wait(1), "released lease hidden by source heartbeat"
+        return {}
+
+    enqueue("first")
+    monkeypatch.setattr(service, "_execute_wave_request", execute)
+    assert run_staged_wave_service(queue, poll_interval_seconds=.01, idle_timeout_seconds=.05) == 2
+    assert snapshots[0]["gpuOwnerWaveId"] is None
+    assert json.loads((queue / "results/first.json").read_text())["exitCode"] == 0
+    assert snapshots[0]["activeRequests"][0]["phase"] == "cpu_preparation"
+    assert snapshots[0]["activeRequests"][0]["checkpointStage"] == "generation_and_validation"
+
+
+@pytest.mark.parametrize("continuous", [False, True])
+def test_second_wave_can_use_spare_shared_capacity_before_first_drains(tmp_path, monkeypatch, continuous):
+    from exercise_motion_pkg import staged_wave_service as service
+
+    requests = tmp_path / "requests"
+    requests.mkdir()
+    names = ("first", "second", "third") if continuous else ("first", "second")
+    for index, name in enumerate(names):
+        (requests / f"{name}.json").write_text(json.dumps({
+            "requestId": name, "waveId": name, "allowCpuPhaseOverlap": True, "continuousItem": continuous,
+            "enqueuedAtUnixNs": index + 1,
+        }))
+    started = threading.Event()
+
+    def execute(request, *, accelerator_phase, **kwargs):
+        name = request["waveId"]
+        with accelerator_phase(name, "source_and_generation", gpu_lane="llama", llama_slots=len(names)):
+            if name != names[-1]:
+                assert started.wait(2)
+            else:
+                started.set()
+        return {}
+
+    monkeypatch.setattr(service, "_execute_wave_request", execute)
+    assert run_staged_wave_service(tmp_path, poll_interval_seconds=.01, idle_timeout_seconds=.05, max_wave_items=3) == len(names)
+    for name in names:
+        assert json.loads((tmp_path / f"results/{name}.json").read_text())["exitCode"] == 0
+
+
+def test_continuous_downstream_backpressure_releases_only_one_upstream_window(tmp_path, monkeypatch):
+    from exercise_motion_pkg import staged_wave_service as service
+    from exercise_motion_pkg.wave_pipeline import continuous_stage_pools
+
+    requests = tmp_path / "requests"
+    requests.mkdir()
+    for i in range(5):
+        (requests / f"{i}.json").write_text(json.dumps({
+            "requestId": str(i), "waveId": str(i), "enqueuedAtUnixNs": i + 1,
+            "allowCpuPhaseOverlap": True, "continuousItem": True,
+        }))
+    arrived = threading.Barrier(4, timeout=3)
+    release = threading.Event()
+
+    def execute(request, **kwargs):
+        if request["waveId"] != "4":
+            continuous_stage_pools.get()[2]()
+            if arrived.wait() == 0:
+                assert (requests / "4.json").exists()
+                release.set()
+            assert release.wait(2)
+        return {}
+
+    monkeypatch.setattr(service, "_execute_wave_request", execute)
+    assert run_staged_wave_service(tmp_path, poll_interval_seconds=.01, idle_timeout_seconds=.05,
+                                   max_wave_items=2) == 5
+    assert release.is_set()
+    assert all(json.loads(path.read_text())["exitCode"] == 0 for path in (tmp_path / "results").glob("*.json"))
+
+
+def test_pooled_model_admission_limits_review_burst():
+    from concurrent.futures import ThreadPoolExecutor
+    from exercise_motion_pkg.staged_wave_service import WaveGpuGate
+
+    gate = WaveGpuGate()
+    lane = dict(gpu_lane="llama", llama_slots=1)
+    order = []
+
+    def use_slot(stage):
+        with gate.phase(stage, stage, **lane):
+            order.append(stage)
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        with gate.phase("busy", "final_review", **lane):
+            jobs = [executor.submit(use_slot, stage)
+                    for stage in ["source_and_generation"] + ["final_review"] * 3]
+            with gate.condition:
+                assert gate.condition.wait_for(lambda: len(gate._lanes["llama"]["waiting"]) == 4, timeout=2)
+        for job in jobs:
+            job.result(timeout=2)
+    assert order == ["final_review", "final_review", "source_and_generation", "final_review"]
+
+
+def test_watchdog_fences_only_expired_owners_after_sibling_drains(tmp_path, monkeypatch):
+    from exercise_motion_pkg import staged_wave_service as service
+
+    requests = tmp_path / "requests"
+    requests.mkdir()
+    for i, name in enumerate(("expired", "healthy")):
+        (requests / f"{name}.json").write_text(json.dumps({
+            "requestId": name, "waveId": name, "runId": "same-run",
+            "enqueuedAtUnixNs": i + 1, "allowCpuPhaseOverlap": True, "continuousItem": True,
+        }))
+
+    def observe(predicate):
+        until = time.monotonic() + 4
+        while time.monotonic() < until:
+            state = json.loads((tmp_path / "worker_state.json").read_text())
+            if predicate(state):
+                return state
+            time.sleep(.02)
+        pytest.fail("Missing watchdog transition")
+
+    def execute(request, *, accelerator_phase, **kwargs):
+        if request["waveId"] == "healthy":
+            state = observe(lambda row: row.get("stalledOperation"))
+            assert not state["watchdogStopRequests"]
+            return {}
+        with accelerator_phase("expired", "final_review", deadline=time.perf_counter() + .1):
+            observe(lambda row: row["watchdogStopRequests"] == ["expired"])
+            assert (tmp_path / "results/healthy.json").is_file()
+            # Simulate the transport returning before the last-resort stop.
+            from exercise_motion_pkg.motion_scheduler import check_run_cancelled
+            check_run_cancelled()
+            pytest.fail("Expired owner continued")
+
+    monkeypatch.setattr(service, "_execute_wave_request", execute)
+    monkeypatch.setattr(service, "STALLED_OPERATION_GRACE_SECONDS", 0)
+    assert run_staged_wave_service(tmp_path, poll_interval_seconds=.01, idle_timeout_seconds=.05) == 2
+    assert json.loads((tmp_path / "results/healthy.json").read_text())["exitCode"] == 0
+    assert "TimeoutError" in json.loads((tmp_path / "results/expired.json").read_text())["error"]
