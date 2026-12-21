@@ -14154,9 +14154,7 @@ def test_parallel_vision_review_advances_after_failed_batch_and_keeps_later_deci
                 )
             return (
                 1.0,
-                [*VISION_HARD_GATE_REASONS_FOR_TEST, "contract_start_state_match",
-                 "contract_end_state_match", "all_required_phases_visible", "source_score",
-                 "valid_motion_scene"],
+                [*VISION_HARD_GATE_REASONS_FOR_TEST, "source_score", "valid_motion_scene"],
                 high_quality_vision_payload_for_test(),
             )
 
@@ -14519,6 +14517,9 @@ VISION_HARD_GATE_REASONS_FOR_TEST = (
     "movement_action_path_visible",
     "movement_end_posture_visible",
     "no_setup_or_talking_frames",
+    "contract_start_state_match",
+    "contract_end_state_match",
+    "all_required_phases_visible",
 )
 
 

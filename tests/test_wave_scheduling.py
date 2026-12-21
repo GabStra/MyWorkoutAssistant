@@ -2277,24 +2277,38 @@ def test_missing_material_output_evidence_retries_local_processing_only_when_mot
     assert wave.wave_retry_disposition(conflicting) == "next_source"
 
 
-def test_contract_generation_repairs_invalid_variant_before_accepting(monkeypatch):
-    entry = exercise("Barbell Push Jerk")
-    valid = contract_for(entry)
-    bad = {**valid, "advisoryText": "bad variant"}
+def test_contract_generation_repairs_invalid_variant_before_accepting():
+    entry = bake.ExerciseEntry(
+        exercise_id="test", name="Barbell Push Jerk", slug="test",
+        motion_context={"exerciseDefinition": {
+            "definingAction": "Drive the bar overhead and catch with parallel feet.",
+            "completionMode": "return_to_start",
+            "bilateralExecution": {"legs": "mirrored"},
+        }},
+    )
+    valid = {
+        "movementType": "repetition", "completionMode": "return_to_start",
+        "primaryMovingRegions": ["upper_limb"], "referenceRegions": ["torso"],
+        "primaryAxis": "vertical", "motionPattern": "joint_flex_extend",
+        "requiredPhases": ["Drive the bar overhead", "Catch with parallel feet"],
+    }
+    bad = {**valid, "requiredPhases": ["Drive the bar overhead", "Receive in a split stance"]}
     drafts = iter([bad, valid])
     prompts = []
-    monkeypatch.setattr(bake, "normalize_exercise_motion_contract_response", lambda *a, **k: next(drafts))
-    monkeypatch.setattr(bake, "exercise_motion_contract_is_usable", lambda c, **k: c is valid)
-    monkeypatch.setattr(bake, "exercise_motion_contract_has_specific_topology", lambda c: True)
-    monkeypatch.setattr(bake, "exercise_motion_contract_unusable_reason", lambda c, **k: "split catch contradicts non-split variant")
+
     def caption(**kwargs):
         prompts.append(kwargs["prompt"])
-        return "{}"
+        return json.dumps(next(drafts))
+
     result, _, error = bake.generate_specific_exercise_motion_contract(
         exercise=entry, caption_images=caption, source="test", request_timeout_seconds=10)
-    assert result is valid and error is None
+    assert error is None and result is not None
+    assert result["contractScope"] == "definition_only"
+    assert result["requiredPhases"] == valid["requiredPhases"]
+    assert result["generationMode"] == "direct"
     assert len(prompts) == 2
-    assert "split catch contradicts non-split variant" in prompts[1]
+    assert "non-split receiving stance" in prompts[1]
+    assert "split catch" in prompts[1]
 
 
 def test_incomplete_tracking_is_classified_before_retry_selection():
