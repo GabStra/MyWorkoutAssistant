@@ -41,7 +41,7 @@ def draft_contract(exercise: dict, client: JsonModel) -> dict:
     for _ in range(DRAFT_ATTEMPTS):
         try:
             rejected = f"\nYour previous reply was rejected: {error}" if error else ""
-            reply = client.ask(definition.draft_prompt(exercise) + rejected, schema=definition.draft_schema())
+            reply = client.ask(definition.draft_prompt(exercise) + rejected, schema=definition.draft_schema(exercise))
             contract = definition.build_contract(exercise, extract_json(reply))
             break
         except (ClientError, definition.DefinitionError) as exc:
@@ -90,7 +90,7 @@ def _describe(path: Path) -> int:
     review = _read(path)
     contract = review["contract"]
     for key in ("exerciseName", "definingAction", "completionMode", "bilateralExecution", "validStartState",
-                "validEndState", "requiredPhases", "handRelationship"):
+                "validEndState", "requiredPhases", "handRelationship", "barPosition"):
         print(f"{key}: {contract.get(key)}")
     print(f"accessory geometry: {review['accessoryKinds']}")
     for problem in definition.consistency_problems(contract):

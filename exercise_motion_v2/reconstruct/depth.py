@@ -74,7 +74,7 @@ def predict_points(images: list[np.ndarray]) -> list[np.ndarray]:
         if model is None:
             if str(ROOT) not in sys.path:
                 sys.path.insert(0, str(ROOT))
-            if importlib.util.find_spec("wandb") is None:  # imported for training logs only
+            if "wandb" not in sys.modules and importlib.util.find_spec("wandb") is None:  # imported for training logs only
                 sys.modules.setdefault("wandb", types.ModuleType("wandb"))
             from unidepth.models.unidepthv2.unidepthv2 import UniDepthV2
             device = torch_device(card) or ("cuda" if torch.cuda.is_available() else "cpu")

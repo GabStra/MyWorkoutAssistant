@@ -13,6 +13,7 @@ from .clean import ONE_EURO, enforce_anatomy, repair_isolated_outliers, smooth_r
 from .contact import contact_masks, slice_masks
 from .cycle import Cycle, propose_cycles, whole_clip_cycle
 from .foot_mirror import repair_mirrored_feet
+from ..leg_symmetry import mirror_legs_seen_alike
 from .head import keep_head_plausible
 from .load import RawClip
 from .phase import source_phase_signal
@@ -20,7 +21,6 @@ from .projection import SourceEvidence
 from .refine import match_visible_extension, refine_with_source_pose
 from .repair_record import Repair
 from .spine_fold import repair_spine_fold
-from .support_tilt import level_on_supports
 
 REPAIRED_CONFIDENCE = 0.5
 
@@ -69,8 +69,10 @@ def analyze(raw: RawClip, evidence: SourceEvidence | None = None, *, max_evaluat
     if evidence.camera is not None:
         joints, feet = repair_mirrored_feet(joints, track.joint_names, evidence.camera.matrix[2], masks)
         repairs += feet
-    joints, tilt = level_on_supports(joints, track.joint_names, masks)  # last: it leaves the camera frame
-    repairs += tilt
+    if evidence.pose is not None and evidence.camera is not None:
+        joints, legs = mirror_legs_seen_alike(joints, track.joint_names, raw.source_time_s, evidence.pose,
+                                              evidence.camera)
+        repairs += legs
     repairs = tuple(Repair("bend_flip", b.joint, b.deviation_deg, 0.0 if b.applied else b.deviation_deg,
                            b.applied, b.reason) for b in bends) + tuple(repairs)
     track = replace(track, joints=joints)

@@ -102,7 +102,10 @@ def test_end_to_end_distance_to_legacy_cleaned_is_bounded_and_reported(clip, rec
     err_mm = np.linalg.norm(result.track.joints - legacy, axis=-1) * 1e3
     record_property("median_mm", float(np.median(err_mm)))
     record_property("max_mm", float(err_mm.max()))
-    assert np.median(err_mm) <= E2E_BOUND_MM[key][0] and err_mm.max() <= E2E_BOUND_MM[key][1]
+    # The incline legs follow the video, not legacy (approved): every other joint still has to agree with it.
+    held = [not (key == "incline" and any(part in name for part in ("knee", "ankle", "foot")))
+            for name in result.track.joint_names]
+    assert np.median(err_mm) <= E2E_BOUND_MM[key][0] and err_mm[:, held].max() <= E2E_BOUND_MM[key][1]
 
 
 def test_cleaned_track_invariants(clip):

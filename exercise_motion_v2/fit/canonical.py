@@ -6,7 +6,13 @@ and blends toward the reflection of the partner. ``strength`` 0 keeps the fitted
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
+
+from ..contacts import two_bone
+
+from ..contracts import hips_tilted
 
 
 def sagittal_reflect(points: np.ndarray, root: np.ndarray, normal: np.ndarray) -> np.ndarray:
@@ -42,7 +48,7 @@ def _project(vector, axis):
 
 
 def _torso(points, names, execution):
-    """Centre the trunk in its anatomical plane, then level the bilateral axis by yaw-preserving roll."""
+    """Centre the trunk in its anatomical plane, then level a near-level bilateral axis by yaw-preserving roll."""
     from scipy.spatial.transform import Rotation
     index = names.index
     result = points.copy()
@@ -67,7 +73,7 @@ def _torso(points, names, execution):
         for anchor, chain in CHAINS.values():
             j = index(side + anchor)
             result[:, [index(side + part) for part in chain]] += (result[:, j] - points[:, j])[:, None]
-    level = _unit(axis * [1., 0., 1.])
+    level = axis if hips_tilted(points, names) else _unit(axis * [1., 0., 1.])
     rotation = Rotation.from_rotvec(_level_rotation_vector(axis, level)).as_matrix()
     result = (result - hips[:, None]) @ rotation.transpose(0, 2, 1) + hips[:, None]
     if execution.legs == "mirrored":
@@ -155,11 +161,61 @@ def resting_feet(pose) -> tuple[str, ...]:
     return tuple(sides)
 
 
-def plant_feet(points, names, sides=("left", "right")):
+def feet_stay_down(pose) -> bool:
+    """Mirrored legs over two feet that never leave their places: approved stance, or a sagittal trunk seen so."""
+    if pose.execution.legs != "mirrored":
+        return False
+    if pose.execution.stance == "stationary_bilateral":
+        return True
+    return pose.execution.torso == "sagittal" and all(
+        np.all((pose.observed_contact or {}).get(f"{side}_foot", False)) for side in ("left", "right"))
+
+
+def square_pelvis(points, names):
+    """Hips level, at one heading and one sideways place; the upper body rides along with its own motion.
+
+    Legs mirrored about a turning or tilted pelvis carry planted feet around, or lift one off the floor.
+    """
+    left, right = names.index("left_hip"), names.index("right_hip")
+    hips = (points[:, left] + points[:, right]) * .5
+    across = points[:, right] - points[:, left]
+    half = np.median(np.linalg.norm(across, axis=1)) * .5
+    heading = np.median(np.unwrap(np.arctan2(across[:, 2], across[:, 0])))
+    lateral = np.array([np.cos(heading), 0., np.sin(heading)])
+    offset = hips @ lateral
+    shift = -(offset - np.median(offset))[:, None] * lateral
+    legs = {names.index(f"{side}_{part}") for side in ("left", "right") for part in ("hip", "knee", "ankle", "foot")
+            if f"{side}_{part}" in names}
+    out = points.copy()
+    out[:, [k for k in range(len(names)) if k not in legs]] += shift[:, None]
+    mid = hips + shift
+    if "pelvis" in names:  # hips centred on the pelvis, or equal-length hip bones would tilt the mirror plane
+        mid = mid + ((out[:, names.index("pelvis")] - mid) @ lateral)[:, None] * lateral
+    for side in ("left", "right"):
+        chain = [names.index(f"{side}_{part}") for part in ("hip", "knee", "ankle", "foot")]
+        hip = mid + (half if side == "right" else -half) * lateral
+        out[:, chain] += (hip - points[:, chain[0]])[:, None]
+    return out
+
+
+def plant_mirrored(points, names, execution, rigid=None):
+    """Planted and exactly mirrored legs: square the pelvis, make bones rigid, plant, then mirror.
+
+    ``rigid(points, names)`` resizes bones and belongs here, before planting: resizing afterwards turns
+    the hip line, and a few millimetres at the hips become centimetres of mirror error at the ankles.
+    """
+    # A leg pass changes only legs: the caller owns the trunk and the arms (which may be holding something).
+    squared = bilateral_reference(square_pelvis(points, names), names, execution)  # trunk and arms, about these hips
+    planted = plant_feet(squared if rigid is None else rigid(squared, names), names)
+    return bilateral_reference(planted, names, replace(execution, torso="unconstrained", arms="unconstrained"))
+
+
+def plant_feet(points, names, sides=("left", "right"), raised=()):
     """Keep each planted sole still and flat; knees take up the difference with unchanged bone lengths.
 
     Monocular feet tend to pitch with the shin. A planted sole has one orientation: the flattest the clip
-    shows (90th percentile of the ankle-to-toe pitch), at the median heading and ankle position. A frame
+    shows (90th percentile of the ankle-to-toe pitch), at the median heading and ankle position. A ``raised``
+    foot rests on something that is not the floor and keeps its median pitch. A frame
     whose hip is then farther than the leg is long lowers the whole body by the shortfall.
     """
     legs = []
@@ -167,7 +223,7 @@ def plant_feet(points, names, sides=("left", "right")):
         hip, knee, ankle, foot = (names.index(f"{side}_{part}") for part in ("hip", "knee", "ankle", "foot"))
         sole = points[:, foot] - points[:, ankle]
         length = np.median(np.linalg.norm(sole, axis=1))
-        pitch = np.percentile(np.arcsin(np.clip(_unit(sole)[:, 1], -1., 1.)), 90)
+        pitch = np.percentile(np.arcsin(np.clip(_unit(sole)[:, 1], -1., 1.)), 50 if side in raised else 90)
         heading = _unit(np.median(_unit(sole * [1., 0., 1.]), axis=0))
         planted = np.median(points[:, ankle], axis=0)
         vector = length * (np.cos(pitch) * heading + np.sin(pitch) * np.array([0., 1., 0.]))
@@ -186,18 +242,14 @@ def plant_feet(points, names, sides=("left", "right")):
         reach = np.linalg.norm(planted - root, axis=1, keepdims=True)
         u = (planted - root) / np.maximum(reach, 1e-9)
         distance = np.clip(reach, abs(upper - lower) + 1e-4, upper + lower - 1e-6)
-        along = (upper ** 2 - lower ** 2 + distance ** 2) / (2 * distance)
-        bend = points[:, knee] - points[:, hip]
-        bend = _unit(bend - np.sum(bend * u, axis=1, keepdims=True) * u)
-        out[:, knee] = root + along * u + np.sqrt(np.maximum(upper ** 2 - along ** 2, 0.)) * bend
         out[:, ankle] = root + distance * u
+        out[:, knee] = two_bone(root, out[:, ankle], points[:, knee] - points[:, hip], upper, lower)
         out[:, foot] = out[:, ankle] + vector
     return out
 
 
 def technique_target(pose, execution):
     """Build the fit reference before optimization. Preserve original observations and contact masks."""
-    from dataclasses import replace
     from . import rig
     from ..contracts import Execution
     if execution == Execution():
@@ -219,5 +271,8 @@ def technique_target(pose, execution):
         centre = target[:, [names.index(name) for name in ("left_ankle", "right_ankle")]].mean(axis=1)
         # Planted feet do not move at all; vertical drift left in them would be absorbed by bending the knees.
         target += (np.median(centre, axis=0) - centre)[:, None]
+    if feet_stay_down(replace(pose, execution=execution)):
+        target = plant_mirrored(target, names, execution)
+    elif execution.stance == "stationary_bilateral":
         target = plant_feet(target, names)
     return replace(pose, joints=target, execution=execution, observed_joints=pose.joints)

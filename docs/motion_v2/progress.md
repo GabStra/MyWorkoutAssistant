@@ -1,15 +1,28 @@
 # Motion v2 replacement plan
 
-Updated 2026-12-22 · Baseline `1797b6e9c`, work uncommitted · **V2 is opt-in and is not a replacement. Legacy stays the default.**
+Updated 2026-12-22 · Branch `motion-v2-rewrite`, last commit `5ba044f4e`, later work uncommitted · **V2 is opt-in and is not a replacement. Legacy stays the default.**
 
 Current status for every session. Details and cutover conditions are in [replacement.md](replacement.md). History is in the [roadmap](../exercise_motion_roadmap.md) and [pair receipt](technique_evidence.json).
 
-## Next actions
+## Standing rules
 
-1. Fix the barbell plate profile. The app rejects every v2 barbell movement, and any plan holding one.
-2. Fix the failing test `test_cycle_ranking_matches_legacy_ranker_on_legacy_cleaned_input[lateral]` (v2 finds no cycle, legacy ranker finds frames 22–55). 267 pass.
-3. Make the adapter usable: repetition windows (`--cycles`), accessory kinds, and a producer of `v2Clip`.
-4. Close the fidelity regressions below, then rerun the differential.
+- Goal: a demonstrably safe replacement. Keep v2 opt-in and legacy executable as reference and fallback until the evidence exists.
+- No commit, deletion, push or publish without authorization.
+- Fix root causes, backed by a measurement or controlled replay. Never hardcode exercises or relax gates silently.
+- Movements are best attempts at the core of the exercise, with deliberate polishing, not exact copies of the video.
+- Claim zero replaced legacy lines until differential evidence proves otherwise.
+- CPU replays: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 CUDA_VISIBLE_DEVICES=''`. Serialize timed and GPU runs.
+
+## Current state
+
+- Last full run (16 exercises, 818 s, fresh output folder): 9 passed. Failing then: skull crusher, dead bug, side plank, split squat, floor press, ring row, Pallof press.
+- Merged since, verified by replay or tests only: SpinePose for lying people, side plank hip line, Pallof leg mirroring, declared planted feet (ring row definition approved). Not yet run end to end.
+- Open: window selection (spike removal, fit rejection to next window), per-frame SpinePose turn, remaining [contact model](contact_model.md) steps, hand-picked limits (`SAME_HEIGHT` 0.3, hip tilt 20°), launcher run with real legacy, device playback.
+
+## Earlier next actions (not re-verified)
+
+1. Make the adapter usable: repetition windows (`--cycles`), accessory kinds, and a producer of `v2Clip`.
+2. Close the fidelity regressions below, then rerun the differential.
 
 ## Verified on 2026-12-22
 
@@ -48,10 +61,10 @@ Bold marks where v2 is worse. Both keep bone lengths constant. Incline pads lift
 
 ## Approved requirement change (2026-12-22)
 
-The user approved letting the incline press legs follow the video: `legs` is `unconstrained`, not `mirrored`, for that exercise. Changed only in the v2 copy `/var/tmp/v2-new/incline-dumbbell-bench-press.contract.json` (original kept beside it) and replay clips. `tests/fixtures/motion_v2/pair` stays mirrored: it is the legacy parity input.
+The user approved letting the incline press legs follow the video: `legs` is `unconstrained`, not `mirrored`, for that exercise. Saved in [the incline contract](contracts/incline-dumbbell-bench-press.contract.json). `tests/fixtures/motion_v2/pair` stays mirrored: it is the legacy parity input.
 
 - With unmirrored legs on a bench, a touching foot whose source ankle moves under 5 cm is now held planted through the bench shifts; knees follow the source.
-- Incline replay passes (`/var/tmp/v2-legs.kLFO9h`). Leg bend error against the video, median: 21° (mirrored v2 37°, legacy 31°). Pad lift unchanged at 43/106 frames.
+- Incline replay passes. Leg bend error against the video, median: 21° (mirrored v2 37°, legacy 31°). Pad lift unchanged at 43/106 frames.
 - Lateral, hammer curl, deadlift and pushdown keep accepted candidates; 269 v2 tests pass.
 
 ## Written, not verified here

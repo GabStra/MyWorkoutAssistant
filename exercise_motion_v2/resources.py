@@ -16,16 +16,23 @@ import time
 from typing import Callable, TypeVar
 
 os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")  # torch indices must mean the same card as nvidia-smi
-# Cards a stage may run on, preferred first; a later one is used while the earlier ones are busy. A card is
-# listed only where measurement showed it adds throughput. Override: MWA_STAGE_CARDS="detector=0,1;gvhmr=0".
-STAGE_CARDS = {"detector": (0,), "feco": (0,), "gvhmr": (0,)}
+# Cards a stage may run on, fastest first; a later one takes a job only while the first has enough work queued
+# that this one finishes it sooner. Override: MWA_STAGE_CARDS="detector=0,1;gvhmr=0".
+STAGE_CARDS = {"detector": (0, 1), "feco": (0, 1), "gvhmr": (0, 1)}
+# Seconds per job on the first and on the slower card, measured on one warm 160-frame clip.
+COST_S = {"detector": (1.7, 7.5), "feco": (5.1, 24.4), "gvhmr": (12.1, 65.1)}
 _FREE = threading.Condition()
 _BUSY: set[int] = set()
+_STARTED: dict[int, tuple[str | None, float]] = {}  # card -> (stage, start) of its running job
+_WAITING: list[str | None] = []  # stage of every thread waiting for a card
+_EXPECTED: set[tuple[str, str]] = set()  # (work item, stage) announced but not yet at a card
 _LOCAL = threading.local()
+_PLACED: dict[str, tuple[int, ...]] = {}  # phase overrides of the stage cards
 _RELEASERS: dict[str, Callable[[int], None]] = {}  # models we keep loaded, by owner
 # Free memory wanted before a job (MiB). Estimates: too little only costs an eviction or a wait, since the
 # job is then attempted anyway and an out-of-memory failure is retried alone.
 DETECT_MIB, FECO_MIB, GVHMR_LOAD_MIB, GVHMR_JOB_MIB = 2500, 4000, 7000, 2500
+LLAMA_MIB = 10800  # the whole vision model, encoder included, on one card
 WAIT_S, POLL_S = 300.0, 5.0
 Result = TypeVar("Result")
 
@@ -65,16 +72,55 @@ def _installed() -> tuple[int, ...]:
         return ()
 
 
+def visible_cards() -> tuple[int, ...]:
+    """The cards this process may use."""
+    listed = _listed()
+    return _installed() if listed is None else tuple(listed)
+
+
 def stage_cards(stage: str) -> tuple[int, ...]:
     """The stage's configured cards that exist and are visible; never empty."""
     wanted = dict(STAGE_CARDS)
     for item in filter(None, os.environ.get("MWA_STAGE_CARDS", "").split(";")):
         name, _, cards = item.partition("=")
         wanted[name.strip()] = tuple(int(x) for x in cards.split(",") if x.strip())
-    listed = _listed()
-    visible = _installed() if listed is None else tuple(listed)
+    wanted.update(_PLACED)
+    visible = visible_cards()
     chosen = tuple(card for card in wanted.get(stage, (0,)) if card in visible)
     return chosen or (visible[:1] or (0,))
+
+
+@contextlib.contextmanager
+def placed(**stages: tuple[int, ...]):
+    """These stages run on these cards for the duration, in every thread of the process."""
+    _PLACED.update(stages)
+    try:
+        yield
+    finally:
+        for stage in stages:
+            _PLACED.pop(stage, None)
+
+
+def make_room(owner: str, index: int, need_mib: int) -> None:
+    """Unload our models on ``index`` if needed and wait for the memory before another program loads there."""
+    with card((index,)):
+        _make_room(owner, index, need_mib)
+
+
+def available_gib() -> float:
+    """Memory new processes can use (MemAvailable); 0 when it cannot be read."""
+    try:
+        with open("/proc/meminfo") as stream:
+            return next(int(line.split()[1]) for line in stream if line.startswith("MemAvailable:")) / 2**20
+    except (OSError, StopIteration, ValueError):
+        return 0.0
+
+
+def batch_jobs() -> tuple[int, int]:
+    """(exercises prepared, exercises fitting) side by side, bounded by cores and free memory."""
+    cores, gib = os.cpu_count() or 4, available_gib()
+    # An exercise measured 0.3 GiB fitting; its review renders in a headless browser. A preparation holds a video.
+    return max(1, min(6, cores // 4, int(gib // 6))), max(1, min(cores // 4, int(gib // 3)))
 
 
 def current_card() -> int:
@@ -124,7 +170,7 @@ def run_on_card(owner: str, job: Callable[[], Result], need_mib: int | Callable[
     """``job`` alone on one of ``owner``'s cards with room made for it; after out of memory, unload everything
     there and retry once. The job reads ``current_card()``. ``need_mib`` may depend on the card."""
     need = need_mib if callable(need_mib) else lambda _: need_mib
-    with card(stage_cards(owner), need) as index:
+    with card(stage_cards(owner), need, owner) as index:
         record(f"{owner}_card", index)
         _make_room(owner, index, need(index))
         try:
@@ -168,15 +214,66 @@ def _enough(card: int, need_mib: int) -> bool:
     return free is None or free >= need_mib
 
 
+def expect(items, stages: tuple[str, ...]) -> None:
+    """Announce jobs to come, so a slower card can tell that the faster one will stay busy."""
+    with _FREE:
+        _EXPECTED.update((item, stage) for item in items for stage in stages)
+        _FREE.notify_all()
+
+
 @contextlib.contextmanager
-def card(cards: tuple[int, ...] = (0,), need: Callable[[int], int] = lambda _: 0):
-    """Exclusive use of one of ``cards``: the first idle one with room, else the first idle one. The wait is
-    recorded as ``card_wait``."""
+def working_on(item: str):
+    """This thread prepares ``item``; whatever it announced and never ran is dropped afterwards."""
+    _LOCAL.item = item
+    try:
+        yield
+    finally:
+        _LOCAL.item = None
+        with _FREE:
+            _EXPECTED.difference_update({entry for entry in _EXPECTED if entry[0] == item})
+            _FREE.notify_all()
+
+
+def devices(forget: bool = False) -> dict[str, int]:
+    """Cards the stages of this thread's record ran on; ``forget`` starts the next clip's account."""
+    times = getattr(_LOCAL, "times", None) or {}
+    return {name[:-len("_card")]: times.pop(name) if forget else times[name]
+            for name in list(times) if name.endswith("_card")}
+
+
+def _worth_it(stage: str | None, first: int) -> bool:
+    """Whether a slower card finishes this job before the busy first card could: everything queued ahead of it
+    there, plus the job itself, takes longer than the job does here."""
+    if stage not in COST_S:
+        return True
+    running, started = _STARTED.get(first, (None, 0.0))
+    ahead = max(0.0, COST_S[running][0] - (time.monotonic() - started)) if running in COST_S else 0.0
+    others = list(_WAITING)
+    others.remove(stage)
+    item = getattr(_LOCAL, "item", None)
+    others += [name for key, name in _EXPECTED if key != item]
+    ahead += sum(COST_S[name][0] for name in others if name in COST_S)
+    fast, slow = COST_S[stage]
+    return ahead + fast > slow
+
+
+@contextlib.contextmanager
+def card(cards: tuple[int, ...] = (0,), need: Callable[[int], int] = lambda _: 0, stage: str | None = None):
+    """Exclusive use of one of ``cards`` (fastest first): the first idle one with room that is worth using,
+    else the first idle one that is. The wait is recorded as ``card_wait``."""
     with timed("card_wait"), _FREE:
-        while not (idle := [c for c in cards if c not in _BUSY]):
-            _FREE.wait()
+        _EXPECTED.discard((getattr(_LOCAL, "item", None), stage))
+        _WAITING.append(stage)
+        _FREE.notify_all()
+        try:
+            while not (idle := [c for c in cards if c not in _BUSY
+                                and (c == cards[0] or cards[0] not in _BUSY or _worth_it(stage, cards[0]))]):
+                _FREE.wait(1.0)  # the running job's remaining time shrinks without a notification
+        finally:
+            _WAITING.remove(stage)
         index = idle[0] if len(idle) == 1 else next((c for c in idle if _enough(c, need(c))), idle[0])
         _BUSY.add(index)
+        _STARTED[index] = (stage, time.monotonic())
     previous, _LOCAL.card = current_card(), index
     try:
         yield index
@@ -184,4 +281,5 @@ def card(cards: tuple[int, ...] = (0,), need: Callable[[int], int] = lambda _: 0
         _LOCAL.card = previous
         with _FREE:
             _BUSY.discard(index)
+            _STARTED.pop(index, None)
             _FREE.notify_all()

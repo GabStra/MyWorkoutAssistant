@@ -1,5 +1,8 @@
 """Opt-in end to end: discover -> download -> cut -> observe -> reconstruct -> ``run`` -> package.
 
+A batch may split the GPU work in two ``phase``s so the model and the card stages never share a card:
+"ask" does the frame cuts, detection and every model question, "compute" the rest from the stored answers.
+
 Resumable: ``<out>/generate_state.json`` keeps rejected sources and prepared clips. Videos, cuts,
 detector receipts and reconstructions are reused by content identity.
 
@@ -10,20 +13,18 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import fcntl
 import hashlib
 import json
 import os
 import subprocess
 import sys
 import threading
-import tempfile
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from .. import resources
-from ..discovery.llama_server import PARALLEL, LlamaCppClient, serving
+from ..discovery.llama_server import LlamaCppClient, serving, slot as llama_slot
 from ..discovery.reply import reply_schema
 from ..discovery.model import Budget, ClientError, Window
 from ..hold import stable_span
@@ -40,26 +41,6 @@ MEASURED_COMPLETENESS = "source_completeness_measured_not_model_reviewed"
 THREE_FILE = "three.module.0.169.0.js"
 
 
-@contextlib.contextmanager
-def llama_slot(url: str):
-    """At most one request per server slot across every generate process, so none times out in the queue."""
-    stem = f"mwa-llama-{hashlib.sha256(url.encode()).hexdigest()[:8]}"
-    handles = [open(Path(tempfile.gettempdir()) / f"{stem}-{n}.lock", "a") for n in range(PARALLEL)]
-    try:
-        while True:
-            for handle in handles:
-                try:
-                    fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                except BlockingIOError:
-                    continue
-                yield
-                return
-            time.sleep(0.05)
-    finally:
-        for handle in handles:
-            handle.close()
-
-
 _BACKENDS = threading.Lock()
 
 
@@ -68,8 +49,8 @@ class _Queued:
         self.client, self.url = client, url
 
     def ask(self, *args):
-        with llama_slot(self.url):
-            return self.client.ask(*args)
+        with llama_slot(self.url) as url:
+            return (self.client if url == self.url else self.client.at(url)).ask(*args)
 
 
 def default_three_module() -> Path:
@@ -115,6 +96,9 @@ def _reviewed_interval(output: Path, videos) -> tuple[dict, Path, Path, Window]:
     raise ValueError("no source video matches the winner")
 
 
+REVIEW_UNAVAILABLE = "output review unavailable"
+
+
 def current_review(output: Path, videos, contract: dict) -> bool:
     """Whether the stored output verdict passed on exactly this skeleton, source clip and renders."""
     from .final_review import output_subject, review_is_current
@@ -140,7 +124,7 @@ def review_winner(output: Path, videos, contract: dict, three_module: Path, llam
         if render is None:
             from ..render.capture import capture as render
             if not Path(three_module).is_file():
-                return f"output review unavailable: {three_module} is missing (--three-module)"
+                return f"{REVIEW_UNAVAILABLE}: {three_module} is missing (--three-module)"
         folder = output / "review/views"
         folder.mkdir(parents=True, exist_ok=True)
         for stale in folder.glob("*.png"):
@@ -151,7 +135,7 @@ def review_winner(output: Path, videos, contract: dict, three_module: Path, llam
         record = output / "review/output_review.json"
         save_review(record, review)
     except Exception as exc:  # fail closed: a review that could not run has not passed
-        return f"output review unavailable: {type(exc).__name__}: {exc}"
+        return f"{REVIEW_UNAVAILABLE}: {type(exc).__name__}: {exc}"
     if review_is_current(record, review.subject):
         return ""
     failed = ", ".join(key for key, value in review.criteria.items() if not value)
@@ -196,6 +180,8 @@ def register_parser(subparsers) -> None:
     add_review_arguments(parser)
     parser.add_argument("--prepared-only", action="store_true",
                         help="use only already reconstructed sources (the batch launcher owns the GPU)")
+    parser.add_argument("--defer-review", action="store_true",
+                        help="stop after the fit; a later call reviews and packages it")
     parser.add_argument("--out-dir", required=True, type=Path)
 
 
@@ -253,8 +239,8 @@ def _ask_support(a, registration: Path, clip_video: Path, clock: Path) -> dict:
     duration = json.loads(clock.read_text())["frames"]
     window = Window(0.0, duration[-1]["sourceTimeSec"] - duration[0]["sourceTimeSec"])
     frames = edge.review_frames(clip_video, window)
-    with llama_slot(a.llama_url):
-        return observe_support(a.llama_url, frames, video_sha)
+    with llama_slot(a.llama_url) as url:
+        return observe_support(url, frames, video_sha)
 
 
 def _attach_support(asked, registration: Path, raw_path: Path, clock: Path) -> str:
@@ -271,19 +257,38 @@ def _attach_support(asked, registration: Path, raw_path: Path, clock: Path) -> s
         return f"unavailable: {exc}"
 
 
+def _support_answer(a, registration: Path, clip_video: Path, clock: Path) -> dict:
+    """``_ask_support`` in a form the state file can keep until the compute phase."""
+    try:
+        return {"receipt": _ask_support(a, registration, clip_video, clock)}
+    except (ClientError, ValueError) as exc:
+        return {"error": str(exc)}
+
+
+def _stored_support(answer: dict) -> Future:
+    future: Future = Future()
+    if "receipt" in answer:
+        future.set_result(answer["receipt"])
+    else:
+        future.set_exception(ClientError(answer["error"]))
+    return future
+
+
 def _aspect(video: Path) -> float:
     from ..reconstruct.observe import _probe
     width, height, _, _ = _probe(video)
     return width / height
 
 
-def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
-    """One selected source -> a ``run`` clips entry with verified live evidence."""
-    from ..reconstruct.edge import GvhmrDocker, reconstruct
+def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
+    """One selected source -> a ``run`` clips entry with verified live evidence; None after the "ask" phase."""
+    phase = getattr(a, "phase", None)
+    from ..reconstruct.edge import GvhmrDocker, SpinePose, reconstruct
     from ..reconstruct.warm import WarmGvhmr
     from .. import cache as shared_cache
     from ..reconstruct.observe import cut_window, detect_pose
     from ..resources import FECO_MIB, run_on_card, timed
+    resources.devices(forget=True)  # forget the previous clip's cards
     folder = a.out_dir / "candidates-input" / slugify(f"{row['id']}-{row['start']:.3f}")
     with timed("cut"):
         video, clock, fps = cut_window(Path(row["video"]), row["start"], row["end"], folder / f"{folder.name}.mp4")
@@ -310,7 +315,10 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
                 measured = measured or measured_complete(frames, aspect, span, mirrored)
             if span is None:  # only a short clip can be one unmeasured repetition, never a cut in it
                 length = frames[-1]["sourceTimeSec"] - frames[0]["sourceTimeSec"]
-                if length > MAX_UNMEASURED_S:  # ``alternatives`` searches the whole video next
+                # A searched window is already the finder's repetition of the whole video; the excerpt alone
+                # may lack the rest around it. The review still judges it, and a cut in it still rejects it.
+                if length > MAX_UNMEASURED_S and not (row.get("searched") and len(runs) == 1):
+                    # ``alternatives`` searches the whole video next
                     raise ValueError(f"no repetition found in {length:.0f} s of video")
                 span = longest_shot(frames, aspect) if len(runs) > 1 else None
         if span and (len(runs) > 1 or frames[-1]["sourceTimeSec"] - (span[1] - span[0]) > 2 * MARGIN_S):
@@ -321,7 +329,9 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
             with timed("detect"):
                 registration = detect_pose(video, clock, folder / "detector_pose.json", model=a.pose_model)
             row["repetition"] = [round(start, 3), round(end, 3)]
-    if a.accept_no_visual_review:
+    if phase == "compute":
+        pass  # reviewed, and recorded in the row, by the "ask" phase
+    elif a.accept_no_visual_review:
         row["sourceReview"] = "skipped"
     else:  # before reconstruction, so a wrong clip costs no GPU time
         from .final_review import vision_client, review_source, save_review, whole_window
@@ -337,10 +347,16 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
             failed = ", ".join(key for key, value in review.criteria.items() if not value)
             raise ValueError(f"source review {review.status}: {failed} {review.reason}".strip())
         row["sourceReview"] = "passed"
+    if phase == "ask":
+        row["asked"] = {"run": a.run, "support": _support_answer(a, registration, video, clock)}
+        return None
     from ..reconstruct.feco import measure
-    pool = ThreadPoolExecutor(1)
-    support = pool.submit(_ask_support, a, registration, video, clock)
-    pool.shutdown(wait=False)
+    if phase == "compute":
+        support = _stored_support(row["asked"]["support"])
+    else:
+        pool = ThreadPoolExecutor(1)
+        support = pool.submit(_ask_support, a, registration, video, clock)
+        pool.shutdown(wait=False)
     document = json.loads(registration.read_text())
     with timed("feco"):
         document["feco"] = run_on_card("feco", lambda: _feco_receipt(measure(video, document["pose"])), FECO_MIB)
@@ -356,9 +372,10 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
     with timed("reconstruct"):
         result = reconstruct(video, backend, shared_cache.root() / "reconstruction",
                              body_model_root=a.body_model_root, fps=fps,
-                             source_frame_clock=json.loads(clock.read_text()))
+                             source_frame_clock=json.loads(clock.read_text()), spine=SpinePose())
     raw = load_raw_clip(result.raw_path)
     load_evidence(registration, raw=raw, clock_path=clock)  # fail here, not after the other candidates
+    row["devices"] = resources.devices()  # which card produced this evidence; a cached stage names none
     with timed("support"):  # only what is left after reconstruction
         row["support"] = _attach_support(support, registration, result.raw_path, clock)
     entry = {**entry_base, "video_sha": "", "start_s": 0.0, "end_s": 0.0, "fps": fps,
@@ -405,7 +422,25 @@ def close_backends(backends: dict) -> None:
 
 
 def _prepare_key(a, row: dict) -> list:
-    return [bool(a.static_camera), str(a.pose_model), row["start"], row["end"]]
+    from ..reconstruct.spinepose import SpinePose
+    return [bool(a.static_camera), str(a.pose_model), row["start"], row["end"], SpinePose.export_version]
+
+
+def fit_rejections(folder: Path) -> int:
+    """How many windows of this exercise the fit, gates or output review have turned down in this run."""
+    path = folder / STATE
+    return len(json.loads(path.read_text()).get("fitRejected", {})) if path.exists() else 0
+
+
+def _reject_windows(a, reason: str) -> None:
+    """Every prepared window went into the fit that was turned down: ``prepare`` then searches another."""
+    state = json.loads((a.out_dir / STATE).read_text())
+    rejected = state.setdefault("fitRejected", {})
+    for row in state["selected"]:
+        key = f"{row['id']}@{row['start']}"
+        if key in state["clips"]:
+            rejected.setdefault(key, reason)
+    _save_state(a.out_dir / STATE, state)
 
 
 def _is_prepared(a, row: dict, clip: dict | None) -> bool:
@@ -420,6 +455,9 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
 
     Returns (contract, clips entries). ``backends`` stays open so a batch can share the loaded models.
     Raises ``OSError``/``ValueError``/``KeyError`` for a bad contract or out-dir.
+    ``a.run`` names the invocation: windows rejected by its fits are skipped, earlier invocations' are retried.
+    With ``a.phase`` (and ``a.run``, naming the batch run whose answers are current): "ask" sets ``a.waiting``
+    when a source awaits compute; "compute" sets ``a.pending`` when a further window needs the model first.
     """
     a.out_dir.mkdir(parents=True, exist_ok=True)
     contract = json.loads(a.contract.read_text())
@@ -430,22 +468,42 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
     def save():
         _save_state(a.out_dir / STATE, state)
 
-    if not a.prepared_only:
+    phase, run = getattr(a, "phase", None), getattr(a, "run", None)
+    a.waiting = a.pending = False
+    if run and state.get("fitRun") != run:
+        state.pop("fitRejected", None)
+        state["fitRun"] = run
+    if not a.prepared_only and phase != "compute" and not (run and state.get("askedRun") == run):
         try:
             _select(a, contract, state, save)
+            if run:
+                state["askedRun"] = run  # selecting again would drop the windows already searched
         except ClientError as exc:
             print(f"discovery failed: {exc}", file=sys.stderr)
     clips = []
     for row in alternatives(a, state, clips):
         key = f"{row['id']}@{row['start']}"
+        if key in state.get("fitRejected", {}):
+            continue
         if _is_prepared(a, row, state["clips"].get(key)):
             clips.append({**state["clips"][key], **entry_base})
             continue
         if a.prepared_only:
             print(f"candidate {key} is not prepared: {state['failures'].get(key, '')}", file=sys.stderr)
             continue
+        asked = row.get("asked", {}) if phase and row.get("asked", {}).get("run") == a.run else None
+        if asked and "rejected" in asked:
+            continue  # its failure is already recorded
+        if phase == "compute" and not asked:
+            a.pending = True
+            break
         try:
-            state["clips"][key] = _prepare(a, row, dict(entry_base), backends)
+            entry = _prepare(a, row, dict(entry_base), backends)
+            if entry is None:
+                a.waiting = True
+                clips.append(None)  # stops the window search as a prepared clip would
+                continue
+            state["clips"][key] = entry
             row["preparedFor"] = _prepare_key(a, row)
             state["failures"].pop(key, None)
             clips.append(state["clips"][key])
@@ -453,13 +511,16 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
             # One bad source must not end the batch; it is retried on the next invocation.
             state["failures"][key] = f"{type(exc).__name__}: {exc}"
             state["clips"].pop(key, None)
+            if phase:
+                row["asked"] = {"run": a.run, "rejected": state["failures"][key]}
             print(f"candidate {key} failed: {exc}", file=sys.stderr)
         save()
-    return contract, clips
+    save()
+    return contract, [clip for clip in clips if clip]
 
 
 def command(a: argparse.Namespace) -> int:
-    needs_model = not (a.accept_no_visual_review and a.video)
+    needs_model = not (a.prepared_only and a.defer_review or a.accept_no_visual_review and a.video)
     try:
         with serving(a.llama_url) if needs_model else contextlib.nullcontext():
             return _generate(a)
@@ -469,17 +530,36 @@ def command(a: argparse.Namespace) -> int:
 
 
 def _generate(a: argparse.Namespace) -> int:
+    """Prepare and fit; a rejected fit searches another window, unless the batch launcher owns preparation."""
+    if not a.prepared_only and not getattr(a, "run", None):
+        a.run = f"{os.getpid()}-{time.time_ns()}"
+    code = None
+    while True:
+        outcome, rejected = _attempt(a)
+        if outcome is None:
+            return code  # no further window: the last rejection stands
+        code = outcome
+        if not rejected:
+            return code
+        _reject_windows(a, rejected)
+        if a.prepared_only:
+            return code
+
+
+def _attempt(a: argparse.Namespace) -> tuple[int | None, str]:
+    """(exit code, why the fitted windows were rejected). The code is None when nothing was left to fit."""
+    retried = fit_rejections(a.out_dir) > 0 and not a.prepared_only
     backends: dict = {}
     try:
         contract, clips = prepare(a, backends)
     except (OSError, ValueError, KeyError) as exc:
         print(f"usage/config error: {exc}", file=sys.stderr)
-        return EXIT_USAGE
+        return EXIT_USAGE, ""
     finally:
         close_backends(backends)  # release GPU memory before the CPU stages
     if not clips:
         print("no usable source", file=sys.stderr)
-        return EXIT_REJECTED
+        return None if retried else EXIT_REJECTED, ""
     manifest = a.out_dir / "clips.json"
     manifest.write_text(json.dumps(clips, indent=2), encoding="utf-8")
     from .__main__ import main
@@ -491,20 +571,22 @@ def _generate(a: argparse.Namespace) -> int:
         code = main(arguments + package + (["--accept-no-visual-review"] if package else []))
         if code == EXIT_OK:
             record_gap(output, REVIEW_SKIPPED)
-        return code
+        return code, "the fit or its gates" if code == EXIT_REJECTED else ""
     code = main(arguments)
-    if code != EXIT_OK:
-        return code
+    if code != EXIT_OK or a.defer_review:
+        return code, "the fit or its gates" if code == EXIT_REJECTED else ""
     videos = sorted((a.out_dir / "candidates-input").glob("*/*.mp4"))
     rows = json.loads((a.out_dir / STATE).read_text())["selected"]
-    measured = any(row.get("completeness") == "measured" for row in rows)
+    measured = any(row.get("completeness") == "measured" for row in rows
+                   if f"{row['id']}@{row['start']}" not in json.loads((a.out_dir / STATE).read_text()).get("fitRejected", {}))
     gaps = [MEASURED_COMPLETENESS] if measured else []
     reason = review_winner(output, videos, contract, a.three_module, a.llama_url)
     if reason:
         print(reason, file=sys.stderr)
-        return EXIT_REJECTED
+        # a review that could not run says nothing about the window
+        return EXIT_REJECTED, "" if reason.startswith(REVIEW_UNAVAILABLE) else reason
     if not package:
-        return code
+        return code, ""
     reviewed = [part for video in videos for part in ("--review-video", str(video))]
     reviewed += [part for gap in gaps for part in ("--known-gap", gap)]
     code = main(arguments + package + reviewed)  # cached stages; only the packaging is new
@@ -513,5 +595,5 @@ def _generate(a: argparse.Namespace) -> int:
             record_gap(output, gap)
     if code == EXIT_OK and not current_review(output, videos, contract):
         print("packaged skeleton differs from the reviewed one", file=sys.stderr)
-        return EXIT_REJECTED
-    return code
+        return EXIT_REJECTED, ""
+    return code, ""

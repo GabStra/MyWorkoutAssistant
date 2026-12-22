@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "generated",
+  "source": "llm",
+  "exerciseName": "Incline Dumbbell Bench Press",
+  "advisoryText": "Source: llm\nComplete: dumbbells lowered to upper chest; dumbbells pressed back to start position above chest",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "On an incline bench, lower both dumbbells to the upper chest and press back up.",
+      "completionMode": "return_to_start",
+      "variantQualifiers": [],
+      "bilateralExecution": {
+        "arms": "mirrored",
+        "legs": "unconstrained",
+        "torso": "sagittal",
+        "stance": "unconstrained"
+      },
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-16T21:22:48.611585+00:00",
+        "reviewArtifactSha256": "7a682d375d7cb2f55133972c117fc494b96591c3f69b44e14e2c8cb48e5fe3f0",
+        "proposalContractSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      }
+    },
+    "primaryEquipment": {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair"
+    },
+    "requiredAccessories": [
+      {
+        "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "type": "ACCESSORY",
+        "name": "Adjustable Bench"
+      }
+    ],
+    "exerciseType": "WEIGHT",
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_DELTOIDS",
+      "BACK_TRICEPS"
+    ]
+  },
+  "movementType": "repetition",
+  "groundContactMode": "none",
+  "implementSupportMode": "none",
+  "handRelationship": "independent",
+  "requiresReturnToStart": true,
+  "completionMode": "return_to_start",
+  "definingAction": "On an incline bench, lower both dumbbells to the upper chest and press back up.",
+  "requiredPhasesAuthority": "contract_proposal",
+  "actionDefinitionStatus": "defined",
+  "actionDefinitionAuthority": "structured_definition",
+  "requiredPhases": [
+    "dumbbells lowered to upper chest",
+    "dumbbells pressed back to start position above chest"
+  ],
+  "primaryMovingRegions": [
+    "upper_limb"
+  ],
+  "referenceRegions": [
+    "torso"
+  ],
+  "mustBeVisibleRegions": [
+    "upper_limb",
+    "torso"
+  ],
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "upper_limb"
+    ],
+    "referenceRegions": [
+      "torso"
+    ],
+    "primaryAxis": "vertical",
+    "motionPattern": "joint_travel",
+    "requiresReturnToStart": true,
+    "oneWayPartialIsInvalid": true,
+    "mustShowFullCycle": true,
+    "mustBeVisibleRegions": [
+      "upper_limb",
+      "torso"
+    ]
+  },
+  "contractScope": "definition_only",
+  "contractPolicyVersion": 39,
+  "bodySupportRequirements": {
+    "required": [],
+    "prohibited": []
+  },
+  "bodySupportDiscoveryHints": {
+    "required": [
+      {
+        "region": "torso",
+        "side": "center",
+        "surface": "bench"
+      }
+    ],
+    "prohibited": []
+  },
+  "bodySupportDiscoveryHintsAuthority": "definition_projection",
+  "bodySupportDiscoveryHintsDefinitionDigest": "9e7fc78a745db5f4c2ee46b25d10eefa1f479f089dca9a197f77d28906bc2528",
+  "bilateralExecution": {
+    "arms": "mirrored",
+    "legs": "unconstrained",
+    "torso": "sagittal",
+    "stance": "unconstrained"
+  },
+  "bilateralExecutionAuthority": "structured_definition",
+  "model": "qwen4-35b-a3b-nvfp4",
+  "generationMode": "thinking",
+  "generationElapsedSeconds": 19.731,
+  "cacheStatus": "generated",
+  "cachePath": "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/build/exercise_motion/jen2-overlap-o87UitBn/work/exercise-motion-contract-cache/5b03262d9c99ef75590a635821dc461364715c4c04eaac0a2ae00c6e47e1eb0d.json"
+}

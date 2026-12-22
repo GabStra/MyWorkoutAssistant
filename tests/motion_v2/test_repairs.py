@@ -1,7 +1,9 @@
 """Stabilizer and source repairs: each fixes its defect and leaves legitimate motion alone."""
 import numpy as np
 import pytest
+from scipy.spatial.transform import Rotation
 
+from exercise_motion_v2.contacts import resolve_contacts
 from exercise_motion_v2.contracts import SMPL_NAMES
 from exercise_motion_v2.fit.stabilize import stabilize
 from exercise_motion_v2.source.bend_repair import repair_bend_bursts
@@ -136,7 +138,7 @@ def test_support_tilt_levels_a_pitched_floor_rigidly_and_ignores_level_or_feet_o
     level = quadruped()
     pitched = swing(level, [n for n in SMPL_NAMES if n != "pelvis"], "pelvis", np.full(12, np.radians(35)))
     contacts = {name: np.ones(12, bool) for name in PLANTED}
-    repaired, records = level_on_supports(pitched, SMPL_NAMES, contacts)
+    repaired, _, records = level_on_supports(pitched, SMPL_NAMES, contacts)
     assert records[0].applied, records[0].reason
     heights = [np.median(repaired[:, at(n), 1]) for n in PLANTED]
     assert np.ptp(heights) < .05
@@ -144,10 +146,10 @@ def test_support_tilt_levels_a_pitched_floor_rigidly_and_ignores_level_or_feet_o
         np.testing.assert_allclose(np.linalg.norm(repaired[:, at(a)] - repaired[:, at(b)], axis=1),
                                    np.linalg.norm(pitched[:, at(a)] - pitched[:, at(b)], axis=1), atol=1e-9)
     for points, claimed in ((level, PLANTED), (pitched, ("left_foot", "right_foot"))):
-        kept, records = level_on_supports(points, SMPL_NAMES, {n: np.ones(12, bool) for n in claimed})
+        kept, _, records = level_on_supports(points, SMPL_NAMES, {n: np.ones(12, bool) for n in claimed})
         assert kept is points and not records
-    kept, records = level_on_supports(pitched, SMPL_NAMES, {n: np.ones(12, bool) for n in PLANTED[:2]})
-    assert kept is pitched and not records[0].applied
+    kept, _, records = level_on_supports(pitched, SMPL_NAMES, {n: np.ones(12, bool) for n in PLANTED[:2]})
+    assert kept is pitched and not records  # two level supports say nothing about pitch
 
 
 def test_body_contacts_need_a_continuous_claim_the_track_supports():
@@ -159,3 +161,25 @@ def test_body_contacts_need_a_continuous_claim_the_track_supports():
     claim.update({side + "KneeContactContinuity": "continuous" for side in ("left", "right")})
     assert [span.joint for span in body_contacts(claim, pose)] == ["left_knee"]
     assert not body_contacts({"leftKnee": "on_ground"}, pose)
+
+
+def test_supports_level_the_floor_from_two_points_and_drop_a_stacked_one_with_sides_from_geometry():
+    points = np.zeros((4, len(SMPL_NAMES), 3))
+    for name, value in (("right_wrist", (0., .035, 1.2)), ("left_wrist", (0., .8, .5)),
+                        ("right_foot", (0., .025, 0.)), ("left_foot", (0., .2, .05))):
+        points[:, at(name)] = value
+    tilted = Rotation.from_euler("x", -25, degrees=True).apply(points.reshape(-1, 3)).reshape(points.shape)
+    rows = (("hand", "one", "floor", "none", "bears", "throughout"),
+            ("foot", "one", "bench_or_box", "none", "bears", "throughout"),
+            ("foot", "one", "floor", "none", "bears", "throughout"),
+            ("upper_back", "one", "ball", "none", "bears", "throughout"))
+    floor, soles, unenforced = resolve_contacts(rows, tilted, SMPL_NAMES)
+    assert floor == {"right_wrist": True, "left_wrist": False, "right_foot": True, "left_foot": False}
+    assert soles == {"right_foot": "floor", "left_foot": "surface"}
+    assert unenforced == ("upper_back_on_ball:bears:throughout",)
+    claims = {name: np.ones(4, bool) for name in ("right_wrist", "right_foot", "left_foot")}
+    levelled, kept, records = level_on_supports(tilted, SMPL_NAMES, claims)
+    heights = levelled[0, [at("right_wrist"), at("right_foot")], 1]
+    assert np.isclose(heights[0] - heights[1], .01, atol=2e-3)
+    assert [n for n, m in kept.items() if m.any()] == ["right_wrist", "right_foot"]
+    assert all(r.applied for r in records)

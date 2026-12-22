@@ -20,14 +20,14 @@ from .dense import dense_pad_gaps
 from .gates import RigidPair
 from .ground import CONTACT_TOL_M, FootClearance, foot_clearance, infer_floor
 from .grounding import ground_legs
-from .hold import hold_bar, hold_rings
+from .hold import hold_bar, hold_rings, separate_dumbbells
 from .grip_held import HeldChoice, bar_spacing, held_margins, select_held
 from .grip_selection import GripChoice, select_grip
 from .margins import physics_gates
 from .native_foot import NativeFoot, load_native_feet
 from .plan import body_contact_rows, build_support_plan
 from .shoe import heel_pitch, shoe_pad_penetration
-from .support import PENETRATION_LIMIT_M, Pad, PadGaps, infer_bench, lifted_union, pad_gaps
+from .support import PENETRATION_LIMIT_M, Pad, PadGaps, infer_bench, resting_block, lifted_union, pad_gaps
 from .torso import torso_shell
 
 OWNER = "physics"

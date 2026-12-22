@@ -107,7 +107,8 @@ def find_clean_side(points, names, fps) -> tuple[int, int, tuple[str, ...]] | No
         found += [(float(np.linalg.norm(points[a, moving] - points[b - 1, moving], axis=-1).max()
                          + away[a] + away[b - 1]), a - b, a, b)
                   for a in starts for b in ends]
-    for _, _, start, end in sorted(found)[:50]:
+    # Every window is put to the gate: the seam cost only orders them, so a cap would drop ones that pass.
+    for _, _, start, end in sorted(found):
         if not loop_problem(_symmetric_loop(points[start:end], names, held), names):  # the gate itself
             return start, end, held
     return None

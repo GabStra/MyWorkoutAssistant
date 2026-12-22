@@ -14,8 +14,10 @@ from typing import Callable, Mapping
 
 import numpy as np
 
+from ..contacts import CONTACT_FIELDS
 from ..contracts import Execution, SourceClip
 from ..discovery.contract import is_trusted_definition
+from ..discovery.definition import BAR_POSITIONS, NO_BAR_POSITION
 from ..implements import equipment_kinds
 from ..publish.library import sha
 from ..source import build_source, closest_repetition, covering_cycles, find_clean_side, propose_alternating_cycles, propose_cycles
@@ -66,13 +68,13 @@ def reconstruct_with(backend_spec: str, work_dir: Path) -> Callable[..., Path]:
     """Optional ``--from-video`` path: ``backend_spec`` = ``module:factory`` returning ``(backend, body_model_root)``.
     The returned callable maps a video to its content-addressed ``raw/motion.raw.json`` (GPU/Docker work is the backend's)."""
     import importlib
-    from ..reconstruct.edge import reconstruct
+    from ..reconstruct.edge import SpinePose, reconstruct
     module, _, name = backend_spec.partition(":")
     backend, body_model_root = getattr(importlib.import_module(module), name)()
 
     def run(video, fps, **clocks):
         return reconstruct(video, backend, work_dir, body_model_root=Path(body_model_root),
-                           fps=fps, **clocks).raw_path
+                           fps=fps, spine=SpinePose(), **clocks).raw_path
 
     return run
 
@@ -108,6 +110,11 @@ def _bind_contract(entry: dict) -> None:
                 or ("execution" in entry and Execution(**entry["execution"]) != policy)):
             raise ValueError("execution conflicts with approved definition")
         entry["execution"] = definition["bilateralExecution"]
+        declared = definition.get("contacts") or []
+        if definition.get("feetSupport") == "planted_on_floor":  # approved before contacts were listed
+            declared = [*declared, {"part": "foot", "count": "both", "on": "floor", "onBodyPart": "none",
+                                    "role": "bears", "when": "throughout"}]
+        entry["contacts"] = tuple(tuple(row[key] for key in CONTACT_FIELDS) for row in declared)
         primary = context.get("primaryEquipment")
         kinds = [primary["type"]] if primary else []
         if primary and primary["id"] != context.get("equipmentId", primary["id"]):
@@ -126,6 +133,13 @@ def _bind_contract(entry: dict) -> None:
         for key, field in (("anchorSide", "anchor_side"), ("anchorLevel", "anchor_level")):
             if contract.get(key) or context.get(key):
                 entry[field] = contract.get(key) or context[key]
+        if "BARBELL" in kinds:
+            position = definition.get("barPosition")
+            if position not in BAR_POSITIONS:
+                raise ValueError(f"{entry['exercise_key']}: {NO_BAR_POSITION}")
+            if position == "other":
+                raise ValueError(f"{entry['exercise_key']}: barPosition 'other' is not supported")
+            entry["bar_position"] = position
         if mode != "return_to_start":
             # Fail closed: without this field validation cannot require that the sides take turns.
             if "completion_mode" not in SourceClip.__dataclass_fields__:

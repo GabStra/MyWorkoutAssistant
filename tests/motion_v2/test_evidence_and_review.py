@@ -134,7 +134,7 @@ EXERCISE = {"id": "e1", "name": "Cable Curl", "exerciseType": "STRENGTH", "equip
 def reply():
     pose = {k: v[0] for k, v in definition.POSE_ENUMS.items()}
     values = {k: v[0] for k, v in definition.ENUMS.items()}
-    return {**values, **{k: "Curl the weight up and down." for k in definition.SENTENCES},
+    return {**values, "contacts": [], **{k: "Curl the weight up and down." for k in definition.SENTENCES},
             "startPosition": "standing", "endPosition": "standing",
             "requiredPhases": ["lift the weight up fully"], "primaryMovingRegions": ["upper_limb"],
             "referenceRegions": ["torso"], "startPoseConstraints": pose, "endPoseConstraints": pose}
@@ -254,8 +254,21 @@ def test_bake_adapter_forwards_the_untouched_arguments_when_v2_cannot_serve(tmp_
 
 def test_generation_gaps_follow_supported_equipment():
     contract = definition.build_contract(
-        {**EXERCISE, "primaryEquipment": {"id": "d", "type": "BARBELL", "name": "Barbell"}}, reply())
+        {**EXERCISE, "primaryEquipment": {"id": "d", "type": "BARBELL", "name": "Barbell"}},
+        {**reply(), "barPosition": "upper_back"})
     assert definition.generation_gaps(contract, {}) == []
+
+
+def test_a_barbell_definition_must_say_where_the_bar_is_carried():
+    barbell = {**EXERCISE, "primaryEquipment": {"id": "d", "type": "BARBELL", "name": "Barbell"}}
+    assert "barPosition" in definition.draft_schema(barbell)["required"]
+    assert "barPosition" not in definition.draft_schema(EXERCISE)["required"]
+    with pytest.raises(definition.DefinitionError, match="barPosition"):
+        definition.build_contract(barbell, reply())
+    contract = definition.build_contract(barbell, {**reply(), "barPosition": "other"})
+    assert definition.generation_gaps(contract, {}) == ["barPosition 'other' is not supported"]
+    del contract["motionContext"]["exerciseDefinition"]["barPosition"]
+    assert definition.NO_BAR_POSITION in definition.consistency_problems(contract)
 
 
 def test_faceless_figure_reading_states_its_facing():

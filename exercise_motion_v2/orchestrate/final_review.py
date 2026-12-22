@@ -26,6 +26,7 @@ from ..discovery import edge
 from ..discovery.llama_server import LlamaCppClient
 from ..discovery.model import ClientError, ModelClient, Window
 from ..discovery.reply import extract_json
+from ..track2d import clean, torso_segment
 
 PROMPT_VERSION = 2
 PERSON_WIDTH = 1280  # at 640 a distant person's hand height is misread
@@ -144,7 +145,45 @@ def hand_position(joints: dict) -> str:
         return "out_to_the_sides"
     if above > 0.35 * torso and above > ahead:
         return "overhead"
-    return "behind_body" if ahead < -0.25 * torso else "in_front"
+    # Level with the shoulders and behind them (a bar on the back), hands can only be behind the body.
+    behind = ahead < -0.25 * torso or (ahead < -0.1 * torso and abs(above) < 0.15 * torso)
+    return "behind_body" if behind else "in_front"
+
+
+SAME_HEIGHT = 0.3           # torso lengths: hand heights closer than this agree, whichever side of a line
+
+
+def _hand_margins(joints: dict, up: float) -> tuple[float, float]:
+    """(how far above the shoulders, how far below the hips) the hands are, in torso lengths.
+
+    ``up`` is the sign of the height axis: +1 for world coordinates, -1 for image rows.
+    """
+    def mean(part):
+        return [(a + b) / 2 for a, b in zip(joints["left_" + part], joints["right_" + part])]
+
+    wrists, shoulders, hips = mean("wrist"), mean("shoulder"), mean("hip")
+    torso = math.hypot(*(a - b for a, b in zip(shoulders, hips))) or 1.0
+    return up * (wrists[1] - shoulders[1]) / torso, up * (hips[1] - wrists[1]) / torso
+
+
+def hand_heights(pose: dict, time_s: float, figure: dict) -> tuple[dict[str, str], dict[str, str]]:
+    """Measured (person, figure) answers about hand height; empty when the detector did not see the hands.
+
+    Asked picture by picture, hands level with the shoulders read as above them or not by chance, so a
+    bar carried on the back looked like hands that move on the person and not on the figure.
+    """
+    seen = min(pose["frames"], key=lambda e: abs(e["sourceTimeSec"] - time_s))
+    wanted = [f"{side}_{part}" for side in ("left", "right") for part in ("wrist", "shoulder", "hip")]
+    if not all(seen.get("jointConfidence", {}).get(j, 0.0) > ANGLE_CONFIDENCE for j in wanted):
+        return {}, {}
+    size = (pose["imageWidth"], pose["imageHeight"])
+    person = _hand_margins({j: [seen["joints"][j][0] * size[0], seen["joints"][j][1] * size[1]] for j in wanted}, -1)
+    drawn = _hand_margins(figure, 1)
+    ours, theirs = {}, {}
+    for key, mine, shown in zip(("handsAboveShoulders", "handsBelowHips"), person, drawn):
+        theirs[key] = "yes" if shown > 0 else "no"
+        ours[key] = theirs[key] if abs(mine - shown) <= SAME_HEIGHT else "yes" if mine > 0 else "no"
+    return ours, theirs
 
 
 HELD_READING = {"BARBELL": "barbell", "DUMBBELL": "dumbbells", "CABLE": "cable_or_rings", "RINGS": "cable_or_rings"}
@@ -276,17 +315,14 @@ def _definition_text(contract: dict) -> str:
 def person_switches(pose_receipt: Path) -> int:
     """Count torso-centre jumps in a detector receipt: a deterministic check that one subject was followed."""
     record = json.loads(Path(pose_receipt).read_text())["pose"]
-    size = np.array([record["imageWidth"], record["imageHeight"]], float)
+    aspect = record["imageWidth"] / record["imageHeight"]
     previous, switches = None, 0
-    for frame in record["frames"]:
-        joints = frame["joints"]
-        groups = [[np.array(joints[f"{side}_{part}"]) * size for side in ("left", "right")
-                   if f"{side}_{part}" in joints] for part in ("shoulder", "hip")]
-        if not all(groups):
+    for frame in clean(record["frames"], aspect):
+        seen = torso_segment(frame["joints"], aspect)
+        if not seen:
             continue
-        upper, lower = (np.mean(g, axis=0) for g in groups)
-        centre, torso = (upper + lower) / 2, float(np.linalg.norm(upper - lower))
-        if previous is not None and np.linalg.norm(centre - previous[0]) > PERSON_JUMP_TORSOS * max(previous[1], 1.0):
+        centre, torso = seen
+        if previous is not None and np.linalg.norm(centre - previous[0]) > PERSON_JUMP_TORSOS * previous[1]:
             switches += 1
         previous = (centre, torso)
     return switches
@@ -364,28 +400,33 @@ def _output_request(payload_path: Path, source_video: Path, window: Window, view
                 for p in (payload_path, source_video, pose_path, *views)]
     question = f"{_definition_text(contract)} {READ_PROMPT} {PERSON}; {FIGURE}"
     if len(keys) < 3 or frames < 2:
-        return question, [], identity, [], []
+        return question, [], identity, [], ([], [])
     # The moment each exported frame came from: a movement is often one repetition inside a longer clip.
     seconds = [float(row["sourceTimeSec"]) for row in rows]
     if min(seconds) < window.start_s - .1 or max(seconds) > window.end_s + .1:  # times count from the uncut parent
         seconds = [t - seconds[0] + window.start_s for t in seconds]
     if max(seconds) > window.end_s + .1:
-        return question, [], identity, [], []
+        return question, [], identity, [], ([], [])
     times = [min(seconds[int(k)], window.end_s - .05) for k in keys]
     envelope = json.loads(pose_path.read_text())
     if envelope["sourceVideoSha256"] != identity[1]:
         raise ValueError("detector pose belongs to a different video")
     mismatches, measured = joint_mismatches(rows, seconds, envelope["pose"])
     if not measured:
-        return question, [], identity, [], []
+        return question, [], identity, [], ([], [])
     person = edge.frames_at(Path(source_video), times, PERSON_WIDTH)
     figure = [_paired(by_view["front"][k], by_view["side"][k]) for k in keys]
-    facts = [figure_facts(payload, min(int(k), frames - 1)) for k in keys]
-    return question, [*person, *figure], identity, mismatches, facts
+    facts, measured_person = [], []
+    for k, time_s in zip(keys, times):
+        frame = min(int(k), frames - 1)
+        ours, drawn = hand_heights(envelope["pose"], time_s, rows[frame]["joints"])
+        facts.append({**figure_facts(payload, frame), **drawn})
+        measured_person.append(ours)
+    return question, [*person, *figure], identity, mismatches, (facts, measured_person)
 
 
 def _asked(question: str, facts: Sequence[dict]) -> str:
-    return " ".join([question, *(value for known in facts for value in known.values())])
+    return " ".join([question, *(value for group in facts for known in group for value in known.values())])
 
 
 def output_subject(payload_path: Path, source_video: Path, window: Window, views: Sequence[Path],
@@ -428,8 +469,9 @@ def review_output(payload_path: Path, source_video: Path, window: Window, views:
     if failure:
         return Review("output", subject, "unavailable", {}, failure[:REASON_LIMIT], attempts)
     readings = [a[0] for a in answers]
-    figure = [{**reading, **known} for reading, known in zip(readings[phases:], facts)]
-    criteria, reason = compare(readings[:phases], figure, mismatches)
+    figure = [{**reading, **known} for reading, known in zip(readings[phases:], facts[0])]
+    person = [{**reading, **known} for reading, known in zip(readings[:phases], facts[1])]
+    criteria, reason = compare(person, figure, mismatches)
     return Review("output", subject, "reviewed", criteria, reason[:REASON_LIMIT], attempts)
 
 

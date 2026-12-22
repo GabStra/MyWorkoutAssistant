@@ -1,6 +1,6 @@
 # General contact model (design)
 
-Status: design only, nothing implemented. Line numbers and counts are estimates against `1b5a42cb9` plus the
+Status: partly implemented (see "Measured" at the end). The rest is design only. Line numbers and counts are estimates against `1b5a42cb9` plus the
 uncommitted diff in `.claude/worktrees/agent-a129f189025465499`. No gate or limit changes.
 
 ## Problem
@@ -17,21 +17,42 @@ they cannot be trusted as they stand.
 
 ## Representation
 
+A list of contacts, several at once; no per-situation values. The definition states words only:
+
 ```
-Support(part, surface, mode)                       # from the definition, structured choices only
-Contact(part, surface, mode, start, end, max_gap)  # intervals decided from observations
+{part, count: one|both, on, onBodyPart, role: bears|grips|touches, when: throughout|part_of_repetition}
+part: foot toes heel shin knee thigh hip shoulder elbow forearm hand lower_back upper_back front_torso side_torso head
+on:   floor wall bench_or_box bar handle ball body
 ```
 
-- `part`: left/right `sole`, `heel`, `toe`, `knee`, `hand`, `forearm`; `back`, `front`, `side`, `seat`, `upper_back`.
-- `surface`: `floor`, `bench_seat`, `bench_back`, `bar`, `rings`, `cable`, `handle`.
-- `mode`:
-  - `planted`: the part does not move on the surface (sole, rowing knee and hand, side-plank forearm, hands on a pull-up bar).
-  - `sliding`: stays on the surface, free along it (rolling heel, trunk on a pad).
-  - `held`: the object is rigid to the part (dumbbell in hand, bar on upper back).
-  - `following`: the part tracks the object's path (hands on a moving cable or swinging rings).
+Code owns the rest, per contact: which side (floor: the lowest of the pair; otherwise the stillest remaining),
+the time intervals (from observation; `throughout` means all frames), and the surface primitive: plane (any
+tilt and height; floor and wall are planes), box, cylinder (bar), sphere (ball), handle point, or another body
+part. A surface may move; it then carries a trajectory estimated from the contacting points. Entries of one
+part are independent, so the two sides can differ.
 
-The `definition` command asks the model to choose `supports` from these enums. Validation rejects impossible
-pairs and a supported exercise with none. Code owns all geometry and intervals. New field means re-approval.
+Every declared contact is either enforced or listed as `contact_not_enforced:<part>_on_<on>:<role>:<when>`.
+
+### Solver
+
+1. Resolve sides, then intervals. 2. Floor gravity from the floor supports, once per clip (done).
+3. Fit each surface primitive to its contacting points. 4. Project after every pass that moves joints: bearing
+contacts become anchors (planted) or surface constraints (sliding) eased at interval edges, moving surfaces
+drive their parts, limbs are solved with one two-bone solve and the root moves by the least that reaches.
+5. Report conflicts and unenforced contacts.
+
+### Cannot be expressed
+
+- Which named side pairs with which (opposite hand and knee) beyond what height and stillness show.
+- Order or phase of a contact change: `part_of_repetition` relies on observation to place it.
+- Rolling contacts, load shares, friction, or a part of the body between the listed points.
+- Object-to-object contact (bar on a rack), another person, deformable bands, irregular shapes (nearest primitive only).
+
+### Enforced today
+
+Floor bearing `throughout` for foot, heel, knee, hand, elbow and forearm; soles anchored on floor or box.
+Everything else (walls, bars, balls, handles, body-on-body, torso, moving objects, partial intervals, grips)
+is listed as not enforced; rings, cables and bench pads still use their own older rules.
 
 ## One projection, used everywhere
 
@@ -102,6 +123,20 @@ hammer curl, pushdown, alternating curl) with unchanged gates, then checked end 
 3. `project` for planted soles; delete the re-planting special cases. (rear delt fly, floor press)
 4. Surfaces placed from any part. (single-arm row, split squat)
 5. Held and following objects. (ring row, back squat, cables)
-6. `supports` in definitions, redrafted and approved. Contracts without it keep derived behaviour, listed as a known gap.
+6. `contacts` in definitions, redrafted and approved. Contracts without it keep derived behaviour, listed as a known gap.
 7. Hanging and side plank.
 8. Video check (can be built alongside from step 1).
+
+## Measured (CPU replay of the cached plan run)
+
+- Step 1 (`Contact.mode`): not added. Nothing reads it yet.
+- Step 2: done. One `contacts.two_bone` replaces the three middle-joint solves; outputs match to 4e-16 m.
+- Step 3: not done. Replanting mirrored or resting soles after every pass fixed no failing replay and broke the
+  alternating curl, lateral raise (equipment, loop) and single-arm row (ground trajectory). It undoes dumbbell
+  separation and skips regrounding.
+- Declared planted feet: done. `feetSupport: planted_on_floor` (needs approval) holds both soles on one anchor even
+  when no foot is ever observed touching. Ring row, with the fact set by hand in a scratch copy: five failing checks
+  down to `terminal:distal_step` (a head jump at frame 14 that the unchanged replay also has). Contracts without the
+  fact behave as before.
+- Steps 4-7 (bench/body surfaces, held and following objects, hanging, side plank): not started. No replay yet ties a
+  failure to them.

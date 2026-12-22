@@ -12,7 +12,8 @@ OWNER = "validate.terminal"
 
 
 def _body_height(joints: np.ndarray) -> float:
-    return max(0.01, float(np.median(np.ptp(joints[:, :, 1], axis=1))))
+    # Span across all axes, as legacy measured it: height off the ground alone shrinks a lying body to a third.
+    return max(0.01, float(np.median(np.linalg.norm(np.ptp(joints, axis=1), axis=-1))))
 
 
 def angle_step_check(art: Artifact) -> Check:

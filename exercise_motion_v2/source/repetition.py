@@ -5,10 +5,13 @@ refine the exact cut in 3D. A whole source video is searched shot by shot, in ov
 """
 from __future__ import annotations
 
+from collections import Counter
+
 import numpy as np
 
 from ..alternation import LIMBS, MOVING_LIMB_RATIO, _episodes, _from_rest
 from ..contracts import PERSON_JUMP_TORSOS
+from ..track2d import clean, jump_cuts, torso_segment
 from .cycle import DOMINANT, MIN_CYCLE_SECONDS, RANGE_RETENTION, closest_repetition, propose_cycles
 
 MARGIN_S = 0.25     # room for the 3D cut to settle the exact endpoints
@@ -18,16 +21,6 @@ MAX_GAP_S = 0.5     # longest dropout inside one shot
 SEEN_RATIO = 0.8    # share of a window in which the moving joints must be detected
 MAX_UNMEASURED_S = 12.0  # longest clip reviewed as one repetition when none could be measured
 PARTS = {"arms": ("shoulder", "elbow", "wrist"), "legs": ("knee", "ankle")}
-
-
-def _torso(joints: dict, aspect: float):
-    """(centre, length) of the shoulder-to-hip segment in image heights, or None."""
-    ends = [[(joints[f"{side}_{part}"][0] * aspect, joints[f"{side}_{part}"][1])
-             for side in ("left", "right") if f"{side}_{part}" in joints] for part in ("shoulder", "hip")]
-    if not all(ends):
-        return None
-    upper, lower = (np.mean(end, axis=0) for end in ends)
-    return (upper + lower) / 2, float(np.linalg.norm(upper - lower))
 
 
 def mirrored_parts(execution: dict | None) -> tuple[str, ...]:
@@ -57,16 +50,22 @@ def shots(frames: list[dict], aspect: float) -> list[tuple[int, int]]:
     """[start, stop) runs showing one followed person continuously.
 
     A run ends at a torso jump (the source review's test for another person), a jump of all keypoints,
-    or a gap without a person. Brief detector dropouts do not end it.
+    a cut to another take, or a gap without a person. Brief detector dropouts do not end it.
     """
+    return _runs(clean(frames, aspect), aspect)
+
+
+def _runs(frames: list[dict], aspect: float) -> list[tuple[int, int]]:
+    """``shots`` of an already cleaned track."""
     runs: list[list[int]] = []
     last = torso = None  # last frame with a person, last measured torso
+    cuts = jump_cuts(frames, aspect)
     for i, frame in enumerate(frames):
         joints = frame["joints"]
         if not joints:
             continue
-        here = _torso(joints, aspect)
-        cut = last is None or frame["sourceTimeSec"] - frames[last]["sourceTimeSec"] > MAX_GAP_S
+        here = torso_segment(joints, aspect)
+        cut = last is None or i in cuts or frame["sourceTimeSec"] - frames[last]["sourceTimeSec"] > MAX_GAP_S
         if not cut and here and torso:
             cut = np.linalg.norm(here[0] - torso[0]) > PERSON_JUMP_TORSOS * torso[1]
         if not cut:
@@ -102,8 +101,8 @@ def _track(frames: list[dict], aspect: float, mirrored: tuple[str, ...] = ()):
     seen = np.ones((len(frames), len(names) + 1), bool)
     for j, name in enumerate(names, 1):
         at = [i for i, frame in enumerate(frames) if name in frame["joints"]]
-        track = np.array([frames[i]["joints"][name] for i in at], float)
-        for axis, sign in enumerate((aspect, -1.0)):  # image y points down
+        track = np.array([frames[i]["joints"][name] for i in at], float) * (aspect, 1.0)
+        for axis, sign in enumerate((1.0, -1.0)):  # image y points down
             points[:, j, axis] = sign * np.interp(np.arange(len(frames)), at, track[:, axis])
         seen[:, j] = False
         seen[at, j] = True
@@ -142,6 +141,40 @@ def _complete(points, seen, moving, travel, cycles) -> list:
     return kept
 
 
+def _by_agreement(frames: list[dict], aspect: float, windows: list[tuple], mirrored: tuple[str, ...] = ()) -> list[int]:
+    """Order of ``windows`` ((group, start, end), best loop first) that also favours the video's usual posture.
+
+    The joints that do not move in most windows show how the exercise is held: a variant (hips raised, seated,
+    another stance) repeats the same motion in another posture. Each window's loop rank is added to its rank by
+    median distance to the other windows' posture, within its group. It assumes most windows show the exercise.
+    """
+    if len(windows) < 3:
+        return list(range(len(windows)))
+    postures, moving = [], Counter()
+    for _, start, end in windows:
+        tracked = _track([f for f in frames if start <= f["sourceTimeSec"] <= end], aspect, mirrored)
+        if tracked is None:
+            return list(range(len(windows)))
+        points, seen, names = tracked
+        shoulders = [j for j, name in enumerate(names) if name.endswith("_shoulder")]
+        torso = np.median(np.linalg.norm(points[:, shoulders].mean(axis=1) - points[:, 0], axis=-1)) if shoulders else 0
+        if torso <= 0:
+            return list(range(len(windows)))
+        travel = _excursion(points)
+        moving.update(name for name, far in zip(names, travel >= DOMINANT * travel.max()) if far)
+        postures.append({name: np.median(points[seen[:, j], j] - points[seen[:, j], 0], axis=0) / torso
+                         for j, name in enumerate(names) if j and seen[:, j].any()})
+    still = {name for posture in postures for name in posture if moving[name] <= len(windows) / 2}
+
+    def apart(a, b):
+        shared = still & a.keys() & b.keys()
+        return np.mean([np.linalg.norm(a[name] - b[name]) for name in shared]) if shared else np.inf
+
+    distance = [np.median([apart(a, b) for j, b in enumerate(postures) if j != i]) for i, a in enumerate(postures)]
+    rank = np.argsort(np.argsort(distance, kind="stable"))
+    return sorted(range(len(windows)), key=lambda i: (windows[i][0], i + int(rank[i]), i))
+
+
 def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
                      mirrored: tuple[str, ...] = (), closing_only: bool = False) -> list[tuple[float, float]]:
     """Ranked, non-overlapping (start, end) seconds of complete repetitions in detector ``frames``.
@@ -153,11 +186,12 @@ def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
     """
     if len(frames) < 2:
         return []
+    frames = clean(frames, aspect)
     times = np.array([frame["sourceTimeSec"] for frame in frames], float)
     fps = (len(times) - 1) / (times[-1] - times[0])
     size = max(2, round(CHUNK_S * fps))
     found = []
-    for begin, end in shots(frames, aspect):
+    for begin, end in _runs(frames, aspect):
         if end - begin < 6:
             continue
         for low in range(begin, max(begin + 1, end - size // 2), size // 2):
@@ -183,12 +217,15 @@ def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
     typical = float(np.median([row[4] for row in found if not row[0]] or [row[4] for row in found]))
     chosen: list[tuple[float, float]] = []
     padded: list[tuple[float, float]] = []
-    for _, _, start, end, reach, first, last in sorted(found):
+    groups: list[bool] = []
+    for best_effort, _, start, end, reach, first, last in sorted(found):
         if reach >= RANGE_RETENTION * typical and all(end <= a or start >= b for a, b in chosen):
             chosen.append((float(start), float(end)))
+            groups.append(best_effort)
             # the margin stays inside the repetition's own shot
             padded.append((float(max(first, start - MARGIN_S)), float(min(last, end + MARGIN_S))))
-    return padded[:limit]
+    order = _by_agreement(frames, aspect, [(group, *span) for group, span in zip(groups, chosen)], mirrored)
+    return [padded[i] for i in order][:limit]
 
 
 def alternating_spans(frames: list[dict], aspect: float, limit: int = 5) -> list[tuple[float, float]]:
@@ -200,10 +237,11 @@ def alternating_spans(frames: list[dict], aspect: float, limit: int = 5) -> list
     """
     if len(frames) < 2:
         return []
+    frames = clean(frames, aspect)
     times = np.array([frame["sourceTimeSec"] for frame in frames], float)
     size = max(2, round(2 * CHUNK_S * (len(times) - 1) / (times[-1] - times[0])))
     found = []
-    for begin, end in shots(frames, aspect):
+    for begin, end in _runs(frames, aspect):
         # in chunks: the rest position of one set is not that of the set-up before it
         for low in range(begin, max(begin + 1, end - size // 2), size // 2):
             high = min(end, low + size)
@@ -211,11 +249,14 @@ def alternating_spans(frames: list[dict], aspect: float, limit: int = 5) -> list
             if tracked is not None:
                 found += _pairs(tracked[0], tracked[2], times[low:high])
     chosen: list[tuple[float, float]] = []
+    groups: list[tuple[bool, bool]] = []
     widest = max((row[3] for row in found), default=0.0)
-    for _, _, _, reach, start, end in sorted(found):
+    for short, partial, _, reach, start, end in sorted(found):
         if reach >= MOVING_LIMB_RATIO * widest and all(end <= a or start >= b for a, b in chosen):
             chosen.append((start, end))
-    return chosen[:limit]
+            groups.append((short, partial))
+    order = _by_agreement(frames, aspect, [(group, *span) for group, span in zip(groups, chosen)])
+    return [chosen[i] for i in order][:limit]
 
 
 def _pairs(points, names, times) -> list:

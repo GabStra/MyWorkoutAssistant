@@ -2,13 +2,11 @@
 # Read-only local handoff. Never starts a model, solver, renderer or test suite.
 set -euo pipefail
 cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
-prompt=docs/motion_v2/takeover_prompt.md
 plan=docs/motion_v2/progress.md
 case "${1:-}" in
-    --prompt) cat "$prompt"; exit 0 ;;
-    --all) cat "$prompt"; printf '\n'; cat "$plan" ;;
+    --all) cat "$plan" ;;
     "") ;;
-    *) echo "Usage: bash scripts/handoff_motion_phase10.sh [--prompt|--all]" >&2; exit 2 ;;
+    *) echo "Usage: bash scripts/handoff_motion_phase10.sh [--all]" >&2; exit 2 ;;
 esac
 export GIT_OPTIONAL_LOCKS=0
 printf '\nCheckout %s\n' "$PWD"
@@ -18,7 +16,6 @@ printf '\nLive plan — %s\n' "$plan"
 if [[ ${1:-} != --all ]]; then
     sed -n '3p; /^## [123]\./p; /^\*\*Next action/p' "$plan"
 fi
-printf '\nPrompt only — bash scripts/handoff_motion_phase10.sh --prompt\n'
 py=.venv-linux/bin/python
 if [[ ! -x "$py" ]]; then
     echo "Missing $py. Restore the project environment before running motion code." >&2

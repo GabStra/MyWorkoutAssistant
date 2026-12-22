@@ -11,6 +11,7 @@ from typing import Any, Mapping
 
 from ..contracts import Execution, digest
 from ..implements import FREE_WEIGHTS, HELD_KINDS
+from ..contacts import CONTACT_FIELDS
 from .contract import MAX_PHASES, POSE_ENUMS, TEXT_MAX, TEXT_MIN, is_trusted_definition
 
 REVIEW_SCHEMA = 1
@@ -39,7 +40,11 @@ BODY_POSITIONS: dict[str, tuple[str, str]] = {
     "plank_on_hands_or_forearms": ("any", "horizontal"), "hanging": ("hanging", "upright"),
 }
 CHOSEN_POSE = ("handHeight", "kneeState", "stance")  # the pose constraints a body position does not settle
+# Where a barbell is carried. Every barbell definition states it: reconstruction cannot be trusted to show it.
+BAR_POSITIONS = ("upper_back", "front_rack", "in_hands", "other")
+NO_BAR_POSITION = "barbell definition has no barPosition; draft it again with the definition command"
 REGIONS = ("upper_limb", "lower_limb", "torso", "hips")
+MAX_CONTACTS = 8
 SENTENCES = ("definingAction", "validStartState", "validEndState")
 EXECUTION_KEYS = ("arms", "legs", "torso", "stance")
 
@@ -85,7 +90,11 @@ def find_exercise(plan: Mapping, query: str) -> dict:
     return matches[0]
 
 
-def draft_schema() -> dict:
+def _uses_barbell(primary: Mapping | None) -> bool:
+    return bool(primary) and primary.get("type") == "BARBELL"
+
+
+def draft_schema(exercise: Mapping) -> dict:
     text = {"type": "string", "minLength": TEXT_MIN, "maxLength": TEXT_MAX}
 
     def enum(values):
@@ -100,9 +109,19 @@ def draft_schema() -> dict:
     properties = {"startPosition": enum(BODY_POSITIONS), "endPosition": enum(BODY_POSITIONS),
                   **{k: enum(v) for k, v in ENUMS.items()}, **{k: text for k in SENTENCES},
                   "requiredPhases": {"type": "array", "items": text, "minItems": 1, "maxItems": MAX_PHASES},
+                  "contacts": {"type": "array", "maxItems": MAX_CONTACTS, "items": {
+                      "type": "object", "additionalProperties": False, "required": list(CONTACT_FIELDS),
+                      "properties": {k: enum(v) for k, v in CONTACT_FIELDS.items()}}},
                   "primaryMovingRegions": regions(0), "referenceRegions": regions(1),
                   "startPoseConstraints": pose, "endPoseConstraints": pose}
+    if _uses_barbell(exercise["primaryEquipment"]):
+        properties["barPosition"] = enum(BAR_POSITIONS)
     return {"type": "object", "properties": properties, "required": list(properties)}
+
+
+BAR_PROMPT = ("barPosition is where the barbell is carried: 'upper_back' resting behind the neck, 'front_rack' "
+              "resting on the front of the shoulders, 'in_hands' when the arms alone carry it (hanging, rowed or "
+              "pressed), 'other' for any other support such as the hips.\n")
 
 
 def draft_prompt(exercise: Mapping) -> str:
@@ -111,15 +130,19 @@ def draft_prompt(exercise: Mapping) -> str:
             "matching the schema.\n"
             "arms/legs 'mirrored' only when both sides must move identically at the same time. torso 'sagittal' "
             "only when the trunk neither twists nor leans sideways. stance 'stationary_bilateral' only when both "
-            "feet stay planted throughout. completionMode 'return_to_start' when a repetition ends where it began, "
+            "feet stay planted throughout. contacts lists every place where the body touches something that matters: "
+            "which part, one or both, on what (onBodyPart only when on is 'body', else 'none'), whether it bears "
+            "weight, grips or only touches, and whether that lasts throughout or only part of a repetition. List "
+            "different targets of the same part separately. Never say left or right. completionMode 'return_to_start' when a repetition ends where it began, "
             "'stable_hold' for a static hold such as an isometric position.\n"
             "startPosition/endPosition are the body position at the start and end of the demonstration; for a "
             "hold both are the held position, not how it is entered. definingAction is one or two short complete "
             "sentences under 220 characters that never describe the same limb two ways.\n"
+            + (BAR_PROMPT if _uses_barbell(exercise["primaryEquipment"]) else "")
             + json.dumps(facts, sort_keys=True))
 
 
-def _checked(reply: Mapping) -> dict:
+def _checked(reply: Mapping, barbell: bool) -> dict:
     """The model's choices, each re-validated against the schema (the server's grammar is not trusted)."""
     if not isinstance(reply, Mapping):
         raise DefinitionError("model reply is not an object")
@@ -136,6 +159,12 @@ def _checked(reply: Mapping) -> dict:
     if not isinstance(phases, list) or not 1 <= len(phases) <= MAX_PHASES:
         raise DefinitionError("requiredPhases must list 1 to 8 phases")
     out["requiredPhases"] = [_sentence("requiredPhases", p) for p in phases]
+    rows = reply.get("contacts")
+    if not isinstance(rows, list) or len(rows) > MAX_CONTACTS or any(
+            not isinstance(row, Mapping) or set(row) != set(CONTACT_FIELDS)
+            or any(row[k] not in allowed for k, allowed in CONTACT_FIELDS.items()) for row in rows):
+        raise DefinitionError(f"contacts must be a list of at most {MAX_CONTACTS} rows of {tuple(CONTACT_FIELDS)}")
+    out["contacts"] = [dict(row) for row in rows]
     for key in ("primaryMovingRegions", "referenceRegions"):
         values = reply.get(key)
         if not isinstance(values, list) or any(v not in REGIONS for v in values):
@@ -150,6 +179,10 @@ def _checked(reply: Mapping) -> dict:
             raise DefinitionError(f"{key} must choose every pose constraint")
         out[key] = _pose(position, pose)
     _apply_position(out, reply["startPosition"], reply["endPosition"])
+    if barbell:
+        if reply.get("barPosition") not in BAR_POSITIONS:
+            raise DefinitionError(f"barPosition must be one of {BAR_POSITIONS}, got {reply.get('barPosition')!r}")
+        out["barPosition"] = reply["barPosition"]
     return out
 
 
@@ -169,6 +202,8 @@ def _apply_position(choice: dict, start: str, end: str) -> None:
         raise DefinitionError("a hold has one position: startPosition must equal endPosition")
     if "lying_on_side" in (start, end):  # one side bears the body: the sides cannot be required to match
         choice.update(arms="unconstrained", legs="unconstrained", stance="unconstrained")
+        choice["contacts"] = [{**row, "count": "one"} if row["on"] == "floor" else row  # one side is above
+                              for row in choice["contacts"]]
     if choice["groundContactMode"] == "none" and "hanging" not in (start, end):
         choice["groundContactMode"] = "continuous"
 
@@ -182,12 +217,15 @@ def _sentence(key: str, value: Any) -> str:
 
 def build_contract(exercise: Mapping, reply: Mapping) -> dict:
     """Assemble the unapproved contract: plan identity plus the model's validated choices."""
-    choice = _checked(reply)
+    choice = _checked(reply, _uses_barbell(exercise["primaryEquipment"]))
     returns = choice["completionMode"] == "return_to_start"
     execution = {k: choice.pop(k) for k in EXECUTION_KEYS}
     Execution(**execution)  # the same vocabulary the movement engine accepts
     definition = {"definingAction": choice["definingAction"], "completionMode": choice["completionMode"],
-                  "variantQualifiers": [], "bilateralExecution": execution, "source": "manual"}
+                  "variantQualifiers": [], "bilateralExecution": execution, "source": "manual",
+                  "contacts": choice.pop("contacts")}
+    if "barPosition" in choice:
+        definition["barPosition"] = choice["barPosition"]
     observable = {"schemaVersion": 1, "primaryMovingRegions": choice["primaryMovingRegions"],
                   "referenceRegions": choice["referenceRegions"], "primaryAxis": choice.pop("primaryAxis"),
                   "motionPattern": choice.pop("motionPattern"), "requiresReturnToStart": returns,
@@ -235,6 +273,9 @@ def consistency_problems(contract: Mapping) -> list[str]:
                     for key in ("completionMode", "definingAction", "bilateralExecution")
                     if contract[key] != definition[key]]
         Execution(**definition["bilateralExecution"])
+        if (_uses_barbell(contract["motionContext"].get("primaryEquipment"))
+                and definition.get("barPosition") not in BAR_POSITIONS):
+            problems.append(NO_BAR_POSITION)
         if contract["completionMode"] not in ENUMS["completionMode"]:
             problems.append("unknown completionMode")
         if contract["requiresReturnToStart"] != (contract["completionMode"] == "return_to_start"):
@@ -255,6 +296,8 @@ def generation_gaps(contract: Mapping, kinds: Mapping[str, str]) -> list[str]:
     primary = context.get("primaryEquipment")
     if primary and primary["type"] not in (*FREE_WEIGHTS, *HELD_KINDS):
         gaps.append(f"equipment geometry {primary['type']} is not supported")
+    if context.get("exerciseDefinition", {}).get("barPosition") == "other":
+        gaps.append("barPosition 'other' is not supported")
     gaps.extend(f"accessory '{a['name']}' has no geometry" for a in context.get("requiredAccessories", [])
                 if a["type"] == "ACCESSORY" and a["id"] not in kinds)
     return gaps

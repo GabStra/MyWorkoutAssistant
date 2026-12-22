@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 
+from ..contacts import two_bone
 from ..contracts import SupportPlan
 from ..implements import BODY_CONTACT_HEIGHT_M
 from .body import joint_floor, lying, trunk_underside
@@ -35,16 +36,12 @@ def _close_knee(hip, knee, ankle, thigh, shin):
     span = np.linalg.norm(axis, axis=1)
     if np.any((span <= EPS) | (span > thigh + shin + EPS) | (span < abs(thigh - shin) - EPS)):
         raise ValueError("grounded ankle is outside the leg reach envelope")
-    axis /= span[:, None]
-    along = (span**2 + thigh**2 - shin**2) / (2 * span)
-    centre = hip + axis * along[:, None]
-    offset = knee - centre
-    bend = offset - axis * np.sum(axis * offset, axis=1, keepdims=True)
-    norm = np.linalg.norm(bend, axis=1)
-    radius = np.sqrt(np.maximum(thigh**2 - along**2, 0.0))
-    if np.any((norm < EPS) & (radius > EPS)):
+    bend = knee - hip
+    across = bend - axis * (np.sum(axis * bend, axis=1) / span**2)[:, None]
+    straight = (span**2 + thigh**2 - shin**2) / (2 * span)
+    if np.any((np.linalg.norm(across, axis=1) < EPS) & (thigh**2 - straight**2 > EPS**2)):
         raise ValueError("cannot infer knee bend direction from a straight leg")
-    return centre + bend * (radius / np.maximum(norm, EPS))[:, None]
+    return two_bone(hip, ankle, bend, thigh[:, None], shin[:, None])
 
 
 def _pitch_to_surface(points, names, side, native, target_y):

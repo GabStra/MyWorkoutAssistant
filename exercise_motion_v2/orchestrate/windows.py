@@ -115,7 +115,9 @@ def alternatives(a, state: dict, clips: list) -> Iterator[dict]:
         return
     videos = list(dict.fromkeys(row["video"] for row in state["selected"]))
     searches = [_unseen(a, state, contract, mode, number, video) for number, video in enumerate(videos)]
-    added = 0
+    added = sum(bool(row.get("searched")) for row in state["selected"])  # one cap, however often resumed
+    if added >= MAX_ALTERNATIVES:
+        return
     while searches:
         for search in list(searches):
             row = next(search, None)
@@ -125,5 +127,5 @@ def alternatives(a, state: dict, clips: list) -> Iterator[dict]:
             state["selected"].append(row)
             yield row
             added += 1
-            if clips or added == MAX_ALTERNATIVES:
+            if clips or added >= MAX_ALTERNATIVES:
                 return

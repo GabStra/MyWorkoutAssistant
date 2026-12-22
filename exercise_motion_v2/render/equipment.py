@@ -121,7 +121,8 @@ def _rack(bar, floor_y, shift):
 
 
 def _bench(points, names, pads, floor_y, shift):
-    if len(pads) != 2 or {p.surface for p in pads} != {"seat", "backrest"}:
+    # A trunk bench is a seat and a backrest; a bench under other body parts is one flat block.
+    if sorted(p.surface for p in pads) not in (["backrest", "seat"], ["block"]):
         raise ValueError("incomplete posterior bench")
     objects, posts = [], []
     for pad in pads:
@@ -147,7 +148,8 @@ def _bench(points, names, pads, floor_y, shift):
         objects.append(dict(kind="BENCH", surfaceId=pad.surface, contacts={}, poses=[pose], parts=parts,
                             supportJoints=list(pad.support_joints), supportDepthMeters=depth))
     ends = [(post + [0., .09, 0.] - pads[0].center) @ pads[0].axes for post in posts]
-    objects[0]["parts"].append(_cylinder(*ends, POST_RADIUS))
+    if len(ends) == 2:
+        objects[0]["parts"].append(_cylinder(*ends, POST_RADIUS))
     return objects
 
 

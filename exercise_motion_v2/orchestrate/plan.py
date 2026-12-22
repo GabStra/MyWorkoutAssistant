@@ -1,5 +1,12 @@
 """Opt-in ``generate-plan``: run ``generate`` for every exercise of a workout plan, then package the results.
 
+With two cards and no server already running, the GPU work goes in phases so the model has the fast card to
+itself: all source and support questions, then (server stopped) detection, FECO and reconstruction while the CPU
+fits, then the output reviews. A second server of the same model stays on the second card throughout where memory
+allows: it takes overflow questions and reviews each fit as it ends; without it, reviews wait for the last phase.
+An exercise whose accepted window fails to reconstruct, or whose fit or output review is rejected, goes round again
+with another window (the same cap as for rejected sources).
+
 The launcher is the only GPU user: up to ``--prepare-jobs`` exercises are prepared side by side (frame cuts,
 decoding and vision reviews overlap; detection, FECO and reconstruction take turns on the card, with one warm
 model set), while up to ``--jobs`` already prepared exercises fit, review and package on the CPU, each in its own
@@ -25,7 +32,7 @@ import threading
 import time
 from pathlib import Path
 
-from ..discovery.llama_server import serving
+from ..discovery.llama_server import PEER_ENV, drained, healthy, movable, peer_url, serving
 from ..discovery.model import ClientError
 from .. import resources
 from ..implements import equipment_kinds
@@ -33,6 +40,7 @@ from .emit import slugify
 from . import generate
 from .generate import add_review_arguments, current_review
 from .policy import EXIT_INTERRUPTED, EXIT_OK, EXIT_REJECTED, EXIT_USAGE
+from .windows import MAX_ALTERNATIVES
 
 STATUS, PACKAGE = "plan_status.json", "workout_plan_with_movements.json"
 MOVEMENT_FORMAT, COMPRESSION = "wear_skeleton_json_v1", "gzip+base64"
@@ -53,9 +61,9 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--only", action="append", default=[], help="limit to these exercise names")
     parser.add_argument("--timeout-s", type=float, default=3600.0, help="per exercise; the process group is killed")
     parser.add_argument("--retry-failed", action="store_true")
-    parser.add_argument("--prepare-jobs", type=int, default=max(1, min(3, (os.cpu_count() or 4) // 8)),
+    parser.add_argument("--prepare-jobs", type=int, default=resources.batch_jobs()[0],
                         help="exercises prepared side by side; they share the GPU card and the vision server")
-    parser.add_argument("--jobs", type=int, default=max(1, min(4, (os.cpu_count() or 4) // 7)),
+    parser.add_argument("--jobs", type=int, default=resources.batch_jobs()[1],
                         help="exercises fitting on the CPU at once")
     add_review_arguments(parser)
     parser.add_argument("--llama-url", default="http://127.0.0.1:8090")
@@ -240,25 +248,39 @@ def _logging_to(log):
             yield
 
 
-def prepare_exercise(line: list[str], backends: dict) -> str:
-    """Run the GPU part here. Empty when done, else why; the CPU process then uses whatever was prepared."""
+def prepare_exercise(line: list[str], backends: dict, flags: dict | None = None) -> str:
+    """Run the GPU part here. Empty when done, else why; the CPU process then uses whatever was prepared.
+
+    ``flags`` holds the phase going in and receives ``waiting``/``pending`` coming out."""
     parser = argparse.ArgumentParser()
     generate.register_parser(parser.add_subparsers())
     ns = parser.parse_args(line)
+    vars(ns).update(flags or {})
     try:
         with (ns.out_dir / "generate.log").open("a") as log, _logging_to(log):
             generate.prepare(ns, backends)
     except Exception as exc:  # one exercise must not end the batch
         return f"preparation failed: {type(exc).__name__}: {exc}"
+    finally:
+        if flags is not None:
+            flags.update(waiting=getattr(ns, "waiting", False), pending=getattr(ns, "pending", False))
     return ""
+
+
+def _child(definition: dict, line: list[str], a, *flags: str) -> int | None:
+    folder = a.out_dir / slugify(definition["name"])
+    command = [sys.executable, "-m", "exercise_motion_v2.orchestrate", *line, "--prepared-only", *flags]
+    workers = os.environ.get("MWA_MOTION_WORKERS") or str(max(1, (os.cpu_count() or 2) // max(1, a.jobs)))
+    # One thread per fit process: library thread pools on top of the workers would outnumber the cores.
+    threads = {name: "1" for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}
+    return run_bounded(command, folder / "generate.log", a.timeout_s,
+                       {**threads, **os.environ, "MWA_MOTION_WORKERS": workers})
 
 
 def run_exercise(definition: dict, data: bytes, line: list[str], a) -> dict:
     key = slugify(definition["name"])
     folder = a.out_dir / key
-    command = [sys.executable, "-m", "exercise_motion_v2.orchestrate", *line, "--prepared-only"]
-    workers = os.environ.get("MWA_MOTION_WORKERS") or str(max(1, (os.cpu_count() or 2) // max(1, a.jobs)))
-    code = run_bounded(command, folder / "generate.log", a.timeout_s, {**os.environ, "MWA_MOTION_WORKERS": workers})
+    code = _child(definition, line, a)
     if code is None:
         return {"status": "timeout", "reason": f"killed after {a.timeout_s:.0f} s"}
     return _outcome(folder, key, code, json.loads(data), a.accept_no_visual_review)
@@ -330,7 +352,48 @@ def _preparation_groups(queue: list, jobs: int) -> list[tuple[int, list]]:
     return [(1 if discovering else max(1, jobs), items) for (_, discovering), items in sorted(groups.items())]
 
 
-def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a) -> None:
+@contextlib.contextmanager
+def _model_server(a, backends: dict):
+    """The server alone on the first card; where it does not fit there, its usual two-card placement."""
+    generate.close_backends(backends)
+    resources.make_room("llama", 0, resources.LLAMA_MIB)
+    with contextlib.ExitStack() as stack:
+        try:
+            stack.enter_context(serving(a.llama_url, card=0))
+        except ClientError as exc:
+            print(f"{exc}; using the two-card placement", file=sys.stderr)
+            stack.enter_context(serving(a.llama_url))
+        try:
+            yield
+        finally:
+            with drained(a.llama_url):  # reviews in flight finish before the server goes
+                stack.close()
+
+
+@contextlib.contextmanager
+def _peer_server(a):
+    """A second server whole on the second card, where it fits beside detection; yields whether it serves."""
+    url = peer_url(a.llama_url)
+    with contextlib.ExitStack() as stack:
+        serves = (resources.free_mib(1) or 0) >= resources.LLAMA_MIB + resources.DETECT_MIB and not healthy(url)
+        if serves:
+            try:
+                stack.enter_context(serving(url, card=1))
+                os.environ[PEER_ENV] = url
+                stack.callback(os.environ.pop, PEER_ENV, None)
+            except ClientError as exc:
+                print(f"{exc}; continuing with one server", file=sys.stderr)
+                serves = False
+        yield serves
+
+
+def _beside_model() -> tuple[int, ...]:
+    """Cards with room for detection while the server is up."""
+    cards = tuple(card for card in (0, 1) if (resources.free_mib(card) or 0) >= resources.DETECT_MIB)
+    return cards or (1,)
+
+
+def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a, phased: bool = False) -> None:
     queue = []
     for definition in definitions:
         key = definition["id"]
@@ -350,56 +413,173 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
         else:
             print(f"{definition['name']}: {status} {reason}", flush=True)
     lock = threading.Lock()
+    run = f"{os.getpid()}-{time.time_ns()}"
+    lines: dict[str, list[str]] = {}
+    spent: dict[str, dict] = {}
+    problems: dict[str, str] = {}
 
     def update(key: str, values: dict) -> None:
         with lock:
             rows[key].update(values)
             _write(a.out_dir / STATUS, rows)
 
-    def finish(definition, data, line, problem, times):
+    def add_times(key: str, times: dict) -> None:
+        total = spent.setdefault(key, {})
+        for name, value in times.items():
+            total[name] = value if name.endswith("_card") else round(total.get(name, 0.0) + value, 3)
+
+    retry: list = []
+    refused: dict[str, int] = {}  # rejected windows of each exercise when its round began
+
+    def report(definition, outcome) -> None:
+        key = definition["id"]
+        if outcome["status"] == "failed":
+            folder = a.out_dir / slugify(definition["name"])
+            if generate.fit_rejections(folder) > refused.get(key, 0):  # only ever a new window: this terminates
+                refused[key] = generate.fit_rejections(folder)
+                retry.append(key)
+                return
+        if problems.get(key) and outcome["status"] != "completed":
+            outcome["reason"] = f"{outcome['reason']}; {problems[key]}"
+        update(key, {**outcome, "timings": spent.get(key, {})})
+        print(f"{definition['name']}: {outcome['status']} {outcome['reason']}", flush=True)
+
+    def finish(definition, data):
         started = time.monotonic()
         try:
-            outcome = run_exercise(definition, data, line, a)
+            outcome = run_exercise(definition, data, lines[definition["id"]], a)
         except Exception as exc:
             outcome = {"status": "failed", "reason": f"{type(exc).__name__}: {exc}"}
-        if problem and outcome["status"] != "completed":
-            outcome["reason"] = f"{outcome['reason']}; {problem}"
-        outcome["timings"] = {**times, "fit_review_package": round(time.monotonic() - started, 3)}
-        update(definition["id"], outcome)
-        print(f"{definition['name']}: {outcome['status']} {outcome['reason']}", flush=True)
+        add_times(definition["id"], {"fit_review_package": time.monotonic() - started})
+        report(definition, outcome)
+
+    def fit(definition, data) -> bool:
+        """The CPU stages alone; True when an accepted fit now awaits the review phase."""
+        started = time.monotonic()
+        try:
+            code = _child(definition, lines[definition["id"]], a, "--defer-review")
+            reason = "" if code == EXIT_OK else f"generate exited {code}"
+        except Exception as exc:
+            code, reason = EXIT_REJECTED, f"{type(exc).__name__}: {exc}"
+        add_times(definition["id"], {"fit": time.monotonic() - started})
+        if code == EXIT_OK:
+            return True
+        status = "timeout" if code is None else "failed"
+        report(definition, {"status": status, "reason": f"killed after {a.timeout_s:.0f} s" if code is None else reason})
+        return False
 
     _write(a.out_dir / STATUS, rows)
     backends: dict = {}
     _STOPPING.clear()
     pool = concurrent.futures.ThreadPoolExecutor(max(1, a.jobs))
+    reviews = concurrent.futures.ThreadPoolExecutor(max(1, min(4, a.jobs)))
     pending: list = []
+    fits: dict = {}
+    overlap = False  # a peer server can review while the cards compute
 
-    def prepare(definition, data, arguments):
+    def review(item) -> None:
+        pending.append(reviews.submit(finish, item[0], item[1]))
+
+    def fit_item(item) -> bool:
+        """Whether this fit still awaits its review phase."""
+        if not fit(item[0], item[1]):
+            return False
+        if overlap:
+            review(item)
+        return not overlap
+
+    def submit_fit(item) -> None:
+        fits[pool.submit(fit_item, item)] = item
+
+    def prepare(item, phase) -> dict:
+        definition, data, arguments = item
+        key = definition["id"]
+        flags = {"phase": phase, "run": run} if phase else {"run": run}
         if _STOPPING.is_set():
-            return
+            return flags
         times = resources.collect_times()
-        update(definition["id"], {"status": "running"})
-        line = _arguments(definition, data, arguments, a)
-        with resources.timed("prepare"):
-            problem = prepare_exercise(line, backends)
-        pending.append(pool.submit(finish, definition, data, line, problem, dict(times)))
+        update(key, {"status": "running"})
+        lines[key] = _arguments(definition, data, arguments, a)
+        with resources.timed("prepare"), resources.working_on(key):
+            problems[key] = prepare_exercise(lines[key], backends, flags)
+        add_times(key, times)
+        if phase is None:
+            pending.append(pool.submit(finish, definition, data))
+        elif phase == "compute" and not flags.get("pending"):
+            submit_fit(item)
+        return flags
 
-    stderr, sys.stderr = sys.stderr, _PerThread(sys.stderr)
-    preparing = None
-    try:
-        for workers, group in _preparation_groups(queue, a.prepare_jobs):
+    def prepare_all(items: list, phase=None) -> list:
+        """(item, flags) of every item, prepared side by side."""
+        done = []
+        for workers, group in _preparation_groups(items, a.prepare_jobs):
             preparing = concurrent.futures.ThreadPoolExecutor(workers)
-            for future in [preparing.submit(prepare, *item) for item in group]:
-                future.result()
+            try:
+                futures = [(item, preparing.submit(prepare, item, phase)) for item in group]
+                done += [(item, future.result()) for item, future in futures]
+            except BaseException:
+                _STOPPING.set()
+                preparing.shutdown(wait=True, cancel_futures=True)  # running GPU jobs end before models close
+                raise
             preparing.shutdown()
             generate.close_backends(backends)  # the next group may need differently configured models
+        return done
+
+    def again() -> list:
+        """The queued items whose windows were just rejected."""
+        items = [item for item in queue if item[0]["id"] in retry]
+        retry.clear()
+        pending.clear()
+        fits.clear()
+        return items
+
+    def in_phases(items: list) -> None:
+        nonlocal overlap
+        if not items:
+            return
+        generate.close_backends(backends)
+        with _peer_server(a) as overlap:
+            waiting = items
+            # One round per extra window at most: a search that keeps failing the same way must not cycle.
+            for _ in range(MAX_ALTERNATIVES + 1):
+                if not waiting:
+                    break
+                # Detection still precedes each question, on the second card, which the model leaves free.
+                with _model_server(a, backends), resources.placed(detector=_beside_model()):
+                    asked = prepare_all(waiting, "ask")
+                for item, flags in asked:
+                    if not flags.get("waiting"):  # nothing to compute; the CPU process reports why
+                        submit_fit(item)
+                ready = [item for item, flags in asked if flags.get("waiting")]
+                resources.expect([item[0]["id"] for item in ready], ("feco", "gvhmr"))
+                computed = prepare_all(ready, "compute")
+                waiting = [item for item, flags in computed if flags.get("pending")]
+            for item in waiting:  # rounds used up; the CPU process reports why
+                submit_fit(item)
+            if not fits:
+                return
+            with _model_server(a, backends):
+                for future in concurrent.futures.as_completed(list(fits)):
+                    if future.result():
+                        review(fits[future])
+                for future in list(pending):
+                    future.result()
+
+    def side_by_side(items: list) -> None:
+        prepare_all(items)
         for future in pending:
             future.result()
+
+    stderr, sys.stderr = sys.stderr, _PerThread(sys.stderr)
+    try:
+        items = queue
+        while items:
+            (in_phases if phased else side_by_side)(items)
+            items = again()
     except BaseException:
         _STOPPING.set()
-        if preparing:
-            preparing.shutdown(wait=True, cancel_futures=True)  # running GPU jobs end before models close
         pool.shutdown(wait=False, cancel_futures=True)
+        reviews.shutdown(wait=False, cancel_futures=True)
         for process in list(_RUNNING):
             _kill(process)
         raise
@@ -407,6 +587,7 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
         sys.stderr = stderr
         generate.close_backends(backends)
         pool.shutdown()
+        reviews.shutdown()
 
 
 def command(a: argparse.Namespace) -> int:
@@ -430,8 +611,11 @@ def command(a: argparse.Namespace) -> int:
     with lock:
         try:
             # One server for the whole batch; a fully resumed plan starts none it does not need.
-            with serving(a.llama_url):
-                _run_all(definitions, contracts, maps, rows, a)
+            # A phased batch starts and stops the server itself.
+            phased = (not a.accept_no_visual_review and {0, 1} <= set(resources.visible_cards())
+                      and movable(a.llama_url))
+            with contextlib.nullcontext() if phased else serving(a.llama_url):
+                _run_all(definitions, contracts, maps, rows, a, phased)
         except KeyboardInterrupt:
             return EXIT_INTERRUPTED
         except (ClientError, OSError, ValueError, KeyError, RuntimeError) as exc:
