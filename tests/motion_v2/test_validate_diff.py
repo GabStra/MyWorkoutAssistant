@@ -19,7 +19,8 @@ from exercise_motion_v2.validate import decision  # noqa: E402
 from exercise_motion_v2.validate import (DenseSamples, Evidence, Measure, evidence, kinematics,  # noqa: E402
                                          policy, validate_artifact, validate_raw_motion)
 from exercise_motion_v2.validate.acceptance import decide  # noqa: E402
-from exercise_motion_v2.validate.select import score_components, select, selection_score  # noqa: E402
+from exercise_motion_v2.validate.select import (score_components, select, selection_score,  # noqa: E402
+                                               source_excursion_fidelity)
 
 PHYSICS_GATES = list(policy.MEASURED_GATES)
 
@@ -176,6 +177,30 @@ def test_selector_reproduces_legacy_scores(case, expected):
                              source_fidelity=parts["sourceOutputFidelity"], readability=parts["readability"],
                              kinematic=parts["kinematicPlausibility"])
     assert selection_score(comps, meta["warnings"]) == pytest.approx(expected, abs=1e-12)
+
+
+def _ranges(**joints):
+    return {name: {"minDegrees": 10., "maxDegrees": 10. + angle} for name, angle in joints.items()}
+
+
+def test_source_excursion_cannot_move_to_another_side_or_joint():
+    observed = {"left": _ranges(shoulder=100, elbow=30), "right": _ranges(elbow=50)}
+    fitted = {"left": _ranges(shoulder=25, elbow=120), "right": _ranges(elbow=100)}
+    assert source_excursion_fidelity(dict(observed=observed, fitted=fitted, target=fitted)) == 0.5
+    assert source_excursion_fidelity(dict(observed=observed, fitted=observed)) == 1.
+    assert source_excursion_fidelity(dict(observed=observed, fitted={"right": fitted["right"]})) is None
+
+
+def test_unilateral_excursion_ignores_stationary_side_and_splits_equal_peaks():
+    observed = {"left": _ranges(knee=0), "right": _ranges(elbow=80, shoulder=80)}
+    fitted = {"left": _ranges(knee=90), "right": _ranges(elbow=40, shoulder=100)}
+    assert source_excursion_fidelity(dict(observed=observed, fitted=fitted)) == 0.75
+
+
+@pytest.mark.parametrize("observed", [{}, {"left": _ranges(knee=0)},
+                                      {"left": _ranges(shoulder=float("nan"))}, {"left": _ranges(elbow=-2)}])
+def test_unmeasured_excursion_is_unknown(observed):
+    assert source_excursion_fidelity(dict(observed=observed, fitted={"left": _ranges(elbow=20)})) is None
 
 
 def test_select_prefers_best_accepted_and_ignores_rejected():

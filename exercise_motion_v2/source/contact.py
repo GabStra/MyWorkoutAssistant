@@ -40,14 +40,16 @@ def patch_contacts(patch: dict, pose: dict, parent_indices: np.ndarray) -> tuple
     for side in ("left", "right"):
         anchors = {}
         previous = -1
-        for row in patch["feet"][side]:
+        foot = patch["feet"][side]
+        rows = foot["rayObservations"] if isinstance(foot, dict) else foot
+        for row in rows:
             index = row["sourceFrameIndex"]
-            if (not previous < index < len(times)
+            if (type(index) is not int or not previous < index < len(times)
                     or not np.isclose(row["sourceTimeSec"], times[index], atol=1e-6, rtol=0)):
                 raise ValueError("invalid foot exposure")
             previous = index
-            group = row["stationaryAnchorGroupId"]
-            if row["state"] in ("toe_only", "full_sole", "heel_only") and group and row["confidence"] > 0:
+            group = row.get("stationaryAnchorGroupId")
+            if row["state"] in ("toe_only", "full_sole", "heel_only") and group and 0 < row["confidence"] <= 1:
                 anchors[exposures[index]["sourceParentFrameIndex"]] = group
         groups = [anchors.get(index) for index in parent_indices]
         start = 0

@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 from ..contracts import SourceClip, digest
+from ..stages import StageRunner
 from ..publish.library import ROLES
 from .clips import load_clips, reconstruct_with
 from .emit import emit_run, slugify, winner_fields
@@ -31,9 +32,10 @@ MANIFEST = "v2_manifest.json"
 DEFAULT_STAGES = "exercise_motion_v2.orchestrate.stagefactory:build_stages"
 
 
-def load_stages(spec: str, inputs: dict[str, str]) -> StageSet:
+def load_stages(spec: str, inputs: dict[str, str], cache: StageRunner | None = None) -> StageSet:
     mod, _, fn = spec.partition(":")
-    out = getattr(importlib.import_module(mod), fn or "build_stages")(inputs)
+    factory = getattr(importlib.import_module(mod), fn or "build_stages")
+    out = factory(inputs, cache=cache) if spec == DEFAULT_STAGES else factory(inputs)
     if not isinstance(out, StageSet):
         raise TypeError(f"{spec} must return StageSet")
     return out
@@ -50,7 +52,7 @@ def manifest(results: dict[str, RunResult], clips: list[SourceClip], exit_code: 
             "exerciseKey": c.clip.exercise_key, "videoSha": c.clip.video_sha, "score": c.score,
             "meta": {k: c.meta[k] for k in ("label", "attempt", "budget_s", "sourceStartFrame", "sourceVideoSha256") if k in c.meta},
             "fit": {"objective": c.fit.objective, "evaluations": c.fit.evaluations, "budget": c.fit.budget},
-            "movement": c.verdict.diagnostics,
+            "contractSha256": c.clip.contract_sha, "movement": c.verdict.diagnostics,
             "checks": [dataclasses.asdict(check) for check in c.verdict.checks],
             "knownGaps": list(c.verdict.known_gaps)}),
         "candidates": [{"exerciseKey": c.clip.exercise_key, "accepted": c.verdict.accepted,
@@ -69,7 +71,9 @@ def run_command(a: argparse.Namespace, legacy_args: list[str]) -> int:
         return EXIT_INSUFFICIENT_STORAGE
     try:
         recon = reconstruct_with(a.backend, Path(a.work_dir or out / 'reconstruction')) if a.backend else None
-        clips, inputs = load_clips(Path(a.clips_json), a.cycles, recon)
+        analysis_dir = Path(a.cache_dir) / "analysis"
+        cache = StageRunner(analysis_dir) if a.cycles > 0 else None
+        clips, inputs = load_clips(Path(a.clips_json), a.cycles, recon, cache)
         groups: dict[str, list[SourceClip]] = {}
         for clip in clips:
             groups.setdefault(clip.exercise_key, []).append(clip)
@@ -77,7 +81,12 @@ def run_command(a: argparse.Namespace, legacy_args: list[str]) -> int:
             raise ValueError("exercise keys must use distinct output slugs")
         if a.package and len(groups) > 1:
             raise ValueError("--package requires a single exercise per contract")
-        stages = load_stages(a.stages, inputs)
+        if a.package and clips and clips[0].contract_sha:
+            from ..publish.library import sha
+            if sha(json.loads(Path(a.package).read_text())) != clips[0].contract_sha:
+                raise ValueError("packaging contract differs from generation contract")
+        cache = cache or StageRunner(analysis_dir)
+        stages = load_stages(a.stages, inputs, cache)
     except (OSError, ValueError, TypeError, KeyError, ImportError, AttributeError) as exc:
         print(f"usage/config error: {exc}", file=sys.stderr)
         return EXIT_USAGE
@@ -99,7 +108,9 @@ def run_command(a: argparse.Namespace, legacy_args: list[str]) -> int:
         legacy_exit = run_legacy(legacy_args)
         fallback = f"legacy exit {legacy_exit}"
         code = legacy_exit
-    (out / MANIFEST).write_text(json.dumps(manifest(results, clips, code, fallback, emitted), indent=2, default=repr))
+    document = manifest(results, clips, code, fallback, emitted)
+    document["analysisReceipts"] = [dataclasses.asdict(r) for r in cache.receipts]
+    (out / MANIFEST).write_text(json.dumps(document, indent=2, default=repr))
     return code
 
 

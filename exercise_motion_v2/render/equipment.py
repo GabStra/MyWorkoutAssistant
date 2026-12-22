@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..implements import grip_rotations, HANDLE_HALF_M as GRIP_HALF, HANDLE_RADIUS_M as GRIP_RADIUS
+from ..implements import equipment_kinds, grip_rotations, HANDLE_HALF_M as GRIP_HALF, HANDLE_RADIUS_M as GRIP_RADIUS
 from .payload import center_xz
 
 POST_RADIUS = .022
@@ -81,8 +81,8 @@ def _bench(points, names, pads, floor_y, shift):
 
 def equipment_constraints(points, names, *, equipment, handles, pads, floor_y):
     """Build equipmentConstraints from explicit kinds and the corresponding physics geometry."""
-    kinds = set(equipment)
-    if not kinds or kinds - {"DUMBBELLS", "DUMBBELL", "BENCH"} or {"DUMBBELLS", "DUMBBELL"} <= kinds:
+    kinds = equipment_kinds(equipment)
+    if not kinds:
         raise ValueError("unsupported equipment declaration")
     count = 2 if "DUMBBELLS" in kinds else int("DUMBBELL" in kinds)
     if len(handles) != count or set(handles) - {"left", "right"} or bool(pads) != ("BENCH" in kinds):

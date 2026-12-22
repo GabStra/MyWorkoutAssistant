@@ -6,6 +6,15 @@ HANDLE_HALF_M = .075
 HANDLE_RADIUS_M = .015
 
 
+def equipment_kinds(equipment):
+    """Keep the geometry declaration identical at input and export."""
+    kinds = set(equipment)
+    if (len(kinds) != len(equipment) or kinds - {"DUMBBELLS", "DUMBBELL", "BENCH"}
+            or {"DUMBBELLS", "DUMBBELL"} <= kinds):
+        raise ValueError("unsupported equipment declaration")
+    return kinds
+
+
 def grip_rotations(axis):
     """Align local X with the grip, transporting roll through near-vertical poses."""
     x = axis / np.linalg.norm(axis, axis=1, keepdims=True)

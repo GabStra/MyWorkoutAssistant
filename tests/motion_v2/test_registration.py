@@ -104,3 +104,48 @@ def test_patch_contacts_follow_parent_exposures_across_duplicate_and_unknown_gap
     assert masks["left_foot"].all()
     expected = np.isin(raw.source_frame_index, np.r_[1589:1594, 1597:1651])
     np.testing.assert_array_equal(masks["right_foot"], expected)
+
+
+def test_standalone_detector_clock_and_sparse_contacts_reuse_geometry(tmp_path, monkeypatch):
+    from exercise_motion_v2.orchestrate.clips import load_clips, source_paths
+    from exercise_motion_v2.source import build_source, edge
+    from exercise_motion_v2.source.build import SourceResult
+    from exercise_motion_v2.stages import StageRunner
+
+    row = next(r for r in json.loads((PAIR / "exposures.json").read_text()) if "contact_path" in r)
+    data = json.loads(Path(row["registration_path"]).read_text())
+    pose = data["pose"]
+    pose["sourcePoseEvidenceAudit"] = {"unresolved": pose.pop("unresolved")}
+    paths = {key: tmp_path / key for key in ("registration_path", "selected_clock_path", "contact_path")}
+    paths["registration_path"].write_text(json.dumps({"sourceVideoSha256": pose["sourceVideoSha256"], "pose": pose}))
+    paths["selected_clock_path"].write_text(json.dumps(data["clock"]))
+    patch = json.loads(Path(row["contact_path"]).read_text())
+    patch["feet"] = {side: {"rayObservations": rows} for side, rows in patch["feet"].items()}
+    manifest = tmp_path / "clips.json"
+    manifest.write_text(json.dumps([{**row, **{k: str(v) for k, v in paths.items()}}]))
+    cache = StageRunner(tmp_path / "cache")
+
+    def refine(raw, evidence, *, input_is_one_repetition):
+        assert not evidence.contacts and not evidence.covered_feet
+        return SourceResult(raw.track, raw, (), 0, None, None)
+
+    monkeypatch.setattr(edge, "analyze", refine)
+
+    def prepare():
+        contacts = {"metrics": {"sourceFootSupportEvidence": {"footPatchEvidence": patch}}}
+        paths["contact_path"].write_text(json.dumps(contacts))
+        (clip,), inputs = load_clips(manifest)
+        result = build_source(*source_paths(clip, inputs), cache=cache)
+        return clip, result.track.observed_contact
+
+    first, active = prepare()
+    assert active["right_foot"].sum() == 59
+    patch["feet"]["right"]["rayObservations"] = []
+    second, empty = prepare()
+    assert not empty["right_foot"].any() and empty["left_foot"].all()
+    assert first.clock_sha == second.clock_sha and first.contact_sha != second.contact_sha
+    assert [r.hit for r in cache.receipts] == [False, True]
+    data["clock"]["outputVideoSha256"] = "different"
+    paths["selected_clock_path"].write_text(json.dumps(data["clock"]))
+    with pytest.raises(SourceError, match="identity"):
+        prepare()

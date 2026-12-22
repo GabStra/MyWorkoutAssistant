@@ -120,3 +120,5 @@ class SourceEvidence:
     pose: Pose2D | None = None
     camera: Camera | None = None
     contacts: tuple[ContactSpan, ...] = ()
+    # Covered feet with no positive observations still need an explicit empty mask.
+    covered_feet: tuple[str, ...] = ()

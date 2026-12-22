@@ -53,12 +53,21 @@ def analyze(raw: RawClip, evidence: SourceEvidence | None = None, *, max_evaluat
         phase = source_phase_signal(evidence.pose, evidence.camera, raw.source_time_s)
     head_ok = keep_head_plausible(track.joints, track.joint_names, track.times_s)
     track = replace(track, joints=enforce_anatomy(head_ok, track.joint_names))
-    masks = contact_masks(evidence.contacts, track.joint_names, len(track.times_s))
-    track = replace(track, observed_contact=masks or None)
     cycles = propose_cycles(track.joints, track.joint_names, raw.fps, phase=phase)
     if input_is_one_repetition:
         cycles = [whole_clip_cycle(track.joints, track.joint_names, raw.fps), *cycles]
-    return SourceResult(track, raw, tuple(cycles), repaired, fit, phase)
+    return with_contacts(SourceResult(track, raw, tuple(cycles), repaired, fit, phase), evidence)
+
+
+def with_contacts(result: SourceResult, evidence: SourceEvidence) -> SourceResult:
+    """Bind the current observation masks after contact-independent refinement."""
+    track = result.track
+    masks = contact_masks(evidence.contacts, track.joint_names, len(track.times_s))
+    for joint in evidence.covered_feet:
+        if joint not in track.joint_names:
+            raise ValueError(f"missing observed joint {joint}")
+        masks.setdefault(joint, np.zeros(len(track.times_s), dtype=bool))
+    return replace(result, track=replace(track, observed_contact=masks or None))
 
 
 def slice_track(track: PoseTrack, cycle: Cycle) -> PoseTrack:

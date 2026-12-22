@@ -23,6 +23,7 @@ class RawClip:
     inference_frame_index: np.ndarray
     parent_sha: str | None = None
     camera_rotation: np.ndarray | None = None
+    selected_sha: str | None = None
 
 
 class SourceError(ValueError):
@@ -55,10 +56,11 @@ def load_raw_clip(path: str | Path, *, dt_tolerance: float = 0.02) -> RawClip:
     track = PoseTrack(times, joints, names, np.ones(joints.shape[:2]))
     reconstruction = doc.get("metadata", {}).get("reconstruction", {})
     rotation = reconstruction.get("cameraRegistration", {}).get("rotationWorldToCamera")
+    clock = reconstruction.get("sourceFrameClock", {})
     return RawClip(track, fps,
                    np.asarray([f.get("sourceFrameIndex", i) for i, f in enumerate(frames)], dtype=int),
                    np.asarray([f.get("sourceTimeSec", t) for f, t in zip(frames, times)], dtype=float),
                    hashlib.sha256(data).hexdigest(), space,
                    np.asarray([f.get("inferenceFrameIndex", i) for i, f in enumerate(frames)], dtype=int),
-                   reconstruction.get("sourceFrameClock", {}).get("sourceVideoSha256"),
-                   None if rotation is None else np.asarray(rotation, float))
+                   clock.get("sourceVideoSha256"),
+                   None if rotation is None else np.asarray(rotation, float), clock.get("selectedVideoSha256"))

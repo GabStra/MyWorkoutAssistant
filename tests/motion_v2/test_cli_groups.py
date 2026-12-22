@@ -30,7 +30,7 @@ def batch(tmp_path, monkeypatch, *keys):
                       lambda pose, **kw: FitResult(pose.joints, np.zeros((2, 1)), (), 0, 1, 480),
                       lambda pose, fit: SimpleNamespace(floor_y=0.0), validate,
                       lambda c: {"video": c.clip.video_sha}, select, gpu=frozenset())
-    monkeypatch.setattr(cli, "load_stages", lambda spec, inputs: stages)
+    monkeypatch.setattr(cli, "load_stages", lambda spec, inputs, cache=None: stages)
     monkeypatch.setattr(cli, "load_clips", lambda *args: (clips, {c.video_sha: "raw" for c in clips}))
     return ["run", "--clips-json", "clips.json", "--cache-dir", str(tmp_path / "cache"),
             "--out-dir", str(tmp_path)]

@@ -19,6 +19,8 @@ from ..contracts import (Artifact, Candidate, DenseSamples, Evidence, Measure, P
                          SourceTargets, SupportPlan, Verdict)
 from ..fit.arm_wrap import loop_motion_check
 from ..source.heading import align_heading
+from ..stages import StageRunner
+from ..physics.ground import runs
 from ..fit.gates import fit_gate_measures, hold_weights
 from ..render.gates import measure_playback
 from ..render.payload import build_payload, center_xz, validate_payload
@@ -168,14 +170,14 @@ def source_meta(raw, clip: SourceClip) -> dict:
 
 
 def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidence: EvidenceFn | None = None,
-                 cyclic: bool = True) -> StageSet:
+                 cyclic: bool = True, cache: StageRunner | None = None) -> StageSet:
     """``inputs`` maps SourceClip.video_sha (sha256 of the raw reconstruction bytes) -> its path."""
     sources: dict[tuple, Any] = {}
 
     def result_of(clip: SourceClip):
         paths = source_paths(clip, inputs)
         if paths not in sources:
-            sources[paths] = build_source(*paths)
+            sources[paths] = build_source(*paths, cache=cache) if cache else build_source(*paths)
         return sources[paths]
 
     def clock_of(clip: SourceClip):
@@ -259,6 +261,16 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             review["observed"] = phase_metrics(raw.joints, names, policy)
             baseline = assess(raw, fit_result, physics(raw, fit_result), playback, diagnostics["endpoints"])
             review["observedReferenceFailures"] = [asdict(c) for c in baseline.checks if not c.passed]
+        else:
+            review["observed"] = review["target"]
+        review["sourceExcursionFidelity"] = select_mod.source_excursion_fidelity(review)
+        review["footSupport"] = {
+            foot.side: {
+                "observedRuns": None if foot.observed_contact is None else runs(foot.observed_contact),
+                "geometricRuns": runs(foot.geometric_contact),
+                "maxContactErrorMeters": (float(np.max(np.abs(foot.sole_height_m[foot.in_contact])))
+                                          if foot.in_contact.any() else None),
+            } for foot in report.feet}
         return Verdict(v.checks + technique, v.known_gaps, review)
 
     def render(cand: Candidate) -> dict:
@@ -267,7 +279,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
     def score(verdict: Verdict) -> float:
         """Only accepted candidates reach scoring. Unmeasured components retain legacy defaults."""
         passed = sum(k.passed for k in verdict.checks) / max(1, len(verdict.checks))
-        components = select_mod.score_components(1.0, phase_complete=cyclic, source_fidelity=None,
+        fidelity = verdict.diagnostics.get("sourceExcursionFidelity")
+        components = select_mod.score_components(1.0, phase_complete=cyclic, source_fidelity=fidelity,
                                                   readability=None, kinematic=passed)
         return select_mod.selection_score(components, verdict.known_gaps)
 

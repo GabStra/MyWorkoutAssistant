@@ -5,10 +5,12 @@ from collections.abc import Callable
 
 import numpy as np
 from scipy.interpolate import PchipInterpolator
+from scipy.optimize import minimize_scalar
 from scipy.spatial.transform import Rotation
 
 from . import gates
 from .body import body_scale
+from .objective import _bend
 
 
 def _motion(track, root):
@@ -91,8 +93,39 @@ def _chain(points, names, side):
     return chain
 
 
+def _correct(joints, chains, weights, rows):
+    trial = joints[rows].copy()
+    for chain in chains:
+        frame = Rotation.identity(len(trial))
+        for parent, joint, rotation, gap, offset in chain:
+            correction = Rotation.from_rotvec(weights[:, None] * gap)
+            frame = frame * correction * rotation[rows]
+            trial[:, joint] = trial[:, parent] + frame.apply(offset[rows])
+    return trial
+
+
+def _balanced_share(joints, observed, chains, fraction):
+    """Split the same angular closure to minimize the worst observed endpoint distortion.
+
+    One share for both arms preserves coupled motion. Optimize only two poses,
+    then recheck the complete transition against the original loop margins.
+    """
+    endpoints = [0, -1]
+    hinges = np.array([(a[0], a[1], b[1]) for chain in chains for a, b in zip(chain, chain[1:])])
+    source = _bend(observed[endpoints], hinges)
+
+    def loss(share):
+        correction = fraction * np.array([share, share - 1.])
+        trial = _correct(joints, chains, correction, endpoints)
+        return float(np.max(np.abs(_bend(trial, hinges) - source)))
+
+    result = minimize_scalar(loss, method="bounded", bounds=(0., 1.), options={"xatol": 1.e-4})
+    return result.x if result.success and result.fun < loss(.5) else .5
+
+
 def arm_wrap_seed(joints: np.ndarray, names: tuple[str, ...], reference: np.ndarray, *,
                   fps: float, cyclic: bool,
+                  observed: np.ndarray | None = None,
                   admissible: Callable[[np.ndarray], bool] | None = None) -> np.ndarray | None:
     """Propose a seed only for isolated distal arm failures at the two loop endpoints.
 
@@ -121,25 +154,32 @@ def arm_wrap_seed(joints: np.ndarray, names: tuple[str, ...], reference: np.ndar
     if None in chains:
         return None
     span = min(count // 4, max(2, round(.3 * fps)))
-    taper = np.zeros(count)
-    taper[:span] = .25 * (1. + np.cos(np.pi * np.arange(span) / span))
-    taper[-span:] = -taper[:span][::-1]
-    low, high = 0., 1.
-    for _ in range(5):
-        fraction = (low + high) / 2
+    taper = .5 * (1. + np.cos(np.pi * np.arange(span) / span))
+    rows = np.r_[0:span, count - span:count]
+
+    def candidate(fraction, share):
+        weights = fraction * np.r_[share * taper, (share - 1.) * taper[::-1]]
         trial = joints.copy()
-        for chain in chains:
-            frame = Rotation.identity(count)
-            for parent, joint, rotation, gap, offset in chain:
-                correction = Rotation.from_rotvec(taper[:, None] * fraction * gap)
-                frame = frame * correction * rotation
-                trial[:, joint] = trial[:, parent] + frame.apply(offset)
-        trial[span:-span] = joints[span:-span]
+        trial[rows] = _correct(joints, chains, weights, rows)
         tested = loop_motion_margins(trial, names, reference, fps)
         if any(not np.isfinite(row).all() or np.any((row < 0) & (original[name] >= 0))
                for name, row in tested.items()) or (admissible is not None and not admissible(trial)):
+            return None, False
+        return trial, all(np.all(row >= 0) for row in tested.values())
+
+    low, high = 0., 1.
+    for _ in range(5):
+        fraction = (low + high) / 2
+        trial, valid = candidate(fraction, .5)
+        if trial is None:
             high = fraction
-        elif all(np.all(row >= 0) for row in tested.values()):
+        elif valid:
+            if observed is not None:
+                share = _balanced_share(joints, observed, chains, fraction)
+                if share != .5:
+                    balanced, feasible = candidate(fraction, share)
+                    if feasible:
+                        return balanced
             return trial
         else:
             low = fraction

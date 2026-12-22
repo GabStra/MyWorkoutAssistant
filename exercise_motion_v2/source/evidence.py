@@ -1,4 +1,4 @@
-"""I/O edge for retained source evidence (2D pose + registered camera + foot-contact spans)."""
+"""Read detector, exposure and support receipts or a retained registration for comparison."""
 from __future__ import annotations
 
 import json
@@ -47,8 +47,9 @@ def _mapped_pose(raw: RawClip, record: dict, clock: dict) -> Pose2D:
     proof = record["sourceFrameClockEvidence"]
     if (not raw.parent_sha or clock["sourceVideoSha256"] != raw.parent_sha
             or not video or not digest or video != clock["outputVideoSha256"]
+            or (raw.selected_sha is not None and raw.selected_sha != video)
             or proof["sourceVideoSha256"] != video or proof["clockSha256"] != digest
-            or proof["verified"] is not True or record["unresolved"] is not False
+            or proof["verified"] is not True or record.get("sourcePoseEvidenceAudit", record).get("unresolved") is not False
             or record["coordinateSpace"] != "normalized_image_xy"):
         raise SourceError("unverified detector identity or clock")
     parent = {}
@@ -95,10 +96,17 @@ def _stationary_support(support: dict, video: str, pose: Pose2D) -> tuple[Contac
 
 
 def load_evidence(cleaned_path: str | Path, baked_path: str | Path | None = None, *,
-                  raw: RawClip | None = None) -> SourceEvidence:
+                  raw: RawClip | None = None, clock_path: str | Path | None = None) -> SourceEvidence:
     """Read detector observations or replay a retained registration for comparison."""
     doc = json.loads(Path(cleaned_path).read_text())
     contacts = ()
+    covered = ()
+    if clock_path:
+        if "pose" not in doc or "clock" in doc:
+            raise SourceError("external clock requires standalone detector observations")
+        doc["clock"] = json.loads(Path(clock_path).read_text())
+        if doc.get("sourceVideoSha256") != doc["pose"]["sourceVideoSha256"]:
+            raise SourceError("detector envelope identity mismatch")
     if "pose" in doc:
         if raw is None or raw.camera_rotation is None:
             raise SourceError("detector registration requires reconstruction camera")
@@ -108,16 +116,26 @@ def load_evidence(cleaned_path: str | Path, baked_path: str | Path | None = None
             if baked_path is not None:
                 raise SourceError("ambiguous contact evidence")
             contacts = _stationary_support(doc["support"], doc["pose"]["sourceVideoSha256"], pose)
+            covered = ("left_foot", "right_foot")
     else:
         registration = doc["metadata"]["sourcePoseRegistration"]
         pose = pose_from_record(registration["sourcePose"])
         camera = camera_from_record(registration["camera"])
     if baked_path is not None:
         contact_doc = json.loads(Path(baked_path).read_text())
-        if "sourceTimesSec" in contact_doc:
+        if "metrics" in contact_doc:
+            contact_doc = contact_doc["metrics"]["sourceFootSupportEvidence"]["footPatchEvidence"]
+        if "sourceTimesSec" in contact_doc or "observation" in contact_doc:
             if raw is None or "pose" not in doc:
-                raise SourceError("foot patches require detector exposure evidence")
-            contacts = patch_contacts(contact_doc, doc["pose"], raw.source_frame_index)
+                raise SourceError("foot observations require detector exposure evidence")
+            covered = ("left_foot", "right_foot")
+            if "observation" in contact_doc:
+                contacts = _stationary_support(contact_doc, doc["pose"]["sourceVideoSha256"], pose)
+            else:
+                contacts = patch_contacts(contact_doc, doc["pose"], raw.source_frame_index)
         else:
-            contacts = contacts_from_record(_foot_contacts(contact_doc))
-    return SourceEvidence(pose, camera, contacts)
+            rows = _foot_contacts(contact_doc)
+            if not rows:
+                raise SourceError("missing retained foot contacts")
+            contacts = contacts_from_record(rows)
+    return SourceEvidence(pose, camera, contacts, covered)

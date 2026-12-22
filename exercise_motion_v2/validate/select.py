@@ -1,10 +1,49 @@
 """Candidate scoring and selection. Pure; weights copied from legacy materialized selection."""
 from __future__ import annotations
 
+from math import isfinite
 from typing import Mapping, Sequence
 
 from ..contracts import Candidate
 from . import policy
+
+
+def _excursion(row: Mapping) -> float | None:
+    low, high = row.get("minDegrees"), row.get("maxDegrees")
+    if not all(isinstance(x, (int, float)) and isfinite(x) for x in (low, high)):
+        return None
+    return high - low if 0 <= low <= high <= 180 else None
+
+
+def source_excursion_fidelity(diagnostics: Mapping) -> float | None:
+    """Fraction of dominant observed angular travel retained on the same side and joint.
+
+    Unlike legacy's normalized phase signal, these are anatomical extrema on the
+    selected window. The observed side with more travel carries more weight.
+    A larger swing elsewhere cannot compensate for lost motion. This ranking
+    signal does not assess timing, phase completeness or movement identity.
+    """
+    observed, fitted = diagnostics.get("observed"), diagnostics.get("fitted")
+    if not observed or not fitted:
+        return None
+    retained = total = 0.0
+    for side in ("left", "right"):
+        source = observed.get(side, {})
+        ranges = {joint: _excursion(source[joint]) for joint in ("shoulder", "elbow", "knee")
+                  if joint in source}
+        if any(value is None for value in ranges.values()):
+            return None
+        dominant = max(ranges.values(), default=0.0)
+        if dominant <= 1e-8:
+            continue
+        peaks = [joint for joint, value in ranges.items() if value == dominant]
+        for joint in peaks:
+            output = _excursion(fitted.get(side, {}).get(joint, {}))
+            if output is None:
+                return None
+            retained += min(output, dominant) / len(peaks)
+        total += dominant
+    return retained / total if total else None
 
 
 def _unit(value: float | None, default: float = 1.0) -> float:

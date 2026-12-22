@@ -177,8 +177,8 @@ def test_gpu_stages_are_serialized(tmp_path):
 
 def _stub_edges(monkeypatch, clips_path):
     """Replace file-reading/emitting edges: these tests cover the CLI contract only."""
-    monkeypatch.setattr(cli, "load_stages", lambda spec, inputs: make())
-    monkeypatch.setattr(cli, "load_clips", lambda path, cycles, recon=None: ([CLIP], {}))
+    monkeypatch.setattr(cli, "load_stages", lambda spec, inputs, cache=None: make())
+    monkeypatch.setattr(cli, "load_clips", lambda path, cycles, recon=None, cache=None: ([CLIP], {}))
     monkeypatch.setattr(cli, "emit_run", lambda *a: {})
 
 

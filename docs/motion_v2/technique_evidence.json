@@ -2,7 +2,7 @@
   "coldHits": 0,
   "warmHits": 16,
   "stageCount": 16,
-  "clipsDigest": "674f496c3a6874ce75e6c37381ba7af7a5f26715424600d94d0f3a44da08d524",
+  "clipsDigest": "1ebf9639c1f059424d253c6fb1acde28ffc474219fc4474bfbb69c89cef52f42",
   "clips": {
     "incline": {
       "source": {
@@ -15,9 +15,9 @@
       "clockVerified": true,
       "wearSha256": "b871d20a45fa6b71737dfef9adf30a28a2e004ad1ab5bbb0d07bf67ed2137ba1",
       "checks": 65,
-      "score": 0.8,
+      "score": 0.7842069485731131,
       "fit": {
-        "objective": 1775.6983696836917,
+        "objective": 1776.733797015999,
         "evaluations": 0,
         "budget": 480
       },
@@ -234,7 +234,7 @@
           {
             "name": "measure:trajectoryFit",
             "passed": false,
-            "value": 0.025712929060866172,
+            "value": 0.025721336971944297,
             "limit": 0.0195259418804789,
             "owner": "fit"
           },
@@ -259,7 +259,44 @@
             "limit": -1e-08,
             "owner": "validate.dense"
           }
-        ]
+        ],
+        "sourceExcursionFidelity": 0.9210347428655655,
+        "footSupport": {
+          "left": {
+            "observedRuns": [
+              [
+                0,
+                105
+              ]
+            ],
+            "geometricRuns": [
+              [
+                0,
+                105
+              ]
+            ],
+            "maxContactErrorMeters": 2.7755575615628914e-17
+          },
+          "right": {
+            "observedRuns": [
+              [
+                27,
+                31
+              ],
+              [
+                35,
+                88
+              ]
+            ],
+            "geometricRuns": [
+              [
+                0,
+                105
+              ]
+            ],
+            "maxContactErrorMeters": 2.7755575615628914e-17
+          }
+        }
       },
       "warnings": [
         "loop_seam_step:pelvis:9.68mm_vs_largest_in_cycle_3.17mm",
@@ -291,7 +328,15 @@
       "images": 336,
       "repeatHashesMatched": true,
       "imagesSha256": "e4b63d3e5f40bc12aab1bc9e544efe331d871d947dd263be275eb279bc784d06",
-      "sourceVideoSha256": "045d00c698938eee1755840bcee8c7879f609eea7a65af37a34861a54625c10f"
+      "sourceVideoSha256": "045d00c698938eee1755840bcee8c7879f609eea7a65af37a34861a54625c10f",
+      "inputSha256": {
+        "raw_motion_path": "a1e21656aecce7900c011191ed2cec63b342303dc7c64eed50966cdc70230e42",
+        "registration_path": "b9534b027ddac9597d5488fcb28a8a62f64006e04e3eb13a942be2c112a83a62",
+        "selected_clock_path": "9f1879446c64826652bad04b079d7ff1b876901d57d23b38127a257ca4ea289c",
+        "contact_path": "29e8267874618bc2da321928caf60e96ba47f6b3c562b62e847c0350e7167f9c"
+      },
+      "observedArticulationDegrees": 11.086693972736256,
+      "packagedContractSha256": "0a2990ab63f3c3c67269c9ceec726f8400eebe8ed36e91f2404ea36c78287a83"
     },
     "lateral": {
       "source": {
@@ -302,11 +347,11 @@
       },
       "sourceKey": "dumbbell-lateral-raise-001-c-54btu2cic-window-02-10983-20983",
       "clockVerified": true,
-      "wearSha256": "8dad7081f5c78db38eda2cc7980948d99014355ef9e7a524824b67700464203c",
+      "wearSha256": "91b90fa6bc295ee6a1267b6cf4e2fa04829f08994a18bef79240bff67d0a9719",
       "checks": 65,
-      "score": 0.8,
+      "score": 0.798043015193096,
       "fit": {
-        "objective": 3820.846006899421,
+        "objective": 3829.236649402816,
         "evaluations": 0,
         "budget": 480
       },
@@ -321,45 +366,45 @@
         "fitted": {
           "left": {
             "shoulder": {
-              "minDegrees": 18.421991125348885,
+              "minDegrees": 18.421894163156697,
               "maxDegrees": 115.78189634786423,
               "minFrame": 6,
               "maxFrame": 37
             },
             "elbow": {
-              "minDegrees": 101.37548870200268,
+              "minDegrees": 101.32973833780657,
               "maxDegrees": 161.04213081966577,
               "minFrame": 63,
               "maxFrame": 35
             },
             "knee": {
-              "minDegrees": 162.314559933709,
+              "minDegrees": 162.31455993370906,
               "maxDegrees": 172.26238579814313,
               "minFrame": 7,
               "maxFrame": 34
             },
-            "wristWrapMeters": 0.04260951105340518
+            "wristWrapMeters": 0.04266511914920037
           },
           "right": {
             "shoulder": {
-              "minDegrees": 18.421991125348868,
+              "minDegrees": 18.42189416315678,
               "maxDegrees": 115.78189634786423,
               "minFrame": 6,
               "maxFrame": 37
             },
             "elbow": {
-              "minDegrees": 101.37548870200267,
+              "minDegrees": 101.32973833780656,
               "maxDegrees": 161.04213081966577,
               "minFrame": 63,
               "maxFrame": 35
             },
             "knee": {
-              "minDegrees": 162.31455993370895,
+              "minDegrees": 162.31455993370906,
               "maxDegrees": 172.26238579814319,
               "minFrame": 7,
               "maxFrame": 34
             },
-            "wristWrapMeters": 0.042920332253251155
+            "wristWrapMeters": 0.04297873187362718
           },
           "maxAlignmentErrorMeters": {
             "pelvis": 1.485560264212482e-16,
@@ -373,8 +418,8 @@
             "collar": 1.6250646570963809e-15,
             "collarLevel": 2.220446049250313e-16,
             "shoulder": 1.7296089103079614e-15,
-            "shoulderLevel": 6.661338147750939e-16,
-            "elbow": 4.163336342344337e-16,
+            "shoulderLevel": 4.440892098500626e-16,
+            "elbow": 4.449557262054371e-16,
             "wrist": 6.753223014464259e-16,
             "hand": 7.024751952920612e-16,
             "knee": 1.1607672415662453e-15,
@@ -447,7 +492,7 @@
           }
         },
         "gripDegrees": -10,
-        "denseGripClearanceMeters": 0.001658883639704123,
+        "denseGripClearanceMeters": 0.0016588832559115974,
         "observed": {
           "left": {
             "shoulder": {
@@ -512,15 +557,40 @@
             "foot": 0.029482086557945573
           }
         },
-        "observedReferenceFailures": [
-          {
-            "name": "sourceArticulation",
-            "passed": false,
-            "value": 20.024575133502694,
-            "limit": 20.0,
-            "owner": "validate.kinematics"
+        "observedReferenceFailures": [],
+        "sourceExcursionFidelity": 0.9902150759654799,
+        "footSupport": {
+          "left": {
+            "observedRuns": [
+              [
+                0,
+                70
+              ]
+            ],
+            "geometricRuns": [
+              [
+                0,
+                70
+              ]
+            ],
+            "maxContactErrorMeters": 2.7755575615628914e-17
+          },
+          "right": {
+            "observedRuns": [
+              [
+                0,
+                70
+              ]
+            ],
+            "geometricRuns": [
+              [
+                0,
+                70
+              ]
+            ],
+            "maxContactErrorMeters": 8.326672684688674e-17
           }
-        ]
+        }
       },
       "warnings": [
         "loop_seam_step:pelvis:12.04mm_vs_largest_in_cycle_4.26mm",
@@ -541,31 +611,32 @@
         "loop_seam_step:left_shoulder:11.96mm_vs_largest_in_cycle_5.99mm",
         "loop_seam_step:right_shoulder:12.66mm_vs_largest_in_cycle_6.09mm"
       ],
-      "denseMirrorMaxMeters": 0.0008463832954193716,
+      "denseMirrorMaxMeters": 0.0008463831151882583,
       "productionSamples": 2272,
-      "productionMaxCoordinateErrorMeters": 1.3322676295501878e-15,
+      "productionMaxCoordinateErrorMeters": 1.1102230246251565e-15,
       "images": 231,
       "repeatHashesMatched": true,
-      "imagesSha256": "6c2477187f16318416c4b7f5df3066fde3bf05408b20e5adf545c08e24702ca1",
-      "sourceVideoSha256": "31323c252427b905b9a5251478c9d7dbdee476d2133cd6a51c523038d356121b"
+      "imagesSha256": "720da34dd2d52444ad1989583d14717dc2e49b74137854420eefd4d6496f1181",
+      "sourceVideoSha256": "31323c252427b905b9a5251478c9d7dbdee476d2133cd6a51c523038d356121b",
+      "inputSha256": {
+        "raw_motion_path": "ea2791fe814d7cb16722cbdf055de011c8282b00bb1a0046f8e95c951c5e9df3",
+        "registration_path": "89199c9f56f28b7abafecf5d563c52f2b0f74bf5fd1f6dc51342427d7a19892e",
+        "selected_clock_path": "2563b52b69d8d9ebfbe2d8da216f0b920f9c22384aae04f6f0feb16a7410306e",
+        "contact_path": "55568d7fa067be22f88402d072203d56e2c4debd2ef9f584456dbbb1fdc2b53f"
+      },
+      "observedArticulationDegrees": 19.64107529757345,
+      "packagedContractSha256": "af32a119bee6e0dc6514c80b372c0ce0fffa70e240b90a4c629f43df23196691"
     }
   },
-  "manifest": "tests/fixtures/motion_v2/pair/native.json",
   "replay": {
     "date": "2026-12-22",
-    "maxObservedStartLoad": 8.36,
-    "nativeSeconds": {
-      "cold": 26.18,
-      "warm": 0.64
-    },
-    "retainedSeconds": {
-      "cold": 26.02,
-      "warm": 0.65
-    },
-    "wearIdenticalToRetained": true,
-    "capturesReusedByPayloadHash": true,
-    "inclineContactInput": "retained wear spans",
-    "lateralContactInput": "visual ground support and detector ankle motion",
-    "exposuresManifestIncluded": false
+    "inputs": "raw reconstruction, exact_source_pose_reference, selected_segment.source_frame_clock, exact_source_phase_validation for both clips",
+    "portableComparison": "tests/fixtures/motion_v2/pair/exposures.json",
+    "coldSeconds": 26.28,
+    "warmSeconds": 0.62,
+    "maxObservedStartLoad": 0.72,
+    "refinementColdMisses": 2,
+    "packageRefinementHits": 2,
+    "legacyBundleValidation": true
   }
 }

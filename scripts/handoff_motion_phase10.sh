@@ -24,8 +24,8 @@ Keep the incline support gap (27/106 frames) and the lateral wrist seam (63.55 m
 
 Use .venv-linux/bin/python. Serialize GPU and timed work, one run at a time, load under 10.
 Set OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 and CUDA_VISIBLE_DEVICES='' for CPU replays.
-1. Run python -m pytest tests/motion_v2 -q.
-2. Run python -m exercise_motion_v2.orchestrate run --clips-json tests/fixtures/motion_v2/pair/clips.json --cache-dir <cache> --out-dir <out>
+1. Batch implementation before checks. Use focused tests and reuse prior geometry and matching reviews.
+2. At the combined checkpoint run python -m exercise_motion_v2.orchestrate run --clips-json tests/fixtures/motion_v2/pair/exposures.json --cache-dir <cache> --out-dir <out>
 3. Inspect every validation receipt and every candidate. Mixed manifests require one winner per exercise for success without fallback.
 4. See docs/exercise_motion_roadmap.md, Phase 10 results, and docs/motion_v2/perf.md before re-timing.
 5. Use the legacy Three.js scene for review. The user prioritizes intended technique, alignment, declared symmetry, support, timing, range, asymmetry and loop quality. Pixel parity across fits is diagnostic.
@@ -60,6 +60,7 @@ for name, row in current["clips"].items():
     print(name, row["checks"], "technique checks passed", row["images"], "captures", row["wearSha256"])
     print("wrist wrap mm", *(round(motion["fitted"][side]["wristWrapMeters"] * 1000, 3) for side in ("left", "right")))
     print("dense alignment max mm", row["denseMirrorMaxMeters"] * 1000)
+    print("excursion fidelity", motion["sourceExcursionFidelity"], "foot support", motion["footSupport"])
     print("uncorrected source comparison", motion["observedReferenceFailures"])
     print("warnings", row["warnings"])
 PYTHON
@@ -69,7 +70,7 @@ cat <<'OPEN'
 - Keep technique targets separate from observed motion. Investigate the listed source differences and visible gaps.
 - Generalization tests use synthetic asymmetry and single-implement controls. No broader real-exercise coverage claimed.
 - native.json uses detector registration, visual lateral contact and retained incline spans.
-- exposures.json uses upstream foot anchors instead of wear. Exact incline exposure mapping differs. Downstream replay pending.
+- exposures.json uses upstream foot anchors instead of wear. Direct upstream phase evidence verified on both clips. Incline wear bytes unchanged.
 - Batch implementation first. Reuse matching payload reviews and defer costly replays to the combined checkpoint.
 - Full discovery, live reconstruction backends and publication remain unverified.
 - Timings cover different work. Five paired lateral generation deltas had a +0.091 s median. No migration or savings claim.

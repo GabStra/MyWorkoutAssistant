@@ -114,3 +114,74 @@ def test_parent_clock_allows_repeated_exposures_but_rejects_reordering():
     frames[1]["sourceTimeSec"] += 0.001
     with pytest.raises(ValueError, match="inconsistent parent"):
         to_track(joints[:3], [0, 1, 2], 30., clock_frames=frames)
+
+
+def test_paired_roots_use_fixed_camera_and_preserve_projection_after_world_rotation():
+    from scipy.spatial.transform import Rotation
+    from exercise_motion_v2.reconstruct.convert import camera_registration, rotate_z
+
+    world = Rotation.from_euler("x", [[-30], [20], [40]], degrees=True)
+    view = Rotation.from_euler("y", 35, degrees=True)
+    payload = {"pose_world": world.as_rotvec(), "camera_global_orient": (view * world).as_rotvec()}
+    registration = camera_registration(payload, 90)
+    points = np.eye(3)
+    projected = rotate_z(points, 90) @ np.asarray(registration["rotationWorldToCamera"]).T
+    np.testing.assert_allclose(projected, view.apply(points), atol=1e-14)
+    assert registration["p95AngularResidualDegrees"] < 1e-12
+    assert camera_registration({}) is None
+    with pytest.raises(ValueError, match="paired"):
+        camera_registration({**payload, "camera_global_orient": world.as_rotvec()[:2]})
+
+
+def _clock(video, indices):
+    return {"sourceVideoSha256": "a" * 64, "outputVideoSha256": video,
+            "frames": [{"outputFrameIndex": i, "sourceFrameIndex": k, "sourceTimeSec": k / 30}
+                       for i, k in enumerate(indices)]}
+
+
+def test_reconstruction_preserves_camera_and_parent_exposures_before_and_after_crop(tmp_path, monkeypatch):
+    import joblib
+    from exercise_motion_v2.reconstruct import edge
+
+    video = tmp_path / "input.mp4"
+    video.write_bytes(b"model input")
+    source = _clock(edge.sha256_file(video), [8, 9, 10, 10, 11, 12])
+    selection = _clock("c" * 64, [9, 10, 11])
+    payload = {"pose_world": np.zeros((6, 72)), "camera_global_orient": np.zeros((6, 3))}
+    payload["camera_global_orient"][0, 0] = .3  # Context affects registration even after trimming.
+    pkl = tmp_path / "model.pkl"
+    joblib.dump({0: payload}, pkl)
+    backend = _B()
+    backend.infer = lambda *_: pkl
+    _, joints = _joints()
+    monkeypatch.setattr(edge, "smpl_world_joints", lambda *_: joints[:6])
+    result = edge.reconstruct(video, backend, tmp_path, body_model_root=tmp_path,
+                              source_frame_clock=source, selected_clock=selection)
+    doc = json.loads(result.raw_path.read_text())
+    metadata = doc["metadata"]["reconstruction"]
+    assert metadata["sourceFrameClock"] == {"sourceVideoSha256": "a" * 64,
+                                             "outputVideoSha256": edge.sha256_file(video),
+                                             "selectedVideoSha256": "c" * 64}
+    assert metadata["cameraRegistration"]["p95AngularResidualDegrees"] > 0
+    assert [f["inferenceFrameIndex"] for f in doc["frames"]] == [1, 2, 3, 4]
+    assert [f["sourceFrameIndex"] for f in doc["frames"]] == [9, 10, 10, 11]
+    assert doc["frames"][0]["timeSec"] == 0
+    assert doc["frames"][0]["sourceTimeSec"] == 9 / 30
+    np.testing.assert_array_equal(result.track.joints, joints[1:5])
+
+
+def test_external_clock_rejects_foreign_video_missing_exposure_and_wrong_time():
+    from exercise_motion_v2.reconstruct.convert import clock_for_ids, clock_identity, selected_slice
+
+    source = _clock("b" * 64, [8, 9, 10, 10, 11, 12])
+    selection = _clock("c" * 64, [9, 10, 11])
+    with pytest.raises(ValueError, match="inference clock"):
+        clock_identity("f" * 64, 30., source, selection)
+    with pytest.raises(ValueError, match="selected clock"):
+        clock_identity("b" * 64, 30., source, dict(selection, sourceVideoSha256="f" * 64))
+    clock = clock_for_ids(np.arange(6), 30., source["frames"])
+    with pytest.raises(ValueError, match="cover selected"):
+        selected_slice(clock, _clock("c" * 64, [9, 11]))
+    selection["frames"][1]["sourceTimeSec"] += 1e-4
+    with pytest.raises(ValueError, match="cover selected"):
+        selected_slice(clock, selection)

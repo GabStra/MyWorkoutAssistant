@@ -331,3 +331,22 @@ The production CLI with `native.json` reproduced both retained-registration v2 p
 One sequential single-threaded comparison measured 26.18/0.64 s cold/warm for detector registration and 26.02/0.65 s for retained inputs. Both had 0/16 cold and 16/16 warm hits. Maximum sampled starting load was 8.36. These compare v2 input paths only. No speedup claim. The first combined suite passed 201 tests before subsequent edits. Focused checks covered the later changes. Avoid repeating full runs between edits.
 
 Discovery now defers pose windows, shares a detector per search, reuses downloads and charges frame preparation to the request budget. Reconstruction separates inference reuse from export identity, propagates input FPS and indexes spine samples by inference ordinal. Live backends remain unverified. Next integrate the exposure-based support masks, measure ranking inputs, and complete general support, equipment, discovery, live reconstruction and rollback coverage before migration. No replaced lines claimed.
+
+### Phase 10 integrated evidence and playback, 2026-12-22
+
+Local checkpoint `3e37b163c` preserves the previous work. The subsequent batch remains opt-in. [Current results](motion_v2/technique_evidence.json) · [input modes](motion_v2/orchestrate.md#direct-inputs-and-reuse) · [latest handoff](motion_v2/takeover_prompt.md#latest-checkpoint-2026-12-22).
+
+The CLI read both exact detector records, selected clocks and upstream foot patches directly. No cleaned registration or wear contact input was used. Reconstructing from the SHA-checked retained GVHMR outputs through SMPL reproduced all raw joints, clocks and rotations exactly (120 and 71 frames). This was a separate differential check. The pair run started at raw JSON. Live inference remains open.
+
+| Source | Current v2 result | Open differences |
+|---|---|---|
+| Incline LUxWvGRpwrk, source-1 | 106 frames, 65 checks passed. Score 0.784207. Elbow range 69.91–127.94°, minimum at key 53. Original v2 payload reproduced byte for byte with 59 right-foot observations. | Five observed-source failures remain across knee envelope, trajectory, support alignment and both dense grids. Lift 39/106, gaps 2.72/0.54 mm. Legacy 27/106, gaps 8.31/5.86 mm. |
+| Lateral c_54BtU2Cic, window 2 full input | 71 frames, 65 checks passed. Score 0.798043. Peak shoulder angle from hip 115.78° at key 37. Worst observed articulation change 19.641° vs 20.025° previously. No remaining observed-reference failures. | Wrist wrap 42.67/42.98 mm vs prior v2 42.61/42.92 and legacy 63.55. Loop warnings remain. |
+
+Arm correction now distributes the same closure between endpoints by minimizing the worst observed bend change across the affected chains. Stronger uniform closure failed settling or articulation. More vertical bench settling alone would increase compression of the other pad. Neither alternative was adopted. The next physical investigation is simultaneous backrest and seat placement with the measured leg reach and per-pad compression constraints.
+
+All 567 shaded captures were checked across front, side and top through wrap. Incline reused matching captures. Lateral was rendered again. Dense Three.js and Python rig coordinates differed by at most 1.12 × 10⁻¹⁵ m over 5,664 positions. Review pages now support pinned comparisons and slow wrap inspection. Both local contract-bound bundles matched the validated payloads and passed the legacy bundle validator.
+
+One sequential CPU pair run took 26.28 s cold and 0.62 s warm with 0/16 and 16/16 outer cache hits. Two cold refinements were reused in both single-clip package checks. Maximum sampled starting load was 0.72. No claim about relative legacy speed. Final compilation, 174 focused tests and whitespace checks passed. V2 has 7,429 Python and 596 JS lines. Charging retained legacy gives 277,612 Python and 2,766 JS lines. No v2 function exceeds 300 lines. Zero replaced lines claimed. Run the accounting script for checkout churn including fixtures and earlier Phase 9 changes.
+
+Migration still requires live discovery and inference, additional real movements and equipment, support and seam quality, identity and readability scoring, full fallback equivalence and matched workload measurements. Legacy remains executable. Nothing was published.

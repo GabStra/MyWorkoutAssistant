@@ -72,6 +72,8 @@ class SourceClip:
     equipment: tuple[str, ...] = ()
     acting_side: str | None = None
     execution: Execution = Execution()
+    clock_sha: str | None = None
+    contract_sha: str | None = None
 
 
 @dataclass(frozen=True)

@@ -14,7 +14,8 @@ import numpy as np
 
 from ..contracts import PoseTrack, digest
 from .backend import Backend, SMPL_JOINTS, SourceClock, reconstruction_key
-from .convert import raw_document, select_subject, to_track
+from .convert import (camera_registration, clock_for_ids, clock_identity, raw_document, select_subject,
+                      selected_slice, to_track)
 from .ground import ground_metadata
 from .spine import fuse_spine
 
@@ -115,10 +116,10 @@ def smpl_world_joints(payload: dict, body_model_root: Path) -> np.ndarray:
     import inspect
     for alias, target in (("bool", bool), ("int", int), ("float", float), ("complex", complex),
                           ("object", object), ("unicode", str), ("str", str)):
-        if not hasattr(np, alias):
+        if alias not in vars(np):
             setattr(np, alias, target)  # chumpy-pickled SMPL models need the removed numpy aliases
     if not hasattr(inspect, "getargspec"):
-        inspect.getargspec = lambda fn: tuple(inspect.getfullargspec(fn)[:4])  # type: ignore[attr-defined]
+        inspect.getargspec = inspect.getfullargspec  # type: ignore[attr-defined]
     import smplx
     import torch
     pose = torch.as_tensor(payload["pose_world"], dtype=torch.float64)
@@ -144,7 +145,8 @@ class Reconstruction:
 
 
 def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_root: Path, fps: float = 30.0,
-                rotation_deg: float = 0.0, subject: str | None = None, clock_frames: list[dict] | None = None,
+                rotation_deg: float = 0.0, subject: str | None = None, source_frame_clock: dict | None = None,
+                selected_clock: dict | None = None,
                 spine: SpinePose | None = None, ground_mode: str = "feet") -> Reconstruction:
     """video -> ``<work>/<key>/{raw/motion.raw.json, cleaned/ground.metadata.json}`` and the in-memory track.
 
@@ -152,6 +154,8 @@ def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_roo
     """
     import joblib
     video_sha = sha256_file(video)
+    identity = clock_identity(video_sha, fps, source_frame_clock, selected_clock)
+    clock_frames = source_frame_clock["frames"] if source_frame_clock is not None else None
     inference_key = reconstruction_key(video_sha, rotation_deg, backend)
     inference = work_dir / inference_key[:16]
     pkl = backend.infer(video, inference / "model")
@@ -160,8 +164,18 @@ def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_roo
     sid, payload = (subject, by_id[subject]) if subject is not None else select_subject(by_id)
     ids = payload.get("frame_ids")
     ids = np.arange(len(payload["pose_world"])) if ids is None else np.asarray(ids, dtype=int)
-    track, clock = to_track(smpl_world_joints(payload, body_model_root), ids, fps,
+    camera = camera_registration(payload, rotation_deg)
+    cut = slice(None)
+    if selected_clock is not None:
+        cut = selected_slice(clock_for_ids(ids, fps, clock_frames), selected_clock)
+    joints = smpl_world_joints(payload, body_model_root)
+    if len(joints) != len(ids):
+        raise ValueError("inference frame count differs from reconstructed joints")
+    ids = ids[cut]
+    track, clock = to_track(joints[cut], ids, fps,
                             rotation_deg=rotation_deg, clock_frames=clock_frames)
+    if selected_clock is not None:
+        track = PoseTrack(track.times_s - track.times_s[0], track.joints, track.joint_names, track.confidence)
     spine_key = None
     if spine is not None:
         spine_key = reconstruction_key(video_sha, 0., spine)
@@ -169,15 +183,19 @@ def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_roo
         track = fuse_spine(track, curves[ids])
     # Reuse expensive inference across exports without overwriting another
     # subject, source clock, body model or ground estimate.
-    key = digest(inference_key, str(sid), fps, clock, track.joints, spine_key, ground_mode)
+    pkl_sha = sha256_file(pkl)
+    key = digest(inference_key, str(sid), fps, clock, track.joints, spine_key, ground_mode,
+                 pkl_sha, identity, ids, camera)
     root = work_dir / key
     source = {"extractor": backend.name.upper(), "reconstructionResultsPkl": str(pkl),
-              "reconstructionSha256": sha256_file(pkl), "reconstructionKey": key, "subjectId": str(sid),
+              "reconstructionSha256": pkl_sha, "reconstructionKey": key, "subjectId": str(sid),
               "outputRotationDegrees": rotation_deg, "spinePose": spine is not None}
     raw, ground = root / "raw" / "motion.raw.json", root / "cleaned" / "ground.metadata.json"
-    document = raw_document(track, clock, fps, source)
-    if clock_frames is None:
-        document["metadata"]["reconstruction"]["sourceFrameClock"] = {"sourceVideoSha256": video_sha}
+    document = raw_document(track, clock, fps, source, inference_ids=ids)
+    reconstruction = document["metadata"]["reconstruction"]
+    reconstruction["sourceFrameClock"] = identity
+    if camera is not None:
+        reconstruction["cameraRegistration"] = camera
     for path, doc in ((raw, document), (ground, ground_metadata(track, ground_mode))):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(doc, indent=2), encoding="utf-8")

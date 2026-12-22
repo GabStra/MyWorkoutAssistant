@@ -49,4 +49,8 @@ About 5,400-5,600 Python lines plus about 570 JS lines, 469+ functions, nothing 
 
 ## Latest checkpoint, 2026-12-22
 
-The current roadmap and source notes supersede earlier status. Batch implementation and reuse valid results. Do not repeatedly run slow suites, fits or captures between edits. Local receipts are under `/var/tmp/motion-native.Fec1BzdL/final`. The two detector-registration winners match the earlier shaded reviews under `/var/tmp/phase10.LWxoO05y/technique3/review`. The separate exposures manifest removes baked contact inputs but changes incline support by one sample overall. The source mapping is verified. Its downstream effects are open. Keep v2 opt-in.
+Local commit `3e37b163c` is the baseline. The next integrated batch is in the working tree. Read the last Phase 10 roadmap entry and the direct inputs section of orchestrate.md before the historical instructions above. Batch implementation first and reuse geometry and matching captures. Do not repeatedly run slow suites or fits.
+
+Receipts are in `/var/tmp/v2-batch.ZgjZgRW7`. The two original observation manifests are direct.json and approved.json. Pair results are cold.json and warm.json. Contract-bound packages are in bound-incline and bound-dumbbell. Review pages are under review/incline and review/lateral. The portable exposure fixture uses the same masks. Both techniques passed 65 checks and the observed comparisons now fail five incline checks and zero lateral. Never hide the remaining pad lift, wrist steps or unmeasured ranking components.
+
+Next address coupled pad placement and general support policy without increasing compression or freezing valid motion. More vertical drop alone failed that tradeoff. Camera and raw SMPL reconstruction are verified on retained outputs. Live model inference and broader migration remain open. Keep v2 opt-in and legacy available.

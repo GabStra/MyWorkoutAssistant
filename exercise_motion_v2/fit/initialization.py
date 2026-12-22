@@ -32,7 +32,7 @@ def initialize_joints(pose: PoseTrack, place, ground, *, fps: float, cyclic: boo
     skeleton = rig.build_rig(pose.joints, names)
     points = rig.forward(rig.observed_params(pose.joints, skeleton), skeleton)
     grounded = ground(place(points))
-    wrapped = arm_wrap_seed(grounded, names, pose.joints, fps=fps, cyclic=cyclic)
+    wrapped = arm_wrap_seed(grounded, names, pose.joints, fps=fps, cyclic=cyclic, observed=pose.observed_joints)
     if wrapped is None:
         return grounded
     return ground(settle_holds(wrapped, pose, skeleton, fps))

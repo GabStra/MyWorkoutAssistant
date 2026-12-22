@@ -68,3 +68,25 @@ def test_existing_winner_nonloops_and_new_failures_are_left_alone(lateral):
         disturbed = source.copy()
         disturbed[frame, names.index(joint), 2] += .2
         assert arm_wrap_seed(disturbed, names, source, fps=fps, cyclic=True) is None
+
+
+def test_endpoint_balance_respects_observed_asymmetry(lateral):
+    from exercise_motion_v2.fit.objective import _bend
+    source, _, names, fps = lateral
+    equal = arm_wrap_seed(source, names, source, fps=fps, cyclic=True)
+    assert equal is not None
+    observed = source.copy()
+    # The observed final arm was closer to the settled pose than the target suggests.
+    observed[-1] = .5 * (source[-1] + equal[-1])
+    balanced = arm_wrap_seed(source, names, source, fps=fps, cyclic=True, observed=observed)
+    assert balanced is not None
+    hinges = np.array([[names.index(side + "_" + part) for part in chain]
+                       for side in ("left", "right")
+                       for chain in (("collar", "shoulder", "elbow"), ("shoulder", "elbow", "wrist"),
+                                     ("elbow", "wrist", "hand"))])
+
+    def worst(track):
+        return np.max(np.abs(_bend(track[[0, -1]], hinges) - _bend(observed[[0, -1]], hinges)))
+
+    assert worst(balanced) < worst(equal)
+    np.testing.assert_array_equal(balanced[9:-9], source[9:-9])

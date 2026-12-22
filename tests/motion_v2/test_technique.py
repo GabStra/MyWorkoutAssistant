@@ -118,3 +118,24 @@ def test_numpy_gate_outcomes_serialize_as_true_booleans_and_strings_are_refused(
     assert json.loads(json.dumps(asdict(failed)))["passed"] is False
     with pytest.raises(TypeError, match="boolean"):
         Check("floor", "False", .003, .002, "physics")
+
+
+def test_approved_contract_drives_execution_and_accessories_before_reconstruction(tmp_path):
+    row = json.loads(PAIR.read_text())[0]
+    contract = json.loads(Path(row["contact_path"]).read_text())["exerciseMotionContract"]
+    contract_path = tmp_path / "contract.json"
+    contract_path.write_text(json.dumps(contract))
+    bench = contract["motionContext"]["requiredAccessories"][0]["id"]
+    entry = dict(row, contract_path=str(contract_path), accessory_kinds={bench: "BENCH"})
+    del entry["execution"], entry["equipment"]
+    manifest = tmp_path / "input.json"
+    manifest.write_text(json.dumps([entry]))
+    (clip,), _ = load_clips(manifest)
+    assert clip.execution == Execution(**row["execution"])
+    assert clip.equipment == tuple(row["equipment"]) and clip.contract_sha
+    del entry["raw_motion_path"]
+    entry["video_path"] = "unused"
+    for mismatch in ({"execution": {}}, {"equipment": ["DUMBBELL"]}, {"accessory_kinds": {}}):
+        manifest.write_text(json.dumps([{**entry, **mismatch}]))
+        with pytest.raises(ValueError):
+            load_clips(manifest, reconstruct=lambda *args: pytest.fail("unexpected inference"))
