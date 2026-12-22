@@ -25,6 +25,7 @@ from ..contracts import (Artifact, Candidate, DenseSamples, Evidence, Measure, P
                          SourceTargets, SupportPlan, Verdict)
 from ..fit.arm_wrap import loop_motion_check
 from ..source.heading import align_heading, heading_rotation
+from ..source.registration import assign_sides
 from .intent import working_side
 from ..source.evidence import load_evidence
 from ..stages import StageRunner
@@ -263,6 +264,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         seen, camera = evidence.pose, evidence.camera
         if seen is None or camera is None:
             return unavailable
+        # a side view exchanges the legs for long stretches, which would be judged as the figure's movement
+        seen = assign_sides(clock_of(clip), seen, camera)
         yaw = heading_rotation(window_of(clip)) if fit is None else np.eye(3)
         observation = Observation(seen.times_s, seen.joints, seen.confidence, tuple(seen.names),
                                   camera.matrix @ yaw.T, tuple(camera.transform[:2]), camera.swap_bilateral)

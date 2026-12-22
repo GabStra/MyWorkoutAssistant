@@ -325,6 +325,13 @@ def test_each_limb_must_follow_its_own_video_limb(row, rejected):
     assert bool(final_review._limbs({"left_arm": row})[0]) is rejected
 
 
+def test_a_limb_inferred_from_the_other_side_is_not_judged_against_its_unusable_track():
+    row = {"videoRange": 0.8, "rangeRatio": 0.2, "timing": 0.3, "excess": 0.0}
+    assert final_review._limbs({"left_leg": row, "right_leg": row}, held=("left_leg",)) == (
+        ["right_leg covers 20% of the video's range"],
+        ["left_leg is inferred, not compared", "right_leg moves out of step (0.30)"])
+
+
 def test_a_declared_floor_contact_rejects_raised_hips():
     height = {"pelvis": 0, "spine1": .1, "spine2": .2, "spine3": .3, "neck": .5, "head": .65}
     base = {j: [x, .1, 0] for j, x in height.items()}

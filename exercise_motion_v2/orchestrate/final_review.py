@@ -98,10 +98,13 @@ EXCESS_REJECT = 0.5         # segment lengths the figure moves beyond the video'
 DIVERGENCE_WARN_DEG = 35.0  # elbow/knee against the reconstruction; accepted figures reach 31, so it only warns
 
 
-def _limbs(limbs: dict) -> tuple[list[str], list[str]]:
-    """(rejections, warnings) of each observed limb against the video's."""
-    problems, warnings = [], []
+def _limbs(limbs: dict, held: tuple[str, ...] = ()) -> tuple[list[str], list[str]]:
+    """(rejections, warnings) of each observed limb against the video's. A ``held`` limb was drawn from the
+    other side's turn because its own track was unusable, so that track cannot judge it."""
+    problems, warnings = [], [f"{limb} is inferred, not compared" for limb in held]
     for limb, row in sorted(limbs.items()):
+        if limb in held:
+            continue
         if row["excess"] > EXCESS_REJECT:
             problems.append(f"{limb} moves {row['excess']:.2f} of a segment more than in the video")
         if row["videoRange"] <= MOVING_SEGMENT:
@@ -340,8 +343,9 @@ def against_video(payload_path: Path, contract: dict) -> tuple[dict[str, list[st
     try:
         manifest = json.loads((Path(payload_path).parent.parent / "manifest.json").read_text())
         report = manifest["movement"]["sourceAgreement"]["videoMatch"]
+        held = tuple((manifest["movement"].get("inferredSide") or {}).get("heldLimbs", ()))
     except (OSError, ValueError, KeyError, TypeError):
-        report = {}
+        report, held = {}, ()
     problems = {"movementMatchesVideo": [], "postureMatchesVideo": [], "limbsMatchVideo": []}
     warnings = []
     definition = (contract.get("motionContext") or {}).get("exerciseDefinition") or contract
@@ -352,7 +356,7 @@ def against_video(payload_path: Path, contract: dict) -> tuple[dict[str, list[st
         elif unexplained >= STILL_SCORE:
             problems["movementMatchesVideo"].append(f"explains none of the video motion ({unexplained:.2f})")
     if definition.get("completionMode") != "stable_hold":
-        problems["limbsMatchVideo"], noted = _limbs(report.get("limbMotion") or {})
+        problems["limbsMatchVideo"], noted = _limbs(report.get("limbMotion") or {}, held)
         warnings += [f"video: {w}" for w in noted]
     warnings += [f"reconstruction: {joint} differs by {angle:.0f} degrees"
                  for joint, angle in (report.get("reconstructionDivergenceDeg") or {}).items()
