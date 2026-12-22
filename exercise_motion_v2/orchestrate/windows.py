@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Iterator
 
 from ..reconstruct import cache as shared, observe
-from ..source import repetition_spans
+from ..source import mirrored_parts, repetition_spans
 
 SEARCH_FPS = 10.0
 MAX_ALTERNATIVES = 4
@@ -57,19 +57,23 @@ def alternatives(a, state: dict, clips: list) -> Iterator[dict]:
     yield from list(state["selected"])
     if clips or a.prepared_only or not a.video or not state["selected"]:
         return
-    if json.loads(a.contract.read_text()).get("completionMode", "return_to_start") != "return_to_start":
+    contract = json.loads(a.contract.read_text())
+    if contract.get("completionMode", "return_to_start") != "return_to_start":
         return
     first = state["selected"][0]
     frames, aspect = sampled_pose(Path(first["video"]), a.out_dir / "video_pose.json", a.pose_model)
     tried = [row.get("repetition") or [row["start"], row["end"] or float("inf")]
              for row in state["selected"]]
+    closing = repetition_spans(frames, aspect, limit=MAX_ALTERNATIVES + len(tried), closing_only=True)
     added = 0
-    for start, end in repetition_spans(frames, aspect, limit=MAX_ALTERNATIVES + len(tried)):
+    for start, end in repetition_spans(frames, aspect, limit=MAX_ALTERNATIVES + len(tried),
+                                       mirrored=mirrored_parts(contract.get("bilateralExecution"))):
         start, end = round(start, 3), round(end, 3)
         if any(min(end, high) - max(start, low) > 0.5 * (end - start) and high - low < 2 * (end - start)
                for low, high in tried):
             continue  # the same window again
-        row = {"id": first["id"], "video": first["video"], "start": start, "end": end, "searched": True}
+        row = {"id": first["id"], "video": first["video"], "start": start, "end": end, "searched": True,
+               "measured": any(abs(start - a) < 0.01 and abs(end - b) < 0.01 for a, b in closing)}
         state["selected"].append(row)
         yield row
         added += 1

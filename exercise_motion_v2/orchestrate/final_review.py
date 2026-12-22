@@ -15,7 +15,7 @@ import io
 import json
 import math
 import subprocess
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Sequence
 
@@ -77,7 +77,10 @@ READ_PROMPT = ("Look only at this picture of {}. Report exactly what is visible.
                "hand is dumbbells even when they touch; a barbell is one long bar both hands grip)? Do not guess the "
                "exercise.")
 PERSON = "a person exercising"
-FIGURE = "one 3D mannequin seen from the front (left half) and from its side (right half)"
+# The mannequin has no face, so its facing must be stated: unstated, the model reads hands in front of it as behind.
+# render.views puts the figure's forward axis towards the viewer in front views and to the right in side views.
+FIGURE = ("one faceless 3D mannequin shown twice: in the left half it faces you, in the right half it is seen in "
+          "profile facing to the right, so its chest and toes point right")
 # Disagreements a single-frame reading produces on correct renders; beyond these the render differs.
 HEIGHT_AGREEMENT = 0.6      # share of hand-height answers equal at the same phase
 POSITION_AGREEMENT = 0.6    # share of phases whose hands are on the same side of the body
@@ -115,6 +118,28 @@ def joint_mismatches(rows: Sequence[dict], times: Sequence[float], pose: dict) -
         if mean > ANGLE_LIMIT_DEG:
             bad.append(f"{name} differs by {mean:.0f} degrees")
     return bad, measured
+
+
+def hand_position(joints: dict) -> str:
+    """Where the hands are in the body's own axes. Measured, not asked: depth is unreadable on the faceless figure."""
+    def point(*names):
+        return [sum(joints[n][axis] for n in names) / len(names) for axis in range(3)]
+
+    def along(vector, axis):
+        return sum(a * b for a, b in zip(vector, axis)) / (math.hypot(*axis) or 1.0)
+
+    shoulders, hips = point("left_shoulder", "right_shoulder"), point("left_hip", "right_hip")
+    up = [a - b for a, b in zip(shoulders, hips)]
+    lateral = [a - b for a, b in zip(joints["left_shoulder"], joints["right_shoulder"])]
+    forward = [lateral[1] * up[2] - lateral[2] * up[1], lateral[2] * up[0] - lateral[0] * up[2],
+               lateral[0] * up[1] - lateral[1] * up[0]]
+    torso, half_width = math.hypot(*up), math.hypot(*lateral) / 2
+    hands = [[a - b for a, b in zip(joints[n], shoulders)] for n in ("left_wrist", "right_wrist")]
+    if sum(abs(along(h, lateral)) for h in hands) / 2 > 2 * half_width:
+        return "out_to_the_sides"
+    if sum(along(h, up) for h in hands) / 2 > 0.35 * torso:
+        return "overhead"
+    return "behind_body" if sum(along(h, forward) for h in hands) / 2 < -0.25 * torso else "in_front"
 
 
 def reading_schema() -> dict:
@@ -256,7 +281,9 @@ def person_switches(pose_receipt: Path) -> int:
 
 
 def review_source(video: Path, window: Window, contract: dict, client: ModelClient,
-                  pose_receipt: Path | None = None) -> Review:
+                  pose_receipt: Path | None = None, measured: bool = False) -> Review:
+    """``measured``: the 2D track showed a closing full-range repetition, which then decides completeness
+    instead of the model (its verdict on that one criterion proved unreliable)."""
     video = Path(video)
     identity = [hashlib.sha256(video.read_bytes()).hexdigest(), f"{window.start_s}:{window.end_s}"]
     switches = person_switches(pose_receipt) if pose_receipt else 0
@@ -272,7 +299,11 @@ def review_source(video: Path, window: Window, contract: dict, client: ModelClie
     if contract.get("completionMode") == "stable_hold":
         question += (" This is a static hold, not a repetition: judge completeRepetition true when the defined "
                      "position is held in every frame.")
-    return _ask("source", question, frames, identity, client)
+    review = _ask("source", question, frames, identity, client)
+    if measured and review.status == "reviewed" and review.criteria:
+        review = replace(review, criteria={**review.criteria, "completeRepetition": True},
+                         reason=f"completeRepetition measured from the 2D track. {review.reason}")
+    return review
 
 
 def whole_window(video: Path) -> Window:
@@ -302,7 +333,7 @@ def _paired(front: Path, side: Path) -> bytes:
 
 
 def _output_request(payload_path: Path, source_video: Path, window: Window, views: Sequence[Path],
-                    contract: dict) -> tuple[str, list[bytes], list[str], int]:
+                    contract: dict) -> tuple[str, list[bytes], list[str], list[str], list[str]]:
     """(question, person pictures then figure pictures, identity, joint mismatches) at the rendered key frames."""
     rows = json.loads(Path(payload_path).read_text())["frames"]
     frames = len(rows)
@@ -318,32 +349,33 @@ def _output_request(payload_path: Path, source_video: Path, window: Window, view
     pose_path = Path(source_video).with_name("detector_pose.json")  # written by generate beside its cut
     identity = [hashlib.sha256(Path(p).read_bytes()).hexdigest()
                 for p in (payload_path, source_video, pose_path, *views)]
-    question = f"{_definition_text(contract)} {READ_PROMPT}"
+    question = f"{_definition_text(contract)} {READ_PROMPT} {PERSON}; {FIGURE}"
     if len(keys) < 3 or frames < 2:
-        return question, [], identity, []
+        return question, [], identity, [], []
     # The moment each exported frame came from: a movement is often one repetition inside a longer clip.
     seconds = [float(row["sourceTimeSec"]) for row in rows]
     if min(seconds) < window.start_s - .1 or max(seconds) > window.end_s + .1:  # times count from the uncut parent
         seconds = [t - seconds[0] + window.start_s for t in seconds]
     if max(seconds) > window.end_s + .1:
-        return question, [], identity, []
+        return question, [], identity, [], []
     times = [min(seconds[int(k)], window.end_s - .05) for k in keys]
     envelope = json.loads(pose_path.read_text())
     if envelope["sourceVideoSha256"] != identity[1]:
         raise ValueError("detector pose belongs to a different video")
     mismatches, measured = joint_mismatches(rows, seconds, envelope["pose"])
     if not measured:
-        return question, [], identity, []
+        return question, [], identity, [], []
     person = edge.frames_at(Path(source_video), times, PERSON_WIDTH)
     figure = [_paired(by_view["front"][k], by_view["side"][k]) for k in keys]
-    return question, [*person, *figure], identity, mismatches
+    positions = [hand_position(rows[min(int(k), frames - 1)]["joints"]) for k in keys]
+    return question, [*person, *figure], identity, mismatches, positions
 
 
 def output_subject(payload_path: Path, source_video: Path, window: Window, views: Sequence[Path],
                    contract: dict) -> str:
     """The identity a stored output verdict must carry to still apply."""
-    question, images, identity, _ = _output_request(payload_path, source_video, window, views, contract)
-    return subject_digest("output", question, images, identity)
+    question, images, identity, _, positions = _output_request(payload_path, source_video, window, views, contract)
+    return subject_digest("output", " ".join([question, *positions]), images, identity)
 
 
 def _read(client: ModelClient, image: bytes, what: str) -> tuple[dict | None, int, str]:
@@ -364,10 +396,10 @@ def review_output(payload_path: Path, source_video: Path, window: Window, views:
                   contract: dict, client: ModelClient) -> Review:
     """``views`` are front/side/top renders of ``payload_path`` at phase cursors, produced by the caller."""
     try:
-        question, images, identity, mismatches = _output_request(payload_path, source_video, window, views, contract)
+        question, images, identity, mismatches, positions = _output_request(payload_path, source_video, window, views, contract)
     except (ClientError, OSError, ValueError, KeyError) as exc:
         return Review("output", subject_digest("output", "", [], []), "unavailable", {}, str(exc)[:REASON_LIMIT], 0)
-    subject = subject_digest("output", question, images, identity)
+    subject = subject_digest("output", " ".join([question, *positions]), images, identity)
     if not images:
         return Review("output", subject, "unavailable", {}, "no images to review", 0)
     phases = len(images) // 2
@@ -379,7 +411,8 @@ def review_output(payload_path: Path, source_video: Path, window: Window, views:
     if failure:
         return Review("output", subject, "unavailable", {}, failure[:REASON_LIMIT], attempts)
     readings = [a[0] for a in answers]
-    criteria, reason = compare(readings[:phases], readings[phases:], mismatches)
+    figure = [{**reading, "handsPosition": where} for reading, where in zip(readings[phases:], positions)]
+    criteria, reason = compare(readings[:phases], figure, mismatches)
     return Review("output", subject, "reviewed", criteria, reason[:REASON_LIMIT], attempts)
 
 

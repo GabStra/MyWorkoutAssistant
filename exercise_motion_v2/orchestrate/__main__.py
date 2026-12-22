@@ -115,7 +115,7 @@ def run_command(a: argparse.Namespace, legacy_args: list[str]) -> int:
     elif a.package and code == EXIT_OK:
         winner = next(iter(winners.values()))
         try:
-            gaps = (REVIEW_SKIPPED,) if a.accept_no_visual_review else ()
+            gaps = tuple(a.known_gap) + ((REVIEW_SKIPPED,) if a.accept_no_visual_review else ())
             emitted["library"] = str(package_winner(winner, out, Path(a.package), a.role, gaps=gaps))
         except (OSError, ValueError, TypeError, KeyError) as exc:
             emitted["packageError"] = str(exc)
@@ -141,6 +141,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="exercise_motion_v2.orchestrate")
     sub = ap.add_subparsers(dest="cmd", required=True)
     run = sub.add_parser("run")
+    run.add_argument("--known-gap", action="append", default=[], help="recorded with the packaged member")
     run.add_argument("--clips-json", required=True)
     run.add_argument("--stages", default=DEFAULT_STAGES, help="module:factory(inputs) returning StageSet")
     run.add_argument("--backend", help="module:factory -> (backend, body_model_root); enables video_path entries")

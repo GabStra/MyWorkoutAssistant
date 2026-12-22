@@ -7,32 +7,96 @@ from __future__ import annotations
 
 import numpy as np
 
-from .cycle import RANGE_RETENTION, propose_cycles
+from .cycle import DOMINANT, RANGE_RETENTION, closest_repetition, propose_cycles
 
 MARGIN_S = 0.25     # room for the 3D cut to settle the exact endpoints
 CHUNK_S = 16.0      # longest stretch searched at once; chunks overlap by half
 SHOT_JUMP = 0.12    # mean joint displacement between frames (image heights) that means a cut
-DOMINANT = 0.5      # joints travelling this share of the furthest one must all complete their range
+JUMP_TORSOS = 0.75  # torso-centre step that means another person or shot
+MAX_GAP_S = 0.5     # longest dropout inside one shot
 SEEN_RATIO = 0.8    # share of a window in which the moving joints must be detected
+MAX_UNMEASURED_S = 12.0  # longest clip reviewed as one repetition when none could be measured
+PARTS = {"arms": ("shoulder", "elbow", "wrist"), "legs": ("knee", "ankle")}
 
 
-def _shots(frames: list[dict], aspect: float) -> list[tuple[int, int]]:
-    """[start, stop) runs with one followed person: cuts at empty frames and keypoint jumps."""
-    cuts = [0]
-    for i in range(1, len(frames)):
-        before, after = frames[i - 1]["joints"], frames[i]["joints"]
-        shared = before.keys() & after.keys()
-        if not shared or np.mean([np.hypot((after[n][0] - before[n][0]) * aspect, after[n][1] - before[n][1])
-                                  for n in shared]) > SHOT_JUMP:
-            cuts.append(i)
-    return list(zip(cuts, cuts[1:] + [len(frames)]))
+def _torso(joints: dict, aspect: float):
+    """(centre, length) of the shoulder-to-hip segment in image heights, or None."""
+    ends = [[(joints[f"{side}_{part}"][0] * aspect, joints[f"{side}_{part}"][1])
+             for side in ("left", "right") if f"{side}_{part}" in joints] for part in ("shoulder", "hip")]
+    if not all(ends):
+        return None
+    upper, lower = (np.mean(end, axis=0) for end in ends)
+    return (upper + lower) / 2, float(np.linalg.norm(upper - lower))
 
 
-def _track(frames: list[dict], aspect: float):
+def mirrored_parts(execution: dict | None) -> tuple[str, ...]:
+    """Joints whose two sides move alike by definition, so the better-seen side speaks for both."""
+    return tuple(part for limb, parts in PARTS.items() if (execution or {}).get(limb) == "mirrored"
+                 for part in parts)
+
+
+def _step(before: dict, joints: dict, aspect: float) -> float | None:
+    """Median keypoint displacement in image heights; a left/right label swap is not movement."""
+    def moved(a, b):
+        return float(np.hypot((joints[b][0] - before[a][0]) * aspect, joints[b][1] - before[a][1]))
+
+    shared = before.keys() & joints.keys()
+    steps = []
+    for name in shared:
+        other = name.replace("left_", "right_") if name.startswith("left_") else name.replace("right_", "left_")
+        if other != name and other in shared:
+            direct, swapped = moved(name, name) + moved(other, other), moved(name, other) + moved(other, name)
+            steps.append(moved(name, name) if direct <= swapped else moved(name, other))
+        else:
+            steps.append(moved(name, name))
+    return float(np.median(steps)) if steps else None
+
+
+def shots(frames: list[dict], aspect: float) -> list[tuple[int, int]]:
+    """[start, stop) runs showing one followed person continuously.
+
+    A run ends at a torso jump (the source review's test for another person), a jump of all keypoints,
+    or a gap without a person. Brief detector dropouts do not end it.
+    """
+    runs: list[list[int]] = []
+    last = torso = None  # last frame with a person, last measured torso
+    for i, frame in enumerate(frames):
+        joints = frame["joints"]
+        if not joints:
+            continue
+        here = _torso(joints, aspect)
+        cut = last is None or frame["sourceTimeSec"] - frames[last]["sourceTimeSec"] > MAX_GAP_S
+        if not cut and here and torso:
+            cut = np.linalg.norm(here[0] - torso[0]) > JUMP_TORSOS * torso[1]
+        if not cut:
+            step = _step(frames[last]["joints"], joints, aspect)
+            cut = step is None or step > SHOT_JUMP
+        if cut:
+            runs.append([i, i + 1])
+            torso = here
+        else:
+            runs[-1][1] = i + 1
+            torso = here or torso
+        last = i
+    return [(start, stop) for start, stop in runs]
+
+
+def longest_shot(frames: list[dict], aspect: float) -> tuple[float, float] | None:
+    """(start, end) seconds of the longest continuous shot, or None when nobody is seen."""
+    runs = [(frames[a]["sourceTimeSec"], frames[b - 1]["sourceTimeSec"]) for a, b in shots(frames, aspect)]
+    return max(runs, key=lambda run: run[1] - run[0], default=None)
+
+
+def _track(frames: list[dict], aspect: float, mirrored: tuple[str, ...] = ()):
     """(points (T,J,3) with a hip-centre pelvis first, seen (T,J), names) or None without hips."""
     names = sorted(set().union(*(frame["joints"] for frame in frames)))
     if not {"left_hip", "right_hip"} <= set(names):
         return None
+    share = {name: np.mean([name in frame["joints"] for frame in frames]) for name in names}
+    for part in mirrored:
+        left, right = share.get(f"left_{part}"), share.get(f"right_{part}")
+        if left is not None and right is not None and min(left, right) < SEEN_RATIO <= max(left, right):
+            names.remove(f"left_{part}" if left < right else f"right_{part}")  # hidden: its track is guesswork
     points = np.zeros((len(frames), len(names) + 1, 3))
     seen = np.ones((len(frames), len(names) + 1), bool)
     for j, name in enumerate(names, 1):
@@ -66,11 +130,24 @@ def _trim(points: np.ndarray, moving: np.ndarray, reach: float) -> tuple[int, in
     return ends[0], len(points) - ends[1]
 
 
-def repetition_spans(frames: list[dict], aspect: float, limit: int = 5) -> list[tuple[float, float]]:
+def _complete(points, seen, moving, travel, cycles) -> list:
+    """(cycle, excursion of the moving joints) for cycles that travel fully and were actually seen."""
+    kept = []
+    for cycle in cycles:
+        window = slice(cycle.start, cycle.stop)
+        reach = _excursion(points[window])
+        if np.all(reach[moving] >= RANGE_RETENTION * travel[moving]) and seen[window][:, moving].mean() >= SEEN_RATIO:
+            kept.append((cycle, float(reach[moving].max())))
+    return kept
+
+
+def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
+                     mirrored: tuple[str, ...] = (), closing_only: bool = False) -> list[tuple[float, float]]:
     """Ranked, non-overlapping (start, end) seconds of complete repetitions in detector ``frames``.
 
     A repetition must cover the dominant excursion of the stretch it was found in, and of the video's
     typical repetition: a partial bounce closes a loop too, and is not one. ``aspect`` is width over height.
+    ``closing_only`` leaves out best-effort spans whose ends do not measurably return to the start.
     """
     if len(frames) < 2:
         return []
@@ -78,36 +155,51 @@ def repetition_spans(frames: list[dict], aspect: float, limit: int = 5) -> list[
     fps = (len(times) - 1) / (times[-1] - times[0])
     size = max(2, round(CHUNK_S * fps))
     found = []
-    for begin, end in _shots(frames, aspect):
+    for begin, end in shots(frames, aspect):
         if end - begin < 6:
             continue
         for low in range(begin, max(begin + 1, end - size // 2), size // 2):
             high = min(end, low + size)
-            tracked = _track(frames[low:high], aspect)
+            tracked = _track(frames[low:high], aspect, mirrored)
             if tracked is None:
                 continue
             points, seen, names = tracked
             travel = _excursion(points)
             moving = travel >= DOMINANT * travel.max()
-            for cycle in propose_cycles(points, names, fps):
-                window = slice(cycle.start, cycle.stop)
-                reach = _excursion(points[window])
-                if (np.all(reach[moving] >= RANGE_RETENTION * travel[moving])
-                        and seen[window][:, moving].mean() >= SEEN_RATIO):
-                    first, stop = _trim(points[window], moving, float(reach[moving].max()))
-                    found.append((cycle.score, times[low + cycle.start + first], times[low + cycle.start + stop - 1],
-                                  float(reach[moving].max())))
+            complete = _complete(points, seen, moving, travel, propose_cycles(points, names, fps))
+            if not complete and not closing_only:  # noisy tracks may never close; the fit and its gates then own the seam
+                closest = closest_repetition(points, names, fps)
+                complete = _complete(points, seen, moving, travel, [closest] if closest else [])
+            for cycle, reach in complete:
+                first, stop = _trim(points[cycle.start:cycle.stop], moving, reach)
+                found.append((cycle.score, times[low + cycle.start + first], times[low + cycle.start + stop - 1],
+                              reach, times[begin], times[end - 1]))
     if not found:
         return []
-    typical = float(np.median([reach for *_, reach in found]))
+    typical = float(np.median([row[3] for row in found]))
     chosen: list[tuple[float, float]] = []
-    for _, start, end, reach in sorted(found):
+    padded: list[tuple[float, float]] = []
+    for _, start, end, reach, first, last in sorted(found):
         if reach >= RANGE_RETENTION * typical and all(end <= a or start >= b for a, b in chosen):
             chosen.append((float(start), float(end)))
-    return [(max(float(times[0]), a - MARGIN_S), min(float(times[-1]), b + MARGIN_S)) for a, b in chosen[:limit]]
+            # the margin stays inside the repetition's own shot
+            padded.append((float(max(first, start - MARGIN_S)), float(min(last, end + MARGIN_S))))
+    return padded[:limit]
 
 
-def repetition_span(frames: list[dict], aspect: float) -> tuple[float, float] | None:
+def measured_complete(frames: list[dict], aspect: float, span, mirrored: tuple[str, ...] = ()) -> bool:
+    """True when ``span`` (None: the whole clip) is a repetition measured to close over its full range."""
+    closing = repetition_spans(frames, aspect, mirrored=mirrored, closing_only=True)
+    if not closing:
+        return False
+    start, end = span or (frames[0]["sourceTimeSec"], frames[-1]["sourceTimeSec"])
+    # the span holds one closing repetition and little besides it
+    return any(start <= a + MARGIN_S and end >= b - MARGIN_S and (b - a) >= 0.6 * (end - start)
+               for a, b in closing)
+
+
+def repetition_span(frames: list[dict], aspect: float,
+                    mirrored: tuple[str, ...] = ()) -> tuple[float, float] | None:
     """The best repetition of ``frames``, or None."""
-    spans = repetition_spans(frames, aspect, limit=1)
+    spans = repetition_spans(frames, aspect, limit=1, mirrored=mirrored)
     return spans[0] if spans else None

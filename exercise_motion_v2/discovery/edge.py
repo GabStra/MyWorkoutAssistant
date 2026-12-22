@@ -73,13 +73,12 @@ def motion_scores(path: Path) -> tuple[np.ndarray, np.ndarray]:
 
 
 def review_frames(path: Path, window: Window) -> list[bytes]:
-    """``FRAMES_PER_WINDOW`` JPEGs spread over the window, at most ``MAX_FRAME_WIDTH`` wide."""
-    with tempfile.TemporaryDirectory() as tmp:
-        fps = policy.FRAMES_PER_WINDOW / max(window.end_s - window.start_s, 1e-3)
-        _run(["ffmpeg", "-v", "error", "-ss", f"{window.start_s}", "-t", f"{window.end_s - window.start_s}",
-              "-i", str(path), "-vf", f"fps={fps},scale='min({policy.MAX_FRAME_WIDTH},iw)':-2",
-              "-frames:v", str(policy.FRAMES_PER_WINDOW), f"{tmp}/f%02d.jpg"], 120)
-        return [p.read_bytes() for p in sorted(Path(tmp).glob("f*.jpg"))]
+    """``FRAMES_PER_WINDOW`` JPEGs from the window's first to its last moment.
+
+    Both ends are included: whether a repetition returns to its start is only visible in the last frame.
+    """
+    last = max(window.start_s, window.end_s - policy.END_FRAME_MARGIN_S)
+    return frames_at(path, [float(t) for t in np.linspace(window.start_s, last, policy.FRAMES_PER_WINDOW)])
 
 
 def frames_at(path: Path, times_s: Sequence[float], width: int = policy.MAX_FRAME_WIDTH) -> list[bytes]:

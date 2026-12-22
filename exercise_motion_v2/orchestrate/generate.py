@@ -23,7 +23,7 @@ from pathlib import Path
 from ..discovery.llama_server import PARALLEL, serving
 from ..discovery.model import Budget, ClientError, Window
 from ..hold import stable_span
-from ..source import MARGIN_S, load_evidence, load_raw_clip, repetition_span
+from ..source import measured_complete, MAX_UNMEASURED_S, longest_shot, mirrored_parts, shots, MARGIN_S, load_evidence, load_raw_clip, repetition_span
 from .windows import alternatives
 from .emit import slugify
 from .legacy import BRIDGE_PACKAGE
@@ -32,6 +32,7 @@ from .policy import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
 STATE = "generate_state.json"
 REPOSITORY = Path(__file__).resolve().parents[2]
 REVIEW_SKIPPED = "visual_review_skipped"
+MEASURED_COMPLETENESS = "source_completeness_measured_not_model_reviewed"
 THREE_FILE = "three.module.0.169.0.js"
 
 
@@ -273,13 +274,28 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
     video, clock, fps = cut_window(Path(row["video"]), row["start"], row["end"], folder / f"{folder.name}.mp4")
     registration = detect_pose(video, clock, folder / "detector_pose.json", model=a.pose_model)
     # One repetition, chosen from the 2D track, before the review and the GPU see the clip.
-    mode = json.loads(a.contract.read_text()).get("completionMode", "return_to_start")
+    contract = json.loads(a.contract.read_text())
+    mode = contract.get("completionMode", "return_to_start")
+    measured = bool(row.get("measured"))
     if mode in ("return_to_start", "stable_hold"):
         frames = json.loads(registration.read_text())["pose"]["frames"]
-        span = (stable_span if mode == "stable_hold" else repetition_span)(frames, _aspect(video))
-        if mode == "stable_hold" and span is None:
-            raise ValueError("no still stretch long enough for a hold")
-        if span and frames[-1]["sourceTimeSec"] - (span[1] - span[0]) > 2 * MARGIN_S:
+        aspect = _aspect(video)
+        runs = shots(frames, aspect)
+        if mode == "stable_hold":
+            holds = [stable_span(frames[a:b], aspect) for a, b in runs]
+            span = max(filter(None, holds), key=lambda held: held[1] - held[0], default=None)
+            if span is None:
+                raise ValueError("no still stretch long enough for a hold")
+        else:
+            mirrored = mirrored_parts(contract.get("bilateralExecution"))
+            span = repetition_span(frames, aspect, mirrored)
+            measured = measured or measured_complete(frames, aspect, span, mirrored)
+            if span is None:  # only a short clip can be one unmeasured repetition, never a cut in it
+                length = frames[-1]["sourceTimeSec"] - frames[0]["sourceTimeSec"]
+                if length > MAX_UNMEASURED_S:  # ``alternatives`` searches the whole video next
+                    raise ValueError(f"no repetition found in {length:.0f} s of video")
+                span = longest_shot(frames, aspect) if len(runs) > 1 else None
+        if span and (len(runs) > 1 or frames[-1]["sourceTimeSec"] - (span[1] - span[0]) > 2 * MARGIN_S):
             start, end = (row["start"] + float(edge) for edge in span)
             folder = folder / "repetition"
             video, clock, fps = cut_window(Path(row["video"]), start, end, folder / f"{folder.parent.name}.mp4")
@@ -290,7 +306,10 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
     else:  # before reconstruction, so a wrong clip costs no GPU time
         from .final_review import VisionClient, review_source, save_review, whole_window
         review = review_source(video, whole_window(video), json.loads(a.contract.read_text()),
-                               _Queued(VisionClient("source", a.llama_url), a.llama_url), registration)
+                               _Queued(VisionClient("source", a.llama_url), a.llama_url), registration,
+                               measured=measured)
+        if measured:
+            row["completeness"] = "measured"
         save_review(folder / "source_review.json", review)
         if not review.passed:
             row["sourceReview"] = review.status
@@ -425,6 +444,9 @@ def _generate(a: argparse.Namespace) -> int:
     if code != EXIT_OK:
         return code
     videos = sorted((a.out_dir / "candidates-input").glob("*/*.mp4"))
+    rows = json.loads((a.out_dir / STATE).read_text())["selected"]
+    measured = any(row.get("completeness") == "measured" for row in rows)
+    gaps = [MEASURED_COMPLETENESS] if measured else []
     reason = review_winner(output, videos, contract, a.three_module, a.llama_url)
     if reason:
         print(reason, file=sys.stderr)
@@ -432,7 +454,11 @@ def _generate(a: argparse.Namespace) -> int:
     if not package:
         return code
     reviewed = [part for video in videos for part in ("--review-video", str(video))]
+    reviewed += [part for gap in gaps for part in ("--known-gap", gap)]
     code = main(arguments + package + reviewed)  # cached stages; only the packaging is new
+    if code == EXIT_OK:
+        for gap in gaps:
+            record_gap(output, gap)
     if code == EXIT_OK and not current_review(output, videos, contract):
         print("packaged skeleton differs from the reviewed one", file=sys.stderr)
         return EXIT_REJECTED

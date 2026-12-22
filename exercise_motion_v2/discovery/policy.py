@@ -17,7 +17,8 @@ MAX_QUERIES = 12              # P
 # --- windows and motion (L segment_detection.DetectionSettings) ---------------------------------
 WINDOW_S = 4.0
 OVERLAP_S = 2.0
-FRAMES_PER_WINDOW = 6
+FRAMES_PER_WINDOW = 8
+END_FRAME_MARGIN_S = 0.1  # seeking to the exact end of a file yields no frame
 MAX_FRAME_WIDTH = 640
 MOTION_FPS = 2.0
 MOTION_THRESHOLD_RATIO = 0.35

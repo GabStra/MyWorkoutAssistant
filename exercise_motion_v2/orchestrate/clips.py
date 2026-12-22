@@ -18,7 +18,7 @@ from ..contracts import Execution, SourceClip
 from ..discovery.contract import is_trusted_definition
 from ..implements import equipment_kinds
 from ..publish.library import sha
-from ..source import build_source, covering_cycles, propose_alternating_cycles, propose_cycles
+from ..source import build_source, closest_repetition, covering_cycles, propose_alternating_cycles, propose_cycles
 from ..stages import StageRunner
 
 
@@ -51,7 +51,11 @@ def _cycles(clip: SourceClip, result):
         ankles = points[:, [names.index("left_ankle"), names.index("right_ankle")]].mean(axis=1)
         points = points - (ankles - np.median(ankles, axis=0))[:, None]
         cycles = propose_cycles(points, names, fps, phase=result.phase)
-    return covering_cycles(points, names, fps, cycles, phase=result.phase)
+    covering = covering_cycles(points, names, fps, cycles, phase=result.phase)
+    if covering:
+        return covering
+    closest = closest_repetition(points, names, fps, phase=result.phase)
+    return [closest] if closest else []
 
 
 def reconstruct_with(backend_spec: str, work_dir: Path) -> Callable[..., Path]:

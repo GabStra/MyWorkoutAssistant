@@ -243,3 +243,33 @@ def test_generation_gaps_follow_supported_equipment():
     contract = definition.build_contract(
         {**EXERCISE, "primaryEquipment": {"id": "d", "type": "BARBELL", "name": "Barbell"}}, reply())
     assert definition.generation_gaps(contract, {}) == []
+
+
+def test_faceless_figure_reading_states_its_facing():
+    from exercise_motion_v2.orchestrate import final_review
+    from exercise_motion_v2.render.views import VIEWS
+    # The prompt's "faces you / facing right" holds only while +x and +z run right in the front and side views.
+    assert VIEWS["front"][0] == 0 and VIEWS["side"][0] == 2
+    assert "facing to the right" in final_review.FIGURE
+    joints = {"left_shoulder": [.2, 1.4, 0], "right_shoulder": [-.2, 1.4, 0],
+              "left_hip": [.1, .9, 0], "right_hip": [-.1, .9, 0]}
+    for where, (x, y, z) in {"in_front": (.2, .85, .2), "behind_body": (.2, .9, -.3),
+                             "out_to_the_sides": (.8, 1.4, 0), "overhead": (.25, 1.9, 0)}.items():
+        hands = {"left_wrist": [x, y, z], "right_wrist": [-x, y, z]}
+        assert final_review.hand_position({**joints, **hands}) == where
+
+
+def test_measured_completeness_overrides_only_that_criterion(tmp_path, monkeypatch):
+    from exercise_motion_v2.orchestrate import final_review as review
+
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"clip")
+    said = {key: key != "completeRepetition" for key in review.SOURCE_CRITERIA}
+    monkeypatch.setattr(review.edge, "review_frames", lambda video, window: [])
+    monkeypatch.setattr(review, "_definition_text", lambda contract: "")
+    monkeypatch.setattr(review, "_ask", lambda *args: review.Review("source", "s", "reviewed", dict(said), "r", 1))
+    window = review.Window(0.0, 1.0)
+    assert not review.review_source(video, window, {}, None).passed
+    assert review.review_source(video, window, {}, None, measured=True).passed
+    said["sameExercise"] = False
+    assert not review.review_source(video, window, {}, None, measured=True).passed
