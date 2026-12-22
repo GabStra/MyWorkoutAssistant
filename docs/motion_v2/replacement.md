@@ -35,7 +35,7 @@ No v2 function exceeds 300 lines. The legacy package is unchanged in the working
 | Fallback | Unsupported flag, missing input, v2 error, rejection, failed review or low score runs legacy with the same arguments. Exit 75 and 130 pass through. |
 | Output | `<workspace>/v2/output`, `selection_manifest.json`, one backup of the legacy manifest, receipt `v2_adapter.json`. |
 
-No launcher calls the adapter and nothing produces `v2Clip`, so real launcher inputs fall back today.
+`run_exercise_motion_bake_and_rank.ps1` calls the adapter when `MWA_MOTION_ENGINE=v2`; other launchers do not. The adapter builds `v2Clip` from legacy candidate files (one cached hammer curl run); real download, review, GVHMR and FECO through this route are unverified. Merge: `motion-v2-rewrite` is a fast-forward of `master`.
 
 ## Legacy CLI commands
 
@@ -65,8 +65,8 @@ FECO is CC BY-NC. The user states the project is non-commercial.
 
 | # | Condition | State |
 |---|---|---|
-| 1 | App reader accepts every supported equipment family | Fails for barbell. |
-| 2 | Tests pass | 267 of 268. |
+| 1 | App reader accepts every supported equipment family | Passes: dumbbell, barbell, rings, cable, plan. |
+| 2 | Tests pass | 269 of 269. |
 | 3 | No unexplained fidelity regression against legacy on equal exposures | Not met: hammer arms, RDL arms, incline legs, lateral feet. |
 | 4 | New video to accepted package for the plan's exercises | Two exercises on cached video. |
 | 5 | Visual review rejects deliberately wrong output | Not verified here. |
