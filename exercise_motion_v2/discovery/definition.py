@@ -1,0 +1,239 @@
+"""From a workout-plan exercise to an approved motion contract. Pure: no I/O, no model transport.
+
+The model only picks closed-enum values and writes bounded sentences. Identity, equipment and
+digests come from the plan and this module. Approval is a separate, explicit act on a review document.
+"""
+from __future__ import annotations
+
+import json
+import re
+from typing import Any, Mapping
+
+from ..contracts import Execution, digest
+from ..implements import FREE_WEIGHTS, HELD_KINDS
+from .contract import MAX_PHASES, POSE_ENUMS, TEXT_MAX, TEXT_MIN, is_trusted_definition
+
+REVIEW_SCHEMA = 1
+POLICY_VERSION = 1
+ENUMS: dict[str, tuple[str, ...]] = {
+    "movementType": ("repetition", "cyclic", "hold", "carry", "transition_sequence"),
+    "completionMode": ("return_to_start", "distinct_end_state", "stable_hold", "active_travel",
+                       "representative_cycle", "alternating_pair"),
+    "groundContactMode": ("continuous", "intermittent", "none"),
+    "implementSupportMode": ("hands_only", "body_supported", "mixed", "external", "none"),
+    "handRelationship": ("rigid_pair", "independent", "single", "none"),
+    "primaryAxis": ("vertical", "horizontal", "lateral", "rotational", "none"),
+    "motionPattern": ("joint_travel", "body_translation", "rotation", "static_hold"),
+    "arms": ("mirrored", "unconstrained"),
+    "legs": ("mirrored", "unconstrained"),
+    "torso": ("sagittal", "unconstrained"),
+    "stance": ("stationary_bilateral", "unconstrained"),
+}
+REGIONS = ("upper_limb", "lower_limb", "torso", "hips")
+SENTENCES = ("definingAction", "validStartState", "validEndState")
+EXECUTION_KEYS = ("arms", "legs", "torso", "stance")
+
+
+class DefinitionError(ValueError):
+    """The plan, the model reply or the reviewed document cannot yield a trustworthy definition."""
+
+
+def slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def list_exercises(plan: Mapping) -> list[dict]:
+    """Every exercise definition of a plan with its resolved equipment."""
+    primary = {e["id"]: e for e in plan.get("equipments", [])}
+    accessories = {e["id"]: e for e in plan.get("accessoryEquipments", [])}
+    rows = []
+    for item in plan.get("exerciseDefinitions", []):
+        equipment_id = item.get("equipmentId")
+        ids = item.get("requiredAccessoryEquipmentIds") or []
+        missing = [i for i in ids if i not in accessories] + \
+            ([equipment_id] if equipment_id and equipment_id not in primary else [])
+        if missing:
+            raise DefinitionError(f"{item.get('name')}: plan references unknown equipment {missing}")
+
+        def brief(row):
+            return {k: row.get(k) for k in ("id", "type", "name")}
+
+        rows.append({"id": item["id"], "name": item["name"], "exerciseType": item.get("exerciseType"),
+                     "equipmentId": equipment_id,
+                     "primaryEquipment": brief(primary[equipment_id]) if equipment_id else None,
+                     "requiredAccessories": [brief(accessories[i]) for i in ids],
+                     "muscleGroups": item.get("muscleGroups", []),
+                     "secondaryMuscleGroups": item.get("secondaryMuscleGroups", [])})
+    return rows
+
+
+def find_exercise(plan: Mapping, query: str) -> dict:
+    """Exactly one exercise by id, name or slug."""
+    matches = [r for r in list_exercises(plan) if query in (r["id"], r["name"], slug(r["name"]))]
+    if len(matches) != 1:
+        raise DefinitionError(f"'{query}' matches {len(matches)} plan exercises")
+    return matches[0]
+
+
+def draft_schema() -> dict:
+    text = {"type": "string", "minLength": TEXT_MIN, "maxLength": TEXT_MAX}
+
+    def enum(values):
+        return {"type": "string", "enum": list(values)}
+
+    def regions(minimum):
+        return {"type": "array", "items": enum(REGIONS), "minItems": minimum, "maxItems": len(REGIONS)}
+
+    pose = {"type": "object", "properties": {k: enum(v) for k, v in POSE_ENUMS.items()},
+            "required": list(POSE_ENUMS)}
+    properties = {**{k: enum(v) for k, v in ENUMS.items()}, **{k: text for k in SENTENCES},
+                  "requiredPhases": {"type": "array", "items": text, "minItems": 1, "maxItems": MAX_PHASES},
+                  "primaryMovingRegions": regions(0), "referenceRegions": regions(1),
+                  "startPoseConstraints": pose, "endPoseConstraints": pose}
+    return {"type": "object", "properties": properties, "required": list(properties)}
+
+
+def draft_prompt(exercise: Mapping) -> str:
+    facts = {k: exercise[k] for k in ("name", "exerciseType", "primaryEquipment", "requiredAccessories", "muscleGroups")}
+    return ("Define how this exercise is correctly performed, for one demonstration repetition. Reply with JSON "
+            "matching the schema.\n"
+            "arms/legs 'mirrored' only when both sides must move identically at the same time. torso 'sagittal' "
+            "only when the trunk neither twists nor leans sideways. stance 'stationary_bilateral' only when both "
+            "feet stay planted throughout. completionMode 'return_to_start' when a repetition ends where it began.\n"
+            + json.dumps(facts, sort_keys=True))
+
+
+def _checked(reply: Mapping) -> dict:
+    """The model's choices, each re-validated against the schema (the server's grammar is not trusted)."""
+    if not isinstance(reply, Mapping):
+        raise DefinitionError("model reply is not an object")
+    out: dict[str, Any] = {}
+    for key, allowed in ENUMS.items():
+        if reply.get(key) not in allowed:
+            raise DefinitionError(f"{key} must be one of {allowed}, got {reply.get(key)!r}")
+        out[key] = reply[key]
+    for key in SENTENCES:
+        out[key] = _sentence(key, reply.get(key))
+    phases = reply.get("requiredPhases")
+    if not isinstance(phases, list) or not 1 <= len(phases) <= MAX_PHASES:
+        raise DefinitionError("requiredPhases must list 1 to 8 phases")
+    out["requiredPhases"] = [_sentence("requiredPhases", p) for p in phases]
+    for key in ("primaryMovingRegions", "referenceRegions"):
+        values = reply.get(key)
+        if not isinstance(values, list) or any(v not in REGIONS for v in values):
+            raise DefinitionError(f"{key} must only contain {REGIONS}")
+        out[key] = list(dict.fromkeys(values))
+    for key in ("startPoseConstraints", "endPoseConstraints"):
+        pose = reply.get(key)
+        if not isinstance(pose, Mapping) or any(pose.get(k) not in v for k, v in POSE_ENUMS.items()):
+            raise DefinitionError(f"{key} must choose every pose constraint")
+        out[key] = {k: pose[k] for k in POSE_ENUMS}
+    return out
+
+
+def _sentence(key: str, value: Any) -> str:
+    text = str(value or "").strip()
+    if not TEXT_MIN <= len(text) <= TEXT_MAX:
+        raise DefinitionError(f"{key} must be {TEXT_MIN} to {TEXT_MAX} characters")
+    return text
+
+
+def build_contract(exercise: Mapping, reply: Mapping) -> dict:
+    """Assemble the unapproved contract: plan identity plus the model's validated choices."""
+    choice = _checked(reply)
+    returns = choice["completionMode"] == "return_to_start"
+    execution = {k: choice.pop(k) for k in EXECUTION_KEYS}
+    Execution(**execution)  # the same vocabulary the movement engine accepts
+    definition = {"definingAction": choice["definingAction"], "completionMode": choice["completionMode"],
+                  "variantQualifiers": [], "bilateralExecution": execution, "source": "manual"}
+    observable = {"schemaVersion": 1, "primaryMovingRegions": choice["primaryMovingRegions"],
+                  "referenceRegions": choice["referenceRegions"], "primaryAxis": choice.pop("primaryAxis"),
+                  "motionPattern": choice.pop("motionPattern"), "requiresReturnToStart": returns,
+                  "mustShowFullCycle": True,
+                  "mustBeVisibleRegions": list(dict.fromkeys(choice["primaryMovingRegions"]
+                                                             + choice["referenceRegions"]))}
+    context = {"exerciseDefinition": definition, "primaryEquipment": exercise["primaryEquipment"],
+               "requiredAccessories": exercise["requiredAccessories"], "exerciseType": exercise["exerciseType"],
+               "equipmentId": exercise["equipmentId"],
+               "requiredAccessoryEquipmentIds": [a["id"] for a in exercise["requiredAccessories"]],
+               "muscleGroups": exercise["muscleGroups"],
+               "secondaryMuscleGroups": exercise["secondaryMuscleGroups"]}
+    if exercise["primaryEquipment"] is None:
+        del context["equipmentId"]
+    return {"schemaVersion": 1, "enabled": True, "status": "proposed", "source": "llm",
+            "contractPolicyVersion": POLICY_VERSION, "exerciseName": exercise["name"], "motionContext": context,
+            "requiresReturnToStart": returns, "bilateralExecution": execution,
+            "observableMotionSpec": observable, **choice}
+
+
+def accessory_kinds(exercise: Mapping) -> dict[str, str]:
+    """Suggested geometry for generic accessories. A person confirms it; an unknown accessory stays unmapped."""
+    return {a["id"]: "BENCH" for a in exercise["requiredAccessories"]
+            if a["type"] == "ACCESSORY" and "bench" in str(a["name"]).lower()}
+
+
+def review_document(exercise: Mapping, contract: dict) -> dict:
+    """The file a person reads and may edit before approving."""
+    return {"schemaVersion": REVIEW_SCHEMA, "status": "pending_review",
+            "exercise": {"id": exercise["id"], "name": exercise["name"]},
+            "accessoryKinds": accessory_kinds(exercise), "contract": contract}
+
+
+def review_digest(review: Mapping) -> str:
+    """Identity of exactly what is being approved, including any hand edits."""
+    return digest({"exercise": review["exercise"], "accessoryKinds": review["accessoryKinds"],
+                   "contract": review["contract"]})
+
+
+def consistency_problems(contract: Mapping) -> list[str]:
+    """Contradictions that would be rejected downstream, reported before approval."""
+    try:
+        definition = contract["motionContext"]["exerciseDefinition"]
+        problems = [f"{key} differs between contract and definition"
+                    for key in ("completionMode", "definingAction", "bilateralExecution")
+                    if contract[key] != definition[key]]
+        Execution(**definition["bilateralExecution"])
+        if contract["completionMode"] not in ENUMS["completionMode"]:
+            problems.append("unknown completionMode")
+        if contract["requiresReturnToStart"] != (contract["completionMode"] == "return_to_start"):
+            problems.append("requiresReturnToStart contradicts completionMode")
+        for key in SENTENCES:
+            _sentence(key, contract[key])
+    except (KeyError, TypeError, ValueError) as exc:
+        return [f"invalid contract: {exc}"]
+    return problems
+
+
+def generation_gaps(contract: Mapping, kinds: Mapping[str, str]) -> list[str]:
+    """Why the v2 movement engine could not generate this exercise yet (approval is still allowed)."""
+    gaps = []
+    if contract["completionMode"] not in ("return_to_start", "alternating_pair"):
+        gaps.append(f"completionMode {contract['completionMode']} is not supported, only return_to_start or alternating_pair")
+    context = contract["motionContext"]
+    primary = context.get("primaryEquipment")
+    if primary and primary["type"] not in (*FREE_WEIGHTS, *HELD_KINDS):
+        gaps.append(f"equipment geometry {primary['type']} is not supported")
+    gaps.extend(f"accessory '{a['name']}' has no geometry" for a in context.get("requiredAccessories", [])
+                if a["type"] == "ACCESSORY" and a["id"] not in kinds)
+    return gaps
+
+
+def approve(review: Mapping, confirmation: str, approved_at_utc: str) -> dict:
+    """Return the approved contract. ``confirmation`` must quote the digest of the document as it stands."""
+    if review.get("schemaVersion") != REVIEW_SCHEMA or review.get("status") != "pending_review":
+        raise DefinitionError("not a pending review document")
+    current = review_digest(review)
+    if len(confirmation) < 12 or not current.startswith(confirmation):
+        raise DefinitionError("confirmation does not match this review (was it edited since you read it?)")
+    contract = json.loads(json.dumps(review["contract"]))
+    problems = consistency_problems(contract)
+    if problems:
+        raise DefinitionError("; ".join(problems))
+    definition = contract["motionContext"]["exerciseDefinition"]
+    definition["review"] = {"status": "approved", "approvedAtUtc": approved_at_utc,
+                            "reviewArtifactSha256": current,
+                            "proposalContractSha256": digest(review["contract"])}
+    contract["status"] = "approved"
+    if not is_trusted_definition(definition):
+        raise DefinitionError("approved definition is not trusted downstream")
+    return contract

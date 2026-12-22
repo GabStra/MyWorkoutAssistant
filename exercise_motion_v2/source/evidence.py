@@ -2,13 +2,16 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 
 from .contact import patch_contacts
+from .contact_fusion import fuse
 from .load import RawClip, SourceError
 from .registration import register_camera
+from .support_tilt import body_contacts
 from .projection import Camera, ContactSpan, Pose2D, SourceEvidence
 
 
@@ -73,6 +76,12 @@ def _mapped_pose(raw: RawClip, record: dict, clock: dict) -> Pose2D:
     return pose_from_record(dict(record, frames=mapped))
 
 
+def _seen_feet(support: dict) -> tuple[str, ...]:
+    """Feet the observer could actually see. An unseen foot is no evidence either way."""
+    return tuple(side + "_foot" for side in ("left", "right")
+                 if support["observation"][side + "Foot"] != "not_visible")
+
+
 def _stationary_support(support: dict, video: str, pose: Pose2D) -> tuple[ContactSpan, ...]:
     """Only explicit continuous ground observations corroborated by stationary ankle tracks."""
     if support["sourceVideoSha256"] != video or support["status"] != "observed" or support["unresolvedClaims"]:
@@ -116,7 +125,8 @@ def load_evidence(cleaned_path: str | Path, baked_path: str | Path | None = None
             if baked_path is not None:
                 raise SourceError("ambiguous contact evidence")
             contacts = _stationary_support(doc["support"], doc["pose"]["sourceVideoSha256"], pose)
-            covered = ("left_foot", "right_foot")
+            contacts += body_contacts(doc["support"]["observation"], pose)
+            covered = _seen_feet(doc["support"])
     else:
         registration = doc["metadata"]["sourcePoseRegistration"]
         pose = pose_from_record(registration["sourcePose"])
@@ -130,6 +140,7 @@ def load_evidence(cleaned_path: str | Path, baked_path: str | Path | None = None
                 raise SourceError("foot observations require detector exposure evidence")
             covered = ("left_foot", "right_foot")
             if "observation" in contact_doc:
+                covered = _seen_feet(contact_doc)
                 contacts = _stationary_support(contact_doc, doc["pose"]["sourceVideoSha256"], pose)
             else:
                 contacts = patch_contacts(contact_doc, doc["pose"], raw.source_frame_index)
@@ -138,4 +149,12 @@ def load_evidence(cleaned_path: str | Path, baked_path: str | Path | None = None
             if not rows:
                 raise SourceError("missing retained foot contacts")
             contacts = contacts_from_record(rows)
-    return SourceEvidence(pose, camera, contacts, covered)
+    evidence = SourceEvidence(pose, camera, contacts, covered)
+    if raw is None:
+        return evidence
+    feco = doc.get("feco") if "pose" in doc else None
+    evidence, record = fuse(
+        evidence, names=raw.track.joint_names, joints=raw.track.joints, track_parents=raw.source_frame_index,
+        static=raw.static_joints, feco=feco, pose_record=doc.get("pose") if feco else None,
+        exposure_parents=[f["sourceFrameIndex"] for f in doc["clock"]["frames"]] if feco else None)
+    return replace(evidence, record=record)

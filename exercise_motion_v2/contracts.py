@@ -74,6 +74,9 @@ class SourceClip:
     execution: Execution = Execution()
     clock_sha: str | None = None
     contract_sha: str | None = None
+    completion_mode: str = "return_to_start"
+    anchor_side: str | None = None
+    anchor_level: str | None = None
 
 
 @dataclass(frozen=True)
@@ -90,6 +93,8 @@ class PoseTrack:
     equipment: tuple[str, ...] = ()
     acting_side: str | None = None
     observed_joints: np.ndarray | None = None
+    anchor: tuple[str | None, str | None] = (None, None)  # declared cable side and level
+    source_repairs: tuple = ()  # source defects detected, repaired or kept
 
     def __post_init__(self):
         t, j, _ = self.joints.shape

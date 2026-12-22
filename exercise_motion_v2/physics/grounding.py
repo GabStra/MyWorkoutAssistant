@@ -5,6 +5,9 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt
 
 from ..contracts import SupportPlan
+from ..implements import BODY_CONTACT_HEIGHT_M
+from .body import joint_floor, lying, trunk_underside
+from .hold import solve_arm
 from .chain import EPS, REACH_MARGIN_M
 from .gates import FLOOR_LIMIT_M, PITCH_TOLERANCE_DEG
 from .geometry import joint_index, require_finite
@@ -95,6 +98,16 @@ def ground_legs(points: np.ndarray, names, plan: SupportPlan, *, fps: float = 30
     native = load_native_feet()
     legs = []
     drop = 0.0
+    masks = {name: np.zeros(len(out), bool) for name in BODY_CONTACT_HEIGHT_M}
+    for contact in plan.contacts:
+        if contact.joint in masks and contact.surface == "floor":
+            masks[contact.joint][contact.start:contact.end + 1] = True
+    masks = {name: mask for name, mask in masks.items() if mask.any()}
+    # One constant shift for the whole body: a lying trunk onto the floor, or knees onto it when no sole is planted.
+    if lying(out, names):
+        out[:, :, 1] -= trunk_underside(out, names) - plan.floor_y
+    elif masks and not any(chain.active.any() for chain in plan.chains):
+        out[:, :, 1] -= joint_floor(out, names, masks) - plan.floor_y
     for chain in plan.chains:
         side = chain.side
         hip, knee, ankle, toe = (out[:, ix[f"{side}_{j}"]] for j in ("hip", "knee", "ankle", "foot"))
@@ -126,4 +139,10 @@ def ground_legs(points: np.ndarray, names, plan: SupportPlan, *, fps: float = 30
         ankle[:, 1] += shift + drop
         toe[:, 1] += shift + drop
         knee[:] = _close_knee(hip, knee, ankle, thigh, shin)
+    for name, mask in masks.items():
+        if not name.endswith("_wrist"):
+            continue
+        wrist = out[:, ix[name]].copy()
+        wrist[:, 1] += _vertical_shift(wrist[:, 1] - plan.floor_y - BODY_CONTACT_HEIGHT_M[name], mask, fps)
+        solve_arm(out, names, name.removesuffix("_wrist"), wrist)
     return out

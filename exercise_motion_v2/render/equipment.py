@@ -8,7 +8,8 @@ from __future__ import annotations
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..implements import equipment_kinds, grip_rotations, HANDLE_HALF_M as GRIP_HALF, HANDLE_RADIUS_M as GRIP_RADIUS
+from ..implements import (equipment_kinds, grip_rotations, held_implement,
+                          HANDLE_HALF_M as GRIP_HALF, HANDLE_RADIUS_M as GRIP_RADIUS)
 from .payload import center_xz
 
 POST_RADIUS = .022
@@ -48,6 +49,77 @@ def _dumbbell(side, handle, count, shift):
     return dict(kind="DUMBBELL", contacts={f"{side}_hand": [0, 0, 0]}, parts=_dumbbell_parts(), poses=poses)
 
 
+def _disc(start, width, radius, role, sign, bevel):
+    """Rounded plate or collar as a lathe profile; the cylinder bounds collision."""
+    part = _cylinder((start, 0, 0), (start + sign * width, 0, 0), radius, role)
+    bevel = min(bevel, width / 2, radius)
+    edge = [[bevel * (1 - np.cos(a)) / width, 1 - bevel * (1 - np.sin(a)) / radius]
+            for a in np.linspace(0, np.pi / 2, 5)]
+    rows = np.round(edge + [[1 - u, r] for u, r in reversed(edge)], 7).tolist()
+    # The app requires strictly increasing positions; a bevel spanning half the width repeats the middle one.
+    part["profile"] = [row for i, row in enumerate(rows) if not i or row[0] > rows[i - 1][0]]
+    return part
+
+
+def _barbell_parts(spacing, shaft):
+    half = max(.65, spacing / 2 + .075)
+    parts = [_cylinder((-half, 0, 0), (half, 0, 0), shaft, "grip")]
+    for sign in (-1, 1):
+        x = sign * half
+        parts.append(_disc(x, .04, 3 * shaft, "frame", sign, .008))
+        parts.append(_cylinder((x + sign * .04, 0, 0), (x + sign * .2, 0, 0), 2 * shaft))
+        parts.append(_disc(x + sign * .04, .072, .20, "weight", sign, .036))
+    return parts
+
+
+def _ring_parts(radius, tube, segments=16):
+    """A ring rising from the grip point the hand holds, approximated by straight tube segments."""
+    angles = np.linspace(0, 2 * np.pi, segments + 1)
+    loop = np.column_stack((radius * np.sin(angles), radius * (1 - np.cos(angles)), np.zeros_like(angles)))
+    return [_cylinder(a.tolist(), b.tolist(), tube, "grip") for a, b in zip(loop[:-1], loop[1:])]
+
+
+def _held(family, key, handle, count, shift):
+    start, end, center = handle.start, handle.end, handle.center
+    if (any(v.shape != (count, 3) or not np.isfinite(v).all() for v in (start, end, center))
+            or not np.allclose((start + end) / 2, center, atol=1e-9, rtol=0)):
+        raise ValueError("invalid held implement track")
+    spacing = float(np.median(np.linalg.norm(end - start, axis=1)))
+    if family == "BARBELL":
+        kind, parts = "BARBELL", _barbell_parts(spacing, handle.radius)
+    elif family == "RINGS":
+        kind, parts = "RINGS", _ring_parts(.09, handle.radius)
+    else:
+        kind = "CABLE"
+        parts = [_cylinder((-spacing / 2, 0, 0), (spacing / 2, 0, 0), handle.radius, "grip")]
+    poses = [dict(translation=p.tolist(), quaternionXYZW=q.tolist())
+             for p, q in zip(center + shift, grip_rotations(end - start), strict=True)]
+    grips = ({"left_hand": [-spacing / 2, 0, 0], "right_hand": [spacing / 2, 0, 0]} if key == "bar"
+             else {f"{key}_hand": [0, 0, 0]})
+    item = dict(kind=kind, contacts=grips, parts=parts, poses=poses)
+    anchor = getattr(handle, "anchor", None)
+    if anchor is not None:
+        item["tetherAnchor"] = (anchor + shift).tolist()
+    return item
+
+
+def _rack(bar, floor_y, shift):
+    """Two uprights just behind the bar's first position. Scenery only; physics never loads it."""
+    center, axis = bar.center[0], bar.end[0] - bar.start[0]
+    across = axis * [1., 0., 1.]
+    across /= np.linalg.norm(across)
+    behind = np.cross([0., 1., 0.], across) * .25
+    parts = []
+    for sign in (-1, 1):
+        foot = center + across * .55 * sign + behind
+        foot[1] = floor_y + POST_RADIUS
+        top = foot.copy()
+        top[1] = center[1] + .1
+        parts.append(_cylinder(foot + shift, top + shift, POST_RADIUS))
+    still = dict(translation=[0., 0., 0.], quaternionXYZW=[0., 0., 0., 1.])
+    return dict(kind="RACK", contacts={}, parts=parts, poses=[still])
+
+
 def _bench(points, names, pads, floor_y, shift):
     if len(pads) != 2 or {p.surface for p in pads} != {"seat", "backrest"}:
         raise ValueError("incomplete posterior bench")
@@ -84,17 +156,29 @@ def equipment_constraints(points, names, *, equipment, handles, pads, floor_y):
     kinds = equipment_kinds(equipment)
     if not kinds:
         raise ValueError("unsupported equipment declaration")
+    family = held_implement(kinds)
     count = 2 if "DUMBBELLS" in kinds else int("DUMBBELL" in kinds)
-    if len(handles) != count or set(handles) - {"left", "right"} or bool(pads) != ("BENCH" in kinds):
+    if family:
+        expected = ({"bar"},) if family == "BARBELL" else (
+            ({"left", "right"},) if family == "RINGS" else ({"bar"}, {"left", "right"}))
+        matched = set(handles) in expected
+    else:
+        matched = len(handles) == count and not set(handles) - {"left", "right"}
+    if not matched or bool(pads) != ("BENCH" in kinds):
         raise ValueError("equipment declaration and geometry disagree")
     if not np.isfinite(points).all() or not np.isfinite(floor_y):
         raise ValueError("invalid equipment coordinate frame")
     shift = center_xz(points)[0, 0] - points[0, 0]
-    objects = [_dumbbell(side, handles[side], len(points), shift) for side in sorted(handles)]
+    build = (lambda side: _held(family, side, handles[side], len(points), shift)) if family else (
+        lambda side: _dumbbell(side, handles[side], len(points), shift))
+    objects = [build(side) for side in sorted(handles)]
+    if "RACK" in kinds:
+        objects.append(_rack(handles["bar"], floor_y, shift))
     if pads:
         objects.extend(_bench(points, names, pads, floor_y, shift))
     scene = dict(version=1, provenance="inferred", objects=objects, measuredGrip=False,
                  inferenceBasis="generic_template_and_conditioned_body_grips")
     if handles:
         scene["gripFrame"] = "displayed_palm"
-    return dict(handRelationship="single" if count == 1 else "independent", scene=scene)
+    relationship = "rigid_pair" if "bar" in handles else "single" if len(handles) == 1 else "independent"
+    return dict(handRelationship=relationship if handles else "independent", scene=scene)

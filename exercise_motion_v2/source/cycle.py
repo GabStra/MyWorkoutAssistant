@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
+from ..alternation import analyse, loop_problem
 from .skeleton import ROOT, index_of
 
 ENDPOINT_GAP_BODY_RATIO = 0.08       # max joint distance between the two seam poses, in leg lengths
@@ -160,6 +161,20 @@ def propose_cycles(points, names, fps, *, phase=None, max_candidates=5):
     return _best_distinct(sorted(found, key=lambda c: c[:3]), max_candidates)
 
 
+def covering_cycles(points, names, fps, cycles, *, phase=None):
+    """Cycles that travel as far as the clip does (trimmed of spikes).
+
+    ``propose_cycles`` compares closable intervals only, so when no whole repetition closes it offers a
+    bounce inside one. Generation must not mistake that for the repetition.
+    """
+    _, features = phase_track(points, names, fps, phase)
+    travel = np.linalg.norm(np.subtract(*np.percentile(features, (98, 2), axis=0)), axis=-1)
+    moving = travel > 0.1 * body_scale(points, names)
+    return [c for c in cycles
+            if np.all(np.linalg.norm(np.ptp(features[c.start:c.stop], axis=0), axis=-1)[moving]
+                      >= RANGE_RETENTION * travel[moving])]
+
+
 def _overlaps(start, stop, other: Cycle):
     shared = max(0, min(stop, other.stop) - max(start, other.start))
     return shared / min(stop - start, other.stop - other.start) >= DUPLICATE_OVERLAP
@@ -177,3 +192,39 @@ def _best_distinct(found, max_candidates):
         if full and not any(_overlaps(start, stop, c) for c in accepted):
             accepted.append(Cycle(start, stop, float(score), gap))
     return accepted[:max_candidates]
+
+
+SEAM_CHOICES = 12  # rest frames tried on each side of a left+right pair
+
+
+def _rest_choices(first, stop):
+    return sorted(set(np.linspace(first, stop, min(SEAM_CHOICES, stop - first + 1)).astype(int).tolist()))
+
+
+def propose_alternating_cycles(points, names, fps, *, max_candidates=5):
+    """Ranked loops holding one excursion of each side, cut in the rest before and after the pair."""
+    if len(points) < 6 or not np.isfinite(points).all():
+        return []
+    report = analyse(points, names)
+    if report.problem:
+        return []
+    scale, velocity = body_scale(points, names), smoothed_velocity(points, fps)
+    ordered = sorted((first, stop, side) for side, found in enumerate(report.episodes) for first, stop in found)
+    accepted = []
+    for i in range(len(ordered) - 1):
+        (begin, _, first_side), (_, end, second_side) = ordered[i], ordered[i + 1]
+        if first_side == second_side:
+            continue
+        lower = ordered[i - 1][1] if i else 0
+        upper = ordered[i + 2][0] if i + 2 < len(ordered) else len(points)
+        if begin <= lower or end >= upper:
+            continue  # the clip opens or closes mid-excursion: there is no rest to cut in
+        options = [(float(_score(points, velocity, start, stop, fps, scale)), start, stop)
+                   for start in _rest_choices(lower, begin - 1) for stop in _rest_choices(end + 1, upper)
+                   if _endpoint_gap(points, start, stop) <= ENDPOINT_GAP_BODY_RATIO * scale
+                   and seam_wrap_ratio(points[start:stop], fps, scale) <= MAX_SUPPORT_WRAP_RATIO
+                   and not loop_problem(points[start:stop], names)]
+        if options:
+            score, start, stop = min(options)
+            accepted.append(Cycle(start, stop, score, _endpoint_gap(points, start, stop)))
+    return sorted(accepted, key=lambda c: c.score)[:max_candidates]

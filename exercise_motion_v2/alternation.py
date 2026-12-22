@@ -1,0 +1,122 @@
+"""Alternating-pair motion: two limb groups that take turns. One owner for source cuts and validation.
+
+A limb is measured from its own shoulder or hip, against its most frequent (rest) position. The moving
+limbs split into two groups by co-activity, so one-arm-at-a-time and opposite arm/leg patterns both fit.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from .contracts import Check
+
+LIMBS = {f"{side}_{kind}": (f"{side}_{anchor}", f"{side}_{end}")
+         for side in ("left", "right") for kind, anchor, end in (("arm", "shoulder", "wrist"), ("leg", "hip", "ankle"))}
+ACTIVE, RESTED = 0.5, 0.3         # fraction of a limb's own excursion: hysteresis for one excursion
+REST_NEIGHBOURHOOD = 0.15         # positions this close (same fraction) count towards the rest position
+MOVING_LIMB_RATIO = 0.35          # a limb moves when its excursion reaches this share of the largest
+MIN_EXCURSION_RATIO = 0.1         # ... and this share of the leg length
+CO_ACTIVE_CORRELATION = 0.3
+MAX_OVERLAP = 0.15                # share of the shorter excursion during which both groups may be active
+MIN_SIDE_BALANCE = 0.6            # smaller group's excursion over the larger one's
+
+
+@dataclass(frozen=True)
+class Alternation:
+    groups: tuple[tuple[str, ...], tuple[str, ...]]   # limb names taking turns
+    activity: np.ndarray                              # (2, T) 0 = rest, 1 = the group's peak
+    episodes: tuple[tuple[tuple[int, int], ...], ...]  # per group: [first, stop) excursions
+    balance: float
+    overlap: float
+    problem: str                                      # "" when the two sides take turns
+
+
+def _scale(points, names):
+    legs = [np.linalg.norm(points[:, names.index(f"{s}_knee")] - points[:, names.index(f"{s}_hip")], axis=1)
+            + np.linalg.norm(points[:, names.index(f"{s}_ankle")] - points[:, names.index(f"{s}_knee")], axis=1)
+            for s in ("left", "right")]
+    return max(0.01, float(np.median(legs)))
+
+
+def _from_rest(vector):
+    """Distance (T,) from the densest position, and the largest such distance."""
+    spread = np.linalg.norm(vector[:, None] - vector[None], axis=-1)
+    radius = REST_NEIGHBOURHOOD * max(float(spread.max()), 1e-9)
+    rest = int(np.argmax((spread <= radius).sum(axis=1)))
+    return spread[rest], float(spread[rest].max())
+
+
+def _episodes(activity):
+    found, start = [], None
+    for i, value in enumerate(activity):
+        if start is None and value >= ACTIVE:
+            start = i
+            while start > 0 and activity[start - 1] > RESTED:
+                start -= 1
+        elif start is not None and value <= RESTED:
+            found.append((start, i))
+            start = None
+    if start is not None:
+        found.append((start, len(activity)))
+    return tuple(found)
+
+
+def _groups(distance, travel, moving):
+    lead = max(moving, key=travel.get)
+    together = [n for n in moving if n == lead or np.corrcoef(distance[n], distance[lead])[0, 1]
+                > CO_ACTIVE_CORRELATION]
+    return tuple(together), tuple(n for n in moving if n not in together)
+
+
+def analyse(points: np.ndarray, names) -> Alternation:
+    """Split the moving limbs into two groups and say why they do not alternate, if they do not."""
+    names = list(names)
+    measured = {limb: _from_rest(points[:, names.index(end)] - points[:, names.index(anchor)])
+                for limb, (anchor, end) in LIMBS.items()}
+    distance = {n: m[0] for n, m in measured.items()}
+    travel = {n: m[1] for n, m in measured.items()}
+    floor = max(MOVING_LIMB_RATIO * max(travel.values()), MIN_EXCURSION_RATIO * _scale(points, names))
+    moving = [n for n in LIMBS if travel[n] >= floor]
+    empty = np.zeros((2, len(points)))
+    if not moving:
+        return Alternation(((), ()), empty, ((), ()), 0.0, 0.0, "no limb moves")
+    groups = _groups(distance, travel, moving)
+    if not groups[1]:
+        return Alternation(groups, empty, ((), ()), 0.0, 0.0, "only one limb group moves, or all move together")
+    activity = np.stack([np.max([distance[n] / travel[n] for n in group], axis=0) for group in groups])
+    episodes = tuple(_episodes(row) for row in activity)
+    peaks = [max(travel[n] for n in group) for group in groups]
+    balance = min(peaks) / max(peaks)
+    active = activity >= ACTIVE
+    overlap = float((active[0] & active[1]).sum() / max(1, min(active[0].sum(), active[1].sum())))
+    sides = [{n.split("_")[0] for n in group if n.endswith("arm")} or
+             {n.split("_")[0] for n in group} for group in groups]
+    problem = ""
+    if len(sides[0]) != 1 or len(sides[1]) != 1 or sides[0] == sides[1]:
+        problem = "the two groups are not opposite sides"
+    elif balance < MIN_SIDE_BALANCE:
+        problem = "one side barely moves compared with the other"
+    elif overlap > MAX_OVERLAP:
+        problem = "both sides move at the same time"
+    return Alternation(groups, activity, episodes, float(balance), overlap, problem)
+
+
+def loop_problem(points: np.ndarray, names) -> str:
+    """Why this clip is not one loop of 'one side, then the other' starting and ending at rest."""
+    report = analyse(points, names)
+    if report.problem:
+        return report.problem
+    if np.any(report.activity[:, [0, -1]] > RESTED):
+        return "the loop does not start and end at rest"
+    counts = [len(e) for e in report.episodes]
+    if counts != [1, 1]:
+        return f"expected one excursion per side, found {counts[0]} and {counts[1]}"
+    return ""
+
+
+def alternation_check(points: np.ndarray, names) -> Check:
+    """Gate for an exported ``alternating_pair`` loop."""
+    problem = loop_problem(points, names)
+    return Check("alternation" if not problem else f"alternation:{problem}", not problem,
+                 float(bool(problem)), 0.0, "alternation")

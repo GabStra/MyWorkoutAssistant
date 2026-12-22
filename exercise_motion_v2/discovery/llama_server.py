@@ -1,0 +1,126 @@
+"""Reuse a healthy local llama-server or start one with the settings the vision model was validated with.
+
+The values port legacy's ``llama_defaults``. ``--image-min-tokens`` is the one that changes judgement: without
+it Qwen-VL answers review questions from a few hundred tokens per image. On two GPUs the language model runs
+on the second card and the vision encoder on the first, so GVHMR keeps the first card's memory.
+"""
+from __future__ import annotations
+
+import atexit
+import base64
+import contextlib
+import fcntl
+import json
+import os
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Sequence
+from urllib.parse import urlparse
+
+from .model import ClientError
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+PARALLEL = 4
+SETTINGS = ["--jinja", "--parallel", str(PARALLEL), "--ctx-size", str(16384 * PARALLEL), "--batch-size", "1024",
+            "--ubatch-size", "512", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0",
+            "--reasoning", "off", "--reasoning-format", "none", "--reasoning-budget", "0",
+            "--image-min-tokens", "1024", "--image-max-tokens", "2048", "--mtmd-batch-max-tokens", "1024",
+            "--cont-batching"]
+LOAD_TIMEOUT_S = 300.0
+
+
+def chat(url: str, prompt: str, images: Sequence[bytes], timeout_s: float, schema: dict | None = None,
+         name: str = "reply") -> str:
+    """One deterministic completion constrained to JSON, optionally to one schema. Raises ``ClientError``."""
+    content = [{"type": "image_url", "image_url": {"url": "data:image/{};base64,{}".format(
+        "png" if image.startswith(b"\x89PNG") else "jpeg", base64.b64encode(image).decode())}} for image in images]
+    content.append({"type": "text", "text": prompt})
+    shape = ({"type": "json_schema", "json_schema": {"name": name, "schema": schema}} if schema
+             else {"type": "json_object"})
+    body = {"messages": [{"role": "user", "content": content}], "temperature": 0, "top_p": 1, "top_k": 1,
+            "response_format": shape}
+    request = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", json.dumps(body).encode(),
+                                     {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout_s) as response:
+            return json.load(response)["choices"][0]["message"]["content"]
+    except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError) as exc:
+        raise ClientError(str(exc)) from exc
+
+
+def healthy(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/health", timeout=3) as response:
+            return response.status == 200
+    except (urllib.error.URLError, OSError, ValueError):
+        return False
+
+
+def _gpus() -> int:
+    try:
+        out = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True, timeout=15, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    return sum(line.startswith("GPU ") for line in out.splitlines())
+
+
+def command(port: int) -> list[str]:
+    """Server command line. ``EXERCISE_MOTION_LLAMA_CPP_{SERVER_COMMAND,MODEL,MMPROJ}`` override the files."""
+    models = REPOSITORY / "models/Qwen3.5-9B-Q6_K"
+    newer = REPOSITORY / "tools/llama.cpp/b13435/llama-server"
+    binary = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND") or str(
+        newer if newer.is_file() else REPOSITORY / "tools/llama.cpp/llama-server")
+    model = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MODEL") or str(models / "Qwen3.5-9B-Q6_K.gguf")
+    mmproj = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MMPROJ") or str(models / "mmproj-BF16.gguf")
+    # Two cards: all layers on the second. One card: let llama.cpp fit around whatever else is loaded.
+    placement = ["-ngl", "99", "--device", "CUDA1", "--mmproj-device", "CUDA0"] if _gpus() > 1 else []
+    return [binary, "-m", model, "--mmproj", mmproj, "--host", "127.0.0.1", "--port", str(port),
+            *SETTINGS, *placement]
+
+
+@contextlib.contextmanager
+def serving(url: str, log: Path | None = None):
+    """A healthy server at ``url`` for the duration. Only a server started here is stopped."""
+    parsed = urlparse(url)
+    process = None
+    lock = Path(tempfile.gettempdir()) / f"mwa-llama-start-{parsed.port}.lock"
+    with open(lock, "a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)  # two launchers must not both start one
+        if not healthy(url) and parsed.hostname in ("127.0.0.1", "localhost"):
+            process = _start(url, parsed.port, log or Path(tempfile.gettempdir()) / f"mwa-llama-{parsed.port}.log")
+    try:
+        yield
+    finally:
+        if process is not None:
+            _stop(process)
+
+
+def _start(url: str, port: int, log: Path) -> subprocess.Popen:
+    environment = {**os.environ, "CUDA_DEVICE_ORDER": "PCI_BUS_ID"}
+    environment.pop("CUDA_VISIBLE_DEVICES", None)  # the callers pin themselves to one card; the server uses both
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "ab") as stream:
+        process = subprocess.Popen(command(port), cwd=REPOSITORY, stdout=stream, stderr=subprocess.STDOUT,
+                                   env=environment, start_new_session=True)
+    atexit.register(_stop, process)
+    deadline = time.monotonic() + LOAD_TIMEOUT_S
+    while not healthy(url):
+        if process.poll() is not None or time.monotonic() > deadline:
+            _stop(process)
+            raise ClientError(f"llama-server did not become healthy; see {log}")
+        time.sleep(1)
+    return process
+
+
+def _stop(process: subprocess.Popen) -> None:
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            process.kill()
+    atexit.unregister(_stop)

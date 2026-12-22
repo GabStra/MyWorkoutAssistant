@@ -16,8 +16,11 @@ from ..contracts import PoseTrack, digest
 from .backend import Backend, SMPL_JOINTS, SourceClock, reconstruction_key
 from .convert import (camera_registration, clock_for_ids, clock_identity, raw_document, select_subject,
                       selected_slice, to_track)
+from .container import static_joints
 from .ground import ground_metadata
 from .spine import fuse_spine
+
+CONTAINER_DIR = Path(__file__).with_name("container")
 
 SPINE_POINTS, SPINE_FULL_INDICES, FULL_KEYPOINTS = 9, (19, 26, 27, 28, 29, 30, 18, 35, 36), 37
 
@@ -52,11 +55,12 @@ class GvhmrDocker:
                            capture_output=True, text=True, timeout=15, check=True)
         scripts = {name: sha256_file(self.bridge_dir / name)
                    for name in ("gvhmr_inference.py", "gvhmr_pkl_export.py")}
+        scripts["static_joints.py"] = sha256_file(CONTAINER_DIR / "static_joints.py")
         return {"image": r.stdout.strip(), "static_camera": str(self.static_camera), **scripts, **_versions("joblib")}
 
     def infer(self, video: Path, out_dir: Path) -> Path:
         pkl = out_dir / video.stem / "reconstruction_output.pkl"
-        if pkl.exists():
+        if pkl.exists() and static_joints.attached(pkl):
             return pkl
         out_dir.mkdir(parents=True, exist_ok=True)
         demo = ["python", "/mwa/gvhmr_inference.py", "--video", f"/input/{video.name}", "--output_root",
@@ -65,10 +69,13 @@ class GvhmrDocker:
                   "--output-pkl", f"/output/{video.stem}/reconstruction_output.pkl"]
         user = ["--user", f"{os.getuid()}:{os.getgid()}", "--tmpfs", "/tmp:rw,nosuid,nodev,size=2g",
                 "--env", "HOME=/tmp"] if os.name != "nt" else []
+        attach = ["python", "/serve/static_joints.py", f"/output/demo/{video.stem}/hmr4d_results.pt",
+                  f"/output/{video.stem}/reconstruction_output.pkl"]
         cmd = ["docker", "run", "--rm", *user, "--gpus", self.gpus, "--shm-size", self.shm_size,
+               "-v", f"{CONTAINER_DIR}:/serve:ro",
                "-v", f"{video.parent.resolve()}:/input", "-v", f"{out_dir.resolve()}:/output",
                "-v", f"{Path(self.bridge_dir).resolve()}:/mwa", "-w", "/opt/gvhmr", self.image,
-               "bash", "-lc", f"{shlex.join(demo)} && {shlex.join(export)}"]
+               "bash", "-lc", f"{shlex.join(demo)} && {shlex.join(export)} && {shlex.join(attach)}"]
         subprocess.run(cmd, check=True)
         return pkl
 
@@ -196,6 +203,9 @@ def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_roo
     reconstruction["sourceFrameClock"] = identity
     if camera is not None:
         reconstruction["cameraRegistration"] = camera
+    static = static_joints.document(payload, cut)
+    if static is not None:
+        reconstruction["staticJoints"] = static
     for path, doc in ((raw, document), (ground, ground_metadata(track, ground_mode))):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(doc, indent=2), encoding="utf-8")

@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / "exercise_motion_v2" / "orchestrate"
 STAGE_PKGS = {"source", "fit", "physics", "validate", "render", "reconstruct", "publish"}
 # Only these modules may know stage packages (adapters/edges); everything else sees contracts only.
-ADAPTERS = {"stagefactory.py", "clips.py", "package.py", "__main__.py"}
+ADAPTERS = {"stagefactory.py", "clips.py", "package.py", "generate.py", "utilities.py", "__main__.py"}
 
 
 def _v2_targets(path):

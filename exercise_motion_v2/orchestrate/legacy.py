@@ -10,6 +10,7 @@ import sys
 from typing import Sequence
 
 LEGACY_MODULE = "exercise_motion_pkg.cli"
+BRIDGE_PACKAGE = "exercise_motion_pkg"  # holds the GVHMR container scripts the generate command mounts
 
 
 def legacy_command(args: Sequence[str], python: str | None = None) -> list[str]:

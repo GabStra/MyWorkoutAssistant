@@ -12,6 +12,7 @@ import pytest
 
 from exercise_motion_v2.source import analyze, build_source, load_raw_clip, propose_cycles, slice_track, whole_clip_cycle
 from exercise_motion_v2.source import clean as C
+from exercise_motion_v2.source.evidence import load_evidence
 from exercise_motion_v2.source.load import SourceError
 from exercise_motion_v2.source.skeleton import bones
 
@@ -40,8 +41,11 @@ def clip(request):
     if not raw.exists():
         pytest.skip("retained fixture unavailable")
     base = raw.parent.parent
-    result = build_source(raw, base / "cleaned" / "motion.cleaned.json", _baked(base.name),
-                          input_is_one_repetition=request.param == "lateral")
+    loaded = load_raw_clip(raw)
+    evidence = load_evidence(base / "cleaned" / "motion.cleaned.json", _baked(base.name), raw=loaded)
+    # Parity runs use legacy's solver cap and omit the visible-extension correction, which legacy lacks.
+    result = analyze(loaded, evidence, max_evaluations=80, visible_extension=False,
+                     input_is_one_repetition=request.param == "lateral")
     return request.param, raw, result
 
 

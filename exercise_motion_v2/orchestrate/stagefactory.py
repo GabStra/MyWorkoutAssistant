@@ -15,24 +15,28 @@ from typing import Any, Callable, Mapping
 import numpy as np
 
 from .. import physics as physics_pkg
+from ..alternation import alternation_check
+from ..implements import BODY_CONTACT_HEIGHT_M, held_implement
 from ..contracts import (Artifact, Candidate, DenseSamples, Evidence, Measure, PoseTrack, SourceClip,
                          SourceTargets, SupportPlan, Verdict)
 from ..fit.arm_wrap import loop_motion_check
-from ..source.heading import align_heading
+from ..source.heading import align_heading, heading_rotation
+from ..source.evidence import load_evidence
 from ..stages import StageRunner
 from ..physics.ground import runs
 from ..fit.gates import fit_gate_measures, hold_weights
 from ..render.gates import measure_playback
 from ..render.payload import build_payload, center_xz, validate_payload
 from ..render.equipment import equipment_constraints
-from ..fit.canonical import technique_target
-from ..physics.placement import place_on_pads
+from ..fit.canonical import plant_feet, resting_feet, technique_target
+from ..physics.placement import place_on_pads, rest_on_pads
 from ..physics.native_foot import native_foot_payload
 from ..rig_playback import fixed_rig
 from ..render.rig_extras import frame_extras
 from ..sampling import PLAYBACK_METHOD, dense_cursors, sample_playback
 from ..source import Cycle, build_source, load_raw_clip, slice_track
 from ..validate import select as select_mod, validate_artifact
+from ..validate.source_agreement import Observation, source_agreement
 from ..validate.technique import phase_metrics, technique_checks
 from ..validate.policy import DENSE_SAMPLE_OFFSETS, DENSE_SUBDIVISIONS, SMPL_NAMES, SMPL_PARENTS
 from .clips import source_paths
@@ -51,7 +55,8 @@ def package_version(*packages: str) -> str:
     h = hashlib.sha256()
     files = [PACKAGE_ROOT / "contracts.py"]
     if {"physics", "render", "validate"}.intersection(packages):
-        files.extend([PACKAGE_ROOT / "sampling.py", PACKAGE_ROOT / "rig_playback.py", PACKAGE_ROOT / "implements.py"])
+        files.extend([PACKAGE_ROOT / "sampling.py", PACKAGE_ROOT / "rig_playback.py", PACKAGE_ROOT / "implements.py",
+                      PACKAGE_ROOT / "alternation.py"])
     for package in packages:
         files.extend(sorted((PACKAGE_ROOT / package).rglob("*.py")))
         files.extend(sorted((PACKAGE_ROOT / package / "assets").glob("*.json")))
@@ -183,15 +188,61 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
     def clock_of(clip: SourceClip):
         return load_raw_clip(inputs[clip.video_sha])  # cheap: no cleaning, so warm runs skip the source stage
 
-    def source(clip: SourceClip) -> PoseTrack:
+    def window_of(clip: SourceClip) -> PoseTrack:
         track = result_of(clip).track
         i0, i1 = window_frames(clip, len(track.times_s), clip.fps)
-        window = track if (i0, i1) == (0, len(track.times_s)) else slice_track(track, Cycle(i0, i1, 0.0, 0.0))
+        return track if (i0, i1) == (0, len(track.times_s)) else slice_track(track, Cycle(i0, i1, 0.0, 0.0))
+
+    def against_source(clip: SourceClip, payload: dict, meta: dict):
+        """Exported joints versus the raw detector in the source camera, bypassing the fit target."""
+        unavailable = {"available": False}, ("source_agreement_unavailable:no_detector_camera",)
+        if not clip.registration_sha:
+            return unavailable
+        paths = source_paths(clip, inputs)
+        evidence = load_evidence(paths[1], paths[2], raw=clock_of(clip),
+                                 clock_path=paths[3] if len(paths) > 3 else None)
+        seen, camera = evidence.pose, evidence.camera
+        if seen is None or camera is None:
+            return unavailable
+        yaw = heading_rotation(window_of(clip)) if fit is None else np.eye(3)
+        observation = Observation(seen.times_s, seen.joints, seen.confidence, tuple(seen.names),
+                                  camera.matrix @ yaw.T, tuple(camera.transform[:2]), camera.swap_bilateral)
+        names = payload["jointNames"]
+        points = np.array([[frame["joints"][n] for n in names] for frame in payload["frames"]], float)
+        report, gaps = source_agreement(points, names, meta["sourceTimesSec"], observation)
+        if evidence.record:
+            report = {**report, "contactEvidence": evidence.record}
+        return report, gaps
+
+    def source(clip: SourceClip) -> PoseTrack:
+        window = window_of(clip)
         aligned = align_heading(window) if fit is None else window
-        return replace(aligned, equipment=clip.equipment, acting_side=clip.acting_side)
+        return replace(aligned, equipment=clip.equipment, acting_side=clip.acting_side,
+                       anchor=(clip.anchor_side, clip.anchor_level), source_repairs=result_of(clip).repairs)
 
     def target(pose, clip):
-        return technique_target(pose, clip.execution)
+        aimed = technique_target(pose, clip.execution)
+        aimed = replace(aimed, joints=holding(aimed, aimed.joints))
+        if clip.execution.torso != "sagittal" or "BENCH" not in aimed.equipment:
+            return aimed
+        points, names = aimed.joints, aimed.joint_names
+        rested = rest_on_pads(points, names, physics_pkg.infer_bench(points, names), fps=fps_of(aimed))
+        rested = replace(aimed, joints=rested)
+        return replace(rested, joints=plant_feet(rested.joints, names, standing(rested)))
+
+    def standing(pose) -> tuple[str, ...]:
+        """Feet to hold still while a bench shifts or turns the trunk; mirrored legs keep their exact rule."""
+        return () if pose.execution.legs == "mirrored" or "BENCH" not in pose.equipment else resting_feet(pose)
+
+    def holding(pose, joints):
+        """Hands where a rigid bar, cable attachment or hanging rings allow them."""
+        family = held_implement(pose.equipment)
+        if family == "RINGS":
+            return physics_pkg.hold_rings(joints, tuple(pose.joint_names))
+        if family is None:
+            return joints
+        return physics_pkg.hold_bar(joints, tuple(pose.joint_names), fps_of(pose), loop=cyclic, kind=family,
+                                          anchor=pose.anchor if family == "CABLE" else ())
 
     def pads_for(pose):
         return physics_pkg.infer_bench(pose.joints, pose.joint_names) if "BENCH" in pose.equipment else []
@@ -203,7 +254,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
     def initialize(pose: PoseTrack, plan: SupportPlan):
         from ..fit.initialization import initialize_joints
         from ..fit.solver import evaluate_seed
-        if not any(chain.active.any() for chain in plan.chains):
+        if not (any(chain.active.any() for chain in plan.chains)
+                or any(c.joint in BODY_CONTACT_HEIGHT_M for c in plan.contacts)):
             return None
         names, fps = pose.joint_names, fps_of(pose)
         pads = pads_for(pose)
@@ -211,12 +263,16 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             # Couple supports only in the projection. Validation keeps both observed masks.
             active = np.logical_or.reduce([chain.active for chain in plan.chains])
             plan = replace(plan, chains=tuple(replace(chain, active=active) for chain in plan.chains))
+        feet = standing(pose)
+        # A standing foot stays down through gaps in its contact evidence; validation keeps the observed mask.
+        plan = replace(plan, chains=tuple(replace(chain, active=np.ones_like(chain.active))
+                                          if chain.side in feet else chain for chain in plan.chains))
 
         def place(points):
             return place_on_pads(points, names, pads, plan, fps=fps)
 
         def ground(points):
-            return physics_pkg.ground_legs(points, names, plan, fps=fps)
+            return physics_pkg.ground_legs(plant_feet(points, names, feet), names, plan, fps=fps)
 
         grounded = initialize_joints(pose, place, ground, fps=fps, cyclic=cyclic)
         return evaluate_seed(pose, grounded, support_from(plan))
@@ -231,7 +287,9 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             sides = (pose.acting_side,)
         return physics_pkg.evaluate(fit_result.joints, pose.joint_names, fps_of(pose), times_s=pose.times_s,
                                     pads=pads_for(pose), observed_contact=pose.observed_contact,
-                                    reference=pose.joints, loop=cyclic, dumbbell_sides=sides)
+                                    reference=pose.joints, loop=cyclic, dumbbell_sides=sides,
+                                    held=held_implement(pose.equipment),
+                                    anchor_side=pose.anchor[0], anchor_level=pose.anchor[1])
 
     def assess(pose, fit_result, report, playback, endpoints):
         art = to_artifact(pose, fit_result, cyclic, report.floor_y)
@@ -271,7 +329,17 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
                 "maxContactErrorMeters": (float(np.max(np.abs(foot.sole_height_m[foot.in_contact])))
                                           if foot.in_contact.any() else None),
             } for foot in report.feet}
-        return Verdict(v.checks + technique, v.known_gaps, review)
+        review["sourceAgreement"], source_gaps = against_source(clip, payload, meta)
+        if policy.stance == "stationary_bilateral" and not all(
+                name in (pose.observed_contact or {}) for name in ("left_foot", "right_foot")):
+            source_gaps = (*source_gaps, "foot_contact_assumed_from_approved_stance")
+        if pose.source_repairs:
+            review["sourceRepairs"] = [asdict(r) for r in pose.source_repairs]
+            source_gaps = (*source_gaps, *dict.fromkeys(
+                f"source_defect_kept:{r.kind}:{r.target}" for r in pose.source_repairs if not r.applied))
+        if clip.completion_mode == "alternating_pair":
+            technique += (alternation_check(fit_result.joints, names),)
+        return Verdict(v.checks + technique, v.known_gaps + tuple(source_gaps), review)
 
     def render(cand: Candidate) -> dict:
         return payload_of(cand.clip, cand.pose, cand.fit, cand.meta["physics"], cand.meta, cyclic)
@@ -284,15 +352,47 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
                                                   readability=None, kinematic=passed)
         return select_mod.selection_score(components, verdict.known_gaps)
 
-    versions = {n: package_version(n) for n in ("source", "physics", "validate", "render", "fit")}
+    versions = {n: package_version(n) for n in ("source", "physics", "validate", "render")}
+    versions["fit"] = package_version("fit", "physics", "source")
     versions["validate"] = package_version("validate", "render", "fit", "physics")
     versions["render"] = package_version("render", "physics")
-    versions["initialize"] = package_version("fit", "physics")
-    versions["target"] = versions["fit"]
+    versions["initialize"] = package_version("fit", "physics", "source")
+    versions["target"] = versions["initialize"]
     versions["source"] += "-aligned" if fit is None else "-replay"
     for name in ("initialize", "physics", "validate", "render"):
         versions[name] += "-loop" if cyclic else "-open"
+    versions["fit"] += "-loop" if cyclic else "-open"  # final smoothing crosses the seam
     versions.update(select=versions["validate"], support=versions["physics"])
-    return StageSet(source, fit or v2_fit, physics, validate, render, select_mod.select, score=score, gpu=frozenset(), versions=versions,
-                    target=target if fit is None else None, initialize=initialize if fit is None else None,
+
+    def smoothed(pose: PoseTrack, result):
+        """Final low-pass for both the support seed and the fit; supported joints keep their positions."""
+        from ..fit.canonical import bilateral_reference
+        from ..fit.stabilize import stabilize
+        from ..source.clean import rigidify_bones
+        if result is None:
+            return None
+        supported = {c.joint for c in result.contacts} | {
+            name for name, mask in (pose.observed_contact or {}).items() if np.any(mask)}
+        if "BENCH" in pose.equipment:
+            supported |= {"pelvis", "head"}
+        smooth = stabilize(result.joints, tuple(pose.joint_names), pose.times_s, cyclic=cyclic, supported=supported)
+        if not smooth.applied:
+            return result
+        # Filtering in world space breaks exact mirroring by fractions of a millimetre; restore the approved rule.
+        mirrored = bilateral_reference(smooth.joints, tuple(pose.joint_names), pose.execution)
+        return replace(result, joints=rigidify_bones(mirrored, tuple(pose.joint_names)))  # playback needs exact lengths
+
+    def finished(pose: PoseTrack, result):
+        """Smoothing, then the bar: grounding and filtering both move the body the bar has to clear."""
+        result = smoothed(pose, result)
+        return None if result is None else replace(result, joints=holding(pose, result.joints))
+
+    def stable_seed(pose: PoseTrack, plan: SupportPlan | None = None):
+        return finished(pose, initialize(pose, plan))
+
+    def stable_fit(pose: PoseTrack, plan: SupportPlan | None = None, attempt: int = 0, budget_s: float = 0.0):
+        return finished(pose, v2_fit(pose, plan, attempt, budget_s))
+
+    return StageSet(source, fit or stable_fit, physics, validate, render, select_mod.select, score=score, gpu=frozenset(), versions=versions,
+                    target=target if fit is None else None, initialize=stable_seed if fit is None else None,
                     support=support, meta=lambda clip: source_meta(clock_of(clip), clip))

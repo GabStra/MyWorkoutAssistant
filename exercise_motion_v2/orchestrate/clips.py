@@ -12,12 +12,42 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Callable, Mapping
 
+import numpy as np
+
 from ..contracts import Execution, SourceClip
 from ..discovery.contract import is_trusted_definition
 from ..implements import equipment_kinds
 from ..publish.library import sha
-from ..source import build_source
+from ..source import build_source, covering_cycles, propose_alternating_cycles, propose_cycles
 from ..stages import StageRunner
+
+
+LOOP_MODES = ("return_to_start", "alternating_pair")
+
+
+def _alternating_windows(clip: SourceClip, inputs: Mapping[str, str], count: int,
+                         cache: StageRunner | None) -> list[SourceClip]:
+    """Replace an alternating clip by its left+right loops; the given window only bounds the search."""
+    result = build_source(*source_paths(clip, inputs), cache=cache)
+    fps, frames = result.raw.fps, len(result.track.times_s)
+    first, stop = (0, frames) if clip.end_s <= clip.start_s else (
+        max(0, round(clip.start_s * fps)), min(frames, round(clip.end_s * fps)))
+    loops = propose_alternating_cycles(result.track.joints[first:stop], result.track.joint_names, fps,
+                                       max_candidates=max(1, count))
+    if not loops:
+        raise ValueError(f"{clip.exercise_key}: no loop with one repetition of each side starting and ending at rest")
+    return [replace(clip, start_s=(first + c.start) / fps, end_s=(first + c.stop) / fps) for c in loops]
+
+
+def _cycles(clip: SourceClip, result):
+    """Full repetition windows. With planted feet, reconstruction drift is removed first so one can close."""
+    names, points, fps = tuple(result.track.joint_names), result.track.joints, result.raw.fps
+    cycles = result.cycles
+    if clip.execution.stance == "stationary_bilateral":
+        ankles = points[:, [names.index("left_ankle"), names.index("right_ankle")]].mean(axis=1)
+        points = points - (ankles - np.median(ankles, axis=0))[:, None]
+        cycles = propose_cycles(points, names, fps, phase=result.phase)
+    return covering_cycles(points, names, fps, cycles, phase=result.phase)
 
 
 def reconstruct_with(backend_spec: str, work_dir: Path) -> Callable[..., Path]:
@@ -54,10 +84,11 @@ def _bind_contract(entry: dict) -> None:
         contract = json.loads(Path(path).read_text())
         context = contract["motionContext"]
         definition = context["exerciseDefinition"]
+        mode = definition["completionMode"]
         if (not is_trusted_definition(definition) or not definition.get("review")
-                or contract["enabled"] is not True or contract["requiresReturnToStart"] is not True
-                or definition["completionMode"] != "return_to_start"
-                or contract["completionMode"] != definition["completionMode"]
+                or contract["enabled"] is not True or mode not in LOOP_MODES
+                or contract["requiresReturnToStart"] is not (mode == "return_to_start")
+                or contract["completionMode"] != mode
                 or contract["definingAction"] != definition["definingAction"]):
             raise ValueError("expected an approved, consistent loop definition")
         policy = Execution(**definition["bilateralExecution"])
@@ -80,6 +111,14 @@ def _bind_contract(entry: dict) -> None:
             raise ValueError("equipment conflicts with approved definition")
         entry["equipment"] = kinds
         entry["contract_sha"] = sha(contract)
+        for key, field in (("anchorSide", "anchor_side"), ("anchorLevel", "anchor_level")):
+            if contract.get(key) or context.get(key):
+                entry[field] = contract.get(key) or context[key]
+        if mode != "return_to_start":
+            # Fail closed: without this field validation cannot require that the sides take turns.
+            if "completion_mode" not in SourceClip.__dataclass_fields__:
+                raise ValueError(f"{mode} needs SourceClip.completion_mode before it can be generated")
+            entry["completion_mode"] = mode
     entry["execution"] = Execution(**entry.get("execution", {}))
     entry["equipment"] = tuple(entry.get("equipment", ()))
     kinds = equipment_kinds(entry["equipment"])
@@ -134,9 +173,12 @@ def load_clips(manifest: Path, cycles: int = 0,
                        clock_sha=register(Path(selected)) if selected else None,
                        registration_sha=register(Path(registration)) if registration else None,
                        contact_sha=register(Path(contacts)) if contacts else None)
+        if getattr(clip, "completion_mode", "return_to_start") == "alternating_pair":
+            clips += _alternating_windows(clip, inputs, cycles, cache)
+            continue
         clips.append(clip)
         if cycles > 0:
             result = build_source(*source_paths(clip, inputs), cache=cache)
             fps = result.raw.fps
-            clips += [replace(clip, start_s=c.start / fps, end_s=c.stop / fps) for c in result.cycles[:cycles]]
+            clips += [replace(clip, start_s=c.start / fps, end_s=c.stop / fps) for c in _cycles(clip, result)[:cycles]]
     return clips, inputs

@@ -1,18 +1,16 @@
 """The only I/O in discovery: llama.cpp HTTP, yt-dlp, ffmpeg/ffprobe, YOLO pose, exclusion checkpoint."""
 from __future__ import annotations
 
-import base64
 import json
 import subprocess
 import tempfile
-import urllib.error
-import urllib.request
 from pathlib import Path
 from typing import Sequence
 
 import numpy as np
 
 from exercise_motion_v2.discovery import policy
+from exercise_motion_v2.discovery.llama_server import chat
 from exercise_motion_v2.discovery.model import ClientError, Source, Window
 from exercise_motion_v2.discovery.reply import reply_schema
 
@@ -21,20 +19,10 @@ class LlamaCppClient:
     """OpenAI-compatible ``/v1/chat/completions`` on a llama-server; deterministic sampling."""
 
     def __init__(self, base_url: str = "http://127.0.0.1:8090"):
-        self.url = base_url.rstrip("/") + "/v1/chat/completions"
+        self.url = base_url
 
     def ask(self, prompt: str, images: Sequence[bytes], timeout_s: float) -> str:
-        parts = [{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(i).decode()}}
-                 for i in images]
-        body = {"messages": [{"role": "user", "content": parts + [{"type": "text", "text": prompt}]}],
-                "temperature": 0, "top_p": 1, "top_k": 1,
-                "response_format": {"type": "json_schema", "json_schema": {"name": "review", "schema": reply_schema()}}}
-        request = urllib.request.Request(self.url, json.dumps(body).encode(), {"Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(request, timeout=timeout_s) as response:
-                return json.load(response)["choices"][0]["message"]["content"]
-        except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError) as exc:
-            raise ClientError(str(exc)) from exc
+        return chat(self.url, prompt, images, timeout_s, reply_schema(), "review")
 
 
 def _run(cmd: list[str], timeout_s: float) -> bytes:
@@ -92,6 +80,19 @@ def review_frames(path: Path, window: Window) -> list[bytes]:
               "-i", str(path), "-vf", f"fps={fps},scale='min({policy.MAX_FRAME_WIDTH},iw)':-2",
               "-frames:v", str(policy.FRAMES_PER_WINDOW), f"{tmp}/f%02d.jpg"], 120)
         return [p.read_bytes() for p in sorted(Path(tmp).glob("f*.jpg"))]
+
+
+def frames_at(path: Path, times_s: Sequence[float], width: int = policy.MAX_FRAME_WIDTH) -> list[bytes]:
+    """One JPEG per requested time, at most ``width`` wide."""
+    frames = []
+    for time_s in times_s:
+        raw = _run(["ffmpeg", "-v", "error", "-ss", f"{max(time_s, 0.0):.4f}", "-i", str(path), "-frames:v", "1",
+                    "-vf", f"scale='min({width},iw)':-2", "-f", "image2pipe", "-vcodec", "mjpeg",
+                    "-q:v", "2", "-"], 60)
+        if not raw:
+            raise ClientError(f"no frame at {time_s:.3f}s in {path.name}")
+        frames.append(raw)
+    return frames
 
 
 class PoseDetector:

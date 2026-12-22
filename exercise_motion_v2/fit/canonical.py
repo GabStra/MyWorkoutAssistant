@@ -109,6 +109,92 @@ def bilateral_reference(points, names, execution):
     return result
 
 
+LIFT_SECONDS = .15       # shorter gaps in contact evidence are observer noise, not a lifted foot
+LIFT_SHARE = .2          # many brief gaps together are not noise either
+
+
+def lifted(contact: np.ndarray, brief: int) -> bool:
+    """True when the contact mask shows a foot really off the ground."""
+    off = np.atleast_1d(~contact.astype(bool))
+    edges = np.flatnonzero(np.diff(np.r_[False, off, False].astype(int))).reshape(-1, 2)
+    return bool(len(edges)) and (int(np.ptp(edges, axis=1).max()) >= brief or off.mean() > LIFT_SHARE)
+
+
+def stationary_support_frame(points, names):
+    """Hold the trunk's heading and lateral position fixed while a rigid support carries it.
+
+    A rigid transform per frame: articulation, travel along the trunk and height are untouched.
+    Frame-to-frame heading and sideways drift are unobservable depth noise on a fixed bench.
+    """
+    from scipy.spatial.transform import Rotation
+    left, right = names.index("left_hip"), names.index("right_hip")
+    hips = (points[:, left] + points[:, right]) * .5
+    across = _unit((points[:, right] - points[:, left]) * [1., 0., 1.])
+    yaw = np.unwrap(np.arctan2(across[:, 2], across[:, 0]))
+    turn = Rotation.from_euler("y", (yaw - np.median(yaw))[:, None]).as_matrix()
+    turned = (points - hips[:, None]) @ turn.transpose(0, 2, 1) + hips[:, None]
+    heading = np.median(yaw)
+    lateral = np.array([np.cos(heading), 0., np.sin(heading)])
+    offset = hips @ lateral
+    return turned - ((offset - np.median(offset))[:, None] * lateral)[:, None]
+
+
+PLANTED_TRAVEL_M = .05   # a touching ankle that the source moves less than this is standing still
+
+
+def resting_feet(pose) -> tuple[str, ...]:
+    """Sides whose source ankle stays put and was seen touching down."""
+    sides = []
+    source = pose.joints if pose.observed_joints is None else pose.observed_joints
+    for side in ("left", "right"):
+        ankle = source[:, pose.joint_names.index(f"{side}_ankle")]
+        seen = (pose.observed_contact or {}).get(f"{side}_foot")
+        travel = np.linalg.norm(np.ptp(np.percentile(ankle, (5, 95), axis=0), axis=0))
+        if seen is not None and np.any(seen) and travel <= PLANTED_TRAVEL_M:
+            sides.append(side)
+    return tuple(sides)
+
+
+def plant_feet(points, names, sides=("left", "right")):
+    """Keep each planted sole still and flat; knees take up the difference with unchanged bone lengths.
+
+    Monocular feet tend to pitch with the shin. A planted sole has one orientation: the flattest the clip
+    shows (90th percentile of the ankle-to-toe pitch), at the median heading and ankle position. A frame
+    whose hip is then farther than the leg is long lowers the whole body by the shortfall.
+    """
+    legs = []
+    for side in sides:
+        hip, knee, ankle, foot = (names.index(f"{side}_{part}") for part in ("hip", "knee", "ankle", "foot"))
+        sole = points[:, foot] - points[:, ankle]
+        length = np.median(np.linalg.norm(sole, axis=1))
+        pitch = np.percentile(np.arcsin(np.clip(_unit(sole)[:, 1], -1., 1.)), 90)
+        heading = _unit(np.median(_unit(sole * [1., 0., 1.]), axis=0))
+        planted = np.median(points[:, ankle], axis=0)
+        vector = length * (np.cos(pitch) * heading + np.sin(pitch) * np.array([0., 1., 0.]))
+        upper = np.median(np.linalg.norm(points[:, knee] - points[:, hip], axis=1))
+        lower = np.median(np.linalg.norm(points[:, ankle] - points[:, knee], axis=1))
+        legs.append((hip, knee, ankle, foot, planted, vector, upper, lower))
+    drop = np.zeros(len(points))
+    for hip, _, _, _, planted, _, upper, lower in legs:
+        offset = points[:, hip] - planted
+        rise = np.sqrt(np.maximum((upper + lower - 1e-6) ** 2 - np.sum(offset[:, [0, 2]] ** 2, axis=1), 0.))
+        drop = np.maximum(drop, offset[:, 1] - rise)
+    out = points.copy()
+    out[..., 1] -= drop[:, None]
+    for hip, knee, ankle, foot, planted, vector, upper, lower in legs:
+        root = out[:, hip]
+        reach = np.linalg.norm(planted - root, axis=1, keepdims=True)
+        u = (planted - root) / np.maximum(reach, 1e-9)
+        distance = np.clip(reach, abs(upper - lower) + 1e-4, upper + lower - 1e-6)
+        along = (upper ** 2 - lower ** 2 + distance ** 2) / (2 * distance)
+        bend = points[:, knee] - points[:, hip]
+        bend = _unit(bend - np.sum(bend * u, axis=1, keepdims=True) * u)
+        out[:, knee] = root + along * u + np.sqrt(np.maximum(upper ** 2 - along ** 2, 0.)) * bend
+        out[:, ankle] = root + distance * u
+        out[:, foot] = out[:, ankle] + vector
+    return out
+
+
 def technique_target(pose, execution):
     """Build the fit reference before optimization. Preserve original observations and contact masks."""
     from dataclasses import replace
@@ -120,10 +206,18 @@ def technique_target(pose, execution):
     skeleton = rig.build_rig(pose.joints, names)
     target = bilateral_reference(pose.joints, names, execution)
     target = rig.forward(rig.observed_params(target, skeleton), skeleton)
+    if execution.torso == "sagittal" and "BENCH" in pose.equipment:
+        target = stationary_support_frame(target, names)
     if execution.stance == "stationary_bilateral":
         feet = ("left_foot", "right_foot")
-        if not all(np.all((pose.observed_contact or {}).get(name, False)) for name in feet):
-            raise ValueError("stationary bilateral stance requires continuous contact evidence")
-        centre = target[:, [names.index(name) for name in feet]].mean(axis=1)
-        target[:, :, [0, 2]] += (np.median(centre, axis=0) - centre)[:, None, [0, 2]]
+        # A foot the source never shows follows the approved stance; a seen, lifting foot contradicts it.
+        frame_s = (pose.times_s[-1] - pose.times_s[0]) / max(len(pose.times_s) - 1, 1)
+        brief = max(2, int(round(LIFT_SECONDS / max(frame_s, 1e-9))))
+        if any(lifted(np.asarray((pose.observed_contact or {}).get(name, True)), brief) for name in feet):
+            raise ValueError("source shows a foot leaving the ground in a stationary stance")
+        # Anchored at the ankles: a sole pitching with the shin moves the toe, not the ankle.
+        centre = target[:, [names.index(name) for name in ("left_ankle", "right_ankle")]].mean(axis=1)
+        # Planted feet do not move at all; vertical drift left in them would be absorbed by bending the knees.
+        target += (np.median(centre, axis=0) - centre)[:, None]
+        target = plant_feet(target, names)
     return replace(pose, joints=target, execution=execution, observed_joints=pose.joints)

@@ -13,6 +13,9 @@ Conventions (what real v2 stages must satisfy):
 from __future__ import annotations
 
 import dataclasses
+import multiprocessing
+import pickle
+import os
 import resource
 import time
 from dataclasses import dataclass, field
@@ -67,9 +70,32 @@ class RunResult:
     notes: list[str] = field(default_factory=list)
 
 
+MAX_WORKERS = 8  # each fit is one core; more mainly adds memory pressure
+_FORKED: tuple | None = None  # (pipeline, clips) inherited by forked workers; stage closures cannot be pickled
+
+
+def default_workers() -> int:
+    return int(os.environ.get("MWA_MOTION_WORKERS") or min(MAX_WORKERS, max(1, (os.cpu_count() or 2) // 2)))
+
+
+def _portable(cause: BaseException) -> BaseException:
+    """The original exception when a worker can send it back, else its type and message."""
+    try:
+        pickle.loads(pickle.dumps(cause))
+        return cause
+    except Exception:
+        return RuntimeError(f"{type(cause).__name__}: {cause}")
+
+
+def _run_group(indices: list[int]) -> list[tuple]:
+    pipeline, clips = _FORKED
+    return [pipeline._run_one(i, clips[i]) for i in indices]
+
+
 class Pipeline:
-    def __init__(self, stages: StageSet, cache_dir: Path, policy: Policy = Policy()):
+    def __init__(self, stages: StageSet, cache_dir: Path, policy: Policy = Policy(), workers: int | None = None):
         self.stages, self.policy = stages, policy
+        self.workers = workers or default_workers()
         self.runner = StageRunner(Path(cache_dir) / "stages")
         self.gate = ResourceGate(Path(cache_dir) / "locks", policy.cpu_slots, policy.gpu_wait_s)
         self.records: list[StageRecord] = []
@@ -153,16 +179,58 @@ class Pipeline:
             best = dataclasses.replace(best, meta={**best.meta, "render": art})
         return best
 
+    def _run_one(self, index: int, clip: SourceClip) -> tuple:
+        """One candidate with its own records and notes. Failures travel as plain values."""
+        start, notes = len(self.records), []
+        try:
+            outcome, failed = self.run_candidate(clip, f"{clip.exercise_key}#{index}", notes), None
+        except StageError as exc:  # one bad candidate must not stop the others
+            outcome, failed = None, (exc.stage, exc.candidate, _portable(exc.cause))
+        return index, outcome, failed, self.records[start:], notes
+
+    def _run_all(self, clips: list[SourceClip]) -> list[tuple]:
+        """Candidates in clip order, run in parallel processes. When videos alone cannot fill the workers, the
+        windows of one video run in parallel too, after the parent has computed their shared source analysis
+        once for the forks to inherit. The GPU lock still serializes GPU stages."""
+        global _FORKED
+        groups: dict[tuple, list[int]] = {}
+        for i, clip in enumerate(clips):
+            groups.setdefault((clip.video_sha, clip.registration_sha), []).append(i)
+        split = len(groups) < self.workers
+        workers = min(self.workers, len(clips) if split else len(groups))
+        if workers <= 1 or "fork" not in multiprocessing.get_all_start_methods():
+            return [self._run_one(i, clip) for i, clip in enumerate(clips)]
+        if split:
+            start = len(self.records)
+            for indices in (g for g in groups.values() if len(g) > 1):
+                clip = clips[indices[0]]
+                try:
+                    self._call("source", f"{clip.exercise_key}#{indices[0]}", 0, clip)
+                except StageError:
+                    pass  # the worker repeats the call and reports the failure for its candidate
+            del self.records[start:]
+        tasks = [[i] for i in range(len(clips))] if split else list(groups.values())
+        _FORKED = (self, clips)
+        try:
+            with multiprocessing.get_context("fork").Pool(workers) as pool:
+                rows = [row for group in pool.map(_run_group, tasks, chunksize=1) for row in group]
+        finally:
+            _FORKED = None
+        for row in rows:
+            self.records.extend(row[3])
+        return sorted(rows, key=lambda row: row[0])
+
     def run(self, clips: list[SourceClip]) -> RunResult:
         cands: list[Candidate] = []
         failures: list[StageError] = []
         notes: list[str] = []
-        for i, clip in enumerate(clips):
-            label = f"{clip.exercise_key}#{i}"
-            try:
-                cands.append(self.run_candidate(clip, label, notes))
-            except StageError as exc:  # one bad candidate must not stop the others
-                failures.append(exc)
+        for _, candidate, failed, _, said in self._run_all(clips):
+            notes.extend(said)
+            if failed:
+                stage, label, cause = failed
+                failures.append(StageError(stage, label, cause))
+            else:
+                cands.append(candidate)
         accepted = [c for c in cands if c.verdict.accepted]
         winner = None
         if accepted:

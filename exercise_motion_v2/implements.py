@@ -4,15 +4,26 @@ from scipy.spatial.transform import Rotation
 
 HANDLE_HALF_M = .075
 HANDLE_RADIUS_M = .015
+BAR_RADIUS_M = .020
+# Joint centre height above the floor when a knee or hand carries weight.
+BODY_CONTACT_HEIGHT_M = {"left_knee": .06, "right_knee": .06, "left_wrist": .035, "right_wrist": .035}
+# Declared equipment kind -> held implement family solved by physics and drawn by render.
+HELD_KINDS = {"BARBELL": "BARBELL", "PLATELOADEDCABLE": "CABLE", "CABLE": "CABLE", "RINGS": "RINGS"}
+FREE_WEIGHTS = ("DUMBBELLS", "DUMBBELL")
 
 
 def equipment_kinds(equipment):
     """Keep the geometry declaration identical at input and export."""
     kinds = set(equipment)
-    if (len(kinds) != len(equipment) or kinds - {"DUMBBELLS", "DUMBBELL", "BENCH"}
-            or {"DUMBBELLS", "DUMBBELL"} <= kinds):
+    if (len(kinds) != len(equipment) or kinds - {*FREE_WEIGHTS, *HELD_KINDS, "BENCH", "RACK"}
+            or len(kinds & {*FREE_WEIGHTS, *HELD_KINDS}) > 1 or ("RACK" in kinds and "BARBELL" not in kinds)):
         raise ValueError("unsupported equipment declaration")
     return kinds
+
+
+def held_implement(equipment) -> str | None:
+    """The bar, cable or ring family physics must solve, if the declaration has one."""
+    return next((family for kind, family in HELD_KINDS.items() if kind in equipment), None)
 
 
 def grip_rotations(axis):
