@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..contracts import PERSON_JUMP_TORSOS
 from .cycle import DOMINANT, RANGE_RETENTION, closest_repetition, propose_cycles
 
 MARGIN_S = 0.25     # room for the 3D cut to settle the exact endpoints
 CHUNK_S = 16.0      # longest stretch searched at once; chunks overlap by half
 SHOT_JUMP = 0.12    # mean joint displacement between frames (image heights) that means a cut
-JUMP_TORSOS = 0.75  # torso-centre step that means another person or shot
 MAX_GAP_S = 0.5     # longest dropout inside one shot
 SEEN_RATIO = 0.8    # share of a window in which the moving joints must be detected
 MAX_UNMEASURED_S = 12.0  # longest clip reviewed as one repetition when none could be measured
@@ -67,7 +67,7 @@ def shots(frames: list[dict], aspect: float) -> list[tuple[int, int]]:
         here = _torso(joints, aspect)
         cut = last is None or frame["sourceTimeSec"] - frames[last]["sourceTimeSec"] > MAX_GAP_S
         if not cut and here and torso:
-            cut = np.linalg.norm(here[0] - torso[0]) > JUMP_TORSOS * torso[1]
+            cut = np.linalg.norm(here[0] - torso[0]) > PERSON_JUMP_TORSOS * torso[1]
         if not cut:
             step = _step(frames[last]["joints"], joints, aspect)
             cut = step is None or step > SHOT_JUMP

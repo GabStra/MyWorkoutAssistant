@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .. import resources
 from . import cache
 
 COCO_JOINTS = {5: "left_shoulder", 6: "right_shoulder", 7: "left_elbow", 8: "right_elbow", 9: "left_wrist",
@@ -20,6 +21,7 @@ COCO_JOINTS = {5: "left_shoulder", 6: "right_shoulder", 7: "left_elbow", 8: "rig
                15: "left_ankle", 16: "right_ankle"}
 MIN_JOINT_CONFIDENCE = 0.35
 MAX_MISSING_FRAME_RATIO = 0.1
+DETECT_BATCH = 8
 
 
 def _sha(path: Path) -> str:
@@ -34,7 +36,16 @@ def _write(path: Path, document: dict) -> Path:
 
 
 def _probe(video: Path) -> tuple[int, int, float, list[float]]:
-    """(width, height, average fps, presentation time of every decoded frame)."""
+    """(width, height, average fps, presentation time of every decoded frame).
+
+    Listing frame times decodes the whole video, so one file is probed once per process.
+    """
+    stat = Path(video).stat()
+    return _probe_file(Path(video), stat.st_size, stat.st_mtime_ns)
+
+
+@functools.lru_cache(maxsize=32)
+def _probe_file(video: Path, size: int, modified_ns: int) -> tuple[int, int, float, list[float]]:
     command = ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                "stream=width,height,avg_frame_rate:frame=best_effort_timestamp_time", "-of", "json", str(video)]
     doc = json.loads(subprocess.run(command, capture_output=True, check=True, timeout=300).stdout)
@@ -115,6 +126,27 @@ def _detector(model: str):
     return YOLO(model)
 
 
+resources.on_release("detector", lambda: _detector.cache_clear())
+
+
+def detect_batches(model: str, images):
+    """(image, result) for every image, inferred in batches; the card is free while frames decode."""
+    batch: list = []
+
+    def infer():
+        results = resources.run_on_card("detector", lambda: _detector(model)(batch, verbose=False),
+                                        resources.DETECT_MIB)
+        yield from zip(batch, results)
+
+    for image in images:
+        batch.append(image)
+        if len(batch) == DETECT_BATCH:
+            yield from infer()
+            batch = []
+    if batch:
+        yield from infer()
+
+
 def detect_pose(video: Path, clock_path: Path, out: Path, *, model: str) -> Path:
     """Write the detector envelope for ``video``. Too many empty frames marks it unresolved (fails closed).
 
@@ -130,11 +162,9 @@ def detect_pose(video: Path, clock_path: Path, out: Path, *, model: str) -> Path
     shared = cache.entry("detections", "detector_pose.json", video_sha, clock_sha, model, _code())
     if shared.exists():
         return cache.copy(shared, out)
-    detector = _detector(model)
     width, height, fps, _ = _probe(video)
     frames, exposures, previous, missing = [], [], None, 0
-    for n, image in enumerate(_frames(video, width, height)):
-        result = detector(image, verbose=False)[0]
+    for n, (_, result) in enumerate(detect_batches(model, _frames(video, width, height))):
         joints, confidence = {}, {}
         if result.keypoints is not None and len(result.boxes):
             boxes = result.boxes.xyxy.cpu().numpy()

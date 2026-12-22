@@ -12,19 +12,6 @@ import numpy as np
 from ..sampling import sample, sample_many
 
 
-def cursor_for_time(t_s: float, fps: float, count: int, wrap: bool) -> float:
-    """Playback time (seconds since clip start) to a fractional cursor."""
-    c = t_s * fps
-    return float(c % count) if wrap else float(min(max(c, 0.0), count - 1.0))
-
-
-def cursor_grid(count: int, wrap: bool, per_frame: int = 1) -> np.ndarray:
-    """Uniform cursors covering one playback period, including the seam interval when wrapping."""
-    span = count if wrap else count - 1
-    grid = np.arange(span * per_frame) / per_frame
-    return grid if wrap else np.append(grid, count - 1.0)
-
-
 def phase_cursors(count: int, wrap: bool, phases: int = 4) -> list[float]:
     """Cursors for per-phase view captures: evenly spaced phases plus both sides of the wrap."""
     span = count if wrap else count - 1

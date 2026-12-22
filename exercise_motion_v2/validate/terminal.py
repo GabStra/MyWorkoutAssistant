@@ -62,8 +62,10 @@ def seam_checks(art: Artifact, seam: Mapping[str, Any] | None) -> list[Check]:
     if seam is None:
         return [Check("missing:seam", False, 0.0, 1.0, OWNER)]
     ratio = seam["endpointMaxDistance"] / _body_height(art.joints)
-    return [Check("terminal:loop_endpoint", ratio <= policy.SEAM_ENDPOINT_SEVERE_BODY_RATIO, float(ratio),
-                  policy.SEAM_ENDPOINT_SEVERE_BODY_RATIO, OWNER)]
+    # a step that is both large on the body and unlike the clip's own steps is a visible jump
+    jump = ratio > policy.SEAM_STEP_BODY_RATIO and seam["seamToMedianStepRatio"] > policy.SEAM_STEP_RATIO
+    limit = policy.SEAM_STEP_BODY_RATIO if jump else policy.SEAM_ENDPOINT_SEVERE_BODY_RATIO
+    return [Check("terminal:loop_endpoint", ratio <= limit, float(ratio), limit, OWNER)]
 
 
 def seam_known_gaps(art: Artifact, seam: Mapping[str, Any] | None) -> tuple[str, ...]:

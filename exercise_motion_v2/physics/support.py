@@ -113,15 +113,19 @@ def infer_bench(points: np.ndarray, names, shell: np.ndarray | None = None) -> l
         Pad("seat", hinge + forward * seat_len / 2, np.column_stack((forward, UP, side)),
             seat_len / 2, half_z, ("left_hip", "right_hip")),
     ]
-    return [_centre_on_shell(shell, p) for p in pads]
+    return [_seat_under_shell(shell, p) for p in pads]
 
 
-def _centre_on_shell(shell: np.ndarray, pad: Pad) -> Pad:
-    """Move the pad along its normal to the midpoint of the shell's extreme gaps in its footprint."""
+def _seat_under_shell(shell: np.ndarray, pad: Pad) -> Pad:
+    """Move the pad along its normal until the resting trunk touches it in every frame.
+
+    The cushion takes up the variation as compression, up to the penetration limit; only a trunk whose
+    gap varies more than that leaves the pad.
+    """
     gaps = pad_gaps(shell, pad).gap_m
     if not np.isfinite(gaps).all():
         raise ValueError("bench footprint misses torso shell")
     # One stationary plane for the entire clip. Bound compression at the deepest
     # source key and leave one lift-tolerance of clearance for interpolation.
-    shift = min((gaps.min() + gaps.max()) / 2, gaps.min() + PENETRATION_LIMIT_M - LIFT_TOLERANCE_M)
+    shift = min(gaps.max(), gaps.min() + PENETRATION_LIMIT_M - LIFT_TOLERANCE_M)
     return replace(pad, center=pad.center + float(shift) * pad.axes[:, 1])

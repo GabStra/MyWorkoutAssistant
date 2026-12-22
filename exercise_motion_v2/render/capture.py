@@ -10,11 +10,6 @@ from .legacy import VIEWS, review_images
 from .sampler import phase_cursors
 
 
-def capture_jobs(count: int, wrap: bool, phases: int = 4) -> list[tuple[str, float]]:
-    cursors = phase_cursors(count, wrap, phases)
-    return [(view, cursor) for view in VIEWS for cursor in cursors]
-
-
 def image_name(view: str, cursor: float) -> str:
     return f"{view}{int(round(cursor * 1000)):06d}.png"
 

@@ -247,9 +247,6 @@ def test_generation_gaps_follow_supported_equipment():
 
 def test_faceless_figure_reading_states_its_facing():
     from exercise_motion_v2.orchestrate import final_review
-    from exercise_motion_v2.render.views import VIEWS
-    # The prompt's "faces you / facing right" holds only while +x and +z run right in the front and side views.
-    assert VIEWS["front"][0] == 0 and VIEWS["side"][0] == 2
     assert "facing to the right" in final_review.FIGURE
     joints = {"left_shoulder": [.2, 1.4, 0], "right_shoulder": [-.2, 1.4, 0],
               "left_hip": [.1, .9, 0], "right_hip": [-.1, .9, 0]}

@@ -1,8 +1,8 @@
 """Reuse a healthy local llama-server or start one with the settings the vision model was validated with.
 
 The values port legacy's ``llama_defaults``. ``--image-min-tokens`` is the one that changes judgement: without
-it Qwen-VL answers review questions from a few hundred tokens per image. On two GPUs the language model runs
-on the second card and the vision encoder on the first, so GVHMR keeps the first card's memory.
+it Qwen-VL answers review questions from a few hundred tokens per image. On two GPUs the whole model, vision
+encoder included, runs on the second card: reviews overlap reconstruction, which needs all of the first.
 """
 from __future__ import annotations
 
@@ -52,6 +52,16 @@ def chat(url: str, prompt: str, images: Sequence[bytes], timeout_s: float, schem
         raise ClientError(str(exc)) from exc
 
 
+class LlamaCppClient:
+    """``chat`` bound to one server and one reply schema."""
+
+    def __init__(self, schema: dict, base_url: str = "http://127.0.0.1:8090"):
+        self.schema, self.url = schema, base_url
+
+    def ask(self, prompt: str, images: Sequence[bytes], timeout_s: float) -> str:
+        return chat(self.url, prompt, images, timeout_s, self.schema, "review")
+
+
 def healthy(url: str) -> bool:
     try:
         with urllib.request.urlopen(url.rstrip("/") + "/health", timeout=3) as response:
@@ -76,8 +86,8 @@ def command(port: int) -> list[str]:
         newer if newer.is_file() else REPOSITORY / "tools/llama.cpp/llama-server")
     model = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MODEL") or str(models / "Qwen3.5-9B-Q6_K.gguf")
     mmproj = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MMPROJ") or str(models / "mmproj-BF16.gguf")
-    # Two cards: all layers on the second. One card: let llama.cpp fit around whatever else is loaded.
-    placement = ["-ngl", "99", "--device", "CUDA1", "--mmproj-device", "CUDA0"] if _gpus() > 1 else []
+    # Two cards: everything on the second. One card: let llama.cpp fit around whatever else is loaded.
+    placement = ["-ngl", "99", "--device", "CUDA1", "--mmproj-device", "CUDA1"] if _gpus() > 1 else []
     return [binary, "-m", model, "--mmproj", mmproj, "--host", "127.0.0.1", "--port", str(port),
             *SETTINGS, *placement]
 

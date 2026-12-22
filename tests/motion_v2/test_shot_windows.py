@@ -1,9 +1,7 @@
 import numpy as np
 
-from exercise_motion_v2.orchestrate.final_review import PERSON_JUMP_TORSOS
 from exercise_motion_v2.source import repetition_spans, shots
 from exercise_motion_v2.source.cycle import range_joints
-from exercise_motion_v2.source.repetition import JUMP_TORSOS
 
 
 def _frame(i, x):
@@ -15,7 +13,6 @@ def test_shots_break_on_another_person_but_not_on_a_dropout():
     xs = [.3] * 10 + [None] * 2 + [.3] * 8 + [.7] * 10
     frames = [_frame(i, x) for i, x in enumerate(xs)]
     assert shots(frames, 16 / 9) == [(0, 20), (20, 30)]
-    assert JUMP_TORSOS == PERSON_JUMP_TORSOS  # search and source review agree on continuity
 
 
 def _curl(i, hidden, depth=1.0):

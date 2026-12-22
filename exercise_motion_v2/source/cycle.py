@@ -239,7 +239,12 @@ def _rest_choices(first, stop):
 
 
 def propose_alternating_cycles(points, names, fps, *, max_candidates=5):
-    """Ranked loops holding one excursion of each side, cut in the rest before and after the pair."""
+    """Ranked loops holding one excursion of each side, cut in the rest before and after the pair.
+
+    Seam gates match single repetitions: support joints decide closability, the hands are free. When no cut
+    passes them, the best-matching one is returned and the fit and its gates own the seam, as for
+    ``closest_repetition``.
+    """
     if len(points) < 6 or not np.isfinite(points).all():
         return []
     report = analyse(points, names)
@@ -247,7 +252,17 @@ def propose_alternating_cycles(points, names, fps, *, max_candidates=5):
         return []
     scale, velocity = body_scale(points, names), smoothed_velocity(points, fps)
     ordered = sorted((first, stop, side) for side, found in enumerate(report.episodes) for first, stop in found)
-    accepted = []
+    support = [i for i, n in enumerate(names) if n == ROOT or n.endswith(SUPPORT_SUFFIXES)]
+
+    def closable(start, stop):
+        window = points[start:stop][:, support]
+        velocity_at = smoothed_velocity(window, fps)
+        return (_endpoint_gap(points, start, stop) <= ENDPOINT_GAP_BODY_RATIO * scale
+                and seam_wrap_ratio(window, fps, scale) <= MAX_SUPPORT_WRAP_RATIO
+                and np.linalg.norm(velocity_at[0] - velocity_at[-1], axis=-1).max()
+                <= 2 * VELOCITY_JUMP_BODY_RATIO * scale)
+
+    accepted, closest = [], []
     for i in range(len(ordered) - 1):
         (begin, _, first_side), (_, end, second_side) = ordered[i], ordered[i + 1]
         if first_side == second_side:
@@ -256,12 +271,14 @@ def propose_alternating_cycles(points, names, fps, *, max_candidates=5):
         upper = ordered[i + 2][0] if i + 2 < len(ordered) else len(points)
         if begin <= lower or end >= upper:
             continue  # the clip opens or closes mid-excursion: there is no rest to cut in
-        options = [(float(_score(points, velocity, start, stop, fps, scale)), start, stop)
-                   for start in _rest_choices(lower, begin - 1) for stop in _rest_choices(end + 1, upper)
-                   if _endpoint_gap(points, start, stop) <= ENDPOINT_GAP_BODY_RATIO * scale
-                   and seam_wrap_ratio(points[start:stop], fps, scale) <= MAX_SUPPORT_WRAP_RATIO
-                   and not loop_problem(points[start:stop], names)]
+        cuts = [(float(_score(points, velocity, start, stop, fps, scale)), start, stop)
+                for start in _rest_choices(lower, begin - 1) for stop in _rest_choices(end + 1, upper)
+                if not loop_problem(points[start:stop], names)]
+        options = [cut for cut in cuts if closable(*cut[1:])]
         if options:
             score, start, stop = min(options)
             accepted.append(Cycle(start, stop, score, _endpoint_gap(points, start, stop)))
-    return sorted(accepted, key=lambda c: c.score)[:max_candidates]
+        elif cuts:
+            _, score, start, stop = min((_endpoint_gap(points, a, b), c, a, b) for c, a, b in cuts)
+            closest.append(Cycle(start, stop, score, _endpoint_gap(points, start, stop)))
+    return sorted(accepted or closest, key=lambda c: c.score)[:max_candidates]

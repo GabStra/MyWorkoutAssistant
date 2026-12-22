@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..contracts import Artifact, Check, DenseSamples, digest
+from ..contracts import Artifact, Check, DenseSamples
 from . import kinematics, policy
 
 OWNER = "validate.dense"
@@ -31,10 +31,6 @@ def margin_families(samples: DenseSamples, art: Artifact) -> dict[str, np.ndarra
         families["knot_pose"] = policy.RIG_CONSISTENCY_METERS - np.linalg.norm(knots - art.joints[: len(knots)], axis=-1).max(axis=-1)
     families.update({f"producer:{k}": np.asarray(v, dtype=float) for k, v in samples.margins.items()})
     return families
-
-
-def margin_digest(families: dict[str, np.ndarray]) -> str:
-    return digest({name: np.asarray(v) for name, v in sorted(families.items())})
 
 
 def dense_checks(samples: DenseSamples | None, art: Artifact, offset: float) -> list[Check]:

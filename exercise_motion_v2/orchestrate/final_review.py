@@ -21,8 +21,9 @@ from typing import Sequence
 
 import numpy as np
 
+from ..contracts import PERSON_JUMP_TORSOS
 from ..discovery import edge
-from ..discovery.llama_server import chat
+from ..discovery.llama_server import LlamaCppClient
 from ..discovery.model import ClientError, ModelClient, Window
 from ..discovery.reply import extract_json
 
@@ -31,7 +32,6 @@ PERSON_WIDTH = 1280  # at 640 a distant person's hand height is misread
 ATTEMPTS = 3
 TIMEOUT_S = 180.0
 REASON_LIMIT = 240
-PERSON_JUMP_TORSOS = 0.75  # torso-centre step between adjacent frames that means another person
 
 SOURCE_CRITERIA = {
     "sameExercise": "The person performs the named exercise as defined.",
@@ -78,7 +78,7 @@ READ_PROMPT = ("Look only at this picture of {}. Report exactly what is visible.
                "exercise.")
 PERSON = "a person exercising"
 # The mannequin has no face, so its facing must be stated: unstated, the model reads hands in front of it as behind.
-# render.views puts the figure's forward axis towards the viewer in front views and to the right in side views.
+# The review renderer puts the figure's forward axis towards the viewer in front views and to the right in side views.
 FIGURE = ("one faceless 3D mannequin shown twice: in the left half it faces you, in the right half it is seen in "
           "profile facing to the right, so its chest and toes point right")
 # Disagreements a single-frame reading produces on correct renders; beyond these the render differs.
@@ -204,15 +204,9 @@ def schema(stage: str) -> dict:
                            "reason": {"type": "string", "maxLength": REASON_LIMIT}}}
 
 
-class VisionClient:
-    """llama-server chat call constrained to one stage's verdict schema."""
-
-    def __init__(self, stage: str, base_url: str = "http://127.0.0.1:8090"):
-        self.url = base_url
-        self.schema = reading_schema() if stage == "output" else schema(stage)
-
-    def ask(self, prompt: str, images: Sequence[bytes], timeout_s: float) -> str:
-        return chat(self.url, prompt, images, timeout_s, self.schema, "review")
+def vision_client(stage: str, base_url: str = "http://127.0.0.1:8090") -> LlamaCppClient:
+    """A client constrained to one stage's verdict schema."""
+    return LlamaCppClient(reading_schema() if stage == "output" else schema(stage), base_url)
 
 
 def parse_verdict(stage: str, text: str) -> tuple[dict[str, bool], str] | None:

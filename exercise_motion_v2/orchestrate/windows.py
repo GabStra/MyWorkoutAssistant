@@ -12,13 +12,32 @@ from typing import Iterator
 
 from ..reconstruct import cache as shared, observe
 from ..source import mirrored_parts, repetition_spans
+from .emit import slugify
 
 SEARCH_FPS = 10.0
 MAX_ALTERNATIVES = 4
 
 
-def sampled_pose(video: Path, cache: Path, model: str) -> tuple[list[dict], float]:
-    """(detector frames at about ``SEARCH_FPS``, width over height) of the whole ``video``."""
+def _from_detection(record: Path, video_sha: str, model: str, stride: int, fps: float) -> list[dict] | None:
+    """Frames sampled from an every-frame detection of the whole video, if ``record`` is one."""
+    if not record.exists():
+        return None
+    kept = json.loads(record.read_text())
+    clock = record.parent / f"{record.parent.name}.source_frame_clock.json"
+    if kept.get("detectorModel") != model or not clock.exists():
+        return None
+    exposures = json.loads(clock.read_text())
+    if exposures["sourceVideoSha256"] != video_sha or exposures["frames"][0]["sourceFrameIndex"] != 0:
+        return None
+    return [{"sourceTimeSec": n / fps, "joints": frame["joints"]}
+            for n, frame in enumerate(kept["pose"]["frames"]) if not n % stride]
+
+
+def sampled_pose(video: Path, cache: Path, model: str, detection: Path | None = None) -> tuple[list[dict], float]:
+    """(detector frames at about ``SEARCH_FPS``, width over height) of the whole ``video``.
+
+    ``detection`` is the whole-video detector record, when one was already made; it saves a second decode.
+    """
     digest = hashlib.sha256(Path(video).read_bytes()).hexdigest()
     stored = shared.entry("detections", "video_pose.json", digest, model, SEARCH_FPS, observe._code())
     if not cache.exists() and stored.exists():
@@ -27,13 +46,16 @@ def sampled_pose(video: Path, cache: Path, model: str) -> tuple[list[dict], floa
         kept = json.loads(cache.read_text())
         if (kept["video"], kept["model"]) == (digest, model):
             return kept["frames"], kept["aspect"]
-    width, height, fps, _ = observe._probe(video)
+    width, height, fps, times = observe._probe(video)
     stride = max(1, round(fps / SEARCH_FPS))
-    detector, frames, previous = observe._detector(model), [], None
-    for n, image in enumerate(observe._frames(video, width, height)):
-        if n % stride:
-            continue
-        result = detector(image, verbose=False)[0]
+    frames, previous = [], None
+    whole = _from_detection(detection, digest, model, stride, fps) if detection else None
+    if whole is not None and len(whole) == len(times[::stride]):
+        observe._write(cache, {"video": digest, "model": model, "aspect": width / height, "frames": whole})
+        shared.copy(cache, stored)
+        return whole, width / height
+    sampled = (image for n, image in enumerate(observe._frames(video, width, height)) if not n % stride)
+    for n, (_, result) in enumerate(observe.detect_batches(model, sampled)):
         joints = {}
         if result.keypoints is not None and len(result.boxes):
             boxes = result.boxes.xyxy.cpu().numpy()
@@ -42,7 +64,7 @@ def sampled_pose(video: Path, cache: Path, model: str) -> tuple[list[dict], floa
             joints = {observe.COCO_JOINTS[k]: [float(x) / width, float(y) / height]
                       for k, (x, y, score) in enumerate(result.keypoints.data[person].cpu().numpy())
                       if k in observe.COCO_JOINTS and score >= observe.MIN_JOINT_CONFIDENCE}
-        frames.append({"sourceTimeSec": n / fps, "joints": joints})
+        frames.append({"sourceTimeSec": n * stride / fps, "joints": joints})
     cache.parent.mkdir(parents=True, exist_ok=True)
     observe._write(cache, {"video": digest, "model": model, "aspect": width / height, "frames": frames})
     shared.copy(cache, stored)
@@ -61,7 +83,11 @@ def alternatives(a, state: dict, clips: list) -> Iterator[dict]:
     if contract.get("completionMode", "return_to_start") != "return_to_start":
         return
     first = state["selected"][0]
-    frames, aspect = sampled_pose(Path(first["video"]), a.out_dir / "video_pose.json", a.pose_model)
+    whole = None
+    if first["start"] == 0 and first["end"] <= 0:
+        name = slugify(f"{first['id']}-{first['start']:.3f}")
+        whole = a.out_dir / "candidates-input" / name / "detector_pose.json"
+    frames, aspect = sampled_pose(Path(first["video"]), a.out_dir / "video_pose.json", a.pose_model, whole)
     tried = [row.get("repetition") or [row["start"], row["end"] or float("inf")]
              for row in state["selected"]]
     closing = repetition_spans(frames, aspect, limit=MAX_ALTERNATIVES + len(tried), closing_only=True)

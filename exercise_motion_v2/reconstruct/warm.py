@@ -15,6 +15,7 @@ import threading
 import uuid
 from pathlib import Path
 
+from .. import resources
 from .container import static_joints
 from .edge import GvhmrDocker, sha256_file
 
@@ -52,10 +53,17 @@ class _Worker:
             self.close(kill=True)
             raise TimeoutError(f"GVHMR worker exceeded {timeout_s:.0f}s; see {self.log.name}") from None
         if not line:
-            raise RuntimeError(f"GVHMR worker exited; see {self.log.name}")
+            cause = " (CUDA out of memory)" if "out of memory" in self._log_tail() else ""
+            raise RuntimeError(f"GVHMR worker exited{cause}; see {self.log.name}")
         reply = json.loads(line)
         if not reply["ok"]:
             raise RuntimeError(f"GVHMR job failed: {reply['error']}")
+
+    def _log_tail(self) -> str:
+        try:
+            return Path(self.log.name).read_bytes()[-4000:].decode(errors="replace").lower()
+        except OSError:
+            return ""
 
     def alive(self) -> bool:
         return self.process.poll() is None
@@ -85,6 +93,7 @@ class WarmGvhmr:
             self._free.put((device, None))  # containers start on first use
         self._workers: list[_Worker] = []
         atexit.register(self.close)
+        resources.on_release("gvhmr", self.close)  # a released worker restarts on its next clip
 
     def deps(self) -> dict[str, str]:
         return {**self.config.deps(), "worker": sha256_file(CONTAINER_DIR / "serve.py")}
@@ -94,7 +103,9 @@ class WarmGvhmr:
         if pkl.exists() and static_joints.attached(pkl):
             return pkl
         device, worker = self._free.get()
-        try:
+
+        def reconstruct_clip():
+            nonlocal worker
             if worker is None or not worker.alive():
                 worker = _Worker(self.config, device, self.state_dir / uuid.uuid4().hex[:8])
                 self._workers.append(worker)
@@ -111,6 +122,11 @@ class WarmGvhmr:
                 partial.replace(pkl)
             finally:
                 shutil.rmtree(folder, ignore_errors=True)
+
+        try:
+            loaded = worker is not None and worker.alive()
+            resources.run_on_card("gvhmr", reconstruct_clip,
+                                  resources.GVHMR_JOB_MIB if loaded else resources.GVHMR_LOAD_MIB)
         finally:
             self._free.put((device, worker))
         return pkl

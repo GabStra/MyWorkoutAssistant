@@ -23,6 +23,9 @@ ORDER = 4
 RANGE_KEPT = 0.95
 RANGE_FLOOR_M = 0.02  # smaller excursions are indistinguishable from jitter
 NEGLIGIBLE_M = 2e-4
+# Endpoint drift up to this share of body height is closed. A larger break means the window is not one
+# repetition; it is left for the loop gates to reject.
+CLOSABLE_BODY_RATIO = 0.06
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,62 @@ def _lowpass(values: np.ndarray, rate: float, cyclic: bool) -> np.ndarray:
     return smooth + ramp
 
 
+def _pin_leg(closed: np.ndarray, points: np.ndarray, names, side: str, weight: np.ndarray) -> None:
+    """Put a standing foot back on its own track (its drift ramped out) and re-bend the knee to reach it."""
+    hip, knee, ankle, foot = (names.index(f"{side}_{part}") for part in ("hip", "knee", "ankle", "foot"))
+    target = points[:, ankle] + weight * (points[0, ankle] - points[-1, ankle])
+    upper = np.median(np.linalg.norm(points[:, knee] - points[:, hip], axis=1))
+    lower = np.median(np.linalg.norm(points[:, ankle] - points[:, knee], axis=1))
+    root = closed[:, hip]
+    reach = np.linalg.norm(target - root, axis=1, keepdims=True)
+    along_leg = (target - root) / np.maximum(reach, 1e-9)
+    distance = np.clip(reach, abs(upper - lower) + 1e-4, upper + lower - 1e-6)
+    along = (upper ** 2 - lower ** 2 + distance ** 2) / (2 * distance)
+    bend = closed[:, knee] - root
+    bend = bend - np.sum(bend * along_leg, axis=1, keepdims=True) * along_leg
+    bend = bend / np.maximum(np.linalg.norm(bend, axis=1, keepdims=True), 1e-9)
+    closed[:, knee] = root + along * along_leg + np.sqrt(np.maximum(upper ** 2 - along ** 2, 0.0)) * bend
+    closed[:, ankle] = root + distance * along_leg
+    closed[:, foot] = closed[:, ankle] + points[:, foot] - points[:, ankle]
+
+
+def close_loop(joints: np.ndarray, names: tuple[str, ...], supported: Iterable[str] = ()) -> np.ndarray:
+    """Spread a cycle's endpoint drift over every frame, so the wrap step matches the steps beside it.
+
+    Source noise and drift leave the last frame short of the first, and nothing else closes that: the
+    solver has no wrap term and filtering preserves it. A linear share per frame in bone-offset space keeps
+    bone lengths exact. A blend of offsets still shifts a planted foot by millimetres, so ``supported`` feet
+    are pinned to their own track afterwards.
+    """
+    points = np.asarray(joints, float)
+    parents = rig.parents_for(tuple(names))
+    lengths = np.array([0.0 if p < 0 else np.median(np.linalg.norm(points[:, j] - points[:, p], axis=1))
+                        for j, p in enumerate(parents)])
+    skeleton = rig.Rig(tuple(names), parents, lengths)
+    params = rig.observed_params(points, skeleton)
+    pace = 0.5 * (params[1] - params[0] + params[-1] - params[-2])
+    excess = params[0] - params[-1] - pace
+    # Move no more than needed: a wrap step within the cycle's own typical step of the pace is ordinary motion.
+    shape = (len(params), len(names), 3)
+    typical = np.median(np.linalg.norm(np.diff(params.reshape(shape), axis=0), axis=2), axis=0)
+    size = np.maximum(np.linalg.norm(excess.reshape(shape[1:]), axis=1), 1e-12)
+    keep = np.repeat(np.clip(1.0 - typical / size, 0.0, 1.0), 3)
+    excess = excess * keep
+    if not np.any(excess):
+        return joints
+    weight = np.linspace(-0.5, 0.5, len(params))[:, None]
+    closed = rig.forward(params + weight * excess, skeleton)
+    standing = set(supported)
+    for side in ("left", "right"):
+        if f"{side}_foot" in standing or f"{side}_ankle" in standing:
+            _pin_leg(closed, points, list(names), side, weight)
+    drift = (points[0] - points[-1]) - 0.5 * (points[1] - points[0] + points[-1] - points[-2])
+    height = max(0.01, float(np.median(np.ptp(points[:, :, 1], axis=1))))
+    if np.linalg.norm(drift, axis=1).max() > CLOSABLE_BODY_RATIO * height:
+        return joints
+    return closed
+
+
 def _rms(values: np.ndarray) -> float:
     return float(np.sqrt(np.mean(np.sum(values ** 2, axis=-1))))
 
@@ -62,11 +121,19 @@ def _excursion(joints: np.ndarray, root: int) -> np.ndarray:
 
 def stabilize(joints: np.ndarray, names: tuple[str, ...], times_s: np.ndarray, *, cyclic: bool,
               supported: Iterable[str] = ()) -> Stabilized:
-    """Remove rapid variation from (T, J, 3) joints. ``supported`` names joints resting on a surface."""
+    """Close a cycle's endpoint drift, then remove rapid variation from (T, J, 3) joints.
+
+    ``supported`` names joints resting on a surface. ``applied`` is true when either step changed the track.
+    """
+    closed = None
+    if cyclic and len(joints) >= 4 * ORDER:
+        candidate = close_loop(joints, names, supported)
+        if candidate is not joints:
+            joints = closed = candidate
     points = np.asarray(joints, float)
 
     def keep(reason: str, residual: float = 0.0) -> Stabilized:
-        return Stabilized(joints, False, reason, residual, residual)
+        return Stabilized(joints, closed is not None, reason, residual, residual)
 
     steps = np.diff(np.asarray(times_s, float))
     if len(points) < 4 * ORDER or len(steps) != len(points) - 1:

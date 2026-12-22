@@ -10,19 +10,7 @@ from typing import Sequence
 import numpy as np
 
 from exercise_motion_v2.discovery import policy
-from exercise_motion_v2.discovery.llama_server import chat
 from exercise_motion_v2.discovery.model import ClientError, Source, Window
-from exercise_motion_v2.discovery.reply import reply_schema
-
-
-class LlamaCppClient:
-    """OpenAI-compatible ``/v1/chat/completions`` on a llama-server; deterministic sampling."""
-
-    def __init__(self, base_url: str = "http://127.0.0.1:8090"):
-        self.url = base_url
-
-    def ask(self, prompt: str, images: Sequence[bytes], timeout_s: float) -> str:
-        return chat(self.url, prompt, images, timeout_s, reply_schema(), "review")
 
 
 def _run(cmd: list[str], timeout_s: float) -> bytes:
@@ -115,18 +103,3 @@ class PoseDetector:
             self.model = YOLO(self.model_path)
         results = self.model(list(frames[..., ::-1]), verbose=False)  # ultralytics expects BGR arrays
         return [[k for k in r.keypoints.data.cpu().numpy()] for r in results], w, h
-
-
-def load_exclusions(path: Path) -> dict[str, str]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
-
-
-def save_exclusions(path: Path, exclusions: dict[str, str]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(exclusions, sort_keys=True), encoding="utf-8")
-    tmp.replace(path)

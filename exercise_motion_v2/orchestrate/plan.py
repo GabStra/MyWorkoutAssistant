@@ -1,8 +1,10 @@
 """Opt-in ``generate-plan``: run ``generate`` for every exercise of a workout plan, then package the results.
 
-The launcher is the only GPU user: it prepares (discovery, pose, reconstruction with one warm model set) one
-exercise at a time, while up to ``--jobs`` already prepared exercises fit, review and package on the CPU, each
-in its own process group so one failure or hang never ends the batch. ``plan_status.json`` records every outcome and drives resume. The package keeps the
+The launcher is the only GPU user: up to ``--prepare-jobs`` exercises are prepared side by side (frame cuts,
+decoding and vision reviews overlap; detection, FECO and reconstruction take turns on the card, with one warm
+model set), while up to ``--jobs`` already prepared exercises fit, review and package on the CPU, each in its own
+process group so one failure or hang never ends the batch. ``plan_status.json`` records every outcome with its
+stage wall times and drives resume. The package keeps the
 app's wire format (``movementRef`` + ``exerciseMovements``) and only attaches runs that succeeded.
 """
 from __future__ import annotations
@@ -20,10 +22,12 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 from pathlib import Path
 
 from ..discovery.llama_server import serving
 from ..discovery.model import ClientError
+from .. import resources
 from ..implements import equipment_kinds
 from .emit import slugify
 from . import generate
@@ -49,6 +53,8 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--only", action="append", default=[], help="limit to these exercise names")
     parser.add_argument("--timeout-s", type=float, default=3600.0, help="per exercise; the process group is killed")
     parser.add_argument("--retry-failed", action="store_true")
+    parser.add_argument("--prepare-jobs", type=int, default=max(1, min(3, (os.cpu_count() or 4) // 8)),
+                        help="exercises prepared side by side; they share the GPU card and the vision server")
     parser.add_argument("--jobs", type=int, default=max(1, min(4, (os.cpu_count() or 4) // 7)),
                         help="exercises fitting on the CPU at once")
     add_review_arguments(parser)
@@ -205,13 +211,42 @@ def _arguments(definition: dict, data: bytes, arguments: list[str], a) -> list[s
             *(["--accept-no-visual-review"] if a.accept_no_visual_review else [])]
 
 
+class _PerThread:
+    """``sys.stderr`` that writes to the log chosen by the calling thread (``redirect_stderr`` is process-wide)."""
+
+    def __init__(self, default):
+        self.default, self.local = default, threading.local()
+
+    def write(self, text):
+        return getattr(self.local, "stream", self.default).write(text)
+
+    def flush(self):
+        getattr(self.local, "stream", self.default).flush()
+
+    def __getattr__(self, name):
+        return getattr(self.default, name)
+
+
+@contextlib.contextmanager
+def _logging_to(log):
+    if isinstance(sys.stderr, _PerThread):
+        sys.stderr.local.stream = log
+        try:
+            yield
+        finally:
+            del sys.stderr.local.stream
+    else:
+        with contextlib.redirect_stderr(log):
+            yield
+
+
 def prepare_exercise(line: list[str], backends: dict) -> str:
     """Run the GPU part here. Empty when done, else why; the CPU process then uses whatever was prepared."""
     parser = argparse.ArgumentParser()
     generate.register_parser(parser.add_subparsers())
     ns = parser.parse_args(line)
     try:
-        with (ns.out_dir / "generate.log").open("a") as log, contextlib.redirect_stderr(log):
+        with (ns.out_dir / "generate.log").open("a") as log, _logging_to(log):
             generate.prepare(ns, backends)
     except Exception as exc:  # one exercise must not end the batch
         return f"preparation failed: {type(exc).__name__}: {exc}"
@@ -287,6 +322,14 @@ def _write(path: Path, document: dict) -> None:
     tmp.replace(path)
 
 
+def _preparation_groups(queue: list, jobs: int) -> list[tuple[int, list]]:
+    """(workers, items) sharing one reconstruction model set; discovery loads its own detector, so runs alone."""
+    groups: dict[tuple, list] = {}
+    for item in queue:
+        groups.setdefault(("--static-camera" in item[2], "--video" not in item[2]), []).append(item)
+    return [(1 if discovering else max(1, jobs), items) for (_, discovering), items in sorted(groups.items())]
+
+
 def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a) -> None:
     queue = []
     for definition in definitions:
@@ -313,38 +356,55 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
             rows[key].update(values)
             _write(a.out_dir / STATUS, rows)
 
-    def finish(definition, data, line, problem):
+    def finish(definition, data, line, problem, times):
+        started = time.monotonic()
         try:
             outcome = run_exercise(definition, data, line, a)
         except Exception as exc:
             outcome = {"status": "failed", "reason": f"{type(exc).__name__}: {exc}"}
         if problem and outcome["status"] != "completed":
             outcome["reason"] = f"{outcome['reason']}; {problem}"
+        outcome["timings"] = {**times, "fit_review_package": round(time.monotonic() - started, 3)}
         update(definition["id"], outcome)
         print(f"{definition['name']}: {outcome['status']} {outcome['reason']}", flush=True)
 
     _write(a.out_dir / STATUS, rows)
-    queue.sort(key=lambda item: "--static-camera" in item[2])  # reload the models at most once
     backends: dict = {}
     _STOPPING.clear()
     pool = concurrent.futures.ThreadPoolExecutor(max(1, a.jobs))
-    try:
-        pending = []
-        for definition, data, arguments in queue:
-            update(definition["id"], {"status": "running"})
-            line = _arguments(definition, data, arguments, a)
+    pending: list = []
+
+    def prepare(definition, data, arguments):
+        if _STOPPING.is_set():
+            return
+        times = resources.collect_times()
+        update(definition["id"], {"status": "running"})
+        line = _arguments(definition, data, arguments, a)
+        with resources.timed("prepare"):
             problem = prepare_exercise(line, backends)
-            pending.append(pool.submit(finish, definition, data, line, problem))
-        generate.close_backends(backends)
+        pending.append(pool.submit(finish, definition, data, line, problem, dict(times)))
+
+    stderr, sys.stderr = sys.stderr, _PerThread(sys.stderr)
+    preparing = None
+    try:
+        for workers, group in _preparation_groups(queue, a.prepare_jobs):
+            preparing = concurrent.futures.ThreadPoolExecutor(workers)
+            for future in [preparing.submit(prepare, *item) for item in group]:
+                future.result()
+            preparing.shutdown()
+            generate.close_backends(backends)  # the next group may need differently configured models
         for future in pending:
             future.result()
     except BaseException:
         _STOPPING.set()
+        if preparing:
+            preparing.shutdown(wait=True, cancel_futures=True)  # running GPU jobs end before models close
         pool.shutdown(wait=False, cancel_futures=True)
         for process in list(_RUNNING):
             _kill(process)
         raise
     finally:
+        sys.stderr = stderr
         generate.close_backends(backends)
         pool.shutdown()
 

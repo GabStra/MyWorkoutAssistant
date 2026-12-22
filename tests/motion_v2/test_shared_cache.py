@@ -12,7 +12,7 @@ def test_second_run_reuses_cut_and_detection(tmp_path, monkeypatch):
     class Nobody:
         keypoints, boxes = None, []
 
-    monkeypatch.setattr(observe, "_detector", lambda model: lambda image, verbose: [Nobody()])
+    monkeypatch.setattr(observe, "_detector", lambda model: lambda images, verbose: [Nobody() for _ in images])
     first, clock, _ = observe.cut_window(video, 0.0, 0.0, tmp_path / "a" / "clip.mp4")
     record = observe.detect_pose(first, clock, tmp_path / "a" / "pose.json", model="m")
 

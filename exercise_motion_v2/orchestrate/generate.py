@@ -16,11 +16,14 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import tempfile
 import time
 from pathlib import Path
 
-from ..discovery.llama_server import PARALLEL, serving
+from .. import resources
+from ..discovery.llama_server import PARALLEL, LlamaCppClient, serving
+from ..discovery.reply import reply_schema
 from ..discovery.model import Budget, ClientError, Window
 from ..hold import stable_span
 from ..source import measured_complete, MAX_UNMEASURED_S, longest_shot, mirrored_parts, shots, MARGIN_S, load_evidence, load_raw_clip, repetition_span
@@ -54,6 +57,9 @@ def llama_slot(url: str):
     finally:
         for handle in handles:
             handle.close()
+
+
+_BACKENDS = threading.Lock()
 
 
 class _Queued:
@@ -125,7 +131,7 @@ def current_review(output: Path, videos, contract: dict) -> bool:
 def review_winner(output: Path, videos, contract: dict, three_module: Path, llama_url: str,
                   client=None, render=None) -> str:
     """Empty when the winner's render holds a current passing review, else why it does not."""
-    from .final_review import VisionClient, review_is_current, review_output, save_review
+    from .final_review import vision_client, review_is_current, review_output, save_review
     if current_review(output, videos, contract):
         return ""
     try:
@@ -140,7 +146,7 @@ def review_winner(output: Path, videos, contract: dict, three_module: Path, llam
             stale.unlink()
         render(json.loads(skeleton.read_text()), folder, Path(three_module))
         review = review_output(skeleton, video, window, sorted(folder.glob("*.png")), contract,
-                               _Queued(client or VisionClient("output", llama_url), llama_url))
+                               _Queued(client or vision_client("output", llama_url), llama_url))
         record = output / "review/output_review.json"
         save_review(record, review)
     except Exception as exc:  # fail closed: a review that could not run has not passed
@@ -217,7 +223,7 @@ def _select(a, contract: dict, state: dict, save) -> None:
     if len(state["selected"]) >= a.candidates:
         return
     from ..discovery import edge, run
-    client = edge.LlamaCppClient(a.llama_url)
+    client = LlamaCppClient(reply_schema(), a.llama_url)
     budget = Budget(exercise_budget_s=a.discovery_budget_s) if a.discovery_budget_s else Budget()
     sources = run.list_sources(a.name or a.exercise_key, contract)
     taken = {row["id"] for row in state["selected"]}
@@ -270,9 +276,12 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
     from ..reconstruct.warm import WarmGvhmr
     from ..reconstruct import cache as shared_cache
     from ..reconstruct.observe import cut_window, detect_pose
+    from ..resources import FECO_MIB, run_on_card, timed
     folder = a.out_dir / "candidates-input" / slugify(f"{row['id']}-{row['start']:.3f}")
-    video, clock, fps = cut_window(Path(row["video"]), row["start"], row["end"], folder / f"{folder.name}.mp4")
-    registration = detect_pose(video, clock, folder / "detector_pose.json", model=a.pose_model)
+    with timed("cut"):
+        video, clock, fps = cut_window(Path(row["video"]), row["start"], row["end"], folder / f"{folder.name}.mp4")
+    with timed("detect"):
+        registration = detect_pose(video, clock, folder / "detector_pose.json", model=a.pose_model)
     # One repetition, chosen from the 2D track, before the review and the GPU see the clip.
     contract = json.loads(a.contract.read_text())
     mode = contract.get("completionMode", "return_to_start")
@@ -298,16 +307,19 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
         if span and (len(runs) > 1 or frames[-1]["sourceTimeSec"] - (span[1] - span[0]) > 2 * MARGIN_S):
             start, end = (row["start"] + float(edge) for edge in span)
             folder = folder / "repetition"
-            video, clock, fps = cut_window(Path(row["video"]), start, end, folder / f"{folder.parent.name}.mp4")
-            registration = detect_pose(video, clock, folder / "detector_pose.json", model=a.pose_model)
+            with timed("cut"):
+                video, clock, fps = cut_window(Path(row["video"]), start, end, folder / f"{folder.parent.name}.mp4")
+            with timed("detect"):
+                registration = detect_pose(video, clock, folder / "detector_pose.json", model=a.pose_model)
             row["repetition"] = [round(start, 3), round(end, 3)]
     if a.accept_no_visual_review:
         row["sourceReview"] = "skipped"
     else:  # before reconstruction, so a wrong clip costs no GPU time
-        from .final_review import VisionClient, review_source, save_review, whole_window
-        review = review_source(video, whole_window(video), json.loads(a.contract.read_text()),
-                               _Queued(VisionClient("source", a.llama_url), a.llama_url), registration,
-                               measured=measured)
+        from .final_review import vision_client, review_source, save_review, whole_window
+        with timed("source_review"):
+            review = review_source(video, whole_window(video), json.loads(a.contract.read_text()),
+                                   _Queued(vision_client("source", a.llama_url), a.llama_url), registration,
+                                   measured=measured)
         if measured:
             row["completeness"] = "measured"
         save_review(folder / "source_review.json", review)
@@ -318,20 +330,25 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
         row["sourceReview"] = "passed"
     from ..reconstruct.feco import measure
     document = json.loads(registration.read_text())
-    document["feco"] = measure(video, document["pose"])
+    with timed("feco"):
+        document["feco"] = run_on_card("feco", lambda: _feco_receipt(measure(video, document["pose"])), FECO_MIB)
     if "unavailable" in document["feco"]:
         print(f"FECO unavailable: {document['feco']['unavailable']}", file=sys.stderr)
     registration.write_text(json.dumps(document), encoding="utf-8")
     key = (str(a.bridge_dir), a.static_camera)
-    if key not in backends:  # models load once per batch, not once per clip
-        close_backends(backends)  # one set of models on the GPU at a time
-        backends[key] = WarmGvhmr(GvhmrDocker(a.bridge_dir, static_camera=a.static_camera), a.out_dir / "worker")
-    backend = backends[key]
-    result = reconstruct(video, backend, shared_cache.root() / "reconstruction", body_model_root=a.body_model_root,
-                         fps=fps, source_frame_clock=json.loads(clock.read_text()))
+    with _BACKENDS:  # prepared exercises run side by side and share one warm set
+        if key not in backends:  # models load once per batch, not once per clip
+            close_backends(backends)  # one set of models on the GPU at a time
+            backends[key] = WarmGvhmr(GvhmrDocker(a.bridge_dir, static_camera=a.static_camera), a.out_dir / "worker")
+        backend = backends[key]
+    with timed("reconstruct"):
+        result = reconstruct(video, backend, shared_cache.root() / "reconstruction",
+                             body_model_root=a.body_model_root, fps=fps,
+                             source_frame_clock=json.loads(clock.read_text()))
     raw = load_raw_clip(result.raw_path)
     load_evidence(registration, raw=raw, clock_path=clock)  # fail here, not after the other candidates
-    row["support"] = _attach_support(a, registration, video, result.raw_path, clock)
+    with timed("support"):
+        row["support"] = _attach_support(a, registration, video, result.raw_path, clock)
     return {**entry_base, "video_sha": "", "start_s": 0.0, "end_s": 0.0, "fps": fps,
             "raw_motion_path": str(result.raw_path), "registration_path": str(registration),
             "selected_clock_path": str(clock)}
@@ -346,10 +363,26 @@ def _entry_base(a) -> dict:
     return base
 
 
+def _feco_receipt(receipt: dict) -> dict:
+    """``measure`` reports failures instead of raising; running out of memory must be retried, not recorded."""
+    if "out of memory" in str(receipt.get("unavailable", "")).lower():
+        raise RuntimeError(receipt["unavailable"])
+    return receipt
+
+
+def _close_feco() -> None:
+    from ..reconstruct import feco
+    getattr(feco, "close", lambda: None)()  # the warm FECO worker, when this build has one
+
+
+resources.on_release("feco", _close_feco)
+
+
 def close_backends(backends: dict) -> None:
     for backend in backends.values():
         backend.close()
     backends.clear()
+    _close_feco()
 
 
 def _prepare_key(a, row: dict) -> list:

@@ -22,6 +22,9 @@ SMPL_NAMES = (
 SMPL_PARENTS = (-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21)
 
 
+PERSON_JUMP_TORSOS = 0.75  # torso-centre step between adjacent frames that means another person or shot
+
+
 def digest(*parts: Any) -> str:
     """Stable sha256 over JSON-able values, dataclasses and ndarrays."""
     h = hashlib.sha256()
