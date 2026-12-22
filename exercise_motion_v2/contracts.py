@@ -95,6 +95,7 @@ class PoseTrack:
     observed_joints: np.ndarray | None = None
     anchor: tuple[str | None, str | None] = (None, None)  # declared cable side and level
     source_repairs: tuple = ()  # source defects detected, repaired or kept
+    hold: bool = False               # static hold: the playback is a near-still loop
 
     def __post_init__(self):
         t, j, _ = self.joints.shape

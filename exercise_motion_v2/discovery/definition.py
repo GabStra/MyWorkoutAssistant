@@ -99,7 +99,8 @@ def draft_prompt(exercise: Mapping) -> str:
             "matching the schema.\n"
             "arms/legs 'mirrored' only when both sides must move identically at the same time. torso 'sagittal' "
             "only when the trunk neither twists nor leans sideways. stance 'stationary_bilateral' only when both "
-            "feet stay planted throughout. completionMode 'return_to_start' when a repetition ends where it began.\n"
+            "feet stay planted throughout. completionMode 'return_to_start' when a repetition ends where it began, "
+            "'stable_hold' for a static hold such as an isometric position.\n"
             + json.dumps(facts, sort_keys=True))
 
 
@@ -149,7 +150,7 @@ def build_contract(exercise: Mapping, reply: Mapping) -> dict:
     observable = {"schemaVersion": 1, "primaryMovingRegions": choice["primaryMovingRegions"],
                   "referenceRegions": choice["referenceRegions"], "primaryAxis": choice.pop("primaryAxis"),
                   "motionPattern": choice.pop("motionPattern"), "requiresReturnToStart": returns,
-                  "mustShowFullCycle": True,
+                  "mustShowFullCycle": choice["completionMode"] != "stable_hold",
                   "mustBeVisibleRegions": list(dict.fromkeys(choice["primaryMovingRegions"]
                                                              + choice["referenceRegions"]))}
     context = {"exerciseDefinition": definition, "primaryEquipment": exercise["primaryEquipment"],
@@ -207,8 +208,8 @@ def consistency_problems(contract: Mapping) -> list[str]:
 def generation_gaps(contract: Mapping, kinds: Mapping[str, str]) -> list[str]:
     """Why the v2 movement engine could not generate this exercise yet (approval is still allowed)."""
     gaps = []
-    if contract["completionMode"] not in ("return_to_start", "alternating_pair"):
-        gaps.append(f"completionMode {contract['completionMode']} is not supported, only return_to_start or alternating_pair")
+    if contract["completionMode"] not in ("return_to_start", "alternating_pair", "stable_hold"):
+        gaps.append(f"completionMode {contract['completionMode']} is not supported")
     context = contract["motionContext"]
     primary = context.get("primaryEquipment")
     if primary and primary["type"] not in (*FREE_WEIGHTS, *HELD_KINDS):

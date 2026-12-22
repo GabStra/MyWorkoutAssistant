@@ -22,7 +22,9 @@ from pathlib import Path
 
 from ..discovery.llama_server import PARALLEL, serving
 from ..discovery.model import Budget, ClientError, Window
+from ..hold import stable_span
 from ..source import MARGIN_S, load_evidence, load_raw_clip, repetition_span
+from .windows import alternatives
 from .emit import slugify
 from .legacy import BRIDGE_PACKAGE
 from .policy import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
@@ -265,14 +267,18 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
     """One selected source -> a ``run`` clips entry with verified live evidence."""
     from ..reconstruct.edge import GvhmrDocker, reconstruct
     from ..reconstruct.warm import WarmGvhmr
+    from ..reconstruct import cache as shared_cache
     from ..reconstruct.observe import cut_window, detect_pose
     folder = a.out_dir / "candidates-input" / slugify(f"{row['id']}-{row['start']:.3f}")
     video, clock, fps = cut_window(Path(row["video"]), row["start"], row["end"], folder / f"{folder.name}.mp4")
     registration = detect_pose(video, clock, folder / "detector_pose.json", model=a.pose_model)
     # One repetition, chosen from the 2D track, before the review and the GPU see the clip.
-    if json.loads(a.contract.read_text()).get("completionMode", "return_to_start") == "return_to_start":
+    mode = json.loads(a.contract.read_text()).get("completionMode", "return_to_start")
+    if mode in ("return_to_start", "stable_hold"):
         frames = json.loads(registration.read_text())["pose"]["frames"]
-        span = repetition_span(frames, _aspect(video))
+        span = (stable_span if mode == "stable_hold" else repetition_span)(frames, _aspect(video))
+        if mode == "stable_hold" and span is None:
+            raise ValueError("no still stretch long enough for a hold")
         if span and frames[-1]["sourceTimeSec"] - (span[1] - span[0]) > 2 * MARGIN_S:
             start, end = (row["start"] + float(edge) for edge in span)
             folder = folder / "repetition"
@@ -302,7 +308,7 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
         close_backends(backends)  # one set of models on the GPU at a time
         backends[key] = WarmGvhmr(GvhmrDocker(a.bridge_dir, static_camera=a.static_camera), a.out_dir / "worker")
     backend = backends[key]
-    result = reconstruct(video, backend, a.out_dir / "reconstruction", body_model_root=a.body_model_root,
+    result = reconstruct(video, backend, shared_cache.root() / "reconstruction", body_model_root=a.body_model_root,
                          fps=fps, source_frame_clock=json.loads(clock.read_text()))
     raw = load_raw_clip(result.raw_path)
     load_evidence(registration, raw=raw, clock_path=clock)  # fail here, not after the other candidates
@@ -359,7 +365,7 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
         except ClientError as exc:
             print(f"discovery failed: {exc}", file=sys.stderr)
     clips = []
-    for row in state["selected"]:
+    for row in alternatives(a, state, clips):
         key = f"{row['id']}@{row['start']}"
         if _is_prepared(a, row, state["clips"].get(key)):
             clips.append({**state["clips"][key], **entry_base})

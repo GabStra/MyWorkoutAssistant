@@ -269,6 +269,9 @@ def review_source(video: Path, window: Window, contract: dict, client: ModelClie
     except ClientError as exc:
         return Review("source", subject_digest("source", "", [], identity), "unavailable", {}, str(exc)[:REASON_LIMIT], 0)
     question = f"These are frames in time order from one video clip. {_definition_text(contract)}"
+    if contract.get("completionMode") == "stable_hold":
+        question += (" This is a static hold, not a repetition: judge completeRepetition true when the defined "
+                     "position is held in every frame.")
     return _ask("source", question, frames, identity, client)
 
 

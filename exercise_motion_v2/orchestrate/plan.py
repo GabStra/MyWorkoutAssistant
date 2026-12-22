@@ -102,7 +102,7 @@ def preflight(definition: dict, contract: dict | None, a, maps: dict) -> tuple[s
     name = definition["name"]
     if contract is None:
         return "blocked", "no approved contract", []
-    if contract.get("completionMode") not in ("return_to_start", "alternating_pair"):
+    if contract.get("completionMode") not in ("return_to_start", "alternating_pair", "stable_hold"):
         return "unsupported", f"completion mode {contract.get('completionMode')}", []
     planned = (definition.get("motionContext") or {}).get("exerciseDefinition") or {}
     approved = contract["motionContext"]["exerciseDefinition"]

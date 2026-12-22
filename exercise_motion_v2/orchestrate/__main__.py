@@ -23,7 +23,7 @@ from .generate import command as generate_command, register_parser as register_g
 from ..contracts import SourceClip, digest
 from ..stages import StageRunner
 from ..publish.library import ROLES
-from .clips import load_clips, reconstruct_with
+from .clips import NoUsableLoop, load_clips, reconstruct_with
 from .emit import emit_run, slugify, winner_fields
 from .package import package_winner
 from .generate import REVIEW_SKIPPED, current_review
@@ -92,6 +92,9 @@ def run_command(a: argparse.Namespace, legacy_args: list[str]) -> int:
                 raise ValueError("packaging contract differs from generation contract")
         cache = cache or StageRunner(analysis_dir)
         stages = load_stages(a.stages, inputs, cache)
+    except NoUsableLoop as exc:
+        print(f"rejected: {exc}", file=sys.stderr)
+        return EXIT_REJECTED
     except (OSError, ValueError, TypeError, KeyError, ImportError, AttributeError) as exc:
         print(f"usage/config error: {exc}", file=sys.stderr)
         return EXIT_USAGE

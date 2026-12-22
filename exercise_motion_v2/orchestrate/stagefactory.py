@@ -16,7 +16,9 @@ import numpy as np
 
 from .. import physics as physics_pkg
 from ..alternation import alternation_check
+from ..hold import forearm_contacts, still_loop
 from ..implements import BODY_CONTACT_HEIGHT_M, held_implement
+from ..source.clean import rigidify_bones
 from ..contracts import (Artifact, Candidate, DenseSamples, Evidence, Measure, PoseTrack, SourceClip,
                          SourceTargets, SupportPlan, Verdict)
 from ..fit.arm_wrap import loop_motion_check
@@ -217,6 +219,11 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
     def source(clip: SourceClip) -> PoseTrack:
         window = window_of(clip)
         aligned = align_heading(window) if fit is None else window
+        if clip.completion_mode == "stable_hold":
+            names = tuple(aligned.joint_names)
+            joints = rigidify_bones(still_loop(aligned.joints, aligned.times_s), names)
+            aligned = replace(aligned, joints=joints, observed_joints=None, hold=True, observed_contact={
+                **(aligned.observed_contact or {}), **forearm_contacts(joints, names)})
         return replace(aligned, equipment=clip.equipment, acting_side=clip.acting_side,
                        anchor=(clip.anchor_side, clip.anchor_level), source_repairs=result_of(clip).repairs)
 
@@ -385,7 +392,15 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
     def finished(pose: PoseTrack, result):
         """Smoothing, then the bar: grounding and filtering both move the body the bar has to clear."""
         result = smoothed(pose, result)
+        if result is not None and pose.hold:
+            result = replace(result, joints=held_still(pose, result.joints))
         return None if result is None else replace(result, joints=holding(pose, result.joints))
+
+    def held_still(pose: PoseTrack, joints):
+        """Fit jitter is larger than a hold's own motion: keep only the slow part, mirrored if approved."""
+        from ..fit.canonical import bilateral_reference
+        names = tuple(pose.joint_names)
+        return rigidify_bones(bilateral_reference(still_loop(joints, pose.times_s), names, pose.execution), names)
 
     def stable_seed(pose: PoseTrack, plan: SupportPlan | None = None):
         return finished(pose, initialize(pose, plan))

@@ -1,5 +1,5 @@
 """Source analysis and reconstruction: retained reconstruction + source evidence -> cleaned PoseTrack + cycles."""
-from .repetition import MARGIN_S, repetition_span
+from .repetition import MARGIN_S, repetition_span, repetition_spans
 from .articulation import FitReport
 from .build import SourceResult, analyze, clean_track, slice_track
 from .cycle import Cycle, covering_cycles, propose_alternating_cycles, propose_cycles, whole_clip_cycle

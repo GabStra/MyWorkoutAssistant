@@ -22,7 +22,11 @@ from ..source import build_source, covering_cycles, propose_alternating_cycles, 
 from ..stages import StageRunner
 
 
-LOOP_MODES = ("return_to_start", "alternating_pair")
+LOOP_MODES = ("return_to_start", "alternating_pair", "stable_hold")
+
+
+class NoUsableLoop(ValueError):
+    """The footage holds no loop to fit: a rejected source, not a configuration error."""
 
 
 def _alternating_windows(clip: SourceClip, inputs: Mapping[str, str], count: int,
@@ -35,7 +39,7 @@ def _alternating_windows(clip: SourceClip, inputs: Mapping[str, str], count: int
     loops = propose_alternating_cycles(result.track.joints[first:stop], result.track.joint_names, fps,
                                        max_candidates=max(1, count))
     if not loops:
-        raise ValueError(f"{clip.exercise_key}: no loop with one repetition of each side starting and ending at rest")
+        raise NoUsableLoop(f"{clip.exercise_key}: no loop with one repetition of each side starting and ending at rest")
     return [replace(clip, start_s=(first + c.start) / fps, end_s=(first + c.stop) / fps) for c in loops]
 
 
@@ -177,7 +181,7 @@ def load_clips(manifest: Path, cycles: int = 0,
             clips += _alternating_windows(clip, inputs, cycles, cache)
             continue
         clips.append(clip)
-        if cycles > 0:
+        if cycles > 0 and clip.completion_mode != "stable_hold":  # a hold is its whole window
             result = build_source(*source_paths(clip, inputs), cache=cache)
             fps = result.raw.fps
             clips += [replace(clip, start_s=c.start / fps, end_s=c.stop / fps) for c in _cycles(clip, result)[:cycles]]

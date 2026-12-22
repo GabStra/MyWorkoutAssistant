@@ -13,6 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
+from . import cache
+
 COCO_JOINTS = {5: "left_shoulder", 6: "right_shoulder", 7: "left_elbow", 8: "right_elbow", 9: "left_wrist",
                10: "right_wrist", 11: "left_hip", 12: "right_hip", 13: "left_knee", 14: "right_knee",
                15: "left_ankle", 16: "right_ankle"}
@@ -44,12 +46,25 @@ def _probe(video: Path) -> tuple[int, int, float, list[float]]:
     return int(stream["width"]), int(stream["height"]), numerator / denominator, times
 
 
+def _code() -> str:
+    """Detections and cuts made by other code are not reused."""
+    return _sha(Path(__file__))
+
+
 def cut_window(parent: Path, start_s: float, end_s: float, out: Path) -> tuple[Path, Path, float]:
     """Cut [start_s, end_s) on parent frame ordinals. Returns (video, clock receipt, fps)."""
     clock_path = out.with_suffix(".source_frame_clock.json")
     if out.exists() and clock_path.exists():
         clock = json.loads(clock_path.read_text())
         if clock["outputVideoSha256"] == _sha(out) and clock["sourceVideoSha256"] == _sha(parent):
+            return out, clock_path, clock["outputFps"]
+    kept = cache.entry("cuts", "window.mp4", _sha(parent), start_s, end_s, _code())
+    kept_clock = kept.with_name("clock.json")
+    if kept.exists() and kept_clock.exists():
+        clock = json.loads(kept_clock.read_text())
+        if clock["outputVideoSha256"] == _sha(kept):
+            cache.copy(kept, out)
+            cache.copy(kept_clock, clock_path)
             return out, clock_path, clock["outputFps"]
     _, _, fps, times = _probe(parent)
     origin = times[0]
@@ -67,6 +82,8 @@ def cut_window(parent: Path, start_s: float, end_s: float, out: Path) -> tuple[P
             for n, i in enumerate(chosen)]
     _write(clock_path, {"schemaVersion": "2", "sourceVideoSha256": _sha(parent), "outputVideoSha256": _sha(out),
                         "outputFps": fps, "outputFrameCount": len(rows), "frames": rows})
+    cache.copy(out, kept)
+    cache.copy(clock_path, kept_clock)  # last: its presence marks the pair complete
     return out, clock_path, fps
 
 
@@ -110,6 +127,9 @@ def detect_pose(video: Path, clock_path: Path, out: Path, *, model: str) -> Path
         if kept["sourceVideoSha256"] == video_sha and kept["pose"]["sourceFrameClockSha256"] == clock_sha \
                 and kept["detectorModel"] == model:
             return out
+    shared = cache.entry("detections", "detector_pose.json", video_sha, clock_sha, model, _code())
+    if shared.exists():
+        return cache.copy(shared, out)
     detector = _detector(model)
     width, height, fps, _ = _probe(video)
     frames, exposures, previous, missing = [], [], None, 0
@@ -140,4 +160,6 @@ def detect_pose(video: Path, clock_path: Path, out: Path, *, model: str) -> Path
               "sourcePoseEvidenceAudit": {"unresolved": missing > MAX_MISSING_FRAME_RATIO * len(frames),
                                           "framesWithoutPerson": missing}}
     out.parent.mkdir(parents=True, exist_ok=True)
-    return _write(out, {"sourceVideoSha256": video_sha, "detectorModel": model, "pose": record})
+    _write(out, {"sourceVideoSha256": video_sha, "detectorModel": model, "pose": record})
+    cache.copy(out, shared)  # before later stages add their own evidence to ``out``
+    return out
