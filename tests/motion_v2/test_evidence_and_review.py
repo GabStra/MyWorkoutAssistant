@@ -9,7 +9,7 @@ from exercise_motion_v2.alternation import alternation_check, loop_problem
 from exercise_motion_v2.contracts import SMPL_NAMES, digest
 from exercise_motion_v2.discovery import definition
 from exercise_motion_v2.discovery.model import ClientError, Window
-from exercise_motion_v2.orchestrate import bake_adapter, final_review
+from exercise_motion_v2.orchestrate import bake_adapter, final_review, intent, stagefactory
 from exercise_motion_v2.physics.grip import palm_center
 from exercise_motion_v2.physics.grip_held import select_held
 from exercise_motion_v2.physics.hold import hold_bar
@@ -168,19 +168,32 @@ def test_body_position_settles_what_the_model_cannot_contradict():
             definition.build_contract(EXERCISE, bad)
 
 
-def reading(**changes):
-    return {"handsAboveShoulders": "no", "handsBelowHips": "yes", "handsPosition": "beside_body",
-            "knees": "straight", "trunk": "upright", "equipment": "dumbbells", **changes}
+def test_output_review_judges_intent_and_only_warns_about_the_video():
+    """Frozen, wrongly equipped and wrong-handed figures fail on their joints; the video is never consulted."""
+    def figure(swing_deg=90.0, holding="right", moving="right"):
+        frames = []
+        for t in np.linspace(0, 2 * np.pi, 12):
+            joints = {}
+            for side, x in (("left", .2), ("right", -.2)):
+                bend = np.radians(swing_deg * (1 - np.cos(t)) / 2) if side == moving else 0.0
+                joints.update({f"{side}_shoulder": [x, 1.4, 0], f"{side}_elbow": [x, 1.1, 0],
+                               f"{side}_wrist": [x, 1.1 - .3 * np.cos(bend), .3 * np.sin(bend)],
+                               f"{side}_hip": [x / 2, .9, 0], f"{side}_knee": [x / 2, .5, 0],
+                               f"{side}_ankle": [x / 2, .1, 0]})
+            frames.append({"joints": joints})
+        dumbbell = {"kind": "DUMBBELL", "contacts": {f"{holding}_hand": [0, 0, 0]}}
+        return {"frames": frames, "equipmentConstraints": {"scene": {"objects": [dumbbell]}}}
 
+    contract = {"completionMode": "return_to_start", "primaryMovingRegions": ["upper_limb"],
+                "referenceRegions": ["torso"], "motionContext": {"primaryEquipment": {"type": "DUMBBELL"}}}
 
-def test_output_comparison_fails_frozen_broken_or_differently_equipped_figures():
-    person = [reading(), reading(handsBelowHips="no"), reading()]
-    assert all(final_review.compare(person, person)[0].values())
-    for figure in ([reading()] * 3,
-                   [{**row, "knees": "bent_backwards"} for row in person],
-                   [{**row, "equipment": "barbell"} for row in person]):
-        assert not all(final_review.compare(person, figure)[0].values())
-    assert not final_review.compare(person, person, ["left_knee differs by 90 degrees"])[0]["matchesSource"]
+    def failed(payload):
+        return {key for key, problems in intent.judge(payload, contract)[0].items() if problems}
+
+    assert failed(figure()) == set()
+    assert failed(figure(swing_deg=0.0)) == {"movementMatchesIntent"}
+    assert failed(figure(holding="left")) == {"movementMatchesIntent"}
+    assert failed({**figure(), "equipmentConstraints": {}}) == {"equipmentPlacement"}
 
 
 def test_frozen_or_straight_joints_are_measured_against_the_detector():
@@ -271,17 +284,6 @@ def test_a_barbell_definition_must_say_where_the_bar_is_carried():
     assert definition.NO_BAR_POSITION in definition.consistency_problems(contract)
 
 
-def test_faceless_figure_reading_states_its_facing():
-    from exercise_motion_v2.orchestrate import final_review
-    assert "facing to the right" in final_review.FIGURE
-    joints = {"left_shoulder": [.2, 1.4, 0], "right_shoulder": [-.2, 1.4, 0],
-              "left_hip": [.1, .9, 0], "right_hip": [-.1, .9, 0]}
-    for where, (x, y, z) in {"in_front": (.2, .85, .2), "behind_body": (.2, .9, -.3),
-                             "out_to_the_sides": (.8, 1.4, 0), "overhead": (.25, 1.9, 0)}.items():
-        hands = {"left_wrist": [x, y, z], "right_wrist": [-x, y, z]}
-        assert final_review.hand_position({**joints, **hands}) == where
-
-
 def test_measured_completeness_overrides_only_that_criterion(tmp_path, monkeypatch):
     from exercise_motion_v2.orchestrate import final_review as review
 
@@ -296,3 +298,76 @@ def test_measured_completeness_overrides_only_that_criterion(tmp_path, monkeypat
     assert review.review_source(video, window, {}, None, measured=True).passed
     said["sameExercise"] = False
     assert not review.review_source(video, window, {}, None, measured=True).passed
+
+
+@pytest.mark.parametrize("report,mode,rejected", [
+    ({"motionUnexplained": 1.0, "directionErrorDeg": 3.0}, "return_to_start", ["movementMatchesVideo"]),
+    ({"motionUnexplained": 1.0, "directionErrorDeg": 3.0}, "stable_hold", []),
+    ({"motionUnexplained": 0.9, "directionErrorDeg": 75.0, "trunkDirectionErrorDeg": 20.0},
+     "return_to_start", ["postureMatchesVideo"]),
+    ({"judged": False}, "return_to_start", []),  # nothing observed: warn, never reject
+])
+def test_video_comparison_rejects_only_what_the_camera_observed(tmp_path, report, mode, rejected):
+    from exercise_motion_v2.orchestrate.final_review import against_video
+    (tmp_path / "manifest.json").write_text(json.dumps({"movement": {"sourceAgreement": {"videoMatch": report}}}))
+    problems, _ = against_video(tmp_path / "wear" / "skeleton.preview.json", {"completionMode": mode})
+    assert [key for key, found in problems.items() if found] == rejected
+
+
+@pytest.mark.parametrize("row, rejected", [
+    ({"videoRange": 1.5, "rangeRatio": 0.8, "timing": 0.9, "excess": 0.1}, False),
+    ({"videoRange": 1.5, "rangeRatio": 0.25, "timing": 0.9, "excess": 0.0}, True),
+    ({"videoRange": 1.5, "rangeRatio": 0.9, "timing": -0.4, "excess": 0.0}, True),
+    ({"videoRange": 0.2, "rangeRatio": 4.0, "timing": 0.0, "excess": 0.6}, True),
+    ({"videoRange": 0.2, "rangeRatio": 0.1, "timing": 0.0, "excess": 0.1}, False),  # a still limb has no timing
+])
+def test_each_limb_must_follow_its_own_video_limb(row, rejected):
+    assert bool(final_review._limbs({"left_arm": row})[0]) is rejected
+
+
+def test_a_declared_floor_contact_rejects_raised_hips():
+    height = {"pelvis": 0, "spine1": .1, "spine2": .2, "spine3": .3, "neck": .5, "head": .65}
+    base = {j: [x, .1, 0] for j, x in height.items()}
+    for side, z in (("left", .1), ("right", -.1)):
+        base.update({f"{side}_{part}": [x, .1, z * k] for part, x, k in (
+            ("hip", 0, 1), ("knee", -.4, 1), ("ankle", -.8, 1), ("shoulder", .42, 2), ("elbow", .42, 4),
+            ("wrist", .42, 6))})
+    names = list(base)
+
+    def lifted(by):
+        joints = {n: [p[0], p[1] + by * (n in ("pelvis", "left_hip", "right_hip")), p[2]] for n, p in base.items()}
+        heights = stagefactory.trunk_surface_heights([[joints[n] for n in names]] * 4, names, 0.0)
+        payload = {"frames": [{"joints": joints}] * 4, "trunkSurfaceHeightM": heights}
+        contract = {"completionMode": "return_to_start", "contacts": [
+            {"part": "hip", "role": "bears", "when": "throughout", "on": "floor"}]}
+        return intent.judge(payload, contract)[0]["supportContact"]
+
+    assert lifted(0.0) == []
+    assert lifted(0.2)
+
+
+def test_output_client_asks_only_for_the_unmeasured_answer():
+    from exercise_motion_v2.orchestrate import final_review
+    for stage in ("source", "output"):
+        final_review.vision_client(stage)
+    assert final_review.vision_client("output") is not None
+
+
+@pytest.mark.parametrize("mode", ["stable_hold", "return_to_start"])
+def test_every_output_check_is_one_the_stored_verdict_is_held_to(tmp_path, mode):
+    """A check missing from either list rejects every figure that passes it (or none at all)."""
+    from exercise_motion_v2.orchestrate import final_review, intent
+    payload = tmp_path / "wear" / "skeleton.preview.json"
+    video = final_review.against_video(payload, {"completionMode": mode})[0]
+    stated = {"movementMatchesIntent", "positionMatchesIntent", "anatomyPlausible", "equipmentPlacement",
+              "supportContact"}
+    assert set(video) | stated == set(final_review.OUTPUT_CRITERIA)
+
+
+def test_a_cable_definition_states_where_the_pulley_is_and_it_reaches_the_clip():
+    cable = {**EXERCISE, "primaryEquipment": {"id": "c", "name": "Cable", "type": "CABLE"}, "equipmentId": "c"}
+    assert {"cableFrom", "cableHeight"} <= set(definition.draft_schema(cable)["required"])
+    with pytest.raises(definition.DefinitionError, match="cableFrom"):
+        definition.build_contract(cable, reply())
+    built = definition.build_contract(cable, {**reply(), "cableFrom": "side", "cableHeight": "middle"})
+    assert built["motionContext"]["exerciseDefinition"]["cableFrom"] == "side"

@@ -116,6 +116,7 @@ class PoseTrack:
     bar_position: str | None = None  # declared resting place of a barbell on the trunk
     resting: tuple = ()              # declared soles to anchor: (joint, "floor" | "surface"), sides from the source
     unenforced_contacts: tuple = ()  # declared contacts the movement does not hold; reported, never dropped
+    visibility: tuple = ()           # (joint, median detector confidence over the clip): what the camera saw
 
     def __post_init__(self):
         t, j, _ = self.joints.shape

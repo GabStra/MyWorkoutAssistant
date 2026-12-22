@@ -34,6 +34,40 @@ CONTACT_FIELDS = {"part": tuple(CONTACT_PARTS), "count": ("one", "both"), "on": 
                   "onBodyPart": ("none", *CONTACT_PARTS), "role": ("bears", "grips", "touches"),
                   "when": ("throughout", "part_of_repetition")}
 FLOOR_JOINTS = ("foot", "ankle", "knee", "wrist", "elbow")    # joints physics can hold on the floor
+TRUNK_PARTS = ("lower_back", "upper_back", "front_torso", "side_torso", "hip")  # weight on these fixes the root
+TRUNK_TARGETS = ("floor", "wall", "bench_or_box")  # supports that cannot move
+SPREAD_M = .05               # resting places farther than this off one line fix the trunk's turn too
+
+
+def trunk_joints(rows) -> tuple[str, ...]:
+    """Joints the trunk rests on for the whole repetition."""
+    joints = []
+    for part, _, on, _, role, when in rows:
+        if part in TRUNK_PARTS and on in TRUNK_TARGETS and role == "bears" and when == "throughout":
+            base, sided = CONTACT_PARTS[part]
+            joints += [f"left_{base}", f"right_{base}"] if sided else [base]
+    return tuple(dict.fromkeys(joints))
+
+
+def hold_trunk(points: np.ndarray, names, rows) -> np.ndarray:
+    """A trunk that bears on a fixed support does not travel: one rigid transform per frame.
+
+    Articulation is untouched. Travel of the reconstructed pelvis under a resting trunk is camera-depth
+    noise. So is its turning once three places that are not in line are resting.
+    """
+    joints = [name for name in trunk_joints(rows) if name in names]
+    if not joints:
+        return points
+    held = points[:, [names.index(name) for name in joints]]
+    centre = held.mean(axis=1)
+    shape = held - centre[:, None]
+    rest = np.median(shape, axis=0)
+    moved = points - centre[:, None]
+    if np.linalg.svd(rest, compute_uv=False)[1:2].sum() > SPREAD_M:
+        u, _, vt = np.linalg.svd(shape.transpose(0, 2, 1) @ rest)   # Kabsch, one rotation per frame
+        u[:, :, -1] *= np.linalg.det(u @ vt)[:, None]
+        moved = moved @ (u @ vt)
+    return moved + np.median(centre, axis=0)
 
 
 def resolve_contacts(rows, points: np.ndarray, names) -> tuple[dict, dict, tuple[str, ...]]:
@@ -58,7 +92,7 @@ def resolve_contacts(rows, points: np.ndarray, names) -> tuple[dict, dict, tuple
         free = [j for j in pair if j in index and j not in taken.get(part, ())]
         chosen = free if count == "both" or not sided else sorted(free, key=height if on == "floor" else travel)[:1]
         taken.setdefault(part, set()).update(chosen)
-        held = False
+        held = part in TRUNK_PARTS and on in TRUNK_TARGETS and role == "bears" and when == "throughout"
         for joint in chosen:
             if role != "bears" or when != "throughout":
                 continue

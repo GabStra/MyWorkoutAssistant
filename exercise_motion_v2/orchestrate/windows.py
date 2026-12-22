@@ -87,9 +87,10 @@ def _unseen(a, state: dict, contract: dict, mode: str, number: int, video: str) 
     if mode == "alternating_pair":  # pairs are not measured closing: the model judges completeness
         closing, spans = [], alternating_spans(frames, aspect, limit=limit)
     else:
-        closing = repetition_spans(frames, aspect, limit=limit, closing_only=True)
+        regions = tuple(contract.get("primaryMovingRegions") or ())
+        closing = repetition_spans(frames, aspect, limit=limit, closing_only=True, regions=regions)
         spans = repetition_spans(frames, aspect, limit=limit,
-                                 mirrored=mirrored_parts(contract.get("bilateralExecution")))
+                                 mirrored=mirrored_parts(contract.get("bilateralExecution")), regions=regions)
     for start, end in spans:
         start, end = round(start, 3), round(end, 3)
         if any(min(end, high) - max(start, low) > 0.5 * (end - start) and high - low < 2 * (end - start)

@@ -93,8 +93,16 @@ def _level_rotation_vector(axis, target):
 CHAINS = {"arms": ("shoulder", ("elbow", "wrist", "hand")), "legs": ("hip", ("knee", "ankle", "foot"))}
 
 
-def bilateral_reference(points, names, execution):
-    """Reflect paired bone directions only on chains whose approved policy requests it."""
+SEEN_POWER = 4   # confidence .98 against .88 is a 60/40 split; a joint near .4 hardly counts
+
+
+def bilateral_reference(points, names, execution, visibility=()):
+    """Reflect paired bone directions only on chains whose approved policy requests it.
+
+    Each side of a pair counts as much as the camera saw it: a limb hidden behind the body follows the
+    seen one instead of dragging it halfway to a guess. Without visibility both count the same.
+    """
+    seen = dict(visibility)
     base = _torso(points, names, execution) if execution.torso == "sagittal" else points
     result = base.copy()
     for group, (anchor, chain) in CHAINS.items():
@@ -104,11 +112,15 @@ def bilateral_reference(points, names, execution):
             return names.index("left_" + part), names.index("right_" + part)
         a, b = pair(anchor)
         axis = _unit(base[:, b] - base[:, a])
+        wl = wr = 1.
         for part in chain:
             left, right = pair(part)
+            # A joint the detector does not have (hand) is seen as well as the joint it hangs from.
+            wl, wr = seen.get(names[left], wl), seen.get(names[right], wr)
             u, v = base[:, left] - base[:, a], base[:, right] - base[:, b]
             length = .5 * (np.linalg.norm(u, axis=1, keepdims=True) + np.linalg.norm(v, axis=1, keepdims=True))
-            bone = _unit(u + v - 2 * _project(v, axis)) * length
+            sl, sr = max(wl, 1e-3) ** SEEN_POWER, max(wr, 1e-3) ** SEEN_POWER
+            bone = _unit(sl * u + sr * (v - 2 * _project(v, axis))) * length
             result[:, left] = result[:, a] + bone
             result[:, right] = result[:, b] + bone - 2 * _project(bone, axis)
             a, b = left, right
@@ -256,7 +268,7 @@ def technique_target(pose, execution):
         return pose
     names = pose.joint_names
     skeleton = rig.build_rig(pose.joints, names)
-    target = bilateral_reference(pose.joints, names, execution)
+    target = bilateral_reference(pose.joints, names, execution, pose.visibility)
     target = rig.forward(rig.observed_params(target, skeleton), skeleton)
     if execution.torso == "sagittal" and "BENCH" in pose.equipment:
         target = stationary_support_frame(target, names)

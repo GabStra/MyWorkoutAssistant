@@ -92,10 +92,12 @@ def _bind_contract(entry: dict) -> None:
     equipment id, keeping the contract and manifest independently checkable.
     """
     path = entry.pop("contract_path", None)
+    two_handed = False
     if "contract_sha" in entry:
         raise ValueError("contract identity is derived from contract_path")
     if path:
         contract = json.loads(Path(path).read_text())
+        two_handed = contract.get("handRelationship") == "rigid_pair"
         context = contract["motionContext"]
         definition = context["exerciseDefinition"]
         mode = definition["completionMode"]
@@ -130,9 +132,10 @@ def _bind_contract(entry: dict) -> None:
             raise ValueError("equipment conflicts with approved definition")
         entry["equipment"] = kinds
         entry["contract_sha"] = sha(contract)
-        for key, field in (("anchorSide", "anchor_side"), ("anchorLevel", "anchor_level")):
-            if contract.get(key) or context.get(key):
-                entry[field] = contract.get(key) or context[key]
+        for key, stated, field in (("anchorSide", "cableFrom", "anchor_side"),
+                                   ("anchorLevel", "cableHeight", "anchor_level")):
+            if value := contract.get(key) or context.get(key) or definition.get(stated):
+                entry[field] = value
         if "BARBELL" in kinds:
             position = definition.get("barPosition")
             if position not in BAR_POSITIONS:
@@ -148,7 +151,9 @@ def _bind_contract(entry: dict) -> None:
     entry["execution"] = Execution(**entry.get("execution", {}))
     entry["equipment"] = tuple(entry.get("equipment", ()))
     kinds = equipment_kinds(entry["equipment"])
-    if "DUMBBELL" in kinds and entry.get("acting_side") not in ("left", "right"):
+    if "DUMBBELL" in kinds and two_handed:
+        entry["acting_side"] = "both"  # the approved definition's grip, not a choice per run
+    elif "DUMBBELL" in kinds and entry.get("acting_side") not in ("left", "right"):
         raise ValueError("a single dumbbell requires an acting side")
 
 

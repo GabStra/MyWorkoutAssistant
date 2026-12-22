@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "generated",
+  "source": "llm",
+  "exerciseName": "Dumbbell Floor Press",
+  "advisoryText": "Source: llm\nComplete: supine on floor holding one dumbbell per hand; lower dumbbells until upper arms contact floor; press dumbbells back up to start position",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "Lie on the floor, lower both dumbbells until the upper arms touch the floor, then press them back up.",
+      "completionMode": "return_to_start",
+      "variantQualifiers": [
+        "two dumbbells",
+        "floor"
+      ],
+      "bilateralExecution": {
+        "arms": "mirrored",
+        "legs": "mirrored",
+        "torso": "sagittal",
+        "stance": "unconstrained"
+      },
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-16T21:22:48.730855+00:00",
+        "reviewArtifactSha256": "407c92dc9752f36ecfc285464d0cfe162bf88012b73587e2af678638b4173256",
+        "proposalContractSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "contacts": [
+        {
+          "part": "upper_back",
+          "count": "one",
+          "on": "floor",
+          "onBodyPart": "none",
+          "role": "bears",
+          "when": "throughout"
+        },
+        {
+          "part": "hip",
+          "count": "both",
+          "on": "floor",
+          "onBodyPart": "none",
+          "role": "bears",
+          "when": "throughout"
+        }
+      ]
+    },
+    "primaryEquipment": {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair"
+    },
+    "exerciseType": "WEIGHT",
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "muscleGroups": [
+      "FRONT_CHEST"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRICEPS",
+      "FRONT_DELTOIDS"
+    ]
+  },
+  "movementType": "repetition",
+  "groundContactMode": "continuous",
+  "implementSupportMode": "none",
+  "handRelationship": "independent",
+  "requiresReturnToStart": true,
+  "completionMode": "return_to_start",
+  "definingAction": "Lie on the floor, lower both dumbbells until the upper arms touch the floor, then press them back up.",
+  "requiredPhasesAuthority": "contract_proposal",
+  "variantQualifiers": [
+    "two dumbbells",
+    "floor"
+  ],
+  "actionDefinitionStatus": "defined",
+  "actionDefinitionAuthority": "structured_definition",
+  "requiredPhases": [
+    "supine on floor holding one dumbbell per hand",
+    "lower dumbbells until upper arms contact floor",
+    "press dumbbells back up to start position"
+  ],
+  "primaryMovingRegions": [
+    "upper_limb"
+  ],
+  "referenceRegions": [
+    "torso"
+  ],
+  "mustBeVisibleRegions": [
+    "upper_limb",
+    "torso"
+  ],
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "upper_limb"
+    ],
+    "referenceRegions": [
+      "torso"
+    ],
+    "primaryAxis": "vertical",
+    "motionPattern": "joint_flex_extend",
+    "requiresReturnToStart": true,
+    "oneWayPartialIsInvalid": true,
+    "mustShowFullCycle": true,
+    "mustBeVisibleRegions": [
+      "upper_limb",
+      "torso"
+    ]
+  },
+  "contractScope": "definition_only",
+  "contractPolicyVersion": 39,
+  "bodySupportRequirements": {
+    "required": [],
+    "prohibited": []
+  },
+  "bodySupportDiscoveryHints": {
+    "required": [
+      {
+        "region": "torso",
+        "side": "center",
+        "surface": "floor"
+      }
+    ],
+    "prohibited": []
+  },
+  "bodySupportDiscoveryHintsAuthority": "definition_projection",
+  "bodySupportDiscoveryHintsDefinitionDigest": "972c1ef344a5b491f44ad26bc4dbc940f61170e2acc2599440f11da67ddfa782",
+  "bilateralExecution": {
+    "arms": "mirrored",
+    "legs": "mirrored",
+    "torso": "sagittal",
+    "stance": "unconstrained"
+  },
+  "bilateralExecutionAuthority": "structured_definition",
+  "model": "qwen4-35b-a3b-nvfp4",
+  "generationMode": "thinking",
+  "generationElapsedSeconds": 22.903,
+  "cacheStatus": "generated",
+  "cachePath": "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/build/exercise_motion/jen2-overlap-o87UitBn/work/exercise-motion-contract-cache/f463b39de7e94372703c7faee931fad243ea3a8320c11db207a68a5c9ef5be89.json"
+}

@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "generated",
+  "source": "llm",
+  "exerciseName": "Cable Pallof Press",
+  "advisoryText": "Source: llm\nComplete: handle held at chest; press handle straight forward; return handle to chest without torso rotation; repeat facing opposite direction",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "Stand side-on to a cable, press the handle from the chest straight forward and return without rotating the torso. Repeat facing the other way.",
+      "completionMode": "return_to_start",
+      "variantQualifiers": [
+        "cable",
+        "anti-rotation"
+      ],
+      "bilateralExecution": {
+        "arms": "unconstrained",
+        "legs": "mirrored",
+        "torso": "unconstrained",
+        "stance": "stationary_bilateral"
+      },
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-16T21:22:48.795656+00:00",
+        "reviewArtifactSha256": "650e84fe5b5d639825751dcad7a7acd2cf64edf335950b32c62495d69ca6c6bd",
+        "proposalContractSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "cableFrom": "side",
+      "cableHeight": "middle"
+    },
+    "primaryEquipment": {
+      "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "type": "PLATELOADEDCABLE",
+      "name": "Cable"
+    },
+    "exerciseType": "WEIGHT",
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "muscleGroups": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  "movementType": "repetition",
+  "groundContactMode": "continuous",
+  "implementSupportMode": "hands_only",
+  "handRelationship": "unknown",
+  "requiresReturnToStart": true,
+  "completionMode": "return_to_start",
+  "definingAction": "Stand side-on to a cable, press the handle from the chest straight forward and return without rotating the torso. Repeat facing the other way.",
+  "requiredPhasesAuthority": "contract_proposal",
+  "variantQualifiers": [
+    "cable",
+    "anti-rotation"
+  ],
+  "actionDefinitionStatus": "defined",
+  "actionDefinitionAuthority": "structured_definition",
+  "requiredPhases": [
+    "handle held at chest",
+    "press handle straight forward",
+    "return handle to chest without torso rotation",
+    "repeat facing opposite direction"
+  ],
+  "primaryMovingRegions": [
+    "hands",
+    "upper_limb"
+  ],
+  "referenceRegions": [
+    "torso",
+    "hips"
+  ],
+  "mustBeVisibleRegions": [
+    "hands",
+    "upper_limb",
+    "torso",
+    "feet"
+  ],
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "hands",
+      "upper_limb"
+    ],
+    "referenceRegions": [
+      "torso",
+      "hips"
+    ],
+    "primaryAxis": "horizontal",
+    "motionPattern": "limb_away_from_body",
+    "requiresReturnToStart": true,
+    "oneWayPartialIsInvalid": true,
+    "mustShowFullCycle": true,
+    "mustBeVisibleRegions": [
+      "hands",
+      "upper_limb",
+      "torso",
+      "feet"
+    ]
+  },
+  "contractScope": "definition_only",
+  "contractPolicyVersion": 39,
+  "bodySupportRequirements": {
+    "required": [],
+    "prohibited": []
+  },
+  "bilateralExecution": {
+    "arms": "unconstrained",
+    "legs": "mirrored",
+    "torso": "unconstrained",
+    "stance": "stationary_bilateral"
+  },
+  "bilateralExecutionAuthority": "structured_definition",
+  "model": "qwen4-35b-a3b-nvfp4",
+  "generationMode": "thinking",
+  "generationElapsedSeconds": 21.539,
+  "cacheStatus": "generated",
+  "cachePath": "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/build/exercise_motion/jen2-overlap-o87UitBn/work/exercise-motion-contract-cache/78111c52795bdf7b003146d9c749e96b9c2b2b01a1a0c4a14b4e3fa4ba9b668e.json"
+}

@@ -30,7 +30,8 @@ def _seen(observation, points, names, times):
 
 
 def _error(limbs) -> float:
-    return float(np.mean([np.sum(_angle(source[i], exported[i]) * trust) / trust.sum()
+    """Over the frames that were seen: an unseen frame holds no angle, and NaN would pass the worse-than check."""
+    return float(np.mean([np.sum(_angle(source[i], exported[i])[trust > 0] * trust[trust > 0]) / trust[trust > 0].sum()
                           for source, exported, trust in limbs for i in (0, 1)]))
 
 

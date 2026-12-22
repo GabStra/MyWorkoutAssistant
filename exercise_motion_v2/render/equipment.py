@@ -9,7 +9,8 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from ..implements import (equipment_kinds, grip_rotations, held_implement,
-                          HANDLE_HALF_M as GRIP_HALF, HANDLE_RADIUS_M as GRIP_RADIUS)
+                          HANDLE_HALF_M as GRIP_HALF, HANDLE_RADIUS_M as GRIP_RADIUS,
+                          DUMBBELL_HEAD_M)
 from .payload import center_xz
 
 POST_RADIUS = .022
@@ -46,7 +47,9 @@ def _dumbbell(side, handle, count, shift):
     rotations = grip_rotations(end - start)
     poses = [dict(translation=p.tolist(), quaternionXYZW=q.tolist())
              for p, q in zip(center + shift, rotations, strict=True)]
-    return dict(kind="DUMBBELL", contacts={f"{side}_hand": [0, 0, 0]}, parts=_dumbbell_parts(), poses=poses)
+    contacts = ({"left_hand": [-DUMBBELL_HEAD_M, 0, 0], "right_hand": [DUMBBELL_HEAD_M, 0, 0]}
+                if side == "both" else {f"{side}_hand": [0, 0, 0]})
+    return dict(kind="DUMBBELL", contacts=contacts, parts=_dumbbell_parts(), poses=poses)
 
 
 def _disc(start, width, radius, role, sign, bevel):
@@ -165,7 +168,7 @@ def equipment_constraints(points, names, *, equipment, handles, pads, floor_y):
             ({"left", "right"},) if family == "RINGS" else ({"bar"}, {"left", "right"}))
         matched = set(handles) in expected
     else:
-        matched = len(handles) == count and not set(handles) - {"left", "right"}
+        matched = len(handles) == count and not set(handles) - ({"left", "right", "both"} if count == 1 else {"left", "right"})
     if not matched or bool(pads) != ("BENCH" in kinds):
         raise ValueError("equipment declaration and geometry disagree")
     if not np.isfinite(points).all() or not np.isfinite(floor_y):
@@ -182,5 +185,5 @@ def equipment_constraints(points, names, *, equipment, handles, pads, floor_y):
                  inferenceBasis="generic_template_and_conditioned_body_grips")
     if handles:
         scene["gripFrame"] = "displayed_palm"
-    relationship = "rigid_pair" if "bar" in handles else "single" if len(handles) == 1 else "independent"
+    relationship = "rigid_pair" if {"bar", "both"} & set(handles) else "single" if len(handles) == 1 else "independent"
     return dict(handRelationship=relationship if handles else "independent", scene=scene)

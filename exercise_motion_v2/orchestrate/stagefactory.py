@@ -18,13 +18,14 @@ from .. import physics as physics_pkg
 from ..alternation import alternation_check
 from ..hold import forearm_contacts, still_loop
 from ..source.support_tilt import level_on_supports
-from ..contacts import resolve_contacts
+from ..contacts import hold_trunk, resolve_contacts
 from ..implements import BODY_CONTACT_HEIGHT_M, held_implement
 from ..source.clean import rigidify_bones
 from ..contracts import (Artifact, Candidate, DenseSamples, Evidence, Measure, PoseTrack, SourceClip,
                          SourceTargets, SupportPlan, Verdict)
 from ..fit.arm_wrap import loop_motion_check
 from ..source.heading import align_heading, heading_rotation
+from .intent import working_side
 from ..source.evidence import load_evidence
 from ..stages import StageRunner
 from ..physics.ground import runs
@@ -36,6 +37,7 @@ from ..fit.canonical import feet_stay_down, plant_feet, plant_mirrored, resting_
 from ..fit.stabilize import close_loop
 from ..physics.placement import place_on_pads, rest_on_pads
 from ..physics.native_foot import native_foot_payload
+from ..physics.torso import torso_shell
 from ..rig_playback import fixed_rig
 from ..render.rig_extras import frame_extras
 from ..sampling import PLAYBACK_METHOD, dense_cursors, sample_playback
@@ -122,6 +124,29 @@ def to_artifact(pose: PoseTrack, fit, cyclic: bool, floor_y: float = 0.0) -> Art
                     np.asarray(pose.joints), floor_y)
 
 
+# Trunk parts a definition may rest on the floor, and the joint whose nearby body surface touches it.
+RESTING = {"hip": "pelvis", "lower_back": "spine1", "front_torso": "spine2", "upper_back": "spine3"}
+
+
+def trunk_surface_heights(points, names, floor_y: float) -> dict[str, list[float]]:
+    """{part: [median, 95th percentile]} height over the floor of the lowest trunk surface under each part."""
+    names = list(names)
+    anchors = ("pelvis", "spine1", "spine2", "spine3", "neck")
+    if not all(j in names for j in (*anchors, "left_hip", "right_hip", "left_shoulder", "right_shoulder")):
+        return {}
+    points = np.asarray(points, float)
+    shell = torso_shell(points, names)
+    nearest = np.stack([np.linalg.norm(shell - points[:, names.index(a)][:, None], axis=-1)
+                        for a in anchors], -1).argmin(-1)
+    out = {}
+    for part, joint in RESTING.items():
+        height = np.where(nearest == anchors.index(joint), shell[..., 1], np.inf).min(axis=1)
+        height = height[np.isfinite(height)] - floor_y
+        if len(height):
+            out[part] = [float(np.median(height)), float(np.percentile(height, 95))]
+    return out
+
+
 def payload_of(clip: SourceClip, pose: PoseTrack, fit, report, meta: dict, cyclic: bool) -> dict:
     """The one exported payload (viewer/validation/export share it): source clock + rig extras attached."""
     points, names = fit.joints, pose.joint_names
@@ -145,6 +170,9 @@ def payload_of(clip: SourceClip, pose: PoseTrack, fit, report, meta: dict, cycli
     problems = validate_payload(payload)
     if problems:
         raise ValueError(f"render payload invalid: {problems[:3]}")
+    payload["trunkSurfaceHeightM"] = trunk_surface_heights(
+        [[frame["joints"][n] for n in payload["jointNames"]] for frame in payload["frames"]],
+        payload["jointNames"], payload["renderFloorY"])
     return payload
 
 
@@ -181,6 +209,27 @@ def source_meta(raw, clip: SourceClip) -> dict:
             "inferenceFrameIndices": raw.inference_frame_index[i0:i1],
             "sourceStartFrame": int(raw.source_frame_index[i0])}
     return inferred_clock(meta) if clip.held_limbs else meta
+
+
+def divergence_deg(points, names, seconds, raw) -> dict[str, float]:
+    """Median elbow and knee angle difference between the exported figure and the reconstruction."""
+    track = raw.track
+    out = {}
+    for side in ("left", "right"):
+        for joint, chain in (("elbow", ("shoulder", "elbow", "wrist")), ("knee", ("hip", "knee", "ankle"))):
+            chain = [f"{side}_{part}" for part in chain]
+            if not all(j in names and j in track.joint_names for j in chain):
+                continue
+            ours = [points[:, names.index(j)] for j in chain]
+            theirs = [np.stack([np.interp(seconds, raw.source_time_s, track.joints[:, track.joint_names.index(j), a])
+                                for a in range(3)], -1) for j in chain]
+            bends = []
+            for a, b, c in (ours, theirs):
+                u, v = a - b, c - b
+                cosine = (u * v).sum(-1) / np.maximum(np.linalg.norm(u, axis=-1) * np.linalg.norm(v, axis=-1), 1e-9)
+                bends.append(np.degrees(np.arccos(np.clip(cosine, -1.0, 1.0))))
+            out[f"{side}_{joint}"] = float(np.median(np.abs(bends[0] - bends[1])))
+    return out
 
 
 def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidence: EvidenceFn | None = None,
@@ -223,6 +272,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if clip.held_limbs:  # only the measured half has footage to disagree with
             points, seconds = points[:meta["observedFrames"]], seconds[:meta["observedFrames"]]
         report, gaps = source_agreement(points, names, seconds, observation)
+        report["videoMatch"]["reconstructionDivergenceDeg"] = divergence_deg(points, names, seconds, clock_of(clip))
         if evidence.record:
             report = {**report, "contactEvidence": evidence.record}
         return report, gaps
@@ -236,13 +286,34 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             joints = rigidify_bones(still_loop(aligned.joints, aligned.times_s), names)
             aligned = replace(aligned, joints=joints, observed_joints=None, hold=True, observed_contact={
                 **(aligned.observed_contact or {}), **forearm_contacts(joints, names)})
-        return replace(aligned, equipment=clip.equipment, acting_side=clip.acting_side,
+        side = clip.acting_side
+        if "DUMBBELL" in clip.equipment and side in ("left", "right"):
+            side = working_side(aligned.joints, aligned.joint_names, side)
+        return replace(aligned, equipment=clip.equipment, acting_side=side, visibility=visibility(clip),
                        anchor=(clip.anchor_side, clip.anchor_level), bar_position=clip.bar_position,
                        source_repairs=result_of(clip).repairs + repairs)
+
+    def visibility(clip) -> tuple:
+        """Median detector confidence of each joint over the clip's footage."""
+        if not clip.registration_sha:
+            return ()
+        paths = source_paths(clip, inputs)
+        raw = clock_of(clip)
+        evidence = load_evidence(paths[1], paths[2], raw=raw, clock_path=paths[3] if len(paths) > 3 else None)
+        if evidence.pose is None:
+            return ()
+        seen, seconds = evidence.pose, source_meta(raw, clip)["sourceTimesSec"]
+        clip_frames = (seen.times_s >= min(seconds) - 1e-6) & (seen.times_s <= max(seconds) + 1e-6)
+        names = list(seen.names)
+        if evidence.camera is not None and evidence.camera.swap_bilateral:
+            names = [n.replace("left_", "~").replace("right_", "left_").replace("~", "right_") for n in names]
+        return tuple(zip(names, np.median(seen.confidence[clip_frames], axis=0).tolist())) if clip_frames.any() else ()
 
     def supported(pose, clip):
         """Declared contacts merged into the observed floor contacts, then the floor levelled from them."""
         names = tuple(pose.joint_names)
+        still = hold_trunk(pose.joints, names, clip.contacts)
+        pose = replace(pose, joints=still)
         floor, soles, unenforced = resolve_contacts(clip.contacts, pose.joints, names)
         claims = {**(pose.observed_contact or {}), **{
             joint: np.full(len(pose.times_s), bears) for joint, bears in floor.items()}}
@@ -286,6 +357,9 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         family = held_implement(pose.equipment)
         if "DUMBBELLS" in pose.equipment:
             return physics_pkg.separate_dumbbells(joints, tuple(pose.joint_names), fps_of(pose), loop=cyclic)
+        if "DUMBBELL" in pose.equipment and pose.acting_side == physics_pkg.SHARED:
+            held = physics_pkg.hold_weight(joints, tuple(pose.joint_names), fps_of(pose), loop=cyclic)
+            return remirrored(pose, held)
         if family == "RINGS":
             return physics_pkg.hold_rings(joints, tuple(pose.joint_names))
         if family is None:
@@ -294,12 +368,15 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         held = physics_pkg.hold_bar(joints, tuple(pose.joint_names), fps_of(pose), loop=cyclic, kind=family,
                                     anchor=pose.anchor if family == "CABLE" else (),
                                     rest=rest)
-        if not rest or pose.execution.arms != "mirrored":
+        return remirrored(pose, held) if rest else held
+
+    def remirrored(pose, held):
+        if pose.execution.arms != "mirrored":
             return held
         # Reaching each arm on its own leaves micrometre differences; restore the approved exact mirroring.
         from ..fit.canonical import bilateral_reference
         names = tuple(pose.joint_names)
-        return rigidify_bones(bilateral_reference(held, names, pose.execution), names)
+        return rigidify_bones(bilateral_reference(held, names, pose.execution, pose.visibility), names)
 
     def pads_for(pose):
         return bench_pads(pose.joints, pose.joint_names) if "BENCH" in pose.equipment else []
@@ -341,8 +418,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if "DUMBBELLS" in pose.equipment:
             sides = ("left", "right")
         elif "DUMBBELL" in pose.equipment:
-            if pose.acting_side not in ("left", "right"):
-                raise ValueError("a single dumbbell requires acting_side left or right")
+            if pose.acting_side not in ("left", "right", physics_pkg.SHARED):
+                raise ValueError("a single dumbbell requires acting_side left or right, or both hands")
             sides = (pose.acting_side,)
         return physics_pkg.evaluate(fit_result.joints, pose.joint_names, fps_of(pose), times_s=pose.times_s,
                                     pads=pads_for(pose), observed_contact=pose.observed_contact,

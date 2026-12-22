@@ -5,7 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Iterator, Sequence
 
+from exercise_motion_v2 import suitability
 from exercise_motion_v2.discovery import edge
+from exercise_motion_v2.discovery.policy import SUITABILITY_POOL
 from exercise_motion_v2.discovery.contract import query_aliases
 from exercise_motion_v2.discovery.model import (
     Budget, ClientError, ModelClient, Outcome, Source, Window, prefilter)
@@ -53,19 +55,36 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
             paths[s.video_id] = edge.download(s.video_id, workdir / "videos")
         return paths[s.video_id]
 
-    def passes(s: Source, w: Window) -> bool:
+    def prefer(ranked: list[Source]) -> list[Source]:
+        pool = ranked[:SUITABILITY_POOL]
+        for s in pool:
+            queued.add(s.video_id)
+            ahead.submit(edge.fetch, s.video_id)
+
+        def measured(s: Source) -> dict | None:
+            try:
+                return suitability.survey(video(s), detector, contract or {})
+            except ClientError:
+                return None  # reported when the review reaches it
+
+        best = [pool[i] for i in suitability.rank([measured(s) for s in pool])] + ranked[SUITABILITY_POOL:]
+        order[:] = [s.video_id for s in best]
+        return best
+
+    def score(s: Source, w: Window):
         samples, width, height = detector.samples(video(s), w)
-        return not score_window(samples, width, height, needs_motion).blocking
+        return score_window(samples, width, height, needs_motion)
 
     def windows(s: Source) -> Iterator[Window]:
         times, scores = edge.motion_scores(video(s))
         picks = candidate_windows(motion_intervals(times, scores, s.duration_s), s.duration_s, budget.window_attempts * 2)
-        for w in picks:
-            if passes(s, w):
-                yield w
+        scored = [(score(s, w), w) for w in picks]
+        for _, w in sorted((row for row in scored if not row[0].blocking), key=lambda row: -row[0].score):
+            yield w
 
     try:
         return search_sources(candidates, exercise_key, client, windows,
-                              lambda s, w: edge.review_frames(video(s), w), budget, excluded=excluded)
+                              lambda s, w: edge.review_frames(video(s), w), budget, excluded=excluded,
+                              prefer=prefer)
     finally:
         ahead.shutdown(wait=False, cancel_futures=True)

@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "generated",
+  "source": "llm",
+  "exerciseName": "Cable Triceps Pushdown",
+  "advisoryText": "Source: llm\nComplete: elbows held at sides at start; elbow extension pushing cable attachment downward; controlled return to start",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "With elbows at the sides, extend both elbows to push the high cable attachment down, then return under control.",
+      "completionMode": "return_to_start",
+      "variantQualifiers": [
+        "cable"
+      ],
+      "bilateralExecution": {
+        "arms": "mirrored",
+        "legs": "mirrored",
+        "torso": "sagittal",
+        "stance": "stationary_bilateral"
+      },
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-16T21:22:48.773309+00:00",
+        "reviewArtifactSha256": "10c9c1ac41e0d6117ab3de815b5208e1c090af220ee78772a67732a863a187eb",
+        "proposalContractSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "cableFrom": "front",
+      "cableHeight": "high"
+    },
+    "primaryEquipment": {
+      "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "type": "PLATELOADEDCABLE",
+      "name": "Cable"
+    },
+    "exerciseType": "WEIGHT",
+    "exerciseCategory": "ISOLATION",
+    "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+    "muscleGroups": [
+      "BACK_TRICEPS"
+    ]
+  },
+  "movementType": "repetition",
+  "groundContactMode": "continuous",
+  "implementSupportMode": "external",
+  "handRelationship": "independent",
+  "requiresReturnToStart": true,
+  "completionMode": "return_to_start",
+  "definingAction": "With elbows at the sides, extend both elbows to push the high cable attachment down, then return under control.",
+  "requiredPhasesAuthority": "contract_proposal",
+  "variantQualifiers": [
+    "cable"
+  ],
+  "actionDefinitionStatus": "defined",
+  "actionDefinitionAuthority": "structured_definition",
+  "requiredPhases": [
+    "elbows held at sides at start",
+    "elbow extension pushing cable attachment downward",
+    "controlled return to start"
+  ],
+  "primaryMovingRegions": [
+    "upper_limb"
+  ],
+  "referenceRegions": [
+    "torso"
+  ],
+  "mustBeVisibleRegions": [
+    "upper_limb",
+    "torso"
+  ],
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "upper_limb"
+    ],
+    "referenceRegions": [
+      "torso"
+    ],
+    "primaryAxis": "vertical",
+    "motionPattern": "limb_away_from_body",
+    "requiresReturnToStart": true,
+    "oneWayPartialIsInvalid": true,
+    "mustShowFullCycle": true,
+    "mustBeVisibleRegions": [
+      "upper_limb",
+      "torso"
+    ]
+  },
+  "contractScope": "definition_only",
+  "contractPolicyVersion": 39,
+  "bodySupportRequirements": {
+    "required": [],
+    "prohibited": []
+  },
+  "bilateralExecution": {
+    "arms": "mirrored",
+    "legs": "mirrored",
+    "torso": "sagittal",
+    "stance": "stationary_bilateral"
+  },
+  "bilateralExecutionAuthority": "structured_definition",
+  "model": "qwen4-35b-a3b-nvfp4",
+  "generationMode": "thinking",
+  "generationElapsedSeconds": 7.417,
+  "cacheStatus": "generated",
+  "cachePath": "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/build/exercise_motion/jen2-overlap-o87UitBn/work/exercise-motion-contract-cache/8cd7beeadcdcf5098c1c80cfbfe728d1e10a2099497ba2f6af994ab3c7049ff0.json"
+}

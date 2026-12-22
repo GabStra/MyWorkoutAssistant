@@ -92,7 +92,9 @@ def _anchor(points, names, center, side: str | None, level: str | None = None) -
     lateral = unit(across * [1., 0., 1.], np.array([0., 0., 1.]))
     reach = np.median(center - shoulders, axis=0) * [1., 0., 1.]
     forward = unit(reach if np.linalg.norm(reach) > .05 else np.cross(lateral, UP), lateral)
-    offsets = {"left": [-lateral], "right": [lateral]}.get(side, [forward, -forward, lateral, -lateral])
+    facing = unit(np.cross(UP, lateral), forward)     # the body's front, wherever the hands are
+    offsets = {"left": [-lateral], "right": [lateral], "side": [-lateral, lateral], "front": [facing],
+               "behind": [-facing]}.get(side, [forward, -forward, lateral, -lateral])
     middle = np.median(center, axis=0)
     options = []
     for offset in offsets:

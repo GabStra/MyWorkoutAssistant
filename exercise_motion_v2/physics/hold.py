@@ -10,9 +10,10 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 
 from ..contacts import two_bone
+from ..implements import DUMBBELL_HEAD_M
 from .grip import palm_center
-from .grip_held import obstacle_gaps, select_held
-from .grip_selection import select_grip
+from .grip_held import HeldChoice, obstacle_gaps, select_held
+from .grip_selection import select_grip, shared_grip
 
 CLEARANCE_M = .006          # spare room for the interpolation between stored frames
 # Declared resting place -> (bar ahead of the shoulder line, elbow direction ahead and up), in the trunk's frame.
@@ -179,6 +180,30 @@ def hold_bar(points: np.ndarray, names, fps: float, *, loop: bool, kind: str = "
     window, mode = max(1, int(round(SMOOTH_SECONDS * fps))), "wrap" if loop else "nearest"
     push = gaussian_filter1d(maximum_filter1d(push, 4 * window + 1, mode=mode), window, mode=mode)
     return place(push)
+
+
+def hold_weight(points: np.ndarray, names, fps: float, *, loop: bool) -> np.ndarray:
+    """A palm under each head of one free weight, with the weight pushed just clear of the body."""
+    names = tuple(names)
+    left, right = (palm_center(points, names, side) for side in ("left", "right"))
+    across = (right - left) / np.maximum(np.linalg.norm(right - left, axis=1, keepdims=True), 1e-9)
+    centre, half = .5 * (left + right), DUMBBELL_HEAD_M
+
+    def place(push):
+        return place_at(points, names, centre + push[:, None] * direction, across, half)
+
+    base = shared_grip(place_at(points, names, centre, across, half), names)
+    direction = separating_direction(points, names, HeldChoice("DUMBBELL", base.handles, base.margins_m),
+                                     centre, fps, loop=loop)
+    push = np.full(len(points), np.nan)
+    for step in np.arange(0., MAX_PUSH_M + PUSH_STEP_M, PUSH_STEP_M):
+        clear = shared_grip(place(np.full(len(points), step)), names).other_body_m >= CLEARANCE_M
+        push = np.where(np.isnan(push) & clear, step, push)
+        if not np.isnan(push).any():
+            break
+    push = np.nan_to_num(push)  # no clear position: leave that frame for the gate to reject
+    window, mode = max(1, int(round(SMOOTH_SECONDS * fps))), "wrap" if loop else "nearest"
+    return place(gaussian_filter1d(maximum_filter1d(push, 4 * window + 1, mode=mode), window, mode=mode))
 
 
 def separate_dumbbells(points: np.ndarray, names, fps: float, *, loop: bool) -> np.ndarray:

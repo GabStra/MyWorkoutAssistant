@@ -1,6 +1,7 @@
 """The only I/O in discovery: llama.cpp HTTP, yt-dlp, ffmpeg/ffprobe, YOLO pose, exclusion checkpoint."""
 from __future__ import annotations
 
+import functools
 import json
 import subprocess
 import tempfile
@@ -12,7 +13,7 @@ import numpy as np
 
 from exercise_motion_v2.discovery import policy
 from exercise_motion_v2.discovery.model import ClientError, Source, Window
-from exercise_motion_v2 import cache
+from exercise_motion_v2 import cache, resources
 
 VIDEO_FORMAT = "bv[height<=720]/b[height<=720]"
 DOWNLOAD_FRAGMENTS = 4
@@ -79,6 +80,14 @@ def probe_size(path: Path) -> tuple[int, int]:
     return int(stream["width"]), int(stream["height"])
 
 
+def duration_s(path: Path) -> float:
+    out = _run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)], 30)
+    try:
+        return float(out)
+    except ValueError as exc:  # a broken container reports none
+        raise ClientError(f"no duration: {path.name}") from exc
+
+
 def motion_scores(path: Path) -> tuple[np.ndarray, np.ndarray]:
     """(times, mean absolute frame difference) sampled at ``MOTION_FPS`` on a 160x90 gray stream."""
     raw = _run(["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"fps={policy.MOTION_FPS},scale=160:90,format=gray",
@@ -110,12 +119,31 @@ def frames_at(path: Path, times_s: Sequence[float], width: int = policy.MAX_FRAM
     return frames
 
 
+_POSE_MODELS: dict = {}  # one model per (weights, card): many exercises measure their videos at once
+
+
+def _pose_model(path: str):
+    card = resources.current_card()
+    if (path, card) not in _POSE_MODELS:
+        from ultralytics import YOLO
+        _POSE_MODELS[path, card] = YOLO(path)
+    model, device = _POSE_MODELS[path, card], resources.torch_device(card)
+    return functools.partial(model, verbose=False, **({} if device is None else {"device": device}))
+
+
+def _release_pose_models(card: int) -> None:
+    for key in [key for key in list(_POSE_MODELS) if key[1] == card]:
+        _POSE_MODELS.pop(key, None)
+
+
+resources.on_release("detector_windows", _release_pose_models)
+
+
 class PoseDetector:
-    """Load weights lazily and retain them only for the current discovery run."""
+    """Weights load lazily, once per card for the whole process, and unload when another stage needs the memory."""
 
     def __init__(self, model_path: str = "yolo11x-pose.pt"):
         self.model_path = model_path
-        self.model = None
 
     def samples(self, path: Path, window: Window) -> tuple[list[list[np.ndarray]], int, int]:
         w, h = probe_size(path)
@@ -126,8 +154,7 @@ class PoseDetector:
         frames = np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
         if not len(frames):
             raise ClientError("empty pose window")
-        if self.model is None:
-            from ultralytics import YOLO
-            self.model = YOLO(self.model_path)
-        results = self.model(list(frames[..., ::-1]), verbose=False)  # ultralytics expects BGR arrays
+        images = list(frames[..., ::-1])  # ultralytics expects BGR arrays
+        results = resources.run_on_card("detector", lambda: _pose_model(self.model_path)(images), resources.DETECT_MIB)
         return [[k for k in r.keypoints.data.cpu().numpy()] for r in results], w, h
+

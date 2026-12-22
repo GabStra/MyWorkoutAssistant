@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.spatial.transform import Rotation, Slerp
 
-from ..implements import grip_rotations
+from ..implements import DUMBBELL_HEAD_RADIUS_M, grip_rotations
 from ..sampling import sample_many
 
 from .geometry import require_finite, unit
@@ -136,8 +136,29 @@ def _clearance(points, names, angle_deg, handles):
                       clearance[:, arm_count:].min(axis=1, initial=np.inf))
 
 
+SHARED = "both"
+
+
+def shared_grip(points, names) -> GripChoice:
+    """One weight cradled by both hands: a palm under each head, the handle along the line joining them.
+
+    The detector has no object, so the hold is assumed: two forearms do not fit on one handle.
+    """
+    points = require_finite(points, names)
+    left, right = (palm_center(points, names, side) for side in SIDES)
+    across = unit(right - left, np.array([0., 0., 1.]))
+    reach = sum(unit(palm - points[:, names.index(f"{side}_elbow")], np.array([0., 1., 0.]))
+                for side, palm in zip(SIDES, (left, right)))
+    beyond = unit(reach - np.sum(reach * across, axis=1, keepdims=True) * across, np.array([0., 1., 0.]))
+    half = across * HANDLE_HALF_M
+    center = (left + right) * .5 + beyond * DUMBBELL_HEAD_RADIUS_M
+    return _clearance(points, names, 0., {SHARED: Handle(center - half, center + half, center)})
+
+
 def select_grip(points, names, sides=SIDES) -> GripChoice:
     """Maximize worst clearance without changing the convention between frames or hands."""
+    if tuple(sides) == (SHARED,):
+        return shared_grip(points, names)
     angles = sorted(range(-85, 91, 5), key=abs)
     return max((measure_grip(points, names, angle, sides) for angle in angles), key=lambda g: g.clearance_m)
 

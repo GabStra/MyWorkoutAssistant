@@ -43,6 +43,9 @@ CHOSEN_POSE = ("handHeight", "kneeState", "stance")  # the pose constraints a bo
 # Where a barbell is carried. Every barbell definition states it: reconstruction cannot be trusted to show it.
 BAR_POSITIONS = ("upper_back", "front_rack", "in_hands", "other")
 NO_BAR_POSITION = "barbell definition has no barPosition; draft it again with the definition command"
+# Where the pulley is, seen from the person. Motion alone cannot show it: a press resisting rotation moves
+# straight forward while the cable pulls from the side.
+CABLE_CHOICES = {"cableFrom": ("front", "behind", "side"), "cableHeight": ("high", "middle", "low")}
 REGIONS = ("upper_limb", "lower_limb", "torso", "hips")
 MAX_CONTACTS = 8
 SENTENCES = ("definingAction", "validStartState", "validEndState")
@@ -94,6 +97,10 @@ def _uses_barbell(primary: Mapping | None) -> bool:
     return bool(primary) and primary.get("type") == "BARBELL"
 
 
+def _uses_cable(primary: Mapping | None) -> bool:
+    return bool(primary) and primary.get("type") in ("CABLE", "PLATELOADEDCABLE")
+
+
 def draft_schema(exercise: Mapping) -> dict:
     text = {"type": "string", "minLength": TEXT_MIN, "maxLength": TEXT_MAX}
 
@@ -116,12 +123,19 @@ def draft_schema(exercise: Mapping) -> dict:
                   "startPoseConstraints": pose, "endPoseConstraints": pose}
     if _uses_barbell(exercise["primaryEquipment"]):
         properties["barPosition"] = enum(BAR_POSITIONS)
+    if _uses_cable(exercise["primaryEquipment"]):
+        properties.update({k: enum(v) for k, v in CABLE_CHOICES.items()})
     return {"type": "object", "properties": properties, "required": list(properties)}
 
 
 BAR_PROMPT = ("barPosition is where the barbell is carried: 'upper_back' resting behind the neck, 'front_rack' "
               "resting on the front of the shoulders, 'in_hands' when the arms alone carry it (hanging, rowed or "
               "pressed), 'other' for any other support such as the hips.\n")
+
+
+CABLE_PROMPT = ("cableFrom is where the pulley stands, seen from the person: 'front', 'behind' or 'side' (the person "
+                "stands side-on to it). cableHeight is the pulley's height: 'high' above the shoulders, 'middle' "
+                "around the chest or waist, 'low' near the floor.\n")
 
 
 def draft_prompt(exercise: Mapping) -> str:
@@ -139,10 +153,11 @@ def draft_prompt(exercise: Mapping) -> str:
             "hold both are the held position, not how it is entered. definingAction is one or two short complete "
             "sentences under 220 characters that never describe the same limb two ways.\n"
             + (BAR_PROMPT if _uses_barbell(exercise["primaryEquipment"]) else "")
+            + (CABLE_PROMPT if _uses_cable(exercise["primaryEquipment"]) else "")
             + json.dumps(facts, sort_keys=True))
 
 
-def _checked(reply: Mapping, barbell: bool) -> dict:
+def _checked(reply: Mapping, barbell: bool, cable: bool = False) -> dict:
     """The model's choices, each re-validated against the schema (the server's grammar is not trusted)."""
     if not isinstance(reply, Mapping):
         raise DefinitionError("model reply is not an object")
@@ -183,6 +198,10 @@ def _checked(reply: Mapping, barbell: bool) -> dict:
         if reply.get("barPosition") not in BAR_POSITIONS:
             raise DefinitionError(f"barPosition must be one of {BAR_POSITIONS}, got {reply.get('barPosition')!r}")
         out["barPosition"] = reply["barPosition"]
+    for key, allowed in CABLE_CHOICES.items() if cable else ():
+        if reply.get(key) not in allowed:
+            raise DefinitionError(f"{key} must be one of {allowed}, got {reply.get(key)!r}")
+        out[key] = reply[key]
     return out
 
 
@@ -217,7 +236,8 @@ def _sentence(key: str, value: Any) -> str:
 
 def build_contract(exercise: Mapping, reply: Mapping) -> dict:
     """Assemble the unapproved contract: plan identity plus the model's validated choices."""
-    choice = _checked(reply, _uses_barbell(exercise["primaryEquipment"]))
+    choice = _checked(reply, _uses_barbell(exercise["primaryEquipment"]),
+                      _uses_cable(exercise["primaryEquipment"]))
     returns = choice["completionMode"] == "return_to_start"
     execution = {k: choice.pop(k) for k in EXECUTION_KEYS}
     Execution(**execution)  # the same vocabulary the movement engine accepts
@@ -226,6 +246,7 @@ def build_contract(exercise: Mapping, reply: Mapping) -> dict:
                   "contacts": choice.pop("contacts")}
     if "barPosition" in choice:
         definition["barPosition"] = choice["barPosition"]
+    definition.update({k: choice[k] for k in CABLE_CHOICES if k in choice})
     observable = {"schemaVersion": 1, "primaryMovingRegions": choice["primaryMovingRegions"],
                   "referenceRegions": choice["referenceRegions"], "primaryAxis": choice.pop("primaryAxis"),
                   "motionPattern": choice.pop("motionPattern"), "requiresReturnToStart": returns,

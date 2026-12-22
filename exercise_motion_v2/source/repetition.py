@@ -21,6 +21,10 @@ MAX_GAP_S = 0.5     # longest dropout inside one shot
 SEEN_RATIO = 0.8    # share of a window in which the moving joints must be detected
 MAX_UNMEASURED_S = 12.0  # longest clip reviewed as one repetition when none could be measured
 PARTS = {"arms": ("shoulder", "elbow", "wrist"), "legs": ("knee", "ankle")}
+# joints whose travel shows each of a definition's moving regions ("pelvis": the body's path in the image)
+REGION_JOINTS = {"upper_limb": ("elbow", "wrist"), "hands": ("wrist",), "elbows": ("elbow",),
+                 "shoulders": ("shoulder",), "torso": ("shoulder", "pelvis"), "hips": ("hip", "knee", "pelvis"),
+                 "lower_limb": ("knee", "ankle", "pelvis"), "knees": ("knee", "pelvis"), "feet": ("ankle",)}
 
 
 def mirrored_parts(execution: dict | None) -> tuple[str, ...]:
@@ -117,6 +121,21 @@ def _excursion(points: np.ndarray) -> np.ndarray:
     return np.linalg.norm(np.subtract(*np.percentile(features, (98, 2), axis=0)), axis=-1)
 
 
+def _defining(names: tuple[str, ...], regions: tuple[str, ...]) -> np.ndarray:
+    """Joints of the definition's moving ``regions``; every joint when it names none that were tracked.
+
+    Without them whatever moved furthest sets the range, so a one-off change of position (legs lifted onto
+    the bench) makes every repetition before and after it look partial.
+    """
+    parts = {part for region in regions for part in REGION_JOINTS.get(region, ())}
+    chosen = np.array([name.rpartition("_")[2] in parts for name in names])
+    return chosen if chosen.any() else np.ones(len(names), bool)
+
+
+def _moving(travel: np.ndarray, defining: np.ndarray) -> np.ndarray:
+    return defining & (travel >= DOMINANT * travel[defining].max())
+
+
 def _trim(points: np.ndarray, moving: np.ndarray, reach: float) -> tuple[int, int]:
     """[start, stop) of the excursion inside a closed loop, without the idle time around it."""
     features = np.concatenate([points[:, :1], points[:, 1:] - points[:, :1]], axis=1)[:, moving]
@@ -176,7 +195,8 @@ def _by_agreement(frames: list[dict], aspect: float, windows: list[tuple], mirro
 
 
 def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
-                     mirrored: tuple[str, ...] = (), closing_only: bool = False) -> list[tuple[float, float]]:
+                     mirrored: tuple[str, ...] = (), closing_only: bool = False,
+                     regions: tuple[str, ...] = ()) -> list[tuple[float, float]]:
     """Ranked, non-overlapping (start, end) seconds of complete repetitions in detector ``frames``.
 
     A repetition must cover the dominant excursion of the stretch it was found in, and of the video's
@@ -201,11 +221,12 @@ def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
                 continue
             points, seen, names = tracked
             travel = _excursion(points)
-            moving = travel >= DOMINANT * travel.max()
+            defining = _defining(names, regions)
+            moving = _moving(travel, defining)
             complete = _complete(points, seen, moving, travel, propose_cycles(points, names, fps))
             best_effort = not complete
             if best_effort and not closing_only:  # noisy tracks may never close; the fit and its gates then own the seam
-                closest = closest_repetition(points, names, fps)
+                closest = closest_repetition(points, names, fps, defining=defining)
                 complete = _complete(points, seen, moving, travel, [closest] if closest else [])
             for cycle, reach in complete:
                 first, stop = _trim(points[cycle.start:cycle.stop], moving, reach)
@@ -286,9 +307,10 @@ def _pairs(points, names, times) -> list:
     return found
 
 
-def measured_complete(frames: list[dict], aspect: float, span, mirrored: tuple[str, ...] = ()) -> bool:
+def measured_complete(frames: list[dict], aspect: float, span, mirrored: tuple[str, ...] = (),
+                      regions: tuple[str, ...] = ()) -> bool:
     """True when ``span`` (None: the whole clip) is a repetition measured to close over its full range."""
-    closing = repetition_spans(frames, aspect, mirrored=mirrored, closing_only=True)
+    closing = repetition_spans(frames, aspect, mirrored=mirrored, closing_only=True, regions=regions)
     if not closing:
         return False
     start, end = span or (frames[0]["sourceTimeSec"], frames[-1]["sourceTimeSec"])
@@ -298,8 +320,8 @@ def measured_complete(frames: list[dict], aspect: float, span, mirrored: tuple[s
 
 
 def repetition_span(frames: list[dict], aspect: float, mirrored: tuple[str, ...] = (),
-                    alternating: bool = False) -> tuple[float, float] | None:
+                    alternating: bool = False, regions: tuple[str, ...] = ()) -> tuple[float, float] | None:
     """The best repetition of ``frames`` (``alternating``: the best left+right pair), or None."""
     spans = (alternating_spans(frames, aspect, limit=1) if alternating
-             else repetition_spans(frames, aspect, limit=1, mirrored=mirrored))
+             else repetition_spans(frames, aspect, limit=1, mirrored=mirrored, regions=regions))
     return spans[0] if spans else None

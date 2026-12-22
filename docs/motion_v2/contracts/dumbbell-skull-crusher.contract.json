@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "generated",
+  "source": "llm",
+  "exerciseName": "Dumbbell Skull Crusher",
+  "advisoryText": "Source: llm\nComplete: lying on bench with both dumbbells held above the shoulders; elbow flexion lowers the dumbbells beside the head; elbow extension returns the dumbbells above the shoulders",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "Lie on a bench with two dumbbells above the shoulders. Bend both elbows to lower the weights beside the head, then extend the elbows.",
+      "completionMode": "return_to_start",
+      "variantQualifiers": [
+        "lying",
+        "two dumbbells"
+      ],
+      "bilateralExecution": {
+        "arms": "mirrored",
+        "legs": "mirrored",
+        "torso": "sagittal",
+        "stance": "unconstrained"
+      },
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-16T21:22:48.690253+00:00",
+        "reviewArtifactSha256": "3aa89d46721d0c886766519c0d51f95f76f2f02ab000d402f707b930fe232836",
+        "proposalContractSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "contacts": [
+        {
+          "part": "upper_back",
+          "count": "one",
+          "on": "bench_or_box",
+          "onBodyPart": "none",
+          "role": "bears",
+          "when": "throughout"
+        },
+        {
+          "part": "hip",
+          "count": "both",
+          "on": "bench_or_box",
+          "onBodyPart": "none",
+          "role": "bears",
+          "when": "throughout"
+        }
+      ]
+    },
+    "primaryEquipment": {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair"
+    },
+    "requiredAccessories": [
+      {
+        "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "type": "ACCESSORY",
+        "name": "Adjustable Bench"
+      }
+    ],
+    "exerciseType": "WEIGHT",
+    "exerciseCategory": "ISOLATION",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "BACK_TRICEPS"
+    ]
+  },
+  "movementType": "repetition",
+  "groundContactMode": "none",
+  "implementSupportMode": "none",
+  "handRelationship": "independent",
+  "requiresReturnToStart": true,
+  "completionMode": "return_to_start",
+  "definingAction": "Lie on a bench with two dumbbells above the shoulders. Bend both elbows to lower the weights beside the head, then extend the elbows.",
+  "requiredPhasesAuthority": "contract_proposal",
+  "variantQualifiers": [
+    "lying",
+    "two dumbbells"
+  ],
+  "actionDefinitionStatus": "defined",
+  "actionDefinitionAuthority": "structured_definition",
+  "requiredPhases": [
+    "lying on bench with both dumbbells held above the shoulders",
+    "elbow flexion lowers the dumbbells beside the head",
+    "elbow extension returns the dumbbells above the shoulders"
+  ],
+  "primaryMovingRegions": [
+    "upper_limb"
+  ],
+  "referenceRegions": [
+    "torso",
+    "head"
+  ],
+  "mustBeVisibleRegions": [
+    "torso",
+    "upper_limb"
+  ],
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "upper_limb"
+    ],
+    "referenceRegions": [
+      "torso",
+      "head"
+    ],
+    "primaryAxis": "vertical",
+    "motionPattern": "joint_flex_extend",
+    "requiresReturnToStart": true,
+    "oneWayPartialIsInvalid": true,
+    "mustShowFullCycle": true,
+    "mustBeVisibleRegions": [
+      "torso",
+      "upper_limb"
+    ]
+  },
+  "contractScope": "definition_only",
+  "contractPolicyVersion": 39,
+  "bodySupportRequirements": {
+    "required": [],
+    "prohibited": []
+  },
+  "bodySupportDiscoveryHints": {
+    "required": [
+      {
+        "region": "torso",
+        "side": "center",
+        "surface": "bench"
+      }
+    ],
+    "prohibited": []
+  },
+  "bodySupportDiscoveryHintsAuthority": "definition_projection",
+  "bodySupportDiscoveryHintsDefinitionDigest": "a47eeab597991eb3957d3f1fb66d67d422a09883a7fc985dceeacdf36489e90c",
+  "bilateralExecution": {
+    "arms": "mirrored",
+    "legs": "mirrored",
+    "torso": "sagittal",
+    "stance": "unconstrained"
+  },
+  "bilateralExecutionAuthority": "structured_definition",
+  "model": "qwen4-35b-a3b-nvfp4",
+  "generationMode": "thinking",
+  "generationElapsedSeconds": 12.793,
+  "cacheStatus": "generated",
+  "cachePath": "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/build/exercise_motion/jen2-overlap-o87UitBn/work/exercise-motion-contract-cache/efded0671d01bcd0e9c0081e2dce128c14a0262912debe3992120b00aa13e954.json"
+}

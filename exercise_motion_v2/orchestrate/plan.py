@@ -54,7 +54,7 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--plan", required=True, type=Path, help="workout plan with exerciseDefinitions")
     parser.add_argument("--contracts-dir", required=True, type=Path, help="approved contract JSON files")
     parser.add_argument("--video-map", type=Path,
-                        help='JSON {exercise name: path | {"video", "start", "end", "staticCamera"}}')
+                        help='JSON {exercise name: path | [paths] | {"video", "start", "end", "staticCamera"}}')
     parser.add_argument("--discover", action="store_true", help="search and download for exercises without a video")
     parser.add_argument("--accessory-map", type=Path, help="JSON {accessory id: geometry kind}")
     parser.add_argument("--acting-side-map", type=Path, help="JSON {exercise name: left|right}")
@@ -133,18 +133,18 @@ def preflight(definition: dict, contract: dict | None, a, maps: dict) -> tuple[s
     except ValueError:
         return "unsupported", "equipment " + ", ".join(kinds), []
     arguments = [f"--accessory-kind={key}={value}" for key, value in accessories.items()]
-    if "DUMBBELL" in kinds:
+    if "DUMBBELL" in kinds and contract.get("handRelationship") != "rigid_pair":
         side = maps["side"].get(name)
         if side not in ("left", "right"):
             return "needs_input", "acting side", []
         arguments.append(f"--acting-side={side}")
     source = maps["video"].get(name)
     if source:
-        row = {"video": source} if isinstance(source, str) else source
-        video = Path(row["video"])
-        if not video.is_file():
-            return "needs_input", f"missing video {video}", []
-        arguments += ["--video", str(video.resolve()), "--start-s", str(row.get("start", 0)),
+        row = {"video": source} if isinstance(source, (str, list)) else source
+        videos = [Path(v) for v in (row["video"] if isinstance(row["video"], list) else [row["video"]])]
+        if missing := [v for v in videos if not v.is_file()]:
+            return "needs_input", f"missing video {missing[0]}", []
+        arguments += ["--video", *(str(v.resolve()) for v in videos), "--start-s", str(row.get("start", 0)),
                       "--end-s", str(row.get("end", 0))]
         if row.get("staticCamera"):
             arguments.append("--static-camera")

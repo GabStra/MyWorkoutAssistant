@@ -162,11 +162,12 @@ def propose_cycles(points, names, fps, *, phase=None, max_candidates=5):
     return _best_distinct(sorted(found, key=lambda c: c[:3]), max_candidates, scale)
 
 
-def closest_repetition(points, names, fps, *, phase=None) -> Cycle | None:
+def closest_repetition(points, names, fps, *, phase=None, defining=None) -> Cycle | None:
     """The full-travel repetition whose endpoints agree best, for a clip where no interval closes.
 
     Source joints are too noisy to pass the seam gates in every clip, but a window padded with idle or
     partial motion can never close: cut to matching endpoints and let the fit and its gates own the seam.
+    ``defining`` marks the joints (in ``names`` order) whose range a repetition must reproduce; all by default.
     """
     count = len(points)
     minimum = max(6, round(fps * MIN_CYCLE_SECONDS))
@@ -174,7 +175,10 @@ def closest_repetition(points, names, fps, *, phase=None) -> Cycle | None:
         return None
     track, features = phase_track(points, names, fps, phase)
     travel = np.linalg.norm(np.subtract(*np.percentile(features, (98, 2), axis=0)), axis=-1)
-    moving = range_joints(travel, body_scale(points, names))
+    if defining is not None and phase is None:  # features are the root's path, then each joint around the root
+        moving = range_joints(np.where(np.r_[defining[0], defining], travel, 0.0), body_scale(points, names))
+    else:
+        moving = range_joints(travel, body_scale(points, names))
     if not moving.any():
         return None
     pairs = sorted((_endpoint_gap(points, start, stop), -(stop - start), start, stop)

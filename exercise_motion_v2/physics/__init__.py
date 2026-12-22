@@ -20,9 +20,9 @@ from .dense import dense_pad_gaps
 from .gates import RigidPair
 from .ground import CONTACT_TOL_M, FootClearance, foot_clearance, infer_floor
 from .grounding import ground_legs
-from .hold import hold_bar, hold_rings, separate_dumbbells
+from .hold import hold_bar, hold_rings, hold_weight, separate_dumbbells
 from .grip_held import HeldChoice, bar_spacing, held_margins, select_held
-from .grip_selection import GripChoice, select_grip
+from .grip_selection import SHARED, GripChoice, select_grip
 from .margins import physics_gates
 from .native_foot import NativeFoot, load_native_feet
 from .plan import body_contact_rows, build_support_plan

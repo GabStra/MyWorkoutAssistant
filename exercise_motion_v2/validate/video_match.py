@@ -24,6 +24,84 @@ def _travel(track):
     return float(np.linalg.norm(np.percentile(track, 95, axis=0) - np.percentile(track, 5, axis=0)))
 
 
+def _segments(projected, names, seen, usable):
+    """(label, video vectors, figure vectors, share of frames used) of each limb segment and the trunk seen."""
+    bones = [(f"{side}_{a}_{b}", (f"{side}_{a}",), (f"{side}_{b}",)) for side in SIDES
+             for a, b in (("shoulder", "elbow"), ("elbow", "wrist"), ("hip", "knee"), ("knee", "ankle"))]
+    bones.append(("trunk", ("left_hip", "right_hip"), ("left_shoulder", "right_shoulder")))
+    for label, start, end in bones:
+        if not all(j in seen for j in start + end):
+            continue
+        keep = np.logical_and.reduce([usable[j] for j in start + end])
+        if keep.mean() < MIN_COVERAGE:
+            continue
+        video = sum(seen[j][0][keep] for j in end) / len(end) - sum(seen[j][0][keep] for j in start) / len(start)
+        ours = (sum(projected[keep, names.index(j)] for j in end) / len(end)
+                - sum(projected[keep, names.index(j)] for j in start) / len(start))
+        yield label, video, ours, float(keep.mean())
+
+
+def _motion_unexplained(segments):
+    """Segment vectors about their own mean, figure minus video, as a share of the video's own motion.
+
+    1.0 is what a still figure scores, so at or above it the figure explains none of the movement. Vectors
+    ignore placement, and only the fitted camera orients them, so a rolled or tipped figure scores high.
+    """
+    missed = moved = 0.0
+    for _, video, ours, _ in segments:
+        video, ours = video - video.mean(0), ours - ours.mean(0)
+        missed += float(np.linalg.norm(ours - video, axis=-1).mean())
+        moved += float(np.linalg.norm(video, axis=-1).mean())
+    return missed / moved if moved and len(segments) >= 4 else None  # a few limbs do not speak for the body
+
+
+def _direction_error(segments):
+    """(mean over segments, trunk) image angle in degrees between figure and video; None when not observed.
+
+    A segment counts only when seen in at least half the frames, and only in frames where it is drawn at
+    half its longest length or more: a foreshortened one has no reliable direction.
+    """
+    errors = {}
+    for label, video, ours, share in segments:
+        length = np.linalg.norm(video, axis=-1)
+        long = length >= 0.5 * np.percentile(length, 95)
+        if share * long.mean() < 0.5:
+            continue
+        video, ours = video[long], ours[long]
+        cross = video[:, 0] * ours[:, 1] - video[:, 1] * ours[:, 0]
+        errors[label] = float(np.median(np.abs(np.degrees(np.arctan2(cross, (video * ours).sum(-1))))))
+    # half the body's segments, or the mean speaks for a few limbs only
+    mean = float(np.mean(list(errors.values()))) if len(errors) >= 4 else None
+    return mean, errors.get("trunk")
+
+
+def _extent(track):
+    return float(np.linalg.norm(np.percentile(track, 95, axis=0) - np.percentile(track, 5, axis=0)))
+
+
+def _limb_motion(segments):
+    """Per arm and leg, from its segment vectors: how far the video limb moves (in segment lengths), the figure's
+    share of that range, the correlation of the two movements and the most the figure moves beyond the video.
+
+    A segment counts only when seen in half the frames, so a hidden limb is not judged.
+    """
+    totals = {}
+    for label, video, ours, share in segments:
+        if label == "trunk" or share < 0.5:
+            continue
+        side, first = label.split("_")[:2]
+        length = max(float(np.percentile(np.linalg.norm(video, axis=-1), 95)), 1e-9)
+        x, y = video - video.mean(0), ours - ours.mean(0)
+        row = totals.setdefault(f"{side}_{'arm' if first in ('shoulder', 'elbow') else 'leg'}", np.zeros((7,)))
+        seen, drawn = _extent(video), _extent(ours)
+        row[:5] += seen, drawn, (x * y).sum(), (x * x).sum(), (y * y).sum()
+        row[5] = max(row[5], seen / length)
+        row[6] = max(row[6], (drawn - seen) / length)
+    return {limb: {"videoRange": float(most), "rangeRatio": float(drawn / max(seen, 1e-9)),
+                   "timing": float(both / max(np.sqrt(a * b), 1e-9)), "excess": float(excess)}
+            for limb, (seen, drawn, both, a, b, most, excess) in totals.items()}
+
+
 def video_match(points, names, times, obs, observed):
     """(diagnostics, known gaps). ``observed(obs, joint, times)`` -> (camera-oriented track, confidence)."""
     scale = float(np.hypot(*obs.similarity))
@@ -68,4 +146,8 @@ def video_match(points, names, times, obs, observed):
             report["spread"][part] = error
             if error > SPREAD_GAP:
                 gaps.append(f"video_mismatch:{part}s:left_right_spread:{error:.2f}_of_limb")
+    segments = list(_segments(projected, names, seen, usable))
+    report["motionUnexplained"] = _motion_unexplained(segments)
+    report["limbMotion"] = _limb_motion(segments)
+    report["directionErrorDeg"], report["trunkDirectionErrorDeg"] = _direction_error(segments)
     return report, tuple(gaps)

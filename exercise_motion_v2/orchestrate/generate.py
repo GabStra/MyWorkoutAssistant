@@ -163,7 +163,8 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--contract", required=True, type=Path, help="approved return-to-start definition")
     parser.add_argument("--accessory-kind", action="append", default=[], metavar="ID=KIND")
     parser.add_argument("--acting-side", choices=("left", "right"))
-    parser.add_argument("--video", type=Path, help="use this local video instead of discovery")
+    parser.add_argument("--video", type=Path, nargs="+",
+                        help="use these local videos instead of discovery; several are tried most suitable first")
     parser.add_argument("--start-s", type=float, default=0.0)
     parser.add_argument("--end-s", type=float, default=0.0, help="<= start means the whole video")
     parser.add_argument("--candidates", type=int, default=3, help="accepted sources to reconstruct and rank")
@@ -200,12 +201,32 @@ def _save_state(path: Path, state: dict) -> None:
     tmp.replace(path)
 
 
+def _local_rows(a, contract: dict) -> list[dict]:
+    """One row per local video, most suitable first. What makes one unsuitable is warned about, never dropped."""
+    from .. import suitability
+    from ..discovery import edge
+    detector, measures = edge.PoseDetector(a.pose_model), []
+    for video in a.video:
+        try:
+            measures.append(suitability.survey(video, detector, contract))
+        except (ClientError, ImportError, OSError) as exc:
+            print(f"warning: {video.name}: suitability not measured: {exc}", file=sys.stderr)
+            measures.append(None)
+    rows = []
+    for i in suitability.rank(measures):
+        video, warnings = a.video[i], (measures[i] or {}).get("warnings", [])
+        if warnings:
+            print(f"warning: {video.name} may reconstruct poorly: {', '.join(warnings)}", file=sys.stderr)
+        sha = hashlib.sha256(video.read_bytes()).hexdigest()
+        rows.append({"id": f"local-{sha[:12]}", "video": str(video.resolve()), "start": a.start_s, "end": a.end_s,
+                     **({"warnings": warnings} if warnings else {})})
+    return rows
+
+
 def _select(a, contract: dict, state: dict, save) -> None:
     """Fill ``state['selected']`` with up to ``--candidates`` accepted sources, keeping exclusions."""
     if a.video:
-        sha = hashlib.sha256(a.video.read_bytes()).hexdigest()
-        row = {"id": f"local-{sha[:12]}", "video": str(a.video.resolve()), "start": a.start_s, "end": a.end_s}
-        state["selected"] = [row]
+        state["selected"] = _local_rows(a, contract)
         return save()
     if len(state["selected"]) >= a.candidates:
         return
@@ -310,9 +331,10 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
         else:
             mirrored = mirrored_parts(contract.get("bilateralExecution"))
             alternating = mode == "alternating_pair"
-            span = repetition_span(frames, aspect, mirrored, alternating=alternating)
+            regions = tuple(contract.get("primaryMovingRegions") or ())
+            span = repetition_span(frames, aspect, mirrored, alternating=alternating, regions=regions)
             if not alternating:  # a left+right pair is judged by the review and the 3D alternation gate
-                measured = measured or measured_complete(frames, aspect, span, mirrored)
+                measured = measured or measured_complete(frames, aspect, span, mirrored, regions)
             if span is None:  # only a short clip can be one unmeasured repetition, never a cut in it
                 length = frames[-1]["sourceTimeSec"] - frames[0]["sourceTimeSec"]
                 # A searched window is already the finder's repetition of the whole video; the excerpt alone
@@ -430,6 +452,27 @@ def fit_rejections(folder: Path) -> int:
     """How many windows of this exercise the fit, gates or output review have turned down in this run."""
     path = folder / STATE
     return len(json.loads(path.read_text()).get("fitRejected", {})) if path.exists() else 0
+
+
+def fit_failure(output: Path) -> str:
+    """Why the fit was turned down: the gate checks its candidates failed, as its manifest records them."""
+    reason = "the fit or its gates"
+    try:
+        candidates = json.loads((output / "selection_manifest.json").read_text())["candidates"]
+        failed = sorted({check for row in candidates for check in row.get("failedChecks", [])})
+    except (OSError, ValueError, KeyError, TypeError):
+        return reason
+    return f"{reason}: {', '.join(failed)}" if failed else reason
+
+
+def _report_rejections(path: Path) -> None:
+    """Name what was wrong with each window, so a run that ends without a source says why."""
+    try:
+        state = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return
+    for key, reason in {**state.get("failures", {}), **state.get("fitRejected", {})}.items():
+        print(f"  {key}: {reason}", file=sys.stderr)
 
 
 def _reject_windows(a, reason: str) -> None:
@@ -559,6 +602,7 @@ def _attempt(a: argparse.Namespace) -> tuple[int | None, str]:
         close_backends(backends)  # release GPU memory before the CPU stages
     if not clips:
         print("no usable source", file=sys.stderr)
+        _report_rejections(a.out_dir / STATE)
         return None if retried else EXIT_REJECTED, ""
     manifest = a.out_dir / "clips.json"
     manifest.write_text(json.dumps(clips, indent=2), encoding="utf-8")
@@ -571,10 +615,10 @@ def _attempt(a: argparse.Namespace) -> tuple[int | None, str]:
         code = main(arguments + package + (["--accept-no-visual-review"] if package else []))
         if code == EXIT_OK:
             record_gap(output, REVIEW_SKIPPED)
-        return code, "the fit or its gates" if code == EXIT_REJECTED else ""
+        return code, fit_failure(a.out_dir / "output") if code == EXIT_REJECTED else ""
     code = main(arguments)
     if code != EXIT_OK or a.defer_review:
-        return code, "the fit or its gates" if code == EXIT_REJECTED else ""
+        return code, fit_failure(a.out_dir / "output") if code == EXIT_REJECTED else ""
     videos = sorted((a.out_dir / "candidates-input").glob("*/*.mp4"))
     rows = json.loads((a.out_dir / STATE).read_text())["selected"]
     measured = any(row.get("completeness") == "measured" for row in rows
