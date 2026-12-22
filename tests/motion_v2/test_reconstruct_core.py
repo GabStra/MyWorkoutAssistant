@@ -101,3 +101,16 @@ def test_reconstruction_identity_changes_with_every_input():
                   reconstruction_key("v", 0.0, _B(name="x")), reconstruction_key("v", 0.0, _B(export_version="2")),
                   reconstruction_key("v", 0.0, _B(d=(("image", "b"),)))):
         assert other != base
+
+
+def test_parent_clock_allows_repeated_exposures_but_rejects_reordering():
+    _, joints = _joints()
+    frames = [{"sourceFrameIndex": i, "sourceTimeSec": i / 30} for i in (8, 8, 9)]
+    _, clock = to_track(joints[:3], [0, 1, 2], 30., clock_frames=frames)
+    assert clock.frame_index.tolist() == [8, 8, 9]
+    for ids in ([-1, 0, 1], [1, 0, 2], [0, 1, 3]):
+        with pytest.raises(ValueError):
+            to_track(joints[:3], ids, 30., clock_frames=frames)
+    frames[1]["sourceTimeSec"] += 0.001
+    with pytest.raises(ValueError, match="inconsistent parent"):
+        to_track(joints[:3], [0, 1, 2], 30., clock_frames=frames)

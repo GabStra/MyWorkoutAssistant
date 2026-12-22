@@ -54,3 +54,28 @@ Rule: v2 must be no slower than the faster of Phase 8 and current legacy for eac
 - The `cur` arm is a snapshot of an in-flux working tree. It differs from the earlier Phase 9 baseline at `/var/tmp/p9work/baseline`.
 - The Phase 8 vs current comparison under CPU-quiet conditions has n = 3 usable pairs. GPU kernel time was not captured; `gpu.log` samples exist per run.
 - Decisive next step when timing is permitted again: a quiet window (load < 5), 5+ alternating pairs of generation-only runs plus cProfile on one pair per arm.
+
+## Phase 10 replay, 2026-12-21
+
+This run supersedes the earlier contention-limited comparison for this pair only. [Measurements](phase10_evidence.json) include wall and CPU seconds, peak process RSS in KiB, cgroup memory.peak in bytes and maximum sampled one-minute load. Five fresh workspaces per movement and arm, odd rounds current → Phase 8 → v2, even rounds reversed. Each cold run was immediately replayed warm. One solver core, BLAS and OpenMP threads set to one, 6 GiB scope, no swap, CUDA solver off. Load sampled every two seconds, maximum 5.18. Six additional cProfile runs are excluded from the table. The timing snapshot predates the review adapter and candidate-list score fix. Neither review-image capture nor a video reconstruction backend was run inside the v2 CLI.
+
+Wall seconds are medians [range]. Selection is a separate legacy invocation including a generation hit. CPU is the median sum for cold, warm and, in legacy, recovery and selection. Peaks are maxima across those invocations.
+
+| Movement | Arm | Cold | Warm | Selection | CPU | Peak RSS KiB | Peak cgroup bytes |
+|---|---|---|---|---|---:|---:|---:|
+| Incline | 96603f7ee | 93.65 [91.51–94.33] | 5.81 [5.80–5.88] | 26.27 [25.45–26.38] | 126.70 | 2115916 | 2649141248 |
+| Incline | Current | 94.00 [91.51–96.73] | 5.98 [5.74–6.06] | 26.05 [25.58–27.92] | 127.41 | 2120292 | 2697183232 |
+| Incline | v2 rejected | 67.66 [65.35–74.22] | 0.35 [0.34–0.35] | No winner | 67.98 | 959044 | 943140864 |
+| Lateral | 96603f7ee | 56.48 [54.54–59.90] | 3.92 [3.75–4.24] | 17.29 [16.68–19.30] | 78.82 | 2020152 | 2429460480 |
+| Lateral | Current | 55.99 [54.92–56.98] | 3.75 [3.72–3.81] | 17.15 [16.73–17.50] | 77.63 | 1964728 | 2422521856 |
+| Lateral | v2 selected | 46.45 [44.45–48.78] | 0.41 [0.39–0.43] | Included | 46.86 | 657216 | 633237504 |
+
+Lateral generation medians were 13.28 s for Phase 8 and 12.81 s for current. Within-round current minus Phase 8 differences were +0.091, −0.527, −0.121, +0.390 and +0.130 s. Median paired difference +0.091 s, cold total −0.08 s. The previous 0.9–1.3 s slowdown did not recur. Incline generation medians were 20.38 and 20.35 s, paired median +0.058 s.
+
+Profiles measured legacy generation only. Phase 8/current cumulative seconds were 24.20/24.14 incline and 16.17/16.13 lateral. The trajectory routine took 11.62/11.59 and 7.61/7.59 s. Full v2 profiles spent 17.45/12.04 s in source and 49.83/34.32 s in Levenberg–Marquardt (incline/lateral), including 23.80/14.74 s constructing Jacobians. Both attempts repeat the initial basis stages. No solver budget was reduced.
+
+**No performance parity claim.** Legacy starts from a reconstruction PKL and video evidence, then generates and bakes. V2 starts from raw joints plus retained camera and contact evidence. It skips legacy baking and lacks equivalent visual and physical output. Warm hits include a cached rejection. The performance rule above remains open.
+
+An excluded pilot rewrote the selected-cut clock on warm replay. The current incline bake logged `[bake] checkpoint lookup key_changed; changed: settings:sourceFitInputIdentity`. Its source-1 preflight reported `selected_interval_source_phase_rejected` / `insufficient_source_pose_samples` (0 frames), full-input reported `source_foot_patch_clock_unmapped`, and selection stopped at `assert items`. In the measured series the harness bound the verified copy once on creation and retained its clock through warm replay and selection. Both legacy arms selected both winners in all five rounds.
+
+The five-round table above predates the new technique and grounding seed. It describes the earlier solver path. Both current pair seeds skip LM after full validation. No matched speedup or performance parity has been established for the updated chain.

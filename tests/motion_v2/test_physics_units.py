@@ -59,6 +59,8 @@ def test_observed_contact_overrides_geometry_but_geometry_is_kept():
     observed = {"left_foot": np.array([True, True, False, False])}
     native = load_native_feet()
     left = foot_clearance(pts, names, 30., 0.0, native, observed)[0]
+    assert left.sole_height_m[0] > 0
+    assert floor_contacts([left])[0].max_gap_m == 0.0
     assert list(left.in_contact) == [True, True, False, False]
     assert left.observed_contact is not None and left.geometric_contact.shape == (4,)
 

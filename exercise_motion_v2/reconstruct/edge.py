@@ -12,7 +12,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ..contracts import PoseTrack
+from ..contracts import PoseTrack, digest
 from .backend import Backend, SMPL_JOINTS, SourceClock, reconstruction_key
 from .convert import raw_document, select_subject, to_track
 from .ground import ground_metadata
@@ -49,7 +49,9 @@ class GvhmrDocker:
     def deps(self) -> dict[str, str]:
         r = subprocess.run(["docker", "image", "inspect", "--format={{.Id}}", self.image],
                            capture_output=True, text=True, timeout=15, check=True)
-        return {"image": r.stdout.strip(), "static_camera": str(self.static_camera), **_versions("joblib")}
+        scripts = {name: sha256_file(self.bridge_dir / name)
+                   for name in ("gvhmr_inference.py", "gvhmr_pkl_export.py")}
+        return {"image": r.stdout.strip(), "static_camera": str(self.static_camera), **scripts, **_versions("joblib")}
 
     def infer(self, video: Path, out_dir: Path) -> Path:
         pkl = out_dir / video.stem / "reconstruction_output.pkl"
@@ -149,9 +151,10 @@ def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_roo
     Content-addressed: the directory name is the reconstruction identity, so reruns reuse retained results.
     """
     import joblib
-    key = reconstruction_key(sha256_file(video), rotation_deg, backend)
-    root = work_dir / key[:16]
-    pkl = backend.infer(video, root / "model")
+    video_sha = sha256_file(video)
+    inference_key = reconstruction_key(video_sha, rotation_deg, backend)
+    inference = work_dir / inference_key[:16]
+    pkl = backend.infer(video, inference / "model")
     results = joblib.load(pkl)
     by_id = {str(k): v for k, v in results.items()}
     sid, payload = (subject, by_id[subject]) if subject is not None else select_subject(by_id)
@@ -159,14 +162,23 @@ def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_roo
     ids = np.arange(len(payload["pose_world"])) if ids is None else np.asarray(ids, dtype=int)
     track, clock = to_track(smpl_world_joints(payload, body_model_root), ids, fps,
                             rotation_deg=rotation_deg, clock_frames=clock_frames)
+    spine_key = None
     if spine is not None:
-        curves = load_spine_curves(spine.infer(video, root / "spinepose"), len(ids))
-        track = fuse_spine(track, curves)
+        spine_key = reconstruction_key(video_sha, 0., spine)
+        curves = load_spine_curves(spine.infer(video, work_dir / spine_key[:16] / "spinepose"), int(ids[-1]) + 1)
+        track = fuse_spine(track, curves[ids])
+    # Reuse expensive inference across exports without overwriting another
+    # subject, source clock, body model or ground estimate.
+    key = digest(inference_key, str(sid), fps, clock, track.joints, spine_key, ground_mode)
+    root = work_dir / key
     source = {"extractor": backend.name.upper(), "reconstructionResultsPkl": str(pkl),
               "reconstructionSha256": sha256_file(pkl), "reconstructionKey": key, "subjectId": str(sid),
               "outputRotationDegrees": rotation_deg, "spinePose": spine is not None}
     raw, ground = root / "raw" / "motion.raw.json", root / "cleaned" / "ground.metadata.json"
-    for path, doc in ((raw, raw_document(track, clock, fps, source)), (ground, ground_metadata(track, ground_mode))):
+    document = raw_document(track, clock, fps, source)
+    if clock_frames is None:
+        document["metadata"]["reconstruction"]["sourceFrameClock"] = {"sourceVideoSha256": video_sha}
+    for path, doc in ((raw, document), (ground, ground_metadata(track, ground_mode))):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
     return Reconstruction(track, clock, key, raw, ground)

@@ -101,7 +101,7 @@ def test_analytic_jacobian_matches_finite_differences_with_every_term_active():
     rig = rigmod.build_rig(pose.joints, NAMES)
     weights = obj.Weights(sigma_mirror=0.1, sigma_sagittal_m=0.02)
     prob = solver.Problem(rig, pose, (Contact("left_foot", "floor", 2, 8, 0.02),),
-                          Support(surfaces={"floor": 0.05}), weights,
+                          Support(surfaces={"floor": 0.05}, clearance={"left_ankle": np.linspace(.05, .09, 12)}), weights,
                           obj.build_constraints(pose.joints, NAMES, rig.parents, 30.0), 30.0)
     basis = solver.cosine_basis(12, 3)
     x = solver._project(rigmod.observed_params(pose.joints, rig), basis).ravel()
@@ -132,3 +132,16 @@ def test_gate_measures_pass_for_identity_fit_and_flag_a_jump():
     jumped[12:, NAMES.index("left_wrist")] += 0.5
     measures = {m.name: m for m in fit_gate_measures(pose, replace(result, joints=jumped), truth)}
     assert measures["motionDiscontinuity"].value > 0 and measures["trajectoryFit"].value > measures["trajectoryFit"].limit
+
+
+def test_settling_uses_fitted_frame_under_changing_global_rotation():
+    from exercise_motion_v2.fit import objective as obj
+    pose, truth = _swinging_pose(frames=12, noise=0)
+    constraints = obj.build_constraints(pose.joints, NAMES, rigmod.parents_for(NAMES), 30.0)
+    angles = np.linspace(0, .6, len(truth))
+    x, z = truth[..., 0], truth[..., 2]
+    sine, cosine = np.sin(angles[:, None]), np.cos(angles[:, None])
+    rotated = np.stack((cosine * x - sine * z, truth[..., 1], sine * x + cosine * z), axis=-1)
+    kin = obj.Kinematics(rotated, lambda: None, 0)
+    rows, _ = obj.settling_term(kin, constraints, 30.0, obj.Weights())
+    assert len(rows) and np.max(np.abs(rows)) < 1e-8

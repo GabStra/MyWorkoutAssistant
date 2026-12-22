@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Honest Phase 10 line accounting. Read-only.
 
-Reports (1) v2 production lines, (2) legacy dependencies v2 imports (their full line
-counts are charged to v2 until demonstrably replaced), (3) legacy total, (4) checkout growth.
+Charge the entire legacy package for the renderer and CLI fallback, including
+transitive imports. Checkout growth is physical text churn across all paths.
 """
-import ast, subprocess, sys
+import ast
+import subprocess
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
@@ -12,23 +13,26 @@ def n(p): return sum(1 for l in p.read_text().splitlines() if l.strip() and not 
 v2 = sorted((root / 'exercise_motion_v2').rglob('*.py'))
 legacy = root / 'exercise_motion_pkg'
 legacy_total = sum(n(p) for p in legacy.rglob('*.py'))
-deps = set()
-for p in v2:
-    for node in ast.walk(ast.parse(p.read_text())):
-        mods = [node.module] if isinstance(node, ast.ImportFrom) and node.module else \
-               [a.name for a in node.names] if isinstance(node, ast.Import) else []
-        for m in mods:
-            if m.startswith('exercise_motion_pkg'):
-                f = root / (m.replace('.', '/') + '.py')
-                if f.exists(): deps.add(f)
-v2_lines = sum(n(p) for p in v2); dep_lines = sum(n(p) for p in deps)
-print(f'v2 production lines (non-blank, non-comment): {v2_lines}')
-print(f'legacy modules imported by v2: {len(deps)} = {dep_lines} lines (charged to v2)')
-print(f'v2 effective cost: {v2_lines + dep_lines}')
-print(f'legacy total: {legacy_total}')
-print(f'demonstrably replaced legacy lines claimed: 0 (set only after parity proof)')
-print(f'checkout growth (untracked+modified v2): +{v2_lines} lines; legacy untouched')
-big = [(p.relative_to(root), sum(1 for _ in ast.walk(p_ast) if isinstance(_, ast.FunctionDef))) for p in v2 for p_ast in [ast.parse(p.read_text())]]
+v2_lines = sum(n(p) for p in v2)
+js_lines = sum(len(p.read_text().splitlines()) for p in (root / "exercise_motion_v2").rglob("*.js"))
+legacy_js = sum(len(p.read_text().splitlines()) for p in legacy.rglob("*.js"))
+print(f'v2 production Python (non-blank, non-comment): {v2_lines}')
+print(f'v2 JavaScript (physical lines): {js_lines}')
+print(f'Legacy scene and CLI fallback (whole package charged once): {legacy_total} Python + {legacy_js} JS')
+print(f'Effective cost: {v2_lines + legacy_total} Python + {js_lines + legacy_js} physical JS lines')
+print('Demonstrably replaced legacy lines claimed: 0')
+
+# Phase 10 also landed pending Phase 9 changes. Include them in checkout growth only.
+base = "8196c5770^"
+diff = subprocess.run(["git", "diff", "--shortstat", base, "--"], cwd=root, text=True, capture_output=True)
+if diff.returncode == 0:
+    print(f'Tracked checkout change vs {base} (all paths, including Phase 9): {diff.stdout.strip()}')
+    untracked = subprocess.check_output(["git", "ls-files", "-o", "--exclude-standard", "-z"], cwd=root)
+    files = [root / name.decode() for name in untracked.split(b"\0") if name]
+    added = sum(len(p.read_bytes().splitlines()) for p in files if p.is_file())
+    print(f'Additional untracked files: {len(files)} ({added} physical lines)')
+else:
+    print(f'Checkout change unavailable: {diff.stderr.strip()}')
 over = [(str(p), f.end_lineno - f.lineno + 1) for p in v2 for f in ast.walk(ast.parse(p.read_text())) if isinstance(f, ast.FunctionDef) and f.end_lineno - f.lineno + 1 > 300]
 print(f'functions over 300 lines: {len(over)} {over}')
 

@@ -98,6 +98,7 @@ def runs(mask: np.ndarray) -> list[tuple[int, int]]:
 
 
 def floor_contacts(clearances: list[FootClearance]) -> tuple[Contact, ...]:
+    """Contact targets the floor. Reconstruction error is a measurement, never an allowance."""
     return tuple(
-        Contact(f"{c.side}_foot", "floor", a, b, float(max(c.sole_height_m[a:b + 1].max(), 0.0)))
+        Contact(f"{c.side}_foot", "floor", a, b, 0.0)
         for c in clearances for a, b in runs(c.in_contact))

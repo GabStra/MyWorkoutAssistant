@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+import numpy as np
+
 from exercise_motion_v2.contracts import Contact
 
 
@@ -13,4 +15,4 @@ class Support:
     (e.g. foot-joint to sole offset)."""
     contacts: tuple[Contact, ...] | None = None
     surfaces: dict[str, float] = field(default_factory=lambda: {"floor": 0.0})
-    clearance: dict[str, float] = field(default_factory=dict)
+    clearance: dict[str, float | np.ndarray] = field(default_factory=dict)

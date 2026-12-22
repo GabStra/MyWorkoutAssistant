@@ -1,0 +1,571 @@
+{
+  "coldHits": 0,
+  "warmHits": 16,
+  "stageCount": 16,
+  "clipsDigest": "674f496c3a6874ce75e6c37381ba7af7a5f26715424600d94d0f3a44da08d524",
+  "clips": {
+    "incline": {
+      "source": {
+        "fps": 30.0,
+        "frameCount": 106,
+        "activeStartFrame": 1562,
+        "activeEndFrame": 1667
+      },
+      "sourceKey": "incline-dumbbell-bench-press-001-luxwvgrpwrk",
+      "clockVerified": true,
+      "wearSha256": "b871d20a45fa6b71737dfef9adf30a28a2e004ad1ab5bbb0d07bf67ed2137ba1",
+      "checks": 65,
+      "score": 0.8,
+      "fit": {
+        "objective": 1775.6983696836917,
+        "evaluations": 0,
+        "budget": 480
+      },
+      "movement": {
+        "execution": {
+          "arms": "mirrored",
+          "legs": "mirrored",
+          "torso": "sagittal",
+          "stance": "unconstrained",
+          "head": null
+        },
+        "fitted": {
+          "left": {
+            "shoulder": {
+              "minDegrees": 85.95527626496838,
+              "maxDegrees": 115.14363604689915,
+              "minFrame": 49,
+              "maxFrame": 13
+            },
+            "elbow": {
+              "minDegrees": 69.91147012741912,
+              "maxDegrees": 127.94331178711911,
+              "minFrame": 53,
+              "maxFrame": 0
+            },
+            "knee": {
+              "minDegrees": 99.98375272706535,
+              "maxDegrees": 107.04673126319122,
+              "minFrame": 105,
+              "maxFrame": 23
+            },
+            "wristWrapMeters": 0.006743309117395442
+          },
+          "right": {
+            "shoulder": {
+              "minDegrees": 85.95527626496838,
+              "maxDegrees": 115.14363604689915,
+              "minFrame": 49,
+              "maxFrame": 13
+            },
+            "elbow": {
+              "minDegrees": 69.91147012741915,
+              "maxDegrees": 127.94331178711911,
+              "minFrame": 53,
+              "maxFrame": 0
+            },
+            "knee": {
+              "minDegrees": 99.98375272706535,
+              "maxDegrees": 107.04673126319119,
+              "minFrame": 105,
+              "maxFrame": 23
+            },
+            "wristWrapMeters": 0.02037667126576219
+          },
+          "maxAlignmentErrorMeters": {
+            "pelvis": 4.250072516143178e-17,
+            "spine1": 1.0148132334464323e-16,
+            "spine2": 1.457167719820518e-16,
+            "spine3": 1.8388068845354158e-16,
+            "neck": 2.723515857283587e-16,
+            "head": 9.540979117872439e-17,
+            "hip": 5.551115123125783e-17,
+            "hipLevel": 1.1102230246251565e-16,
+            "collar": 5.661048867003676e-16,
+            "collarLevel": 2.220446049250313e-16,
+            "shoulder": 6.206335383118183e-16,
+            "shoulderLevel": 4.440892098500626e-16,
+            "elbow": 6.497413668604471e-16,
+            "wrist": 8.899114524108741e-16,
+            "hand": 9.836601059614785e-16,
+            "knee": 5.4672143489065705e-16,
+            "ankle": 8.55033921484636e-16,
+            "foot": 9.824846503263461e-16
+          }
+        },
+        "target": {
+          "left": {
+            "shoulder": {
+              "minDegrees": 85.95527626496838,
+              "maxDegrees": 115.14363604689915,
+              "minFrame": 49,
+              "maxFrame": 13
+            },
+            "elbow": {
+              "minDegrees": 69.91147012741912,
+              "maxDegrees": 127.94331178711911,
+              "minFrame": 53,
+              "maxFrame": 0
+            },
+            "knee": {
+              "minDegrees": 100.24798028729025,
+              "maxDegrees": 107.57711100470569,
+              "minFrame": 105,
+              "maxFrame": 57
+            },
+            "wristWrapMeters": 0.01313559579219007
+          },
+          "right": {
+            "shoulder": {
+              "minDegrees": 85.95527626496838,
+              "maxDegrees": 115.14363604689915,
+              "minFrame": 49,
+              "maxFrame": 13
+            },
+            "elbow": {
+              "minDegrees": 69.91147012741915,
+              "maxDegrees": 127.94331178711911,
+              "minFrame": 53,
+              "maxFrame": 0
+            },
+            "knee": {
+              "minDegrees": 100.24798028729025,
+              "maxDegrees": 107.57711100470569,
+              "minFrame": 105,
+              "maxFrame": 57
+            },
+            "wristWrapMeters": 0.023286914583859994
+          },
+          "maxAlignmentErrorMeters": {
+            "pelvis": 6.808789643208969e-17,
+            "spine1": 1.0581813203458522e-16,
+            "spine2": 1.9255430583342556e-16,
+            "spine3": 2.3765711620882257e-16,
+            "neck": 3.816391647148975e-16,
+            "head": 1.0364972768961422e-16,
+            "hip": 5.551115123125783e-17,
+            "hipLevel": 1.1102230246251565e-16,
+            "collar": 6.753223014464259e-16,
+            "collarLevel": 2.220446049250313e-16,
+            "shoulder": 7.870063977598499e-16,
+            "shoulderLevel": 4.440892098500626e-16,
+            "elbow": 5.985173094038516e-16,
+            "wrist": 8.635508522760763e-16,
+            "hand": 8.968100940422724e-16,
+            "knee": 4.996003610813204e-16,
+            "ankle": 9.538392452234968e-16,
+            "foot": 1.1762602059271538e-15
+          }
+        },
+        "gripDegrees": -80,
+        "denseGripClearanceMeters": 0.0023888829052956945,
+        "observed": {
+          "left": {
+            "shoulder": {
+              "minDegrees": 95.14548644251207,
+              "maxDegrees": 120.72733027930585,
+              "minFrame": 51,
+              "maxFrame": 20
+            },
+            "elbow": {
+              "minDegrees": 75.14340989715767,
+              "maxDegrees": 126.75579202268662,
+              "minFrame": 54,
+              "maxFrame": 1
+            },
+            "knee": {
+              "minDegrees": 105.1357923864185,
+              "maxDegrees": 113.67096245686868,
+              "minFrame": 105,
+              "maxFrame": 57
+            },
+            "wristWrapMeters": 0.01807386468573016
+          },
+          "right": {
+            "shoulder": {
+              "minDegrees": 76.8470806286259,
+              "maxDegrees": 109.20135567633174,
+              "minFrame": 49,
+              "maxFrame": 13
+            },
+            "elbow": {
+              "minDegrees": 64.69943405262036,
+              "maxDegrees": 132.13166412499697,
+              "minFrame": 49,
+              "maxFrame": 102
+            },
+            "knee": {
+              "minDegrees": 94.82253075950756,
+              "maxDegrees": 100.81230812561544,
+              "minFrame": 104,
+              "maxFrame": 57
+            },
+            "wristWrapMeters": 0.030903936629574816
+          },
+          "maxAlignmentErrorMeters": {
+            "pelvis": 8.890457814381135e-17,
+            "spine1": 0.003947449345355322,
+            "spine2": 0.00632868012155993,
+            "spine3": 0.00631783460643053,
+            "neck": 0.025344872827935398,
+            "head": 0.008910396975619113,
+            "hip": 5.551115123125783e-17,
+            "hipLevel": 0.014032240957205011,
+            "collar": 0.04238353589458004,
+            "collarLevel": 0.025511900178407876,
+            "shoulder": 0.06613274684151768,
+            "shoulderLevel": 0.03216516206405684,
+            "elbow": 0.09400026124880875,
+            "wrist": 0.16141314349725724,
+            "hand": 0.1675655070034845,
+            "knee": 0.07738755802538134,
+            "ankle": 0.11094470987481393,
+            "foot": 0.09711642329380764
+          }
+        },
+        "observedReferenceFailures": [
+          {
+            "name": "sourceKneeEnvelope",
+            "passed": false,
+            "value": 5.234423137575746,
+            "limit": 5.0,
+            "owner": "validate.kinematics"
+          },
+          {
+            "name": "measure:trajectoryFit",
+            "passed": false,
+            "value": 0.025712929060866172,
+            "limit": 0.0195259418804789,
+            "owner": "fit"
+          },
+          {
+            "name": "measure:supportAlignment",
+            "passed": false,
+            "value": 4.278240062580799,
+            "limit": 1.0,
+            "owner": "physics"
+          },
+          {
+            "name": "dense0:margins",
+            "passed": false,
+            "value": -3.2808870177044156,
+            "limit": -1e-08,
+            "owner": "validate.dense"
+          },
+          {
+            "name": "dense0.5:margins",
+            "passed": false,
+            "value": -3.280878864482709,
+            "limit": -1e-08,
+            "owner": "validate.dense"
+          }
+        ]
+      },
+      "warnings": [
+        "loop_seam_step:pelvis:9.68mm_vs_largest_in_cycle_3.17mm",
+        "loop_seam_step:left_hip:10.05mm_vs_largest_in_cycle_3.22mm",
+        "loop_seam_step:right_hip:9.92mm_vs_largest_in_cycle_3.21mm",
+        "loop_seam_step:spine1:9.44mm_vs_largest_in_cycle_3.10mm",
+        "loop_seam_step:left_knee:14.92mm_vs_largest_in_cycle_3.79mm",
+        "loop_seam_step:right_knee:8.62mm_vs_largest_in_cycle_3.62mm",
+        "loop_seam_step:spine2:9.27mm_vs_largest_in_cycle_3.26mm",
+        "loop_seam_step:left_ankle:10.84mm_vs_largest_in_cycle_3.83mm",
+        "loop_seam_step:right_ankle:13.14mm_vs_largest_in_cycle_3.66mm",
+        "loop_seam_step:spine3:9.35mm_vs_largest_in_cycle_3.43mm",
+        "loop_seam_step:left_foot:6.02mm_vs_largest_in_cycle_3.75mm",
+        "loop_seam_step:right_foot:16.23mm_vs_largest_in_cycle_4.19mm",
+        "loop_seam_step:neck:8.85mm_vs_largest_in_cycle_4.01mm",
+        "loop_seam_step:left_collar:9.64mm_vs_largest_in_cycle_4.01mm",
+        "loop_seam_step:right_collar:9.33mm_vs_largest_in_cycle_3.51mm",
+        "loop_seam_step:head:8.85mm_vs_largest_in_cycle_4.34mm",
+        "loop_seam_step:left_shoulder:9.70mm_vs_largest_in_cycle_4.62mm",
+        "loop_seam_step:right_shoulder:9.14mm_vs_largest_in_cycle_4.26mm",
+        "loop_seam_step:right_wrist:20.38mm_vs_largest_in_cycle_17.97mm",
+        "loop_seam_step:left_hand:17.16mm_vs_largest_in_cycle_15.88mm",
+        "loop_seam_step:right_hand:30.48mm_vs_largest_in_cycle_19.07mm",
+        "pads lifted on 39/106 frames (backrest max gap 2.72 mm, seat max gap 0.54 mm)"
+      ],
+      "denseMirrorMaxMeters": 0.0003626020321023919,
+      "productionSamples": 3392,
+      "productionMaxCoordinateErrorMeters": 8.881784197001252e-16,
+      "images": 336,
+      "repeatHashesMatched": true,
+      "imagesSha256": "e4b63d3e5f40bc12aab1bc9e544efe331d871d947dd263be275eb279bc784d06",
+      "sourceVideoSha256": "045d00c698938eee1755840bcee8c7879f609eea7a65af37a34861a54625c10f"
+    },
+    "lateral": {
+      "source": {
+        "fps": 29.999999999999996,
+        "frameCount": 71,
+        "activeStartFrame": 364,
+        "activeEndFrame": 434
+      },
+      "sourceKey": "dumbbell-lateral-raise-001-c-54btu2cic-window-02-10983-20983",
+      "clockVerified": true,
+      "wearSha256": "8dad7081f5c78db38eda2cc7980948d99014355ef9e7a524824b67700464203c",
+      "checks": 65,
+      "score": 0.8,
+      "fit": {
+        "objective": 3820.846006899421,
+        "evaluations": 0,
+        "budget": 480
+      },
+      "movement": {
+        "execution": {
+          "arms": "mirrored",
+          "legs": "mirrored",
+          "torso": "sagittal",
+          "stance": "stationary_bilateral",
+          "head": null
+        },
+        "fitted": {
+          "left": {
+            "shoulder": {
+              "minDegrees": 18.421991125348885,
+              "maxDegrees": 115.78189634786423,
+              "minFrame": 6,
+              "maxFrame": 37
+            },
+            "elbow": {
+              "minDegrees": 101.37548870200268,
+              "maxDegrees": 161.04213081966577,
+              "minFrame": 63,
+              "maxFrame": 35
+            },
+            "knee": {
+              "minDegrees": 162.314559933709,
+              "maxDegrees": 172.26238579814313,
+              "minFrame": 7,
+              "maxFrame": 34
+            },
+            "wristWrapMeters": 0.04260951105340518
+          },
+          "right": {
+            "shoulder": {
+              "minDegrees": 18.421991125348868,
+              "maxDegrees": 115.78189634786423,
+              "minFrame": 6,
+              "maxFrame": 37
+            },
+            "elbow": {
+              "minDegrees": 101.37548870200267,
+              "maxDegrees": 161.04213081966577,
+              "minFrame": 63,
+              "maxFrame": 35
+            },
+            "knee": {
+              "minDegrees": 162.31455993370895,
+              "maxDegrees": 172.26238579814319,
+              "minFrame": 7,
+              "maxFrame": 34
+            },
+            "wristWrapMeters": 0.042920332253251155
+          },
+          "maxAlignmentErrorMeters": {
+            "pelvis": 1.485560264212482e-16,
+            "spine1": 3.067750047047735e-16,
+            "spine2": 5.204170427930421e-16,
+            "spine3": 5.994553811672354e-16,
+            "neck": 9.376180387654642e-16,
+            "head": 1.1329912702473521e-16,
+            "hip": 5.551115123125783e-17,
+            "hipLevel": 2.220446049250313e-16,
+            "collar": 1.6250646570963809e-15,
+            "collarLevel": 2.220446049250313e-16,
+            "shoulder": 1.7296089103079614e-15,
+            "shoulderLevel": 6.661338147750939e-16,
+            "elbow": 4.163336342344337e-16,
+            "wrist": 6.753223014464259e-16,
+            "hand": 7.024751952920612e-16,
+            "knee": 1.1607672415662453e-15,
+            "ankle": 2.467593992571445e-15,
+            "foot": 2.6831187323932363e-15
+          }
+        },
+        "target": {
+          "left": {
+            "shoulder": {
+              "minDegrees": 18.42170698592923,
+              "maxDegrees": 115.76007500633652,
+              "minFrame": 6,
+              "maxFrame": 37
+            },
+            "elbow": {
+              "minDegrees": 94.93197212708348,
+              "maxDegrees": 161.0364827264321,
+              "minFrame": 67,
+              "maxFrame": 35
+            },
+            "knee": {
+              "minDegrees": 162.29334372926698,
+              "maxDegrees": 172.27525456188388,
+              "minFrame": 7,
+              "maxFrame": 35
+            },
+            "wristWrapMeters": 0.1455241232831975
+          },
+          "right": {
+            "shoulder": {
+              "minDegrees": 18.42170698592923,
+              "maxDegrees": 115.76007500633652,
+              "minFrame": 6,
+              "maxFrame": 37
+            },
+            "elbow": {
+              "minDegrees": 94.93197212708345,
+              "maxDegrees": 161.03648272643213,
+              "minFrame": 67,
+              "maxFrame": 35
+            },
+            "knee": {
+              "minDegrees": 162.29334372926695,
+              "maxDegrees": 172.27525456188388,
+              "minFrame": 7,
+              "maxFrame": 35
+            },
+            "wristWrapMeters": 0.14572434252963598
+          },
+          "maxAlignmentErrorMeters": {
+            "pelvis": 1.5813088685701082e-16,
+            "spine1": 3.3295848717029846e-16,
+            "spine2": 5.470884162361855e-16,
+            "spine3": 6.36209834814494e-16,
+            "neck": 9.987670412936467e-16,
+            "head": 1.2641797331180982e-16,
+            "hip": 6.245004513516506e-17,
+            "hipLevel": 2.220446049250313e-16,
+            "collar": 1.8348618846614387e-15,
+            "collarLevel": 2.220446049250313e-16,
+            "shoulder": 1.936983253582946e-15,
+            "shoulderLevel": 6.661338147750939e-16,
+            "elbow": 6.707437923744493e-16,
+            "wrist": 1.3564073414255491e-15,
+            "hand": 1.8126324738138794e-15,
+            "knee": 1.3107715679659264e-15,
+            "ankle": 2.5883097402650633e-15,
+            "foot": 2.7524240278782686e-15
+          }
+        },
+        "gripDegrees": -10,
+        "denseGripClearanceMeters": 0.001658883639704123,
+        "observed": {
+          "left": {
+            "shoulder": {
+              "minDegrees": 19.509318743945013,
+              "maxDegrees": 118.77410977488027,
+              "minFrame": 6,
+              "maxFrame": 37
+            },
+            "elbow": {
+              "minDegrees": 97.39638845167745,
+              "maxDegrees": 164.1894800687198,
+              "minFrame": 68,
+              "maxFrame": 34
+            },
+            "knee": {
+              "minDegrees": 164.9279168897425,
+              "maxDegrees": 172.81887057340032,
+              "minFrame": 7,
+              "maxFrame": 35
+            },
+            "wristWrapMeters": 0.1399222662232618
+          },
+          "right": {
+            "shoulder": {
+              "minDegrees": 17.354671888161455,
+              "maxDegrees": 112.75555628892599,
+              "minFrame": 6,
+              "maxFrame": 36
+            },
+            "elbow": {
+              "minDegrees": 92.38006890757784,
+              "maxDegrees": 157.84775349584584,
+              "minFrame": 67,
+              "maxFrame": 35
+            },
+            "knee": {
+              "minDegrees": 159.4446872382511,
+              "maxDegrees": 171.5411856798827,
+              "minFrame": 7,
+              "maxFrame": 35
+            },
+            "wristWrapMeters": 0.15727691712596534
+          },
+          "maxAlignmentErrorMeters": {
+            "pelvis": 1.1535911115245767e-16,
+            "spine1": 0.004450054902833473,
+            "spine2": 0.007836109589693167,
+            "spine3": 0.011345344920903857,
+            "neck": 0.022518597166569135,
+            "head": 0.007150439642192,
+            "hip": 5.551115123125783e-17,
+            "hipLevel": 0.007225066662455593,
+            "collar": 0.03757628014869792,
+            "collarLevel": 0.012592961785447443,
+            "shoulder": 0.041815616741452094,
+            "shoulderLevel": 0.03270146091180659,
+            "elbow": 0.033264857893890644,
+            "wrist": 0.0385045398834571,
+            "hand": 0.0556007000014821,
+            "knee": 0.03415041720259838,
+            "ankle": 0.03103716385769597,
+            "foot": 0.029482086557945573
+          }
+        },
+        "observedReferenceFailures": [
+          {
+            "name": "sourceArticulation",
+            "passed": false,
+            "value": 20.024575133502694,
+            "limit": 20.0,
+            "owner": "validate.kinematics"
+          }
+        ]
+      },
+      "warnings": [
+        "loop_seam_step:pelvis:12.04mm_vs_largest_in_cycle_4.26mm",
+        "loop_seam_step:left_hip:14.45mm_vs_largest_in_cycle_4.25mm",
+        "loop_seam_step:right_hip:14.17mm_vs_largest_in_cycle_4.27mm",
+        "loop_seam_step:spine1:9.17mm_vs_largest_in_cycle_4.84mm",
+        "loop_seam_step:left_knee:5.19mm_vs_largest_in_cycle_4.20mm",
+        "loop_seam_step:right_knee:5.44mm_vs_largest_in_cycle_4.88mm",
+        "loop_seam_step:spine2:6.70mm_vs_largest_in_cycle_5.07mm",
+        "loop_seam_step:left_ankle:4.78mm_vs_largest_in_cycle_3.62mm",
+        "loop_seam_step:right_ankle:4.73mm_vs_largest_in_cycle_3.83mm",
+        "loop_seam_step:spine3:7.68mm_vs_largest_in_cycle_4.87mm",
+        "loop_seam_step:left_foot:2.14mm_vs_largest_in_cycle_1.69mm",
+        "loop_seam_step:neck:13.81mm_vs_largest_in_cycle_5.55mm",
+        "loop_seam_step:left_collar:9.85mm_vs_largest_in_cycle_5.06mm",
+        "loop_seam_step:right_collar:10.09mm_vs_largest_in_cycle_5.34mm",
+        "loop_seam_step:head:17.53mm_vs_largest_in_cycle_5.75mm",
+        "loop_seam_step:left_shoulder:11.96mm_vs_largest_in_cycle_5.99mm",
+        "loop_seam_step:right_shoulder:12.66mm_vs_largest_in_cycle_6.09mm"
+      ],
+      "denseMirrorMaxMeters": 0.0008463832954193716,
+      "productionSamples": 2272,
+      "productionMaxCoordinateErrorMeters": 1.3322676295501878e-15,
+      "images": 231,
+      "repeatHashesMatched": true,
+      "imagesSha256": "6c2477187f16318416c4b7f5df3066fde3bf05408b20e5adf545c08e24702ca1",
+      "sourceVideoSha256": "31323c252427b905b9a5251478c9d7dbdee476d2133cd6a51c523038d356121b"
+    }
+  },
+  "manifest": "tests/fixtures/motion_v2/pair/native.json",
+  "replay": {
+    "date": "2026-12-22",
+    "maxObservedStartLoad": 8.36,
+    "nativeSeconds": {
+      "cold": 26.18,
+      "warm": 0.64
+    },
+    "retainedSeconds": {
+      "cold": 26.02,
+      "warm": 0.65
+    },
+    "wearIdenticalToRetained": true,
+    "capturesReusedByPayloadHash": true,
+    "inclineContactInput": "retained wear spans",
+    "lateralContactInput": "visual ground support and detector ankle motion",
+    "exposuresManifestIncluded": false
+  }
+}

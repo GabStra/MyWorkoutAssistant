@@ -12,9 +12,11 @@ import numpy as np
 
 from exercise_motion_v2.contracts import Measure
 
+from ..sampling import sample_playback
 from . import alignment, gates
-from .dense import OFFSETS, SUBDIVISIONS, dense_shell, interpolate, sample_positions
-from .grip import handle_pad_clearance, infer_handle
+from .dense import OFFSETS, SUBDIVISIONS, dense_shell, sample_positions
+from .grip import handle_pad_clearance
+from .grip_selection import sample_grip
 from .ground import FootClearance
 from .native_foot import NativeFoot
 from .shoe import foot_scale, shoe_pad_penetration, shoe_vertices, sole_height
@@ -49,31 +51,30 @@ def pad_margins(shell, shoes, pads: list[Pad]) -> dict[str, np.ndarray]:
     return {"support": support, "shoe": shoe}
 
 
-def equipment_margin(dense_points, names, shell) -> np.ndarray:
-    return np.min([handle_pad_clearance(infer_handle(dense_points, names, s), shell) for s in ("left", "right")], axis=0)
-
-
 def alignment_margin(dense_points, dense_reference, names, normal) -> np.ndarray:
     return 1.0 - alignment.fraction_of_limit(alignment.features(dense_points, names, normal),
                                               alignment.features(dense_reference, names, normal))
 
 
-def _offset_families(points, names, feet, floor_y, native, pads, reference, normal, offset, subdivisions, loop):
+def _offset_families(points, names, feet, floor_y, native, pads, reference, normal, offset, subdivisions, loop, grip):
     positions = sample_positions(len(points), subdivisions, offset, loop)
-    dense_points = interpolate(points, positions, loop)
-    shell = dense_shell(points, names, positions, loop)
+    dense_points = sample_playback(points, names, positions, loop)
+    shell = dense_shell(points, names, positions, loop, dense_points) if pads or grip else None
     contact, sole_error, shoes = foot_margins(dense_points, names, feet, floor_y, native, foot_scale(points, names), positions, loop)
-    families = {"contact": contact, "equipment": equipment_margin(dense_points, names, shell),
-                **pad_margins(shell, shoes, pads)}
+    families = {"contact": contact, **pad_margins(shell, shoes, pads)}
+    if grip is not None:
+        sampled = sample_grip(grip, dense_points, names, positions, loop)
+        families["dumbbellClearance"] = sampled.margins_m
+        families["equipment"] = np.minimum.reduce([handle_pad_clearance(h, shell) for h in sampled.handles.values()])
     if alignment.applicable(names, normal) and reference is not None and reference.shape == points.shape:
-        families["supportAlignment"] = alignment_margin(dense_points, interpolate(reference, positions, loop), names, normal)
+        families["supportAlignment"] = alignment_margin(dense_points, sample_playback(reference, names, positions, loop), names, normal)
     return families, sole_error
 
 
 def physics_gates(points: np.ndarray, names, times_s: np.ndarray, *, feet: list[FootClearance], floor_y: float,
                   native: Mapping[str, NativeFoot], pads: list[Pad], observed: dict[str, np.ndarray] | None = None,
                   reference: np.ndarray | None = None, rigid_pair: gates.RigidPair | None = None,
-                  loop: bool = True, subdivisions: int = SUBDIVISIONS,
+                  grip=None, loop: bool = True, subdivisions: int = SUBDIVISIONS,
                   offsets: tuple[float, ...] = OFFSETS) -> tuple[tuple[Measure, ...], dict[float, dict[str, np.ndarray]]]:
     """All eight native physics gates plus dense margin families per sample offset."""
     backrest = next((p for p in pads if p.surface == "backrest"), None)
@@ -81,7 +82,7 @@ def physics_gates(points: np.ndarray, names, times_s: np.ndarray, *, feet: list[
     margins, sole_errors = {}, []
     for offset in offsets:
         margins[offset], error = _offset_families(points, names, feet, floor_y, native, pads, reference, normal,
-                                                  offset, subdivisions, loop)
+                                                  offset, subdivisions, loop, grip)
         sole_errors.append(error)
     measures = (
         gates.height_only_contacts(feet),
@@ -92,4 +93,10 @@ def physics_gates(points: np.ndarray, names, times_s: np.ndarray, *, feet: list[
         gates.source_support_authority(feet),
         gates.source_support_trajectory(points, names, feet),
         gates.ground_trajectory(sole_errors))
+    if grip is not None:
+        if rigid_pair is not None:
+            raise ValueError("independent dumbbells and rigid hand spacing are incompatible")
+        clearance = min(grip.clearance_m, *(float(m["dumbbellClearance"].min()) for m in margins.values()))
+        measures = tuple(m for m in measures if m.name != "equipment") + (
+            Measure("equipment", max(0., -clearance), 0., "physics.grip_selection"),)
     return measures, margins

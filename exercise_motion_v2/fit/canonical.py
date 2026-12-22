@@ -28,3 +28,102 @@ def mirror_blend(joints: np.ndarray, pairs: list[tuple[int, int]],
         out[:, left] = joints[:, left] + pull * (left_target - joints[:, left])
         out[:, right] = joints[:, right] + pull * (right_target - joints[:, right])
     return out
+
+
+def _unit(v):
+    lengths = np.linalg.norm(v, axis=-1, keepdims=True)
+    if not np.isfinite(lengths).all() or np.any(lengths <= 1e-9):
+        raise ValueError("unobservable or contradictory bilateral directions")
+    return v / lengths
+
+
+def _project(vector, axis):
+    return np.sum(vector * axis, axis=-1, keepdims=True) * axis
+
+
+def _torso(points, names, execution):
+    """Centre the trunk in its anatomical plane, then level the bilateral axis by yaw-preserving roll."""
+    from scipy.spatial.transform import Rotation
+    index = names.index
+    result = points.copy()
+    pairs = [(index("left_" + part), index("right_" + part)) for part in ("hip", "collar", "shoulder")]
+    hips, _, shoulders = [points[:, pair].mean(axis=1) for pair in pairs]
+    longitudinal = _unit(shoulders - hips)
+    across = points[:, pairs[0][1]] - points[:, pairs[0][0]]
+    axis = _unit(across - _project(across, longitudinal))
+    for part in ("pelvis", "spine1", "spine2", "spine3", "neck"):
+        j = index(part)
+        result[:, j] -= _project(points[:, j] - hips, axis)
+    head = points[:, index("head")] - points[:, index("neck")]
+    if execution.head is None and execution.arms == execution.legs == "mirrored":
+        head = _unit(head - _project(head, axis)) * np.linalg.norm(head, axis=1, keepdims=True)
+    result[:, index("head")] = result[:, index("neck")] + head
+    for left, right in pairs:
+        mid = (points[:, left] + points[:, right]) * .5
+        mid -= _project(mid - hips, axis)
+        half = axis * np.linalg.norm(points[:, left] - points[:, right], axis=1, keepdims=True) * .5
+        result[:, left], result[:, right] = mid - half, mid + half
+    for side in ("left_", "right_"):
+        for anchor, chain in CHAINS.values():
+            j = index(side + anchor)
+            result[:, [index(side + part) for part in chain]] += (result[:, j] - points[:, j])[:, None]
+    level = _unit(axis * [1., 0., 1.])
+    rotation = Rotation.from_rotvec(_level_rotation_vector(axis, level)).as_matrix()
+    result = (result - hips[:, None]) @ rotation.transpose(0, 2, 1) + hips[:, None]
+    if execution.legs == "mirrored":
+        for side in ("left_", "right_"):
+            for part in CHAINS["legs"][1]:
+                result[:, index(side + part)] = points[:, index(side + part)]
+    return result
+
+
+def _level_rotation_vector(axis, target):
+    cross = np.cross(axis, target)
+    sine = np.linalg.norm(cross, axis=1, keepdims=True)
+    angle = np.arctan2(sine, np.sum(axis * target, axis=1, keepdims=True))
+    return cross * angle / np.maximum(sine, 1e-12)
+
+
+CHAINS = {"arms": ("shoulder", ("elbow", "wrist", "hand")), "legs": ("hip", ("knee", "ankle", "foot"))}
+
+
+def bilateral_reference(points, names, execution):
+    """Reflect paired bone directions only on chains whose approved policy requests it."""
+    base = _torso(points, names, execution) if execution.torso == "sagittal" else points
+    result = base.copy()
+    for group, (anchor, chain) in CHAINS.items():
+        if getattr(execution, group) != "mirrored":
+            continue
+        def pair(part):
+            return names.index("left_" + part), names.index("right_" + part)
+        a, b = pair(anchor)
+        axis = _unit(base[:, b] - base[:, a])
+        for part in chain:
+            left, right = pair(part)
+            u, v = base[:, left] - base[:, a], base[:, right] - base[:, b]
+            length = .5 * (np.linalg.norm(u, axis=1, keepdims=True) + np.linalg.norm(v, axis=1, keepdims=True))
+            bone = _unit(u + v - 2 * _project(v, axis)) * length
+            result[:, left] = result[:, a] + bone
+            result[:, right] = result[:, b] + bone - 2 * _project(bone, axis)
+            a, b = left, right
+    return result
+
+
+def technique_target(pose, execution):
+    """Build the fit reference before optimization. Preserve original observations and contact masks."""
+    from dataclasses import replace
+    from . import rig
+    from ..contracts import Execution
+    if execution == Execution():
+        return pose
+    names = pose.joint_names
+    skeleton = rig.build_rig(pose.joints, names)
+    target = bilateral_reference(pose.joints, names, execution)
+    target = rig.forward(rig.observed_params(target, skeleton), skeleton)
+    if execution.stance == "stationary_bilateral":
+        feet = ("left_foot", "right_foot")
+        if not all(np.all((pose.observed_contact or {}).get(name, False)) for name in feet):
+            raise ValueError("stationary bilateral stance requires continuous contact evidence")
+        centre = target[:, [names.index(name) for name in feet]].mean(axis=1)
+        target[:, :, [0, 2]] += (np.median(centre, axis=0) - centre)[:, None, [0, 2]]
+    return replace(pose, joints=target, execution=execution, observed_joints=pose.joints)

@@ -7,8 +7,8 @@ owner package's sources, so editing any v2 stage module invalidates exactly that
 """
 from __future__ import annotations
 
-import dataclasses
 import hashlib
+from dataclasses import asdict, replace
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
@@ -17,14 +17,23 @@ import numpy as np
 from .. import physics as physics_pkg
 from ..contracts import (Artifact, Candidate, DenseSamples, Evidence, Measure, PoseTrack, SourceClip,
                          SourceTargets, SupportPlan, Verdict)
+from ..fit.arm_wrap import loop_motion_check
+from ..source.heading import align_heading
 from ..fit.gates import fit_gate_measures, hold_weights
 from ..render.gates import measure_playback
-from ..render.payload import build_payload, validate_payload
+from ..render.payload import build_payload, center_xz, validate_payload
+from ..render.equipment import equipment_constraints
+from ..fit.canonical import technique_target
+from ..physics.placement import place_on_pads
+from ..physics.native_foot import native_foot_payload
+from ..rig_playback import fixed_rig
 from ..render.rig_extras import frame_extras
-from ..render.sampler import sample_many
+from ..sampling import PLAYBACK_METHOD, dense_cursors, sample_playback
 from ..source import Cycle, build_source, load_raw_clip, slice_track
 from ..validate import select as select_mod, validate_artifact
+from ..validate.technique import phase_metrics, technique_checks
 from ..validate.policy import DENSE_SAMPLE_OFFSETS, DENSE_SUBDIVISIONS, SMPL_NAMES, SMPL_PARENTS
+from .clips import source_paths
 from .pipeline import StageSet
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
@@ -32,14 +41,18 @@ FitFn = Callable[..., Any]
 EvidenceFn = Callable[[Artifact], Evidence | None]  # optional legacy-parity override of native evidence
 
 # Physical gate -> physics check that measures it (limit travels with the check). Gates absent here have no producer yet.
-VIEWER_METHOD = "catmull"  # the viewer's rig Hermite; dense joints and playback gates must use the same sampler
 PHYSICS_GATES = {"contacts": "floor_penetration_m", "bodySupport": "pad_penetration_m", "jointRange": "hinge_range"}
 
 
 def package_version(*packages: str) -> str:
     """Hash of every source file in the named v2 packages plus contracts (stage cache version)."""
     h = hashlib.sha256()
-    files = [PACKAGE_ROOT / "contracts.py"] + [f for p in packages for f in sorted((PACKAGE_ROOT / p).rglob("*.py"))]
+    files = [PACKAGE_ROOT / "contracts.py"]
+    if {"physics", "render", "validate"}.intersection(packages):
+        files.extend([PACKAGE_ROOT / "sampling.py", PACKAGE_ROOT / "rig_playback.py", PACKAGE_ROOT / "implements.py"])
+    for package in packages:
+        files.extend(sorted((PACKAGE_ROOT / package).rglob("*.py")))
+        files.extend(sorted((PACKAGE_ROOT / package / "assets").glob("*.json")))
     for f in files:
         h.update(f.name.encode() + f.read_bytes())
     return h.hexdigest()[:16]
@@ -72,12 +85,12 @@ def bench_pads(points: np.ndarray, names) -> list:
 
 def support_from(plan: SupportPlan | None):
     """Physics SupportPlan -> fit.Support. Only floor contacts are constrained in the fit (pad contacts have
-    no scalar height; they stay physics-measured). Clearance is the median joint height over its sole."""
+    no scalar height; they stay physics-measured). Preserve source pitch through per-frame ankle and foot clearances."""
     from ..fit import Support
     if plan is None:
         return None
     surfaces = {"floor": plan.floor_y}
-    clearance = {j: float(np.median(h)) for j, h in plan.joint_height_above_sole_m.items()}
+    clearance = plan.joint_height_above_sole_m
     return Support(tuple(c for c in plan.contacts if c.surface in surfaces), surfaces, clearance)
 
 
@@ -101,7 +114,17 @@ def to_artifact(pose: PoseTrack, fit, cyclic: bool, floor_y: float = 0.0) -> Art
 
 def payload_of(clip: SourceClip, pose: PoseTrack, fit, report, meta: dict, cyclic: bool) -> dict:
     """The one exported payload (viewer/validation/export share it): source clock + rig extras attached."""
-    meta = {**meta, "renderFloorY": report.floor_y, "physics": report,
+    points, names = fit.joints, pose.joint_names
+    extras = {**meta.get("export_extras", {}), "fixedRig": fixed_rig(center_xz(points), names)}
+    extras["nativeFootGeometry"] = native_foot_payload()
+    if pose.observed_joints is not None:
+        extras["canonicalExecution"] = {k: v for k, v in asdict(pose.execution).items() if v is not None}
+    if clip.equipment:
+        handles = report.grip.handles if report.grip else {}
+        pads = bench_pads(pose.joints, names) if "BENCH" in clip.equipment else []
+        extras["equipmentConstraints"] = equipment_constraints(
+            points, names, equipment=clip.equipment, handles=handles, pads=pads, floor_y=report.floor_y)
+    meta = {**meta, "export_extras": extras, "renderFloorY": report.floor_y, "physics": report,
             "frame_extras": frame_extras(np.asarray(fit.joints), tuple(pose.joint_names))}
     payload = build_payload(Candidate(clip, pose, fit, Verdict(()), 0.0, meta), loop=cyclic)
     problems = validate_payload(payload)
@@ -119,16 +142,13 @@ def gate_measures(report, extra: tuple[Measure, ...]) -> tuple[Measure, ...]:
 
 
 def dense_samples(art: Artifact, report) -> tuple[DenseSamples, ...]:
-    """Joints from the production sampler (catmull = the viewer's rig Hermite) on the 16-subdivision grid;
+    """Joints from the production sampler (limited quaternion Hermite) on the 16-subdivision grid;
     margin families come from physics (contact, shoe, support, equipment, supportAlignment, pads)."""
-    span = len(art.joints) if art.cyclic else len(art.joints) - 1
     out = []
     for offset in DENSE_SAMPLE_OFFSETS:
-        cursors = (np.arange(span * DENSE_SUBDIVISIONS) + offset) / DENSE_SUBDIVISIONS
-        if not art.cyclic:
-            cursors = np.append(cursors, len(art.joints) - 1.0)
+        cursors = dense_cursors(len(art.joints), DENSE_SUBDIVISIONS, offset, art.cyclic)
         out.append(DenseSamples(offset, DENSE_SUBDIVISIONS, art.cyclic,
-                                sample_many(art.joints, cursors, art.cyclic, VIEWER_METHOD),
+                                sample_playback(art.joints, art.names, cursors, art.cyclic),
                                 report.margins.get(offset, {})))
     return tuple(out)
 
@@ -140,19 +160,23 @@ def native_evidence(art: Artifact, report, extra: tuple[Measure, ...] = ()) -> E
 def source_meta(raw, clip: SourceClip) -> dict:
     """Source clock of the sliced window: parent-video frame ordinals and seconds (never reconstructed)."""
     i0, i1 = window_frames(clip, len(raw.track.times_s), clip.fps)
-    return {"sourceTimesSec": np.asarray(raw.source_time_s[i0:i1], dtype=float),
+    return {"sourceVideoSha256": raw.parent_sha,
+            "sourceTimesSec": np.asarray(raw.source_time_s[i0:i1], dtype=float),
+            "sourceFrameIndices": raw.source_frame_index[i0:i1],
+            "inferenceFrameIndices": raw.inference_frame_index[i0:i1],
             "sourceStartFrame": int(raw.source_frame_index[i0])}
 
 
 def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidence: EvidenceFn | None = None,
                  cyclic: bool = True) -> StageSet:
     """``inputs`` maps SourceClip.video_sha (sha256 of the raw reconstruction bytes) -> its path."""
-    sources: dict[str, Any] = {}
+    sources: dict[tuple, Any] = {}
 
     def result_of(clip: SourceClip):
-        if clip.video_sha not in sources:
-            sources[clip.video_sha] = build_source(inputs[clip.video_sha])
-        return sources[clip.video_sha]
+        paths = source_paths(clip, inputs)
+        if paths not in sources:
+            sources[paths] = build_source(*paths)
+        return sources[paths]
 
     def clock_of(clip: SourceClip):
         return load_raw_clip(inputs[clip.video_sha])  # cheap: no cleaning, so warm runs skip the source stage
@@ -160,42 +184,102 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
     def source(clip: SourceClip) -> PoseTrack:
         track = result_of(clip).track
         i0, i1 = window_frames(clip, len(track.times_s), clip.fps)
-        return track if (i0, i1) == (0, len(track.times_s)) else slice_track(track, Cycle(i0, i1, 0.0, 0.0))
+        window = track if (i0, i1) == (0, len(track.times_s)) else slice_track(track, Cycle(i0, i1, 0.0, 0.0))
+        aligned = align_heading(window) if fit is None else window
+        return replace(aligned, equipment=clip.equipment, acting_side=clip.acting_side)
+
+    def target(pose, clip):
+        return technique_target(pose, clip.execution)
+
+    def pads_for(pose):
+        return physics_pkg.infer_bench(pose.joints, pose.joint_names) if "BENCH" in pose.equipment else []
 
     def support(pose: PoseTrack) -> SupportPlan:
         return physics_pkg.evaluate(pose.joints, pose.joint_names, fps_of(pose), times_s=pose.times_s,
-                                    pads=bench_pads(pose.joints, pose.joint_names), observed_contact=pose.observed_contact, loop=cyclic, dense=False).plan
+                                    pads=pads_for(pose), observed_contact=pose.observed_contact, loop=cyclic, dense=False).plan
+
+    def initialize(pose: PoseTrack, plan: SupportPlan):
+        from ..fit.initialization import initialize_joints
+        from ..fit.solver import evaluate_seed
+        if not any(chain.active.any() for chain in plan.chains):
+            return None
+        names, fps = pose.joint_names, fps_of(pose)
+        pads = pads_for(pose)
+        if pose.execution.legs == "mirrored":
+            # Couple supports only in the projection. Validation keeps both observed masks.
+            active = np.logical_or.reduce([chain.active for chain in plan.chains])
+            plan = replace(plan, chains=tuple(replace(chain, active=active) for chain in plan.chains))
+
+        def place(points):
+            return place_on_pads(points, names, pads, plan, fps=fps)
+
+        def ground(points):
+            return physics_pkg.ground_legs(points, names, plan, fps=fps)
+
+        grounded = initialize_joints(pose, place, ground, fps=fps, cyclic=cyclic)
+        return evaluate_seed(pose, grounded, support_from(plan))
 
     def physics(pose: PoseTrack, fit_result):
+        sides = ()
+        if "DUMBBELLS" in pose.equipment:
+            sides = ("left", "right")
+        elif "DUMBBELL" in pose.equipment:
+            if pose.acting_side not in ("left", "right"):
+                raise ValueError("a single dumbbell requires acting_side left or right")
+            sides = (pose.acting_side,)
         return physics_pkg.evaluate(fit_result.joints, pose.joint_names, fps_of(pose), times_s=pose.times_s,
-                                    pads=bench_pads(fit_result.joints, pose.joint_names), observed_contact=pose.observed_contact,
-                                    reference=pose.joints, loop=cyclic)
+                                    pads=pads_for(pose), observed_contact=pose.observed_contact,
+                                    reference=pose.joints, loop=cyclic, dumbbell_sides=sides)
 
-    def validate(pose: PoseTrack, fit_result, report, clip: SourceClip, meta: dict) -> Verdict:
-        """Targets are the source-cleaned joints: a documented stand-in until the source stage emits a
-        separate fit target (so trajectoryFit/rootTravel measure fidelity to the cleaned source)."""
+    def assess(pose, fit_result, report, playback, endpoints):
         art = to_artifact(pose, fit_result, cyclic, report.floor_y)
-        playback, diagnostics = measure_playback(payload_of(clip, pose, fit_result, report, meta, cyclic), VIEWER_METHOD)
         targets = SourceTargets(pose.joints, hold_weights(pose.joints, art.names, art.fps))
         ev = evidence(art) if evidence else native_evidence(
             art, report, fit_gate_measures(pose, fit_result, pose.joints) + playback)
-        v = validate_artifact(art, ev, targets=targets, seam=diagnostics["endpoints"])
-        return Verdict(v.checks + report.checks, v.known_gaps + report.known_gaps)
+        verdict = validate_artifact(art, ev, targets=targets, seam=endpoints)
+        loop_checks = (loop_motion_check(art.joints, art.names, art.reference, art.fps),) if cyclic else ()
+        return Verdict(verdict.checks + report.checks + loop_checks, verdict.known_gaps + report.known_gaps)
+
+    def validate(pose: PoseTrack, fit_result, report, clip: SourceClip, meta: dict) -> Verdict:
+        """Judge against the immutable pre-fit technique reference and original contact clock."""
+        payload = payload_of(clip, pose, fit_result, report, meta, cyclic)
+        playback, diagnostics = measure_playback(payload, PLAYBACK_METHOD)
+        v = assess(pose, fit_result, report, playback, diagnostics["endpoints"])
+        names, policy = pose.joint_names, pose.execution
+        technique = technique_checks(fit_result.joints, names, policy)
+        review = {"execution": asdict(policy), "fitted": phase_metrics(fit_result.joints, names, policy),
+                  "target": phase_metrics(pose.joints, names, policy)}
+        if report.grip:
+            review["gripDegrees"] = report.grip.angle_deg
+            review["denseGripClearanceMeters"] = min(float(row["dumbbellClearance"].min())
+                                                       for row in report.margins.values())
+        if pose.observed_joints is not None:
+            # Keep the original cleaned-source comparison next to the explicit technique target.
+            raw = replace(pose, joints=pose.observed_joints, observed_joints=None)
+            review["observed"] = phase_metrics(raw.joints, names, policy)
+            baseline = assess(raw, fit_result, physics(raw, fit_result), playback, diagnostics["endpoints"])
+            review["observedReferenceFailures"] = [asdict(c) for c in baseline.checks if not c.passed]
+        return Verdict(v.checks + technique, v.known_gaps, review)
 
     def render(cand: Candidate) -> dict:
         return payload_of(cand.clip, cand.pose, cand.fit, cand.meta["physics"], cand.meta, cyclic)
 
-    def select(cands: list[Candidate]) -> Candidate:
-        """Score = legacy weighted formula; unmeasured components take legacy defaults (1.0)."""
-        scored = []
-        for c in cands:
-            passed = sum(k.passed for k in c.verdict.checks) / max(1, len(c.verdict.checks))
-            comps = select_mod.score_components(1.0, phase_complete=cyclic, source_fidelity=None,
-                                                readability=None, kinematic=passed)
-            scored.append(dataclasses.replace(c, score=select_mod.selection_score(comps, c.verdict.known_gaps)))
-        return select_mod.select(scored)
+    def score(verdict: Verdict) -> float:
+        """Only accepted candidates reach scoring. Unmeasured components retain legacy defaults."""
+        passed = sum(k.passed for k in verdict.checks) / max(1, len(verdict.checks))
+        components = select_mod.score_components(1.0, phase_complete=cyclic, source_fidelity=None,
+                                                  readability=None, kinematic=passed)
+        return select_mod.selection_score(components, verdict.known_gaps)
 
     versions = {n: package_version(n) for n in ("source", "physics", "validate", "render", "fit")}
+    versions["validate"] = package_version("validate", "render", "fit", "physics")
+    versions["render"] = package_version("render", "physics")
+    versions["initialize"] = package_version("fit", "physics")
+    versions["target"] = versions["fit"]
+    versions["source"] += "-aligned" if fit is None else "-replay"
+    for name in ("initialize", "physics", "validate", "render"):
+        versions[name] += "-loop" if cyclic else "-open"
     versions.update(select=versions["validate"], support=versions["physics"])
-    return StageSet(source, fit or v2_fit, physics, validate, render, select, gpu=frozenset(), versions=versions,
+    return StageSet(source, fit or v2_fit, physics, validate, render, select_mod.select, score=score, gpu=frozenset(), versions=versions,
+                    target=target if fit is None else None, initialize=initialize if fit is None else None,
                     support=support, meta=lambda clip: source_meta(clock_of(clip), clip))

@@ -45,3 +45,10 @@ def parse_native_feet(payload: Mapping) -> dict[str, NativeFoot]:
 
 def load_native_feet(path: Path = ASSET) -> dict[str, NativeFoot]:
     return parse_native_feet(json.loads(Path(path).read_text()))
+
+
+def native_foot_payload() -> dict:
+    """Serialize the uncalibrated model geometry used for sole checks."""
+    asset = json.loads(ASSET.read_text())
+    parse_native_feet(asset)
+    return {"version": 1, **{key: asset[key] for key in ("source", "modelSha256", "sides")}}

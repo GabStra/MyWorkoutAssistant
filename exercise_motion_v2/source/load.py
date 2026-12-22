@@ -20,6 +20,9 @@ class RawClip:
     source_time_s: np.ndarray       # (T,) parent-video seconds
     source_sha256: str              # byte hash of the loaded file: identity of the evidence
     coordinate_space: str
+    inference_frame_index: np.ndarray
+    parent_sha: str | None = None
+    camera_rotation: np.ndarray | None = None
 
 
 class SourceError(ValueError):
@@ -50,7 +53,12 @@ def load_raw_clip(path: str | Path, *, dt_tolerance: float = 0.02) -> RawClip:
         raise SourceError(f"non-uniform sampling at {fps} fps (max dt error {np.max(np.abs(dt - 1 / fps)):.4f}s)")
     times = times - times[0]
     track = PoseTrack(times, joints, names, np.ones(joints.shape[:2]))
+    reconstruction = doc.get("metadata", {}).get("reconstruction", {})
+    rotation = reconstruction.get("cameraRegistration", {}).get("rotationWorldToCamera")
     return RawClip(track, fps,
                    np.asarray([f.get("sourceFrameIndex", i) for i, f in enumerate(frames)], dtype=int),
                    np.asarray([f.get("sourceTimeSec", t) for f, t in zip(frames, times)], dtype=float),
-                   hashlib.sha256(data).hexdigest(), space)
+                   hashlib.sha256(data).hexdigest(), space,
+                   np.asarray([f.get("inferenceFrameIndex", i) for i, f in enumerate(frames)], dtype=int),
+                   reconstruction.get("sourceFrameClock", {}).get("sourceVideoSha256"),
+                   None if rotation is None else np.asarray(rotation, float))

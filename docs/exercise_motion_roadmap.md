@@ -1,6 +1,8 @@
 # Exercise movement generator roadmap
 
-**[Phase 9](#phase-9-results) reduced production code by 8,225 lines (2.67%).** Fixed-pair playback matched. Continuation batches were verified with focused parity tests and compilation. A controlled lateral-raise timing check did not reproduce the earlier >1 s slowdown; full matched timing remains open. The incline support gap remains open. Nothing was published.
+**[Phase 10](#phase-10-results) remains opt-in.** The legacy scene reproduced 1,695/1,695 reference images on retained payloads. V2-generated motion matched 0/567.
+
+**[Phase 9](#phase-9-results) reduced production code by 8,225 lines (2.67%).** Fixed-pair playback matched. Continuation batches were verified with focused parity tests and compilation. A controlled lateral-raise timing check did not reproduce the earlier >1 s slowdown; see Phase 10 for the matched replay. The incline support gap remains open. Nothing was published.
 
 The goal is to make each stage independently understandable and testable while preserving movement quality, runtime, cache reuse and validation. Each change should leave the generator usable and easy to roll back.
 
@@ -283,3 +285,49 @@ Related local references include the [architecture guide](exercise_motion_archit
 | 2026-12-21 | Codex · Phase 9 implementation | [Two parallel rounds](#phase-9-results) removed 5,061 lines and 544 complexity points. Installed rollback passed. | Two paired trials and three-view playback complete. Keep external callers, device coverage and existing motion issues open. |
 | 2026-12-21 | Codex · Phase 9 architecture | [Four more batches](#phase-9-results) removed 1,730 lines and 211 score points. Playback and rollback passed. | Investigate timing before acceptance. Keep native coverage and existing motion issues open. |
 | 2026-12-21 | Parallel Phase 9 continuation | [Six continuation batches](#phase-9-continuation) removed 1,434 more lines (8,225 cumulative, 2.67%). Focused tests, compilation and boundaries passed; controlled timing recheck did not reproduce the >1 s slowdown. | Full matched pair timing/playback remains open; keep external consumers, incline support and lateral seam open. |
+
+## Phase 10 results
+
+2026-12-21 · Opt-in v2 replay at local base `8196c5770` plus working-tree changes. [Raw timing, gate failures and image receipts](motion_v2/phase10_evidence.json) · [timing method and ranges](motion_v2/perf.md#phase-10-replay-2026-12-21) · [playback](motion_v2/render.md#phase-10-replay-decision-2026-12-21).
+
+**149 v2 tests passed.** The initial run had 143 passes and one failure in `test_invalidation_on_code_change` (`AssertionError: assert 2 == 3`). A same-second, same-size rewrite reused timestamp-based bytecode. The fixture now disables bytecode writes and checks the reloaded function directly.
+
+| Fixed source | Phase 8 and current legacy | V2 on the same source clock |
+|---|---|---|
+| Incline LUxWvGRpwrk, source-1 | 106 frames, 1562–1667, accepted 0.9100096711. Retained pad lift 27/106, backrest/seat maxima 8.31/5.86 mm. | Rejected twice, 41/46 checks passed on attempt 2. Alignment 1.2166× limit, two discontinuities, ground trajectory 11.60 mm vs 2 mm, both dense grids failed. Lift 67/106, maxima 10.93/10.05 mm. No wear export. |
+| Lateral c_54BtU2Cic, window 2 full input | 71 frames, 364–434, accepted 0.9779494785. Both wrist seams 63.55 mm. | First attempt failed rootTravel. Second passed 46/46, selected at 0.80. Left/right wrist seams 139.18/155.43 mm, right hand 204.08 mm. Wear export present. |
+
+Every source ordinal and timestamp matched. The combined run returned 0 for one winner, with 18/18 warm stage hits. Per-clip v2 exits were 1 and 0. The v2 checks include diagnostics and inapplicable measures, and differ from the 26 legacy physical checks. Unmeasured ranking components still use defaults. The v2 target is the cleaned source. Legacy placement, scene equipment, fixed rig, calibrated shoe geometry and playback contacts remain missing.
+
+Five alternating cold/warm rounds per movement and arm, maximum one-minute load 5.18. Cold/warm medians in seconds for Phase 8, current legacy and v2 respectively were 93.65/5.81, 94.00/5.98 and 67.66/0.35 on incline, then 56.48/3.92, 55.99/3.75 and 46.45/0.41 on lateral. Lateral generation paired median change +0.091 s. V2 begins at retained raw joints and omits the equivalent bake. The rejected incline result and different workloads preclude a speedup claim.
+
+The original modular viewer matched 0/1,695. Reusing the legacy Three.js scene gave exact agreement on all 1,695 retained-input images. The same scene on the v2 lateral winner and rejected incline diagnostic matched 0/567. Neither exercise has motion parity. No legacy lines claimed replaced.
+
+### Technique and playback follow-up, 2026-12-21
+
+The user made exercise intent, pose alignment, prescribed symmetry, movement quality and generalization the review criteria. Exact image agreement between different fits is diagnostic. The same playback still has to reproduce repeated keys. [Per-movement measurements and source comparison](motion_v2/technique_evidence.json) supersede the initial generation results above.
+
+| Movement | Legacy retained | V2 generated from the same clock |
+|---|---|---|
+| Incline press, 106 frames | Elbow angle 70.0–128.3°, minimum at key 51. Pad lift 27/106, backrest and seat maxima 8.31/5.86 mm. | Both elbows 69.9–127.9°, minimum at key 53. Pad lift **39/106**, maxima **2.72/0.54 mm**. More affected frames despite smaller maxima. Wrist wrap 6.74/20.38 mm. |
+| Lateral raise, 71 frames | Upper-arm elevation relative to the trunk peaked at 105.5° on key 36. Both wrist steps 63.55 mm. | Both sides peaked at 105.3° on key 37. Wrist steps **42.61/42.92 mm**. The right hand still travels about 56 mm across wrap. |
+
+Both exercises had separate winners at 0.80 with 64 passing checks against the declared technique targets. The scores still use default ranking inputs. The validated initialization used zero LM iterations on each clip. Cold cache hits were 0/16, warm 16/16. Candidate and winner payloads matched. All source ordinals, timestamps and cleaned inference ordinals matched the selected raw windows. The initial benchmark does not measure this path.
+
+The original cleaned-source comparison remains a separate record. On incline it fails the knee envelope, trajectory fit, support alignment and both dense grids. On lateral the maximum articulation change is 20.025° against 20°. The observed poses and contact flags are distinct from the mirrored target and inferred coupled supports. These discrepancies remain open for source fidelity review.
+
+Reviewed front, side and top through 567 captures including wrap, with identical repeated keys. Python and the production Three.js joint sampler agreed within 1.34 × 10⁻¹⁵ m over 5,664 sample positions. Maximum dense bilateral or torso alignment errors were 0.363 mm incline and 0.847 mm lateral. Minimum sampled dumbbell clearances against body probes and the opposite implement were 2.389 and 1.659 mm. Full equipment and display-shell interaction remains unverified.
+
+Only two real exercises have run end to end from retained reconstruction. Synthetic controls include unilateral and alternating arm motion, moving stance and single-hand grip. General discovery, live backends, other implements and support modes, full fallback equivalence, publication and matched performance remain open. Legacy remains the reference, explicit fallback and review-scene dependency. Zero replaced lines claimed.
+
+Combined verification passed 186 v2 tests. The refreshed handoff reads the technique receipts and keeps the earlier benchmark separate.
+
+### Phase 10 detector registration and local packaging, 2026-12-22
+
+V2 remains opt-in. [Input provenance and separate exposure experiment](motion_v2/source.md#detector-registration-and-foot-evidence-2026-12-22) · [matched pair receipt](motion_v2/technique_evidence.json).
+
+The production CLI with `native.json` reproduced both retained-registration v2 payloads byte for byte. Each passed 65 checks including an independent sagittal head check. Five incline and one lateral failures remain against uncorrected observations. Incline pad lift remains 39/106 versus legacy 27/106. Lateral wrist wrap remains 42.61/42.92 mm versus legacy 63.55 mm. Reused the 336 and 231 shaded captures by identical payload hash and inspected front, side and top phases and wrap. Both single-winner local libraries passed the legacy bundle validator with parent video identity separate from reconstruction identity. No publication.
+
+One sequential single-threaded comparison measured 26.18/0.64 s cold/warm for detector registration and 26.02/0.65 s for retained inputs. Both had 0/16 cold and 16/16 warm hits. Maximum sampled starting load was 8.36. These compare v2 input paths only. No speedup claim. The first combined suite passed 201 tests before subsequent edits. Focused checks covered the later changes. Avoid repeating full runs between edits.
+
+Discovery now defers pose windows, shares a detector per search, reuses downloads and charges frame preparation to the request budget. Reconstruction separates inference reuse from export identity, propagates input FPS and indexes spine samples by inference ordinal. Live backends remain unverified. Next integrate the exposure-based support masks, measure ranking inputs, and complete general support, equipment, discovery, live reconstruction and rollback coverage before migration. No replaced lines claimed.

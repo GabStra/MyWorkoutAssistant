@@ -8,7 +8,8 @@ Resume Phase 10 of the exercise motion generator: exercise_motion_v2, an opt-in 
 beside the legacy exercise_motion_pkg. Legacy stays the executable reference and fallback. Read
 AGENTS.md, docs/motion_v2/README.md, the per-area specs in docs/motion_v2/*.md and
 docs/motion_v2/perf.md. Compare this output with the actual working tree before trusting it.
-Preserve existing edits, including AGENTS.md and uncommitted Phase 9 legacy changes. Do not push or
+Phase 10 start is committed locally as 8196c5770 (not pushed); check git status for newer work.
+Preserve existing edits, including AGENTS.md. Do not push or
 publish. Never weaken validation, lower solver budgets or hardcode exercises.
 
 Design rules: fewest lines consistent with maintainability, low complexity (small pure functions,
@@ -21,16 +22,13 @@ Fixed pair: incline press LUxWvGRpwrk source-1 (106 frames) and lateral raise c_
 full-input (71 frames). Fixtures: tests/fixtures/motion_v2/pair (clips.json, raw, cleaned, wear).
 Keep the incline support gap (27/106 frames) and the lateral wrist seam (63.55 mm) visible.
 
-Verification order (serialize timed and GPU work, one run at a time, load average under 10):
-1. Per-package tests: pytest tests/motion_v2 -q
-2. Chain on both clips (CPU only): python -m exercise_motion_v2.orchestrate run --clips-json
-   tests/fixtures/motion_v2/pair/clips.json --cache-dir <dir> --out-dir <dir> (see docs/motion_v2/orchestrate.md)
-3. Compare winners, scores, gates and emitted files with legacy; record every failure as it is.
-4. Matched cold and warm timing against Phase 8 (96603f7ee) and current legacy, n>=5 alternating,
-   budgets in docs/motion_v2/perf.md. Lateral slowdown is unresolved.
-5. Front, side and top playback through wrap against the 1,695 Phase 9 images. The v2 viewer
-   (render/assets) has never been rendered.
-Report measured results, remaining legacy dependencies and replaceable-line claims only with proof.
+Use .venv-linux/bin/python. Serialize GPU and timed work, one run at a time, load under 10.
+Set OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 and CUDA_VISIBLE_DEVICES='' for CPU replays.
+1. Run python -m pytest tests/motion_v2 -q.
+2. Run python -m exercise_motion_v2.orchestrate run --clips-json tests/fixtures/motion_v2/pair/clips.json --cache-dir <cache> --out-dir <out>
+3. Inspect every validation receipt and every candidate. Mixed manifests require one winner per exercise for success without fallback.
+4. See docs/exercise_motion_roadmap.md, Phase 10 results, and docs/motion_v2/perf.md before re-timing.
+5. Use the legacy Three.js scene for review. The user prioritizes intended technique, alignment, declared symmetry, support, timing, range, asymmetry and loop quality. Pixel parity across fits is diagnostic.
 PROMPT
 printf '\nCheckout %s\nHEAD %s\n' "$PWD" "$(git rev-parse HEAD)"
 git status --short | awk '{print $1}' | sort | uniq -c | sed 's/^/status /'
@@ -41,16 +39,40 @@ for d in exercise_motion_v2/*/; do
     printf '%6d %s\n' "$(find "$d" -name '*.py' | xargs cat 2>/dev/null | grep -vc '^\s*\(#\|$\)')" "$d"
 done | sort -rn
 printf '%6d exercise_motion_v2/render/assets (JS)\n' "$(find exercise_motion_v2 -name '*.js' | xargs cat | wc -l)"
-printf '\nKnown open items\n'
+printf '\nLast measured evidence (not a fresh run)\n'
+"$py" - <<'PYTHON'
+import json
+from pathlib import Path
+
+evidence = json.loads(Path("docs/motion_v2/phase10_evidence.json").read_text())
+print("Historical comparison before technique initialization")
+for row in evidence["combined"]:
+    failed = [check["name"] for check in row["failed"]]
+    print(row["candidate"], "attempt", row["attempt"], "failed", failed)
+for group in ("run1", "exact1", "exactnative1"):
+    rows = [v for k, v in evidence["imageComparisons"].items() if k.startswith(group + "/")]
+    print(group, sum(r["matches"] for r in rows), "of", sum(r["count"] for r in rows))
+print("Measurements including profiles:", len(evidence["timing"]), "max load", max(r["load_max"] for r in evidence["timing"]))
+current = json.loads(Path("docs/motion_v2/technique_evidence.json").read_text())
+print("Current technique replay, cold and warm hits", current["coldHits"], current["warmHits"], "of", current["stageCount"])
+for name, row in current["clips"].items():
+    motion = row["movement"]
+    print(name, row["checks"], "technique checks passed", row["images"], "captures", row["wearSha256"])
+    print("wrist wrap mm", *(round(motion["fitted"][side]["wristWrapMeters"] * 1000, 3) for side in ("left", "right")))
+    print("dense alignment max mm", row["denseMirrorMaxMeters"] * 1000)
+    print("uncorrected source comparison", motion["observedReferenceFailures"])
+    print("warnings", row["warnings"])
+PYTHON
 cat <<'OPEN'
-- Native foot geometry is ported (physics/assets). Floor gates pass in a smoke run (0.47-1.61 mm vs 2 mm) with legacy contact tracks as observed contact; display shell, calibration producers and the heel-pitch solver are unported.
-- Fit passes its four gates vs source targets; CPU is load-sensitive (quiet 10.0 s lateral / 11.9 s incline). Not compared like for like with legacy.
-- Fit target is the source-cleaned joints, a stand-in for legacy's placement-corrected target.
-- v2 viewer never rendered; 1,695-image gate not run. Legacy renderer (~9.2k lines) not replaced.
-- Source stage: incline cycle start differs by 2 frames (16 vs 14); 22-26 s per clip in the 80-evaluation fit.
-- Chain, cold/warm timing, three-view playback and legacy comparison not yet run.
-- discovery edge.py (yt-dlp, ffmpeg, ultralytics) and reconstruct edge (GVHMR, SpinePose) never run.
-- Savings claimed so far: 0 legacy lines. Fixtures add ~38 MB.
+- Historical image results concern the original viewer, retained legacy inputs and the pre-initialization v2 fits.
+- Current playback uses the shared shaded scene. Reproduce with the review command in docs/motion_v2/render.md.
+- Keep technique targets separate from observed motion. Investigate the listed source differences and visible gaps.
+- Generalization tests use synthetic asymmetry and single-implement controls. No broader real-exercise coverage claimed.
+- native.json uses detector registration, visual lateral contact and retained incline spans.
+- exposures.json uses upstream foot anchors instead of wear. Exact incline exposure mapping differs. Downstream replay pending.
+- Batch implementation first. Reuse matching payload reviews and defer costly replays to the combined checkpoint.
+- Full discovery, live reconstruction backends and publication remain unverified.
+- Timings cover different work. Five paired lateral generation deltas had a +0.091 s median. No migration or savings claim.
 OPEN
 printf '\nSpecs and logs\n'
 ls docs/motion_v2

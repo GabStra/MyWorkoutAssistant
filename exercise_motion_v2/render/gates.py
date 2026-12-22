@@ -9,7 +9,8 @@ import numpy as np
 
 from exercise_motion_v2.contracts import Measure
 from exercise_motion_v2.render.payload import validate_payload
-from exercise_motion_v2.render.sampler import sample, seam_metrics
+from exercise_motion_v2.render.sampler import seam_metrics
+from ..sampling import sample_joints
 
 OWNER = "render"
 C1_VELOCITY_JUMP_BODY_RATIO = 0.001     # rendered velocity jump limit when playback is C1 (rig Hermite / Catmull-Rom)
@@ -33,7 +34,7 @@ def body_scale(points: np.ndarray, names: tuple[str, ...] | list[str]) -> float:
 def knot_velocity_jumps(sample_at, knots: np.ndarray, fps: float) -> np.ndarray:
     """|outgoing - incoming| one-sided velocity at each knot, per joint: (len(knots), J). Smooth curvature does not count."""
     offsets = np.array([-2.0, -1.0, 0.0, 1.0, 2.0]) * DERIVATIVE_EPSILON
-    poses = np.stack([[sample_at(k + o) for o in offsets] for k in knots])  # (K, 5, J, 3)
+    poses = sample_at((knots[:, None] + offsets).ravel()).reshape(len(knots), 5, -1, 3)  # (K, 5, J, 3)
     before2, before, centre, after, after2 = np.moveaxis(poses, 1, 0)
     incoming = 3 * centre - 4 * before + before2
     outgoing = -3 * centre + 4 * after - after2
@@ -66,8 +67,14 @@ def measure_playback(payload: dict, method: str = "linear") -> tuple[tuple[Measu
     measures = [Measure("renderPayload", float(len(problems)), 0.0, OWNER)]
     diagnostics: dict = {"bodyScale": scale, "payloadProblems": problems, "method": method,
                          "endpoints": seam_metrics(keys, names)}
-    c1 = method == "catmull"
-    sampler = lambda cursor: sample(keys, cursor, wrap, method)
+    if "fixedRig" in payload:
+        from ..rig_playback import sample_rig
+        diagnostics["method"] = payload["fixedRig"]["interpolation"]
+        sampler = lambda cursors: sample_rig(payload["fixedRig"], cursors, wrap)
+        c1 = True
+    else:
+        sampler = lambda cursors: sample_joints(keys, names, cursors, wrap, method)
+        c1 = method == "catmull"
     knots = np.arange(count) if wrap else np.arange(1, count - 1)
     if c1 and len(knots):
         jumps = knot_velocity_jumps(sampler, knots, fps)

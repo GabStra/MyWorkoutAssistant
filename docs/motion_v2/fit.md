@@ -94,3 +94,15 @@ region worked but cost ~3k residual evaluations per step (70.7 s incline / 58.0 
 19.5 / 20.5 s, then 13.3 / 10.3 s after computing the normal equations only on accepted steps (single-thread CPU,
 same objective 43.6 / 26.3 and same joints). Remaining cost: dense Jacobian assembly per trial step (rejected steps
 also build it); next lever is residual-only trial evaluation.
+
+## Phase 10 integrated replay
+
+The previous source-frame linearization understated lateral settling. On the second evidence-wired attempt the fixed reference basis gave 0.002211 m/s while the fitted basis gave 0.011523 m/s against 0.007662 m/s. The objective now differentiates the fitted torso basis, with a rotation-invariance regression and numerical Jacobian check. Observed floor contacts target zero gap, preserving per-frame source ankle and foot offsets above the sole. The ankle is constrained vertically only. A 29.08 mm reconstruction error had previously become the allowed gap. The source remains a stand-in for a placement-corrected target. Floor, support alignment and discontinuity failures on incline remain open.
+
+## Technique initialization update
+
+The default path now forms a pre-fit target using the declared execution policy. The independent source track remains in the cleaned export. Source and target have separate measurements in each winner's movement record. The original source-relative failures remain listed even when a prescribed correction passes against the technique target. Unconstrained arms, legs and torso receive no mirror instruction.
+
+The bilateral projection averages corresponding reflected bone directions and preserves lengths. A sagittal trunk levels the bilateral axis and centers the spine. A stationary bilateral stance corrects common horizontal drift only with continuous contact evidence. The seed then uses fixed pad placement, shoe pitch and leg closure. Only isolated endpoint arm failures trigger a tapered rotational correction. Source-defined holds are settled before final projection and grounding. Every seed goes through all gates. A rejected seed leaves the 480-evaluation stages and the 360 s budget with 180 s reserve intact.
+
+Differential tests cover the legacy bilateral reference on the retained skeleton and loop motion rows at three rates. Independent negative controls exercise unilateral and alternating arms, a moving root and missing foot observations. These tests do not establish end-to-end coverage of other exercises. The basis solver still lacks the complete constrained legacy fallback for a rejected technique seed.

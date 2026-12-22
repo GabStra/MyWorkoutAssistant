@@ -85,7 +85,9 @@ def test_invalidation_on_version_and_settings(tmp_path):
     assert CALLS["fit"] == base + 2 and CALLS["source"] == 1
 
 
-def test_invalidation_on_code_change(tmp_path):
+def test_invalidation_on_code_change(tmp_path, monkeypatch):
+    # Same-size edits within one second can reuse timestamp-based Python bytecode.
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)
     mod = tmp_path / "codemod.py"
     mod.write_text("def f(x):\n    return x + 1\n")
     sys.path.insert(0, str(tmp_path))
@@ -96,6 +98,7 @@ def test_invalidation_on_code_change(tmp_path):
         assert r.run(Stage("s", codemod.f), 1) == 2
         mod.write_text("def f(x):\n    return x + 2\n")
         importlib.reload(codemod)
+        assert codemod.f(1) == 3
         assert r.run(Stage("s", codemod.f), 1) == 3
     finally:
         sys.path.remove(str(tmp_path)); sys.modules.pop("codemod", None)
@@ -112,6 +115,8 @@ def test_retry_succeeds_on_second_attempt(tmp_path):
     ACCEPT_ATTEMPT[0] = 1
     res = Pipeline(make(), tmp_path).run([CLIP])
     assert res.winner.meta["attempt"] == 1 and CALLS["fit"] == 2 and CALLS["render"] == 1
+    first, second = [r for r in res.records if r.stage == "validate"]
+    assert first.failed_checks and not second.failed_checks
 
 
 def test_deadline_shrinks_only_for_reserve_and_skips_hopeless(tmp_path):
@@ -203,3 +208,55 @@ def test_legacy_fallback_only_on_request(tmp_path, monkeypatch):
     assert cli.main(base) == EXIT_REJECTED and not calls
     assert cli.main(base + ["--legacy-fallback", "--", "bake-and-rank", "--candidates-json", "z"]) == EXIT_OK
     assert calls == [["bake-and-rank", "--candidates-json", "z"]]
+
+
+def test_retained_evidence_is_passed_and_part_of_source_identity(tmp_path, monkeypatch):
+    from exercise_motion_v2.orchestrate import stagefactory
+    from exercise_motion_v2.orchestrate.clips import load_clips
+
+    raw, camera, contact = (tmp_path / name for name in ("raw", "registration", "contacts"))
+    for path in (raw, camera, contact):
+        path.write_text(path.name)
+    manifest = tmp_path / "clips.json"
+    manifest.write_text(json.dumps([dict(video_sha="", start_s=0, end_s=0, fps=30, exercise_key="test",
+                                         raw_motion_path=str(raw), registration_path=str(camera),
+                                         contact_path=str(contact))]))
+    (clip,), inputs = load_clips(manifest)
+    calls = []
+
+    def capture(*paths):
+        calls.append(paths)
+        raise ValueError("stop before refinement")
+
+    monkeypatch.setattr(stagefactory, "build_source", capture)
+    with pytest.raises(ValueError, match="stop before refinement"):
+        stagefactory.build_stages(inputs).source(clip)
+    assert calls == [(str(raw), str(camera), str(contact))]
+    contact.write_text("changed")
+    (updated,), _ = load_clips(manifest)
+    assert updated.video_sha == clip.video_sha and updated.contact_sha != clip.contact_sha
+
+
+def test_selected_score_is_also_on_the_emitted_candidate(tmp_path):
+    from dataclasses import replace
+    from exercise_motion_v2.orchestrate.emit import selection_doc
+    from exercise_motion_v2.orchestrate.stagefactory import build_stages
+
+    native = build_stages({})
+    stages = replace(make(), select=native.select, score=native.score)
+    result = Pipeline(stages, tmp_path).run([CLIP])
+    selection = selection_doc(result.candidates, result.winner, {})
+    assert selection["winner"]["score"] == selection["candidates"][0]["score"] == 0.95
+
+
+def test_rejected_initialization_preserves_every_solver_attempt(tmp_path):
+    ACCEPT_ATTEMPT[0] = 1
+
+    def initialize(pose):
+        return FitResult(pose.joints, np.zeros((3, 1)), (), -1., 0, 480)
+
+    result = Pipeline(make(initialize=initialize), tmp_path).run([CLIP])
+    assert result.winner.meta["attempt"] == 1
+    assert [r.attempt for r in result.records if r.stage == "validate"] == [-1, 0, 1]
+    assert BUDGETS == [360., 360.]
+    assert CALLS["render"] == 1

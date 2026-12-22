@@ -1,8 +1,9 @@
 """``python -m exercise_motion_v2.orchestrate`` -- opt-in; legacy launchers/defaults are untouched.
 
   run    --clips-json F --stages pkg.mod:factory --cache-dir D --out-dir O [--legacy-fallback -- <legacy args>]
+  review --payload P --three-module T --out-dir O
   legacy -- <legacy cli args>        (LEGACY DEPENDENCY: forwards to exercise_motion_pkg.cli, exit code unchanged)
-Exit codes: 0 ok, 1 no accepted candidate / stage failure, 2 usage, 75 insufficient storage, 130 interrupted.
+Exit codes: 0 ok, 1 any exercise without a winner, 2 usage, 75 insufficient storage, 130 interrupted.
 Outputs in --out-dir: v2_manifest.json (winner identity, verdicts, receipts, failures, fallback status).
 """
 from __future__ import annotations
@@ -16,8 +17,9 @@ import sys
 from pathlib import Path
 
 from ..contracts import SourceClip, digest
+from ..publish.library import ROLES
 from .clips import load_clips, reconstruct_with
-from .emit import emit_run
+from .emit import emit_run, slugify, winner_fields
 from .package import package_winner
 from .legacy import run_legacy
 from .pipeline import Pipeline, RunResult, StageSet
@@ -37,19 +39,26 @@ def load_stages(spec: str, inputs: dict[str, str]) -> StageSet:
     return out
 
 
-def manifest(result: RunResult, clips: list[SourceClip], exit_code: int, fallback: str, emitted: dict) -> dict:
+def manifest(results: dict[str, RunResult], clips: list[SourceClip], exit_code: int,
+             fallback: str, emitted: dict) -> dict:
+    winners = {key: result.winner for key, result in results.items()}
+    multi = len(results) > 1
     return {
         "schema": 1, "exitCode": exit_code, "fallback": fallback, "emitted": emitted,
         "clipsDigest": digest(clips),
-        "winner": None if result.winner is None else {
-            "exerciseKey": result.winner.clip.exercise_key, "videoSha": result.winner.clip.video_sha,
-            "meta": result.winner.meta,
-            "checks": [dataclasses.asdict(c) for c in result.winner.verdict.checks],
-            "knownGaps": list(result.winner.verdict.known_gaps)},
+        **winner_fields(winners, lambda c: {
+            "exerciseKey": c.clip.exercise_key, "videoSha": c.clip.video_sha, "score": c.score,
+            "meta": {k: c.meta[k] for k in ("label", "attempt", "budget_s", "sourceStartFrame", "sourceVideoSha256") if k in c.meta},
+            "fit": {"objective": c.fit.objective, "evaluations": c.fit.evaluations, "budget": c.fit.budget},
+            "movement": c.verdict.diagnostics,
+            "checks": [dataclasses.asdict(check) for check in c.verdict.checks],
+            "knownGaps": list(c.verdict.known_gaps)}),
         "candidates": [{"exerciseKey": c.clip.exercise_key, "accepted": c.verdict.accepted,
-                        "knownGaps": list(c.verdict.known_gaps)} for c in result.candidates],
-        "failures": [str(f) for f in result.failures], "notes": result.notes,
-        "receipts": [dataclasses.asdict(r) for r in result.records]}
+                        "knownGaps": list(c.verdict.known_gaps)} for run in results.values() for c in run.candidates],
+        "failures": [str(f) for run in results.values() for f in run.failures],
+        "notes": [note for run in results.values() for note in run.notes],
+        "receipts": [{**dataclasses.asdict(r), **({"exerciseKey": key} if multi else {})}
+                     for key, run in results.items() for r in run.records]}
 
 
 def run_command(a: argparse.Namespace, legacy_args: list[str]) -> int:
@@ -61,20 +70,36 @@ def run_command(a: argparse.Namespace, legacy_args: list[str]) -> int:
     try:
         recon = reconstruct_with(a.backend, Path(a.work_dir or out / 'reconstruction')) if a.backend else None
         clips, inputs = load_clips(Path(a.clips_json), a.cycles, recon)
-        pipe = Pipeline(load_stages(a.stages, inputs), Path(a.cache_dir), policy)
+        groups: dict[str, list[SourceClip]] = {}
+        for clip in clips:
+            groups.setdefault(clip.exercise_key, []).append(clip)
+        if len(set(map(slugify, groups))) != len(groups):
+            raise ValueError("exercise keys must use distinct output slugs")
+        if a.package and len(groups) > 1:
+            raise ValueError("--package requires a single exercise per contract")
+        stages = load_stages(a.stages, inputs)
     except (OSError, ValueError, TypeError, KeyError, ImportError, AttributeError) as exc:
         print(f"usage/config error: {exc}", file=sys.stderr)
         return EXIT_USAGE
-    result = pipe.run(clips)
-    code = EXIT_OK if result.winner is not None else EXIT_REJECTED
-    emitted = emit_run(result.candidates, result.winner, out, inputs)
-    if a.package and result.winner is not None:
-        emitted["library"] = str(package_winner(result.winner, out, Path(a.package), a.role))
+    results = {key: Pipeline(stages, Path(a.cache_dir), policy).run(group) for key, group in groups.items()}
+    winners = {key: run.winner for key, run in results.items()}
+    code = EXIT_OK if winners and all(winners.values()) else EXIT_REJECTED
+    candidates = [c for run in results.values() for c in run.candidates]
+    emitted = emit_run(candidates, winners, out, inputs)
+    if a.package and code == EXIT_OK:
+        winner = next(iter(winners.values()))
+        try:
+            emitted["library"] = str(package_winner(winner, out, Path(a.package), a.role))
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            emitted["packageError"] = str(exc)
+            print(f"packaging failed: {exc}", file=sys.stderr)
+            code = EXIT_USAGE
     fallback = "not-requested"
-    if code != EXIT_OK and a.legacy_fallback:
-        fallback = f"legacy exit {run_legacy(legacy_args)}"
-        code = EXIT_OK if fallback.endswith(" 0") else code
-    (out / MANIFEST).write_text(json.dumps(manifest(result, clips, code, fallback, emitted), indent=2, default=repr))
+    if code == EXIT_REJECTED and a.legacy_fallback:
+        legacy_exit = run_legacy(legacy_args)
+        fallback = f"legacy exit {legacy_exit}"
+        code = legacy_exit
+    (out / MANIFEST).write_text(json.dumps(manifest(results, clips, code, fallback, emitted), indent=2, default=repr))
     return code
 
 
@@ -91,19 +116,34 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--stages", default=DEFAULT_STAGES, help="module:factory(inputs) returning StageSet")
     run.add_argument("--backend", help="module:factory -> (backend, body_model_root); enables video_path entries")
     run.add_argument("--work-dir", help="reconstruction work dir (default <out>/reconstruction)")
-    run.add_argument("--package", help="contract.json: also package the winner as a sealed library")
-    run.add_argument("--role", default="loop", help="library role for --package")
+    run.add_argument("--package", help="contract.json: package a single exercise winner as a sealed library")
+    run.add_argument("--role", choices=sorted(ROLES), default="primary", help="library role for --package")
     run.add_argument("--cycles", type=int, default=0, help="also try the top-K detected repetition windows")
     run.add_argument("--cache-dir", required=True)
     run.add_argument("--out-dir", required=True)
     run.add_argument("--legacy-fallback", action="store_true",
                      help="on failure run legacy CLI with the args after '--' (LEGACY DEPENDENCY)")
+    review = sub.add_parser("review", help="capture every key and wrap in all three production views")
+    review.add_argument("--payload", type=Path, required=True)
+    review.add_argument("--three-module", type=Path, required=True)
+    review.add_argument("--out-dir", type=Path, required=True)
     sub.add_parser("legacy")
     try:
         a = ap.parse_args(argv)
     except SystemExit as exc:
         return EXIT_USAGE if exc.code else EXIT_OK
     try:
+        if a.cmd == "review":
+            from ..render.capture import capture
+            from ..render.review import write_review
+            try:
+                payload = json.loads(a.payload.read_text())
+                capture(payload, a.out_dir, a.three_module, all_frames=True)
+                print(write_review(a.out_dir, payload))
+                return EXIT_OK
+            except (OSError, ValueError, RuntimeError, KeyError) as exc:
+                print(f"review failed: {exc}", file=sys.stderr)
+                return EXIT_REJECTED
         return run_legacy(legacy_args) if a.cmd == "legacy" else run_command(a, legacy_args)
     except KeyboardInterrupt:
         return EXIT_INTERRUPTED

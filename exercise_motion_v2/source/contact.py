@@ -25,3 +25,35 @@ def contact_masks(spans, joint_names, frame_count) -> dict[str, np.ndarray]:
 
 def slice_masks(masks, start, stop):
     return {joint: mask[start:stop].copy() for joint, mask in masks.items()}
+
+
+def patch_contacts(patch: dict, pose: dict, parent_indices: np.ndarray) -> tuple[ContactSpan, ...]:
+    """Map visual foot anchors by exposure identity. Never stretch a sparse track over the clip."""
+    exposures = pose["sourceFrameClockEvidence"]["exposures"]
+    times = np.asarray(patch["sourceTimesSec"], float)
+    if (patch["available"] is not True or patch["sourceVideoSha256"] != pose["sourceVideoSha256"]
+            or patch["sourceFrameCount"] != len(exposures) or times.shape != (len(exposures),)
+            or not np.allclose(times, [e["sourceTimeSec"] for e in exposures], atol=1e-6, rtol=0)):
+        raise ValueError("foot patch identity or clock mismatch")
+    spans = []
+    last = len(parent_indices) - 1
+    for side in ("left", "right"):
+        anchors = {}
+        previous = -1
+        for row in patch["feet"][side]:
+            index = row["sourceFrameIndex"]
+            if (not previous < index < len(times)
+                    or not np.isclose(row["sourceTimeSec"], times[index], atol=1e-6, rtol=0)):
+                raise ValueError("invalid foot exposure")
+            previous = index
+            group = row["stationaryAnchorGroupId"]
+            if row["state"] in ("toe_only", "full_sole", "heel_only") and group and row["confidence"] > 0:
+                anchors[exposures[index]["sourceParentFrameIndex"]] = group
+        groups = [anchors.get(index) for index in parent_indices]
+        start = 0
+        for stop in range(1, len(groups) + 1):
+            if stop == len(groups) or groups[stop] != groups[start]:
+                if groups[start]:
+                    spans.append(ContactSpan(side + "_foot", start / last, (stop - 1) / last))
+                start = stop
+    return tuple(spans)

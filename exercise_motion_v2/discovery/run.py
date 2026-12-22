@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Sequence
+from typing import Iterator, Sequence
 
 from exercise_motion_v2.discovery import edge
 from exercise_motion_v2.discovery.contract import query_aliases
@@ -20,7 +20,8 @@ def list_sources(name: str, contract: dict | None = None) -> list[Source]:
     for q in queries:
         try:
             for s in edge.search_youtube(q):
-                found.setdefault(s.video_id, s)
+                if s.video_id not in found or s.query_rank < found[s.video_id].query_rank:
+                    found[s.video_id] = s
         except ClientError:
             continue
     return list(found.values())
@@ -33,17 +34,23 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
     needs_motion = (contract or {}).get("completionMode") != "stable_hold"
     paths: dict[str, Path] = {}
 
+    detector = edge.PoseDetector()
+
     def video(s: Source) -> Path:
-        return paths.setdefault(s.video_id, edge.download(s.video_id, workdir / "videos"))
+        if s.video_id not in paths:
+            paths[s.video_id] = edge.download(s.video_id, workdir / "videos")
+        return paths[s.video_id]
 
     def passes(s: Source, w: Window) -> bool:
-        samples, width, height = edge.pose_samples(video(s), w)
+        samples, width, height = detector.samples(video(s), w)
         return not score_window(samples, width, height, needs_motion).blocking
 
-    def windows(s: Source) -> list[Window]:
+    def windows(s: Source) -> Iterator[Window]:
         times, scores = edge.motion_scores(video(s))
         picks = candidate_windows(motion_intervals(times, scores, s.duration_s), s.duration_s, budget.window_attempts * 2)
-        return [w for w in picks if passes(s, w)]
+        for w in picks:
+            if passes(s, w):
+                yield w
 
     return search_sources(sources if sources is not None else list_sources(name, contract), exercise_key, client,
                           windows, lambda s, w: edge.review_frames(video(s), w), budget, excluded=excluded)

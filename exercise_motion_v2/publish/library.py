@@ -33,7 +33,10 @@ def _sealed_ok(doc: dict, field: str = "receiptSha256") -> bool:
 
 def provenance(cand: Candidate) -> dict:
     """What produced and accepted this candidate; carried in the acceptance receipt, never hidden."""
-    return {"exercise": cand.clip.exercise_key, "sourceVideoSha256": cand.clip.video_sha,
+    return {"exercise": cand.clip.exercise_key, "sourceVideoSha256": cand.meta["sourceVideoSha256"],
+            "reconstructionSha256": cand.clip.video_sha,
+            "registrationSha256": cand.clip.registration_sha, "contactSha256": cand.clip.contact_sha,
+            "movement": cand.verdict.diagnostics,
             "checks": [{"name": c.name, "value": c.value, "limit": c.limit, "owner": c.owner}
                        for c in cand.verdict.checks],
             "knownGaps": list(cand.verdict.known_gaps), "score": cand.score,
@@ -47,11 +50,13 @@ def member(cand: Candidate, payload: dict, *, id: str, label: str, role: str, pl
     if not cand.verdict.accepted:
         raise ValueError("refusing to publish a rejected candidate: " + ", ".join(
             c.name for c in cand.verdict.checks if not c.passed))
+    if not SHA.fullmatch(cand.meta.get("sourceVideoSha256") or ""):
+        raise ValueError("missing parent video identity")
     frames = payload["frames"]
     interval = [int(frames[0]["sourceFrameIndex"]), int(frames[-1]["sourceFrameIndex"]) + 1]
     skeleton = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
     ident = {"segmentId": id, "role": role, "playback": playback, "skeletonSha256": sha(skeleton.encode()),
-             "sourceVideoSha256": cand.clip.video_sha, "sourceIntervalHalfOpen": interval,
+             "sourceVideoSha256": cand.meta["sourceVideoSha256"], "sourceIntervalHalfOpen": interval,
              "clockSha256": sha([f["sourceTimeSec"] for f in frames]), "contractSha256": sha(contract),
              "roleExposures": list(exposures or (interval[0],))}
     source = seal({k: ident[k] for k in ("sourceVideoSha256", "clockSha256", "sourceIntervalHalfOpen",

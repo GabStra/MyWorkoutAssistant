@@ -94,17 +94,27 @@ def review_frames(path: Path, window: Window) -> list[bytes]:
         return [p.read_bytes() for p in sorted(Path(tmp).glob("f*.jpg"))]
 
 
-def pose_samples(path: Path, window: Window, model_path: str = "yolo11x-pose.pt") -> tuple[list[list[np.ndarray]], int, int]:
-    """Per sampled frame, the (17, 3) keypoint arrays of every detected person, plus frame size."""
-    from ultralytics import YOLO  # optional dependency, imported at the edge only
-    w, h = probe_size(path)
-    w, h = policy.MAX_FRAME_WIDTH, round(h * policy.MAX_FRAME_WIDTH / w)
-    raw = _run(["ffmpeg", "-v", "error", "-ss", f"{window.start_s}", "-t", f"{window.end_s - window.start_s}",
-                "-i", str(path), "-vf", f"fps={policy.POSE_SAMPLE_FPS},scale={w}:{h},format=rgb24",
-                "-f", "rawvideo", "-"], 120)
-    frames = np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
-    results = YOLO(model_path)(list(frames[..., ::-1]), verbose=False)  # ultralytics expects BGR arrays
-    return [[k for k in r.keypoints.data.cpu().numpy()] for r in results], w, h
+class PoseDetector:
+    """Load weights lazily and retain them only for the current discovery run."""
+
+    def __init__(self, model_path: str = "yolo11x-pose.pt"):
+        self.model_path = model_path
+        self.model = None
+
+    def samples(self, path: Path, window: Window) -> tuple[list[list[np.ndarray]], int, int]:
+        w, h = probe_size(path)
+        w, h = policy.MAX_FRAME_WIDTH, round(h * policy.MAX_FRAME_WIDTH / w)
+        raw = _run(["ffmpeg", "-v", "error", "-ss", f"{window.start_s}", "-t", f"{window.end_s - window.start_s}",
+                    "-i", str(path), "-vf", f"fps={policy.POSE_SAMPLE_FPS},scale={w}:{h},format=rgb24",
+                    "-f", "rawvideo", "-"], 120)
+        frames = np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
+        if not len(frames):
+            raise ClientError("empty pose window")
+        if self.model is None:
+            from ultralytics import YOLO
+            self.model = YOLO(self.model_path)
+        results = self.model(list(frames[..., ::-1]), verbose=False)  # ultralytics expects BGR arrays
+        return [[k for k in r.keypoints.data.cpu().numpy()] for r in results], w, h
 
 
 def load_exclusions(path: Path) -> dict[str, str]:

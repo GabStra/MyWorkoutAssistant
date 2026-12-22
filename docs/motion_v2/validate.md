@@ -44,3 +44,7 @@ Replaced by v2: the 12 computed gates, dense family math, terminal kinematics an
 - Both winners accepted by the native decision with passing measures; lateral shows `loop_seam_step:left_wrist ... 63.55mm` and `loop_bridge_step`.
 - Raw 120-frame input rejected on 120 frames, cleaned accepted; selector 0.9100096710549567 / 0.9779494784661645 exact; acceptance 13/13.
 - Test stand-ins: dense samples are the stored joints repeated 16x; the fit target is the reference limbs placed on the candidate root track. Neither exercises the real sampler or the real fit target.
+
+## Technique and source evidence
+
+The target stage runs before fitting. With an explicit execution contract, the stored poses must satisfy independent mirror, torso alignment and level checks for the declared chains. A separate loop motion check measures the final output after all seed corrections. The per-winner movement report compares the fitted trajectory, prescribed target and observed cleaned source. It lists failed checks from the separate uncorrected-reference replay under `observedReferenceFailures`. These differences preclude claiming source parity. Unknown or absent policy must never become an instruction to mirror both sides. Inspect three-view playback as well as numerical checks.

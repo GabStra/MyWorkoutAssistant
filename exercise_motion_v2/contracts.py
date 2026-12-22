@@ -13,6 +13,15 @@ from typing import Any, Mapping
 import numpy as np
 
 
+# Standard 24-joint SMPL topology (legacy: smpl_joint_names / fixedRig.parents).
+SMPL_NAMES = (
+    "pelvis", "left_hip", "right_hip", "spine1", "left_knee", "right_knee", "spine2", "left_ankle",
+    "right_ankle", "spine3", "left_foot", "right_foot", "neck", "left_collar", "right_collar", "head",
+    "left_shoulder", "right_shoulder", "left_elbow", "right_elbow", "left_wrist", "right_wrist",
+    "left_hand", "right_hand")
+SMPL_PARENTS = (-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21)
+
+
 def digest(*parts: Any) -> str:
     """Stable sha256 over JSON-able values, dataclasses and ndarrays."""
     h = hashlib.sha256()
@@ -34,6 +43,23 @@ def _canon(v: Any) -> bytes:
 
 
 @dataclass(frozen=True)
+class Execution:
+    """Only explicit technique instructions may override observed asymmetry."""
+    arms: str = "unconstrained"
+    legs: str = "unconstrained"
+    torso: str = "unconstrained"
+    stance: str = "unconstrained"
+    head: str | None = None
+
+    def __post_init__(self):
+        if (self.arms not in ("mirrored", "unconstrained") or self.legs not in ("mirrored", "unconstrained")
+                or self.torso not in ("sagittal", "unconstrained")
+                or self.stance not in ("stationary_bilateral", "unconstrained")
+                or self.head not in (None, "unconstrained")):
+            raise ValueError("unsupported bilateral execution policy")
+
+
+@dataclass(frozen=True)
 class SourceClip:
     """Authoritative input: a retained source window. ``video_sha`` is the byte hash."""
     video_sha: str
@@ -41,6 +67,11 @@ class SourceClip:
     end_s: float
     fps: float
     exercise_key: str
+    registration_sha: str | None = None
+    contact_sha: str | None = None
+    equipment: tuple[str, ...] = ()
+    acting_side: str | None = None
+    execution: Execution = Execution()
 
 
 @dataclass(frozen=True)
@@ -53,6 +84,10 @@ class PoseTrack:
     # Source-video evidence the pose alone cannot reveal: joint name -> (T,) bool "in contact".
     # Owned by the source stage; physics consumes it instead of inferring from geometry.
     observed_contact: dict[str, np.ndarray] | None = None
+    execution: Execution = Execution()
+    equipment: tuple[str, ...] = ()
+    acting_side: str | None = None
+    observed_joints: np.ndarray | None = None
 
     def __post_init__(self):
         t, j, _ = self.joints.shape
@@ -92,11 +127,17 @@ class Check:
     limit: float
     owner: str
 
+    def __post_init__(self):
+        if not isinstance(self.passed, (bool, np.bool_)):
+            raise TypeError("gate outcome must be boolean")
+        object.__setattr__(self, "passed", bool(self.passed))
+
 
 @dataclass(frozen=True)
 class Verdict:
     checks: tuple[Check, ...]
     known_gaps: tuple[str, ...] = ()
+    diagnostics: dict[str, Any] = field(default_factory=dict)
 
     @property
     def accepted(self) -> bool:
@@ -111,6 +152,21 @@ class Candidate:
     verdict: Verdict
     score: float = 0.0
     meta: dict[str, Any] = field(default_factory=dict)
+
+    def source_clock(self):
+        """Keep decoded parent-video ordinals distinct from inference and local playback frames."""
+        times = self.pose.times_s
+        first = self.meta.get("sourceStartFrame", round(self.clip.start_s * self.clip.fps))
+        local = np.arange(len(times))
+        indices = np.asarray(self.meta.get("sourceFrameIndices", first + local))
+        seconds = np.asarray(self.meta.get("sourceTimesSec", self.clip.start_s + (times - times[0])))
+        inference = np.asarray(self.meta.get("inferenceFrameIndices", local))
+        for column in (indices, seconds, inference):
+            if column.shape != times.shape or not np.isfinite(column).all() or (np.diff(column) < 0).any():
+                raise ValueError("invalid candidate source clock")
+        if not all(np.issubdtype(v.dtype, np.integer) for v in (indices, inference)):
+            raise ValueError("frame ordinals must be integers")
+        return indices, seconds, inference
 
 
 # --- Evidence inputs: producers (physics, render) fill them, validation judges. ---

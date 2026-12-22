@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from ..contracts import Candidate, SourceClip, digest
+from ..contracts import Candidate, Check, SourceClip, Verdict, digest
 from ..stages import Stage, StageRunner
 from .policy import Policy, RetryableError, StageError
 from .resources import CPU, GPU, ResourceGate
@@ -38,6 +38,9 @@ class StageSet:
     versions: dict[str, str] = field(default_factory=dict)
     support: Callable[..., Any] | None = None   # pre-fit support planning (physics)
     meta: Callable[..., dict] | None = None     # per-clip candidate meta (source clock, start frame)
+    score: Callable[[Verdict], float] | None = None
+    initialize: Callable[..., Any] | None = None
+    target: Callable[..., Any] | None = None
 
 
 @dataclass
@@ -52,6 +55,7 @@ class StageRecord:
     peak_rss_kib: int
     status: str = "ok"
     error: str = ""
+    failed_checks: tuple[Check, ...] = ()
 
 
 @dataclass
@@ -70,6 +74,7 @@ class Pipeline:
         self.gate = ResourceGate(Path(cache_dir) / "locks", policy.cpu_slots, policy.gpu_wait_s)
         self.records: list[StageRecord] = []
         names = ("source", "fit", "physics", "validate", "render", "select") + (("support",) if stages.support else ())
+        names += tuple(n for n in ("target", "initialize") if getattr(stages, n))
         self._stage = {n: Stage(n, getattr(stages, n), stages.versions.get(n, "1")) for n in names}
 
     def _call(self, name: str, label: str, tries: int, *inputs: Any, **settings: Any) -> Any:
@@ -103,21 +108,38 @@ class Pipeline:
         p = self.policy
         deadline = time.monotonic() + p.candidate_deadline_s
         pose = self._call("source", label, 0, clip)
+        if self.stages.target:
+            pose = self._call("target", label, 0, pose, clip)
         plan = (self._call("support", label, 0, pose),) if self.stages.support else ()
         extra = self.stages.meta(clip) if self.stages.meta else {}
         best: Candidate | None = None
-        for attempt in range(p.max_fit_attempts):
+        # A seed is a separate candidate for validation. Rejection leaves every LM retry available.
+        first = -1 if self.stages.initialize else 0
+        for attempt in range(first, p.max_fit_attempts):
             remaining = deadline - time.monotonic()
             if not p.can_start_fit(remaining):
                 notes.append(f"{label}: attempt {attempt} skipped, {remaining:.0f}s left")
                 break
             budget = p.effective_fit_budget(remaining)
             t0 = time.monotonic()
-            fit = self._call("fit", label, attempt, pose, *plan, attempt=attempt, budget_s=budget)
+            if attempt < 0:
+                try:
+                    fit = self._call("initialize", label, attempt, pose, *plan)
+                except StageError as exc:
+                    if not isinstance(exc.cause, ValueError):
+                        raise
+                    notes.append(str(exc))
+                    continue
+                if fit is None:
+                    continue
+            else:
+                fit = self._call("fit", label, attempt, pose, *plan, attempt=attempt, budget_s=budget)
             fit_s = time.monotonic() - t0
             report = self._call("physics", label, attempt, pose, fit)
             verdict = self._call("validate", label, attempt, pose, fit, report, clip=clip, meta=extra)
-            best = Candidate(clip, pose, fit, verdict, 0.0,
+            self.records[-1].failed_checks = tuple(c for c in verdict.checks if not c.passed)
+            score = self.stages.score(verdict) if verdict.accepted and self.stages.score else 0.0
+            best = Candidate(clip, pose, fit, verdict, score,
                              {**extra, "attempt": attempt, "budget_s": budget, "label": label, "physics": report})
             if verdict.accepted:
                 break

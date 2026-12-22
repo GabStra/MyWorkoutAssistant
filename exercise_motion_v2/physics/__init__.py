@@ -18,6 +18,8 @@ from .contacts import contact_list
 from .dense import dense_pad_gaps
 from .gates import RigidPair
 from .ground import FootClearance, foot_clearance, infer_floor
+from .grounding import ground_legs
+from .grip_selection import GripChoice, select_grip
 from .margins import physics_gates
 from .native_foot import NativeFoot, load_native_feet
 from .plan import build_support_plan
@@ -43,13 +45,14 @@ class PhysicsReport:
     plan: SupportPlan
     measures: tuple[Measure, ...]
     margins: dict[float, dict[str, np.ndarray]]    # offset -> family -> (N,) margin, >= 0 feasible
+    grip: GripChoice | None = None
 
 
 def evaluate(points: np.ndarray, names, fps: float, *, times_s: np.ndarray | None = None,
              pads: list[Pad] | None = None, infer_pads: bool = False,
              observed_contact: dict[str, np.ndarray] | None = None, reference: np.ndarray | None = None,
              rigid_pair: RigidPair | None = None, native_feet: dict[str, NativeFoot] | None = None,
-             loop: bool = True, dense: bool = True) -> PhysicsReport:
+             loop: bool = True, dense: bool = True, dumbbell_sides: tuple[str, ...] = ()) -> PhysicsReport:
     """Measure contacts, bench support, shoe clearance, articulation and the native physics gates.
 
     ``observed_contact`` (PoseTrack.observed_contact) decides floor contact when given; the geometric
@@ -68,13 +71,14 @@ def evaluate(points: np.ndarray, names, fps: float, *, times_s: np.ndarray | Non
     shoes = {f"{f.side}:{p.surface}": shoe_pad_penetration(f.vertices, p) for f in feet for p in pads}
     art = check_articulation(points, names)
     contacts = contact_list(feet, pads, gaps)
+    grip = select_grip(points, names, dumbbell_sides) if dumbbell_sides else None
     measures, margins = physics_gates(points, names, times_s, feet=feet, floor_y=floor_y, native=native, pads=pads,
                                       observed=observed_contact, reference=reference,
-                                      rigid_pair=rigid_pair, loop=loop) if dense else ((), {})
+                                      rigid_pair=rigid_pair, loop=loop, grip=grip) if dense else ((), {})
     return PhysicsReport(contacts, floor_y, tuple(feet), gaps, art, dense_gaps, shoes,
                          {f.side: heel_pitch(points, names, f.side) for f in feet},
                          _checks(feet, gaps, art, dense_gaps, shoes), _known_gaps(gaps),
-                         build_support_plan(points, names, floor_y, feet, contacts), measures, margins)
+                         build_support_plan(points, names, floor_y, feet, contacts), measures, margins, grip)
 
 
 def _checks(feet, gaps, art, dense_gaps, shoes) -> tuple[Check, ...]:

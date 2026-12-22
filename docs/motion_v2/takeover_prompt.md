@@ -11,7 +11,7 @@ You are taking over Phase 10 of the exercise motion generator in this checkout (
 - The aim is as few lines as possible, but the real goal is **maintainability, low complexity and clean architecture**. No golfing, cosmetic compression or thin wrappers. Targets of roughly 60,000-100,000 lines and functions under 300 lines are design goals, not claims.
 - Count honestly. v2 lines plus any legacy code v2 depends on are charged to v2. Claim savings only for legacy code a differential test proves replaceable. Report total checkout growth separately. Today the claim is **0 replaced legacy lines**.
 - Never weaken validation, lower solver budgets (fit evaluation budget stays 480 per stage, 360 s fit budget with a 180 s finalization reserve), hardcode exercises, relax a gate limit to pass, or hide known gaps.
-- Authorizations: the user asked to commit all changes (including the uncommitted Phase 9 legacy edits and `AGENTS.md`) and to prepare this handoff. **Do not push or publish.** No destructive changes or deletions of existing files. Ask before anything outward-facing.
+- Authorizations: the user asked to commit all changes and prepare this handoff. That commit exists locally as `8196c5770` (Phase 10 start, includes the former uncommitted Phase 9 legacy edits and `AGENTS.md`). Later changes are uncommitted unless `git status` says otherwise; commit new work only when the user asks. **Do not push or publish.** No destructive changes or deletions of existing files. Ask before anything outward-facing.
 - Follow `AGENTS.md` (read it). Use `.venv-linux/bin/python`. Serialize GPU work and all timed runs. Timed runs need a quiet machine (load average under 10, ideally under 5); background agents polluted earlier timings.
 
 ## Fixed pair
@@ -40,9 +40,13 @@ About 5,400-5,600 Python lines plus about 570 JS lines, 469+ functions, nothing 
 
 ## Do next, in order
 1. `git status`, read the handoff script output, and finish or check any unfinished fit work. Run `pytest tests/motion_v2 -q`. Fix stale tests honestly.
-2. If the user's requested commit is not in `git log` yet, make it: one local commit of everything (legacy Phase 9 edits, `AGENTS.md`, roadmap, v2, tests, fixtures, scripts) after checking for secrets and large or ignored files. Message ends with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`. Do not push.
+2. Phase 10 start is committed locally (`8196c5770`, not pushed). Check `git status` for anything newer. Do not push.
 3. Run the chain once per clip, CPU only, sequentially: `python -m exercise_motion_v2.orchestrate run --clips-json tests/fixtures/motion_v2/pair/clips.json --cache-dir <dir> --out-dir <dir>`. Record every failure verbatim. Compare winners, scores, frames, gates and emitted files with legacy.
 4. Fix owners' root causes, not gates. Use parallel subagents with exclusive directories, serialize shared writes (`contracts.py`) and timed or GPU runs.
 5. Matched cold and warm timing against Phase 8 and current legacy, n of at least 5 alternating, one cProfile pair per arm, in a quiet window. Peak RSS and cgroup memory included.
 6. Render the v2 viewer, then compare front, side and top playback through all phases and wrap against the 1,695 Phase 9 images (legacy `images.json`). If v2 will not match the shaded legacy look, ask the user whether to reuse the legacy Three.js scene or redefine the gate. Do not redefine it silently.
 7. Update `docs/exercise_motion_roadmap.md` (add a Phase 10 section with measured results only), regenerate `scripts/handoff_motion_phase10.sh` evidence, and report remaining legacy dependencies, unported behavior and risks honestly.
+
+## Latest checkpoint, 2026-12-22
+
+The current roadmap and source notes supersede earlier status. Batch implementation and reuse valid results. Do not repeatedly run slow suites, fits or captures between edits. Local receipts are under `/var/tmp/motion-native.Fec1BzdL/final`. The two detector-registration winners match the earlier shaded reviews under `/var/tmp/phase10.LWxoO05y/technique3/review`. The separate exposures manifest removes baked contact inputs but changes incline support by one sample overall. The source mapping is verified. Its downstream effects are open. Keep v2 opt-in.

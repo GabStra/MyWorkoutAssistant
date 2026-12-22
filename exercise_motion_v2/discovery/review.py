@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Callable, Sequence
+from typing import Callable, Iterable, Sequence
 
 from exercise_motion_v2.discovery.model import (
     Accepted, Budget, ClientError, ModelClient, Outcome, Source, Window, prefilter)
 from exercise_motion_v2.discovery.reply import ReplyError, parse_reply
 
 TIME_UP = "time_budget_exhausted"
-Windows = Callable[[Source], Sequence[Window]]  # candidate windows, best first (may raise ClientError)
+Windows = Callable[[Source], Iterable[Window]]  # candidate windows, best first (may raise ClientError)
 Frames = Callable[[Source, Window], Sequence[bytes]]
 
 
@@ -37,16 +37,24 @@ def build_prompt(exercise_key: str, source: Source, window: Window) -> str:
 def review_source(source: Source, ctx: Context) -> tuple[Accepted | None, str, list]:
     """Review up to ``window_attempts`` windows. Client/parse errors consume an attempt (bounded retry)."""
     log = []
-    try:
-        windows = list(ctx.windows(source))[:ctx.budget.window_attempts]
-    except ClientError as exc:
-        return None, f"source_unavailable: {exc}", log
-    for w in windows:
-        left = ctx.deadline - ctx.now()
-        if left <= 0:
+    windows = None
+    for _ in range(ctx.budget.window_attempts):
+        if ctx.now() >= ctx.deadline:
             return None, TIME_UP, log
         try:
-            raw = ctx.client.ask(build_prompt(ctx.exercise_key, source, w), ctx.frames(source, w),
+            if windows is None:
+                windows = iter(ctx.windows(source))
+            w = next(windows, None)
+        except ClientError as exc:
+            return None, f"source_unavailable: {exc}", log
+        if w is None:
+            break
+        try:
+            images = ctx.frames(source, w)
+            left = ctx.deadline - ctx.now()
+            if left <= 0:
+                return None, TIME_UP, log
+            raw = ctx.client.ask(build_prompt(ctx.exercise_key, source, w), images,
                                  min(ctx.budget.request_timeout_s, left))
             reply = parse_reply(raw)
         except (ClientError, ReplyError) as exc:
@@ -57,7 +65,7 @@ def review_source(source: Source, ctx: Context) -> tuple[Accepted | None, str, l
             return Accepted(source, w, reply.reason), "", log
         if reply.decision == "reject":
             return None, reply.reason or "rejected", log
-    return None, "window_attempts_exhausted" if windows else "no_candidate_windows", log
+    return None, "window_attempts_exhausted" if log else "no_candidate_windows", log
 
 
 def search_sources(sources: Sequence[Source], exercise_key: str, client: ModelClient, windows: Windows,

@@ -1,10 +1,10 @@
 # v2 orchestration, caching, scheduling, CLI compatibility
 
 Code: `exercise_motion_v2/orchestrate/` (policy, resources, pipeline, legacy, `__main__`). Tests: `tests/motion_v2/test_orchestrate_pipeline.py`.
-Entry: `python -m exercise_motion_v2.orchestrate run|legacy` (opt-in; no launcher, default or legacy module is touched).
+Entry: `python -m exercise_motion_v2.orchestrate run|review|legacy` (opt-in; no launcher, default or legacy module is touched).
 
 ## Stage graph (per candidate clip; sequential candidates, GPU serialized)
-`source(clip)->PoseTrack` -> `fit(pose, attempt, budget_s)->FitResult` -> `physics(pose, fit)->FitResult` -> `validate(pose, fit)->Verdict`
+`source` → `target` → `support` → `initialize` or `fit` → `physics` (PhysicsReport) -> `validate(pose, fit)->Verdict`
 -> (accepted only) `render(candidate)->dict` -> `select(accepted candidates)->Candidate`.
 Stages are injected as `StageSet` callables (resource class: source/fit/render GPU, others CPU; overridable). Every call goes through
 `StageRunner` (content-addressed: key = code id + input digest + settings). A rejected candidate is kept in the manifest (verdict, known gaps)
@@ -122,5 +122,15 @@ generation_checkpoint.json `{key, outputs[{path,sha256}], payload{...paths, clea
 Omitted on purpose (not produced by v2): manifest `inputVideoPath, motionTuningEnabled, postProcessing, spineposeSource, timings, preview/retarget/target-rig paths, nextStage.retarget*/targetRig*`;
 checkpoint payload `copied_input_video_path, motion_tuning_enabled, preview*, retarget_source_path, smpl_preview_json_path, target_rig_contract_path, timings`;
 cleaned `frames[].boneSides/boneSideProvenance, metadata.bilateralSpanRigidity*`; wear `bakedPreviewConfiguration.{autoWorldAlignment,lockGlobalRootDrift,lockYDrift,preserveAuthoritativeHorizontalTravel,rawReconstructionPassthrough,wearCoordinateNormalization}`,
-`frames[].{boneSideProvenance,cameraPlacementReferenceJoints,inferenceFrameIndex,rootTranslationApplied,sourceJoints}`, top-level `nativeFootGeometry`.
+`frames[].{boneSideProvenance,cameraPlacementReferenceJoints,inferenceFrameIndex,rootTranslationApplied,sourceJoints}`.
 v2 extras: manifest `knownGaps`, cleaned `metadata.{exerciseKey,candidateLabel}`, wear `frameCount, frames[].shoeOrientation, loop.{periodSec,transition,restartFadeMillis}`.
+
+## Integrated replay, 2026-12-21
+
+The fixed manifest now supplies `registration_path` and `contact_path`. The loader hashes both independently of raw identity and the source stage reads only registration and contact evidence from those files. The initial raw-only path skipped 2D refinement entirely. Both window selection and the default pipeline now receive the same inputs. Score is calculated before selection so the candidate list and winner agree. Validation receipts retain the failed checks for every attempt, including unsuccessful attempts preceding a winner.
+
+Selection is independent per exercise. Multi-exercise manifests use `winners` keyed by exercise and a null `winner`. A group without a winner causes exit 1 unless explicit fallback succeeds. The CLI rejects output slug collisions and packaging a mixed batch against one contract. The first accepted support seed has attempt −1 and zero LM evaluations. Rejection retains both full LM attempts.
+
+`execution` accepts explicit arms and legs policies (mirrored or unconstrained), a sagittal or unconstrained torso and stationary bilateral or unconstrained stance. Stationary stance requires continuous bilateral observations. Missing instructions preserve natural asymmetry and travel. `equipment` is a list of declared kinds. A single DUMBBELL requires `acting_side` left or right. DUMBBELLS use both hands. BENCH requests a stationary posterior bench. Unsupported equipment fails closed.
+
+Both cleaned and wear output use the actual parent-video ordinals and timestamps. Cleaned output retains inference ordinals and the observed aligned pose. A raw motion JSON is never represented as a reconstruction PKL. Checkpoints require every expected output path and hash. Winner manifests include compact fit and movement evidence in place of serialized Python object representations. See [production review](render.md).

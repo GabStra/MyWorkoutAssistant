@@ -121,4 +121,7 @@ def _centre_on_shell(shell: np.ndarray, pad: Pad) -> Pad:
     gaps = pad_gaps(shell, pad).gap_m
     if not np.isfinite(gaps).all():
         raise ValueError("bench footprint misses torso shell")
-    return replace(pad, center=pad.center + float((gaps.min() + gaps.max()) / 2) * pad.axes[:, 1])
+    # One stationary plane for the entire clip. Bound compression at the deepest
+    # source key and leave one lift-tolerance of clearance for interpolation.
+    shift = min((gaps.min() + gaps.max()) / 2, gaps.min() + PENETRATION_LIMIT_M - LIFT_TOLERANCE_M)
+    return replace(pad, center=pad.center + float(shift) * pad.axes[:, 1])

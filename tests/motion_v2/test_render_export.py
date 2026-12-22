@@ -138,3 +138,32 @@ def test_extras_passthrough_for_fixed_rig():
     payload = build_payload(cand)
     assert payload["fixedRig"] == {"version": 1} and "boneSides" in payload["frames"][1]
     assert validate_payload(payload) == []
+
+
+def test_review_gate_preserves_repeated_wrap_keys_and_rejects_a_changed_pixel(tmp_path, monkeypatch):
+    from io import BytesIO
+    from PIL import Image
+    from exercise_motion_v2.render import capture
+
+    def images(payload, directory, module, cursors):
+        buf = BytesIO()
+        Image.new("RGBA", (560, 520), "orange").save(buf, "PNG")
+        for view in capture.VIEWS:
+            for index in range(len(cursors)):
+                yield view, index, buf.getvalue()
+
+    monkeypatch.setattr(capture, "review_images", images)
+    payload = {"frames": [{}, {}], "loop": {"enabled": True}}
+    ref = tmp_path / "expected.json"
+    cursors = [0, 1, 1.25, 1.5, 1.75, 1.9, 0, 1]
+    ref.write_text(json.dumps({"cursors": cursors, "hashes": {}}))
+    with pytest.raises(ValueError, match="24 Phase 9 pixel mismatches"):
+        capture.capture(payload, tmp_path, tmp_path, reference=ref)
+    actual = json.loads((tmp_path / "images.json").read_text())
+    assert actual["hashes"]["front00"] == actual["hashes"]["front06"]
+    ref.write_text(json.dumps(actual))
+    assert len(capture.capture(payload, tmp_path, tmp_path, reference=ref)) == 24
+    actual["hashes"]["side07"] = "changed"
+    ref.write_text(json.dumps(actual))
+    with pytest.raises(ValueError, match="1 Phase 9 pixel mismatches"):
+        capture.capture(payload, tmp_path, tmp_path, reference=ref)

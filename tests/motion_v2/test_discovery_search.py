@@ -44,7 +44,7 @@ def test_window_attempts_bounded_and_errors_consume_attempts():
 
 
 def test_time_budget_and_timeout_clamp():
-    t = iter([0, 0, 170, 181, 181]).__next__
+    t = iter([0, 0, 0, 170, 170, 181]).__next__
     c = Script('{"decision":"next_window","reason":""}', '{"decision":"next_window","reason":""}')
     out = run(c, S[:1], now=t)
     assert out.stop == "time_budget_exhausted" and c.calls == [180, 10]
@@ -55,3 +55,17 @@ def test_unavailable_source_is_excluded():
         raise ClientError("gone")
     out = run(Script(), S[:1], windows=boom)
     assert out.exclusions["a"].startswith("source_unavailable")
+
+
+def test_accept_does_not_prepare_another_window():
+    def windows(source):
+        yield Window(0, 4)
+        pytest.fail("unnecessary pose inference after acceptance")
+
+    assert run(Script('{"decision":"accept"}'), S[:1], windows=windows).accepted
+
+
+def test_frame_preparation_can_exhaust_budget():
+    client = Script()
+    out = run(client, S[:1], now=iter([0, 1, 181]).__next__)
+    assert not client.calls and out.stop == "time_budget_exhausted"

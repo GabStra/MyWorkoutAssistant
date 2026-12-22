@@ -12,8 +12,8 @@ import numpy as np
 
 from .geometry import joint_index, unit
 
-HANDLE_HALF_M = 0.075
-HANDLE_RADIUS_M = 0.015
+from ..implements import HANDLE_HALF_M, HANDLE_RADIUS_M
+
 PALM_FRACTION = 0.58          # grip centre along the palm from the inset to the hand tip
 FOREARM_INSET = 0.17 * 0.90   # palm inset as a fraction of forearm length (before caps)
 UP = np.array([0., 1., 0.])

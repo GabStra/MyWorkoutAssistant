@@ -1,0 +1,129 @@
+"""Place the live sole on its support and close each leg without altering bone lengths."""
+from __future__ import annotations
+
+import numpy as np
+from scipy.ndimage import distance_transform_edt
+
+from ..contracts import SupportPlan
+from .chain import EPS, REACH_MARGIN_M
+from .gates import FLOOR_LIMIT_M, PITCH_TOLERANCE_DEG
+from .geometry import joint_index, require_finite
+from .native_foot import load_native_feet
+from .shoe import foot_scale, heel_pitch, shoe_vertices, sole_height
+
+TRANSITION_SECONDS = 0.2
+
+
+def _vertical_shift(gap: np.ndarray, active: np.ndarray, fps: float) -> np.ndarray:
+    """Ease the free foot into stance before the first observed contact, then release it."""
+    if active.shape != gap.shape or active.dtype != np.bool_:
+        raise ValueError("contact mask must have one boolean per pose")
+    if not active.any():
+        return np.zeros_like(gap)
+    distance = distance_transform_edt(~active)
+    phase = np.minimum(distance / (TRANSITION_SECONDS * fps), 1.0)
+    free = phase**2 * (3.0 - 2.0 * phase)
+    return free * np.maximum(gap, 0.0) - gap
+
+
+def _close_knee(hip, knee, ankle, thigh, shin):
+    """Nearest knee on the intersection circle of the hip and ankle spheres."""
+    axis = ankle - hip
+    span = np.linalg.norm(axis, axis=1)
+    if np.any((span <= EPS) | (span > thigh + shin + EPS) | (span < abs(thigh - shin) - EPS)):
+        raise ValueError("grounded ankle is outside the leg reach envelope")
+    axis /= span[:, None]
+    along = (span**2 + thigh**2 - shin**2) / (2 * span)
+    centre = hip + axis * along[:, None]
+    offset = knee - centre
+    bend = offset - axis * np.sum(axis * offset, axis=1, keepdims=True)
+    norm = np.linalg.norm(bend, axis=1)
+    radius = np.sqrt(np.maximum(thigh**2 - along**2, 0.0))
+    if np.any((norm < EPS) & (radius > EPS)):
+        raise ValueError("cannot infer knee bend direction from a straight leg")
+    return centre + bend * (radius / np.maximum(norm, EPS))[:, None]
+
+
+def _pitch_to_surface(points, names, side, native, target_y):
+    """Fit the nearest local shoe pitch at fixed ankle, retaining yaw and bone length.
+
+    The lowest material vertex can change under rotation. Re-evaluate the
+    native cage for every proposed step and retain only reducing updates.
+    """
+    ix = joint_index(names)
+    ankle, toe = (points[:, ix[f"{side}_{joint}"]] for joint in ("ankle", "foot"))
+    radius = np.linalg.norm(toe - ankle, axis=1)
+    horizontal = (toe - ankle)[:, [0, 2]]
+    length = np.linalg.norm(horizontal, axis=1)
+    if np.any(length < EPS):
+        raise ValueError("shoe yaw is undefined")
+    direction = horizontal / length[:, None]
+    scale = foot_scale(points, names)
+    original = heel_pitch(points, names, side)
+    limit = np.deg2rad(PITCH_TOLERANCE_DEG)
+
+    def residual(pitch):
+        toe[:, 1] = ankle[:, 1] + radius * np.sin(pitch)
+        toe[:, [0, 2]] = ankle[:, [0, 2]] + direction * (radius * np.cos(pitch))[:, None]
+        return sole_height(shoe_vertices(points, names, side, native, scale)) - target_y
+
+    pitch = original.copy()
+    epsilon = 1e-4
+    for _ in range(5):
+        error = residual(pitch)
+        derivative = (residual(pitch + epsilon) - error) / epsilon
+        step = np.divide(error, derivative, out=np.zeros_like(error), where=np.abs(derivative) > EPS)
+        trial = np.clip(pitch - np.clip(step, -0.1, 0.1), original - limit, original + limit)
+        improve = np.abs(residual(trial)) < np.abs(error)
+        if not np.any(improve):
+            break
+        pitch = np.where(improve, trial, pitch)
+    return -residual(pitch)
+
+
+def ground_legs(points: np.ndarray, names, plan: SupportPlan, *, fps: float = 30.0) -> np.ndarray:
+    """Measure the candidate's live shoe, then preserve its pitch where knees can flex.
+
+    For legs close to extension prefer bounded pitch adjustment over displacing
+    the pelvis. Lower the body by a constant only for any remaining reach shortfall.
+    The input pose, observation clock and support plan are never modified.
+    """
+    if not np.isfinite(fps) or fps <= 0 or not np.isfinite(plan.floor_y):
+        raise ValueError("invalid support clock or floor")
+    out = require_finite(points, names).copy()
+    ix = joint_index(names)
+    native = load_native_feet()
+    legs = []
+    drop = 0.0
+    for chain in plan.chains:
+        side = chain.side
+        hip, knee, ankle, toe = (out[:, ix[f"{side}_{j}"]] for j in ("hip", "knee", "ankle", "foot"))
+        vertices = shoe_vertices(out, names, side, native, foot_scale(out, names))
+        shift = _vertical_shift(sole_height(vertices) - plan.floor_y, chain.active, fps)
+        if not chain.active.any():
+            continue
+        thigh = np.linalg.norm(knee - hip, axis=1)
+        shin = np.linalg.norm(ankle - knee, axis=1)
+        horizontal = np.linalg.norm((ankle - hip)[:, [0, 2]], axis=1)
+        reach = thigh + shin - REACH_MARGIN_M
+        if np.any(horizontal > reach):
+            raise ValueError("horizontal ankle placement exceeds two-bone reach")
+        vertical = np.sqrt(reach**2 - horizontal**2)
+        required = hip[:, 1] - ankle[:, 1] - vertical
+        if np.any(shift < required):
+            shift = _pitch_to_surface(out, names, side, native, sole_height(vertices) + shift)
+            if np.max(np.abs(shift)) <= FLOOR_LIMIT_M:
+                # The pitch alone supports the leg. Retain its bend unless the
+                # opposite leg later requires a shared placement correction.
+                shift = np.zeros_like(shift)
+            else:
+                drop = max(drop, float(np.max(required - shift)))
+        legs.append((hip, knee, ankle, toe, shift, thigh, shin))
+    out[:, :, 1] -= drop
+    for hip, knee, ankle, toe, shift, thigh, shin in legs:
+        if not drop and not np.any(shift):
+            continue
+        ankle[:, 1] += shift + drop
+        toe[:, 1] += shift + drop
+        knee[:] = _close_knee(hip, knee, ankle, thigh, shin)
+    return out

@@ -89,6 +89,26 @@ def _solve_stage(params0, count, prob: Problem, budget, deadline: Deadline | Non
     return basis @ x.reshape(basis.shape[1], -1), cost, evaluations
 
 
+def _problem(pose, support, weights):
+    support = support or Support()
+    rig = rigmod.build_rig(pose.joints, pose.joint_names)
+    contacts = contacts_from_observed(pose) if support.contacts is None else tuple(support.contacts)
+    fps = 1.0 / float(np.median(np.diff(pose.times_s))) if len(pose.times_s) > 1 else 30.0
+    return Problem(rig, pose, contacts, support, weights or Weights(),
+                   objective.build_constraints(pose.joints, rig.names, rig.parents, fps), fps)
+
+
+def evaluate_seed(pose: PoseTrack, joints: np.ndarray, support: Support | None) -> FitResult:
+    """Score an initialized rigid pose with the solver objective, before any LM iterations."""
+    prob = _problem(pose, support, None)
+    params = rigmod.observed_params(joints, prob.rig)
+    if not np.allclose(rigmod.forward(params, prob.rig), joints, atol=1e-9, rtol=0):
+        raise ValueError("initialized joints do not match the source rig")
+    residual = _residual(params.ravel(), np.eye(len(params)), prob)
+    return FitResult(joints=joints, params=params, contacts=prob.contacts,
+                     objective=float(0.5 * residual @ residual), evaluations=0, budget=DEFAULT_BUDGET)
+
+
 def fit_pose_track(pose: PoseTrack, support: Support | None = None, *, budget: int = DEFAULT_BUDGET,
                    stages: tuple[int, ...] = DEFAULT_STAGES, weights: Weights | None = None,
                    mirror_strength: float = 0.0, deadline: Deadline | None = None) -> FitResult:
@@ -96,12 +116,8 @@ def fit_pose_track(pose: PoseTrack, support: Support | None = None, *, budget: i
 
     ``budget`` is never lowered; ``deadline`` only stops early and the best finite stage is returned.
     ``mirror_strength`` > 0 applies optional canonical mirroring after the fit; ``params`` stay pre-mirroring."""
-    support = support or Support()
-    rig = rigmod.build_rig(pose.joints, pose.joint_names)
-    contacts = contacts_from_observed(pose) if support.contacts is None else tuple(support.contacts)
-    fps = 1.0 / float(np.median(np.diff(pose.times_s))) if len(pose.times_s) > 1 else 30.0
-    prob = Problem(rig, pose, contacts, support, weights or Weights(),
-                   objective.build_constraints(pose.joints, rig.names, rig.parents, fps), fps)
+    prob = _problem(pose, support, weights)
+    rig, contacts = prob.rig, prob.contacts
     params, evaluations, cost = rigmod.observed_params(pose.joints, rig), 0, np.inf
     for count in stages:
         if deadline and evaluations and deadline.expired():

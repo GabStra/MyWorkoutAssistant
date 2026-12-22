@@ -12,7 +12,7 @@ from typing import Callable
 
 import numpy as np
 
-from exercise_motion_v2.fit.body import body_basis, hold_weights, settling_speed
+from exercise_motion_v2.fit.body import body_basis, body_relative, hold_weights, settling_speed
 
 # Values below come from the legacy fitting/anatomy package (anatomy_constraints.py, articulation_bounds.py):
 HINGE_TOLERANCE_RAD = {"knee": np.deg2rad(10.0), "elbow": np.deg2rad(15.0)}  # ARTICULATIONS tolerances
@@ -57,7 +57,7 @@ class Constraints:
     torso: np.ndarray         # joint indices
     root: int
     normals: np.ndarray       # (T, 3) source sagittal-plane normals (hip axis)
-    body_basis: np.ndarray    # (T, 3, 3) source body frame used to express settling motion
+    names: tuple[str, ...]
     holds: np.ndarray         # (T-1, J, 1) source quiet-interval weights
     settling_scale: float     # 1 / (limit * sqrt(3 * sum(holds))): legacy settling row normalisation
 
@@ -104,7 +104,7 @@ def build_constraints(observed: np.ndarray, names: tuple[str, ...], parents: tup
     limit = max(settling_speed(observed, names, fps, holds) * SETTLING_GROWTH, SETTLING_FLOOR)
     return Constraints(hinges, bend_range, pair_arr, targets,
                        np.array([index[n] for n in TORSO_JOINTS if n in index], dtype=int), parents.index(-1), normals,
-                       body_basis(observed, names), holds, 1.0 / (limit * np.sqrt(max(3.0 * holds.sum(), 1.0))))
+                       names, holds, 1.0 / (limit * np.sqrt(max(3.0 * holds.sum(), 1.0))))
 
 
 def data_term(kin: Kinematics, observed, confidence, w: Weights) -> Term:
@@ -125,10 +125,11 @@ def smoothness_term(kin: Kinematics, w: Weights) -> Term:
     return _term(kin, (j[2:] - 2 * j[1:-1] + j[:-2]) / w.sigma_accel_m, jac)
 
 
-def _contact_blocks(kin: Kinematics, c, joint: int, height: float, w: Weights):
+def _contact_blocks(kin: Kinematics, c, joint: int, height: float | np.ndarray, w: Weights):
     """(residual, jacobian_fn) blocks for one contact: penetration, gap and horizontal hold."""
     span = kin.joints[c.start:c.end + 1, joint]
-    above, sigma = span[:, 1] - height, w.sigma_contact_m
+    target = height[c.start:c.end + 1] if np.ndim(height) else height
+    above, sigma = span[:, 1] - target, w.sigma_contact_m
     d = lambda: kin.jac[c.start:c.end + 1, joint]
     return [(np.minimum(above, 0.0) / sigma, lambda: (above < 0)[:, None] * d()[:, 1] / sigma),
             (np.maximum(above - c.max_gap_m, 0.0) / sigma, lambda: (above > c.max_gap_m)[:, None] * d()[:, 1] / sigma),
@@ -138,8 +139,16 @@ def _contact_blocks(kin: Kinematics, c, joint: int, height: float, w: Weights):
 
 def contact_term(kin: Kinematics, contacts, names, surfaces, clearance, w: Weights) -> Term:
     """Hinges keep a joint inside [surface + clearance, +max_gap]; x/z hold it still over the span."""
-    blocks = [b for c in contacts for b in _contact_blocks(
-        kin, c, names.index(c.joint), surfaces[c.surface] + clearance.get(c.joint, 0.0), w)]
+    blocks = []
+    for c in contacts:
+        surface = surfaces[c.surface]
+        target = surface + clearance.get(c.joint, 0.0)
+        blocks.extend(_contact_blocks(kin, c, names.index(c.joint), target, w))
+        # A toe height alone leaves shoe pitch free to drive the heel through the floor.
+        # Track the ankle vertically without pinning its horizontal motion.
+        ankle = c.joint.removesuffix("_foot") + "_ankle"
+        if c.surface == "floor" and c.joint.endswith("_foot") and ankle in clearance:
+            blocks.extend(_contact_blocks(kin, c, names.index(ankle), surface + clearance[ankle], w)[:2])
     if not blocks:
         return _none(kin)
     return (np.concatenate([b[0] for b in blocks]), lambda: np.concatenate([b[1]() for b in blocks]))
@@ -219,22 +228,39 @@ def sagittal_term(kin: Kinematics, c: Constraints, w: Weights) -> Term:
     return _term(kin, res, jac)
 
 
-def settling_term(kin: Kinematics, c: Constraints, fps: float, w: Weights) -> Term:
-    """Legacy settling rows: body-frame joint velocity in quiet source intervals, normalised by the gate limit.
+def _body_jacobian(kin: Kinematics, c: Constraints, basis, relative):
+    """Differentiate the moving torso frame as well as root-relative positions."""
+    frames, joints, _, width = kin.jac.shape
+    delta = kin.jac - kin.jac[:, c.root:c.root + 1]
+    flat = delta.transpose(0, 2, 1, 3).reshape(frames, 3, joints * width)
+    local = (basis.transpose(0, 2, 1) @ flat).reshape(frames, 3, joints, width).transpose(0, 2, 1, 3)
+    if not all(n in c.names for n in ("pelvis", "left_hip", "right_hip", "neck")):
+        return local
 
-    The body frame is the source's (fixed), which keeps the term linear in the joints; the gate itself uses
-    the fit's own frame, and the two agree to the extent the fit keeps the source body orientation.
-    """
+    # In local coordinates the hip vector lies on X and the neck lies in XY.
+    # Their derivatives determine the three angular components of the basis.
+    left, right, neck = (c.names.index(n) for n in ("left_hip", "right_hip", "neck"))
+    hips = local[:, right] - local[:, left]
+    span = np.maximum(relative[:, right, 0] - relative[:, left, 0], 1e-12)[:, None]
+    wy, wz = -hips[:, 2] / span, hips[:, 1] / span
+    height = np.maximum(relative[:, neck, 1:2], 1e-12)
+    wx = (local[:, neck, 2] + relative[:, neck, 0:1] * wy) / height
+    omega = np.stack((wx, wy, wz), axis=1)
+    return local - np.cross(omega[:, None], relative[..., None], axis=2)
+
+
+def settling_term(kin: Kinematics, c: Constraints, fps: float, w: Weights) -> Term:
+    """Penalize the same body-relative velocity the settling gate measures."""
     if w.settling_weight <= 0:
         return _none(kin)
-    root, k = c.root, w.settling_weight * c.settling_scale * fps
+    basis = body_basis(kin.joints, c.names)
+    relative = body_relative(kin.joints, c.names, basis)
+    scale = c.holds * (w.settling_weight * c.settling_scale * fps)
+    active = c.holds[..., 0] > 0
+    residual = (np.diff(relative, axis=0) * scale)[active]
 
-    def relative(x):  # (T, J, 3, M) -> body-frame coordinates relative to the root, one batched matmul
-        frames, joints, _, width = x.shape
-        flat = (x - x[:, root:root + 1]).transpose(0, 2, 1, 3).reshape(frames, 3, joints * width)
-        out = np.matmul(c.body_basis.transpose(0, 2, 1), flat)
-        return out.reshape(frames, 3, joints, width).transpose(0, 2, 1, 3)
-    active = np.broadcast_to(c.holds > 0, (len(c.holds), kin.joints.shape[1], 3)).ravel()  # zero-weight rows are inert
-    res = (np.diff(relative(kin.joints[..., None])[..., 0], axis=0) * c.holds * k).ravel()[active]
-    jac = lambda: (np.diff(relative(kin.jac), axis=0) * c.holds[..., None] * k).reshape(-1, kin.unknowns)[active]
-    return res, jac
+    def jacobian():
+        jac = _body_jacobian(kin, c, basis, relative)
+        return (np.diff(jac, axis=0) * scale[..., None])[active]
+
+    return _term(kin, residual, jacobian)

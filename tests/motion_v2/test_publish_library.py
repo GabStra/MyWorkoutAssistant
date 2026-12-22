@@ -17,7 +17,8 @@ def _cand(ok=True):
     clip = SourceClip("a" * 64, 0.0, 4 / 30, 30.0, "lateral-raise")
     fit = FitResult(joints, np.zeros((4, 1)), (), 0.0, 3, 10)
     return Candidate(clip, PoseTrack(t, joints, ("a", "b"), np.ones((4, 2))), fit,
-                     Verdict((Check("seam", ok, 0.01, 0.02, "validate"),), ("wrist seam",)))
+                     Verdict((Check("seam", ok, 0.01, 0.02, "validate"),), ("wrist seam",)),
+                     meta={"sourceVideoSha256": "b" * 64})
 
 
 def _payload():
@@ -35,6 +36,8 @@ def test_bundle_verifies_and_matches_legacy_validator():
     from exercise_motion_pkg.contracts.demonstration_bundle import validate_bundle
     assert len(validate_bundle(doc, approved_contract=CONTRACT)) == 1
     acc = doc["segments"][0]["sourceEvidence"]["acceptanceReceipt"]
+    assert acc["sourceVideoSha256"] == "b" * 64
+    assert acc["provenance"]["reconstructionSha256"] == "a" * 64
     assert acc["provenance"]["knownGaps"] == ["wrist seam"] and acc["sourceIntervalHalfOpen"] == [10, 14]
 
 
@@ -68,3 +71,10 @@ def test_library_roundtrip_keeps_external_files_byte_for_byte(tmp_path):
     with pytest.raises(ValueError, match="manifest"):
         read_library(tmp_path / "lib")
     assert json.loads(manifest.read_text())["files"].keys() >= {"bundle.json", "raw/motion.raw.json"}
+
+
+def test_reconstruction_hash_cannot_replace_parent_video_identity():
+    candidate = _cand()
+    candidate.meta.clear()
+    with pytest.raises(ValueError, match="parent video"):
+        member(candidate, _payload(), id="m", label="test", role="primary", playback="loop", contract=CONTRACT)

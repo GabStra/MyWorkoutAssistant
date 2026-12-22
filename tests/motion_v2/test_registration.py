@@ -1,0 +1,106 @@
+"""Differential checks against pre-cleanup camera receipts."""
+from dataclasses import replace
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from exercise_motion_v2.source.evidence import load_evidence
+from exercise_motion_v2.source.load import SourceError, load_raw_clip
+from exercise_motion_v2.source.projection import Pose2D
+from exercise_motion_v2.source.registration import register_camera
+from exercise_motion_v2.source.skeleton import ALIGNMENT_JOINTS
+
+
+PAIR = Path(__file__).parents[1] / "fixtures/motion_v2/pair"
+
+
+@pytest.fixture(params=sorted(PAIR.glob("*/raw/motion.raw.json")), ids=lambda path: path.parents[1].name)
+def sample(request):
+    path = request.param
+    raw = load_raw_clip(path)
+    registration = json.loads(path.read_text())["metadata"]["reconstruction"]["cameraRegistration"]
+    evidence = load_evidence(path.parents[1] / "cleaned/motion.cleaned.json")
+    return raw, evidence, np.asarray(registration["rotationWorldToCamera"])
+
+
+def test_registration_matches_retained_camera_without_distal_evidence(sample):
+    raw, evidence, rotation = sample
+    pose = evidence.pose
+    joints = pose.joints.copy()
+    joints[:, pose.names.index("left_wrist")] += 10
+    camera = register_camera(raw, replace(pose, joints=joints), rotation)
+    np.testing.assert_array_equal(camera.rotation, evidence.camera.rotation)
+    np.testing.assert_allclose(camera.transform, evidence.camera.transform, atol=1e-12, rtol=0)
+    assert camera.swap_bilateral == evidence.camera.swap_bilateral
+
+
+def test_registration_rejects_reflections_and_missing_overlap(sample):
+    raw, evidence, rotation = sample
+    pose = evidence.pose
+    with pytest.raises(SourceError, match="orientation"):
+        register_camera(raw, pose, -rotation)
+    with pytest.raises(SourceError, match="insufficient"):
+        register_camera(raw, replace(pose, times_s=pose.times_s + 100), rotation)
+
+
+def test_registration_interpolates_on_source_clock_and_ignores_missing_points(sample):
+    raw, _, rotation = sample
+
+    left = np.flatnonzero(np.diff(raw.source_time_s) > 0)
+    times = (raw.source_time_s[left] + raw.source_time_s[left + 1]) / 2
+    points = raw.track.joints[:, [raw.track.joint_names.index(n) for n in ALIGNMENT_JOINTS]]
+    plane = ((points[left] + points[left + 1]) / 2) @ rotation[:2].T
+    image = 0.75 * plane + [0.2, 0.6]
+    image[::2, 1] = np.nan
+    pose = Pose2D(times, image, np.isfinite(image[..., 0]).astype(float), ALIGNMENT_JOINTS)
+    scale, roll, x, y, u, v = register_camera(raw, pose, rotation).transform
+    np.testing.assert_allclose([scale, roll, u - scale * x, v - scale * y], [0.75, 0, 0.2, 0.6], atol=1e-12)
+
+
+@pytest.mark.parametrize("native,reference", list(zip(json.loads((PAIR / "native.json").read_text()),
+                                                     json.loads((PAIR / "clips.json").read_text()), strict=True)))
+def test_detector_path_replays_source_evidence(native, reference):
+    raw = load_raw_clip(native["raw_motion_path"])
+    actual = load_evidence(native["registration_path"], native.get("contact_path"), raw=raw)
+    expected = load_evidence(reference["registration_path"], reference["contact_path"])
+    assert actual.pose.names == expected.pose.names
+    for field in ("times_s", "joints", "confidence"):
+        np.testing.assert_array_equal(getattr(actual.pose, field), getattr(expected.pose, field))
+    np.testing.assert_array_equal(actual.camera.transform, expected.camera.transform)
+    assert actual.contacts == expected.contacts
+
+
+@pytest.mark.parametrize("fault", ["parent", "exposure", "support", "travel", "missing"])
+def test_observation_failures_do_not_fall_back_to_inferred_contact(tmp_path, fault):
+    entry = next(row for row in json.loads((PAIR / "native.json").read_text()) if "contact_path" not in row)
+    raw = load_raw_clip(entry["raw_motion_path"])
+    doc = json.loads(Path(entry["registration_path"]).read_text())
+    frame = doc["pose"]["frames"][2]
+    if fault == "parent":
+        doc["clock"]["sourceVideoSha256"] = "different"
+    elif fault == "exposure":
+        frame["sourceParentFrameIndex"] += 1
+    elif fault == "support":
+        doc["support"]["sourceVideoSha256"] = "different"
+    elif fault == "travel":
+        frame["joints"]["left_ankle"][0] += 0.1
+    else:
+        frame["jointConfidence"]["right_ankle"] = 0
+    path = tmp_path / "observations.json"
+    path.write_text(json.dumps(doc))
+    with pytest.raises(SourceError):
+        load_evidence(path, raw=raw)
+
+
+def test_patch_contacts_follow_parent_exposures_across_duplicate_and_unknown_gap():
+    from exercise_motion_v2.source.contact import contact_masks
+
+    row = next(r for r in json.loads((PAIR / "exposures.json").read_text()) if "contact_path" in r)
+    raw = load_raw_clip(row["raw_motion_path"])
+    evidence = load_evidence(row["registration_path"], row["contact_path"], raw=raw)
+    masks = contact_masks(evidence.contacts, raw.track.joint_names, len(raw.source_time_s))
+    assert masks["left_foot"].all()
+    expected = np.isin(raw.source_frame_index, np.r_[1589:1594, 1597:1651])
+    np.testing.assert_array_equal(masks["right_foot"], expected)

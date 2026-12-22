@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from exercise_motion_v2.contracts import Candidate
+from exercise_motion_v2.contracts import Candidate, SMPL_NAMES, SMPL_PARENTS
 
 REQUIRED_TOP = ("schemaVersion", "kind", "fps", "jointNames", "bounds", "frames")
-_FRAME_EXTRAS_FORBIDDEN = {"joints", "timeSec", "frameIndex"}
+_FRAME_EXTRAS_FORBIDDEN = {"joints", "timeSec", "frameIndex", "sourceTimeSec", "sourceFrameIndex"}
 
 
 def _fps(times: np.ndarray, fallback: float) -> float:
@@ -36,13 +36,12 @@ def center_xz(joints: np.ndarray) -> np.ndarray:
     return joints - shift
 
 
-def _frames(cand: Candidate, joints: np.ndarray, start_frame: int, extras: list) -> list[dict]:
-    names, times, clip = cand.pose.joint_names, cand.pose.times_s, cand.clip
-    # The source stage owns the true (possibly 29.97 fps) clock; default to a uniform offset.
-    source_times = cand.meta.get("sourceTimesSec", clip.start_s + times - times[0])
+def _frames(cand: Candidate, joints: np.ndarray, clock, extras: list) -> list[dict]:
+    names, times = cand.pose.joint_names, cand.pose.times_s
+    indices, source_times, _ = clock
     out = []
     for i in range(len(joints)):
-        frame = {"frameIndex": i, "sourceFrameIndex": start_frame + i,
+        frame = {"frameIndex": i, "sourceFrameIndex": int(indices[i]),
                  "timeSec": float(times[i] - times[0]),
                  "sourceTimeSec": float(source_times[i]),
                  "joints": {n: joints[i, k].tolist() for k, n in enumerate(names)}}
@@ -68,7 +67,8 @@ def build_payload(cand: Candidate, *, title: str | None = None, loop: bool = Tru
     t = cand.pose.times_s
     fps = _fps(t, clip.fps)
     n = len(joints)
-    start_frame = int(meta.get("sourceStartFrame", round(clip.start_s * clip.fps)))
+    clock = cand.source_clock()
+    start_frame, end_frame = int(clock[0][0]), int(clock[0][-1])
     extras = list(meta.get("frame_extras", ()))
     if extras and len(extras) != n:
         raise ValueError("frame_extras length must equal frame count")
@@ -77,7 +77,7 @@ def build_payload(cand: Candidate, *, title: str | None = None, loop: bool = Tru
         "schemaVersion": 1, "kind": "wearPreviewSkeleton",
         "title": title or meta.get("title", clip.exercise_key),
         "source": {"fps": fps, "frameCount": n, "activeStartFrame": start_frame,
-                   "activeEndFrame": start_frame + n - 1},
+                   "activeEndFrame": end_frame},
         "fps": fps, "frameCount": n, "jointNames": list(names),
         "rootJoint": meta.get("rootJoint", "pelvis" if "pelvis" in names else names[0]),
         "groundContactMode": meta.get("groundContactMode", "none"),
@@ -87,11 +87,13 @@ def build_payload(cand: Candidate, *, title: str | None = None, loop: bool = Tru
         "bakedPreviewConfiguration": {"canonicalWorldUp": True, "invertScene": False,
                                       "selectedLoopIndex": 0 if loop else -1},
         "loop": {"enabled": bool(loop), "sourceStartFrame": start_frame,
-                 "sourceEndFrame": start_frame + n - 1, "durationSec": span,
+                 "sourceEndFrame": end_frame, "durationSec": span,
                  "periodSec": n / fps, "transition": "continuous", "restartFadeMillis": 0},
         "bounds": bounds_of(joints),
-        "frames": _frames(cand, joints, start_frame, extras),
+        "frames": _frames(cand, joints, clock, extras),
     }
+    if tuple(names) == SMPL_NAMES:
+        payload["jointParents"] = list(SMPL_PARENTS)
     clash = set(meta.get("export_extras", {})) & set(payload)
     if clash:
         raise ValueError(f"export_extras may not override {sorted(clash)}")

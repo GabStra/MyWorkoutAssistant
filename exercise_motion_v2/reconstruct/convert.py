@@ -22,11 +22,22 @@ def rotate_z(joints: np.ndarray, degrees: float) -> np.ndarray:
 
 def clock_for_ids(frame_ids: np.ndarray, fps: float, frames: list[dict] | None) -> SourceClock:
     """Source clock of inference frame ids: a verified frame-clock receipt, else the uniform ``id / fps``."""
+    if (frame_ids.ndim != 1 or len(frame_ids) < 2 or frame_ids[0] < 0
+            or np.any(np.diff(frame_ids) <= 0) or not np.isfinite(fps) or fps <= 0):
+        raise ValueError("invalid inference frame clock")
     if frames is None:
         return SourceClock(frame_ids.copy(), frame_ids / fps)
+    if frame_ids[-1] >= len(frames):
+        raise ValueError("inference frame outside parent clock")
     rows = [frames[i] for i in frame_ids]
-    return SourceClock(np.array([r["sourceFrameIndex"] for r in rows], dtype=int),
-                       np.array([r["sourceTimeSec"] for r in rows], dtype=float))
+    if any(row.get("outputFrameIndex", i) != i for i, row in zip(frame_ids, rows, strict=True)):
+        raise ValueError("parent clock ordinal mismatch")
+    parent = np.array([r["sourceFrameIndex"] for r in rows], dtype=int)
+    seconds = np.array([r["sourceTimeSec"] for r in rows], dtype=float)
+    if (parent[0] < 0 or np.any(np.diff(parent) < 0) or not np.isfinite(seconds).all()
+            or np.any(np.diff(seconds) < 0) or np.any((np.diff(parent) == 0) != (np.diff(seconds) == 0))):
+        raise ValueError("inconsistent parent frame clock")
+    return SourceClock(parent, seconds)
 
 
 def to_track(joints: np.ndarray, frame_ids, fps: float, *, rotation_deg: float = 0.0,

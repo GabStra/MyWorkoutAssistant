@@ -6,6 +6,9 @@ from pathlib import Path
 
 import numpy as np
 
+from .contact import patch_contacts
+from .load import RawClip, SourceError
+from .registration import register_camera
 from .projection import Camera, ContactSpan, Pose2D, SourceEvidence
 
 
@@ -38,11 +41,83 @@ def _foot_contacts(baked: dict) -> list[dict]:
     return evidence.get("contacts", [])
 
 
-def load_evidence(cleaned_path: str | Path, baked_path: str | Path | None = None) -> SourceEvidence:
-    """Pose and camera from a cleaned motion's retained pre-cleanup registration; contacts from a baked payload."""
-    registration = json.loads(Path(cleaned_path).read_text())["metadata"]["sourcePoseRegistration"]
+def _mapped_pose(raw: RawClip, record: dict, clock: dict) -> Pose2D:
+    """Bind detector exposures to parent frames, including repeated reconstruction exposures."""
+    video, digest = record["sourceVideoSha256"], record["sourceFrameClockSha256"]
+    proof = record["sourceFrameClockEvidence"]
+    if (not raw.parent_sha or clock["sourceVideoSha256"] != raw.parent_sha
+            or not video or not digest or video != clock["outputVideoSha256"]
+            or proof["sourceVideoSha256"] != video or proof["clockSha256"] != digest
+            or proof["verified"] is not True or record["unresolved"] is not False
+            or record["coordinateSpace"] != "normalized_image_xy"):
+        raise SourceError("unverified detector identity or clock")
+    parent = {}
+    for ordinal, time in zip(raw.source_frame_index, raw.source_time_s, strict=True):
+        if parent.setdefault(ordinal, time) != time:
+            raise SourceError("conflicting parent exposure")
+    frames = record["frames"]
+    if not len(frames) == len(parent) == len(clock["frames"]) == len(proof["exposures"]):
+        raise SourceError("incomplete detector coverage")
+    mapped = []
+    for i, frame in enumerate(frames):
+        exposure, source = proof["exposures"][i], clock["frames"][i]
+        index = source["sourceFrameIndex"]
+        if (not i == frame["sourceFrameOrdinal"] == exposure["ordinal"] == source["outputFrameIndex"]
+                or not index == exposure["sourceParentFrameIndex"] == frame["sourceParentFrameIndex"]
+                or source["sourceTimeSec"] != parent.get(index)
+                or frame["sourceVideoSha256"] != video or frame["sourceFrameClockSha256"] != digest
+                or not np.isclose(frame["sourceTimeSec"], exposure["sourceTimeSec"], atol=1e-6, rtol=0)):
+            raise SourceError(f"detector exposure mismatch at {i}")
+        mapped.append(dict(frame, sourceTimeSec=source["sourceTimeSec"]))
+    return pose_from_record(dict(record, frames=mapped))
+
+
+def _stationary_support(support: dict, video: str, pose: Pose2D) -> tuple[ContactSpan, ...]:
+    """Only explicit continuous ground observations corroborated by stationary ankle tracks."""
+    if support["sourceVideoSha256"] != video or support["status"] != "observed" or support["unresolvedClaims"]:
+        raise SourceError("unverified visual support")
+    observed = support["observation"]
+    contacts = []
+    for side in ("left", "right"):
+        key = side + "Foot"
+        if (observed[key] != "stationary_full_sole" or observed[key + "Surface"] != "ground"
+                or observed[key + "SurfaceMotion"] != "stationary"
+                or observed[key + "ContactContinuity"] != "continuous"):
+            continue
+        ankle = pose.names.index(side + "_ankle")
+        span = np.median(np.nanmax(pose.joints[:, :, 1], axis=1) - np.nanmin(pose.joints[:, :, 1], axis=1))
+        travel = np.linalg.norm(np.ptp(pose.joints[:, ankle], axis=0))
+        if (not np.all(pose.confidence[:, ankle] > 0) or not 0 < span
+                or not travel <= 0.055 * span or np.max(np.diff(pose.times_s)) > 0.5):
+            raise SourceError("continuous support lacks stationary ankle evidence")
+        contacts.append(ContactSpan(side + "_foot", 0., 1.))
+    return tuple(contacts)
+
+
+def load_evidence(cleaned_path: str | Path, baked_path: str | Path | None = None, *,
+                  raw: RawClip | None = None) -> SourceEvidence:
+    """Read detector observations or replay a retained registration for comparison."""
+    doc = json.loads(Path(cleaned_path).read_text())
     contacts = ()
+    if "pose" in doc:
+        if raw is None or raw.camera_rotation is None:
+            raise SourceError("detector registration requires reconstruction camera")
+        pose = _mapped_pose(raw, doc["pose"], doc["clock"])
+        camera = register_camera(raw, pose, raw.camera_rotation)
+        if "support" in doc:
+            if baked_path is not None:
+                raise SourceError("ambiguous contact evidence")
+            contacts = _stationary_support(doc["support"], doc["pose"]["sourceVideoSha256"], pose)
+    else:
+        registration = doc["metadata"]["sourcePoseRegistration"]
+        pose = pose_from_record(registration["sourcePose"])
+        camera = camera_from_record(registration["camera"])
     if baked_path is not None:
-        contacts = contacts_from_record(_foot_contacts(json.loads(Path(baked_path).read_text())))
-    return SourceEvidence(pose_from_record(registration["sourcePose"]),
-                          camera_from_record(registration["camera"]), contacts)
+        contact_doc = json.loads(Path(baked_path).read_text())
+        if "sourceTimesSec" in contact_doc:
+            if raw is None or "pose" not in doc:
+                raise SourceError("foot patches require detector exposure evidence")
+            contacts = patch_contacts(contact_doc, doc["pose"], raw.source_frame_index)
+        else:
+            contacts = contacts_from_record(_foot_contacts(contact_doc))
+    return SourceEvidence(pose, camera, contacts)

@@ -51,3 +51,30 @@ Needs: a three.module.js URL at the edge (`capture(payload, out_dir, three_modul
 
 ## Gate measures (render/gates.py, 79 lines)
 `measure_playback(payload, method="linear"|"catmull") -> (Measure rows, diagnostics)`, owner `render`, pass iff value <= limit. Rows: `renderPayload` (structural problems, limit 0); `playback` (max knot velocity jump, C1 sampler only, limit 0.001*body_scale, legacy `velocity_jump`); `loopSeam` (cyclic only: knot-0 rendered velocity jump; limit 0.001*scale for C1, 0.25*scale non-C1 like the legacy proxy fallback). `body_scale` and the 5-point one-sided derivative are ported from legacy. Diagnostics (never gate, never smoothed): stored-sample seam proxies (position jump, step excess vs 0.004*scale, velocity mismatch), endpoint metrics, and joints whose wrap step exceeds every in-cycle step (lateral wrist 63.5 mm, incline hands 27 mm). Retained check: linear sampling fails `loopSeam` (0.958 and 2.396 vs 0.195 m/s); Catmull-Rom passes (0.0 vs 0.00078) because it is C1 by construction, so positional seam quality rests on the proxies, as in legacy. Not definable from legacy here: the legacy `playback` check name is the whole rig/contact playback physical check (floor/contact/foot-patch residuals, needs the contact solver and fixedRig); `motionDiscontinuity`'s track metrics (`track_discontinuity_metrics`) and `seamClosureScore` were not ported; legacy fixedRig seam limits may be payload-supplied.
+
+## Phase 10 replay decision, 2026-12-21
+
+The initial replay below used the legacy Three.js scene with an exact-image comparison. The current user-approved movement review supersedes that criterion. The modular cyan scene in `page.py` and `assets/` remains diagnostic. It matched 0/1,695 reference images, including missing equipment on the retained incline payload. The opt-in `render.capture.capture` path uses `render.legacy.review_images` to call the production baked preview writer, Chromium launcher and batch renderer. It requires the legacy package and the supplied Three.js module. This is reuse, with zero renderer replacement credit.
+
+Pass the Phase 9 `images.json` as `reference=` to require its entire clock, three views, 560×520 RGBA, and exact decoded pixel hashes. The output preserves repeated cursors with distinct ordinal filenames. Missing or extra hashes and changed pixels raise after recording the comparison. Default sparse captures without a reference are diagnostics only.
+
+| Input | Incline | Lateral |
+|---|---:|---:|
+| Retained pair | 336/336 | 231/231 |
+| Fresh Phase 9 | 336/336 | 231/231 |
+| Normalized Phase 9 | 330/330 | 231/231 |
+| V2 fit vs retained pair | 0/336 | 0/231 |
+
+Each row covers all keys plus the four fractional wrap samples and repeated keys 0 and 1 in front, side and top. All repeats reproduced their initial pixels. The two v2 comparisons used the last rejected incline fit in a diagnostic workspace and the emitted lateral winner. Neither has a legacy fixed rig, calibrated native foot geometry, equipment constraints or final orientation. The production preview's no-rig branch interpolates linearly. Dense v2 measurements and the diagnostic JS viewer interpolate bone directions and lengths separately with Catmull–Rom. They agree on the synthetic joint-key test, but do not certify the production fallback's fractional poses. [Evidence](phase10_evidence.json) separates the three comparisons.
+
+## Current movement review
+
+Run the following on an emitted winner. It uses a locally supplied Three.js module and writes `review.html` beside the captured images.
+
+```bash
+.venv-linux/bin/python -m exercise_motion_v2.orchestrate review --payload "$wear" --three-module "$three" --out-dir "$review"
+```
+
+The review covers all three views at every key, four fractional loop samples and repeated keys 0 and 1. Incomplete views or inconsistent repeated keys fail. The optional Python `reference=` comparison remains available for strict renderer regression tests. Different generated poses are judged on technique and playback.
+
+The generated payload contains a fixed-length SMPL rig, limited quaternion Hermite coordinates, inferred equipment and the packaged uncalibrated foot geometry. The physics sampler follows the production neck projection and uses linear translation and quaternion SLERP for implement transforms. Wrist and hand steps, pad lift, and marker calibration remain independent review concerns. The local viewer uses captured keys and wrap samples. It does not visualize every dense sample or prove Android playback behavior.
