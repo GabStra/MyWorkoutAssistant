@@ -30,6 +30,7 @@ class Alternation:
     balance: float
     overlap: float
     problem: str                                      # "" when the two sides take turns
+    shared: tuple[str, ...] = ()                      # limbs whose sides move together on every turn
 
 
 def _scale(points, names):
@@ -69,6 +70,19 @@ def _groups(distance, travel, moving):
     return tuple(together), tuple(n for n in moving if n not in together)
 
 
+def _shared(distance, moving):
+    """Limbs of a kind whose two sides move together while the other kind's sides take turns.
+
+    They work on every turn (both hands on one weight while the legs alternate), so they belong to neither.
+    """
+    together = {kind: np.corrcoef(distance[f"left_{kind}"], distance[f"right_{kind}"])[0, 1] > CO_ACTIVE_CORRELATION
+                for kind in ("arm", "leg") if {f"left_{kind}", f"right_{kind}"} <= set(moving)}
+    if len(together) != 2 or together["arm"] == together["leg"]:
+        return ()
+    kind = "arm" if together["arm"] else "leg"
+    return f"left_{kind}", f"right_{kind}"
+
+
 def analyse(points: np.ndarray, names) -> Alternation:
     """Split the moving limbs into two groups and say why they do not alternate, if they do not."""
     names = list(names)
@@ -81,6 +95,8 @@ def analyse(points: np.ndarray, names) -> Alternation:
     empty = np.zeros((2, len(points)))
     if not moving:
         return Alternation(((), ()), empty, ((), ()), 0.0, 0.0, "no limb moves")
+    shared = _shared(distance, moving)
+    moving = [n for n in moving if n not in shared]
     groups = _groups(distance, travel, moving)
     if not groups[1]:
         return Alternation(groups, empty, ((), ()), 0.0, 0.0, "only one limb group moves, or all move together")
@@ -99,7 +115,7 @@ def analyse(points: np.ndarray, names) -> Alternation:
         problem = "one side barely moves compared with the other"
     elif overlap > MAX_OVERLAP:
         problem = "both sides move at the same time"
-    return Alternation(groups, activity, episodes, float(balance), overlap, problem)
+    return Alternation(groups, activity, episodes, float(balance), overlap, problem, shared)
 
 
 def loop_problem(points: np.ndarray, names) -> str:
@@ -107,7 +123,10 @@ def loop_problem(points: np.ndarray, names) -> str:
     report = analyse(points, names)
     if report.problem:
         return report.problem
-    if np.any(report.activity[:, [0, -1]] > RESTED):
+    names = list(names)
+    ends = [_from_rest(points[:, names.index(tip)] - points[:, names.index(anchor)])[0]
+            for anchor, tip in (LIMBS[limb] for limb in report.shared)]
+    if np.any(report.activity[:, [0, -1]] > RESTED) or any(np.any(d[[0, -1]] > RESTED * d.max()) for d in ends):
         return "the loop does not start and end at rest"
     counts = [len(e) for e in report.episodes]
     if counts != [1, 1]:

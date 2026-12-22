@@ -40,6 +40,8 @@ SOURCE_CRITERIA = {
     "completeRepetition": "The frames contain a full repetition that returns to its start.",
     "equipmentMatches": "The equipment and support match the definition.",
 }
+# A hold has no repetition: asking for one made the model reject clips it described as correct.
+HOLD_WORDING = {"completeRepetition": "The defined position is held still in every frame; no repetition is expected."}
 OUTPUT_CRITERIA = {
     "exerciseRecognizable": "The rendered figure is recognisably doing the named exercise.",
     "matchesSource": "Limb positions, direction and range of movement follow the source frames.",
@@ -242,11 +244,11 @@ def subject_digest(stage: str, question: str, images: Sequence[bytes], identity:
 
 
 def _ask(stage: str, question: str, images: Sequence[bytes], identity: Sequence[str],
-         client: ModelClient) -> Review:
+         client: ModelClient, wording: dict | None = None) -> Review:
     subject = subject_digest(stage, question, images, identity)
     if not images:
         return Review(stage, subject, "unavailable", {}, "no images to review", 0)
-    lines = "\n".join(f"- {key}: {text}" for key, text in _criteria(stage).items())
+    lines = "\n".join(f"- {key}: {text}" for key, text in {**_criteria(stage), **(wording or {})}.items())
     prompt = f"{question}\nAnswer each with true only if clearly satisfied:\n{lines}\nReply as JSON with a short reason."
     failure = ""
     for attempt in range(1, ATTEMPTS + 1):
@@ -306,10 +308,10 @@ def review_source(video: Path, window: Window, contract: dict, client: ModelClie
     except ClientError as exc:
         return Review("source", subject_digest("source", "", [], identity), "unavailable", {}, str(exc)[:REASON_LIMIT], 0)
     question = f"These are frames in time order from one video clip. {_definition_text(contract)}"
+    wording = None
     if contract.get("completionMode") == "stable_hold":
-        question += (" This is a static hold, not a repetition: judge completeRepetition true when the defined "
-                     "position is held in every frame.")
-    review = _ask("source", question, frames, identity, client)
+        question, wording = question + " This is a static hold, not a repetition.", HOLD_WORDING
+    review = _ask("source", question, frames, identity, client, wording)
     if measured and review.status == "reviewed" and review.criteria:
         review = replace(review, criteria={**review.criteria, "completeRepetition": True},
                          reason=f"completeRepetition measured from the 2D track. {review.reason}")

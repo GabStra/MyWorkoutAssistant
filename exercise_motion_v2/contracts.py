@@ -80,6 +80,7 @@ class SourceClip:
     completion_mode: str = "return_to_start"
     anchor_side: str | None = None
     anchor_level: str | None = None
+    held_limbs: tuple[str, ...] = ()  # alternating loop: one side measured, the other mirrored from it
 
 
 @dataclass(frozen=True)

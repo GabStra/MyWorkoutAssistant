@@ -1,12 +1,14 @@
 """Composition root: wires the pure discovery logic to the edge. The only module that imports ``edge``."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Iterator, Sequence
 
 from exercise_motion_v2.discovery import edge
 from exercise_motion_v2.discovery.contract import query_aliases
-from exercise_motion_v2.discovery.model import Budget, ClientError, ModelClient, Outcome, Source, Window
+from exercise_motion_v2.discovery.model import (
+    Budget, ClientError, ModelClient, Outcome, Source, Window, prefilter)
 from exercise_motion_v2.discovery.prefilter import score_window
 from exercise_motion_v2.discovery.queries import build_queries
 from exercise_motion_v2.discovery.review import search_sources
@@ -35,9 +37,19 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
     paths: dict[str, Path] = {}
 
     detector = edge.PoseDetector()
+    candidates = sources if sources is not None else list_sources(name, contract)
+    order = [s.video_id for s in prefilter(candidates, exercise_key, budget, excluded or {})[0]]
+    ahead = ThreadPoolExecutor(edge.PARALLEL_DOWNLOADS)
+    queued: set[str] = set()
 
     def video(s: Source) -> Path:
         if s.video_id not in paths:
+            # Start the next few in review order now; a failed one is reported when its turn comes.
+            at = order.index(s.video_id)
+            for video_id in order[at:at + edge.PARALLEL_DOWNLOADS]:
+                if video_id not in queued:
+                    queued.add(video_id)
+                    ahead.submit(edge.fetch, video_id)
             paths[s.video_id] = edge.download(s.video_id, workdir / "videos")
         return paths[s.video_id]
 
@@ -52,5 +64,8 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
             if passes(s, w):
                 yield w
 
-    return search_sources(sources if sources is not None else list_sources(name, contract), exercise_key, client,
-                          windows, lambda s, w: edge.review_frames(video(s), w), budget, excluded=excluded)
+    try:
+        return search_sources(candidates, exercise_key, client, windows,
+                              lambda s, w: edge.review_frames(video(s), w), budget, excluded=excluded)
+    finally:
+        ahead.shutdown(wait=False, cancel_futures=True)

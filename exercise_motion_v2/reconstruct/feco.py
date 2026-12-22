@@ -19,7 +19,7 @@ from pathlib import Path
 
 from .. import resources
 from ..contracts import digest
-from . import cache
+from .. import cache
 from .edge import sha256_file
 
 HOME_FILE = Path(__file__).resolve().parents[2] / "models" / "feco-home.txt"

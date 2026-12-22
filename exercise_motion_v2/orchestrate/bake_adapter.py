@@ -13,6 +13,7 @@ import argparse
 import contextlib
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Sequence
 
@@ -142,6 +143,16 @@ def _source_video(candidate: dict, candidates_path: Path, cache: Path | None, wo
     return edge.download(video_id, work / "videos").resolve()
 
 
+def _prefetch(candidates: list[dict], cache: Path | None) -> None:
+    """Download the first candidates side by side; each failure is reported by ``_source_video`` later."""
+    ids = [str(c.get("videoId") or "") for c in candidates
+           if not (c.get("videoPath") or c.get("sourceVideoPath"))]
+    with ThreadPoolExecutor(edge.PARALLEL_DOWNLOADS) as pool:
+        for video_id in dict.fromkeys(ids):
+            if video_id and Path(video_id).name == video_id and not (cache and (cache / f"{video_id}.mp4").is_file()):
+                pool.submit(edge.fetch, video_id)
+
+
 def _generate_arguments(argv: list[str]) -> argparse.Namespace:
     """``generate``'s own parser, so every default stays owned there."""
     parser = argparse.ArgumentParser()
@@ -170,6 +181,7 @@ def _prepare_legacy(candidates: list[dict], candidates_path: Path, work: Path, k
     cache = flags.get("--youtube-source-cache-dir")
     clips: list[dict] = []
     backends: dict = {}
+    _prefetch(candidates[:limit], Path(cache) if cache else None)
     try:
         with contextlib.nullcontext() if skip else serving(url):
             for index, candidate in enumerate(candidates):

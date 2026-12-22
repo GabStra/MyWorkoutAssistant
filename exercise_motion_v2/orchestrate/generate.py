@@ -281,7 +281,7 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
     """One selected source -> a ``run`` clips entry with verified live evidence."""
     from ..reconstruct.edge import GvhmrDocker, reconstruct
     from ..reconstruct.warm import WarmGvhmr
-    from ..reconstruct import cache as shared_cache
+    from .. import cache as shared_cache
     from ..reconstruct.observe import cut_window, detect_pose
     from ..resources import FECO_MIB, run_on_card, timed
     folder = a.out_dir / "candidates-input" / slugify(f"{row['id']}-{row['start']:.3f}")
@@ -293,7 +293,7 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
     contract = json.loads(a.contract.read_text())
     mode = contract.get("completionMode", "return_to_start")
     measured = bool(row.get("measured"))
-    if mode in ("return_to_start", "stable_hold"):
+    if mode in ("return_to_start", "stable_hold", "alternating_pair"):
         frames = json.loads(registration.read_text())["pose"]["frames"]
         aspect = _aspect(video)
         runs = shots(frames, aspect)
@@ -304,8 +304,10 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
                 raise ValueError("no still stretch long enough for a hold")
         else:
             mirrored = mirrored_parts(contract.get("bilateralExecution"))
-            span = repetition_span(frames, aspect, mirrored)
-            measured = measured or measured_complete(frames, aspect, span, mirrored)
+            alternating = mode == "alternating_pair"
+            span = repetition_span(frames, aspect, mirrored, alternating=alternating)
+            if not alternating:  # a left+right pair is judged by the review and the 3D alternation gate
+                measured = measured or measured_complete(frames, aspect, span, mirrored)
             if span is None:  # only a short clip can be one unmeasured repetition, never a cut in it
                 length = frames[-1]["sourceTimeSec"] - frames[0]["sourceTimeSec"]
                 if length > MAX_UNMEASURED_S:  # ``alternatives`` searches the whole video next
@@ -359,9 +361,16 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
     load_evidence(registration, raw=raw, clock_path=clock)  # fail here, not after the other candidates
     with timed("support"):  # only what is left after reconstruction
         row["support"] = _attach_support(support, registration, result.raw_path, clock)
-    return {**entry_base, "video_sha": "", "start_s": 0.0, "end_s": 0.0, "fps": fps,
-            "raw_motion_path": str(result.raw_path), "registration_path": str(registration),
-            "selected_clock_path": str(clock)}
+    entry = {**entry_base, "video_sha": "", "start_s": 0.0, "end_s": 0.0, "fps": fps,
+             "raw_motion_path": str(result.raw_path), "registration_path": str(registration),
+             "selected_clock_path": str(clock)}
+    if mode == "alternating_pair":  # a window with no loop fails here, so the next window is tried
+        from .clips import load_clips
+        probe = folder / "loop_probe.json"
+        probe.write_text(json.dumps([entry]), encoding="utf-8")
+        with timed("loop_search"):
+            load_clips(probe)
+    return entry
 
 
 def _entry_base(a) -> dict:

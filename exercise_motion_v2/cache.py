@@ -12,7 +12,7 @@ import shutil
 import uuid
 from pathlib import Path
 
-DEFAULT = Path(__file__).resolve().parents[2] / "build" / "exercise_motion" / "v2-cache"
+DEFAULT = Path(__file__).resolve().parents[1] / "build" / "exercise_motion" / "v2-cache"
 
 
 def root() -> Path:

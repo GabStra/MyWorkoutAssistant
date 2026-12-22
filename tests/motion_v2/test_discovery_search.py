@@ -20,7 +20,7 @@ class Script:
 WINDOWS = lambda s: [Window(10 * i, 10 * i + 4) for i in range(6)]  # noqa: E731
 run = lambda client, sources, **kw: search_sources(  # noqa: E731
     sources, "lateral_raise", client, kw.pop("windows", WINDOWS), lambda s, w: [], **kw)
-S = [Source("a", "Lateral raise tutorial", 300, 1), Source("b", "Other", 300, 0), Source("c", "x", 5, 2)]
+S = [Source("a", "Lateral raise tutorial", 300, 1), Source("b", "Other", 300, 0), Source("c", "x", 5000, 2)]  # longer than the review budget allows
 
 
 def test_parse_reply():

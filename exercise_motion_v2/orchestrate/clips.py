@@ -18,7 +18,7 @@ from ..contracts import Execution, SourceClip
 from ..discovery.contract import is_trusted_definition
 from ..implements import equipment_kinds
 from ..publish.library import sha
-from ..source import build_source, closest_repetition, covering_cycles, propose_alternating_cycles, propose_cycles
+from ..source import build_source, closest_repetition, covering_cycles, find_clean_side, propose_alternating_cycles, propose_cycles
 from ..stages import StageRunner
 
 
@@ -38,7 +38,11 @@ def _alternating_windows(clip: SourceClip, inputs: Mapping[str, str], count: int
         max(0, round(clip.start_s * fps)), min(frames, round(clip.end_s * fps)))
     loops = propose_alternating_cycles(result.track.joints[first:stop], result.track.joint_names, fps,
                                        max_candidates=max(1, count))
-    if not loops:
+    if not loops:  # the camera may have measured one side only; the other is then mirrored, and says so
+        found = find_clean_side(result.track.joints[first:stop], result.track.joint_names, fps)
+        if found:
+            start, end, held = found
+            return [replace(clip, start_s=(first + start) / fps, end_s=(first + end) / fps, held_limbs=held)]
         raise NoUsableLoop(f"{clip.exercise_key}: no loop with one repetition of each side starting and ending at rest")
     return [replace(clip, start_s=(first + c.start) / fps, end_s=(first + c.stop) / fps) for c in loops]
 

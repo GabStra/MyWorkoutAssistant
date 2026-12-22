@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 from typing import Sequence
 
@@ -11,6 +12,13 @@ import numpy as np
 
 from exercise_motion_v2.discovery import policy
 from exercise_motion_v2.discovery.model import ClientError, Source, Window
+from exercise_motion_v2 import cache
+
+VIDEO_FORMAT = "bv[height<=720]/b[height<=720]"
+DOWNLOAD_FRAGMENTS = 4
+PARALLEL_DOWNLOADS = 3  # more invites YouTube throttling
+_fetching: dict[str, threading.Lock] = {}
+_fetching_guard = threading.Lock()
 
 
 def _run(cmd: list[str], timeout_s: float) -> bytes:
@@ -34,14 +42,34 @@ def search_youtube(query: str, count: int = policy.QUERY_RESULTS) -> list[Source
     return []
 
 
+def fetch(video_id: str) -> Path:
+    """The video-only mp4 (capped at 720p) in the cache every run shares, downloading it when missing.
+
+    It is downloaded beside the entry and renamed into place, so a partial file is never reused.
+    """
+    kept = cache.entry("videos", f"{video_id}.mp4", video_id, VIDEO_FORMAT)
+    with _fetching_guard:
+        lock = _fetching.setdefault(str(kept), threading.Lock())
+    with lock:
+        if kept.is_file():
+            return kept
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=kept.parent, prefix="partial-") as partial:
+            done = Path(partial) / f"{video_id}.mp4"
+            # Nothing reads audio. ``-N`` fetches the pieces of a fragmented stream side by side.
+            _run(["yt-dlp", "-f", VIDEO_FORMAT, "--remux-video", "mp4", "-N", str(DOWNLOAD_FRAGMENTS),
+                  "-o", str(Path(partial) / f"{video_id}.%(ext)s"),
+                  f"https://www.youtube.com/watch?v={video_id}"], 600)
+            if not done.is_file() or not done.stat().st_size:
+                raise ClientError(f"yt-dlp wrote no video: {video_id}")
+            done.replace(kept)
+    return kept
+
+
 def download(video_id: str, out_dir: Path) -> Path:
-    """Download (or reuse) the video as mp4 capped at 720p."""
-    out_dir.mkdir(parents=True, exist_ok=True)
-    for done in out_dir.glob(f"{video_id}.mp4"):
-        return done
-    _run(["yt-dlp", "-f", "bv*[height<=720]+ba/b[height<=720]", "--merge-output-format", "mp4",
-          "-o", str(out_dir / f"{video_id}.%(ext)s"), f"https://www.youtube.com/watch?v={video_id}"], 600)
-    return out_dir / f"{video_id}.mp4"
+    """``fetch``'s video inside ``out_dir``, reusing one already there."""
+    done = out_dir / f"{video_id}.mp4"
+    return done if done.is_file() else cache.copy(fetch(video_id), done)
 
 
 def probe_size(path: Path) -> tuple[int, int]:

@@ -29,6 +29,16 @@ ENUMS: dict[str, tuple[str, ...]] = {
     "torso": ("sagittal", "unconstrained"),
     "stance": ("stationary_bilateral", "unconstrained"),
 }
+# The one body position the model chooses; support and trunk orientation follow from it, so they cannot disagree.
+BODY_POSITIONS: dict[str, tuple[str, str]] = {
+    "standing": ("standing", "upright"), "standing_hinged": ("standing", "hinged"),
+    "seated": ("seated", "upright"), "seated_reclined": ("seated", "any"),
+    "kneeling": ("kneeling", "upright"), "kneeling_on_hands": ("kneeling", "horizontal"),
+    "lying_on_back": ("lying", "horizontal"), "lying_inclined": ("lying", "any"),
+    "lying_face_down": ("lying", "horizontal"), "lying_on_side": ("lying", "horizontal"),
+    "plank_on_hands_or_forearms": ("any", "horizontal"), "hanging": ("hanging", "upright"),
+}
+CHOSEN_POSE = ("handHeight", "kneeState", "stance")  # the pose constraints a body position does not settle
 REGIONS = ("upper_limb", "lower_limb", "torso", "hips")
 SENTENCES = ("definingAction", "validStartState", "validEndState")
 EXECUTION_KEYS = ("arms", "legs", "torso", "stance")
@@ -84,9 +94,11 @@ def draft_schema() -> dict:
     def regions(minimum):
         return {"type": "array", "items": enum(REGIONS), "minItems": minimum, "maxItems": len(REGIONS)}
 
-    pose = {"type": "object", "properties": {k: enum(v) for k, v in POSE_ENUMS.items()},
-            "required": list(POSE_ENUMS)}
-    properties = {**{k: enum(v) for k, v in ENUMS.items()}, **{k: text for k in SENTENCES},
+    pose = {"type": "object", "properties": {k: enum(POSE_ENUMS[k]) for k in CHOSEN_POSE},
+            "required": list(CHOSEN_POSE)}
+    # Positions come first: a grammar-constrained reply is written in this order.
+    properties = {"startPosition": enum(BODY_POSITIONS), "endPosition": enum(BODY_POSITIONS),
+                  **{k: enum(v) for k, v in ENUMS.items()}, **{k: text for k in SENTENCES},
                   "requiredPhases": {"type": "array", "items": text, "minItems": 1, "maxItems": MAX_PHASES},
                   "primaryMovingRegions": regions(0), "referenceRegions": regions(1),
                   "startPoseConstraints": pose, "endPoseConstraints": pose}
@@ -101,6 +113,9 @@ def draft_prompt(exercise: Mapping) -> str:
             "only when the trunk neither twists nor leans sideways. stance 'stationary_bilateral' only when both "
             "feet stay planted throughout. completionMode 'return_to_start' when a repetition ends where it began, "
             "'stable_hold' for a static hold such as an isometric position.\n"
+            "startPosition/endPosition are the body position at the start and end of the demonstration; for a "
+            "hold both are the held position, not how it is entered. definingAction is one or two short complete "
+            "sentences under 220 characters that never describe the same limb two ways.\n"
             + json.dumps(facts, sort_keys=True))
 
 
@@ -115,6 +130,8 @@ def _checked(reply: Mapping) -> dict:
         out[key] = reply[key]
     for key in SENTENCES:
         out[key] = _sentence(key, reply.get(key))
+    if not out["definingAction"].endswith((".", "!", "?")):
+        raise DefinitionError("definingAction is cut off: write shorter complete sentences ending with a period")
     phases = reply.get("requiredPhases")
     if not isinstance(phases, list) or not 1 <= len(phases) <= MAX_PHASES:
         raise DefinitionError("requiredPhases must list 1 to 8 phases")
@@ -126,10 +143,34 @@ def _checked(reply: Mapping) -> dict:
         out[key] = list(dict.fromkeys(values))
     for key in ("startPoseConstraints", "endPoseConstraints"):
         pose = reply.get(key)
-        if not isinstance(pose, Mapping) or any(pose.get(k) not in v for k, v in POSE_ENUMS.items()):
+        position = reply.get(key.removesuffix("PoseConstraints") + "Position")
+        if position not in BODY_POSITIONS:
+            raise DefinitionError(f"{key[:-len('PoseConstraints')]}Position must be one of {tuple(BODY_POSITIONS)}")
+        if not isinstance(pose, Mapping) or any(pose.get(k) not in POSE_ENUMS[k] for k in CHOSEN_POSE):
             raise DefinitionError(f"{key} must choose every pose constraint")
-        out[key] = {k: pose[k] for k in POSE_ENUMS}
+        out[key] = _pose(position, pose)
+    _apply_position(out, reply["startPosition"], reply["endPosition"])
     return out
+
+
+def _pose(position: str, chosen: Mapping) -> dict:
+    support, orientation = BODY_POSITIONS[position]
+    pose = {"supportMode": support, "torsoOrientation": orientation, **{k: chosen[k] for k in CHOSEN_POSE}}
+    if support == "lying" or position.startswith("plank"):
+        pose["stance"] = "any"  # foot width is a standing idea
+    if position in ("lying_on_side", "lying_face_down", "plank_on_hands_or_forearms"):
+        pose["handHeight"] = "any"  # hands or forearms are on the floor, not at a body height
+    return pose
+
+
+def _apply_position(choice: dict, start: str, end: str) -> None:
+    """Settle the choices that the body position already decides."""
+    if choice["completionMode"] == "stable_hold" and start != end:
+        raise DefinitionError("a hold has one position: startPosition must equal endPosition")
+    if "lying_on_side" in (start, end):  # one side bears the body: the sides cannot be required to match
+        choice.update(arms="unconstrained", legs="unconstrained", stance="unconstrained")
+    if choice["groundContactMode"] == "none" and "hanging" not in (start, end):
+        choice["groundContactMode"] = "continuous"
 
 
 def _sentence(key: str, value: Any) -> str:

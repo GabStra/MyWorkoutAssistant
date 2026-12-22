@@ -40,7 +40,8 @@ def draft_contract(exercise: dict, client: JsonModel) -> dict:
     error: Exception | None = None
     for _ in range(DRAFT_ATTEMPTS):
         try:
-            reply = client.ask(definition.draft_prompt(exercise), schema=definition.draft_schema())
+            rejected = f"\nYour previous reply was rejected: {error}" if error else ""
+            reply = client.ask(definition.draft_prompt(exercise) + rejected, schema=definition.draft_schema())
             contract = definition.build_contract(exercise, extract_json(reply))
             break
         except (ClientError, definition.DefinitionError) as exc:

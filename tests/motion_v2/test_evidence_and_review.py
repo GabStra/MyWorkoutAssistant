@@ -134,7 +134,8 @@ EXERCISE = {"id": "e1", "name": "Cable Curl", "exerciseType": "STRENGTH", "equip
 def reply():
     pose = {k: v[0] for k, v in definition.POSE_ENUMS.items()}
     values = {k: v[0] for k, v in definition.ENUMS.items()}
-    return {**values, **{k: "curl the weight up and down" for k in definition.SENTENCES},
+    return {**values, **{k: "Curl the weight up and down." for k in definition.SENTENCES},
+            "startPosition": "standing", "endPosition": "standing",
             "requiredPhases": ["lift the weight up fully"], "primaryMovingRegions": ["upper_limb"],
             "referenceRegions": ["torso"], "startPoseConstraints": pose, "endPoseConstraints": pose}
 
@@ -153,6 +154,18 @@ def test_approval_needs_the_digest_of_exactly_the_reviewed_document():
         definition.approve(review, definition.review_digest(review)[:16], "2026-01-01T00:00:00Z")
     with pytest.raises(definition.DefinitionError):
         definition.build_contract(EXERCISE, {**reply(), "completionMode": "whatever"})
+
+
+def test_body_position_settles_what_the_model_cannot_contradict():
+    side = {**reply(), "completionMode": "stable_hold", "startPosition": "lying_on_side",
+            "endPosition": "lying_on_side", "groundContactMode": "none", "arms": "mirrored"}
+    contract = definition.build_contract(EXERCISE, side)
+    pose = contract["startPoseConstraints"]
+    assert (pose["supportMode"], pose["torsoOrientation"], pose["stance"]) == ("lying", "horizontal", "any")
+    assert contract["bilateralExecution"]["arms"] == "unconstrained" and contract["groundContactMode"] == "continuous"
+    for bad in ({**side, "endPosition": "standing"}, {**reply(), "definingAction": "Hold this isom"}):
+        with pytest.raises(definition.DefinitionError):
+            definition.build_contract(EXERCISE, bad)
 
 
 def reading(**changes):

@@ -36,7 +36,7 @@ from ..physics.native_foot import native_foot_payload
 from ..rig_playback import fixed_rig
 from ..render.rig_extras import frame_extras
 from ..sampling import PLAYBACK_METHOD, dense_cursors, sample_playback
-from ..source import Cycle, build_source, load_raw_clip, slice_track
+from ..source import Cycle, build_source, inferred_clock, load_raw_clip, mirrored_loop, slice_track
 from ..validate import select as select_mod, validate_artifact
 from ..validate.source_agreement import Observation, source_agreement
 from ..validate.technique import phase_metrics, technique_checks
@@ -169,11 +169,12 @@ def native_evidence(art: Artifact, report, extra: tuple[Measure, ...] = ()) -> E
 def source_meta(raw, clip: SourceClip) -> dict:
     """Source clock of the sliced window: parent-video frame ordinals and seconds (never reconstructed)."""
     i0, i1 = window_frames(clip, len(raw.track.times_s), clip.fps)
-    return {"sourceVideoSha256": raw.parent_sha,
+    meta = {"sourceVideoSha256": raw.parent_sha,
             "sourceTimesSec": np.asarray(raw.source_time_s[i0:i1], dtype=float),
             "sourceFrameIndices": raw.source_frame_index[i0:i1],
             "inferenceFrameIndices": raw.inference_frame_index[i0:i1],
             "sourceStartFrame": int(raw.source_frame_index[i0])}
+    return inferred_clock(meta) if clip.held_limbs else meta
 
 
 def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidence: EvidenceFn | None = None,
@@ -193,7 +194,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
     def window_of(clip: SourceClip) -> PoseTrack:
         track = result_of(clip).track
         i0, i1 = window_frames(clip, len(track.times_s), clip.fps)
-        return track if (i0, i1) == (0, len(track.times_s)) else slice_track(track, Cycle(i0, i1, 0.0, 0.0))
+        window = track if (i0, i1) == (0, len(track.times_s)) else slice_track(track, Cycle(i0, i1, 0.0, 0.0))
+        return mirrored_loop(window, clip.held_limbs) if clip.held_limbs else window
 
     def against_source(clip: SourceClip, payload: dict, meta: dict):
         """Exported joints versus the raw detector in the source camera, bypassing the fit target."""
@@ -211,7 +213,10 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
                                   camera.matrix @ yaw.T, tuple(camera.transform[:2]), camera.swap_bilateral)
         names = payload["jointNames"]
         points = np.array([[frame["joints"][n] for n in names] for frame in payload["frames"]], float)
-        report, gaps = source_agreement(points, names, meta["sourceTimesSec"], observation)
+        seconds = meta["sourceTimesSec"]
+        if clip.held_limbs:  # only the measured half has footage to disagree with
+            points, seconds = points[:meta["observedFrames"]], seconds[:meta["observedFrames"]]
+        report, gaps = source_agreement(points, names, seconds, observation)
         if evidence.record:
             report = {**report, "contactEvidence": evidence.record}
         return report, gaps
@@ -340,6 +345,10 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if policy.stance == "stationary_bilateral" and not all(
                 name in (pose.observed_contact or {}) for name in ("left_foot", "right_foot")):
             source_gaps = (*source_gaps, "foot_contact_assumed_from_approved_stance")
+        if clip.held_limbs:
+            review["inferredSide"] = {"heldLimbs": list(clip.held_limbs), "observedWindowSec": [clip.start_s, clip.end_s],
+                                      "method": "mirrored_observed_repetition"}
+            source_gaps = (*source_gaps, f"inferred_side:{'+'.join(clip.held_limbs)}:second_repetition_mirrored")
         if pose.source_repairs:
             review["sourceRepairs"] = [asdict(r) for r in pose.source_repairs]
             source_gaps = (*source_gaps, *dict.fromkeys(

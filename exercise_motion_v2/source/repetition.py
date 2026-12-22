@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..alternation import LIMBS, MOVING_LIMB_RATIO, _episodes, _from_rest
 from ..contracts import PERSON_JUMP_TORSOS
-from .cycle import DOMINANT, RANGE_RETENTION, closest_repetition, propose_cycles
+from .cycle import DOMINANT, MIN_CYCLE_SECONDS, RANGE_RETENTION, closest_repetition, propose_cycles
 
 MARGIN_S = 0.25     # room for the 3D cut to settle the exact endpoints
 CHUNK_S = 16.0      # longest stretch searched at once; chunks overlap by half
@@ -148,6 +149,7 @@ def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
     A repetition must cover the dominant excursion of the stretch it was found in, and of the video's
     typical repetition: a partial bounce closes a loop too, and is not one. ``aspect`` is width over height.
     ``closing_only`` leaves out best-effort spans whose ends do not measurably return to the start.
+    A measured closing repetition always ranks above a best-effort one, whatever their seam scores.
     """
     if len(frames) < 2:
         return []
@@ -167,24 +169,80 @@ def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
             travel = _excursion(points)
             moving = travel >= DOMINANT * travel.max()
             complete = _complete(points, seen, moving, travel, propose_cycles(points, names, fps))
-            if not complete and not closing_only:  # noisy tracks may never close; the fit and its gates then own the seam
+            best_effort = not complete
+            if best_effort and not closing_only:  # noisy tracks may never close; the fit and its gates then own the seam
                 closest = closest_repetition(points, names, fps)
                 complete = _complete(points, seen, moving, travel, [closest] if closest else [])
             for cycle, reach in complete:
                 first, stop = _trim(points[cycle.start:cycle.stop], moving, reach)
-                found.append((cycle.score, times[low + cycle.start + first], times[low + cycle.start + stop - 1],
+                found.append((best_effort, cycle.score, times[low + cycle.start + first], times[low + cycle.start + stop - 1],
                               reach, times[begin], times[end - 1]))
     if not found:
         return []
-    typical = float(np.median([row[3] for row in found]))
+    # best-effort spans are guesses: they do not set the typical range a measured repetition must reach
+    typical = float(np.median([row[4] for row in found if not row[0]] or [row[4] for row in found]))
     chosen: list[tuple[float, float]] = []
     padded: list[tuple[float, float]] = []
-    for _, start, end, reach, first, last in sorted(found):
+    for _, _, start, end, reach, first, last in sorted(found):
         if reach >= RANGE_RETENTION * typical and all(end <= a or start >= b for a, b in chosen):
             chosen.append((float(start), float(end)))
             # the margin stays inside the repetition's own shot
             padded.append((float(max(first, start - MARGIN_S)), float(min(last, end + MARGIN_S))))
     return padded[:limit]
+
+
+def alternating_spans(frames: list[dict], aspect: float, limit: int = 5) -> list[tuple[float, float]]:
+    """Ranked (start, end) seconds holding consecutive excursions, enough for one repetition of each side.
+
+    Neither sides nor rest are settled here: the detector swaps left and right on a side view, and a long
+    hold at the far end can pass for rest. Three excursions keep a whole left+right pair inside the window
+    either way (two are accepted when the footage has no third); the 3D alternation finder cuts it.
+    """
+    if len(frames) < 2:
+        return []
+    times = np.array([frame["sourceTimeSec"] for frame in frames], float)
+    size = max(2, round(2 * CHUNK_S * (len(times) - 1) / (times[-1] - times[0])))
+    found = []
+    for begin, end in shots(frames, aspect):
+        # in chunks: the rest position of one set is not that of the set-up before it
+        for low in range(begin, max(begin + 1, end - size // 2), size // 2):
+            high = min(end, low + size)
+            tracked = _track(frames[low:high], aspect) if high - low >= 6 else None
+            if tracked is not None:
+                found += _pairs(tracked[0], tracked[2], times[low:high])
+    chosen: list[tuple[float, float]] = []
+    widest = max((row[3] for row in found), default=0.0)
+    for _, _, _, reach, start, end in sorted(found):
+        if reach >= MOVING_LIMB_RATIO * widest and all(end <= a or start >= b for a, b in chosen):
+            chosen.append((start, end))
+    return chosen[:limit]
+
+
+def _pairs(points, names, times) -> list:
+    """(short, partial, relative end gap, reach, start, end) per run of consecutive excursions with rest around it."""
+    distance = [_from_rest(points[:, names.index(tip)] - points[:, names.index(anchor)])[0]
+                for anchor, tip in LIMBS.values() if anchor in names and tip in names]
+    travel = [float(np.percentile(d, 98)) for d in distance]
+    if not travel or max(travel) <= 0:
+        return []
+    activity = np.max([d / t for d, t in zip(distance, travel) if t >= MOVING_LIMB_RATIO * max(travel)], axis=0)
+    episodes = [(a, b) for a, b in _episodes(activity) if times[b - 1] - times[a] >= MIN_CYCLE_SECONDS]
+    found = []
+    for count in (3, 2):
+        for i in range(len(episodes) - count + 1):
+            run = episodes[i:i + count]
+            first, stop = run[0][0], run[-1][1]
+            if first == 0 or stop == len(times):
+                continue  # opens or closes mid-excursion: there is no rest to cut in
+            start = max(times[first] - 2 * MARGIN_S, times[episodes[i - 1][1] - 1] if i else times[0])
+            after = episodes[i + count][0] if i + count < len(episodes) else len(times) - 1
+            last = min(times[stop - 1] + 2 * MARGIN_S, times[after])
+            partial = min(activity[a:b].max() for a, b in run) < RANGE_RETENTION
+            a, b = np.searchsorted(times, (start, last))
+            gap = float(np.linalg.norm(points[a] - points[min(b, len(times) - 1)], axis=-1).max())
+            reach = float(_excursion(points[a:b]).max())  # seam error is judged against how far the window goes
+            found.append((count < 3, bool(partial), gap / max(reach, 1e-9), reach, float(start), float(last)))
+    return found
 
 
 def measured_complete(frames: list[dict], aspect: float, span, mirrored: tuple[str, ...] = ()) -> bool:
@@ -198,8 +256,9 @@ def measured_complete(frames: list[dict], aspect: float, span, mirrored: tuple[s
                for a, b in closing)
 
 
-def repetition_span(frames: list[dict], aspect: float,
-                    mirrored: tuple[str, ...] = ()) -> tuple[float, float] | None:
-    """The best repetition of ``frames``, or None."""
-    spans = repetition_spans(frames, aspect, limit=1, mirrored=mirrored)
+def repetition_span(frames: list[dict], aspect: float, mirrored: tuple[str, ...] = (),
+                    alternating: bool = False) -> tuple[float, float] | None:
+    """The best repetition of ``frames`` (``alternating``: the best left+right pair), or None."""
+    spans = (alternating_spans(frames, aspect, limit=1) if alternating
+             else repetition_spans(frames, aspect, limit=1, mirrored=mirrored))
     return spans[0] if spans else None

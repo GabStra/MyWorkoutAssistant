@@ -14,6 +14,7 @@ import numpy as np
 
 from ..contracts import PoseTrack, digest
 from .backend import Backend, SMPL_JOINTS, SourceClock, reconstruction_key
+from . import depth
 from .convert import (camera_registration, clock_for_ids, clock_identity, raw_document, select_subject,
                       selected_slice, to_track)
 from .container import static_joints
@@ -206,7 +207,8 @@ def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_roo
     static = static_joints.document(payload, cut)
     if static is not None:
         reconstruction["staticJoints"] = static
-    for path, doc in ((raw, document), (ground, ground_metadata(track, ground_mode))):
+    alignment, reconstruction["videoDepth"] = depth.floor_evidence(video, video_sha, camera)
+    for path, doc in ((raw, document), (ground, ground_metadata(track, ground_mode, alignment))):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
     return Reconstruction(track, clock, key, raw, ground)

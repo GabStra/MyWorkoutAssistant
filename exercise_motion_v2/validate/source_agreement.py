@@ -10,6 +10,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .video_match import video_match
+
 SIDES = ("left", "right")
 LIMBS = {"arm": ("shoulder", "elbow", "wrist"), "leg": ("hip", "knee", "ankle")}
 HIDDEN_RATIO, FULL_RATIO = 0.7, 0.9   # shorter segment, image length / true length at camera scale
@@ -148,4 +150,6 @@ def source_agreement(points: np.ndarray, names, times_s: np.ndarray, obs: Observ
             gaps.append(f"source_disagreement:{limb}:sides_may_be_swapped:{direct - swapped:.0f}deg")
     if not any(row["judged"] for row in report["limbs"].values()):
         gaps.append("source_agreement_unjudged:no_limb_seen_near_full_length")
+    report["videoMatch"], mismatches = video_match(points, names, times, obs, _observed)
+    gaps += mismatches
     return report, tuple(gaps)

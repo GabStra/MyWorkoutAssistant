@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import resources
-from . import cache
+from .. import cache
 
 COCO_JOINTS = {5: "left_shoulder", 6: "right_shoulder", 7: "left_elbow", 8: "right_elbow", 9: "left_wrist",
                10: "right_wrist", 11: "left_hip", 12: "right_hip", 13: "left_knee", 14: "right_knee",
