@@ -1,3 +1,5 @@
+import threading
+
 import pytest
 
 from exercise_motion_v2 import resources
@@ -6,9 +8,10 @@ from exercise_motion_v2 import resources
 def test_card_jobs_evict_idle_models_and_retry_once_after_out_of_memory(monkeypatch):
     released, free = [], [1000]
     monkeypatch.setattr(resources, "_RELEASERS", {})
-    monkeypatch.setattr(resources, "free_mib", lambda: free[0])
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+    monkeypatch.setattr(resources, "free_mib", lambda card: free[0])
     for owner in ("mine", "idle"):
-        def unload(owner=owner):
+        def unload(card, owner=owner):
             released.append(owner)
             free[0] = 9000
         resources.on_release(owner, unload)
@@ -16,7 +19,7 @@ def test_card_jobs_evict_idle_models_and_retry_once_after_out_of_memory(monkeypa
     attempts = []
 
     def job():
-        attempts.append(resources.CARD.locked())
+        attempts.append(resources.busy(0))
         if len(attempts) == 1:
             raise RuntimeError("CUDA out of memory")
         return "done"
@@ -32,4 +35,25 @@ def test_card_jobs_evict_idle_models_and_retry_once_after_out_of_memory(monkeypa
     attempts.clear()
     with pytest.raises(RuntimeError):
         resources.run_on_card("mine", always, 0)
-    assert len(attempts) == 2 and not resources.CARD.locked()
+    assert len(attempts) == 2 and not resources.busy(0)
+
+
+def test_a_second_card_takes_a_job_only_while_the_first_is_busy(monkeypatch):
+    monkeypatch.setattr(resources, "_installed", lambda: (0, 1))
+    monkeypatch.setattr(resources, "free_mib", lambda card: 9000)
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
+    monkeypatch.setenv("MWA_STAGE_CARDS", "mine=0,1")
+    both, seen = threading.Barrier(2, timeout=10), []
+
+    def job():
+        seen.append(resources.current_card())
+        both.wait()
+
+    threads = [threading.Thread(target=resources.run_on_card, args=("mine", job, 0)) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert sorted(seen) == [0, 1]
+    assert resources.run_on_card("mine", resources.current_card, 0) == 0
+    assert (resources.torch_device(1), resources.stage_cards("other")) == ("cuda:1", (0,))

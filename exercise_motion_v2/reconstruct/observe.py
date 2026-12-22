@@ -119,14 +119,26 @@ def _follow(boxes: np.ndarray, previous: np.ndarray | None) -> int:
     return int(np.argmin(np.linalg.norm(centres - previous, axis=1)))
 
 
-@functools.lru_cache(maxsize=1)
+_DETECTORS: dict = {}  # one model per (weights, card)
+
+
 def _detector(model: str):
-    """One load per process: a batch detects many clips."""
-    from ultralytics import YOLO
-    return YOLO(model)
+    """One load per process and card: a batch detects many clips."""
+    card = resources.current_card()
+    if (model, card) not in _DETECTORS:
+        from ultralytics import YOLO
+        _DETECTORS[model, card] = YOLO(model)
+    device = resources.torch_device(card)
+    detector = _DETECTORS[model, card]
+    return detector if device is None else functools.partial(detector, device=device)
 
 
-resources.on_release("detector", lambda: _detector.cache_clear())
+def _release_detector(card: int) -> None:
+    for key in [key for key in list(_DETECTORS) if key[1] == card]:
+        _DETECTORS.pop(key, None)
+
+
+resources.on_release("detector", _release_detector)
 
 
 def detect_batches(model: str, images):

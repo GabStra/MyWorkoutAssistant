@@ -135,11 +135,27 @@ def hand_position(joints: dict) -> str:
                lateral[0] * up[1] - lateral[1] * up[0]]
     torso, half_width = math.hypot(*up), math.hypot(*lateral) / 2
     hands = [[a - b for a, b in zip(joints[n], shoulders)] for n in ("left_wrist", "right_wrist")]
-    if sum(abs(along(h, lateral)) for h in hands) / 2 > 2 * half_width:
+    outward = sum(abs(along(h, lateral)) for h in hands) / 2 - half_width
+    above, ahead = (sum(along(h, axis) for h in hands) / 2 for axis in (up, forward))
+    # The dominant direction names the position: a wide press grip reaches sideways and up, yet is in front.
+    if outward > 0.5 * torso and outward > max(abs(ahead), above):
         return "out_to_the_sides"
-    if sum(along(h, up) for h in hands) / 2 > 0.35 * torso:
+    if above > 0.35 * torso and above > ahead:
         return "overhead"
-    return "behind_body" if sum(along(h, forward) for h in hands) / 2 < -0.25 * torso else "in_front"
+    return "behind_body" if ahead < -0.25 * torso else "in_front"
+
+
+HELD_READING = {"BARBELL": "barbell", "DUMBBELL": "dumbbells", "CABLE": "cable_or_rings", "RINGS": "cable_or_rings"}
+
+
+def figure_facts(payload: dict, frame: int) -> dict[str, str]:
+    """What the renderer is known to draw, replacing the model's reading of the faceless figure."""
+    facts = {"handsPosition": hand_position(payload["frames"][frame]["joints"])}
+    scene = (payload.get("equipmentConstraints") or {}).get("scene") or {}
+    held = {HELD_READING[o["kind"]] for o in scene.get("objects", []) if o.get("kind") in HELD_READING}
+    if len(held) == 1:
+        facts["equipment"] = held.pop()
+    return facts
 
 
 def reading_schema() -> dict:
@@ -329,7 +345,8 @@ def _paired(front: Path, side: Path) -> bytes:
 def _output_request(payload_path: Path, source_video: Path, window: Window, views: Sequence[Path],
                     contract: dict) -> tuple[str, list[bytes], list[str], list[str], list[str]]:
     """(question, person pictures then figure pictures, identity, joint mismatches) at the rendered key frames."""
-    rows = json.loads(Path(payload_path).read_text())["frames"]
+    payload = json.loads(Path(payload_path).read_text())
+    rows = payload["frames"]
     frames = len(rows)
     by_view: dict[str, dict[float, Path]] = {"front": {}, "side": {}, "top": {}}
     for path in map(Path, views):
@@ -361,15 +378,19 @@ def _output_request(payload_path: Path, source_video: Path, window: Window, view
         return question, [], identity, [], []
     person = edge.frames_at(Path(source_video), times, PERSON_WIDTH)
     figure = [_paired(by_view["front"][k], by_view["side"][k]) for k in keys]
-    positions = [hand_position(rows[min(int(k), frames - 1)]["joints"]) for k in keys]
-    return question, [*person, *figure], identity, mismatches, positions
+    facts = [figure_facts(payload, min(int(k), frames - 1)) for k in keys]
+    return question, [*person, *figure], identity, mismatches, facts
+
+
+def _asked(question: str, facts: Sequence[dict]) -> str:
+    return " ".join([question, *(value for known in facts for value in known.values())])
 
 
 def output_subject(payload_path: Path, source_video: Path, window: Window, views: Sequence[Path],
                    contract: dict) -> str:
     """The identity a stored output verdict must carry to still apply."""
-    question, images, identity, _, positions = _output_request(payload_path, source_video, window, views, contract)
-    return subject_digest("output", " ".join([question, *positions]), images, identity)
+    question, images, identity, _, facts = _output_request(payload_path, source_video, window, views, contract)
+    return subject_digest("output", _asked(question, facts), images, identity)
 
 
 def _read(client: ModelClient, image: bytes, what: str) -> tuple[dict | None, int, str]:
@@ -390,10 +411,10 @@ def review_output(payload_path: Path, source_video: Path, window: Window, views:
                   contract: dict, client: ModelClient) -> Review:
     """``views`` are front/side/top renders of ``payload_path`` at phase cursors, produced by the caller."""
     try:
-        question, images, identity, mismatches, positions = _output_request(payload_path, source_video, window, views, contract)
+        question, images, identity, mismatches, facts = _output_request(payload_path, source_video, window, views, contract)
     except (ClientError, OSError, ValueError, KeyError) as exc:
         return Review("output", subject_digest("output", "", [], []), "unavailable", {}, str(exc)[:REASON_LIMIT], 0)
-    subject = subject_digest("output", " ".join([question, *positions]), images, identity)
+    subject = subject_digest("output", _asked(question, facts), images, identity)
     if not images:
         return Review("output", subject, "unavailable", {}, "no images to review", 0)
     phases = len(images) // 2
@@ -405,7 +426,7 @@ def review_output(payload_path: Path, source_video: Path, window: Window, views:
     if failure:
         return Review("output", subject, "unavailable", {}, failure[:REASON_LIMIT], attempts)
     readings = [a[0] for a in answers]
-    figure = [{**reading, "handsPosition": where} for reading, where in zip(readings[phases:], positions)]
+    figure = [{**reading, **known} for reading, known in zip(readings[phases:], facts)]
     criteria, reason = compare(readings[:phases], figure, mismatches)
     return Review("output", subject, "reviewed", criteria, reason[:REASON_LIMIT], attempts)
 

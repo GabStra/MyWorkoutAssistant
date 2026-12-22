@@ -26,6 +26,9 @@ NEGLIGIBLE_M = 2e-4
 # Endpoint drift up to this share of body height is closed. A larger break means the window is not one
 # repetition; it is left for the loop gates to reject.
 CLOSABLE_BODY_RATIO = 0.06
+# A wrap step within this multiple of the cycle's typical fastest step already reads as motion. Closing it
+# would only bend joints that barely move, which costs their range and articulation.
+ORDINARY_WRAP_RATIO = 2.5
 
 
 @dataclass(frozen=True)
@@ -72,6 +75,12 @@ def _pin_leg(closed: np.ndarray, points: np.ndarray, names, side: str, weight: n
     closed[:, foot] = closed[:, ankle] + points[:, foot] - points[:, ankle]
 
 
+def _stature(names: list[str], lengths: np.ndarray) -> float:
+    """Ankle to head along the bones. A lying body's vertical extent is its thickness, not its height."""
+    chain = ("head", "neck", "spine3", "spine2", "spine1", "left_knee", "left_ankle")
+    return float(sum(lengths[names.index(name)] for name in chain if name in names))
+
+
 def close_loop(joints: np.ndarray, names: tuple[str, ...], supported: Iterable[str] = ()) -> np.ndarray:
     """Spread a cycle's endpoint drift over every frame, so the wrap step matches the steps beside it.
 
@@ -81,6 +90,9 @@ def close_loop(joints: np.ndarray, names: tuple[str, ...], supported: Iterable[s
     are pinned to their own track afterwards.
     """
     points = np.asarray(joints, float)
+    steps = np.linalg.norm(np.diff(points, axis=0), axis=2).max(axis=1)
+    if np.linalg.norm(points[0] - points[-1], axis=1).max() <= ORDINARY_WRAP_RATIO * np.median(steps):
+        return joints
     parents = rig.parents_for(tuple(names))
     lengths = np.array([0.0 if p < 0 else np.median(np.linalg.norm(points[:, j] - points[:, p], axis=1))
                         for j, p in enumerate(parents)])
@@ -103,7 +115,7 @@ def close_loop(joints: np.ndarray, names: tuple[str, ...], supported: Iterable[s
         if f"{side}_foot" in standing or f"{side}_ankle" in standing:
             _pin_leg(closed, points, list(names), side, weight)
     drift = (points[0] - points[-1]) - 0.5 * (points[1] - points[0] + points[-1] - points[-2])
-    height = max(0.01, float(np.median(np.ptp(points[:, :, 1], axis=1))))
+    height = max(0.01, float(np.median(np.ptp(points[:, :, 1], axis=1))), _stature(list(names), lengths))
     if np.linalg.norm(drift, axis=1).max() > CLOSABLE_BODY_RATIO * height:
         return joints
     return closed

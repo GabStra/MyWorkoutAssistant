@@ -17,6 +17,7 @@ import tempfile
 import threading
 from pathlib import Path
 
+from .. import resources
 from ..contracts import digest
 from . import cache
 from .edge import sha256_file
@@ -28,8 +29,8 @@ SEGMENTS = "e03f73cc0b67c1a37aa2fc8426ac5996063317de32daf150b801d35e6e4d8d98"
 LICENSE = "FECO CC BY-NC 4.0; checkpoints and data CC BY-NC-SA 4.0; noncommercial use only"
 REPLY = "@@MWA "
 
-_LOCK = threading.Lock()  # one worker, one job at a time
-_WORKER: _Worker | None = None
+_LOCKS: dict[int, threading.Lock] = {}
+_WORKERS: dict[int, _Worker] = {}  # one per card
 
 
 class _Worker:
@@ -72,31 +73,35 @@ class _Worker:
         self.state.cleanup()
 
 
-def _close_worker() -> None:
-    global _WORKER
-    if _WORKER is not None:
-        _WORKER.close()
-        _WORKER = None
+def _lock(card: int) -> threading.Lock:
+    return _LOCKS.setdefault(card, threading.Lock())
 
 
-def close() -> None:
-    """Stop the warm worker and release its memory."""
-    with _LOCK:
-        _close_worker()
+def _close_worker(card: int) -> None:
+    worker = _WORKERS.pop(card, None)
+    if worker is not None:
+        worker.close()
+
+
+def close(card: int | None = None) -> None:
+    """Stop the warm worker on ``card`` (all of them by default) and release its memory."""
+    for index in list(_WORKERS) if card is None else [card]:
+        with _lock(index):
+            _close_worker(index)
 
 
 atexit.register(close)
 
 
-def _warm(python: Path, root: Path, env: dict, request: Path, output: Path, timeout_s: float) -> bool:
-    global _WORKER
-    with _LOCK:
+def _warm(card: int, python: Path, root: Path, env: dict, request: Path, output: Path, timeout_s: float) -> bool:
+    with _lock(card):
         try:
-            if _WORKER is None or _WORKER.process.poll() is not None \
-                    or _WORKER.key != (str(python), str(root), str(RUNNER)):
-                _close_worker()
-                _WORKER = _Worker(python, root, env)
-            return _WORKER.run(request, output, timeout_s)
+            worker = _WORKERS.get(card)
+            if worker is None or worker.process.poll() is not None \
+                    or worker.key != (str(python), str(root), str(RUNNER)):
+                _close_worker(card)
+                worker = _WORKERS[card] = _Worker(python, root, env)
+            return worker.run(request, output, timeout_s)
         except OSError:
             return False
 
@@ -134,14 +139,16 @@ def measure(video: Path, pose: dict, *, timeout_s: float = 900.0) -> dict:
         kept = json.loads(path.read_text())
         if kept["identity"] == identity and kept["resultSha256"] == digest(kept["result"]):
             return kept
-    env = {**os.environ, "HF_HUB_OFFLINE": "1"}
+    card = resources.current_card()
+    env = {**os.environ, "HF_HUB_OFFLINE": "1", "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+           "CUDA_VISIBLE_DEVICES": "" if os.environ.get("CUDA_VISIBLE_DEVICES") == "" else str(card)}
     with tempfile.TemporaryDirectory(prefix="mwa-feco-") as temp:
         request, output = Path(temp) / "request.json", Path(temp) / "result.json"
         request.write_text(json.dumps({"video": str(Path(video).resolve()), "pose": pose,
                                        "checkpoint": CHECKPOINT}))
         command = [str(python), "-I", str(RUNNER), str(request), str(output)]
         error = ""
-        if not (_warm(python, root, env, request, output, timeout_s) and output.is_file()):
+        if not (_warm(card, python, root, env, request, output, timeout_s) and output.is_file()):
             output.unlink(missing_ok=True)
         # one-shot when the worker could not; CPU once when the GPU fails for another reason than memory
         for extra in () if output.is_file() else ({}, {"CUDA_VISIBLE_DEVICES": ""}):

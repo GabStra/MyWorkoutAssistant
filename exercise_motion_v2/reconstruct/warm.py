@@ -1,7 +1,7 @@
 """Warm GVHMR backend: persistent containers keep the models loaded between clips, one job per GPU at a time.
 
-Use instead of ``edge.GvhmrDocker`` for batches. ``devices`` lists one docker ``--gpus`` value per worker,
-for example ``("device=0", "device=1")``; ``infer`` is thread-safe and hands each call a free worker.
+Use instead of ``edge.GvhmrDocker`` for batches. ``infer`` is thread-safe: each call runs on the card
+``resources`` places it on, in that card's own worker.
 """
 from __future__ import annotations
 
@@ -85,15 +85,11 @@ class WarmGvhmr:
     """Same ``Backend`` interface and result file as ``GvhmrDocker``, with its own cache identity."""
     name, export_version = "gvhmr", "1"
 
-    def __init__(self, config: GvhmrDocker, state_dir: Path, devices: tuple[str, ...] = ("all",),
-                 job_timeout_s: float = 1800.0):
+    def __init__(self, config: GvhmrDocker, state_dir: Path, job_timeout_s: float = 1800.0):
         self.config, self.state_dir, self.timeout_s = config, Path(state_dir), job_timeout_s
-        self._free: queue.Queue = queue.Queue()
-        for device in devices:
-            self._free.put((device, None))  # containers start on first use
-        self._workers: list[_Worker] = []
+        self._workers: dict[int, _Worker] = {}  # by card; the card lock guards each
         atexit.register(self.close)
-        resources.on_release("gvhmr", self.close)  # a released worker restarts on its next clip
+        resources.on_release("gvhmr", self._release)  # a released worker restarts on its next clip
 
     def deps(self) -> dict[str, str]:
         return {**self.config.deps(), "worker": sha256_file(CONTAINER_DIR / "serve.py")}
@@ -102,13 +98,15 @@ class WarmGvhmr:
         pkl = out_dir / video.stem / "reconstruction_output.pkl"
         if pkl.exists() and static_joints.attached(pkl):
             return pkl
-        device, worker = self._free.get()
+        def alive(card):
+            return card in self._workers and self._workers[card].alive()
 
         def reconstruct_clip():
-            nonlocal worker
-            if worker is None or not worker.alive():
-                worker = _Worker(self.config, device, self.state_dir / uuid.uuid4().hex[:8])
-                self._workers.append(worker)
+            card = resources.current_card()
+            if not alive(card):
+                self._release(card)
+                self._workers[card] = _Worker(self.config, f"device={card}", self.state_dir / uuid.uuid4().hex[:8])
+            worker = self._workers[card]
             job = uuid.uuid4().hex
             folder = worker.state / job
             folder.mkdir()
@@ -123,15 +121,15 @@ class WarmGvhmr:
             finally:
                 shutil.rmtree(folder, ignore_errors=True)
 
-        try:
-            loaded = worker is not None and worker.alive()
-            resources.run_on_card("gvhmr", reconstruct_clip,
-                                  resources.GVHMR_JOB_MIB if loaded else resources.GVHMR_LOAD_MIB)
-        finally:
-            self._free.put((device, worker))
+        resources.run_on_card("gvhmr", reconstruct_clip, lambda card: resources.GVHMR_JOB_MIB if alive(card)
+                              else resources.GVHMR_LOAD_MIB)
         return pkl
 
-    def close(self):
-        for worker in self._workers:
+    def _release(self, card: int):
+        worker = self._workers.pop(card, None)
+        if worker is not None:
             worker.close()
-        self._workers.clear()
+
+    def close(self):
+        for card in list(self._workers):
+            self._release(card)

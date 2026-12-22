@@ -86,8 +86,10 @@ def command(port: int) -> list[str]:
         newer if newer.is_file() else REPOSITORY / "tools/llama.cpp/llama-server")
     model = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MODEL") or str(models / "Qwen3.5-9B-Q6_K.gguf")
     mmproj = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MMPROJ") or str(models / "mmproj-BF16.gguf")
-    # Two cards: everything on the second. One card: let llama.cpp fit around whatever else is loaded.
-    placement = ["-ngl", "99", "--device", "CUDA1", "--mmproj-device", "CUDA1"] if _gpus() > 1 else []
+    # Two cards: the language model on the second, the image encoder (about 1.4 GB) on the faster first one.
+    # Encoding stalls every slot, and on the second card it took as long as reading the prompt.
+    # One card: let llama.cpp fit around whatever else is loaded.
+    placement = ["-ngl", "99", "--device", "CUDA1", "--mmproj-device", "CUDA0"] if _gpus() > 1 else []
     return [binary, "-m", model, "--mmproj", mmproj, "--host", "127.0.0.1", "--port", str(port),
             *SETTINGS, *placement]
 

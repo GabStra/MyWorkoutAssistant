@@ -19,6 +19,7 @@ import sys
 import threading
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .. import resources
@@ -244,17 +245,23 @@ def _select(a, contract: dict, state: dict, save) -> None:
         save()
 
 
-def _attach_support(a, registration: Path, clip_video: Path, raw_path: Path, clock: Path) -> str:
-    """Add the model's foot observation when it survives the ankle check; otherwise record why not."""
+def _ask_support(a, registration: Path, clip_video: Path, clock: Path) -> dict:
+    """The model's foot observation of this clip; needs only its frames, so it runs beside reconstruction."""
     from ..discovery import edge
     from ..discovery.support import observe_support
-    document = json.loads(registration.read_text())
+    video_sha = json.loads(registration.read_text())["sourceVideoSha256"]
+    duration = json.loads(clock.read_text())["frames"]
+    window = Window(0.0, duration[-1]["sourceTimeSec"] - duration[0]["sourceTimeSec"])
+    frames = edge.review_frames(clip_video, window)
+    with llama_slot(a.llama_url):
+        return observe_support(a.llama_url, frames, video_sha)
+
+
+def _attach_support(asked, registration: Path, raw_path: Path, clock: Path) -> str:
+    """Add the observation when it survives the ankle check; otherwise record why not."""
     try:
-        duration = json.loads(clock.read_text())["frames"]
-        window = Window(0.0, duration[-1]["sourceTimeSec"] - duration[0]["sourceTimeSec"])
-        frames = edge.review_frames(clip_video, window)
-        with llama_slot(a.llama_url):
-            document["support"] = observe_support(a.llama_url, frames, document["sourceVideoSha256"])
+        document = json.loads(registration.read_text())
+        document["support"] = asked.result()
         trial = registration.with_suffix(".support.json")
         trial.write_text(json.dumps(document), encoding="utf-8")
         load_evidence(trial, raw=load_raw_clip(raw_path), clock_path=clock)
@@ -329,6 +336,9 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
             raise ValueError(f"source review {review.status}: {failed} {review.reason}".strip())
         row["sourceReview"] = "passed"
     from ..reconstruct.feco import measure
+    pool = ThreadPoolExecutor(1)
+    support = pool.submit(_ask_support, a, registration, video, clock)
+    pool.shutdown(wait=False)
     document = json.loads(registration.read_text())
     with timed("feco"):
         document["feco"] = run_on_card("feco", lambda: _feco_receipt(measure(video, document["pose"])), FECO_MIB)
@@ -347,8 +357,8 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict:
                              source_frame_clock=json.loads(clock.read_text()))
     raw = load_raw_clip(result.raw_path)
     load_evidence(registration, raw=raw, clock_path=clock)  # fail here, not after the other candidates
-    with timed("support"):
-        row["support"] = _attach_support(a, registration, video, result.raw_path, clock)
+    with timed("support"):  # only what is left after reconstruction
+        row["support"] = _attach_support(support, registration, result.raw_path, clock)
     return {**entry_base, "video_sha": "", "start_s": 0.0, "end_s": 0.0, "fps": fps,
             "raw_motion_path": str(result.raw_path), "registration_path": str(registration),
             "selected_clock_path": str(clock)}
@@ -370,9 +380,9 @@ def _feco_receipt(receipt: dict) -> dict:
     return receipt
 
 
-def _close_feco() -> None:
+def _close_feco(card: int | None = None) -> None:
     from ..reconstruct import feco
-    getattr(feco, "close", lambda: None)()  # the warm FECO worker, when this build has one
+    feco.close(card)
 
 
 resources.on_release("feco", _close_feco)

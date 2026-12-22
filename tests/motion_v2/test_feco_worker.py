@@ -51,13 +51,13 @@ def test_worker_reused_then_fallback_and_shared_cache(tmp_path, monkeypatch):
     try:
         first, second = measure(1), measure(2)
         assert first["result"]["pid"] == second["result"]["pid"]
-        worker = feco._WORKER
+        worker = feco._WORKERS[0]
         fallen = measure(9)  # the worker dies on it
         assert fallen["result"]["frames"] == 9 and fallen["result"]["pid"] != first["result"]["pid"]
         assert measure(3)["result"]["frames"] == 3  # a new worker
-        assert feco._WORKER is not worker
+        assert feco._WORKERS[0] is not worker
     finally:
-        worker = feco._WORKER
+        worker = feco._WORKERS[0]
         feco.close()
     assert worker.process.poll() is not None
-    assert measure(1) == first and feco._WORKER is None  # served from the shared store
+    assert measure(1) == first and not feco._WORKERS  # served from the shared store
