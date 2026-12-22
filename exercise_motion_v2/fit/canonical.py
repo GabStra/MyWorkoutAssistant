@@ -120,7 +120,8 @@ def bilateral_reference(points, names, execution, visibility=()):
             u, v = base[:, left] - base[:, a], base[:, right] - base[:, b]
             length = .5 * (np.linalg.norm(u, axis=1, keepdims=True) + np.linalg.norm(v, axis=1, keepdims=True))
             sl, sr = max(wl, 1e-3) ** SEEN_POWER, max(wr, 1e-3) ** SEEN_POWER
-            bone = _unit(sl * u + sr * (v - 2 * _project(v, axis))) * length
+            share = sl / (sl + sr)  # only the ratio counts: two unseen sides weigh the same, not nothing
+            bone = _unit(share * u + (1 - share) * (v - 2 * _project(v, axis))) * length
             result[:, left] = result[:, a] + bone
             result[:, right] = result[:, b] + bone - 2 * _project(bone, axis)
             a, b = left, right
@@ -284,7 +285,11 @@ def technique_target(pose, execution):
         # Planted feet do not move at all; vertical drift left in them would be absorbed by bending the knees.
         target += (np.median(centre, axis=0) - centre)[:, None]
     if feet_stay_down(replace(pose, execution=execution)):
+        # squaring the pelvis leaves its bones a few micrometres uneven, which playback rejects
         target = plant_mirrored(target, names, execution)
+        # Squaring the pelvis leaves its bones micrometres uneven, which playback rejects. Evened out last:
+        # doing it before planting moves the legs by far more than it repairs.
+        target = rig.forward(rig.observed_params(target, skeleton), skeleton)
     elif execution.stance == "stationary_bilateral":
         target = plant_feet(target, names)
     return replace(pose, joints=target, execution=execution, observed_joints=pose.joints)

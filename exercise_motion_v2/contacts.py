@@ -49,6 +49,13 @@ def trunk_joints(rows) -> tuple[str, ...]:
     return tuple(dict.fromkeys(joints))
 
 
+LIMBS = (("shoulder", ("elbow", "wrist", "hand")), ("hip", ("knee", "ankle", "foot")))
+
+
+def _fastest(path: np.ndarray) -> float:
+    return float(np.linalg.norm(np.diff(path, axis=0), axis=1).max(initial=0.0))
+
+
 def hold_trunk(points: np.ndarray, names, rows) -> np.ndarray:
     """A trunk that bears on a fixed support does not travel: one rigid transform per frame.
 
@@ -67,6 +74,17 @@ def hold_trunk(points: np.ndarray, names, rows) -> np.ndarray:
         u, _, vt = np.linalg.svd(shape.transpose(0, 2, 1) @ rest)   # Kabsch, one rotation per frame
         u[:, :, -1] *= np.linalg.det(u @ vt)[:, None]
         moved = moved @ (u @ vt)
+        # A limb turns with the trunk only where that does not speed it up: a turn that removes the
+        # reconstruction's wobble slows the fastest step of the hand or foot, one that invents motion raises it.
+        for anchor, chain in LIMBS:
+            for side in ("left", "right"):
+                limb = [f"{side}_{part}" for part in (anchor, *chain)]
+                if all(part in names for part in limb):
+                    root, *below = (names.index(part) for part in limb)
+                    end = below[1]  # wrist or ankle
+                    kept = moved[:, root, None] + points[:, below] - points[:, root, None]
+                    if _fastest(kept[:, 1]) < _fastest(moved[:, end]):
+                        moved[:, below] = kept
     return moved + np.median(centre, axis=0)
 
 

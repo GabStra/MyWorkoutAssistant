@@ -206,9 +206,42 @@ def hold_weight(points: np.ndarray, names, fps: float, *, loop: bool) -> np.ndar
     return place(gaussian_filter1d(maximum_filter1d(push, 4 * window + 1, mode=mode), window, mode=mode))
 
 
+def straighten_wrists(points: np.ndarray, names) -> np.ndarray:
+    """Unbend both wrists just far enough that neither weight passes into an arm or the body.
+
+    No detector sees the hand, so its bend is the least observed angle of the arm. One share serves the whole
+    clip and both sides, which keeps the grip steady and mirrored arms mirrored.
+    """
+    names = tuple(names)
+
+    def bent(share):
+        out = np.array(points)
+        for side in ("left", "right"):
+            elbow, wrist, hand = (names.index(f"{side}_{part}") for part in ("elbow", "wrist", "hand"))
+            forearm = out[:, wrist] - out[:, elbow]
+            forearm /= np.maximum(np.linalg.norm(forearm, axis=1, keepdims=True), 1e-9)
+            offset = out[:, hand] - out[:, wrist]
+            length = np.linalg.norm(offset, axis=1, keepdims=True)
+            aim = (1 - share) * forearm + share * offset / np.maximum(length, 1e-9)
+            out[:, hand] = out[:, wrist] + length * aim / np.maximum(np.linalg.norm(aim, axis=1, keepdims=True), 1e-9)
+        return out
+
+    def clear(joints):
+        return select_grip(joints, names).clearance_m >= 0.0
+
+    if clear(points) or not clear(bent(0.0)):  # nothing to gain, or the wrist is not the cause
+        return points
+    low, high = 0.0, 1.0
+    for _ in range(PASSES):
+        middle = (low + high) / 2
+        low, high = (middle, high) if clear(bent(middle)) else (low, middle)
+    return bent(low)
+
+
 def separate_dumbbells(points: np.ndarray, names, fps: float, *, loop: bool) -> np.ndarray:
     """Move two dumbbells apart where they would pass through each other; depth error brings the hands together."""
     names = tuple(names)
+    points = straighten_wrists(points, names)
     push = np.zeros(len(points))
     out = points
     for _ in range(PASSES):

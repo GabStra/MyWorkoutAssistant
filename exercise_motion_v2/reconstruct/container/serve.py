@@ -41,7 +41,16 @@ def run_job(demo, models: dict, job: dict) -> None:
                 *(["-s"] if job["static"] else [])]
     cfg = demo.parse_args_to_cfg()
     with _memoize_preprocess_get_batch():
-        demo.run_preprocess(cfg)
+        try:
+            demo.run_preprocess(cfg)
+        except AttributeError as exc:
+            # The image's visual odometry dereferences a two-view solve that found nothing, as it does when
+            # the frames have no parallax to measure: there is then no camera motion to recover.
+            if cfg.static_cam or "'matrix'" not in str(exc):
+                raise
+            sys.argv.append("-s")
+            cfg = demo.parse_args_to_cfg()
+            demo.run_preprocess(cfg)
     data = demo.load_data_dict(cfg)
     if str(cfg.ckpt_path) not in models:
         model = hydra.utils.instantiate(cfg.model, _recursive_=False)

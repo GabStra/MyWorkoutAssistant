@@ -455,14 +455,15 @@ def fit_rejections(folder: Path) -> int:
 
 
 def fit_failure(output: Path) -> str:
-    """Why the fit was turned down: the gate checks its candidates failed, as its manifest records them."""
-    reason = "the fit or its gates"
+    """Why the fit was turned down: the gate checks its candidates failed and the stages that raised."""
+    failed = []
     try:
         candidates = json.loads((output / "selection_manifest.json").read_text())["candidates"]
         failed = sorted({check for row in candidates for check in row.get("failedChecks", [])})
+        failed += sorted(set(json.loads((output / "v2_manifest.json").read_text()).get("failures", [])))
     except (OSError, ValueError, KeyError, TypeError):
-        return reason
-    return f"{reason}: {', '.join(failed)}" if failed else reason
+        pass  # the manifests are only the explanation
+    return f"the fit or its gates: {', '.join(failed)}" if failed else "the fit or its gates"
 
 
 def _report_rejections(path: Path) -> None:
