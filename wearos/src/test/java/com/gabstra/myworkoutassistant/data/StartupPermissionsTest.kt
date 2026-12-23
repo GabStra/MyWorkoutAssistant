@@ -17,9 +17,9 @@ class StartupPermissionsTest {
     private val context = RuntimeEnvironment.getApplication()
 
     @Test
-    fun `startup asks for every feature permission and notifications only until first prompted`() {
-        val first = missingStartupPermissions(context, notificationsPromptedBefore = false)
-        val later = missingStartupPermissions(context, notificationsPromptedBefore = true)
+    fun `startup asks for every feature permission and notifications until refused`() {
+        val first = missingStartupPermissions(context, notificationsDenied = false)
+        val later = missingStartupPermissions(context, notificationsDenied = true)
 
         assertTrue(Manifest.permission.BODY_SENSORS in first)
         assertTrue(Manifest.permission.ACTIVITY_RECOGNITION in first)

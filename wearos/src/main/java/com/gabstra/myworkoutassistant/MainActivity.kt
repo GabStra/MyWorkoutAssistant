@@ -138,6 +138,12 @@ class MainActivity : ComponentActivity() {
     private val startupPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
             // Nothing waits on the answer: every feature still checks its own permissions.
+            // Android offers a rationale only after a real "Don't allow", not after a dismissal.
+            if (results[Manifest.permission.POST_NOTIFICATIONS] == false &&
+                shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
+            ) {
+                FirstLaunchNotificationPermission.markDenied(this)
+            }
             Log.d("MainActivity", "Startup permissions: $results")
         }
 
@@ -349,17 +355,14 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Asks for everything still missing in one prompt. Android stops showing it for a permission
-     * the user keeps denying. Notifications are only asked once per install.
+     * the user keeps denying. Notifications are not asked again after a single refusal.
      */
     private fun requestMissingStartupPermissions() {
         val missing = missingStartupPermissions(
             context = this,
-            notificationsPromptedBefore = FirstLaunchNotificationPermission.hasPromptedBefore(this),
+            notificationsDenied = FirstLaunchNotificationPermission.hasBeenDenied(this),
         )
         if (missing.isEmpty()) return
-        if (Manifest.permission.POST_NOTIFICATIONS in missing) {
-            FirstLaunchNotificationPermission.markPrompted(this)
-        }
         startupPermissionLauncher.launch(missing.toTypedArray())
     }
 

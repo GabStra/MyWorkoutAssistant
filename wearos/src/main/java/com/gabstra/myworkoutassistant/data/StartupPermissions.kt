@@ -9,11 +9,11 @@ import com.gabstra.myworkoutassistant.samsung.samsungHeartRatePermission
 /**
  * Every runtime permission the app's features need, whether or not they are switched on yet.
  * Special-access settings (exact alarms, full-screen intent, system settings) cannot be part of
- * this prompt and keep their own in-app prompts. Notifications keep their one-ask-per-install rule.
+ * this prompt and keep their own in-app prompts. Notifications are left out once refused.
  */
 internal fun missingStartupPermissions(
     context: Context,
-    notificationsPromptedBefore: Boolean,
+    notificationsDenied: Boolean,
 ): List<String> = buildList {
     if (Build.VERSION.SDK_INT >= 36) add("android.permission.health.READ_HEART_RATE")
     // What the watch sensor needs below API 36, and what Samsung Health needs for this app.
@@ -24,5 +24,5 @@ internal fun missingStartupPermissions(
     add(Manifest.permission.ACCESS_COARSE_LOCATION)
     add(Manifest.permission.BLUETOOTH_SCAN)
     add(Manifest.permission.BLUETOOTH_CONNECT)
-    if (!notificationsPromptedBefore) add(Manifest.permission.POST_NOTIFICATIONS)
+    if (!notificationsDenied) add(Manifest.permission.POST_NOTIFICATIONS)
 }.distinct().filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
