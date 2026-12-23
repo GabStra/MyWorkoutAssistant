@@ -19,6 +19,12 @@ MIN_REST_FRAMES = 3
 STATIONS = ((0., -.05, .68, .55), (.60, .12, 1., .72), (1., -.25, .80, .35))
 
 
+def flat_pitch(native: NativeFoot) -> float:
+    """Ankle->toe pitch (radians) at which the heel and toe sole stations are level."""
+    run, rise = (native.toe_local_m - native.heel_local_m)[[0, 2]]
+    return float(-np.arctan2(rise, run))
+
+
 def heel_pitch(points: np.ndarray, names, side: str) -> np.ndarray:
     """(T,) pitch of the ankle->toe axis in radians."""
     ix = joint_index(names)

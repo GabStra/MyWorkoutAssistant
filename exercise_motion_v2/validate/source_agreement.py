@@ -18,6 +18,7 @@ HIDDEN_RATIO, FULL_RATIO = 0.7, 0.9   # shorter segment, image length / true len
 MIN_COVERAGE = 0.25                   # mean trust below this: the camera cannot judge the limb
 MEDIAN_GAP_DEG, TAIL_GAP_DEG = 20.0, 25.0
 SWAP_MARGIN_DEG = 10.0
+STRAIGHT_SEEN_DEG, STRAIGHT_TRUST, STRAIGHT_GAP_DEG = 20.0, 0.8, 30.0
 MOVING_RANGE_DEG, NEAR_EXTREME_FRACTION, TIMING_GAP_FRACTION = 20.0, 0.1, 0.15
 
 
@@ -91,6 +92,18 @@ def _extreme_timing(source_bend, exported_bend, trust, times):
     return result
 
 
+def _short_of_straight(source, solid, trust):
+    """Degrees the figure's joint stays bent (in 3D) where the camera sees the limb long and straight.
+
+    Image bends alone hide a bend made toward the camera. None with fewer than three such frames.
+    """
+    seen = _angle(*source)
+    frames = (seen <= STRAIGHT_SEEN_DEG) & (trust >= STRAIGHT_TRUST)
+    if frames.sum() < 3:
+        return None
+    return float(np.median(np.maximum(_angle(*solid)[frames] - seen[frames], 0.0)))
+
+
 def _judge(source, exported, trust, times):
     if np.mean(trust) < MIN_COVERAGE:
         return {"judged": False, "coverage": float(np.mean(trust))}
@@ -142,8 +155,15 @@ def source_agreement(points: np.ndarray, names, times_s: np.ndarray, obs: Observ
         limbs = {side: _limb(obs, points, names, times, chain) for side, chain in chains.items()}
         for side in SIDES:
             key = f"{side}_{limb}"
-            report["limbs"][key] = _judge(*limbs[side], times)
-            gaps += _gaps(key, report["limbs"][key], duration)
+            row = report["limbs"][key] = _judge(*limbs[side], times)
+            gaps += _gaps(key, row, duration)
+            ids = [names.index(joint) for joint in chains[side]]
+            solid = [points[:, b] - points[:, a] for a, b in zip(ids, ids[1:])]
+            short = _short_of_straight(limbs[side][0], solid, limbs[side][2])
+            if short is not None:
+                row["shortOfStraightDeg"] = short
+                if short > STRAIGHT_GAP_DEG:
+                    gaps.append(f"source_disagreement:{key}:short_of_straight:{short:.0f}deg")
         direct, swapped = _swap_evidence(limbs)
         report[limb + "Sides"] = {"directionErrorDeg": direct, "swappedDirectionErrorDeg": swapped}
         if direct is not None and swapped is not None and swapped < direct - SWAP_MARGIN_DEG:

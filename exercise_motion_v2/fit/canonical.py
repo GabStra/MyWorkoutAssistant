@@ -10,9 +10,9 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..contacts import two_bone
+from ..contacts import sole_pitch, two_bone
 
-from ..contracts import hips_tilted
+from ..contracts import Check, hips_tilted
 
 
 def sagittal_reflect(points: np.ndarray, root: np.ndarray, normal: np.ndarray) -> np.ndarray:
@@ -223,12 +223,44 @@ def plant_mirrored(points, names, execution, rigid=None):
     return bilateral_reference(planted, names, replace(execution, torso="unconstrained", arms="unconstrained"))
 
 
+UPRIGHT = .5            # hip->ankle this far from level stands on its foot; a lying leg says nothing about its knee
+LEVEL_SOLE_DEG = 4.     # about 1.5 cm between heel and toe of the sole
+KNEE_ASIDE_M = .03
+
+
+def _over_toes(root, end, hint, heading):
+    """The knee's bend direction: toward the toes, so the leg folds in the plane its planted foot points along.
+
+    One camera cannot see a knee moving toward or away from it, and on a nearly straight leg that guess
+    alone would choose which way a planted leg folds. How far it folds still comes from the reconstruction.
+    """
+    axis = _unit(end - root)
+    toes = heading - axis * np.sum(axis * heading, axis=1, keepdims=True)
+    return np.where(axis[:, 1:2] < -UPRIGHT, toes, hint)
+
+
+def planted_leg_checks(points, names, sides) -> tuple[Check, ...]:
+    """Soles on the floor lie flat, and each knee stays in the plane of its hip, ankle and toes."""
+    pitch, aside = 0., 0.
+    for side in sides:
+        hip, knee, ankle, foot = (points[:, names.index(f"{side}_{p}")] for p in ("hip", "knee", "ankle", "foot"))
+        sole = _unit(foot - ankle)
+        pitch = max(pitch, float(np.degrees(np.abs(np.arcsin(sole[:, 1]) - sole_pitch(side)).max())))
+        axis, heading = _unit(ankle - hip), _unit(sole * [1., 0., 1.])
+        normal = np.cross(axis, heading)
+        size = np.linalg.norm(normal, axis=1)
+        offset = np.abs(np.sum((knee - hip) * normal, axis=1)) / np.maximum(size, 1e-9)
+        aside = max(aside, float(np.max(offset, initial=0., where=axis[:, 1] < -UPRIGHT)))
+    return (Check("plantedSoleLevel", pitch <= LEVEL_SOLE_DEG, pitch, LEVEL_SOLE_DEG, "fit.canonical"),
+            Check("plantedKneeOverToes", aside <= KNEE_ASIDE_M, aside, KNEE_ASIDE_M, "fit.canonical"))
+
+
 def plant_feet(points, names, sides=("left", "right"), raised=()):
     """Keep each planted sole still and flat; knees take up the difference with unchanged bone lengths.
 
-    Monocular feet tend to pitch with the shin. A planted sole has one orientation: the flattest the clip
-    shows (90th percentile of the ankle-to-toe pitch), at the median heading and ankle position. A ``raised``
-    foot rests on something that is not the floor and keeps its median pitch. A frame
+    Monocular feet tend to pitch with the shin, so their pitch is not evidence. A sole on the floor is flat,
+    at the median heading and ankle position, and its knee folds over its toes. A ``raised`` foot rests on
+    something that is not the floor and keeps its median pitch and reconstructed knee. A frame
     whose hip is then farther than the leg is long lowers the whole body by the shortfall.
     """
     legs = []
@@ -236,27 +268,31 @@ def plant_feet(points, names, sides=("left", "right"), raised=()):
         hip, knee, ankle, foot = (names.index(f"{side}_{part}") for part in ("hip", "knee", "ankle", "foot"))
         sole = points[:, foot] - points[:, ankle]
         length = np.median(np.linalg.norm(sole, axis=1))
-        pitch = np.percentile(np.arcsin(np.clip(_unit(sole)[:, 1], -1., 1.)), 50 if side in raised else 90)
+        pitch = (np.median(np.arcsin(np.clip(_unit(sole)[:, 1], -1., 1.))) if side in raised
+                 else sole_pitch(side))
         heading = _unit(np.median(_unit(sole * [1., 0., 1.]), axis=0))
         planted = np.median(points[:, ankle], axis=0)
         vector = length * (np.cos(pitch) * heading + np.sin(pitch) * np.array([0., 1., 0.]))
         upper = np.median(np.linalg.norm(points[:, knee] - points[:, hip], axis=1))
         lower = np.median(np.linalg.norm(points[:, ankle] - points[:, knee], axis=1))
-        legs.append((hip, knee, ankle, foot, planted, vector, upper, lower))
+        legs.append((hip, knee, ankle, foot, planted, vector, upper, lower, side in raised))
     drop = np.zeros(len(points))
-    for hip, _, _, _, planted, _, upper, lower in legs:
+    for hip, _, _, _, planted, _, upper, lower, _ in legs:
         offset = points[:, hip] - planted
         rise = np.sqrt(np.maximum((upper + lower - 1e-6) ** 2 - np.sum(offset[:, [0, 2]] ** 2, axis=1), 0.))
         drop = np.maximum(drop, offset[:, 1] - rise)
     out = points.copy()
     out[..., 1] -= drop[:, None]
-    for hip, knee, ankle, foot, planted, vector, upper, lower in legs:
+    for hip, knee, ankle, foot, planted, vector, upper, lower, free in legs:
         root = out[:, hip]
         reach = np.linalg.norm(planted - root, axis=1, keepdims=True)
         u = (planted - root) / np.maximum(reach, 1e-9)
         distance = np.clip(reach, abs(upper - lower) + 1e-4, upper + lower - 1e-6)
         out[:, ankle] = root + distance * u
-        out[:, knee] = two_bone(root, out[:, ankle], points[:, knee] - points[:, hip], upper, lower)
+        hint = points[:, knee] - points[:, hip]
+        if not free:
+            hint = _over_toes(root, out[:, ankle], hint, vector[None] / np.linalg.norm(vector))
+        out[:, knee] = two_bone(root, out[:, ankle], hint, upper, lower)
         out[:, foot] = out[:, ankle] + vector
     return out
 

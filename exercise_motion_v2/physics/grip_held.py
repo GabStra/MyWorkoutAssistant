@@ -27,6 +27,7 @@ ANCHOR_REACH_M, ANCHOR_RISE_M = .65, .55
 LEVEL_TRAVEL_M = .15               # hand height range that reveals a high or low pulley
 RING_ANCHOR_RISE_M = 1.2
 CABLE_RADIUS_M = .006
+REACH_STEP_M = .05
 UP = np.array([0., 1., 0.])
 
 
@@ -97,8 +98,13 @@ def _anchor(points, names, center, side: str | None, level: str | None = None) -
                "behind": [-facing]}.get(side, [forward, -forward, lateral, -lateral])
     middle = np.median(center, axis=0)
     options = []
-    for offset in offsets:
-        anchor = middle + offset * ANCHOR_REACH_M
+    # A cable resists the way the hands travel: working up and down, its pulley stands as close as the body
+    # allows; working level, it stands at a distance.
+    travel = np.ptp(center - shoulders, axis=0)
+    upright = level in ("high", "low") and travel[1] > np.hypot(travel[0], travel[2])
+    reaches = np.arange(0., ANCHOR_REACH_M, REACH_STEP_M) if upright else [ANCHOR_REACH_M]
+    for offset, reach_m in ((o, r) for r in reaches for o in offsets):
+        anchor = middle + offset * reach_m
         height = level if level in ("high", "low") else None
         if height is None and level is None and np.ptp(center[:, 1]) > LEVEL_TRAVEL_M:
             height = "high" if np.median(center[:, 1] - shoulders[:, 1]) < 0 else "low"

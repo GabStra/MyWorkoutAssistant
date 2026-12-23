@@ -70,11 +70,20 @@ def seam_checks(art: Artifact, seam: Mapping[str, Any] | None) -> list[Check]:
 
 
 def seam_known_gaps(art: Artifact, seam: Mapping[str, Any] | None) -> tuple[str, ...]:
-    """The seam step the loop tolerates but must show: large against both the clip's own steps and the body."""
-    if not art.cyclic or seam is None:
+    """What the loop tolerates but must show: a change of speed at the restart, and a large seam step."""
+    if not art.cyclic:
         return ()
-    body = seam["endpointMaxDistance"] / _body_height(art.joints)
-    if seam["seamToMedianStepRatio"] > policy.SEAM_STEP_RATIO and body > policy.SEAM_STEP_BODY_RATIO:
-        return (f"loop_bridge_step:{seam['endpointJoint']}:{seam['endpointMaxDistance'] * 1000:.2f}mm:"
-                f"{seam['seamToMedianStepRatio']:.2f}x_median_step",)
-    return ()
+    points = art.joints
+    # The restart is judged against the speed beside it, and against the sharpest change inside the cycle.
+    pace = 0.5 * (points[1] - points[0] + points[-1] - points[-2])
+    at_seam = np.linalg.norm(points[0] - points[-1] - pace, axis=-1)
+    inside = np.linalg.norm(np.diff(points, 2, axis=0), axis=-1).max(axis=0, initial=0.0)
+    hitch = float(np.max(at_seam - inside))
+    gaps = (f"loop_restart_hitch:{100 * hitch:.1f}cm",) if hitch > policy.SEAM_HITCH_VISIBLE_M else ()
+    if seam is None:
+        return gaps
+    ratio = seam["endpointMaxDistance"] / _body_height(art.joints)
+    if seam["seamToMedianStepRatio"] > policy.SEAM_STEP_RATIO and ratio > policy.SEAM_STEP_BODY_RATIO:
+        return (*gaps, f"loop_bridge_step:{seam['endpointJoint']}:{seam['endpointMaxDistance'] * 1000:.2f}mm:"
+                       f"{seam['seamToMedianStepRatio']:.2f}x_median_step")
+    return gaps

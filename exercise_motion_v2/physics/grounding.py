@@ -143,3 +143,34 @@ def ground_legs(points: np.ndarray, names, plan: SupportPlan, *, fps: float = 30
         wrist[:, 1] += _vertical_shift(wrist[:, 1] - plan.floor_y - BODY_CONTACT_HEIGHT_M[name], mask, fps)
         solve_arm(out, names, name.removesuffix("_wrist"), wrist)
     return out
+
+
+HEAD_CLEARANCE_M = FLOOR_LIMIT_M / 2  # half the floor allowance stays for the curve between knots
+
+
+def keep_head_above_floor(points: np.ndarray, names, floor_y: float) -> np.ndarray:
+    """Turn the neck and head up about their parent wherever they sink under the floor; bone lengths stay.
+
+    Grounding rests the trunk surface and the soles on the floor, and nothing else holds the head over it.
+    """
+    out = points.copy()
+    ix = joint_index(names)
+    lowest = floor_y - HEAD_CLEARANCE_M
+    for parent, joint, carried in (("spine3", "neck", ("head",)), ("neck", "head", ())):
+        if parent not in ix or joint not in ix:
+            continue
+        bone = out[:, ix[joint]] - out[:, ix[parent]]
+        low = out[:, ix[joint], 1] < lowest
+        if not low.any():
+            continue
+        length = np.linalg.norm(bone[low], axis=1)
+        rise = np.minimum(lowest - out[low, ix[parent], 1], length)
+        flat = bone[low][:, [0, 2]]
+        flat *= (np.sqrt(np.maximum(length ** 2 - rise ** 2, 0.0))
+                 / np.maximum(np.linalg.norm(flat, axis=1), 1e-12))[:, None]
+        turned = np.stack([flat[:, 0], rise, flat[:, 1]], axis=1)
+        shift = turned - bone[low]
+        for name in (joint, *carried):
+            if name in ix:
+                out[low, ix[name]] += shift
+    return out

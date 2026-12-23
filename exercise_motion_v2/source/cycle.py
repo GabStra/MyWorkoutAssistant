@@ -162,7 +162,22 @@ def propose_cycles(points, names, fps, *, phase=None, max_candidates=5):
     return _best_distinct(sorted(found, key=lambda c: c[:3]), max_candidates, scale)
 
 
-def closest_repetition(points, names, fps, *, phase=None, defining=None) -> Cycle | None:
+def restart_mismatch(points, start, stop):
+    """How far looping [start, stop) is from continuing its own motion: the worst joint's step change at the
+    restart, so both the pose and the velocity of the two ends count."""
+    window = points[start:stop]
+    pace = 0.5 * (window[1] - window[0] + window[-1] - window[-2])
+    return float(np.linalg.norm(window[0] - window[-1] - pace, axis=-1).max())
+
+
+def matched_repetition(points, names, fps, *, phase=None) -> Cycle | None:
+    """The full-travel repetition that restarts most smoothly, or None when none keeps the range."""
+    smooth = gaussian_filter1d(points, max(0.5, fps * 0.04), axis=0)
+    return closest_repetition(points, names, fps, phase=phase,
+                              mismatch=lambda start, stop: restart_mismatch(smooth, start, stop))
+
+
+def closest_repetition(points, names, fps, *, phase=None, defining=None, mismatch=None) -> Cycle | None:
     """The full-travel repetition whose endpoints agree best, for a clip where no interval closes.
 
     Source joints are too noisy to pass the seam gates in every clip, but a window padded with idle or
@@ -181,15 +196,16 @@ def closest_repetition(points, names, fps, *, phase=None, defining=None) -> Cycl
         moving = range_joints(travel, body_scale(points, names))
     if not moving.any():
         return None
-    pairs = sorted((_endpoint_gap(points, start, stop), -(stop - start), start, stop)
+    mismatch = mismatch or (lambda start, stop: _endpoint_gap(points, start, stop))
+    pairs = sorted((mismatch(start, stop), -(stop - start), start, stop)
                    for start in range(count - minimum) for stop in range(start + minimum, count + 1))
-    for gap, _, start, stop in pairs:
+    for _, _, start, stop in pairs:
         closing = track[stop:stop + 1] if stop < count else track[start:start + 1]
         if (np.all(np.linalg.norm(np.ptp(features[start:stop], axis=0), axis=-1)[moving]
                    >= RANGE_RETENTION * travel[moving])
                 and is_single_repetition(np.concatenate([track[start:stop], closing]))):
             score = _score(points, smoothed_velocity(points, fps), start, stop, fps, body_scale(points, names))
-            return Cycle(start, stop, float(score), gap)
+            return Cycle(start, stop, float(score), _endpoint_gap(points, start, stop))
     return None
 
 

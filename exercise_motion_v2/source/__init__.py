@@ -2,7 +2,7 @@
 from .repetition import alternating_spans, measured_complete, MARGIN_S, MAX_UNMEASURED_S, longest_shot, mirrored_parts, repetition_span, repetition_spans, shots
 from .articulation import FitReport
 from .build import SourceResult, analyze, clean_track, slice_track
-from .cycle import Cycle, closest_repetition, covering_cycles, propose_alternating_cycles, propose_cycles, whole_clip_cycle
+from .cycle import Cycle, closest_repetition, covering_cycles, matched_repetition, propose_alternating_cycles, propose_cycles, whole_clip_cycle
 from .edge import build_source
 from .inferred_side import find_clean_side, inferred_clock, mirrored_loop
 from .evidence import load_evidence

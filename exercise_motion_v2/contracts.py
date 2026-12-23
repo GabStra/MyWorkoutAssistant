@@ -93,6 +93,8 @@ class SourceClip:
     anchor_level: str | None = None
     held_limbs: tuple[str, ...] = ()  # alternating loop: one side measured, the other mirrored from it
     bar_position: str | None = None  # declared resting place of a barbell on the trunk
+    grip: str | None = None          # declared palm direction on a dumbbell
+    cable_handle: str | None = None  # declared 'single' handle held in both hands, else a bar or one each
     contacts: tuple = ()             # declared (part, count, on, onBodyPart, role, when) rows; see contacts.py
 
 
@@ -114,6 +116,8 @@ class PoseTrack:
     source_repairs: tuple = ()  # source defects detected, repaired or kept
     hold: bool = False               # static hold: the playback is a near-still loop
     bar_position: str | None = None  # declared resting place of a barbell on the trunk
+    grip: str | None = None          # declared palm direction on a dumbbell
+    cable_handle: str | None = None  # declared 'single' handle held in both hands, else a bar or one each
     resting: tuple = ()              # declared soles to anchor: (joint, "floor" | "surface"), sides from the source
     unenforced_contacts: tuple = ()  # declared contacts the movement does not hold; reported, never dropped
     visibility: tuple = ()           # (joint, median detector confidence over the clip): what the camera saw

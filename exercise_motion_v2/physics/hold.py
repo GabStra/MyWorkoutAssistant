@@ -147,8 +147,11 @@ def separating_direction(points, names, choice, centre, fps: float, *, loop: boo
     return direction / np.maximum(np.linalg.norm(direction, axis=1, keepdims=True), 1e-9)
 
 
+CLASPED_HALF_M = .04               # half the distance between two fists stacked on one handle
+
+
 def hold_bar(points: np.ndarray, names, fps: float, *, loop: bool, kind: str = "BARBELL",
-                   anchor: tuple = (), rest: str | None = None) -> np.ndarray:
+                   anchor: tuple = (), rest: str | None = None, clasped: bool = False) -> np.ndarray:
     """Joints whose palms keep the clip's median spacing with the implement pushed just clear of the body.
 
     A declared ``rest`` place overrides the observed hand path: depth error cannot put a racked bar elsewhere.
@@ -159,6 +162,8 @@ def hold_bar(points: np.ndarray, names, fps: float, *, loop: bool, kind: str = "
     left, right = (palm_center(points, names, side) for side in ("left", "right"))
     half = .5 * float(np.median(np.linalg.norm(right - left, axis=1)))
     across = (right - left) / np.linalg.norm(right - left, axis=1, keepdims=True)
+    if clasped:  # both fists on one handle
+        half = CLASPED_HALF_M
     centre = .5 * (left + right)
     elbows = None
     if rest:
@@ -206,7 +211,7 @@ def hold_weight(points: np.ndarray, names, fps: float, *, loop: bool) -> np.ndar
     return place(gaussian_filter1d(maximum_filter1d(push, 4 * window + 1, mode=mode), window, mode=mode))
 
 
-def straighten_wrists(points: np.ndarray, names) -> np.ndarray:
+def straighten_wrists(points: np.ndarray, names, grip: str | None = None) -> np.ndarray:
     """Unbend both wrists just far enough that neither weight passes into an arm or the body.
 
     No detector sees the hand, so its bend is the least observed angle of the arm. One share serves the whole
@@ -227,7 +232,7 @@ def straighten_wrists(points: np.ndarray, names) -> np.ndarray:
         return out
 
     def clear(joints):
-        return select_grip(joints, names).clearance_m >= 0.0
+        return select_grip(joints, names, stated=grip).clearance_m >= 0.0
 
     if clear(points) or not clear(bent(0.0)):  # nothing to gain, or the wrist is not the cause
         return points
@@ -238,15 +243,16 @@ def straighten_wrists(points: np.ndarray, names) -> np.ndarray:
     return bent(low)
 
 
-def separate_dumbbells(points: np.ndarray, names, fps: float, *, loop: bool) -> np.ndarray:
+def separate_dumbbells(points: np.ndarray, names, fps: float, *, loop: bool,
+                       grip: str | None = None) -> np.ndarray:
     """Move two dumbbells apart where they would pass through each other; depth error brings the hands together."""
     names = tuple(names)
-    points = straighten_wrists(points, names)
+    points = straighten_wrists(points, names, grip)
     push = np.zeros(len(points))
     out = points
     for _ in range(PASSES):
-        grip = select_grip(out, names)
-        short = np.maximum(CLEARANCE_M - grip.pair_m, 0.)
+        chosen = select_grip(out, names, stated=grip)
+        short = np.maximum(CLEARANCE_M - chosen.pair_m, 0.)
         if not short.any():
             break
         push += short

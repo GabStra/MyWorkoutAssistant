@@ -107,3 +107,35 @@ def match_visible_extension(track: PoseTrack, source_time_s, pose: Pose2D, camer
             points[changed, names.index(hand)] += (wrist - points[:, w])[changed]
         points[changed, e], points[changed, w] = elbow[changed], wrist[changed]
     return replace(track, joints=points)
+
+
+AGREEMENT_FLOOR_M = 0.02  # detector jitter: limbs closer to the image than this count alike
+LIMB_CHAINS = (("shoulder", "elbow", "wrist"), ("hip", "knee", "ankle"))
+
+
+def image_agreement(track: PoseTrack, source_time_s, pose: Pose2D, camera: Camera) -> dict[str, float]:
+    """Per limb joint, how well the reconstruction's limb lands where the detector saw it, in (0, 1].
+
+    Measured from the limb's own shoulder or hip, so a shifted body does not count against it, and one
+    value per limb, so two sides are never mixed bone by bone. A share proportional to the fourth power of
+    this value weighs two sides by their inverse squared errors.
+    """
+    names, idx = track.joint_names, index_of(track.joint_names)
+    points = to_camera(track.joints, camera)
+    camera = recentered(camera, points, names, pose, source_time_s, ALIGNMENT_JOINTS)
+    result = {}
+    for side in ("left", "right"):
+        for chain in LIMB_CHAINS:
+            joints = [f"{side}_{part}" for part in chain]
+            if not all(j in idx for j in joints):
+                continue
+            ids = [idx[j] for j in joints]
+            xy, seen = observe(pose, camera, names, ids, source_time_s)
+            used = np.min(seen, axis=1) > 0
+            if not used.any():
+                continue
+            offset = (xy - xy[:, :1]) - (points[:, ids, :2] - points[:, ids[:1], :2])
+            error = float(np.sqrt(np.mean(np.median(np.sum(offset[used, 1:] ** 2, axis=-1), axis=0))))
+            share = (AGREEMENT_FLOOR_M ** 2 / (AGREEMENT_FLOOR_M ** 2 + error ** 2)) ** 0.25
+            result.update({joint: share for joint in joints[1:]})
+    return result

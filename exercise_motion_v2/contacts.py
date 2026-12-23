@@ -8,6 +8,13 @@ from __future__ import annotations
 import numpy as np
 
 
+def sole_pitch(side: str) -> float:
+    """Ankle->toe pitch (radians) of a flat sole, from the native foot's heel and toe."""
+    from .physics.native_foot import load_native_feet
+    from .physics.shoe import flat_pitch
+    return flat_pitch(load_native_feet()[side])
+
+
 def two_bone(root, end, bend_hint, upper, lower):
     """Middle joint (T,3) of a two-bone limb between ``root`` and a reachable ``end``.
 

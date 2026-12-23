@@ -45,7 +45,9 @@ BAR_POSITIONS = ("upper_back", "front_rack", "in_hands", "other")
 NO_BAR_POSITION = "barbell definition has no barPosition; draft it again with the definition command"
 # Where the pulley is, seen from the person. Motion alone cannot show it: a press resisting rotation moves
 # straight forward while the cable pulls from the side.
-CABLE_CHOICES = {"cableFrom": ("front", "behind", "side"), "cableHeight": ("high", "middle", "low")}
+CABLE_CHOICES = {"cableFrom": ("front", "behind", "side"), "cableHeight": ("high", "middle", "low"),
+                 "cableHandle": ("bar", "single")}
+GRIP_CHOICES = {"grip": ("neutral", "pronated", "supinated")}
 REGIONS = ("upper_limb", "lower_limb", "torso", "hips")
 MAX_CONTACTS = 8
 SENTENCES = ("definingAction", "validStartState", "validEndState")
@@ -101,6 +103,10 @@ def _uses_cable(primary: Mapping | None) -> bool:
     return bool(primary) and primary.get("type") in ("CABLE", "PLATELOADEDCABLE")
 
 
+def _uses_dumbbell(primary: Mapping | None) -> bool:
+    return bool(primary) and str(primary.get("type", "")).startswith("DUMBBELL")
+
+
 def draft_schema(exercise: Mapping) -> dict:
     text = {"type": "string", "minLength": TEXT_MIN, "maxLength": TEXT_MAX}
 
@@ -125,6 +131,8 @@ def draft_schema(exercise: Mapping) -> dict:
         properties["barPosition"] = enum(BAR_POSITIONS)
     if _uses_cable(exercise["primaryEquipment"]):
         properties.update({k: enum(v) for k, v in CABLE_CHOICES.items()})
+    if _uses_dumbbell(exercise["primaryEquipment"]):
+        properties.update({k: enum(v) for k, v in GRIP_CHOICES.items()})
     return {"type": "object", "properties": properties, "required": list(properties)}
 
 
@@ -135,7 +143,10 @@ BAR_PROMPT = ("barPosition is where the barbell is carried: 'upper_back' resting
 
 CABLE_PROMPT = ("cableFrom is where the pulley stands, seen from the person: 'front', 'behind' or 'side' (the person "
                 "stands side-on to it). cableHeight is the pulley's height: 'high' above the shoulders, 'middle' "
-                "around the chest or waist, 'low' near the floor.\n")
+                "around the chest or waist, 'low' near the floor. cableHandle is 'single' when both hands clasp one handle, "
+                "else 'bar' (a bar, rope or one handle per hand).\n")
+GRIP_PROMPT = ("grip is how the palms face on the weights: 'neutral' facing each other or the body (also a lateral "
+               "raise performed thumbs forward), 'pronated' or 'supinated' when the handles lie across the body.\n")
 
 
 def draft_prompt(exercise: Mapping) -> str:
@@ -154,6 +165,7 @@ def draft_prompt(exercise: Mapping) -> str:
             "sentences under 220 characters that never describe the same limb two ways.\n"
             + (BAR_PROMPT if _uses_barbell(exercise["primaryEquipment"]) else "")
             + (CABLE_PROMPT if _uses_cable(exercise["primaryEquipment"]) else "")
+            + (GRIP_PROMPT if _uses_dumbbell(exercise["primaryEquipment"]) else "")
             + json.dumps(facts, sort_keys=True))
 
 
@@ -199,9 +211,16 @@ def _checked(reply: Mapping, barbell: bool, cable: bool = False) -> dict:
             raise DefinitionError(f"barPosition must be one of {BAR_POSITIONS}, got {reply.get('barPosition')!r}")
         out["barPosition"] = reply["barPosition"]
     for key, allowed in CABLE_CHOICES.items() if cable else ():
+        if key == "cableHandle" and key not in reply:  # definitions approved before it was asked
+            continue
         if reply.get(key) not in allowed:
             raise DefinitionError(f"{key} must be one of {allowed}, got {reply.get(key)!r}")
         out[key] = reply[key]
+    for key, allowed in GRIP_CHOICES.items():
+        if key in reply:
+            if reply[key] not in allowed:
+                raise DefinitionError(f"{key} must be one of {allowed}, got {reply[key]!r}")
+            out[key] = reply[key]
     return out
 
 
@@ -246,7 +265,7 @@ def build_contract(exercise: Mapping, reply: Mapping) -> dict:
                   "contacts": choice.pop("contacts")}
     if "barPosition" in choice:
         definition["barPosition"] = choice["barPosition"]
-    definition.update({k: choice[k] for k in CABLE_CHOICES if k in choice})
+    definition.update({k: choice[k] for k in (*CABLE_CHOICES, *GRIP_CHOICES) if k in choice})
     observable = {"schemaVersion": 1, "primaryMovingRegions": choice["primaryMovingRegions"],
                   "referenceRegions": choice["referenceRegions"], "primaryAxis": choice.pop("primaryAxis"),
                   "motionPattern": choice.pop("motionPattern"), "requiresReturnToStart": returns,

@@ -20,7 +20,7 @@ from ..discovery.contract import is_trusted_definition
 from ..discovery.definition import BAR_POSITIONS, NO_BAR_POSITION
 from ..implements import equipment_kinds
 from ..publish.library import sha
-from ..source import build_source, closest_repetition, covering_cycles, find_clean_side, propose_alternating_cycles, propose_cycles
+from ..source import build_source, closest_repetition, covering_cycles, find_clean_side, matched_repetition, propose_alternating_cycles, propose_cycles
 from ..stages import StageRunner
 
 
@@ -49,7 +49,7 @@ def _alternating_windows(clip: SourceClip, inputs: Mapping[str, str], count: int
     return [replace(clip, start_s=(first + c.start) / fps, end_s=(first + c.stop) / fps) for c in loops]
 
 
-def _cycles(clip: SourceClip, result):
+def _cycles(clip: SourceClip, result, count: int):
     """Full repetition windows. With planted feet, reconstruction drift is removed first so one can close."""
     names, points, fps = tuple(result.track.joint_names), result.track.joints, result.raw.fps
     cycles = result.cycles
@@ -57,11 +57,15 @@ def _cycles(clip: SourceClip, result):
         ankles = points[:, [names.index("left_ankle"), names.index("right_ankle")]].mean(axis=1)
         points = points - (ankles - np.median(ankles, axis=0))[:, None]
         cycles = propose_cycles(points, names, fps, phase=result.phase)
-    covering = covering_cycles(points, names, fps, cycles, phase=result.phase)
-    if covering:
-        return covering
-    closest = closest_repetition(points, names, fps, phase=result.phase)
-    return [closest] if closest else []
+    found = covering_cycles(points, names, fps, cycles, phase=result.phase)[:count]
+    if not found:
+        closest = closest_repetition(points, names, fps, phase=result.phase)
+        found = [closest] if closest else []
+    # Also offer the cut whose ends agree in pose and velocity; the gates and the score choose between them.
+    matched = matched_repetition(points, names, fps, phase=result.phase)
+    if matched and (matched.start, matched.stop) not in [(0, len(points)), *((c.start, c.stop) for c in found)]:
+        found.append(matched)
+    return found
 
 
 def reconstruct_with(backend_spec: str, work_dir: Path) -> Callable[..., Path]:
@@ -133,7 +137,8 @@ def _bind_contract(entry: dict) -> None:
         entry["equipment"] = kinds
         entry["contract_sha"] = sha(contract)
         for key, stated, field in (("anchorSide", "cableFrom", "anchor_side"),
-                                   ("anchorLevel", "cableHeight", "anchor_level")):
+                                   ("anchorLevel", "cableHeight", "anchor_level"),
+                                   ("grip", "grip", "grip"), ("cableHandle", "cableHandle", "cable_handle")):
             if value := contract.get(key) or context.get(key) or definition.get(stated):
                 entry[field] = value
         if "BARBELL" in kinds:
@@ -211,5 +216,5 @@ def load_clips(manifest: Path, cycles: int = 0,
         if cycles > 0 and clip.completion_mode != "stable_hold":  # a hold is its whole window
             result = build_source(*source_paths(clip, inputs), cache=cache)
             fps = result.raw.fps
-            clips += [replace(clip, start_s=c.start / fps, end_s=c.stop / fps) for c in _cycles(clip, result)[:cycles]]
+            clips += [replace(clip, start_s=c.start / fps, end_s=c.stop / fps) for c in _cycles(clip, result, cycles)]
     return clips, inputs
