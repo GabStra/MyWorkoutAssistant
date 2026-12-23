@@ -36,6 +36,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -305,6 +306,9 @@ fun HeartRateCircularChart(
         onCycleSource
     )
 }
+
+/** How long a long press shows the source name before returning to the chosen readout. */
+private const val HeartRateSourceRevealMillis = 2_000L
 
 /** Space kept between the indicator's outer edge and the round screen's chord. */
 private val HeartRateIndicatorEdgeInset = 6.dp
@@ -733,7 +737,16 @@ private fun HeartRateView(
     onCycleSource: (() -> Unit)?
 ) {
     val screenState by appViewModel.screenState.collectAsState()
-    val displayMode = screenState.hrDisplayMode
+    // A long press can switch between sources showing near-identical numbers, so name the new one.
+    var sourceRevealRequest by remember { mutableIntStateOf(0) }
+    var revealSource by remember { mutableStateOf(false) }
+    LaunchedEffect(sourceRevealRequest) {
+        if (sourceRevealRequest == 0) return@LaunchedEffect
+        revealSource = true
+        delay(HeartRateSourceRevealMillis)
+        revealSource = false
+    }
+    val displayMode = if (revealSource) 2 else screenState.hrDisplayMode
     val workoutSource by appViewModel.activeHeartRateSource.collectAsState()
     val workoutSources by appViewModel.availableHeartRateSources.collectAsState()
     val activeSource = if (onCycleSource != null) sourceOverride else workoutSource
@@ -785,11 +798,13 @@ private fun HeartRateView(
 
     val onSwitchClick = remember(appViewModel, context) {
         {
+            revealSource = false
             appViewModel.switchHrDisplayMode()
             hapticsViewModel.doGentleVibration()
         }
     }
     val onChangeSource = {
+        sourceRevealRequest++
         if (onCycleSource != null) {
             onCycleSource()
         } else if (workoutSources.size > 1) {
