@@ -20,6 +20,11 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30])
 class CompletionRecoveryMigrationTest {
+    private val addedColumns = setOf(
+        "completionSessionStart", "cyclingPowerSamples", "recordedWorkoutName",
+        "recordedPrescriptionLabel", "recordedPrescriptionOrdinal",
+    )
+
     @Test
     fun migrationPreservesHistoryAndCreatesLocalIntentTable() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -44,6 +49,7 @@ class CompletionRecoveryMigrationTest {
             raw.execSQL("DROP TABLE completion_sync_journal")
             raw.execSQL("DROP TABLE incoming_sync_fence")
             raw.execSQL("DROP TABLE retired_sync_sender")
+            raw.execSQL("DROP TABLE workout_history_deletion")
             val schema = raw.rawQuery("SELECT sql FROM sqlite_master WHERE type='table' AND name='workout_history'", null).use {
                 check(it.moveToFirst()); it.getString(0)
             }
@@ -51,12 +57,15 @@ class CompletionRecoveryMigrationTest {
                 .replace("`workout_history`", "`workout_history_previous`")
                 .replace(", `completionSessionStart` TEXT", "")
                 .replace(", `cyclingPowerSamples` TEXT NOT NULL", "")
-            check(oldSchema != schema && !oldSchema.contains("completionSessionStart"))
+                .replace(", `recordedWorkoutName` TEXT", "")
+                .replace(", `recordedPrescriptionLabel` TEXT", "")
+                .replace(", `recordedPrescriptionOrdinal` INTEGER", "")
+            check(oldSchema != schema && addedColumns.none { it in oldSchema })
             val columns = raw.rawQuery("PRAGMA table_info(workout_history)", null).use { cursor ->
                 val result = mutableListOf<String>()
                 while (cursor.moveToNext()) {
                     val column = cursor.getString(1)
-                    if (column != "completionSessionStart" && column != "cyclingPowerSamples") result.add("`$column`")
+                    if (column !in addedColumns) result.add("`$column`")
                 }
                 result.joinToString(", ")
             }
@@ -69,10 +78,11 @@ class CompletionRecoveryMigrationTest {
             raw.close()
 
             val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-                .addMigrations(AppDatabase.MIGRATION_73_74, AppDatabase.MIGRATION_74_75, AppDatabase.MIGRATION_75_76, AppDatabase.MIGRATION_76_77, AppDatabase.MIGRATION_77_78).allowMainThreadQueries().build()
+                .addMigrations(AppDatabase.MIGRATION_73_74, AppDatabase.MIGRATION_74_75, AppDatabase.MIGRATION_75_76, AppDatabase.MIGRATION_76_77, AppDatabase.MIGRATION_77_78, AppDatabase.MIGRATION_78_79, AppDatabase.MIGRATION_79_80).allowMainThreadQueries().build()
             val history = migrated.workoutHistoryDao().getWorkoutHistoryById(historyId)!!
             assertEquals(100, history.duration)
             assertNull(history.completionSessionStart)
+            assertNull(history.recordedWorkoutName)
             assertEquals(historyId, migrated.setHistoryDao().getSetHistoryById(setId)?.workoutHistoryId)
             val intent = CompletionRecovery(historyId, "baseline", "desired")
             migrated.workoutHistoryDao().saveCompletionRecovery(intent)
