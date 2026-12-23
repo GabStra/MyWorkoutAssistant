@@ -211,7 +211,7 @@ def square_pelvis(points, names):
     return out
 
 
-def plant_mirrored(points, names, execution, rigid=None):
+def plant_mirrored(points, names, execution, rigid=None, straight=()):
     """Planted and exactly mirrored legs: square the pelvis, make bones rigid, plant, then mirror.
 
     ``rigid(points, names)`` resizes bones and belongs here, before planting: resizing afterwards turns
@@ -219,13 +219,15 @@ def plant_mirrored(points, names, execution, rigid=None):
     """
     # A leg pass changes only legs: the caller owns the trunk and the arms (which may be holding something).
     squared = bilateral_reference(square_pelvis(points, names), names, execution)  # trunk and arms, about these hips
-    planted = plant_feet(squared if rigid is None else rigid(squared, names), names)
+    planted = plant_feet(squared if rigid is None else rigid(squared, names), names, straight=straight)
     return bilateral_reference(planted, names, replace(execution, torso="unconstrained", arms="unconstrained"))
 
 
 UPRIGHT = .5            # hip->ankle this far from level stands on its foot; a lying leg says nothing about its knee
 LEVEL_SOLE_DEG = 4.     # about 1.5 cm between heel and toe of the sole
 KNEE_ASIDE_M = .03
+STRAIGHT_REACH = .999    # hip->ankle of a straight leg over its bone lengths: about 5 degrees of flexion
+DEPTH_GUESS_M = .15      # a raised foot this close to its hip's line is not evidence of reaching aside
 
 
 def _over_toes(root, end, hint, heading):
@@ -255,13 +257,16 @@ def planted_leg_checks(points, names, sides) -> tuple[Check, ...]:
             Check("plantedKneeOverToes", aside <= KNEE_ASIDE_M, aside, KNEE_ASIDE_M, "fit.canonical"))
 
 
-def plant_feet(points, names, sides=("left", "right"), raised=()):
+def plant_feet(points, names, sides=("left", "right"), raised=(), straight=()):
     """Keep each planted sole still and flat; knees take up the difference with unchanged bone lengths.
 
     Monocular feet tend to pitch with the shin, so their pitch is not evidence. A sole on the floor is flat,
     at the median heading and ankle position, and its knee folds over its toes. A ``raised`` foot rests on
-    something that is not the floor and keeps its median pitch and reconstructed knee. A frame
-    whose hip is then farther than the leg is long lowers the whole body by the shortfall.
+    something that is not the floor and keeps its median pitch; its leg lies in the vertical plane of its
+    own heading through the hip, unless it rests farther aside than a depth guess would put it. A frame
+    whose hip is then farther than the leg is long lowers the whole body by the shortfall. A ``straight``
+    leg was seen straight, so the body moves along it until the leg is: the foot is fixed, and the
+    reconstruction's hip position is less certain than what the camera saw of the knee.
     """
     legs = []
     for side in sides:
@@ -272,18 +277,32 @@ def plant_feet(points, names, sides=("left", "right"), raised=()):
                  else sole_pitch(side))
         heading = _unit(np.median(_unit(sole * [1., 0., 1.]), axis=0))
         planted = np.median(points[:, ankle], axis=0)
+        across = None
+        if side in raised:
+            side_on = np.array([heading[2], 0., -heading[0]])
+            aside = float(np.dot(planted - np.median(points[:, hip], axis=0), side_on))
+            if abs(aside) < DEPTH_GUESS_M:
+                planted, across = planted - aside * side_on, side_on
         vector = length * (np.cos(pitch) * heading + np.sin(pitch) * np.array([0., 1., 0.]))
         upper = np.median(np.linalg.norm(points[:, knee] - points[:, hip], axis=1))
         lower = np.median(np.linalg.norm(points[:, ankle] - points[:, knee], axis=1))
-        legs.append((hip, knee, ankle, foot, planted, vector, upper, lower, side in raised))
+        legs.append((hip, knee, ankle, foot, planted, vector, upper, lower, side in raised, across))
+    held = [leg for leg, side in zip(legs, sides) if side in straight and side not in raised]
     drop = np.zeros(len(points))
-    for hip, _, _, _, planted, _, upper, lower, _ in legs:
+    for hip, _, _, _, planted, _, upper, lower, _, _ in legs:
         offset = points[:, hip] - planted
         rise = np.sqrt(np.maximum((upper + lower - 1e-6) ** 2 - np.sum(offset[:, [0, 2]] ** 2, axis=1), 0.))
         drop = np.maximum(drop, offset[:, 1] - rise)
     out = points.copy()
     out[..., 1] -= drop[:, None]
-    for hip, knee, ankle, foot, planted, vector, upper, lower, free in legs:
+    if held:
+        away = []
+        for hip, _, _, _, planted, _, upper, lower, _, _ in held:
+            offset = out[:, hip] - planted
+            reach = np.linalg.norm(offset, axis=1, keepdims=True)
+            away.append(offset / np.maximum(reach, 1e-9) * (STRAIGHT_REACH * (upper + lower) - reach))
+        out += np.mean(away, axis=0)[:, None]
+    for hip, knee, ankle, foot, planted, vector, upper, lower, free, across in legs:
         root = out[:, hip]
         reach = np.linalg.norm(planted - root, axis=1, keepdims=True)
         u = (planted - root) / np.maximum(reach, 1e-9)
@@ -292,6 +311,8 @@ def plant_feet(points, names, sides=("left", "right"), raised=()):
         hint = points[:, knee] - points[:, hip]
         if not free:
             hint = _over_toes(root, out[:, ankle], hint, vector[None] / np.linalg.norm(vector))
+        elif across is not None:
+            hint = hint - np.sum(hint * across, axis=1, keepdims=True) * across
         out[:, knee] = two_bone(root, out[:, ankle], hint, upper, lower)
         out[:, foot] = out[:, ankle] + vector
     return out
@@ -322,10 +343,10 @@ def technique_target(pose, execution):
         target += (np.median(centre, axis=0) - centre)[:, None]
     if feet_stay_down(replace(pose, execution=execution)):
         # squaring the pelvis leaves its bones a few micrometres uneven, which playback rejects
-        target = plant_mirrored(target, names, execution)
+        target = plant_mirrored(target, names, execution, straight=pose.straight_legs)
         # Squaring the pelvis leaves its bones micrometres uneven, which playback rejects. Evened out last:
         # doing it before planting moves the legs by far more than it repairs.
         target = rig.forward(rig.observed_params(target, skeleton), skeleton)
     elif execution.stance == "stationary_bilateral":
-        target = plant_feet(target, names)
+        target = plant_feet(target, names, straight=pose.straight_legs)
     return replace(pose, joints=target, execution=execution, observed_joints=pose.joints)

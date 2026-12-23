@@ -1,0 +1,39 @@
+import numpy as np
+
+from exercise_motion_v2.fit.canonical import plant_feet
+from exercise_motion_v2.physics import LIMB_PENETRATION_LIMIT_M, Pad, limb_penetration, resting_block
+
+NAMES = ("pelvis",) + tuple(f"{side}_{part}" for side in ("left", "right")
+                            for part in ("hip", "knee", "ankle", "foot", "shoulder", "wrist"))
+
+
+def _split_stance(rear_aside=0.):
+    """Left foot on the floor; right foot laced on a support behind, its knee low in front of it."""
+    joints = {"pelvis": (0., .55, 0.), "left_hip": (-.07, .5, 0.), "right_hip": (.07, .5, 0.),
+              "left_knee": (-.08, .42, .34), "left_ankle": (-.08, .05, .2), "left_foot": (-.08, .01, .33),
+              "right_knee": (.07 + rear_aside, .12, .02), "right_ankle": (.07 + rear_aside, .32, -.36),
+              "right_foot": (.07 + rear_aside, .23, -.46), "left_shoulder": (-.18, 1., 0.),
+              "right_shoulder": (.18, 1., 0.), "left_wrist": (-.25, .5, 0.), "right_wrist": (.25, .5, 0.)}
+    points = np.repeat(np.array([joints[name] for name in NAMES])[None], 4, axis=0)
+    for side in ("left", "right"):  # the hands swing, so they rest on nothing
+        points[:, NAMES.index(f"{side}_wrist"), 1] += np.linspace(0., .4, 4)
+    return points
+
+
+def test_block_under_a_rear_foot_stays_clear_of_the_shin():
+    points = _split_stance()
+    pads = resting_block(points, NAMES)
+    assert limb_penetration(points, NAMES, pads) <= LIMB_PENETRATION_LIMIT_M
+    centred = Pad("block", np.array([.07, .25, -.36]), np.eye(3), .15, .15, ("right_ankle",))
+    assert limb_penetration(points, NAMES, [centred]) > LIMB_PENETRATION_LIMIT_M
+
+
+def test_raised_leg_folds_in_the_plane_of_its_own_foot():
+    out = plant_feet(_split_stance(rear_aside=.09), NAMES, ("left", "right"), raised=("right",))
+    for joint in ("right_knee", "right_ankle"):
+        np.testing.assert_allclose(out[:, NAMES.index(joint), 0], .07, atol=1e-6)
+
+
+def test_a_foot_raised_well_aside_keeps_its_place():
+    out = plant_feet(_split_stance(rear_aside=.4), NAMES, ("left", "right"), raised=("right",))
+    assert out[0, NAMES.index("right_ankle"), 0] > .3

@@ -19,6 +19,9 @@ MIN_COVERAGE = 0.25                   # mean trust below this: the camera cannot
 MEDIAN_GAP_DEG, TAIL_GAP_DEG = 20.0, 25.0
 SWAP_MARGIN_DEG = 10.0
 STRAIGHT_SEEN_DEG, STRAIGHT_TRUST, STRAIGHT_GAP_DEG = 20.0, 0.8, 30.0
+# A leg is straight throughout when nearly every trusted view of it is, seen across the plane its knee folds in.
+ALWAYS_STRAIGHT_MEDIAN_DEG, ALWAYS_STRAIGHT_P90_DEG = 8.0, 15.0
+ALWAYS_STRAIGHT_COVERAGE, HINGE_IN_VIEW = 0.8, 0.85    # share of trusted frames; |cos| of knee axis to view
 MOVING_RANGE_DEG, NEAR_EXTREME_FRACTION, TIMING_GAP_FRACTION = 20.0, 0.1, 0.15
 
 
@@ -102,6 +105,27 @@ def _short_of_straight(source, solid, trust):
     if frames.sum() < 3:
         return None
     return float(np.median(np.maximum(_angle(*solid)[frames] - seen[frames], 0.0)))
+
+
+def seen_straight_legs(points, names, times, obs) -> tuple[str, ...]:
+    """Sides whose knee the footage shows straight for the whole clip.
+
+    Depth hides how far a knee folds only when it folds toward the camera. Seen side-on, a leg that looks
+    straight is straight, which is better evidence than the reconstruction's knee angle.
+    """
+    hips = points[:, names.index("right_hip")] - points[:, names.index("left_hip")]
+    if abs(float(np.median(_unit(hips) @ obs.world_to_camera[2]))) < HINGE_IN_VIEW:
+        return ()
+    straight = []
+    for side in SIDES:
+        source, _, trust = _limb(obs, points, names, times, [f"{side}_{part}" for part in LIMBS["leg"]])
+        solid = trust >= STRAIGHT_TRUST
+        if np.mean(solid) < ALWAYS_STRAIGHT_COVERAGE:
+            continue
+        seen = _angle(*source)[solid]
+        if np.median(seen) <= ALWAYS_STRAIGHT_MEDIAN_DEG and np.percentile(seen, 90) <= ALWAYS_STRAIGHT_P90_DEG:
+            straight.append(side)
+    return tuple(straight)
 
 
 def _judge(source, exported, trust, times):

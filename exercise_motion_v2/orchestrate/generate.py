@@ -48,6 +48,9 @@ class _Queued:
     def __init__(self, client, url: str):
         self.client, self.url = client, url
 
+    def shaped(self, schema: dict) -> "_Queued":
+        return _Queued(self.client.shaped(schema), self.url)
+
     def ask(self, *args):
         with llama_slot(self.url) as url:
             return (self.client if url == self.url else self.client.at(url)).ask(*args)

@@ -29,3 +29,16 @@ def test_a_head_under_the_floor_is_turned_up_about_the_neck_without_stretching()
     lifted = keep_head_above_floor(lying, names, 0.0)
     assert lifted[0, 2, 1] >= -.0011 and np.allclose(lifted[0, :2], lying[0, :2])
     assert np.isclose(np.linalg.norm(lifted[0, 2] - lifted[0, 1]), np.linalg.norm(lying[0, 2] - lying[0, 1]))
+
+
+def test_a_leg_seen_side_on_and_straight_is_planted_straight():
+    from exercise_motion_v2.fit.canonical import plant_feet
+    names = ["left_hip", "left_knee", "left_ankle", "left_foot"]
+    pose = np.array([[0., 1., 0.], [.08, .55, 0.], [0., .1, 0.], [.13, .06, 0.]])
+    points = np.repeat(pose[None], 5, axis=0)
+    out = plant_feet(points, names, sides=("left",), straight=("left",))
+    hip, knee, ankle = (out[:, k] for k in range(3))
+    thigh, shin = knee - hip, ankle - knee
+    cos = np.sum(thigh * shin, axis=1) / np.linalg.norm(thigh, axis=1) / np.linalg.norm(shin, axis=1)
+    assert np.degrees(np.arccos(np.clip(cos, -1, 1))).max() < 8
+    np.testing.assert_allclose(np.linalg.norm(thigh, axis=1), np.linalg.norm(pose[1] - pose[0]), atol=1e-6)

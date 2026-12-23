@@ -30,7 +30,7 @@ class EquipmentScenePlaybackTest {
         // The held handle gets a drawn fist after the exported parts.
         assertEquals(3, objectScene.parts.size)
         val fist = objectScene.parts[2]
-        assertEquals("pad", fist.role)
+        assertEquals("hand", fist.role)
         assertEquals(0.115f, fist.radius, 1e-6f)
         assertArrayEquals(doubleArrayOf(0.0, -0.038, 0.0), fist.start, 1e-12)
         assertArrayEquals(doubleArrayOf(0.0, 0.038, 0.0), fist.end, 1e-12)
