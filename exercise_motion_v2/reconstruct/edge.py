@@ -14,12 +14,15 @@ import numpy as np
 
 from ..contracts import PoseTrack, digest
 from .backend import Backend, SMPL_JOINTS, SourceClock, reconstruction_key
+from . import depth
 from .convert import (camera_registration, clock_for_ids, clock_identity, raw_document, select_subject,
                       selected_slice, to_track)
+from .container import static_joints
 from .ground import ground_metadata
 from .spine import fuse_spine
+from .spinepose import SpinePose
 
-SPINE_POINTS, SPINE_FULL_INDICES, FULL_KEYPOINTS = 9, (19, 26, 27, 28, 29, 30, 18, 35, 36), 37
+CONTAINER_DIR = Path(__file__).with_name("container")
 
 
 def _versions(*packages: str) -> dict[str, str]:
@@ -52,11 +55,12 @@ class GvhmrDocker:
                            capture_output=True, text=True, timeout=15, check=True)
         scripts = {name: sha256_file(self.bridge_dir / name)
                    for name in ("gvhmr_inference.py", "gvhmr_pkl_export.py")}
+        scripts["static_joints.py"] = sha256_file(CONTAINER_DIR / "static_joints.py")
         return {"image": r.stdout.strip(), "static_camera": str(self.static_camera), **scripts, **_versions("joblib")}
 
     def infer(self, video: Path, out_dir: Path) -> Path:
         pkl = out_dir / video.stem / "reconstruction_output.pkl"
-        if pkl.exists():
+        if pkl.exists() and static_joints.attached(pkl):
             return pkl
         out_dir.mkdir(parents=True, exist_ok=True)
         demo = ["python", "/mwa/gvhmr_inference.py", "--video", f"/input/{video.name}", "--output_root",
@@ -65,50 +69,15 @@ class GvhmrDocker:
                   "--output-pkl", f"/output/{video.stem}/reconstruction_output.pkl"]
         user = ["--user", f"{os.getuid()}:{os.getgid()}", "--tmpfs", "/tmp:rw,nosuid,nodev,size=2g",
                 "--env", "HOME=/tmp"] if os.name != "nt" else []
+        attach = ["python", "/serve/static_joints.py", f"/output/demo/{video.stem}/hmr4d_results.pt",
+                  f"/output/{video.stem}/reconstruction_output.pkl"]
         cmd = ["docker", "run", "--rm", *user, "--gpus", self.gpus, "--shm-size", self.shm_size,
+               "-v", f"{CONTAINER_DIR}:/serve:ro",
                "-v", f"{video.parent.resolve()}:/input", "-v", f"{out_dir.resolve()}:/output",
                "-v", f"{Path(self.bridge_dir).resolve()}:/mwa", "-w", "/opt/gvhmr", self.image,
-               "bash", "-lc", f"{shlex.join(demo)} && {shlex.join(export)}"]
+               "bash", "-lc", f"{shlex.join(demo)} && {shlex.join(export)} && {shlex.join(attach)}"]
         subprocess.run(cmd, check=True)
         return pkl
-
-
-@dataclass(frozen=True)
-class SpinePose:
-    """SpinePose CLI producing per-frame OpenPose JSON (3D spine lifting) in ``out_dir``."""
-    command: str = "spinepose"
-    mode: str = "medium"
-    model_version: str = "v2"
-    cpu: bool = False
-    name: str = "spinepose"
-    export_version: str = "1"
-
-    def deps(self) -> dict[str, str]:
-        return {"mode": self.mode, "model": self.model_version, **_versions("spinepose")}
-
-    def infer(self, video: Path, out_dir: Path) -> Path:
-        if not any(out_dir.glob("*.json")):
-            out_dir.mkdir(parents=True, exist_ok=True)
-            subprocess.run([self.command, "--input_path", str(video), "--save-path", str(out_dir / "spine.json"),
-                            "--mode", self.mode, "--model-version", self.model_version,
-                            "--no-hardware-acceleration" if self.cpu else "--hardware-acceleration",
-                            "--enable-lifting", "--no-lifting-panel", "--spine-only", "--max-detections", "1"],
-                           check=True)
-        return out_dir
-
-
-def load_spine_curves(json_dir: Path, frames: int) -> np.ndarray:
-    """(frames, 9, 3) spine points hip->neck; missing detections repeat the previous frame."""
-    out: list[np.ndarray] = []
-    for f in sorted(Path(json_dir).glob("*.json"))[:frames]:
-        people = json.loads(f.read_text()).get("people") or [{}]
-        raw = np.asarray(people[0].get("pose_keypoints_3d") or [], dtype=float).reshape(-1, 4)[:, :3]
-        if len(raw) >= FULL_KEYPOINTS:
-            raw = raw[list(SPINE_FULL_INDICES)]
-        out.append(raw if len(raw) == SPINE_POINTS else (out[-1] if out else None))
-    if not out or out[0] is None or len(out) < frames:
-        raise ValueError(f"SpinePose output in {json_dir} does not cover {frames} frames")
-    return np.stack(out)
 
 
 def smpl_world_joints(payload: dict, body_model_root: Path) -> np.ndarray:
@@ -176,11 +145,15 @@ def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_roo
                             rotation_deg=rotation_deg, clock_frames=clock_frames)
     if selected_clock is not None:
         track = PoseTrack(track.times_s - track.times_s[0], track.joints, track.joint_names, track.confidence)
-    spine_key = None
+    spine_key, spine_curve = None, None
     if spine is not None:
-        spine_key = reconstruction_key(video_sha, 0., spine)
-        curves = load_spine_curves(spine.infer(video, work_dir / spine_key[:16] / "spinepose"), int(ids[-1]) + 1)
-        track = fuse_spine(track, curves[ids])
+        try:
+            spine_key = reconstruction_key(video_sha, 0., spine)
+            curves = spine.infer(video, work_dir / spine_key[:16] / "spinepose")
+            track = fuse_spine(track, curves[ids])
+            spine_curve = {"source": spine.name, "key": spine_key}
+        except Exception as exc:  # optional evidence: keep the GVHMR spine and say so
+            spine_key, spine_curve = None, {"unavailable": f"{type(exc).__name__}: {exc}"[:200]}
     # Reuse expensive inference across exports without overwriting another
     # subject, source clock, body model or ground estimate.
     pkl_sha = sha256_file(pkl)
@@ -189,14 +162,20 @@ def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_roo
     root = work_dir / key
     source = {"extractor": backend.name.upper(), "reconstructionResultsPkl": str(pkl),
               "reconstructionSha256": pkl_sha, "reconstructionKey": key, "subjectId": str(sid),
-              "outputRotationDegrees": rotation_deg, "spinePose": spine is not None}
+              "outputRotationDegrees": rotation_deg, "spinePose": spine_key is not None}
     raw, ground = root / "raw" / "motion.raw.json", root / "cleaned" / "ground.metadata.json"
     document = raw_document(track, clock, fps, source, inference_ids=ids)
     reconstruction = document["metadata"]["reconstruction"]
     reconstruction["sourceFrameClock"] = identity
     if camera is not None:
         reconstruction["cameraRegistration"] = camera
-    for path, doc in ((raw, document), (ground, ground_metadata(track, ground_mode))):
+    if spine_curve is not None:
+        reconstruction["spineCurve"] = spine_curve
+    static = static_joints.document(payload, cut)
+    if static is not None:
+        reconstruction["staticJoints"] = static
+    alignment, reconstruction["videoDepth"] = depth.floor_evidence(video, video_sha, camera)
+    for path, doc in ((raw, document), (ground, ground_metadata(track, ground_mode, alignment))):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(doc, indent=2), encoding="utf-8")
     return Reconstruction(track, clock, key, raw, ground)

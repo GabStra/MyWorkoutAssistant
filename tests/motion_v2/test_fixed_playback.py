@@ -49,6 +49,9 @@ def test_heading_follows_torso_without_changing_asymmetry_or_timing():
     for part in ("collar", "hip", "shoulder"):
         left, right = (SMPL_NAMES.index(side + "_" + part) for side in ("left", "right"))
         keys[:, right] = keys[:, left] + [1., .2, .05]
+    for side in ("left", "right"):  # trunk square to the hips, as in a body; heading is read perpendicular to it
+        hip, shoulder = (SMPL_NAMES.index(side + "_" + part) for part in ("hip", "shoulder"))
+        keys[:, shoulder] = keys[:, hip] + [-.2, 1., 0.]
     pose = PoseTrack(np.arange(5.), keys, SMPL_NAMES, np.ones(keys.shape[:2]))
     aligned = align_heading(pose)
     assert aligned.times_s is pose.times_s

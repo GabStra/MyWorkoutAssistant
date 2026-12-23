@@ -10,6 +10,38 @@ from .support import PENETRATION_LIMIT_M, Pad, pad_gaps
 from .torso import torso_shell
 
 SMOOTH_SECONDS = .05
+RESTING_RANGE_M = .05  # a support gap varying less than this is translation noise, not travel off the pad
+
+
+def rest_on_pads(points: np.ndarray, names, pads: list[Pad], *, fps: float = 30.) -> np.ndarray:
+    """Hold a resting trunk at one contact depth on its fixed supports, for use on the technique target.
+
+    Contact with a rigid pad fixes the trunk's translation along that pad's normal. Each frame is
+    moved within the vertical/longitudinal plane so every pad keeps its median gap; two tilted pads
+    fix both directions, one flat pad fixes height only. Articulation is unchanged and the median
+    position is kept. A pad the trunk really leaves (gap range above the noise band) is not used.
+    Apply before the target becomes the travel reference and before pads are re-inferred from it.
+    """
+    out = require_finite(points, names).copy()
+    if not np.isfinite(fps) or fps <= 0:
+        raise ValueError("invalid pad placement clock")
+    if not pads:
+        return out
+    shell = torso_shell(out, names)
+    gaps = np.stack([pad_gaps(shell, pad).gap_m for pad in pads], axis=1)
+    resting = [i for i in range(len(pads))
+               if np.isfinite(gaps[:, i]).all() and np.ptp(gaps[:, i]) <= RESTING_RANGE_M]
+    if not resting:
+        return out
+    up = np.array([0., 1., 0.])
+    side = pads[resting[0]].axes[:, 2]
+    forward = np.cross(up, side)
+    directions = np.stack([forward / np.linalg.norm(forward), up])
+    jacobian = np.stack([directions @ pads[i].axes[:, 1] for i in resting])
+    # Near-parallel pads cannot determine a slide; the cutoff keeps it at zero instead of amplifying noise.
+    solve = np.linalg.pinv(jacobian, rcond=.2) @ (np.median(gaps[:, resting], axis=0) - gaps[:, resting]).T
+    shift = gaussian_filter1d(solve.T @ directions, SMOOTH_SECONDS * fps, axis=0, mode="nearest")
+    return out + shift[:, None]
 
 
 def place_on_pads(points: np.ndarray, names, pads: list[Pad], plan: SupportPlan,

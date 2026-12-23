@@ -3,13 +3,17 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..contracts import Check, Execution
+from ..contracts import Check, Execution, hips_tilted
 from .kinematics import triple_angles
 from .policy import RIG_CONSISTENCY_METERS
 
 
-def mirror_errors(points, names, policy: Execution):
-    """Metres from the reflected partner, measured in the current torso or limb plane."""
+def mirror_errors(points, names, policy: Execution, source=None):
+    """Metres from the reflected partner, measured in the current torso or limb plane.
+
+    ``source`` (the observed pose) decides whether pairs must also be level with the ground.
+    """
+    level = source is None or not hips_tilted(source, names)
     def joint(name):
         return points[:, names.index(name)]
 
@@ -34,7 +38,8 @@ def mirror_errors(points, names, policy: Execution):
         for part in ("hip", "collar", "shoulder"):
             left, right = joint("left_" + part), joint("right_" + part)
             errors[part] = np.linalg.norm(left - 2 * displacement(left) - right, axis=1)
-            errors[part + "Level"] = np.abs(left[:, 1] - right[:, 1])
+            if level:
+                errors[part + "Level"] = np.abs(left[:, 1] - right[:, 1])
     for mode, anchor, parts in ((policy.arms, "shoulder", ("elbow", "wrist", "hand")),
                                 (policy.legs, "hip", ("knee", "ankle", "foot"))):
         if mode == "mirrored":
@@ -45,8 +50,8 @@ def mirror_errors(points, names, policy: Execution):
     return errors
 
 
-def technique_checks(points, names, policy):
-    errors = mirror_errors(points, names, policy)
+def technique_checks(points, names, policy, source=None):
+    errors = mirror_errors(points, names, policy, source)
     return tuple(Check("technique:" + name, bool(np.max(row) <= RIG_CONSISTENCY_METERS),
                        float(np.max(row)), RIG_CONSISTENCY_METERS, "validate.technique")
                  for name, row in errors.items())

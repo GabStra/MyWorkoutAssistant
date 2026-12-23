@@ -1,8 +1,8 @@
 """Residual terms of the fit with lazy analytic Jacobians. Pure functions of arrays.
 
-``Kinematics`` carries joints (T, J, 3) and ``jac`` (T, J, 3, N): d joint / d solver unknown.
-A term returns ``(residual (R,), jacobian_fn)``; ``jacobian_fn()`` builds the (R, N) matrix only when
-the solver accepts a step. An inapplicable term returns zero rows. Terms whose sigma is 0 are off.
+``Kinematics`` carries joints (T, J, 3) and ``jac`` (T, J, 3, N): d joint / d rig parameter of that frame.
+A term returns ``(residual (R,), jacobian_fn)``; ``jacobian_fn()`` builds the per-frame row groups of
+``fit.normal`` only when the solver accepts a step. An inapplicable term returns zero rows. Terms whose sigma is 0 are off.
 """
 from __future__ import annotations
 
@@ -65,12 +65,18 @@ class Constraints:
 Term = tuple[np.ndarray, Callable[[], np.ndarray]]
 
 
+def _part(kin: Kinematics, frames: np.ndarray, block: np.ndarray):
+    """``block`` (F, ..., N) on ``frames`` (F,) as flat rows with their frame indices."""
+    return np.repeat(frames, int(np.prod(block.shape[1:-1]))), block.reshape(-1, kin.unknowns)
+
+
 def _term(kin: Kinematics, res: np.ndarray, jac_fn: Callable[[], np.ndarray]) -> Term:
-    return res.ravel(), lambda: jac_fn().reshape(-1, kin.unknowns)
+    """One row group whose residual frames are the Jacobian frames."""
+    return res.ravel(), lambda: [[_part(kin, np.arange(len(res)), jac_fn())]]
 
 
 def _none(kin: Kinematics) -> Term:
-    return np.zeros(0), lambda: np.zeros((0, kin.unknowns))
+    return np.zeros(0), lambda: []
 
 
 def _unit(v):
@@ -120,21 +126,30 @@ def smoothness_term(kin: Kinematics, w: Weights) -> Term:
     j = kin.joints
 
     def jac():
-        d = kin.jac
-        return (d[2:] - 2 * d[1:-1] + d[:-2]) / w.sigma_accel_m
-    return _term(kin, (j[2:] - 2 * j[1:-1] + j[:-2]) / w.sigma_accel_m, jac)
+        frames = np.arange(len(j) - 2)
+        return [[_part(kin, frames + k, kin.jac[k:len(j) - 2 + k] * (factor / w.sigma_accel_m))
+                 for k, factor in enumerate((1.0, -2.0, 1.0))]]
+    return ((j[2:] - 2 * j[1:-1] + j[:-2]) / w.sigma_accel_m).ravel(), jac
 
 
 def _contact_blocks(kin: Kinematics, c, joint: int, height: float | np.ndarray, w: Weights):
-    """(residual, jacobian_fn) blocks for one contact: penetration, gap and horizontal hold."""
+    """(residual, row-group fn) blocks for one contact: penetration, gap and horizontal hold."""
     span = kin.joints[c.start:c.end + 1, joint]
     target = height[c.start:c.end + 1] if np.ndim(height) else height
     above, sigma = span[:, 1] - target, w.sigma_contact_m
+    frames = np.arange(c.start, c.end + 1)
     d = lambda: kin.jac[c.start:c.end + 1, joint]
-    return [(np.minimum(above, 0.0) / sigma, lambda: (above < 0)[:, None] * d()[:, 1] / sigma),
-            (np.maximum(above - c.max_gap_m, 0.0) / sigma, lambda: (above > c.max_gap_m)[:, None] * d()[:, 1] / sigma),
-            ((span - span[0])[1:, [0, 2]].ravel() / w.sigma_hold_m,
-             lambda: ((d()[1:, [0, 2]] - d()[0, [0, 2]]) / w.sigma_hold_m).reshape(-1, kin.unknowns))]
+
+    def vertical(active):
+        return lambda: [_part(kin, frames, active[:, None] * d()[:, 1] / sigma)]
+
+    def hold():
+        moved = d()[:, [0, 2]] / w.sigma_hold_m
+        anchor = np.broadcast_to(-moved[0], moved[1:].shape)
+        return [_part(kin, frames[1:], moved[1:]), _part(kin, np.full(len(frames) - 1, c.start), anchor)]
+    return [(np.minimum(above, 0.0) / sigma, vertical(above < 0)),
+            (np.maximum(above - c.max_gap_m, 0.0) / sigma, vertical(above > c.max_gap_m)),
+            ((span - span[0])[1:, [0, 2]].ravel() / w.sigma_hold_m, hold)]
 
 
 def contact_term(kin: Kinematics, contacts, names, surfaces, clearance, w: Weights) -> Term:
@@ -151,7 +166,7 @@ def contact_term(kin: Kinematics, contacts, names, surfaces, clearance, w: Weigh
             blocks.extend(_contact_blocks(kin, c, names.index(ankle), surface + clearance[ankle], w)[:2])
     if not blocks:
         return _none(kin)
-    return (np.concatenate([b[0] for b in blocks]), lambda: np.concatenate([b[1]() for b in blocks]))
+    return (np.concatenate([b[0] for b in blocks]), lambda: [b[1]() for b in blocks])
 
 
 def _elevation(kin: Kinematics, joint: int, parent: int):
@@ -172,7 +187,8 @@ def mirror_term(kin: Kinematics, parents, pairs, w: Weights) -> Term:
         return _none(kin)
     parts = [(_elevation(kin, l, parents[l]), _elevation(kin, r, parents[r])) for l, r in usable]
     res = np.concatenate([(a[0] - b[0]) / w.sigma_mirror for a, b in parts])
-    return res, lambda: np.concatenate([(a[1]() - b[1]()) / w.sigma_mirror for a, b in parts])
+    frames = np.arange(len(kin.joints))
+    return res, lambda: [[_part(kin, frames, (a[1]() - b[1]()) / w.sigma_mirror)] for a, b in parts]
 
 
 def _unit_derivative(a: np.ndarray, da: np.ndarray) -> np.ndarray:
@@ -228,10 +244,11 @@ def sagittal_term(kin: Kinematics, c: Constraints, w: Weights) -> Term:
     return _term(kin, res, jac)
 
 
-def _body_jacobian(kin: Kinematics, c: Constraints, basis, relative):
-    """Differentiate the moving torso frame as well as root-relative positions."""
-    frames, joints, _, width = kin.jac.shape
-    delta = kin.jac - kin.jac[:, c.root:c.root + 1]
+def _body_jacobian(jac: np.ndarray, c: Constraints, basis, relative):
+    """Differentiate the moving torso frame as well as root-relative positions. ``jac``, ``basis`` and
+    ``relative`` cover the same frames."""
+    frames, joints, _, width = jac.shape
+    delta = jac - jac[:, c.root:c.root + 1]
     flat = delta.transpose(0, 2, 1, 3).reshape(frames, 3, joints * width)
     local = (basis.transpose(0, 2, 1) @ flat).reshape(frames, 3, joints, width).transpose(0, 2, 1, 3)
     if not all(n in c.names for n in ("pelvis", "left_hip", "right_hip", "neck")):
@@ -245,8 +262,12 @@ def _body_jacobian(kin: Kinematics, c: Constraints, basis, relative):
     wy, wz = -hips[:, 2] / span, hips[:, 1] / span
     height = np.maximum(relative[:, neck, 1:2], 1e-12)
     wx = (local[:, neck, 2] + relative[:, neck, 0:1] * wy) / height
-    omega = np.stack((wx, wy, wz), axis=1)
-    return local - np.cross(omega[:, None], relative[..., None], axis=2)
+    wx, wy, wz = wx[:, None], wy[:, None], wz[:, None]
+    x, y, z = (relative[:, :, i, None] for i in range(3))
+    local[:, :, 0] -= wy * z - wz * y  # local -= omega x relative
+    local[:, :, 1] -= wz * x - wx * z
+    local[:, :, 2] -= wx * y - wy * x
+    return local
 
 
 def settling_term(kin: Kinematics, c: Constraints, fps: float, w: Weights) -> Term:
@@ -260,7 +281,10 @@ def settling_term(kin: Kinematics, c: Constraints, fps: float, w: Weights) -> Te
     residual = (np.diff(relative, axis=0) * scale)[active]
 
     def jacobian():
-        jac = _body_jacobian(kin, c, basis, relative)
-        return (np.diff(jac, axis=0) * scale[..., None])[active]
+        rows, joint = np.nonzero(active)
+        frames = np.union1d(rows, rows + 1)  # only frames inside a quiet interval carry a derivative
+        jac = _body_jacobian(kin.jac[frames], c, basis[frames], relative[frames])
+        at, factor = np.searchsorted(frames, rows), scale[rows, joint][..., None]
+        return [[_part(kin, rows + 1, jac[at + 1, joint] * factor), _part(kin, rows, -jac[at, joint] * factor)]]
 
-    return _term(kin, residual, jacobian)
+    return residual.ravel(), jacobian

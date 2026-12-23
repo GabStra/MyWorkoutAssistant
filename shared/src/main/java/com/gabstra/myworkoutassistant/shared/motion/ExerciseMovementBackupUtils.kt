@@ -34,6 +34,13 @@ fun classifyBackupMovementWire(backup: AppBackup): BackupMovementWireClassificat
 fun classifyWorkoutStoreMovementWire(workoutStore: WorkoutStore): BackupMovementWireClassification =
     classifyMovementWire(workoutStore.allReferencedMovementRefs())
 
+/**
+ * DataItems reach every connected node, so a v2 bundle may only be sent when all of them can read it.
+ * No connected node means there is nothing to confirm, so the answer is no.
+ */
+fun allNodesAcceptMovementBundles(connectedNodeIds: Set<String>, capableNodeIds: Set<String>): Boolean =
+    connectedNodeIds.isNotEmpty() && capableNodeIds.containsAll(connectedNodeIds)
+
 private fun classifyMovementWire(
     refs: Sequence<ExerciseMovementRef>,
 ): BackupMovementWireClassification {

@@ -62,7 +62,7 @@ def test_cylinder_bounds_match_exported_object():
 
 def test_unresolved_forearm_is_not_assumed_to_be_vertical():
     points = arms()
-    points[1, 2] = points[1, 1]
+    points[1, NAMES.index("left_wrist")] = points[1, NAMES.index("left_elbow")]
     with pytest.raises(ValueError, match="unresolved grip"):
         select_grip(points, NAMES)
 

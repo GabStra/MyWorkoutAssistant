@@ -10,8 +10,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from exercise_motion_v2.contracts import Contact, FitResult, PoseTrack
-from exercise_motion_v2.fit import canonical, objective, rig as rigmod
+from exercise_motion_v2.contracts import Contact, FitResult, PoseTrack, digest
+from exercise_motion_v2.fit import canonical, normal, objective, rig as rigmod
 from exercise_motion_v2.fit.deadline import Deadline
 from exercise_motion_v2.fit.lm import levenberg_marquardt
 from exercise_motion_v2.fit.objective import Weights
@@ -56,11 +56,8 @@ class Problem:
 def _terms(coeffs: np.ndarray, basis: np.ndarray, prob: Problem):
     """All objective terms for basis coefficients ``coeffs``; each is (residual, lazy Jacobian)."""
     params = basis @ coeffs.reshape(basis.shape[1], -1)
-    frames, joints = params.shape[0], len(prob.rig.names)
-    def spread():  # chain rule: d joint / d coefficient[k, c] = d joint / d param[t, c] * basis[t, k]
-        wide = np.einsum("tjxc,tk->tjxkc", rigmod.joint_jacobian(params, prob.rig), basis)
-        return wide.reshape(frames, joints, 3, -1)
-    kin = objective.Kinematics(rigmod.forward(params, prob.rig), spread, coeffs.size)
+    kin = objective.Kinematics(rigmod.forward(params, prob.rig),
+                               lambda: rigmod.joint_jacobian(params, prob.rig), params.shape[1])
     w, rig, c = prob.weights, prob.rig, prob.constraints
     return [objective.data_term(kin, prob.pose.joints, prob.pose.confidence, w),
             objective.smoothness_term(kin, w),
@@ -73,20 +70,45 @@ def _residual(coeffs, basis, prob):
     return np.concatenate([t[0] for t in _terms(coeffs, basis, prob)])
 
 
+def _row_groups(coeffs, basis, prob):
+    return [group for term in _terms(coeffs, basis, prob) for group in term[1]()]
+
+
 def _jacobian(coeffs, basis, prob):
-    return np.concatenate([t[1]() for t in _terms(coeffs, basis, prob)])
+    return normal.dense_jacobian(_row_groups(coeffs, basis, prob), basis, prob.rig.dof)
+
+
+def _normal(coeffs, residual, basis, prob):
+    return normal.normal_equations(_row_groups(coeffs, basis, prob), residual, basis, prob.rig.dof)
 
 
 def _project(params, basis):
     return np.linalg.lstsq(basis, params, rcond=None)[0]
 
 
+_STAGES: dict[str, tuple] = {}  # a retry repeats the earlier stages exactly, so their results are kept
+
+
+def _stage_key(params0, count, prob: Problem, budget) -> str:
+    return digest(params0, count, budget, prob.rig.lengths, prob.pose.joints, prob.pose.confidence,
+                  repr((prob.rig.names, prob.contacts, prob.weights, sorted(prob.support.clearance.items()))),
+                  *[np.asarray(v) for _, v in sorted(prob.support.surfaces.items())])
+
+
 def _solve_stage(params0, count, prob: Problem, budget, deadline: Deadline | None):
+    key = _stage_key(params0, count, prob, budget)
+    if key in _STAGES:
+        return _STAGES[key]
     basis = cosine_basis(params0.shape[0], count)
     x, cost, evaluations = levenberg_marquardt(
-        lambda c: _residual(c, basis, prob), lambda c: _jacobian(c, basis, prob),
+        lambda c: _residual(c, basis, prob), lambda c, r: _normal(c, r, basis, prob),
         _project(params0, basis).ravel(), budget, should_stop=deadline.expired if deadline else (lambda: False))
-    return basis @ x.reshape(basis.shape[1], -1), cost, evaluations
+    result = basis @ x.reshape(basis.shape[1], -1), cost, evaluations
+    if not (deadline and deadline.expired()):  # a stage cut short by the clock is not the stage's result
+        while len(_STAGES) >= 8:
+            _STAGES.pop(next(iter(_STAGES)))
+        _STAGES[key] = result
+    return result
 
 
 def _problem(pose, support, weights):

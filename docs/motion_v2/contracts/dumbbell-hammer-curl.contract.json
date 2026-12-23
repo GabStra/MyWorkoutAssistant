@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "generated",
+  "source": "llm",
+  "exerciseName": "Dumbbell Hammer Curl",
+  "advisoryText": "Source: llm\nComplete: lift both dumbbells by elbow flexion while palms stay inward; lower both dumbbells back to the start without wrist rotation",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "Curl both dumbbells with palms facing inward, then lower them without rotating the hands.",
+      "completionMode": "return_to_start",
+      "variantQualifiers": [],
+      "bilateralExecution": {
+        "arms": "mirrored",
+        "legs": "mirrored",
+        "torso": "sagittal",
+        "stance": "stationary_bilateral"
+      },
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-16T20:22:50.728908+00:00",
+        "reviewArtifactSha256": "3594762f820d694531030e6edb1fe088d55132516a95f3a5ec8dd1b4b8c84d8d",
+        "proposalContractSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "grip": "neutral"
+    },
+    "primaryEquipment": {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair"
+    },
+    "exerciseType": "WEIGHT",
+    "exerciseCategory": "ISOLATION",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "muscleGroups": [
+      "FRONT_BICEPS",
+      "FRONT_FOREARM"
+    ]
+  },
+  "movementType": "repetition",
+  "groundContactMode": "continuous",
+  "implementSupportMode": "none",
+  "handRelationship": "independent",
+  "requiresReturnToStart": true,
+  "completionMode": "return_to_start",
+  "definingAction": "Curl both dumbbells with palms facing inward, then lower them without rotating the hands.",
+  "requiredPhasesAuthority": "contract_proposal",
+  "actionDefinitionStatus": "defined",
+  "actionDefinitionAuthority": "structured_definition",
+  "requiredPhases": [
+    "lift both dumbbells by elbow flexion while palms stay inward",
+    "lower both dumbbells back to the start without wrist rotation"
+  ],
+  "primaryMovingRegions": [
+    "upper_limb"
+  ],
+  "referenceRegions": [
+    "torso"
+  ],
+  "mustBeVisibleRegions": [
+    "elbows",
+    "hands"
+  ],
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "upper_limb"
+    ],
+    "referenceRegions": [
+      "torso"
+    ],
+    "primaryAxis": "vertical",
+    "motionPattern": "joint_flex_extend",
+    "requiresReturnToStart": true,
+    "oneWayPartialIsInvalid": true,
+    "mustShowFullCycle": true,
+    "mustBeVisibleRegions": [
+      "elbows",
+      "hands"
+    ]
+  },
+  "contractScope": "definition_only",
+  "contractPolicyVersion": 39,
+  "bodySupportRequirements": {
+    "required": [],
+    "prohibited": []
+  },
+  "bilateralExecution": {
+    "arms": "mirrored",
+    "legs": "mirrored",
+    "torso": "sagittal",
+    "stance": "stationary_bilateral"
+  },
+  "bilateralExecutionAuthority": "structured_definition",
+  "model": "qwen4-35b-a3b-nvfp4",
+  "generationMode": "thinking",
+  "generationElapsedSeconds": 7.374,
+  "cacheStatus": "generated",
+  "cachePath": "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/build/exercise_motion/jen2-overlap-o87UitBn/work/exercise-motion-contract-cache/f87533c8401a00d11f79ba27a9a3193a3ca1d49ec78824612d599f493c566efb.json"
+}

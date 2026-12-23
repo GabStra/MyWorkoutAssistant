@@ -70,10 +70,12 @@ def review_source(source: Source, ctx: Context) -> tuple[Accepted | None, str, l
 
 def search_sources(sources: Sequence[Source], exercise_key: str, client: ModelClient, windows: Windows,
                    frames: Frames, budget: Budget = Budget(), now: Callable[[], float] = time.monotonic,
-                   excluded: dict[str, str] | None = None) -> Outcome:
+                   excluded: dict[str, str] | None = None,
+                   prefer: Callable[[list[Source]], list[Source]] = list) -> Outcome:
     """Review ranked sources until one is accepted or the exercise budget ends."""
     ranked, new = prefilter(sources, exercise_key, budget, excluded or {})
     exclusions = {**(excluded or {}), **new}
+    ranked = prefer(ranked)  # reorders only, before the review budget starts
     ctx = Context(exercise_key, client, windows, frames, budget, now() + budget.exercise_budget_s, now)
     attempts: list = []
     for s in ranked:

@@ -65,7 +65,7 @@ Pass the Phase 9 `images.json` as `reference=` to require its entire clock, thre
 | Normalized Phase 9 | 330/330 | 231/231 |
 | V2 fit vs retained pair | 0/336 | 0/231 |
 
-Each row covers all keys plus the four fractional wrap samples and repeated keys 0 and 1 in front, side and top. All repeats reproduced their initial pixels. The two v2 comparisons used the last rejected incline fit in a diagnostic workspace and the emitted lateral winner. Neither has a legacy fixed rig, calibrated native foot geometry, equipment constraints or final orientation. The production preview's no-rig branch interpolates linearly. Dense v2 measurements and the diagnostic JS viewer interpolate bone directions and lengths separately with Catmull–Rom. They agree on the synthetic joint-key test, but do not certify the production fallback's fractional poses. [Evidence](phase10_evidence.json) separates the three comparisons.
+Each row covers all keys plus the four fractional wrap samples and repeated keys 0 and 1 in front, side and top. All repeats reproduced their initial pixels. The two v2 comparisons used the last rejected incline fit in a diagnostic workspace and the emitted lateral winner. Neither has a legacy fixed rig, calibrated native foot geometry, equipment constraints or final orientation. The production preview's no-rig branch interpolates linearly. Dense v2 measurements and the diagnostic JS viewer interpolate bone directions and lengths separately with Catmull–Rom. They agree on the synthetic joint-key test, but do not certify the production fallback's fractional poses. Evidence (file since removed; git history `adb2b9236`) separates the three comparisons.
 
 ## Current movement review
 

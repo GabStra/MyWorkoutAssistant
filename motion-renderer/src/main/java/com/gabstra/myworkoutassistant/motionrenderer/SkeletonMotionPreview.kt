@@ -49,9 +49,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.gabstra.myworkoutassistant.shared.LighterGray
 import com.gabstra.myworkoutassistant.shared.MediumGray
-import com.gabstra.myworkoutassistant.shared.Orange
+import com.gabstra.myworkoutassistant.shared.MediumLighterGray
+import com.gabstra.myworkoutassistant.shared.DarkOrange
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
@@ -3812,8 +3812,8 @@ private fun WearSkeleton.appendSharedObject(mesh: GeneratedLowPolyMesh, cursor: 
                 val start = point(part.start)
                 val end = point(part.end)
                 val fill = when (part.role) {
-                    "weight", "pad" -> Orange
-                    else -> LighterGray
+                    "weight", "pad" -> DarkOrange
+                    else -> MediumLighterGray
                 }
                 if (part.shape == "sphere") {
                     addLowPolySphere(mesh, start, yAxis, xAxis, zAxis, part.radius, fill)
@@ -3837,15 +3837,15 @@ private fun WearSkeleton.appendSharedObject(mesh: GeneratedLowPolyMesh, cursor: 
                 val end = displayTransform.apply(WearSkeletonVec3(
                     anchor[0].toFloat(), anchor[1].toFloat(), anchor[2].toFloat(),
                 ))
-                cylinder(point(DoubleArray(3)), end, 0.006f, LighterGray)
+                cylinder(point(DoubleArray(3)), end, 0.006f, MediumLighterGray)
                 val radius = if (equipment.isBand) 0.018f else 0.05f
-                addLowPolySphere(mesh, end, yAxis, xAxis, zAxis, radius, Orange)
+                addLowPolySphere(mesh, end, yAxis, xAxis, zAxis, radius, DarkOrange)
             }
         }
         return
     }
     val pose = objectPlayback.sample(cursor, loopable)
-    val fill = Color(0xFFFFB347)
+    val fill = DarkOrange
     fun point(local: DoubleArray): WearSkeletonVec3 {
         val (x, y, z) = pose.transformPoint(local)
         return displayTransform.apply(WearSkeletonVec3(x.toFloat(), y.toFloat(), z.toFloat()))

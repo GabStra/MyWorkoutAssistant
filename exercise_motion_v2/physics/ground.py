@@ -14,6 +14,7 @@ import numpy as np
 
 from exercise_motion_v2.contracts import Contact
 
+from .body import body_masks, joint_floor, lying, trunk_underside
 from .geometry import joint_index
 from .native_foot import NativeFoot
 from .shoe import foot_scale, rest_pitch, shoe_vertices, sole_height
@@ -71,13 +72,20 @@ def foot_vertices(points, names, side, fps, observed, native: Mapping[str, Nativ
 
 def infer_floor(points: np.ndarray, names, fps: float, native: Mapping[str, NativeFoot], observed=None) -> float:
     """Floor y: median lowest-sole height over the quietest frames of the lowest foot."""
+    masks = body_masks(observed, len(points))
+    planted_foot = any(np.any(mask) for side in SIDES
+                       if (mask := _observed_for(side, observed, len(points))) is not None)
+    if masks and not planted_foot:
+        return joint_floor(points, names, masks)
     lows, speeds = [], []
     for side in SIDES:
         vertices, _ = foot_vertices(points, names, side, fps, observed, native)
         lows.append(sole_height(vertices))
         speeds.append(toe_speed(points, names, side, fps))
     low, speed = np.min(lows, axis=0), np.min(speeds, axis=0)
-    return float(np.median(low[speed <= np.median(speed)]))
+    floor = float(np.median(low[speed <= np.median(speed)]))
+    # Lying with the feet in the air: the trunk, not a raised sole, is what touches the floor.
+    return min(floor, trunk_underside(points, names)) if lying(points, names) else floor
 
 
 def foot_clearance(points: np.ndarray, names, fps: float, floor_y: float, native: Mapping[str, NativeFoot],

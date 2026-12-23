@@ -447,6 +447,10 @@ if ($NoExerciseMotionContract) {
     $argsList += "--no-exercise-motion-contract"
 }
 
+# Opt-in v2 engine; it runs legacy with these same arguments whenever it cannot serve the request.
+if ($env:MWA_MOTION_ENGINE -eq 'v2') {
+    $argsList = @("-m", "exercise_motion_v2.orchestrate", "bake-and-rank", "--") + $argsList[2..($argsList.Count - 1)]
+}
 & $pythonCommand @argsList
 if ($LASTEXITCODE -ne 0) {
     throw "exercise motion bake-and-rank failed with exit code $LASTEXITCODE."

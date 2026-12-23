@@ -1,12 +1,11 @@
 """The only I/O in discovery: llama.cpp HTTP, yt-dlp, ffmpeg/ffprobe, YOLO pose, exclusion checkpoint."""
 from __future__ import annotations
 
-import base64
+import functools
 import json
 import subprocess
 import tempfile
-import urllib.error
-import urllib.request
+import threading
 from pathlib import Path
 from typing import Sequence
 
@@ -14,27 +13,13 @@ import numpy as np
 
 from exercise_motion_v2.discovery import policy
 from exercise_motion_v2.discovery.model import ClientError, Source, Window
-from exercise_motion_v2.discovery.reply import reply_schema
+from exercise_motion_v2 import cache, resources
 
-
-class LlamaCppClient:
-    """OpenAI-compatible ``/v1/chat/completions`` on a llama-server; deterministic sampling."""
-
-    def __init__(self, base_url: str = "http://127.0.0.1:8090"):
-        self.url = base_url.rstrip("/") + "/v1/chat/completions"
-
-    def ask(self, prompt: str, images: Sequence[bytes], timeout_s: float) -> str:
-        parts = [{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(i).decode()}}
-                 for i in images]
-        body = {"messages": [{"role": "user", "content": parts + [{"type": "text", "text": prompt}]}],
-                "temperature": 0, "top_p": 1, "top_k": 1,
-                "response_format": {"type": "json_schema", "json_schema": {"name": "review", "schema": reply_schema()}}}
-        request = urllib.request.Request(self.url, json.dumps(body).encode(), {"Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(request, timeout=timeout_s) as response:
-                return json.load(response)["choices"][0]["message"]["content"]
-        except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError) as exc:
-            raise ClientError(str(exc)) from exc
+VIDEO_FORMAT = "bv[height<=720]/b[height<=720]"
+DOWNLOAD_FRAGMENTS = 4
+PARALLEL_DOWNLOADS = 3  # more invites YouTube throttling
+_fetching: dict[str, threading.Lock] = {}
+_fetching_guard = threading.Lock()
 
 
 def _run(cmd: list[str], timeout_s: float) -> bytes:
@@ -58,14 +43,34 @@ def search_youtube(query: str, count: int = policy.QUERY_RESULTS) -> list[Source
     return []
 
 
+def fetch(video_id: str) -> Path:
+    """The video-only mp4 (capped at 720p) in the cache every run shares, downloading it when missing.
+
+    It is downloaded beside the entry and renamed into place, so a partial file is never reused.
+    """
+    kept = cache.entry("videos", f"{video_id}.mp4", video_id, VIDEO_FORMAT)
+    with _fetching_guard:
+        lock = _fetching.setdefault(str(kept), threading.Lock())
+    with lock:
+        if kept.is_file():
+            return kept
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=kept.parent, prefix="partial-") as partial:
+            done = Path(partial) / f"{video_id}.mp4"
+            # Nothing reads audio. ``-N`` fetches the pieces of a fragmented stream side by side.
+            _run(["yt-dlp", "-f", VIDEO_FORMAT, "--remux-video", "mp4", "-N", str(DOWNLOAD_FRAGMENTS),
+                  "-o", str(Path(partial) / f"{video_id}.%(ext)s"),
+                  f"https://www.youtube.com/watch?v={video_id}"], 600)
+            if not done.is_file() or not done.stat().st_size:
+                raise ClientError(f"yt-dlp wrote no video: {video_id}")
+            done.replace(kept)
+    return kept
+
+
 def download(video_id: str, out_dir: Path) -> Path:
-    """Download (or reuse) the video as mp4 capped at 720p."""
-    out_dir.mkdir(parents=True, exist_ok=True)
-    for done in out_dir.glob(f"{video_id}.mp4"):
-        return done
-    _run(["yt-dlp", "-f", "bv*[height<=720]+ba/b[height<=720]", "--merge-output-format", "mp4",
-          "-o", str(out_dir / f"{video_id}.%(ext)s"), f"https://www.youtube.com/watch?v={video_id}"], 600)
-    return out_dir / f"{video_id}.mp4"
+    """``fetch``'s video inside ``out_dir``, reusing one already there."""
+    done = out_dir / f"{video_id}.mp4"
+    return done if done.is_file() else cache.copy(fetch(video_id), done)
 
 
 def probe_size(path: Path) -> tuple[int, int]:
@@ -73,6 +78,14 @@ def probe_size(path: Path) -> tuple[int, int]:
                 "-of", "json", str(path)], 30)
     stream = json.loads(out)["streams"][0]
     return int(stream["width"]), int(stream["height"])
+
+
+def duration_s(path: Path) -> float:
+    out = _run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)], 30)
+    try:
+        return float(out)
+    except ValueError as exc:  # a broken container reports none
+        raise ClientError(f"no duration: {path.name}") from exc
 
 
 def motion_scores(path: Path) -> tuple[np.ndarray, np.ndarray]:
@@ -85,21 +98,52 @@ def motion_scores(path: Path) -> tuple[np.ndarray, np.ndarray]:
 
 
 def review_frames(path: Path, window: Window) -> list[bytes]:
-    """``FRAMES_PER_WINDOW`` JPEGs spread over the window, at most ``MAX_FRAME_WIDTH`` wide."""
-    with tempfile.TemporaryDirectory() as tmp:
-        fps = policy.FRAMES_PER_WINDOW / max(window.end_s - window.start_s, 1e-3)
-        _run(["ffmpeg", "-v", "error", "-ss", f"{window.start_s}", "-t", f"{window.end_s - window.start_s}",
-              "-i", str(path), "-vf", f"fps={fps},scale='min({policy.MAX_FRAME_WIDTH},iw)':-2",
-              "-frames:v", str(policy.FRAMES_PER_WINDOW), f"{tmp}/f%02d.jpg"], 120)
-        return [p.read_bytes() for p in sorted(Path(tmp).glob("f*.jpg"))]
+    """``FRAMES_PER_WINDOW`` JPEGs from the window's first to its last moment.
+
+    Both ends are included: whether a repetition returns to its start is only visible in the last frame.
+    """
+    last = max(window.start_s, window.end_s - policy.END_FRAME_MARGIN_S)
+    return frames_at(path, [float(t) for t in np.linspace(window.start_s, last, policy.FRAMES_PER_WINDOW)])
+
+
+def frames_at(path: Path, times_s: Sequence[float], width: int = policy.MAX_FRAME_WIDTH) -> list[bytes]:
+    """One JPEG per requested time, at most ``width`` wide."""
+    frames = []
+    for time_s in times_s:
+        raw = _run(["ffmpeg", "-v", "error", "-ss", f"{max(time_s, 0.0):.4f}", "-i", str(path), "-frames:v", "1",
+                    "-vf", f"scale='min({width},iw)':-2", "-f", "image2pipe", "-vcodec", "mjpeg",
+                    "-q:v", "2", "-"], 60)
+        if not raw:
+            raise ClientError(f"no frame at {time_s:.3f}s in {path.name}")
+        frames.append(raw)
+    return frames
+
+
+_POSE_MODELS: dict = {}  # one model per (weights, card): many exercises measure their videos at once
+
+
+def _pose_model(path: str):
+    card = resources.current_card()
+    if (path, card) not in _POSE_MODELS:
+        from ultralytics import YOLO
+        _POSE_MODELS[path, card] = YOLO(path)
+    model, device = _POSE_MODELS[path, card], resources.torch_device(card)
+    return functools.partial(model, verbose=False, **({} if device is None else {"device": device}))
+
+
+def _release_pose_models(card: int) -> None:
+    for key in [key for key in list(_POSE_MODELS) if key[1] == card]:
+        _POSE_MODELS.pop(key, None)
+
+
+resources.on_release("detector_windows", _release_pose_models)
 
 
 class PoseDetector:
-    """Load weights lazily and retain them only for the current discovery run."""
+    """Weights load lazily, once per card for the whole process, and unload when another stage needs the memory."""
 
     def __init__(self, model_path: str = "yolo11x-pose.pt"):
         self.model_path = model_path
-        self.model = None
 
     def samples(self, path: Path, window: Window) -> tuple[list[list[np.ndarray]], int, int]:
         w, h = probe_size(path)
@@ -110,23 +154,7 @@ class PoseDetector:
         frames = np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
         if not len(frames):
             raise ClientError("empty pose window")
-        if self.model is None:
-            from ultralytics import YOLO
-            self.model = YOLO(self.model_path)
-        results = self.model(list(frames[..., ::-1]), verbose=False)  # ultralytics expects BGR arrays
+        images = list(frames[..., ::-1])  # ultralytics expects BGR arrays
+        results = resources.run_on_card("detector", lambda: _pose_model(self.model_path)(images), resources.DETECT_MIB)
         return [[k for k in r.keypoints.data.cpu().numpy()] for r in results], w, h
 
-
-def load_exclusions(path: Path) -> dict[str, str]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
-
-
-def save_exclusions(path: Path, exclusions: dict[str, str]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(exclusions, sort_keys=True), encoding="utf-8")
-    tmp.replace(path)

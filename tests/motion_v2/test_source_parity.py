@@ -12,6 +12,7 @@ import pytest
 
 from exercise_motion_v2.source import analyze, build_source, load_raw_clip, propose_cycles, slice_track, whole_clip_cycle
 from exercise_motion_v2.source import clean as C
+from exercise_motion_v2.source.evidence import load_evidence
 from exercise_motion_v2.source.load import SourceError
 from exercise_motion_v2.source.skeleton import bones
 
@@ -40,8 +41,11 @@ def clip(request):
     if not raw.exists():
         pytest.skip("retained fixture unavailable")
     base = raw.parent.parent
-    result = build_source(raw, base / "cleaned" / "motion.cleaned.json", _baked(base.name),
-                          input_is_one_repetition=request.param == "lateral")
+    loaded = load_raw_clip(raw)
+    evidence = load_evidence(base / "cleaned" / "motion.cleaned.json", _baked(base.name), raw=loaded)
+    # Parity runs use legacy's solver cap and omit the visible-extension correction, which legacy lacks.
+    result = analyze(loaded, evidence, max_evaluations=80, visible_extension=False,
+                     input_is_one_repetition=request.param == "lateral")
     return request.param, raw, result
 
 
@@ -98,7 +102,10 @@ def test_end_to_end_distance_to_legacy_cleaned_is_bounded_and_reported(clip, rec
     err_mm = np.linalg.norm(result.track.joints - legacy, axis=-1) * 1e3
     record_property("median_mm", float(np.median(err_mm)))
     record_property("max_mm", float(err_mm.max()))
-    assert np.median(err_mm) <= E2E_BOUND_MM[key][0] and err_mm.max() <= E2E_BOUND_MM[key][1]
+    # The incline legs follow the video, not legacy (approved): every other joint still has to agree with it.
+    held = [not (key == "incline" and any(part in name for part in ("knee", "ankle", "foot")))
+            for name in result.track.joint_names]
+    assert np.median(err_mm) <= E2E_BOUND_MM[key][0] and err_mm[:, held].max() <= E2E_BOUND_MM[key][1]
 
 
 def test_cleaned_track_invariants(clip):

@@ -64,13 +64,17 @@ def test_incline_support_gap_is_measured_not_masked():
     assert all(c.passed for c in rep.checks if c.name == "pad_penetration_m")
 
 
-def test_inferred_bench_reproduces_retained_gaps():
+def test_inferred_bench_keeps_the_trunk_on_the_pads():
+    """Approved over legacy's placement (mid gap range, which lifts frames by construction)."""
+    from exercise_motion_v2.physics.support import PENETRATION_LIMIT_M
+
     p, names, pts = load("incline")
     shell = torso_shell(pts, names)
-    ref = {g.surface: pad_gaps(shell, pd) for pd in legacy_pads(p) for g in [pad_gaps(shell, pd)]}
-    inferred = {pd.surface: pad_gaps(shell, pd) for pd in infer_bench(pts, names, shell)}
-    for s in ref:
-        assert np.abs(inferred[s].gap_m - ref[s].gap_m).max() < 2e-3
+    legacy = {pd.surface: pad_gaps(shell, pd) for pd in legacy_pads(p)}
+    for pad in infer_bench(pts, names, shell):
+        gaps = pad_gaps(shell, pad)
+        assert gaps.lifted.sum() <= legacy[pad.surface].lifted.sum()
+        assert -gaps.gap_m.min() <= PENETRATION_LIMIT_M
 
 
 @pytest.mark.parametrize("key", ["incline", "lateral"])

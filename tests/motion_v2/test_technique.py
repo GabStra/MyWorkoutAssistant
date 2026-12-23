@@ -61,8 +61,10 @@ def test_free_arms_preserve_unilateral_and_alternating_motion(observed, alternat
     for name in ("left_wrist", "right_wrist", "pelvis"):
         np.testing.assert_array_equal(only_legs[:, n.index(name)], x[:, n.index(name)])
     assert not all(c.passed for c in technique_checks(x, n, Execution(arms="mirrored")))
-    with pytest.raises(ValueError, match="continuous contact"):
-        technique_target(pose, Execution(stance="stationary_bilateral"))
+    lifted = np.arange(len(x)) < len(x) // 2
+    seen = replace(pose, observed_contact={"left_foot": lifted, "right_foot": ~lifted})
+    with pytest.raises(ValueError, match="foot leaving the ground"):
+        technique_target(seen, Execution(stance="stationary_bilateral"))
 
 
 def test_sagittal_head_only_required_for_full_mirror_without_override(observed):
@@ -91,7 +93,7 @@ def test_arm_mirroring_preserves_travel_and_independent_foot_contacts(observed):
     np.testing.assert_array_equal(result.observed_contact["left_foot"], left)
     np.testing.assert_array_equal(result.observed_contact["right_foot"], ~left)
     assert all(c.passed for c in technique_checks(result.joints, result.joint_names, policy))
-    with pytest.raises(ValueError, match="continuous contact"):
+    with pytest.raises(ValueError, match="foot leaving the ground"):
         technique_target(moving, replace(policy, stance="stationary_bilateral"))
 
 

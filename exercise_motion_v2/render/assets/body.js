@@ -21,8 +21,8 @@ export function createBody(scene, payload, bodyHeight) {
   const names = payload.jointNames;
   const parents = names.length === SMPL_PARENTS.length ? SMPL_PARENTS : payload.skeletonParents;
   const limbMaterial = new THREE.MeshStandardMaterial({ color: 0x4fd1e6, roughness: 0.55 });
-  const jointMaterial = new THREE.MeshStandardMaterial({ color: 0xe6f7fa, roughness: 0.4 });
-  const shoeMaterial = new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.7 });
+  const jointMaterial = new THREE.MeshStandardMaterial({ color: 0xb4b4b4, roughness: 0.4 });
+  const shoeMaterial = new THREE.MeshStandardMaterial({ color: 0xb4b4b4, roughness: 0.7 });
   const limbs = parents.map((p, k) => {
     if (p < 0) return null;
     const mesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 14), limbMaterial);

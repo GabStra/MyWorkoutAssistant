@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "generated",
+  "source": "llm",
+  "exerciseName": "Single Dumbbell Dead Bug",
+  "advisoryText": "Source: llm",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "Lie on the back holding one dumbbell above the chest with both hands. Extend and return one leg at a time, alternating sides.",
+      "completionMode": "alternating_pair",
+      "variantQualifiers": [],
+      "bilateralExecution": {
+        "arms": "mirrored",
+        "legs": "unconstrained",
+        "torso": "sagittal",
+        "stance": "unconstrained"
+      },
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-16T20:22:50.630736+00:00",
+        "reviewArtifactSha256": "e4e34ab68cb8dcb0e86388a69f9d8e1fedfdeee2c6e7afdc0734c2a7425814c3",
+        "proposalContractSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "contacts": [
+        {
+          "part": "upper_back",
+          "count": "one",
+          "on": "floor",
+          "onBodyPart": "none",
+          "role": "bears",
+          "when": "throughout"
+        },
+        {
+          "part": "lower_back",
+          "count": "one",
+          "on": "floor",
+          "onBodyPart": "none",
+          "role": "bears",
+          "when": "throughout"
+        },
+        {
+          "part": "hip",
+          "count": "both",
+          "on": "floor",
+          "onBodyPart": "none",
+          "role": "bears",
+          "when": "throughout"
+        }
+      ]
+    },
+    "primaryEquipment": {
+      "id": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "type": "DUMBBELL",
+      "name": "Dumbbell"
+    },
+    "exerciseType": "WEIGHT",
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "muscleGroups": [
+      "FRONT_ABS"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_OBLIQUES"
+    ]
+  },
+  "movementType": "repetition",
+  "groundContactMode": "continuous",
+  "implementSupportMode": "hands_only",
+  "handRelationship": "rigid_pair",
+  "requiresReturnToStart": false,
+  "completionMode": "alternating_pair",
+  "definingAction": "Lie on the back holding one dumbbell above the chest with both hands. Extend and return one leg at a time, alternating sides.",
+  "requiredPhasesAuthority": "unresolved",
+  "actionDefinitionStatus": "defined",
+  "actionDefinitionAuthority": "structured_definition",
+  "primaryMovingRegions": [
+    "lower_limb"
+  ],
+  "referenceRegions": [
+    "torso"
+  ],
+  "mustBeVisibleRegions": [
+    "torso",
+    "hips",
+    "knees",
+    "hands"
+  ],
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "lower_limb"
+    ],
+    "referenceRegions": [
+      "torso"
+    ],
+    "primaryAxis": "vertical",
+    "motionPattern": "joint_flex_extend",
+    "requiresReturnToStart": false,
+    "oneWayPartialIsInvalid": false,
+    "mustShowFullCycle": false,
+    "mustBeVisibleRegions": [
+      "torso",
+      "hips",
+      "knees",
+      "hands"
+    ]
+  },
+  "contractScope": "definition_only",
+  "contractPolicyVersion": 39,
+  "bodySupportRequirements": {
+    "required": [],
+    "prohibited": []
+  },
+  "bodySupportDiscoveryHints": {
+    "required": [
+      {
+        "region": "torso",
+        "side": "center",
+        "surface": "floor"
+      }
+    ],
+    "prohibited": []
+  },
+  "bodySupportDiscoveryHintsAuthority": "definition_projection",
+  "bodySupportDiscoveryHintsDefinitionDigest": "86365690456ccc89c4c0c93abc436f87c065edcd141c4b86e804d53711e23497",
+  "bilateralExecution": {
+    "arms": "mirrored",
+    "legs": "unconstrained",
+    "torso": "sagittal",
+    "stance": "unconstrained"
+  },
+  "bilateralExecutionAuthority": "structured_definition",
+  "model": "qwen4-35b-a3b-nvfp4",
+  "generationMode": "thinking",
+  "generationElapsedSeconds": 13.681,
+  "cacheStatus": "generated",
+  "cachePath": "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/build/exercise_motion/jen2-overlap-o87UitBn/work/exercise-motion-contract-cache/6cb78eb3a69276e19a2808ffab62d0cf02089308c876b7fa969f0d0d235e0411.json"
+}

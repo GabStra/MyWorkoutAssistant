@@ -47,6 +47,8 @@ object DataLayerPaths {
     const val PHONE_BACKUP_V2_CAPABILITY = "mwa_phone_backup_v2_receive"
     const val PHONE_APP_CAPABILITY = "data_layer_app_helper_device_phone"
     const val WEAR_APP_CAPABILITY = "data_layer_app_helper_device_watch"
+    /** Advertised by watch builds that can store and play v2 movement bundles. */
+    const val MOVEMENT_BUNDLE_CAPABILITY = "mwa_movement_bundle_v2"
 
     // Path prefixes (without transaction ID)
     const val SYNC_REQUEST_PREFIX = "/sync/request"

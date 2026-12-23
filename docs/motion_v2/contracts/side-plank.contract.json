@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "approved",
+  "source": "llm",
+  "contractPolicyVersion": 1,
+  "exerciseName": "Side Plank",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "Lift hips off the ground while supporting the body weight on one forearm and the side of the foot, keeping the body in a straight line from head to heels.",
+      "completionMode": "stable_hold",
+      "variantQualifiers": [],
+      "bilateralExecution": {
+        "arms": "unconstrained",
+        "legs": "unconstrained",
+        "torso": "sagittal",
+        "stance": "unconstrained"
+      },
+      "source": "manual",
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-22T13:34:23.630296+00:00",
+        "reviewArtifactSha256": "4a0bb7c29f324d4ba63835f1ee24ea260808e30ce76b02babf2a48a778a490eb",
+        "proposalContractSha256": "f4852400bd80daab4cb563b557e53ebe9d3d3de6e11785a73893b89b4ad39d06"
+      }
+    },
+    "primaryEquipment": null,
+    "requiredAccessories": [],
+    "exerciseType": "COUNTDOWN",
+    "requiredAccessoryEquipmentIds": [],
+    "muscleGroups": [
+      "FRONT_OBLIQUES"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_ABS"
+    ]
+  },
+  "requiresReturnToStart": false,
+  "bilateralExecution": {
+    "arms": "unconstrained",
+    "legs": "unconstrained",
+    "torso": "sagittal",
+    "stance": "unconstrained"
+  },
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "torso"
+    ],
+    "referenceRegions": [
+      "hips",
+      "lower_limb"
+    ],
+    "primaryAxis": "none",
+    "motionPattern": "static_hold",
+    "requiresReturnToStart": false,
+    "mustShowFullCycle": false,
+    "mustBeVisibleRegions": [
+      "torso",
+      "hips",
+      "lower_limb"
+    ]
+  },
+  "movementType": "hold",
+  "completionMode": "stable_hold",
+  "groundContactMode": "continuous",
+  "implementSupportMode": "none",
+  "handRelationship": "none",
+  "definingAction": "Lift hips off the ground while supporting the body weight on one forearm and the side of the foot, keeping the body in a straight line from head to heels.",
+  "validStartState": "lying_on_side",
+  "validEndState": "lying_on_side",
+  "requiredPhases": [
+    "start_position",
+    "hold_position"
+  ],
+  "primaryMovingRegions": [
+    "torso"
+  ],
+  "referenceRegions": [
+    "hips",
+    "lower_limb"
+  ],
+  "startPoseConstraints": {
+    "supportMode": "lying",
+    "torsoOrientation": "horizontal",
+    "handHeight": "any",
+    "kneeState": "extended",
+    "stance": "any"
+  },
+  "endPoseConstraints": {
+    "supportMode": "lying",
+    "torsoOrientation": "horizontal",
+    "handHeight": "any",
+    "kneeState": "extended",
+    "stance": "any"
+  }
+}

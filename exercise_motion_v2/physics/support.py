@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from ..implements import BODY_CONTACT_HEIGHT_M
 from .geometry import joint_index, unit_strict
 from .torso import torso_shell
 
@@ -66,6 +67,46 @@ def pad_from_pose(surface, translation, quaternion_xyzw, half_x, half_z, support
     return Pad(surface, np.asarray(translation, float), axes, float(half_x), float(half_z), tuple(support_joints))
 
 
+def resting_block(points: np.ndarray, names) -> list[Pad]:
+    """A flat bench under the raised body parts that stay put: a rear foot, or a knee and a hand.
+
+    For a bench the trunk does not lie on. It is drawn only; no contact gate judges it yet.
+    """
+    ix = joint_index(names)
+    floor = min(float(np.median(points[:, ix[f"{side}_foot"], 1])) for side in ("left", "right"))
+
+    def travel(joint):
+        return float(np.linalg.norm(np.ptp(np.percentile(points[:, ix[joint]], (5, 95), axis=0), axis=0)))
+
+    limit = max(.1, .5 * travel("pelvis"))
+
+    def raised(joint):
+        return float(np.median(points[:, ix[joint], 1])) - floor > .2 and travel(joint) <= limit
+
+    resting = []
+    for side in ("left", "right"):
+        foot_down = float(np.median(points[:, ix[f"{side}_foot"], 1])) - floor <= .2
+        if raised(f"{side}_knee") and not foot_down:
+            resting.append((f"{side}_knee", BODY_CONTACT_HEIGHT_M[f"{side}_knee"]))
+        elif raised(f"{side}_ankle"):
+            resting.append((f"{side}_ankle", .07))
+        if raised(f"{side}_wrist"):
+            resting.append((f"{side}_wrist", BODY_CONTACT_HEIGHT_M[f"{side}_wrist"]))
+    if not resting:
+        return []
+    at = np.array([np.median(points[:, ix[joint]], axis=0) for joint, _ in resting])
+    top = min(point[1] - radius for point, (_, radius) in zip(at, resting))
+    flat = at * [1., 0., 1.]
+    spans = flat[:, None] - flat[None]
+    a, b = np.unravel_index(np.argmax(np.linalg.norm(spans, axis=2)), spans.shape[:2])
+    across = np.median(points[:, ix["right_hip"]] - points[:, ix["left_hip"]], axis=0) * [1., 0., 1.]
+    long = unit_strict(spans[a, b] if a != b else across)
+    centre = (flat[a] + flat[b]) / 2 + UP * top
+    half = float(np.linalg.norm(spans[a, b])) / 2 + .15
+    return [Pad("block", centre, np.column_stack((long, UP, np.cross(long, UP))), half, .15,
+                tuple(joint for joint, _ in resting))]
+
+
 def _bench_frame(points: np.ndarray, names):
     """Median shoulder width, side, forward and the posterior (backrest) normal."""
     ix = joint_index(names)
@@ -113,15 +154,19 @@ def infer_bench(points: np.ndarray, names, shell: np.ndarray | None = None) -> l
         Pad("seat", hinge + forward * seat_len / 2, np.column_stack((forward, UP, side)),
             seat_len / 2, half_z, ("left_hip", "right_hip")),
     ]
-    return [_centre_on_shell(shell, p) for p in pads]
+    return [_seat_under_shell(shell, p) for p in pads]
 
 
-def _centre_on_shell(shell: np.ndarray, pad: Pad) -> Pad:
-    """Move the pad along its normal to the midpoint of the shell's extreme gaps in its footprint."""
+def _seat_under_shell(shell: np.ndarray, pad: Pad) -> Pad:
+    """Move the pad along its normal until the resting trunk touches it in every frame.
+
+    The cushion takes up the variation as compression, up to the penetration limit; only a trunk whose
+    gap varies more than that leaves the pad.
+    """
     gaps = pad_gaps(shell, pad).gap_m
     if not np.isfinite(gaps).all():
         raise ValueError("bench footprint misses torso shell")
     # One stationary plane for the entire clip. Bound compression at the deepest
     # source key and leave one lift-tolerance of clearance for interpolation.
-    shift = min((gaps.min() + gaps.max()) / 2, gaps.min() + PENETRATION_LIMIT_M - LIFT_TOLERANCE_M)
+    shift = min(gaps.max(), gaps.min() + PENETRATION_LIMIT_M - LIFT_TOLERANCE_M)
     return replace(pad, center=pad.center + float(shift) * pad.axes[:, 1])

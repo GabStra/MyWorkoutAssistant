@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
+from ..alternation import analyse, loop_problem
 from .skeleton import ROOT, index_of
 
 ENDPOINT_GAP_BODY_RATIO = 0.08       # max joint distance between the two seam poses, in leg lengths
@@ -17,6 +18,7 @@ MIN_CYCLE_SECONDS = 0.5
 STEP_EXCESS_BODY_RATIO, VELOCITY_JUMP_BODY_RATIO = 0.004, 0.25
 MAX_SUPPORT_WRAP_RATIO = 8.0         # support-joint seam may be at most this many times over its limit
 RANGE_RETENTION, DUPLICATE_OVERLAP = 0.9, 0.9
+DOMINANT = 0.7          # joints travelling this share of the furthest one define the range of a repetition
 WHOLE_BODY_REVERSAL_PENALTY = 0.25
 LOW_BAND, HIGH_BAND = 0.30, 0.70
 SUPPORT_SUFFIXES = ("hip", "knee", "ankle", "foot")
@@ -157,7 +159,77 @@ def propose_cycles(points, names, fps, *, phase=None, max_candidates=5):
                 excursion = np.linalg.norm(np.ptp(features[start:stop], axis=0), axis=-1)
                 found.append((_score(points, velocity, start, stop, fps, scale), start, stop,
                               _endpoint_gap(points, start, stop), excursion))
-    return _best_distinct(sorted(found, key=lambda c: c[:3]), max_candidates)
+    return _best_distinct(sorted(found, key=lambda c: c[:3]), max_candidates, scale)
+
+
+def restart_mismatch(points, start, stop):
+    """How far looping [start, stop) is from continuing its own motion: the worst joint's step change at the
+    restart, so both the pose and the velocity of the two ends count."""
+    window = points[start:stop]
+    pace = 0.5 * (window[1] - window[0] + window[-1] - window[-2])
+    return float(np.linalg.norm(window[0] - window[-1] - pace, axis=-1).max())
+
+
+def matched_repetition(points, names, fps, *, phase=None) -> Cycle | None:
+    """The full-travel repetition that restarts most smoothly, or None when none keeps the range."""
+    smooth = gaussian_filter1d(points, max(0.5, fps * 0.04), axis=0)
+    return closest_repetition(points, names, fps, phase=phase,
+                              mismatch=lambda start, stop: restart_mismatch(smooth, start, stop))
+
+
+def closest_repetition(points, names, fps, *, phase=None, defining=None, mismatch=None) -> Cycle | None:
+    """The full-travel repetition whose endpoints agree best, for a clip where no interval closes.
+
+    Source joints are too noisy to pass the seam gates in every clip, but a window padded with idle or
+    partial motion can never close: cut to matching endpoints and let the fit and its gates own the seam.
+    ``defining`` marks the joints (in ``names`` order) whose range a repetition must reproduce; all by default.
+    """
+    count = len(points)
+    minimum = max(6, round(fps * MIN_CYCLE_SECONDS))
+    if count <= minimum or not np.isfinite(points).all():
+        return None
+    track, features = phase_track(points, names, fps, phase)
+    travel = np.linalg.norm(np.subtract(*np.percentile(features, (98, 2), axis=0)), axis=-1)
+    if defining is not None and phase is None:  # features are the root's path, then each joint around the root
+        moving = range_joints(np.where(np.r_[defining[0], defining], travel, 0.0), body_scale(points, names))
+    else:
+        moving = range_joints(travel, body_scale(points, names))
+    if not moving.any():
+        return None
+    mismatch = mismatch or (lambda start, stop: _endpoint_gap(points, start, stop))
+    pairs = sorted((mismatch(start, stop), -(stop - start), start, stop)
+                   for start in range(count - minimum) for stop in range(start + minimum, count + 1))
+    for _, _, start, stop in pairs:
+        closing = track[stop:stop + 1] if stop < count else track[start:start + 1]
+        if (np.all(np.linalg.norm(np.ptp(features[start:stop], axis=0), axis=-1)[moving]
+                   >= RANGE_RETENTION * travel[moving])
+                and is_single_repetition(np.concatenate([track[start:stop], closing]))):
+            score = _score(points, smoothed_velocity(points, fps), start, stop, fps, body_scale(points, names))
+            return Cycle(start, stop, float(score), _endpoint_gap(points, start, stop))
+    return None
+
+
+def range_joints(travel, scale):
+    """Joints whose travel a repetition must reproduce, judged against the dominant excursion.
+
+    A joint that only follows along (or jitters) varies from repetition to repetition; requiring its own
+    range would reject repetitions whose driving joints go all the way.
+    """
+    return (travel > 0.1 * scale) & (travel >= DOMINANT * travel.max())
+
+
+def covering_cycles(points, names, fps, cycles, *, phase=None):
+    """Cycles that travel as far as the clip does (trimmed of spikes).
+
+    ``propose_cycles`` compares closable intervals only, so when no whole repetition closes it offers a
+    bounce inside one. Generation must not mistake that for the repetition.
+    """
+    _, features = phase_track(points, names, fps, phase)
+    travel = np.linalg.norm(np.subtract(*np.percentile(features, (98, 2), axis=0)), axis=-1)
+    moving = range_joints(travel, body_scale(points, names))
+    return [c for c in cycles
+            if np.all(np.linalg.norm(np.ptp(features[c.start:c.stop], axis=0), axis=-1)[moving]
+                      >= RANGE_RETENTION * travel[moving])]
 
 
 def _overlaps(start, stop, other: Cycle):
@@ -165,15 +237,68 @@ def _overlaps(start, stop, other: Cycle):
     return shared / min(stop - start, other.stop - other.start) >= DUPLICATE_OVERLAP
 
 
-def _best_distinct(found, max_candidates):
+def _best_distinct(found, max_candidates, scale):
     """Keep candidates preserving one repetition's full excursion and not near-duplicating a better one."""
     if not found:
         return []
     widest = np.max([c[4] for c in found], axis=0)
-    moving = widest > 0
+    moving = range_joints(widest, scale)
     accepted = []
     for score, start, stop, gap, excursion in found:
         full = not np.any(excursion[moving] < RANGE_RETENTION * widest[moving])
         if full and not any(_overlaps(start, stop, c) for c in accepted):
             accepted.append(Cycle(start, stop, float(score), gap))
     return accepted[:max_candidates]
+
+
+SEAM_CHOICES = 12  # rest frames tried on each side of a left+right pair
+
+
+def _rest_choices(first, stop):
+    return sorted(set(np.linspace(first, stop, min(SEAM_CHOICES, stop - first + 1)).astype(int).tolist()))
+
+
+def propose_alternating_cycles(points, names, fps, *, max_candidates=5):
+    """Ranked loops holding one excursion of each side, cut in the rest before and after the pair.
+
+    Seam gates match single repetitions: support joints decide closability, the hands are free. When no cut
+    passes them, the best-matching one is returned and the fit and its gates own the seam, as for
+    ``closest_repetition``.
+    """
+    if len(points) < 6 or not np.isfinite(points).all():
+        return []
+    report = analyse(points, names)
+    if report.problem:
+        return []
+    scale, velocity = body_scale(points, names), smoothed_velocity(points, fps)
+    ordered = sorted((first, stop, side) for side, found in enumerate(report.episodes) for first, stop in found)
+    support = [i for i, n in enumerate(names) if n == ROOT or n.endswith(SUPPORT_SUFFIXES)]
+
+    def closable(start, stop):
+        window = points[start:stop][:, support]
+        velocity_at = smoothed_velocity(window, fps)
+        return (_endpoint_gap(points, start, stop) <= ENDPOINT_GAP_BODY_RATIO * scale
+                and seam_wrap_ratio(window, fps, scale) <= MAX_SUPPORT_WRAP_RATIO
+                and np.linalg.norm(velocity_at[0] - velocity_at[-1], axis=-1).max()
+                <= 2 * VELOCITY_JUMP_BODY_RATIO * scale)
+
+    accepted, closest = [], []
+    for i in range(len(ordered) - 1):
+        (begin, _, first_side), (_, end, second_side) = ordered[i], ordered[i + 1]
+        if first_side == second_side:
+            continue
+        lower = ordered[i - 1][1] if i else 0
+        upper = ordered[i + 2][0] if i + 2 < len(ordered) else len(points)
+        if begin <= lower or end >= upper:
+            continue  # the clip opens or closes mid-excursion: there is no rest to cut in
+        cuts = [(float(_score(points, velocity, start, stop, fps, scale)), start, stop)
+                for start in _rest_choices(lower, begin - 1) for stop in _rest_choices(end + 1, upper)
+                if not loop_problem(points[start:stop], names)]
+        options = [cut for cut in cuts if closable(*cut[1:])]
+        if options:
+            score, start, stop = min(options)
+            accepted.append(Cycle(start, stop, score, _endpoint_gap(points, start, stop)))
+        elif cuts:
+            _, score, start, stop = min((_endpoint_gap(points, a, b), c, a, b) for c, a, b in cuts)
+            closest.append(Cycle(start, stop, score, _endpoint_gap(points, start, stop)))
+    return sorted(accepted or closest, key=lambda c: c.score)[:max_candidates]

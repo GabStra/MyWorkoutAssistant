@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "generated",
+  "source": "llm",
+  "exerciseName": "Barbell Back Squat",
+  "advisoryText": "Source: llm\nComplete: standing with bar across upper back; hips and knees flex into squat; extend hips and knees back to standing",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "With the bar across the upper back, bend hips and knees into a squat, then stand again.",
+      "completionMode": "return_to_start",
+      "variantQualifiers": [],
+      "bilateralExecution": {
+        "arms": "mirrored",
+        "legs": "mirrored",
+        "torso": "sagittal",
+        "stance": "stationary_bilateral"
+      },
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-22T13:19:44.826557+00:00",
+        "reviewArtifactSha256": "17570512ddf11c2fd8ef52c77ee4a1bd2f6a53e0906a2f33abffdbd7e0a4cedb",
+        "proposalContractSha256": "377abf5524c0ba8a10ea9f113cbf79996d5f08ae54f1f9371382a4e2db8775a7"
+      },
+      "barPosition": "upper_back"
+    },
+    "primaryEquipment": {
+      "id": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "type": "BARBELL",
+      "name": "Barbell"
+    },
+    "requiredAccessories": [
+      {
+        "id": "31159650-e64d-47ba-95b3-a63ce301dbac",
+        "type": "ACCESSORY",
+        "name": "Squat Rack"
+      }
+    ],
+    "exerciseType": "WEIGHT",
+    "exerciseCategory": "HEAVY_COMPOUND",
+    "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+    "requiredAccessoryEquipmentIds": [
+      "31159650-e64d-47ba-95b3-a63ce301dbac"
+    ],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_ADDUCTORS"
+    ]
+  },
+  "movementType": "repetition",
+  "groundContactMode": "continuous",
+  "implementSupportMode": "body_supported",
+  "handRelationship": "rigid_pair",
+  "requiresReturnToStart": true,
+  "completionMode": "return_to_start",
+  "definingAction": "With the bar across the upper back, bend hips and knees into a squat, then stand again.",
+  "requiredPhasesAuthority": "contract_proposal",
+  "actionDefinitionStatus": "defined",
+  "actionDefinitionAuthority": "structured_definition",
+  "requiredPhases": [
+    "standing with bar across upper back",
+    "hips and knees flex into squat",
+    "extend hips and knees back to standing"
+  ],
+  "primaryMovingRegions": [
+    "hips",
+    "knees"
+  ],
+  "referenceRegions": [
+    "feet"
+  ],
+  "mustBeVisibleRegions": [
+    "hips",
+    "knees",
+    "feet"
+  ],
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "hips",
+      "knees"
+    ],
+    "referenceRegions": [
+      "feet"
+    ],
+    "primaryAxis": "vertical",
+    "motionPattern": "joint_flex_extend",
+    "requiresReturnToStart": true,
+    "oneWayPartialIsInvalid": true,
+    "mustShowFullCycle": true,
+    "mustBeVisibleRegions": [
+      "hips",
+      "knees",
+      "feet"
+    ]
+  },
+  "contractScope": "definition_only",
+  "contractPolicyVersion": 39,
+  "bodySupportRequirements": {
+    "required": [],
+    "prohibited": []
+  },
+  "bilateralExecution": {
+    "arms": "mirrored",
+    "legs": "mirrored",
+    "torso": "sagittal",
+    "stance": "stationary_bilateral"
+  },
+  "bilateralExecutionAuthority": "structured_definition",
+  "model": "qwen4-35b-a3b-nvfp4",
+  "generationMode": "thinking",
+  "generationElapsedSeconds": 22.057,
+  "cacheStatus": "generated",
+  "cachePath": "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/build/exercise_motion/jen2-overlap-o87UitBn/work/exercise-motion-contract-cache/4ec7ea83258010f30e4e2e34f84af46694dbdf43ce7f20352be203dd7d131c1d.json",
+  "barPosition": "upper_back"
+}

@@ -39,11 +39,6 @@ def measure_checks(measures: Sequence[Measure], *, cyclic: bool) -> list[Check]:
     return checks
 
 
-def recorded_physical_checks(checks: Mapping[str, Any]) -> list[Check]:
-    """Parity path: the legacy fit report's 26 recorded booleans, all required true."""
-    return [Check(f"recorded:{n}", checks.get(n) is True, 0.0, 0.0, "fit-report") for n in policy.PHYSICAL_CHECK_NAMES]
-
-
 def _all_passed(checks: Sequence[Check], prefixes: tuple[str, ...]) -> bool:
     return all(c.passed for c in checks if c.name.startswith(prefixes))
 

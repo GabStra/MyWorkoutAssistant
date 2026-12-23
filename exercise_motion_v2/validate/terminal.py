@@ -12,7 +12,8 @@ OWNER = "validate.terminal"
 
 
 def _body_height(joints: np.ndarray) -> float:
-    return max(0.01, float(np.median(np.ptp(joints[:, :, 1], axis=1))))
+    # Span across all axes, as legacy measured it: height off the ground alone shrinks a lying body to a third.
+    return max(0.01, float(np.median(np.linalg.norm(np.ptp(joints, axis=1), axis=-1))))
 
 
 def angle_step_check(art: Artifact) -> Check:
@@ -62,16 +63,27 @@ def seam_checks(art: Artifact, seam: Mapping[str, Any] | None) -> list[Check]:
     if seam is None:
         return [Check("missing:seam", False, 0.0, 1.0, OWNER)]
     ratio = seam["endpointMaxDistance"] / _body_height(art.joints)
-    return [Check("terminal:loop_endpoint", ratio <= policy.SEAM_ENDPOINT_SEVERE_BODY_RATIO, float(ratio),
-                  policy.SEAM_ENDPOINT_SEVERE_BODY_RATIO, OWNER)]
+    # a step that is both large on the body and unlike the clip's own steps is a visible jump
+    jump = ratio > policy.SEAM_STEP_BODY_RATIO and seam["seamToMedianStepRatio"] > policy.SEAM_STEP_RATIO
+    limit = policy.SEAM_STEP_BODY_RATIO if jump else policy.SEAM_ENDPOINT_SEVERE_BODY_RATIO
+    return [Check("terminal:loop_endpoint", ratio <= limit, float(ratio), limit, OWNER)]
 
 
 def seam_known_gaps(art: Artifact, seam: Mapping[str, Any] | None) -> tuple[str, ...]:
-    """The seam step the loop tolerates but must show: large against both the clip's own steps and the body."""
-    if not art.cyclic or seam is None:
+    """What the loop tolerates but must show: a change of speed at the restart, and a large seam step."""
+    if not art.cyclic:
         return ()
-    body = seam["endpointMaxDistance"] / _body_height(art.joints)
-    if seam["seamToMedianStepRatio"] > policy.SEAM_STEP_RATIO and body > policy.SEAM_STEP_BODY_RATIO:
-        return (f"loop_bridge_step:{seam['endpointJoint']}:{seam['endpointMaxDistance'] * 1000:.2f}mm:"
-                f"{seam['seamToMedianStepRatio']:.2f}x_median_step",)
-    return ()
+    points = art.joints
+    # The restart is judged against the speed beside it, and against the sharpest change inside the cycle.
+    pace = 0.5 * (points[1] - points[0] + points[-1] - points[-2])
+    at_seam = np.linalg.norm(points[0] - points[-1] - pace, axis=-1)
+    inside = np.linalg.norm(np.diff(points, 2, axis=0), axis=-1).max(axis=0, initial=0.0)
+    hitch = float(np.max(at_seam - inside))
+    gaps = (f"loop_restart_hitch:{100 * hitch:.1f}cm",) if hitch > policy.SEAM_HITCH_VISIBLE_M else ()
+    if seam is None:
+        return gaps
+    ratio = seam["endpointMaxDistance"] / _body_height(art.joints)
+    if seam["seamToMedianStepRatio"] > policy.SEAM_STEP_RATIO and ratio > policy.SEAM_STEP_BODY_RATIO:
+        return (*gaps, f"loop_bridge_step:{seam['endpointJoint']}:{seam['endpointMaxDistance'] * 1000:.2f}mm:"
+                       f"{seam['seamToMedianStepRatio']:.2f}x_median_step")
+    return gaps

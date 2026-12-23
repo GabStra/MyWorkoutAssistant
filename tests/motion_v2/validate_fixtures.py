@@ -23,7 +23,7 @@ GATE_KEYS = ("passed", "rejectionReasons", "artifactClassGate", "kinematics", "s
 
 
 def build():
-    from exercise_motion_v2.validate import loader
+    import legacy_loader as loader
     DIR.mkdir(parents=True, exist_ok=True)
     for case, (folder, baked) in CASES.items():
         art, recorded = loader.load_baked(PAIR / folder / "wear" / baked)
