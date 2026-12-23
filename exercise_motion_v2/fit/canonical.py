@@ -227,6 +227,9 @@ UPRIGHT = .5            # hip->ankle this far from level stands on its foot; a l
 LEVEL_SOLE_DEG = 4.     # about 1.5 cm between heel and toe of the sole
 KNEE_ASIDE_M = .03
 STRAIGHT_REACH = .999    # hip->ankle of a straight leg over its bone lengths: about 5 degrees of flexion
+REAR_SOLE_STEEPEST = np.radians(35.)
+KNEE_CLEAR_M = .03       # knee centre above the planted soles' joint: the kneecap under it
+KNEE_LIFT_PASSES = 6
 DEPTH_GUESS_M = .15      # a raised foot this close to its hip's line is not evidence of reaching aside
 
 
@@ -279,6 +282,11 @@ def plant_feet(points, names, sides=("left", "right"), raised=(), straight=()):
         planted = np.median(points[:, ankle], axis=0)
         across = None
         if side in raised:
+            behind = np.dot(planted - np.median(points[:, hip], axis=0), heading) > 0  # toes point away from the hip
+            trailing = behind and np.dot(heading, np.cross([0., 1., 0.], _unit(
+                np.median(points[:, names.index("right_hip")] - points[:, names.index("left_hip")], axis=0)))) < 0
+            if trailing:  # a foot resting behind lies on its instep; no detector sees how its sole pitches
+                pitch = max(pitch, -REAR_SOLE_STEEPEST)
             side_on = np.array([heading[2], 0., -heading[0]])
             aside = float(np.dot(planted - np.median(points[:, hip], axis=0), side_on))
             if abs(aside) < DEPTH_GUESS_M:
@@ -302,6 +310,23 @@ def plant_feet(points, names, sides=("left", "right"), raised=(), straight=()):
             reach = np.linalg.norm(offset, axis=1, keepdims=True)
             away.append(offset / np.maximum(reach, 1e-9) * (STRAIGHT_REACH * (upper + lower) - reach))
         out += np.mean(away, axis=0)[:, None]
+    standing = [leg[4][1] + leg[5][1] for leg in legs if not leg[8]]  # sole height of the feet on the floor
+    floor = min(standing) if standing and len(standing) < len(legs) else None
+    for _ in range(KNEE_LIFT_PASSES):
+        solved = _solve_legs(points, out, legs)
+        if floor is None:
+            return solved
+        # A knee over a raised foot cannot go through the floor: the body does not sink that far.
+        short = np.max([floor + KNEE_CLEAR_M - solved[:, knee, 1]
+                        for _, knee, *_, free, _ in legs if free], axis=0)
+        if short.max() <= 0.:
+            return solved
+        out[..., 1] += np.maximum(short, 0.)[:, None]
+    return _solve_legs(points, out, legs)
+
+
+def _solve_legs(points, body, legs):
+    out = body.copy()
     for hip, knee, ankle, foot, planted, vector, upper, lower, free, across in legs:
         root = out[:, hip]
         reach = np.linalg.norm(planted - root, axis=1, keepdims=True)

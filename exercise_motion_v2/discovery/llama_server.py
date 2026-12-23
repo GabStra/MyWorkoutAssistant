@@ -19,11 +19,14 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Sequence
 from urllib.parse import urlparse
 
+from .. import cache
 from .model import ClientError
+from .reply import extract_json
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 PARALLEL = 4
@@ -40,13 +43,7 @@ PEER_TAIL_SLOTS = 2  # the slower peer takes only overflow, and few at once, whi
 def chat(url: str, prompt: str, images: Sequence[bytes], timeout_s: float, schema: dict | None = None,
          name: str = "reply") -> str:
     """One deterministic completion constrained to JSON, optionally to one schema. Raises ``ClientError``."""
-    content = [{"type": "image_url", "image_url": {"url": "data:image/{};base64,{}".format(
-        "png" if image.startswith(b"\x89PNG") else "jpeg", base64.b64encode(image).decode())}} for image in images]
-    content.append({"type": "text", "text": prompt})
-    shape = ({"type": "json_schema", "json_schema": {"name": name, "schema": schema}} if schema
-             else {"type": "json_object"})
-    body = {"messages": [{"role": "user", "content": content}], "temperature": 0, "top_p": 1, "top_k": 1,
-            "response_format": shape}
+    body = _body(prompt, images, schema, name)
     request = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", json.dumps(body).encode(),
                                      {"Content-Type": "application/json"})
     try:
@@ -54,6 +51,55 @@ def chat(url: str, prompt: str, images: Sequence[bytes], timeout_s: float, schem
             return json.load(response)["choices"][0]["message"]["content"]
     except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError) as exc:
         raise ClientError(str(exc)) from exc
+
+
+def _body(prompt: str, images: Sequence[bytes], schema: dict | None, name: str) -> dict:
+    content = [{"type": "image_url", "image_url": {"url": "data:image/{};base64,{}".format(
+        "png" if image.startswith(b"\x89PNG") else "jpeg", base64.b64encode(image).decode())}} for image in images]
+    content.append({"type": "text", "text": prompt})
+    shape = ({"type": "json_schema", "json_schema": {"name": name, "schema": schema}} if schema
+             else {"type": "json_object"})
+    return {"messages": [{"role": "user", "content": content}], "temperature": 0, "top_p": 1, "top_k": 1,
+            "response_format": shape}
+
+
+def _served(url: str) -> list | None:
+    """What answers at ``url``: the model and build it reports, the model files and the launch settings.
+    ``None`` when the server does not say, so nothing is read from or written to the cache."""
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/props", timeout=3) as response:
+            props = json.load(response)
+        model = str(props["model_path"])
+    except (urllib.error.URLError, OSError, KeyError, TypeError, ValueError):
+        return None
+    files = [[Path(path).name, Path(path).stat().st_size, Path(path).stat().st_mtime_ns] if Path(path).is_file()
+             else [Path(path).name] for path in (model, _model_files()[1])]
+    return [Path(model).name, props.get("build_info"), files, SETTINGS]
+
+
+def _complete(reply: str, schema: dict) -> bool:
+    """Only a reply holding everything asked for is kept; a cut or malformed one is asked again."""
+    data = extract_json(reply)
+    return isinstance(data, dict) and all(key in data for key in schema.get("required", ()))
+
+
+def cached_chat(url: str, prompt: str, images: Sequence[bytes], timeout_s: float, schema: dict, name: str) -> str:
+    """``chat`` whose complete replies are reused by every run that sends the same request to the same model."""
+    served = _served(url)
+    if served is None:
+        return chat(url, prompt, images, timeout_s, schema, name)
+    path = cache.entry("answers", "reply.json", served, _body(prompt, images, schema, name))
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))["reply"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    reply = chat(url, prompt, images, timeout_s, schema, name)
+    if _complete(reply, schema):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        partial = path.with_name(f"{path.name}.{uuid.uuid4().hex}.part")
+        partial.write_text(json.dumps({"reply": reply}), encoding="utf-8")
+        partial.replace(path)
+    return reply
 
 
 class LlamaCppClient:
@@ -70,7 +116,7 @@ class LlamaCppClient:
         return LlamaCppClient(schema, self.url)
 
     def ask(self, prompt: str, images: Sequence[bytes], timeout_s: float) -> str:
-        return chat(self.url, prompt, images, timeout_s, self.schema, "review")
+        return cached_chat(self.url, prompt, images, timeout_s, self.schema, "review")
 
 
 def healthy(url: str) -> bool:
@@ -154,14 +200,18 @@ def movable(url: str) -> bool:
     return urlparse(url).hostname in ("127.0.0.1", "localhost") and _gpus() > 1 and not healthy(url)
 
 
+def _model_files() -> tuple[str, str]:
+    models = REPOSITORY / "models/Qwen3.5-9B-Q6_K"
+    return (os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MODEL") or str(models / "Qwen3.5-9B-Q6_K.gguf"),
+            os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MMPROJ") or str(models / "mmproj-BF16.gguf"))
+
+
 def command(port: int, card: int | None = None) -> list[str]:
     """Server command line. ``EXERCISE_MOTION_LLAMA_CPP_{SERVER_COMMAND,MODEL,MMPROJ}`` override the files."""
-    models = REPOSITORY / "models/Qwen3.5-9B-Q6_K"
     newer = REPOSITORY / "tools/llama.cpp/b13435/llama-server"
     binary = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND") or str(
         newer if newer.is_file() else REPOSITORY / "tools/llama.cpp/llama-server")
-    model = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MODEL") or str(models / "Qwen3.5-9B-Q6_K.gguf")
-    mmproj = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MMPROJ") or str(models / "mmproj-BF16.gguf")
+    model, mmproj = _model_files()
     # Two cards: the language model on the second, the image encoder (about 1.4 GB) on the faster first one.
     # Encoding stalls every slot, and on the second card it took as long as reading the prompt.
     # One card: let llama.cpp fit around whatever else is loaded.

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import math
+
 import numpy as np
 
 from .geometry import joint_index, unit
@@ -62,20 +64,31 @@ def neutral_axes(points: np.ndarray, names, side: str) -> np.ndarray:
     axes[start] = current = first / np.linalg.norm(first)
 
     def carry(axis, a, b):
-        """``axis`` under the shortest turn taking direction ``a`` to ``b``."""
-        turn = np.cross(a, b)
-        axis = axis + np.cross(turn, axis) + np.cross(turn, np.cross(turn, axis)) / max(1. + a @ b, 1e-6)
-        axis = axis - b * (axis @ b)
-        return axis / np.linalg.norm(axis)
+        """``axis`` under the shortest turn taking direction ``a`` to ``b``.
 
+        Plain floats: this runs once per frame for every candidate, where NumPy's per-vector calls dominated.
+        """
+        (x, y, z), (ax, ay, az), (bx, by, bz) = axis, a, b
+        tx, ty, tz = ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
+        ux, uy, uz = ty * z - tz * y, tz * x - tx * z, tx * y - ty * x
+        scale = max(1. + ax * bx + ay * by + az * bz, 1e-6)
+        x += ux + (ty * uz - tz * uy) / scale
+        y += uy + (tz * ux - tx * uz) / scale
+        z += uz + (tx * uy - ty * ux) / scale
+        along = x * bx + y * by + z * bz
+        x, y, z = x - bx * along, y - by * along, z - bz * along
+        length = math.sqrt(x * x + y * y + z * z)
+        return x / length, y / length, z / length
+
+    path, current = arm.tolist(), axes[start].tolist()
     for step in range(1, count):
         i = (start + step) % count
-        axes[i] = current = carry(current, arm[i - 1], arm[i])
-    closed = carry(current, arm[start - 1], arm[start])     # spread the loop's leftover turn evenly
+        axes[i] = current = carry(current, path[i - 1], path[i])
+    closed = np.array(carry(current, path[start - 1], path[start]))     # spread the loop's leftover turn evenly
     drift = np.arctan2(np.cross(closed, axes[start]) @ arm[start], closed @ axes[start])
     turns = drift * ((np.arange(count) - start) % count) / count
     axes = axes * np.cos(turns)[:, None] + np.cross(arm, axes) * np.sin(turns)[:, None]
-    axes = np.array([carry(*frame) for frame in zip(axes, arm, forearm)])
+    axes = np.array([carry(*frame) for frame in zip(axes.tolist(), path, forearm.tolist())])
     return np.einsum("tij,ti->tj", body, axes)
 
 

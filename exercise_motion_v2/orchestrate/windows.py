@@ -13,6 +13,7 @@ from typing import Iterator
 from .. import cache as shared
 from ..reconstruct import observe
 from ..source import alternating_spans, mirrored_parts, repetition_spans
+from . import offload
 from .emit import slugify
 
 SEARCH_FPS = 10.0
@@ -85,12 +86,12 @@ def _unseen(a, state: dict, contract: dict, mode: str, number: int, video: str) 
     tried = [row.get("repetition") or [row["start"], row["end"] or float("inf")] for row in rows]
     limit = MAX_ALTERNATIVES + len(tried)
     if mode == "alternating_pair":  # pairs are not measured closing: the model judges completeness
-        closing, spans = [], alternating_spans(frames, aspect, limit=limit)
+        closing, spans = [], offload.call(alternating_spans, frames, aspect, limit=limit)
     else:
         regions = tuple(contract.get("primaryMovingRegions") or ())
-        closing = repetition_spans(frames, aspect, limit=limit, closing_only=True, regions=regions)
-        spans = repetition_spans(frames, aspect, limit=limit,
-                                 mirrored=mirrored_parts(contract.get("bilateralExecution")), regions=regions)
+        closing = offload.call(repetition_spans, frames, aspect, limit=limit, closing_only=True, regions=regions)
+        spans = offload.call(repetition_spans, frames, aspect, limit=limit,
+                             mirrored=mirrored_parts(contract.get("bilateralExecution")), regions=regions)
     for start, end in spans:
         start, end = round(start, 3), round(end, 3)
         if any(min(end, high) - max(start, low) > 0.5 * (end - start) and high - low < 2 * (end - start)
@@ -100,12 +101,12 @@ def _unseen(a, state: dict, contract: dict, mode: str, number: int, video: str) 
                "measured": any(abs(start - a) < 0.01 and abs(end - b) < 0.01 for a, b in closing)}
 
 
-def alternatives(a, state: dict, clips: list) -> Iterator[dict]:
+def alternatives(a, state: dict, clips: list, want: int = 1) -> Iterator[dict]:
     """The selected rows; then, if none gave an accepted clip, other repetition windows of their videos.
 
     Discovery judges short fixed-length windows, which rarely hold exactly one repetition, so its videos are
     searched like a local one. Videos take turns, each offering its best window first. Appended rows join
-    ``state['selected']``, so a later run reuses them. Stops at the first accepted one.
+    ``state['selected']``, so a later run reuses them. Stops once ``clips`` holds ``want`` of them.
     """
     yield from list(state["selected"])
     if clips or a.prepared_only or not state["selected"]:
@@ -115,7 +116,11 @@ def alternatives(a, state: dict, clips: list) -> Iterator[dict]:
     if mode not in ("return_to_start", "alternating_pair"):
         return
     videos = list(dict.fromkeys(row["video"] for row in state["selected"]))
-    searches = [_unseen(a, state, contract, mode, number, video) for number, video in enumerate(videos)]
+
+    def fresh() -> list:
+        return [_unseen(a, state, contract, mode, number, video) for number, video in enumerate(videos)]
+
+    searches = fresh()
     added = sum(bool(row.get("searched")) for row in state["selected"])  # one cap, however often resumed
     if added >= MAX_ALTERNATIVES:
         return
@@ -126,7 +131,11 @@ def alternatives(a, state: dict, clips: list) -> Iterator[dict]:
                 searches.remove(search)
                 continue
             state["selected"].append(row)
+            held = len(clips)
             yield row
             added += 1
-            if clips or added >= MAX_ALTERNATIVES:
+            if len(clips) >= want or added >= MAX_ALTERNATIVES:
                 return
+            if len(clips) > held:  # one window at a time would start its search over here: keep that order
+                searches = fresh()
+                break

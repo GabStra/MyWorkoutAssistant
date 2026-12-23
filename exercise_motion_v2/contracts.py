@@ -123,6 +123,7 @@ class PoseTrack:
     unenforced_contacts: tuple = ()  # declared contacts the movement does not hold; reported, never dropped
     visibility: tuple = ()           # (joint, median detector confidence over the clip): what the camera saw
     straight_legs: tuple = ()        # sides whose knee the camera saw side-on and straight for the whole clip
+    unseen_lateral: bool = False     # the camera stood beside the body: left-right is a depth guess
 
     def __post_init__(self):
         t, j, _ = self.joints.shape

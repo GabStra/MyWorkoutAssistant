@@ -36,6 +36,7 @@ from ..render.gates import measure_playback
 from ..render.camera import side_on_yaw
 from ..render.payload import build_payload, center_xz, validate_payload
 from ..render.equipment import equipment_constraints
+from ..frontal import SIDE_ON_COSINE, frontal_arms, frontal_legs
 from ..fit.canonical import feet_stay_down, plant_feet, plant_mirrored, planted_leg_checks, resting_feet, technique_target
 from ..fit.stabilize import close_loop, close_seam
 from ..physics.placement import place_on_pads, rest_on_pads
@@ -299,7 +300,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if "DUMBBELL" in clip.equipment and side in ("left", "right"):
             side = working_side(aligned.joints, aligned.joint_names, side)
         return replace(aligned, equipment=clip.equipment, acting_side=side, visibility=visibility(clip),
-                       straight_legs=straight_legs(clip, aligned),
+                       straight_legs=straight_legs(clip, aligned), unseen_lateral=side_on(clip),
                        anchor=(clip.anchor_side, clip.anchor_level), bar_position=clip.bar_position,
                        grip=clip.grip, cable_handle=clip.cable_handle,
                        source_repairs=result_of(clip).repairs + repairs)
@@ -351,6 +352,18 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             return ()
         return seen_straight_legs(pose.joints, list(pose.joint_names), seconds, observation)
 
+    def side_on(clip) -> bool:
+        """The camera looked along the hip line, so it saw nothing of left and right."""
+        if not clip.registration_sha:
+            return False
+        paths = source_paths(clip, inputs)
+        evidence = load_evidence(paths[1], paths[2], raw=clock_of(clip),
+                                 clock_path=paths[3] if len(paths) > 3 else None)
+        if evidence.camera is None:
+            return False
+        yaw = heading_rotation(window_of(clip)) if fit is None else np.eye(3)
+        return bool(abs((evidence.camera.matrix @ yaw.T)[2, 2]) >= SIDE_ON_COSINE)
+
     def supported(pose, clip):
         """Declared contacts merged into the observed floor contacts, then the floor levelled from them."""
         names = tuple(pose.joint_names)
@@ -370,7 +383,11 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             pose = replace(pose, joints=close_loop(pose.joints, tuple(pose.joint_names),
                                                    {f"{side}_foot" for side in ("left", "right")
                                                     if np.any((pose.observed_contact or {}).get(f"{side}_foot", False))}))
-        aimed = technique_target(pose, clip.execution)
+        aimed = technique_target(frontal_legs(pose), clip.execution)
+        if pose.unseen_lateral:  # later stages compare with what was reconstructed, not with the prior
+            aimed = replace(aimed, observed_joints=pose.joints)
+        aimed = replace(aimed, joints=anchored(aimed, aimed.joints))
+        aimed = frontal_arms(aimed)
         aimed = replace(aimed, joints=anchored(aimed, holding(aimed, aimed.joints)))
         if clip.execution.torso != "sagittal" or "BENCH" not in aimed.equipment:
             return aimed

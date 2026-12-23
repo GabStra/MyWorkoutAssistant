@@ -59,3 +59,30 @@ def test_rejected_windows_send_the_exercise_round_again(tmp_path, monkeypatch):
     plan._run_all([{"id": "one", "name": "one"}], {}, {}, rows, options)
 
     assert tried == windows and rows["one"]["status"] == "completed"
+
+
+def test_an_output_review_rejects_only_the_window_it_saw(tmp_path):
+    output = tmp_path / "output"
+    (output / "one/wear").mkdir(parents=True)
+    (output / "v2_manifest.json").write_text(json.dumps(
+        {"winner": {"exerciseKey": "one", "meta": {"sourceVideoSha256": "bbb"}}}))
+    (output / "one/wear/skeleton.preview.json").write_text(json.dumps(
+        {"frames": [{"sourceFrameIndex": 12}, {"sourceFrameIndex": 18}]}))
+    clips = {}
+    for key, sha, first in (("a@0.0", "aaa", 10), ("b@0.0", "bbb", 10), ("b@5.0", "bbb", 100)):
+        clock = tmp_path / f"{key}.json"
+        clock.write_text(json.dumps({"sourceVideoSha256": sha, "frames": [
+            {"sourceFrameIndex": first}, {"sourceFrameIndex": first + 20}]}))
+        clips[key] = {"selected_clock_path": str(clock)}
+    state = tmp_path / generate.STATE
+    selected = [{"id": key.split("@")[0], "start": float(key.split("@")[1])} for key in clips]
+
+    def rejected(reason):
+        state.write_text(json.dumps({"selected": selected, "clips": clips}))
+        generate._reject_windows(argparse.Namespace(out_dir=tmp_path), reason)
+        return sorted(json.loads(state.read_text())["fitRejected"])
+
+    assert rejected("output review reviewed: limbsMatchVideo") == ["b@0.0"]
+    assert rejected("the fit or its gates: loopMotion") == sorted(clips)
+    (output / "v2_manifest.json").unlink()
+    assert rejected("output review reviewed: limbsMatchVideo") == sorted(clips)

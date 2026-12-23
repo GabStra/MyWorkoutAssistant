@@ -13,7 +13,7 @@ from ..contacts import two_bone
 from ..implements import DUMBBELL_HEAD_M
 from .grip import palm_center
 from .grip_held import HeldChoice, obstacle_gaps, select_held
-from .grip_selection import select_grip, shared_grip
+from .grip_selection import measure_grip, select_grip, shared_grip
 
 CLEARANCE_M = .006          # spare room for the interpolation between stored frames
 # Declared resting place -> (bar ahead of the shoulder line, elbow direction ahead and up), in the trunk's frame.
@@ -243,6 +243,12 @@ def straighten_wrists(points: np.ndarray, names, grip: str | None = None) -> np.
     return bent(low)
 
 
+def _wrists_clear(points, names) -> bool:
+    """True when turning the wrists alone keeps the weights off each other and the body."""
+    return any(turned.plate_clearance_m >= CLEARANCE_M and turned.clearance_m >= 0.0
+               for turned in (measure_grip(points, names, angle) for angle in range(-85, 91, 5)))
+
+
 def separate_dumbbells(points: np.ndarray, names, fps: float, *, loop: bool,
                        grip: str | None = None) -> np.ndarray:
     """Move two dumbbells apart where they would pass through each other; depth error brings the hands together."""
@@ -253,7 +259,7 @@ def separate_dumbbells(points: np.ndarray, names, fps: float, *, loop: bool,
     for _ in range(PASSES):
         chosen = select_grip(out, names, stated=grip)
         short = np.maximum(CLEARANCE_M - chosen.pair_m, 0.)
-        if not short.any():
+        if not short.any() or _wrists_clear(out, names):
             break
         push += short
         window, mode = max(1, int(round(SMOOTH_SECONDS * fps))), "wrap" if loop else "nearest"

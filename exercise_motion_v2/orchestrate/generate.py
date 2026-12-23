@@ -24,12 +24,13 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 from .. import resources
+from . import offload
 from ..discovery.llama_server import LlamaCppClient, serving, slot as llama_slot
 from ..discovery.reply import reply_schema
 from ..discovery.model import Budget, ClientError, Window
 from ..hold import stable_span
 from ..source import measured_complete, MAX_UNMEASURED_S, longest_shot, mirrored_parts, shots, MARGIN_S, load_evidence, load_raw_clip, repetition_span
-from .windows import alternatives
+from .windows import MAX_ALTERNATIVES, alternatives
 from .emit import slugify
 from .legacy import BRIDGE_PACKAGE
 from .policy import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
@@ -100,6 +101,7 @@ def _reviewed_interval(output: Path, videos) -> tuple[dict, Path, Path, Window]:
 
 
 REVIEW_UNAVAILABLE = "output review unavailable"
+OUTPUT_VERDICT = "output review "  # how review_winner words a verdict; unavailability never rejects a window
 
 
 def current_review(output: Path, videos, contract: dict) -> bool:
@@ -335,9 +337,9 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
             mirrored = mirrored_parts(contract.get("bilateralExecution"))
             alternating = mode == "alternating_pair"
             regions = tuple(contract.get("primaryMovingRegions") or ())
-            span = repetition_span(frames, aspect, mirrored, alternating=alternating, regions=regions)
+            span = offload.call(repetition_span, frames, aspect, mirrored, alternating=alternating, regions=regions)
             if not alternating:  # a left+right pair is judged by the review and the 3D alternation gate
-                measured = measured or measured_complete(frames, aspect, span, mirrored, regions)
+                measured = measured or offload.call(measured_complete, frames, aspect, span, mirrored, regions)
             if span is None:  # only a short clip can be one unmeasured repetition, never a cut in it
                 length = frames[-1]["sourceTimeSec"] - frames[0]["sourceTimeSec"]
                 # A searched window is already the finder's repetition of the whole video; the excerpt alone
@@ -407,12 +409,18 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
              "raw_motion_path": str(result.raw_path), "registration_path": str(registration),
              "selected_clock_path": str(clock)}
     if mode == "alternating_pair":  # a window with no loop fails here, so the next window is tried
-        from .clips import load_clips
         probe = folder / "loop_probe.json"
-        probe.write_text(json.dumps([entry]), encoding="utf-8")
+        content = json.dumps([entry])
+        probe.write_text(content, encoding="utf-8")
         with timed("loop_search"):
-            load_clips(probe)
+            offload.call(_search_loop, probe, content)
     return entry
+
+
+def _search_loop(probe: Path, content: str) -> None:
+    """Raise when the window written to ``probe`` holds no loop; ``content`` identifies the call."""
+    from .clips import load_clips
+    load_clips(probe)
 
 
 def _entry_base(a) -> dict:
@@ -479,15 +487,40 @@ def _report_rejections(path: Path) -> None:
         print(f"  {key}: {reason}", file=sys.stderr)
 
 
-def _reject_windows(a, reason: str) -> None:
-    """Every prepared window went into the fit that was turned down: ``prepare`` then searches another."""
+def _reject_windows(a, reason: str, keys: list[str] | None = None) -> None:
+    """The windows of ``keys``, or those answering for ``reason``, were turned down: ``prepare`` searches another.
+
+    A failed fit speaks for every prepared window. The output review only saw the winner's render, so it
+    speaks for that window alone and the others still get their own verdict.
+    """
     state = json.loads((a.out_dir / STATE).read_text())
+    if keys is None and reason.startswith(OUTPUT_VERDICT):
+        keys = _winner_windows(a.out_dir / "output", state["clips"]) or None  # unidentified: all, so it ends
     rejected = state.setdefault("fitRejected", {})
     for row in state["selected"]:
         key = f"{row['id']}@{row['start']}"
-        if key in state["clips"]:
+        if key in (state["clips"] if keys is None else keys):
             rejected.setdefault(key, reason)
     _save_state(a.out_dir / STATE, state)
+
+
+def _winner_windows(output: Path, clips: dict) -> list[str]:
+    """Keys of the prepared windows whose source frames hold the winner's."""
+    try:
+        winner = json.loads((output / "v2_manifest.json").read_text())["winner"]
+        frames = json.loads((output / slugify(winner["exerciseKey"]) / "wear/skeleton.preview.json")
+                            .read_text())["frames"]
+        first, last = frames[0]["sourceFrameIndex"], frames[-1]["sourceFrameIndex"]
+        found = []
+        for key, clip in clips.items():
+            clock = json.loads(Path(clip["selected_clock_path"]).read_text())
+            exposures = clock["frames"]
+            if (clock["sourceVideoSha256"] == winner["meta"]["sourceVideoSha256"]
+                    and exposures[0]["sourceFrameIndex"] <= first and last <= exposures[-1]["sourceFrameIndex"]):
+                found.append(key)
+        return found
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        return []
 
 
 def _is_prepared(a, row: dict, clip: dict | None) -> bool:
@@ -528,7 +561,9 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
         except ClientError as exc:
             print(f"discovery failed: {exc}", file=sys.stderr)
     clips = []
-    for row in alternatives(a, state, clips):
+    # once a window has been turned down, the next ones are prepared together and then judged in order
+    want = MAX_ALTERNATIVES if state.get("fitRejected") and not a.prepared_only else 1
+    for row in alternatives(a, state, clips, want):
         key = f"{row['id']}@{row['start']}"
         if key in state.get("fitRejected", {}):
             continue
@@ -608,25 +643,72 @@ def _attempt(a: argparse.Namespace) -> tuple[int | None, str]:
         print("no usable source", file=sys.stderr)
         _report_rejections(a.out_dir / STATE)
         return None if retried else EXIT_REJECTED, ""
+    trials = _trials(a.out_dir / STATE, clips)
+    return _in_order(a, contract, trials) if trials else _fit(a, contract, clips)
+
+
+def _trials(path: Path, clips: list[dict]) -> list[tuple[str, dict]]:
+    """(window key, clip) in search order when several searched windows await a verdict, else nothing."""
+    state = json.loads(path.read_text())
+    keys = {entry["registration_path"]: key for key, entry in state["clips"].items()}
+    searched = {f"{row['id']}@{row['start']}" for row in state["selected"] if row.get("searched")}
+    trials = [(keys.get(clip["registration_path"]), clip) for clip in clips]
+    return trials if len(trials) > 1 and all(key in searched for key, _ in trials) else []
+
+
+def _in_order(a, contract: dict, trials: list) -> tuple[int, str]:
+    """The verdict of fitting one window at a time, with the fits themselves made side by side first."""
+    _run_stages(a, [clip for _, clip in trials])  # fills the stage cache only; its winner is not read
+    for n, (key, clip) in enumerate(trials):
+        later = [other for other, _ in trials[n + 1:]]
+        code, rejected = _fit(a, contract, [clip], later)
+        if not rejected:
+            if code == EXIT_OK and not a.defer_review:  # accepted: the windows after it were never needed
+                _forget(a.out_dir / STATE, later)
+            return code, ""
+        _reject_windows(a, rejected, [key])
+    return code, rejected
+
+
+def _forget(path: Path, keys: list[str]) -> None:
+    state = json.loads(path.read_text())
+    position = min((n for n, row in enumerate(state["selected"]) if f"{row['id']}@{row['start']}" in keys),
+                   default=None)
+    if position is None:
+        return
+    for row in state["selected"][position:]:  # a later window that failed to prepare goes too
+        key = f"{row['id']}@{row['start']}"
+        state["clips"].pop(key, None)
+        state["failures"].pop(key, None)
+    del state["selected"][position:]
+    _save_state(path, state)
+
+
+def _run_stages(a, clips: list[dict], *extra: str) -> int:
     manifest = a.out_dir / "clips.json"
     manifest.write_text(json.dumps(clips, indent=2), encoding="utf-8")
     from .__main__ import main
-    arguments = ["run", "--clips-json", str(manifest), "--cache-dir", str(a.out_dir / "cache"),
-                 "--out-dir", str(a.out_dir / "output"), "--cycles", str(a.cycles)]
+    return main(["run", "--clips-json", str(manifest), "--cache-dir", str(a.out_dir / "cache"),
+                 "--out-dir", str(a.out_dir / "output"), "--cycles", str(a.cycles), *extra])
+
+
+def _fit(a, contract: dict, clips: list[dict], unused: list[str] = ()) -> tuple[int, str]:
+    """Fit ``clips``, then review and package the winner; ``unused`` windows do not speak for this verdict."""
     package = [] if a.no_package else ["--package", str(a.contract), "--role", a.role]
     output = a.out_dir / "output"
     if a.accept_no_visual_review:
-        code = main(arguments + package + (["--accept-no-visual-review"] if package else []))
+        code = _run_stages(a, clips, *package, *(["--accept-no-visual-review"] if package else []))
         if code == EXIT_OK:
             record_gap(output, REVIEW_SKIPPED)
         return code, fit_failure(a.out_dir / "output") if code == EXIT_REJECTED else ""
-    code = main(arguments)
+    code = _run_stages(a, clips)
     if code != EXIT_OK or a.defer_review:
         return code, fit_failure(a.out_dir / "output") if code == EXIT_REJECTED else ""
     videos = sorted((a.out_dir / "candidates-input").glob("*/*.mp4"))
     rows = json.loads((a.out_dir / STATE).read_text())["selected"]
+    unused = {*unused, *json.loads((a.out_dir / STATE).read_text()).get("fitRejected", {})}
     measured = any(row.get("completeness") == "measured" for row in rows
-                   if f"{row['id']}@{row['start']}" not in json.loads((a.out_dir / STATE).read_text()).get("fitRejected", {}))
+                   if f"{row['id']}@{row['start']}" not in unused)
     gaps = [MEASURED_COMPLETENESS] if measured else []
     reason = review_winner(output, videos, contract, a.three_module, a.llama_url)
     if reason:
@@ -637,7 +719,7 @@ def _attempt(a: argparse.Namespace) -> tuple[int | None, str]:
         return code, ""
     reviewed = [part for video in videos for part in ("--review-video", str(video))]
     reviewed += [part for gap in gaps for part in ("--known-gap", gap)]
-    code = main(arguments + package + reviewed)  # cached stages; only the packaging is new
+    code = _run_stages(a, clips, *package, *reviewed)  # cached stages; only the packaging is new
     if code == EXIT_OK:
         for gap in gaps:
             record_gap(output, gap)

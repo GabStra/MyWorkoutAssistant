@@ -120,7 +120,8 @@ def batch_jobs() -> tuple[int, int]:
     """(exercises prepared, exercises fitting) side by side, bounded by cores and free memory."""
     cores, gib = os.cpu_count() or 4, available_gib()
     # An exercise measured 0.3 GiB fitting; its review renders in a headless browser. A preparation holds a video.
-    return max(1, min(6, cores // 4, int(gib // 6))), max(1, min(cores // 4, int(gib // 3)))
+    # Preparations mostly wait on the card and the vision server, and their searches run in worker processes.
+    return max(1, min(cores // 2, int(gib // 4))), max(1, min(cores // 2, int(gib // 3)))
 
 
 def current_card() -> int:

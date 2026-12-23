@@ -6,6 +6,7 @@ joins points[stop-1] to points[start]. Candidates are ranked by seam quality, no
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
@@ -105,16 +106,25 @@ def _endpoint_gap(points, start, stop):
     return float(np.linalg.norm(points[start] - points[min(stop, len(points) - 1)], axis=-1).max())
 
 
+def _endpoint_gaps(points):
+    """``_endpoint_gap`` of every (start, stop): both searches try all of them, and most fail on it."""
+    ends = np.minimum(np.arange(len(points) + 1), len(points) - 1)
+    return np.stack([np.linalg.norm(pose - points[ends], axis=-1).max(axis=-1) for pose in points])
+
+
 def _closable(points, track, support, start, stop, fps, scale):
     """True when [start, stop) is a single repetition whose seam is geometrically and dynamically closable."""
+    if _endpoint_gap(points, start, stop) > ENDPOINT_GAP_BODY_RATIO * scale:
+        return False
     closing = track[stop:stop + 1] if stop < len(points) else track[start:start + 1]
+    if not is_single_repetition(np.concatenate([track[start:stop], closing])):
+        return False
     window = points[start:stop][:, support]
+    if seam_wrap_ratio(window, fps, scale) > MAX_SUPPORT_WRAP_RATIO:
+        return False
     seam_velocity = smoothed_velocity(window, fps)
     tangent_jump = np.linalg.norm(seam_velocity[0] - seam_velocity[-1], axis=-1).max()
-    return (_endpoint_gap(points, start, stop) <= ENDPOINT_GAP_BODY_RATIO * scale
-            and is_single_repetition(np.concatenate([track[start:stop], closing]))
-            and seam_wrap_ratio(window, fps, scale) <= MAX_SUPPORT_WRAP_RATIO
-            and tangent_jump <= 2 * VELOCITY_JUMP_BODY_RATIO * scale)
+    return tangent_jump <= 2 * VELOCITY_JUMP_BODY_RATIO * scale
 
 
 def _score(points, velocity, start, stop, fps, scale):
@@ -142,6 +152,18 @@ def whole_clip_cycle(points, names, fps) -> Cycle:
 
 def propose_cycles(points, names, fps, *, phase=None, max_candidates=5):
     """Ranked complete repetitions in a clip. Empty when nothing moves or no interval closes."""
+    if phase is not None:
+        return _propose(points, names, fps, phase, max_candidates)
+    # preparing one clip asks this of the same track several times, and each search takes seconds
+    return list(_kept_proposals(points.tobytes(), points.shape, points.dtype.str, tuple(names), fps, max_candidates))
+
+
+@lru_cache(maxsize=256)
+def _kept_proposals(data, shape, dtype, names, fps, max_candidates):
+    return tuple(_propose(np.frombuffer(data, dtype).reshape(shape), list(names), fps, None, max_candidates))
+
+
+def _propose(points, names, fps, phase, max_candidates):
     count = len(points)
     minimum = max(6, round(fps * MIN_CYCLE_SECONDS))
     if count <= minimum or not np.isfinite(points).all():
@@ -153,8 +175,10 @@ def propose_cycles(points, names, fps, *, phase=None, max_candidates=5):
     support = [i for i, n in enumerate(names) if n == ROOT or n.endswith(SUPPORT_SUFFIXES)]
     velocity = smoothed_velocity(points, fps)
     found = []
+    gaps = _endpoint_gaps(points)
     for start in range(count - minimum):
-        for stop in range(start + minimum, count + 1):
+        near = np.flatnonzero(gaps[start, start + minimum:] <= ENDPOINT_GAP_BODY_RATIO * scale)
+        for stop in (near + start + minimum).tolist():
             if _closable(points, track, support, start, stop, fps, scale):
                 excursion = np.linalg.norm(np.ptp(features[start:stop], axis=0), axis=-1)
                 found.append((_score(points, velocity, start, stop, fps, scale), start, stop,
@@ -196,7 +220,11 @@ def closest_repetition(points, names, fps, *, phase=None, defining=None, mismatc
         moving = range_joints(travel, body_scale(points, names))
     if not moving.any():
         return None
-    mismatch = mismatch or (lambda start, stop: _endpoint_gap(points, start, stop))
+    if mismatch is None:
+        gaps = _endpoint_gaps(points).tolist()
+
+        def mismatch(start, stop):
+            return gaps[start][stop]
     pairs = sorted((mismatch(start, stop), -(stop - start), start, stop)
                    for start in range(count - minimum) for stop in range(start + minimum, count + 1))
     for _, _, start, stop in pairs:

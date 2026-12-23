@@ -36,6 +36,11 @@ class GripChoice:
         return float(self.margins_m.min())
 
     @property
+    def spare_m(self):
+        """Clearance from everything that moves on its own; the holding forearm always sits against the handle."""
+        return float(min(self.pair_m.min(), self.other_body_m.min()))
+
+    @property
     def arm_clearance_m(self):
         return float(self.arm_m.min())
 
@@ -154,6 +159,7 @@ def shared_grip(points, names) -> GripChoice:
     return _clearance(points, names, 0., {SHARED: Handle(center - half, center + half, center)})
 
 
+SPARE_M = .006         # room for the interpolation between stored frames
 # Both palm-turned grips put a symmetric handle across the forearm, so they share one angle.
 STATED_GRIPS = {"neutral": 0., "pronated": 90., "supinated": 90.}
 
@@ -167,9 +173,9 @@ def select_grip(points, names, sides=SIDES, stated: str | None = None) -> GripCh
         choices = []
         for angle in sorted(range(-85, 91, 5), key=lambda a: min(abs(a - target), 180 - abs(a - target))):
             choices.append(measure_grip(points, names, angle, sides))
-            if choices[-1].clearance_m >= 0.0:
+            if choices[-1].clearance_m >= 0.0 and choices[-1].spare_m >= SPARE_M:
                 return choices[-1]
-        return max(choices, key=lambda g: g.clearance_m)
+        return next((g for g in choices if g.clearance_m >= 0.0), max(choices, key=lambda g: g.clearance_m))
     angles = sorted(range(-85, 91, 5), key=abs)
     return max((measure_grip(points, names, angle, sides) for angle in angles), key=lambda g: g.clearance_m)
 

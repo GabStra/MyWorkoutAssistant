@@ -37,7 +37,7 @@ from ..discovery.model import ClientError
 from .. import resources
 from ..implements import equipment_kinds
 from .emit import slugify
-from . import generate
+from . import generate, offload
 from .generate import add_review_arguments, current_review
 from .policy import EXIT_INTERRUPTED, EXIT_OK, EXIT_REJECTED, EXIT_USAGE
 from .windows import MAX_ALTERNATIVES
@@ -270,7 +270,8 @@ def prepare_exercise(line: list[str], backends: dict, flags: dict | None = None)
 def _child(definition: dict, line: list[str], a, *flags: str) -> int | None:
     folder = a.out_dir / slugify(definition["name"])
     command = [sys.executable, "-m", "exercise_motion_v2.orchestrate", *line, "--prepared-only", *flags]
-    workers = os.environ.get("MWA_MOTION_WORKERS") or str(max(1, (os.cpu_count() or 2) // max(1, a.jobs)))
+    # Most exercises have fewer candidates than that, so shares overlap rather than leave cores idle.
+    workers = os.environ.get("MWA_MOTION_WORKERS") or str(max(4, (os.cpu_count() or 2) // max(1, a.jobs)))
     # One thread per fit process: library thread pools on top of the workers would outnumber the cores.
     threads = {name: "1" for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")}
     return run_bounded(command, folder / "generate.log", a.timeout_s,
@@ -472,7 +473,7 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
     backends: dict = {}
     _STOPPING.clear()
     pool = concurrent.futures.ThreadPoolExecutor(max(1, a.jobs))
-    reviews = concurrent.futures.ThreadPoolExecutor(max(1, min(4, a.jobs)))
+    reviews = concurrent.futures.ThreadPoolExecutor(max(1, min(8, a.jobs)))
     pending: list = []
     fits: dict = {}
     overlap = False  # a peer server can review while the cards compute
@@ -614,7 +615,7 @@ def command(a: argparse.Namespace) -> int:
             # A phased batch starts and stops the server itself.
             phased = (not a.accept_no_visual_review and {0, 1} <= set(resources.visible_cards())
                       and movable(a.llama_url))
-            with contextlib.nullcontext() if phased else serving(a.llama_url):
+            with offload.workers(), contextlib.nullcontext() if phased else serving(a.llama_url):
                 _run_all(definitions, contracts, maps, rows, a, phased)
         except KeyboardInterrupt:
             return EXIT_INTERRUPTED
