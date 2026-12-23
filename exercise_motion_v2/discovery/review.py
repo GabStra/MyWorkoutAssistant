@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable, Iterable, Sequence
 
+from exercise_motion_v2.discovery import equipment
 from exercise_motion_v2.discovery.model import (
     Accepted, Budget, ClientError, ModelClient, Outcome, Source, Window, prefilter)
 from exercise_motion_v2.discovery.reply import ReplyError, parse_reply
@@ -23,6 +24,7 @@ class Context:
     budget: Budget
     deadline: float
     now: Callable[[], float]
+    contract: dict = field(default_factory=dict)
 
 
 def build_prompt(exercise_key: str, source: Source, window: Window) -> str:
@@ -60,7 +62,15 @@ def review_source(source: Source, ctx: Context) -> tuple[Accepted | None, str, l
         except (ClientError, ReplyError) as exc:
             log.append((source.video_id, w, f"error: {exc}"))
             continue
-        log.append((source.video_id, w, reply.decision))
+        wrong = []
+        if reply.decision == "accept" and ctx.contract.get("motionContext"):
+            try:
+                wrong = equipment.mismatch(ctx.contract, equipment.observe(ctx.client, images))
+            except ClientError as exc:
+                return None, f"equipment check unavailable: {exc}", log
+        log.append((source.video_id, w, "reject" if wrong else reply.decision))
+        if wrong:  # the equipment does not change within a video
+            return None, f"equipment mismatch: {'; '.join(wrong)}", log
         if reply.decision == "accept":
             return Accepted(source, w, reply.reason), "", log
         if reply.decision == "reject":
@@ -71,12 +81,14 @@ def review_source(source: Source, ctx: Context) -> tuple[Accepted | None, str, l
 def search_sources(sources: Sequence[Source], exercise_key: str, client: ModelClient, windows: Windows,
                    frames: Frames, budget: Budget = Budget(), now: Callable[[], float] = time.monotonic,
                    excluded: dict[str, str] | None = None,
-                   prefer: Callable[[list[Source]], list[Source]] = list) -> Outcome:
+                   prefer: Callable[[list[Source]], list[Source]] = list,
+                   contract: dict | None = None) -> Outcome:
     """Review ranked sources until one is accepted or the exercise budget ends."""
     ranked, new = prefilter(sources, exercise_key, budget, excluded or {})
     exclusions = {**(excluded or {}), **new}
     ranked = prefer(ranked)  # reorders only, before the review budget starts
-    ctx = Context(exercise_key, client, windows, frames, budget, now() + budget.exercise_budget_s, now)
+    ctx = Context(exercise_key, client, windows, frames, budget, now() + budget.exercise_budget_s, now,
+                  contract or {})
     attempts: list = []
     for s in ranked:
         accepted, reason, log = review_source(s, ctx)

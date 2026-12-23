@@ -22,7 +22,7 @@ from typing import Sequence
 import numpy as np
 
 from ..contracts import PERSON_JUMP_TORSOS
-from ..discovery import edge
+from ..discovery import edge, equipment
 from ..discovery.llama_server import LlamaCppClient
 from ..discovery.model import ClientError, ModelClient, Window
 from ..discovery.reply import extract_json
@@ -271,6 +271,14 @@ def review_source(video: Path, window: Window, contract: dict, client: ModelClie
     if contract.get("completionMode") == "stable_hold":
         question, wording = question + " This is a static hold, not a repetition.", HOLD_WORDING
     review = _ask("source", question, frames, identity, client, wording)
+    if contract.get("motionContext") and review.status == "reviewed":  # seen by the model, judged by code
+        try:
+            wrong = equipment.mismatch(contract, equipment.observe(client, frames))
+        except ClientError as exc:
+            return replace(review, status="unavailable", criteria={}, reason=str(exc)[:REASON_LIMIT])
+        if wrong:
+            review = replace(review, criteria={**review.criteria, "equipmentMatches": False},
+                             reason=f"equipment mismatch: {'; '.join(wrong)}. {review.reason}"[:REASON_LIMIT])
     if measured and review.status == "reviewed" and review.criteria:
         review = replace(review, criteria={**review.criteria, "completeRepetition": True},
                          reason=f"completeRepetition measured from the 2D track. {review.reason}")

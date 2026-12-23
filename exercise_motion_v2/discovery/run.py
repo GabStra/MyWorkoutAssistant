@@ -85,6 +85,6 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
     try:
         return search_sources(candidates, exercise_key, client, windows,
                               lambda s, w: edge.review_frames(video(s), w), budget, excluded=excluded,
-                              prefer=prefer)
+                              prefer=prefer, contract=contract)
     finally:
         ahead.shutdown(wait=False, cancel_futures=True)

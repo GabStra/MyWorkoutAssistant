@@ -65,6 +65,10 @@ class LlamaCppClient:
     def at(self, url: str) -> "LlamaCppClient":
         return self if url == self.url else LlamaCppClient(self.schema, url)
 
+    def shaped(self, schema: dict) -> "LlamaCppClient":
+        """The same server, constrained to another reply."""
+        return LlamaCppClient(schema, self.url)
+
     def ask(self, prompt: str, images: Sequence[bytes], timeout_s: float) -> str:
         return chat(self.url, prompt, images, timeout_s, self.schema, "review")
 
