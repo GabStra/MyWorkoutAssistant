@@ -4,6 +4,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonPrimitive
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.acos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -92,6 +93,10 @@ internal class SharedObjectPlayback private constructor(
             for (i in 3..6) transform[i] /= norm
             return Pose(transform)
         }
+
+        private const val FistHalfMeters = 0.038
+        private const val FingerMeters = 0.015f
+        private const val FistReachMeters = 0.04
 
         fun parse(payload: JsonObject): SharedObjectPlayback? {
             val equipment = payload.get("equipmentConstraints")?.takeUnless { it.isJsonNull } ?: return null
@@ -211,6 +216,7 @@ internal class SharedObjectPlayback private constructor(
                     }
                     EquipmentPart(shape, start, end, radius, role, profile)
                 }.also { require(it.isNotEmpty()) }
+                val fists = contacts.filterKeys { it.endsWith("_hand") }.values.mapNotNull { fist(it, parts) }
                 val poses = objectData.getAsJsonArray("poses").map { pose ->
                     val value = pose.asJsonObject
                     val rotation = vector(value.get("quaternionXYZW"), 4)
@@ -221,11 +227,34 @@ internal class SharedObjectPlayback private constructor(
                 require(poses.size == 1 || poses.size == frameCount)
                 val anchor = objectData.get("tetherAnchor")?.let { vector(it, 3) }
                 EquipmentObject(
-                    contacts, parts, anchor, objectData.get("kind")?.asString == "RESISTANCE_BAND",
+                    contacts, parts + fists, anchor, objectData.get("kind")?.asString == "RESISTANCE_BAND",
                     poses, loop.asBoolean,
                 )
             }.also { require(it.isNotEmpty()) }
             return SharedObjectPlayback(null, emptyList(), loop.asBoolean, emptyMap(), emptyList(), false, objects)
+        }
+
+        /** A hand closed round the handle it grips: the body mesh alone draws each hand as a flat stub. */
+        private fun fist(contact: DoubleArray, parts: List<EquipmentPart>): EquipmentPart? {
+            val (distance, axis, grip) = parts.filter { it.role == "grip" }.mapNotNull { part ->
+                val span = DoubleArray(3) { part.end[it] - part.start[it] }
+                val length = sqrt(span.sumOf { it * it })
+                if (length < 1e-6) return@mapNotNull null
+                val axis = DoubleArray(3) { span[it] / length }
+                val along = (0..2).sumOf { (contact[it] - part.start[it]) * axis[it] }.coerceIn(0.0, length)
+                val distance = sqrt((0..2).sumOf { (part.start[it] + along * axis[it] - contact[it]).pow(2) })
+                Triple(distance, axis, part)
+            }.minByOrNull { it.first } ?: return null
+            // A support held under a weight head is not a handle.
+            if (distance > FistReachMeters) return null
+            return EquipmentPart(
+                shape = "cylinder",
+                start = DoubleArray(3) { contact[it] - axis[it] * FistHalfMeters },
+                end = DoubleArray(3) { contact[it] + axis[it] * FistHalfMeters },
+                radius = grip.radius + FingerMeters,
+                role = "pad",
+                profile = null,
+            )
         }
 
         private fun validateKey(sample: DoubleArray, key: DoubleArray) {

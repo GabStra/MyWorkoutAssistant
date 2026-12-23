@@ -27,7 +27,13 @@ class EquipmentScenePlaybackTest {
         val playback = checkNotNull(SharedObjectPlayback.parse(fixture()))
         assertEquals(1, playback.equipmentScene.size)
         val objectScene = playback.equipmentScene.single()
-        assertEquals(2, objectScene.parts.size)
+        // The held handle gets a drawn fist after the exported parts.
+        assertEquals(3, objectScene.parts.size)
+        val fist = objectScene.parts[2]
+        assertEquals("pad", fist.role)
+        assertEquals(0.115f, fist.radius, 1e-6f)
+        assertArrayEquals(doubleArrayOf(0.0, -0.038, 0.0), fist.start, 1e-12)
+        assertArrayEquals(doubleArrayOf(0.0, 0.038, 0.0), fist.end, 1e-12)
         assertEquals("grip", objectScene.parts[0].role)
         assertEquals("weight", objectScene.parts[1].role)
         assertEquals(1, objectScene.contacts.size)

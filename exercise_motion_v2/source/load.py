@@ -24,6 +24,8 @@ class RawClip:
     parent_sha: str | None = None
     camera_rotation: np.ndarray | None = None
     selected_sha: str | None = None
+    static_joints: dict | None = None
+    spine_unavailable: str | None = None  # why the reconstruction kept the GVHMR spine
 
 
 class SourceError(ValueError):
@@ -63,4 +65,6 @@ def load_raw_clip(path: str | Path, *, dt_tolerance: float = 0.02) -> RawClip:
                    hashlib.sha256(data).hexdigest(), space,
                    np.asarray([f.get("inferenceFrameIndex", i) for i, f in enumerate(frames)], dtype=int),
                    clock.get("sourceVideoSha256"),
-                   None if rotation is None else np.asarray(rotation, float), clock.get("selectedVideoSha256"))
+                   None if rotation is None else np.asarray(rotation, float), clock.get("selectedVideoSha256"),
+                   reconstruction.get("staticJoints"),
+                   reconstruction.get("spineCurve", {}).get("unavailable"))

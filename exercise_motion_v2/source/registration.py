@@ -1,6 +1,7 @@
 """Estimate fixed framing from the uncorrected reconstruction and observed proximal joints."""
 from __future__ import annotations
 
+from dataclasses import replace
 from statistics import mean
 
 import numpy as np
@@ -56,3 +57,42 @@ def register_camera(raw: RawClip, pose: Pose2D, rotation: np.ndarray) -> Camera:
         raise SourceError("invalid camera registration scale")
     offset = image_center - np.median(scale * centered + image_center - observed, axis=0)
     return Camera(rotation, tuple(map(float, (scale, 0.0, *center, *offset))), False)
+
+
+# A limb's joints change sides together: a detector that loses left from right loses the whole limb.
+SIDED_LIMBS = (("elbow", "wrist"), ("knee", "ankle", "heel", "foot_index"))
+
+
+def assign_sides(raw: RawClip, pose: Pose2D, camera: Camera) -> Pose2D:
+    """``pose`` with left and right taken from the reconstruction, frame by frame and limb by limb.
+
+    A side view lets the detector exchange the two legs or arms, with high confidence, for long stretches. The
+    reconstruction keeps each limb's identity over time, so each frame takes the labelling nearer its projection.
+    """
+    names, joints, confidence = list(pose.names), pose.joints.copy(), pose.confidence.copy()
+    for limb in SIDED_LIMBS:
+        parts = [p for p in limb if all(f"{side}_{p}" in names and f"{side}_{p}" in raw.track.joint_names
+                                        for side in ("left", "right"))]
+        if not parts:
+            continue
+        here = [names.index(f"left_{p}") for p in parts] + [names.index(f"right_{p}") for p in parts]
+        there = here[len(parts):] + here[:len(parts)]
+        order = [f"left_{p}" for p in parts] + [f"right_{p}" for p in parts]
+        track = raw.track.joints[:, [raw.track.joint_names.index(n) for n in order]]
+        seen = (camera.rotation @ track[..., None])[..., :2, 0]  # image axes, as registered
+        expected = np.stack([np.interp(pose.times_s, raw.source_time_s, seen[:, j, a])
+                             for j in range(len(order)) for a in range(2)], -1).reshape(len(pose.times_s), -1, 2)
+        scale, _, cx, cy, ox, oy = camera.transform
+        expected = scale * (expected - (cx, cy)) + (ox, oy)
+        weight = np.nan_to_num(confidence[:, here])
+
+        def cost(columns, part):  # one side's limb against that side's projection
+            chosen = slice(part * len(parts), (part + 1) * len(parts))
+            off = np.linalg.norm(joints[:, columns[chosen]] - expected[:, chosen], axis=-1)
+            return np.sum(weight[:, chosen] * np.nan_to_num(off), axis=1)
+
+        # both sides must fit better exchanged: where the two nearly coincide, one side's noise decides nothing
+        swap = np.flatnonzero((cost(there, 0) < cost(here, 0)) & (cost(there, 1) < cost(here, 1)))
+        joints[np.ix_(swap, here)], confidence[np.ix_(swap, here)] = (
+            joints[np.ix_(swap, there)], confidence[np.ix_(swap, there)])
+    return replace(pose, joints=joints, confidence=confidence)

@@ -1,4 +1,4 @@
-"""The only I/O in validation: read a retained legacy artifact + its evidence files into plain values."""
+"""Test support: read a retained legacy artifact + its evidence files into plain values."""
 from __future__ import annotations
 
 import hashlib
@@ -8,7 +8,7 @@ from typing import Any
 
 import numpy as np
 
-from ..contracts import Artifact, Evidence
+from exercise_motion_v2.contracts import Artifact, Evidence
 
 
 def _stack(frames: list[dict], field: str, names: list[str]) -> np.ndarray:

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.optimize import least_squares
-from scipy.sparse import diags, eye, kron, vstack
+from scipy.sparse import csr_matrix, diags, eye, kron, vstack
 from scipy.spatial.transform import Rotation
 
 POSE_SCALE_RATIO = 0.02
@@ -191,34 +191,129 @@ def initial_guess(problem, fps):
                             np.zeros((len(problem.points), 3))]).ravel()
 
 
-def _ancestor_mask(problem, joint):
-    """Variable columns a joint's position depends on: its ancestor bones and the root offset."""
-    parent_edge = {c: (p, k) for k, (p, c) in enumerate(problem.edges)}
-    mask = np.zeros(problem.width)
-    mask[3 * len(problem.edges):] = 1
-    while joint in parent_edge:
-        joint, k = parent_edge[joint]
-        mask[3 * k:3 * k + 3] = 1
-    return mask
+def _skew(v):
+    out = np.zeros((*v.shape[:-1], 3, 3))
+    out[..., 0, 1], out[..., 0, 2] = -v[..., 2], v[..., 1]
+    out[..., 1, 0], out[..., 1, 2] = v[..., 2], -v[..., 0]
+    out[..., 2, 0], out[..., 2, 1] = -v[..., 1], v[..., 0]
+    return out
 
 
-def jacobian_sparsity(problem):
-    """Row blocks in the exact order of ``residual_function``; each row lists the variables it reads."""
-    count = len(problem.points)
-    masks = np.array([_ancestor_mask(problem, j) for j in problem.moved])
+def bone_derivatives(rotvecs, bones_):
+    """d(exp(r) b)/dr = -R [b]x Jr(r) for (N, 3) rotation vectors and bones -> (N, 3, 3)."""
+    angle = np.linalg.norm(rotvecs, axis=1)
+    small = angle < 1e-3
+    safe = np.where(small, 1.0, angle)
+    first = np.where(small, 0.5 - angle ** 2 / 24, (1 - np.cos(safe)) / safe ** 2)
+    second = np.where(small, 1 / 6 - angle ** 2 / 120, (safe - np.sin(safe)) / safe ** 3)
+    cross = _skew(rotvecs)
+    right = np.eye(3) - first[:, None, None] * cross + second[:, None, None] * (cross @ cross)
+    return -Rotation.from_rotvec(rotvecs).as_matrix() @ _skew(bones_) @ right
 
-    def band(order, spatial):
-        temporal = diags([np.ones(count - order)] * (order + 1), range(order + 1), shape=(count - order, count))
-        return kron(temporal, spatial, format="csr")
 
-    pair_masks = [np.maximum(_ancestor_mask(problem, a), _ancestor_mask(problem, b))[None, :]
-                  for a in problem.core for b in problem.core if a < b]
-    blocks = [band(0, np.repeat(masks, 3, axis=0)), band(0, eye(problem.width)),
-              band(1, masks), band(2, masks), band(3, masks), band(3, masks)]
-    blocks += [band(0, m) for m in pair_masks]
-    blocks += [band(0, np.tile(np.maximum(_ancestor_mask(problem, a), _ancestor_mask(problem, b)), (2, 1)))
-               for a, b in problem.segments]
-    return vstack(blocks, format="csr")
+def position_jacobian_function(problem):
+    """values -> sparse d(points)/d(values), rows ordered (frame, joint, axis). The layout is built once."""
+    count, joints, width = len(problem.points), problem.points.shape[1], problem.width
+    n_edge, frames = len(problem.edges), np.arange(len(problem.points))
+    chain, rooted = {problem.root: []}, {problem.root}
+    for k, (parent, child) in enumerate(problem.edges):
+        chain[child] = chain.get(parent, []) + [k]
+        rooted.discard(child)
+        if parent in rooted:
+            rooted.add(child)
+    links = [(j, k) for j, ks in chain.items() for k in ks]
+    rows = [(frames[:, None, None] * joints * 3 + j * 3 + np.arange(3)[None, :, None] + np.zeros((1, 1, 3), int)).ravel()
+            for j, _ in links]
+    cols = [(frames[:, None, None] * width + 3 * k + np.arange(3)[None, None, :] + np.zeros((1, 3, 1), int)).ravel()
+            for _, k in links]
+    shift_rows = [frames * joints * 3 + j * 3 + a for j in rooted for a in (0, 1)]
+    shift_cols = [frames * width + 3 * n_edge + a for j in rooted for a in (0, 1)]
+    index = (np.concatenate(rows + shift_rows), np.concatenate(cols + shift_cols))
+    ones = np.ones(count * 2 * len(rooted))
+    edge_of_link = np.array([k for _, k in links])
+    bones_ = problem.bones.reshape(-1, 3)
+
+    def jacobian(values):
+        rotvecs = values.reshape(count, width)[:, :3 * n_edge].reshape(-1, 3)
+        local = bone_derivatives(rotvecs, bones_).reshape(count, n_edge, 3, 3)
+        data = np.concatenate([local[:, edge_of_link].transpose(1, 0, 2, 3).ravel(), ones])
+        return csr_matrix((data, index), shape=(count * joints * 3, count * width))
+    return jacobian
+
+
+def _rows_times(weights, source, rows):
+    """Sparse matrix whose row i is sum_a weights[i, a] * source[rows[i, a]]."""
+    n, k = weights.shape
+    select = csr_matrix((weights.ravel(), rows.ravel(), np.arange(0, n * k + 1, k)), shape=(n, source.shape[0]))
+    return select @ source
+
+
+def _time_operators(times):
+    count = len(times)
+
+    def difference(n):
+        return diags([-np.ones(n - 1), np.ones(n - 1)], (0, 1), shape=(n - 1, n))
+
+    dt = np.diff(times)
+    first = diags(1 / dt) @ difference(count)
+    second = diags(1 / ((dt[:-1] + dt[1:]) * 0.5)) @ difference(count - 1) @ first
+    third = diags(1 / ((times[3:] - times[:-3]) / 3)) @ difference(count - 2) @ second
+    return first, second, third
+
+
+def jacobian_function(problem):
+    """Exact sparse Jacobian of ``residual_function``, block for block in the same row order."""
+    count, joints, moved = len(problem.points), problem.points.shape[1], problem.moved
+    scale, limits, pose_scale = problem.scale, motion_limits(problem), problem.scale * POSE_SCALE_RATIO
+    positions = position_jacobian_function(problem)
+    frames = np.arange(count)
+    moved_rows = (frames[:, None, None] * joints * 3 + np.array(moved)[None, :, None] * 3 + np.arange(3)).ravel()
+    root_path = problem.points[:, problem.root:problem.root + 1]
+    axis_weight = np.ones((count, len(moved), 3)) * np.sqrt(problem.weights)[..., None] / pose_scale
+    axis_weight[:, :, 2] = DEPTH_PRIOR_WEIGHT / pose_scale
+    prior = ROTATION_PRIOR_WEIGHT * eye(count * problem.width, format="csr")
+    time_ops = [kron(op, eye(3 * len(moved)), format="csr") for op in _time_operators(problem.times)]
+    pairs = [(a, b) for a in problem.core for b in problem.core if a < b]
+    directions = _direction_evidence(problem)
+
+    def joint_rows(joint, axes):
+        return frames[:, None] * joints * 3 + joint * 3 + np.arange(axes)
+
+    def hinge(matrix, vectors, limit, per_unit):
+        length = _norm(vectors)
+        gain = per_unit * (length > limit) / np.where(length > 0, length, 1.0)
+        rows = np.arange(vectors.size).reshape(-1, 3)
+        return _rows_times((vectors * gain[..., None]).reshape(-1, 3), matrix, rows)
+
+    def jacobian(values):
+        p = decode(values, problem)
+        full = positions(values)
+        chosen = full[moved_rows]
+        derivs = _derivatives(p[:, moved] - root_path, problem.times)
+        matrices = [op @ chosen for op in time_ops]
+        velocity, acceleration, jerk = derivs
+        blocks = [diags(axis_weight.ravel()) @ chosen, prior,
+                  hinge(matrices[0], velocity, limits.speed, 100 / (scale * SPEED_BODY_RATE * 30)),
+                  hinge(matrices[1], acceleration, limits.acceleration, 100 / (scale * ACCEL_BODY_RATE * 30 ** 2)),
+                  hinge(matrices[2], jerk, limits.jerk_rms[None, :], 1 / limits.jerk_rms[None, :]),
+                  hinge(matrices[2], jerk, limits.local_jerk, 100 / limits.local_jerk)]
+        for a, b in pairs:
+            vector = p[:, a] - p[:, b]
+            unit = vector / np.maximum(_norm(vector)[:, None], 1e-300) * (CORE_DISTANCE_WEIGHT / pose_scale)
+            blocks.append(_rows_times(np.hstack([unit, -unit]), full,
+                                      np.hstack([joint_rows(a, 3), joint_rows(b, 3)])))
+        for a, b, _, evidence in directions:
+            vector = p[:, b, :2] - p[:, a, :2]
+            length = _norm(vector)
+            clipped = np.maximum(length, 1e-12)
+            unit = vector / clipped[:, None]
+            tangent = np.eye(2) - unit[:, :, None] * unit[:, None, :] * (length >= 1e-12)[:, None, None]
+            local = tangent * (evidence / (clipped * DIRECTION_SCALE))[:, None, None]
+            rows = np.hstack([joint_rows(b, 2), joint_rows(a, 2)])
+            blocks.append(_rows_times(np.concatenate([local, -local], axis=2).reshape(-1, 4), full,
+                                      np.repeat(rows, 2, axis=0)))
+        return vstack(blocks, format="csr")
+    return jacobian
 
 
 def fit_articulation(problem, fps, *, max_evaluations=80, lsmr_iterations=100):
@@ -229,7 +324,7 @@ def fit_articulation(problem, fps, *, max_evaluations=80, lsmr_iterations=100):
     start = initial_guess(problem, fps)
     if float(np.sum(residual(start) ** 2)) > initial_cost:
         start = zero
-    solved = least_squares(residual, start, jac_sparsity=jacobian_sparsity(problem), method="trf",
+    solved = least_squares(residual, start, jac=jacobian_function(problem), method="trf",
                            tr_solver="lsmr", max_nfev=max_evaluations, ftol=1e-5, xtol=None, gtol=1e-5,
                            tr_options={"maxiter": lsmr_iterations}, x_scale=1.0)
     final_cost = float(np.sum(solved.fun ** 2))

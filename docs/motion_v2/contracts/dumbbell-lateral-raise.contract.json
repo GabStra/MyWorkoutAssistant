@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "generated",
+  "source": "llm",
+  "exerciseName": "Dumbbell Lateral Raise",
+  "advisoryText": "Source: llm\nComplete: raise both dumbbells laterally to shoulder height; lower both dumbbells back to the start position",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "Raise both dumbbells out to the sides to shoulder height, then lower them.",
+      "completionMode": "return_to_start",
+      "variantQualifiers": [],
+      "bilateralExecution": {
+        "arms": "mirrored",
+        "legs": "mirrored",
+        "torso": "sagittal",
+        "stance": "stationary_bilateral"
+      },
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-16T21:22:48.651887+00:00",
+        "reviewArtifactSha256": "03296acbb8b985f9a9db7819e5354e50107b660807d91af06848e820e81aded7",
+        "proposalContractSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "grip": "neutral"
+    },
+    "primaryEquipment": {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair"
+    },
+    "exerciseType": "WEIGHT",
+    "exerciseCategory": "ISOLATION",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "muscleGroups": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_TRAPEZIUS"
+    ]
+  },
+  "movementType": "repetition",
+  "groundContactMode": "continuous",
+  "implementSupportMode": "none",
+  "handRelationship": "independent",
+  "requiresReturnToStart": true,
+  "completionMode": "return_to_start",
+  "definingAction": "Raise both dumbbells out to the sides to shoulder height, then lower them.",
+  "requiredPhasesAuthority": "contract_proposal",
+  "actionDefinitionStatus": "defined",
+  "actionDefinitionAuthority": "structured_definition",
+  "requiredPhases": [
+    "raise both dumbbells laterally to shoulder height",
+    "lower both dumbbells back to the start position"
+  ],
+  "primaryMovingRegions": [
+    "upper_limb"
+  ],
+  "referenceRegions": [
+    "shoulders"
+  ],
+  "mustBeVisibleRegions": [
+    "shoulders",
+    "upper_limb",
+    "hands"
+  ],
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "upper_limb"
+    ],
+    "referenceRegions": [],
+    "primaryAxis": "vertical",
+    "motionPattern": "limb_away_from_body",
+    "requiresReturnToStart": true,
+    "oneWayPartialIsInvalid": true,
+    "mustShowFullCycle": true,
+    "mustBeVisibleRegions": [
+      "shoulders",
+      "upper_limb",
+      "hands"
+    ]
+  },
+  "contractScope": "definition_only",
+  "contractPolicyVersion": 39,
+  "bodySupportRequirements": {
+    "required": [],
+    "prohibited": []
+  },
+  "bilateralExecution": {
+    "arms": "mirrored",
+    "legs": "mirrored",
+    "torso": "sagittal",
+    "stance": "stationary_bilateral"
+  },
+  "bilateralExecutionAuthority": "structured_definition",
+  "model": "qwen4-35b-a3b-nvfp4",
+  "generationMode": "thinking",
+  "generationElapsedSeconds": 14.085,
+  "cacheStatus": "generated",
+  "cachePath": "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/build/exercise_motion/jen2-overlap-o87UitBn/work/exercise-motion-contract-cache/fb787b29f517d7bfe1656830157bbbf3b4f3d5452bd08692503b22c407e5edbc.json"
+}

@@ -9,15 +9,20 @@ CANDIDATE_BUDGET = 48         # L discovery_vision.DEFAULT_DISCOVERY_CANDIDATE_B
 SEARCH_TIMEOUT_S = 60.0       # L discovery_vision.DEFAULT_YOUTUBE_SEARCH_TIMEOUT_SECONDS
 SEARCH_ATTEMPTS = 4           # L orchestration/youtube.YOUTUBE_SEARCH_MAX_ATTEMPTS (listing retries)
 WINDOW_ATTEMPTS = 4           # P model reviews per source (legacy reviews every window)
-MIN_DURATION_S = 20.0         # P
+MIN_DURATION_S = 0.0          # L discovery_vision.min_duration_seconds (Shorts are what the queries ask for)
 MAX_DURATION_S = 3600.0       # P
 QUERY_RESULTS = 10            # P results per query
 MAX_QUERIES = 12              # P
 
+# --- which video to review first ----------------------------------------------------------------
+SUITABILITY_POOL = 6          # P candidates downloaded and measured before any review
+SUITABILITY_SPAN_S = 60.0     # P most footage measured per video, as windows spread over it (legacy spread scan)
+
 # --- windows and motion (L segment_detection.DetectionSettings) ---------------------------------
 WINDOW_S = 4.0
 OVERLAP_S = 2.0
-FRAMES_PER_WINDOW = 6
+FRAMES_PER_WINDOW = 8
+END_FRAME_MARGIN_S = 0.1  # seeking to the exact end of a file yields no frame
 MAX_FRAME_WIDTH = 640
 MOTION_FPS = 2.0
 MOTION_THRESHOLD_RATIO = 0.35

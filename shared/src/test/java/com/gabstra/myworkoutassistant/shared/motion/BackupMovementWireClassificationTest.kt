@@ -30,6 +30,13 @@ class BackupMovementWireClassificationTest {
             classify(roundTrip(backup(movements = listOf(ExerciseMovementBackup(v1), ExerciseMovementBackup(conflict))))))
     }
 
+    @Test
+    fun bundlesAreSentOnlyWhenEveryConnectedWatchReadsThem() {
+        assertEquals(true, allNodesAcceptMovementBundles(setOf("a"), setOf("a", "b")))
+        assertEquals(false, allNodesAcceptMovementBundles(setOf("a", "old"), setOf("a")))
+        assertEquals(false, allNodesAcceptMovementBundles(emptySet(), setOf("a")))
+    }
+
     private fun classify(backup: AppBackup) = classifyBackupMovementWire(backup)
     private fun roundTrip(backup: AppBackup) = fromJSONtoAppBackup(fromAppBackupToJSON(backup))
 

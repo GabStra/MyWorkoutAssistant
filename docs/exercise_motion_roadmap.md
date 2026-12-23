@@ -288,7 +288,7 @@ Related local references include the [architecture guide](exercise_motion_archit
 
 ## Phase 10 results
 
-2026-12-21 · Opt-in v2 replay at local base `8196c5770` plus working-tree changes. [Raw timing, gate failures and image receipts](motion_v2/phase10_evidence.json) · [timing method and ranges](motion_v2/perf.md#phase-10-replay-2026-12-21) · [playback](motion_v2/render.md#phase-10-replay-decision-2026-12-21).
+2026-12-21 · Opt-in v2 replay at local base `8196c5770` plus working-tree changes. Raw timing, gate failures and image receipts (file since removed; in git history at `adb2b9236`) · [timing method and ranges](motion_v2/perf.md#phase-10-replay-2026-12-21) · [playback](motion_v2/render.md#phase-10-replay-decision-2026-12-21).
 
 **149 v2 tests passed.** The initial run had 143 passes and one failure in `test_invalidation_on_code_change` (`AssertionError: assert 2 == 3`). A same-second, same-size rewrite reused timestamp-based bytecode. The fixture now disables bytecode writes and checks the reloaded function directly.
 
@@ -334,7 +334,7 @@ Discovery now defers pose windows, shares a detector per search, reuses download
 
 ### Phase 10 integrated evidence and playback, 2026-12-22
 
-Local checkpoint `3e37b163c` preserves the previous work. The subsequent batch remains opt-in. [Current results](motion_v2/technique_evidence.json) · [input modes](motion_v2/orchestrate.md#direct-inputs-and-reuse) · [latest handoff](motion_v2/takeover_prompt.md#latest-checkpoint-2026-12-22).
+Local checkpoint `3e37b163c` preserves the previous work. The subsequent batch remains opt-in. [Current results](motion_v2/technique_evidence.json) · [input modes](motion_v2/orchestrate.md#direct-inputs-and-reuse) · latest handoff (file since removed; git history `adb2b9236`).
 
 The CLI read both exact detector records, selected clocks and upstream foot patches directly. No cleaned registration or wear contact input was used. Reconstructing from the SHA-checked retained GVHMR outputs through SMPL reproduced all raw joints, clocks and rotations exactly (120 and 71 frames). This was a separate differential check. The pair run started at raw JSON. Live inference remains open.
 

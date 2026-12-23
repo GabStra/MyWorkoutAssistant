@@ -12,25 +12,73 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Callable, Mapping
 
+import numpy as np
+
+from ..contacts import CONTACT_FIELDS
 from ..contracts import Execution, SourceClip
 from ..discovery.contract import is_trusted_definition
+from ..discovery.definition import BAR_POSITIONS, NO_BAR_POSITION
 from ..implements import equipment_kinds
 from ..publish.library import sha
-from ..source import build_source
+from ..source import build_source, closest_repetition, covering_cycles, find_clean_side, matched_repetition, propose_alternating_cycles, propose_cycles
 from ..stages import StageRunner
+
+
+LOOP_MODES = ("return_to_start", "alternating_pair", "stable_hold")
+
+
+class NoUsableLoop(ValueError):
+    """The footage holds no loop to fit: a rejected source, not a configuration error."""
+
+
+def _alternating_windows(clip: SourceClip, inputs: Mapping[str, str], count: int,
+                         cache: StageRunner | None) -> list[SourceClip]:
+    """Replace an alternating clip by its left+right loops; the given window only bounds the search."""
+    result = build_source(*source_paths(clip, inputs), cache=cache)
+    fps, frames = result.raw.fps, len(result.track.times_s)
+    first, stop = (0, frames) if clip.end_s <= clip.start_s else (
+        max(0, round(clip.start_s * fps)), min(frames, round(clip.end_s * fps)))
+    loops = propose_alternating_cycles(result.track.joints[first:stop], result.track.joint_names, fps,
+                                       max_candidates=max(1, count))
+    if not loops:  # the camera may have measured one side only; the other is then mirrored, and says so
+        found = find_clean_side(result.track.joints[first:stop], result.track.joint_names, fps)
+        if found:
+            start, end, held = found
+            return [replace(clip, start_s=(first + start) / fps, end_s=(first + end) / fps, held_limbs=held)]
+        raise NoUsableLoop(f"{clip.exercise_key}: no loop with one repetition of each side starting and ending at rest")
+    return [replace(clip, start_s=(first + c.start) / fps, end_s=(first + c.stop) / fps) for c in loops]
+
+
+def _cycles(clip: SourceClip, result, count: int):
+    """Full repetition windows. With planted feet, reconstruction drift is removed first so one can close."""
+    names, points, fps = tuple(result.track.joint_names), result.track.joints, result.raw.fps
+    cycles = result.cycles
+    if clip.execution.stance == "stationary_bilateral":
+        ankles = points[:, [names.index("left_ankle"), names.index("right_ankle")]].mean(axis=1)
+        points = points - (ankles - np.median(ankles, axis=0))[:, None]
+        cycles = propose_cycles(points, names, fps, phase=result.phase)
+    found = covering_cycles(points, names, fps, cycles, phase=result.phase)[:count]
+    if not found:
+        closest = closest_repetition(points, names, fps, phase=result.phase)
+        found = [closest] if closest else []
+    # Also offer the cut whose ends agree in pose and velocity; the gates and the score choose between them.
+    matched = matched_repetition(points, names, fps, phase=result.phase)
+    if matched and (matched.start, matched.stop) not in [(0, len(points)), *((c.start, c.stop) for c in found)]:
+        found.append(matched)
+    return found
 
 
 def reconstruct_with(backend_spec: str, work_dir: Path) -> Callable[..., Path]:
     """Optional ``--from-video`` path: ``backend_spec`` = ``module:factory`` returning ``(backend, body_model_root)``.
     The returned callable maps a video to its content-addressed ``raw/motion.raw.json`` (GPU/Docker work is the backend's)."""
     import importlib
-    from ..reconstruct.edge import reconstruct
+    from ..reconstruct.edge import SpinePose, reconstruct
     module, _, name = backend_spec.partition(":")
     backend, body_model_root = getattr(importlib.import_module(module), name)()
 
     def run(video, fps, **clocks):
         return reconstruct(video, backend, work_dir, body_model_root=Path(body_model_root),
-                           fps=fps, **clocks).raw_path
+                           fps=fps, spine=SpinePose(), **clocks).raw_path
 
     return run
 
@@ -48,16 +96,19 @@ def _bind_contract(entry: dict) -> None:
     equipment id, keeping the contract and manifest independently checkable.
     """
     path = entry.pop("contract_path", None)
+    two_handed = False
     if "contract_sha" in entry:
         raise ValueError("contract identity is derived from contract_path")
     if path:
         contract = json.loads(Path(path).read_text())
+        two_handed = contract.get("handRelationship") == "rigid_pair"
         context = contract["motionContext"]
         definition = context["exerciseDefinition"]
+        mode = definition["completionMode"]
         if (not is_trusted_definition(definition) or not definition.get("review")
-                or contract["enabled"] is not True or contract["requiresReturnToStart"] is not True
-                or definition["completionMode"] != "return_to_start"
-                or contract["completionMode"] != definition["completionMode"]
+                or contract["enabled"] is not True or mode not in LOOP_MODES
+                or contract["requiresReturnToStart"] is not (mode == "return_to_start")
+                or contract["completionMode"] != mode
                 or contract["definingAction"] != definition["definingAction"]):
             raise ValueError("expected an approved, consistent loop definition")
         policy = Execution(**definition["bilateralExecution"])
@@ -65,6 +116,11 @@ def _bind_contract(entry: dict) -> None:
                 or ("execution" in entry and Execution(**entry["execution"]) != policy)):
             raise ValueError("execution conflicts with approved definition")
         entry["execution"] = definition["bilateralExecution"]
+        declared = definition.get("contacts") or []
+        if definition.get("feetSupport") == "planted_on_floor":  # approved before contacts were listed
+            declared = [*declared, {"part": "foot", "count": "both", "on": "floor", "onBodyPart": "none",
+                                    "role": "bears", "when": "throughout"}]
+        entry["contacts"] = tuple(tuple(row[key] for key in CONTACT_FIELDS) for row in declared)
         primary = context.get("primaryEquipment")
         kinds = [primary["type"]] if primary else []
         if primary and primary["id"] != context.get("equipmentId", primary["id"]):
@@ -80,10 +136,30 @@ def _bind_contract(entry: dict) -> None:
             raise ValueError("equipment conflicts with approved definition")
         entry["equipment"] = kinds
         entry["contract_sha"] = sha(contract)
+        entry["ground_contact"] = contract.get("groundContactMode")
+        for key, stated, field in (("anchorSide", "cableFrom", "anchor_side"),
+                                   ("anchorLevel", "cableHeight", "anchor_level"),
+                                   ("grip", "grip", "grip"), ("cableHandle", "cableHandle", "cable_handle")):
+            if value := contract.get(key) or context.get(key) or definition.get(stated):
+                entry[field] = value
+        if "BARBELL" in kinds:
+            position = definition.get("barPosition")
+            if position not in BAR_POSITIONS:
+                raise ValueError(f"{entry['exercise_key']}: {NO_BAR_POSITION}")
+            if position == "other":
+                raise ValueError(f"{entry['exercise_key']}: barPosition 'other' is not supported")
+            entry["bar_position"] = position
+        if mode != "return_to_start":
+            # Fail closed: without this field validation cannot require that the sides take turns.
+            if "completion_mode" not in SourceClip.__dataclass_fields__:
+                raise ValueError(f"{mode} needs SourceClip.completion_mode before it can be generated")
+            entry["completion_mode"] = mode
     entry["execution"] = Execution(**entry.get("execution", {}))
     entry["equipment"] = tuple(entry.get("equipment", ()))
     kinds = equipment_kinds(entry["equipment"])
-    if "DUMBBELL" in kinds and entry.get("acting_side") not in ("left", "right"):
+    if "DUMBBELL" in kinds and two_handed:
+        entry["acting_side"] = "both"  # the approved definition's grip, not a choice per run
+    elif "DUMBBELL" in kinds and entry.get("acting_side") not in ("left", "right"):
         raise ValueError("a single dumbbell requires an acting side")
 
 
@@ -134,9 +210,12 @@ def load_clips(manifest: Path, cycles: int = 0,
                        clock_sha=register(Path(selected)) if selected else None,
                        registration_sha=register(Path(registration)) if registration else None,
                        contact_sha=register(Path(contacts)) if contacts else None)
+        if getattr(clip, "completion_mode", "return_to_start") == "alternating_pair":
+            clips += _alternating_windows(clip, inputs, cycles, cache)
+            continue
         clips.append(clip)
-        if cycles > 0:
+        if cycles > 0 and clip.completion_mode != "stable_hold":  # a hold is its whole window
             result = build_source(*source_paths(clip, inputs), cache=cache)
             fps = result.raw.fps
-            clips += [replace(clip, start_s=c.start / fps, end_s=c.stop / fps) for c in result.cycles[:cycles]]
+            clips += [replace(clip, start_s=c.start / fps, end_s=c.stop / fps) for c in _cycles(clip, result, cycles)]
     return clips, inputs

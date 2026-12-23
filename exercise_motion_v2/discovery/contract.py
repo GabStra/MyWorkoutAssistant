@@ -122,11 +122,6 @@ def is_trusted_definition(definition: dict) -> bool:
         review.get(k) for k in ("approvedAtUtc", "reviewArtifactSha256", "proposalContractSha256"))
 
 
-def readiness(definitions: dict[str, dict]) -> dict[str, str]:
-    """Per exercise id: ``ready`` when trusted, ``needs_review`` otherwise (pending drafts are only queued)."""
-    return {k: "ready" if is_trusted_definition(d) else "needs_review" for k, d in definitions.items()}
-
-
 def query_aliases(contract: dict | None, limit: int = 5, item_limit: int = 80) -> tuple[str, ...]:
     """Cleaned ``youtubeQueryAliases`` from a contract."""
     raw = (contract or {}).get("youtubeQueryAliases")

@@ -22,6 +22,9 @@ SMPL_NAMES = (
 SMPL_PARENTS = (-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21)
 
 
+PERSON_JUMP_TORSOS = 0.75  # torso-centre step between adjacent frames that means another person or shot
+
+
 def digest(*parts: Any) -> str:
     """Stable sha256 over JSON-able values, dataclasses and ndarrays."""
     h = hashlib.sha256()
@@ -40,6 +43,17 @@ def _canon(v: Any) -> bytes:
     if isinstance(v, (list, tuple)):
         return b"[" + b",".join(_canon(x) for x in v) + b"]"
     return json.dumps(v, sort_keys=True, default=repr).encode()
+
+
+# Largest hip-line tilt seen as noise on cached level-hipped exercises was 19.7 degrees; a side plank reads 56.
+LEVEL_NOISE_DEG = 20.
+
+
+def hips_tilted(points, names) -> bool:
+    """True when the clip's hip line is tilted by posture (lying on one side), so it must not be levelled."""
+    across = points[:, names.index("right_hip")] - points[:, names.index("left_hip")]
+    rise = np.abs(across[:, 1]) / np.maximum(np.linalg.norm(across, axis=1), 1e-12)
+    return bool(np.median(np.degrees(np.arcsin(np.clip(rise, 0., 1.)))) > LEVEL_NOISE_DEG)
 
 
 @dataclass(frozen=True)
@@ -74,6 +88,15 @@ class SourceClip:
     execution: Execution = Execution()
     clock_sha: str | None = None
     contract_sha: str | None = None
+    completion_mode: str = "return_to_start"
+    anchor_side: str | None = None
+    anchor_level: str | None = None
+    held_limbs: tuple[str, ...] = ()  # alternating loop: one side measured, the other mirrored from it
+    bar_position: str | None = None  # declared resting place of a barbell on the trunk
+    grip: str | None = None          # declared palm direction on a dumbbell
+    cable_handle: str | None = None  # declared 'single' handle held in both hands, else a bar or one each
+    contacts: tuple = ()             # declared (part, count, on, onBodyPart, role, when) rows; see contacts.py
+    ground_contact: str | None = None  # contract groundContactMode; the apps draw no floor for 'none'
 
 
 @dataclass(frozen=True)
@@ -90,6 +113,15 @@ class PoseTrack:
     equipment: tuple[str, ...] = ()
     acting_side: str | None = None
     observed_joints: np.ndarray | None = None
+    anchor: tuple[str | None, str | None] = (None, None)  # declared cable side and level
+    source_repairs: tuple = ()  # source defects detected, repaired or kept
+    hold: bool = False               # static hold: the playback is a near-still loop
+    bar_position: str | None = None  # declared resting place of a barbell on the trunk
+    grip: str | None = None          # declared palm direction on a dumbbell
+    cable_handle: str | None = None  # declared 'single' handle held in both hands, else a bar or one each
+    resting: tuple = ()              # declared soles to anchor: (joint, "floor" | "surface"), sides from the source
+    unenforced_contacts: tuple = ()  # declared contacts the movement does not hold; reported, never dropped
+    visibility: tuple = ()           # (joint, median detector confidence over the clip): what the camera saw
 
     def __post_init__(self):
         t, j, _ = self.joints.shape

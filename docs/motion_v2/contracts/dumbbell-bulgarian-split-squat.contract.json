@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "generated",
+  "source": "llm",
+  "exerciseName": "Dumbbell Bulgarian Split Squat",
+  "advisoryText": "Source: llm\nComplete: lower by flexing the front knee and hip; rise back to standing",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "Hold a dumbbell in each hand with the rear foot elevated on a bench. Bend the front knee and hips to descend, then rise. Repeat on the other side.",
+      "completionMode": "return_to_start",
+      "variantQualifiers": [
+        "rear foot elevated"
+      ],
+      "bilateralExecution": {
+        "arms": "mirrored",
+        "legs": "unconstrained",
+        "torso": "sagittal",
+        "stance": "unconstrained"
+      },
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-16T21:22:48.710699+00:00",
+        "reviewArtifactSha256": "ad31ec3c8a987e9665b64445395dc10448fc2b26b3cc35f00a2003aaa33830d7",
+        "proposalContractSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "contacts": [
+        {
+          "part": "foot",
+          "count": "one",
+          "on": "floor",
+          "onBodyPart": "none",
+          "role": "bears",
+          "when": "throughout"
+        },
+        {
+          "part": "foot",
+          "count": "one",
+          "on": "bench_or_box",
+          "onBodyPart": "none",
+          "role": "bears",
+          "when": "throughout"
+        }
+      ]
+    },
+    "primaryEquipment": {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair"
+    },
+    "requiredAccessories": [
+      {
+        "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "type": "ACCESSORY",
+        "name": "Adjustable Bench"
+      }
+    ],
+    "exerciseType": "WEIGHT",
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "requiredAccessoryEquipmentIds": [
+      "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+    ],
+    "muscleGroups": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondaryMuscleGroups": [
+      "BACK_ADDUCTORS"
+    ]
+  },
+  "movementType": "repetition",
+  "groundContactMode": "continuous",
+  "implementSupportMode": "none",
+  "handRelationship": "independent",
+  "requiresReturnToStart": true,
+  "completionMode": "return_to_start",
+  "definingAction": "Hold a dumbbell in each hand with the rear foot elevated on a bench. Bend the front knee and hips to descend, then rise. Repeat on the other side.",
+  "requiredPhasesAuthority": "contract_proposal",
+  "variantQualifiers": [
+    "rear foot elevated"
+  ],
+  "actionDefinitionStatus": "defined",
+  "actionDefinitionAuthority": "structured_definition",
+  "requiredPhases": [
+    "lower by flexing the front knee and hip",
+    "rise back to standing"
+  ],
+  "primaryMovingRegions": [
+    "hips",
+    "knees"
+  ],
+  "referenceRegions": [
+    "feet"
+  ],
+  "mustBeVisibleRegions": [
+    "hips",
+    "knees",
+    "feet"
+  ],
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "hips",
+      "knees"
+    ],
+    "referenceRegions": [
+      "feet"
+    ],
+    "primaryAxis": "vertical",
+    "motionPattern": "joint_flex_extend",
+    "requiresReturnToStart": true,
+    "oneWayPartialIsInvalid": true,
+    "mustShowFullCycle": true,
+    "mustBeVisibleRegions": [
+      "hips",
+      "knees",
+      "feet"
+    ]
+  },
+  "contractScope": "definition_only",
+  "contractPolicyVersion": 39,
+  "bodySupportRequirements": {
+    "required": [],
+    "prohibited": []
+  },
+  "bodySupportDiscoveryHints": {
+    "required": [
+      {
+        "region": "foot",
+        "side": "either",
+        "surface": "bench"
+      }
+    ],
+    "prohibited": []
+  },
+  "bodySupportDiscoveryHintsAuthority": "definition_projection",
+  "bodySupportDiscoveryHintsDefinitionDigest": "c1c58867e5aec4ef0ee59045b20d99e566bb381b30808c5d8838433ab48b7d74",
+  "bilateralExecution": {
+    "arms": "mirrored",
+    "legs": "unconstrained",
+    "torso": "sagittal",
+    "stance": "unconstrained"
+  },
+  "bilateralExecutionAuthority": "structured_definition",
+  "model": "qwen4-35b-a3b-nvfp4",
+  "generationMode": "thinking",
+  "generationElapsedSeconds": 38.35,
+  "cacheStatus": "generated",
+  "cachePath": "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/build/exercise_motion/jen2-overlap-o87UitBn/work/exercise-motion-contract-cache/66e308256f48f13814a8d7b70a67baf3d190e85d5d75d74565c9da7490935eea.json"
+}

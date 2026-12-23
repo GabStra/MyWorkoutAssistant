@@ -4,7 +4,11 @@ from __future__ import annotations
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 
+from ..contacts import two_bone
 from ..contracts import SupportPlan
+from ..implements import BODY_CONTACT_HEIGHT_M
+from .body import joint_floor, lying, trunk_underside
+from .hold import solve_arm
 from .chain import EPS, REACH_MARGIN_M
 from .gates import FLOOR_LIMIT_M, PITCH_TOLERANCE_DEG
 from .geometry import joint_index, require_finite
@@ -32,16 +36,12 @@ def _close_knee(hip, knee, ankle, thigh, shin):
     span = np.linalg.norm(axis, axis=1)
     if np.any((span <= EPS) | (span > thigh + shin + EPS) | (span < abs(thigh - shin) - EPS)):
         raise ValueError("grounded ankle is outside the leg reach envelope")
-    axis /= span[:, None]
-    along = (span**2 + thigh**2 - shin**2) / (2 * span)
-    centre = hip + axis * along[:, None]
-    offset = knee - centre
-    bend = offset - axis * np.sum(axis * offset, axis=1, keepdims=True)
-    norm = np.linalg.norm(bend, axis=1)
-    radius = np.sqrt(np.maximum(thigh**2 - along**2, 0.0))
-    if np.any((norm < EPS) & (radius > EPS)):
+    bend = knee - hip
+    across = bend - axis * (np.sum(axis * bend, axis=1) / span**2)[:, None]
+    straight = (span**2 + thigh**2 - shin**2) / (2 * span)
+    if np.any((np.linalg.norm(across, axis=1) < EPS) & (thigh**2 - straight**2 > EPS**2)):
         raise ValueError("cannot infer knee bend direction from a straight leg")
-    return centre + bend * (radius / np.maximum(norm, EPS))[:, None]
+    return two_bone(hip, ankle, bend, thigh[:, None], shin[:, None])
 
 
 def _pitch_to_surface(points, names, side, native, target_y):
@@ -95,6 +95,16 @@ def ground_legs(points: np.ndarray, names, plan: SupportPlan, *, fps: float = 30
     native = load_native_feet()
     legs = []
     drop = 0.0
+    masks = {name: np.zeros(len(out), bool) for name in BODY_CONTACT_HEIGHT_M}
+    for contact in plan.contacts:
+        if contact.joint in masks and contact.surface == "floor":
+            masks[contact.joint][contact.start:contact.end + 1] = True
+    masks = {name: mask for name, mask in masks.items() if mask.any()}
+    # One constant shift for the whole body: a lying trunk onto the floor, or knees onto it when no sole is planted.
+    if lying(out, names):
+        out[:, :, 1] -= trunk_underside(out, names) - plan.floor_y
+    elif masks and not any(chain.active.any() for chain in plan.chains):
+        out[:, :, 1] -= joint_floor(out, names, masks) - plan.floor_y
     for chain in plan.chains:
         side = chain.side
         hip, knee, ankle, toe = (out[:, ix[f"{side}_{j}"]] for j in ("hip", "knee", "ankle", "foot"))
@@ -126,4 +136,41 @@ def ground_legs(points: np.ndarray, names, plan: SupportPlan, *, fps: float = 30
         ankle[:, 1] += shift + drop
         toe[:, 1] += shift + drop
         knee[:] = _close_knee(hip, knee, ankle, thigh, shin)
+    for name, mask in masks.items():
+        if not name.endswith("_wrist"):
+            continue
+        wrist = out[:, ix[name]].copy()
+        wrist[:, 1] += _vertical_shift(wrist[:, 1] - plan.floor_y - BODY_CONTACT_HEIGHT_M[name], mask, fps)
+        solve_arm(out, names, name.removesuffix("_wrist"), wrist)
+    return out
+
+
+HEAD_CLEARANCE_M = FLOOR_LIMIT_M / 2  # half the floor allowance stays for the curve between knots
+
+
+def keep_head_above_floor(points: np.ndarray, names, floor_y: float) -> np.ndarray:
+    """Turn the neck and head up about their parent wherever they sink under the floor; bone lengths stay.
+
+    Grounding rests the trunk surface and the soles on the floor, and nothing else holds the head over it.
+    """
+    out = points.copy()
+    ix = joint_index(names)
+    lowest = floor_y - HEAD_CLEARANCE_M
+    for parent, joint, carried in (("spine3", "neck", ("head",)), ("neck", "head", ())):
+        if parent not in ix or joint not in ix:
+            continue
+        bone = out[:, ix[joint]] - out[:, ix[parent]]
+        low = out[:, ix[joint], 1] < lowest
+        if not low.any():
+            continue
+        length = np.linalg.norm(bone[low], axis=1)
+        rise = np.minimum(lowest - out[low, ix[parent], 1], length)
+        flat = bone[low][:, [0, 2]]
+        flat *= (np.sqrt(np.maximum(length ** 2 - rise ** 2, 0.0))
+                 / np.maximum(np.linalg.norm(flat, axis=1), 1e-12))[:, None]
+        turned = np.stack([flat[:, 0], rise, flat[:, 1]], axis=1)
+        shift = turned - bone[low]
+        for name in (joint, *carried):
+            if name in ix:
+                out[low, ix[name]] += shift
     return out

@@ -1,6 +1,6 @@
 """Validation tests on small retained fixtures (tests/fixtures/motion_v2/validate); no /var/tmp needed.
 
-Legacy is imported only for the acceptance-policy parity test.
+
 """
 import json
 import sys
@@ -13,16 +13,19 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent))
 import validate_fixtures as fx  # noqa: E402
 
+from exercise_motion_v2.validate import policy  # noqa: E402
 from exercise_motion_v2.contracts import Candidate, FitResult, PoseTrack, SourceClip, SourceTargets, Verdict, Check  # noqa: E402
 from exercise_motion_v2.render.sampler import seam_metrics  # noqa: E402
 from exercise_motion_v2.validate import decision  # noqa: E402
 from exercise_motion_v2.validate import (DenseSamples, Evidence, Measure, evidence, kinematics,  # noqa: E402
                                          policy, validate_artifact, validate_raw_motion)
-from exercise_motion_v2.validate.acceptance import decide  # noqa: E402
 from exercise_motion_v2.validate.select import (score_components, select, selection_score,  # noqa: E402
                                                source_excursion_fidelity)
 
 PHYSICS_GATES = list(policy.MEASURED_GATES)
+# Legacy accepted this lateral raise with a visible wrap jump (2.68x the median step, 4.5% of body height);
+# the approved stricter seam gate rejects it, and nothing else about it.
+REJECTED = {"lateral": {"terminal:loop_endpoint"}}
 
 
 def _evidence(art, meta, **overrides):
@@ -54,17 +57,17 @@ def test_recomputed_gates_agree_with_legacy_booleans(winner):
     assert all(mine[n] == meta["recorded"]["checks"][n] for n in mine), mine
 
 
-def test_complete_evidence_accepts_and_lateral_seam_stays_visible(winner):
+def test_complete_evidence_fails_only_the_lateral_jump_and_keeps_it_visible(winner):
     case, art, meta = winner
     verdict = _verdict(art, _evidence(art, meta))
-    assert verdict.accepted, [c for c in verdict.checks if not c.passed]
+    assert {c.name for c in verdict.checks if not c.passed} == REJECTED.get(case, set())
     if case == "lateral":
         assert any(g.startswith("loop_seam_step:left_wrist") and ":63.55mm_" in g for g in verdict.known_gaps)
 
 
 def test_recorded_legacy_verdicts_cross_check(winner):
     _, _, meta = winner
-    assert all(c.passed for c in evidence.recorded_physical_checks(meta["recorded"]["checks"]))
+    assert all(meta["recorded"]["checks"].get(n) is True for n in policy.PHYSICAL_CHECK_NAMES)
 
 
 @pytest.mark.parametrize("breakage,expected", [
@@ -75,7 +78,7 @@ def test_recorded_legacy_verdicts_cross_check(winner):
     ("no_dense", {"dense0:supplied", "dense0.5:supplied"}),
     ])
 def test_each_breakage_is_caught_by_exactly_its_gate(winner, breakage, expected):
-    _, art, meta = winner
+    case, art, meta = winner
     ev = _evidence(art, meta)
     if breakage == "unbound":
         ev = replace(ev, bound_to="other")
@@ -90,7 +93,7 @@ def test_each_breakage_is_caught_by_exactly_its_gate(winner, breakage, expected)
         ev = replace(ev, dense=tuple(replace(d, joints=np.repeat(low, 16, axis=0)) for d in ev.dense))
     elif breakage == "no_dense":
         ev = replace(ev, dense=())
-    failed = {c.name for c in _verdict(art, ev).checks if not c.passed}
+    failed = {c.name for c in _verdict(art, ev).checks if not c.passed} - REJECTED.get(case, set())
     assert expected <= failed and all(f in expected or f.startswith("dense") for f in failed), failed
 
 
@@ -120,10 +123,10 @@ def test_source_articulation_matches_legacy_recorded_change(winner):
     assert kinematics.source_articulation_check(art.joints, art.reference, art.names).value == pytest.approx(legacy, rel=1e-9)
 
 
-def test_lateral_bridge_step_is_a_visible_gap_not_a_failure():
+def test_lateral_bridge_step_is_a_failure_and_stays_named():
     art, meta = fx.load("lateral")
     verdict = _verdict(art, _evidence(art, meta))
-    assert verdict.accepted
+    assert not verdict.accepted
     assert any(g.startswith("loop_bridge_step:") for g in verdict.known_gaps)  # legacy: 2.68x median step, 4.5% of body
 
 
@@ -150,11 +153,13 @@ def test_loop_seam_measure_required_only_for_cyclic_clips():
 
 
 def test_terminal_gate_record_reflects_native_verdict(winner):
-    _, art, meta = winner
+    case, art, meta = winner
     seam = seam_metrics(art.joints, art.names)
     ok = _verdict(art, _evidence(art, meta))
     record = evidence.terminal_gate_from_checks(art, ok.checks, seam)
-    assert record["passed"] and record["loopBridge"]["playbackSeam"]["seamContinuous"] and not record["rejectionReasons"]
+    assert record["passed"] == (case not in REJECTED)
+    if record["passed"]:
+        assert record["loopBridge"]["playbackSeam"]["seamContinuous"] and not record["rejectionReasons"]
     bad = _verdict(art, _evidence(art, meta, measures=()))
     failed = evidence.terminal_gate_from_checks(art, bad.checks, seam)
     assert not failed["passed"] and "missing:bodySupport" in failed["rejectionReasons"]
@@ -162,11 +167,11 @@ def test_terminal_gate_record_reflects_native_verdict(winner):
 
 
 def test_legacy_terminal_replay_is_optional_parity(winner):
-    _, art, meta = winner
+    case, art, meta = winner
     plain = _verdict(art, _evidence(art, meta, terminal_gate=None))
     with_parity = _verdict(art, _evidence(art, meta, terminal_gate=meta["gate"]))
     assert not [c for c in plain.checks if c.name.startswith("parity:")]
-    assert with_parity.accepted and [c for c in with_parity.checks if c.name.startswith("parity:")]
+    assert with_parity.accepted == (case not in REJECTED) and [c for c in with_parity.checks if c.name.startswith("parity:")]
 
 
 @pytest.mark.parametrize("case,expected", [("incline", 0.9100096710549567), ("lateral", 0.9779494784661645)])
@@ -213,27 +218,3 @@ def test_select_prefers_best_accepted_and_ignores_rejected():
     assert select([Candidate(clip, pose, fit, bad, 0.99)]) is None
 
 
-ACCEPTANCE_CASES = [
-    ({"loopContinuityRequired": False, "x": {"required": True, "passed": True}}, {"passed": True}, [], []),
-    ({}, {"passed": True}, [], []),
-    ({"a": {"required": True, "passed": None}}, {"passed": True}, [], []),
-    ({"a": 1}, {"advisoryOnly": True}, [], []),
-    ({"a": 1}, {"passed": True}, ["final_render_blank"], []),
-    ({"a": 1}, {"passed": True}, ["source_identity_mismatch"], []),
-    ({"a": 1}, {"passed": True}, ["raw_reconstruction_kinematic_artifact"], []),
-    ({"a": 1}, {"passed": True}, ["source_support_observation_invalid"], []),
-    ({"a": 1}, {"passed": True}, ["physical_balance_requires_review"], []),
-    ({"a": 1}, {"failureOwner": "review"}, [], []),
-    ({"a": 1}, {"failureOwner": "motion_output"}, [], ["wrong_motion"]),
-    ({"a": 1}, {"passed": False}, [], []),
-    ({"skippedReasons": ["materialized_output_skeleton_missing"]}, {"passed": True}, [], []),
-]
-
-
-@pytest.mark.parametrize("metrics,review,det,rev", ACCEPTANCE_CASES)
-def test_acceptance_policy_matches_legacy(metrics, review, det, rev):
-    from exercise_motion_pkg.validation.acceptance import decide_acceptance
-    old = decide_acceptance(metrics, review, deterministic_rejections=det, review_rejections=rev)
-    new = decide(metrics, review, deterministic_rejections=det, review_rejections=rev)
-    assert (new.status, new.owner, new.reasons, new.can_regenerate) == (
-        old.status, old.failure_owner, old.reasons, old.can_regenerate_motion)

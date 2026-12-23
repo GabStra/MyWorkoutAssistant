@@ -16,12 +16,17 @@ import shutil
 import sys
 from pathlib import Path
 
+from . import bake_adapter, utilities
+from .definitions import command as definition_command, register_parser as register_definition
+from .plan import command as plan_command, register_parser as register_plan
+from .generate import command as generate_command, register_parser as register_generate
 from ..contracts import SourceClip, digest
 from ..stages import StageRunner
 from ..publish.library import ROLES
-from .clips import load_clips, reconstruct_with
+from .clips import NoUsableLoop, load_clips, reconstruct_with
 from .emit import emit_run, slugify, winner_fields
 from .package import package_winner
+from .generate import REVIEW_SKIPPED, current_review
 from .legacy import run_legacy
 from .pipeline import Pipeline, RunResult, StageSet
 from .policy import (EXIT_INSUFFICIENT_STORAGE, EXIT_INTERRUPTED, EXIT_OK, EXIT_REJECTED, EXIT_USAGE, Policy)
@@ -87,6 +92,9 @@ def run_command(a: argparse.Namespace, legacy_args: list[str]) -> int:
                 raise ValueError("packaging contract differs from generation contract")
         cache = cache or StageRunner(analysis_dir)
         stages = load_stages(a.stages, inputs, cache)
+    except NoUsableLoop as exc:
+        print(f"rejected: {exc}", file=sys.stderr)
+        return EXIT_REJECTED
     except (OSError, ValueError, TypeError, KeyError, ImportError, AttributeError) as exc:
         print(f"usage/config error: {exc}", file=sys.stderr)
         return EXIT_USAGE
@@ -95,16 +103,26 @@ def run_command(a: argparse.Namespace, legacy_args: list[str]) -> int:
     code = EXIT_OK if winners and all(winners.values()) else EXIT_REJECTED
     candidates = [c for run in results.values() for c in run.candidates]
     emitted = emit_run(candidates, winners, out, inputs)
-    if a.package and code == EXIT_OK:
+    refusal = ""
+    if a.package and code == EXIT_OK and not a.accept_no_visual_review:
+        if not current_review(out, a.review_video, json.loads(Path(a.package).read_text())):
+            refusal = ("not packaged: no current passing visual review (use generate, or pass "
+                       "--accept-no-visual-review to record the opt-out)")
+    if refusal:
+        emitted["packageError"] = refusal
+        print(refusal, file=sys.stderr)
+        code = EXIT_REJECTED
+    elif a.package and code == EXIT_OK:
         winner = next(iter(winners.values()))
         try:
-            emitted["library"] = str(package_winner(winner, out, Path(a.package), a.role))
+            gaps = tuple(a.known_gap) + ((REVIEW_SKIPPED,) if a.accept_no_visual_review else ())
+            emitted["library"] = str(package_winner(winner, out, Path(a.package), a.role, gaps=gaps))
         except (OSError, ValueError, TypeError, KeyError) as exc:
             emitted["packageError"] = str(exc)
             print(f"packaging failed: {exc}", file=sys.stderr)
             code = EXIT_USAGE
     fallback = "not-requested"
-    if code == EXIT_REJECTED and a.legacy_fallback:
+    if code == EXIT_REJECTED and not refusal and a.legacy_fallback:
         legacy_exit = run_legacy(legacy_args)
         fallback = f"legacy exit {legacy_exit}"
         code = legacy_exit
@@ -123,12 +141,17 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="exercise_motion_v2.orchestrate")
     sub = ap.add_subparsers(dest="cmd", required=True)
     run = sub.add_parser("run")
+    run.add_argument("--known-gap", action="append", default=[], help="recorded with the packaged member")
     run.add_argument("--clips-json", required=True)
     run.add_argument("--stages", default=DEFAULT_STAGES, help="module:factory(inputs) returning StageSet")
     run.add_argument("--backend", help="module:factory -> (backend, body_model_root); enables video_path entries")
     run.add_argument("--work-dir", help="reconstruction work dir (default <out>/reconstruction)")
     run.add_argument("--package", help="contract.json: package a single exercise winner as a sealed library")
     run.add_argument("--role", choices=sorted(ROLES), default="primary", help="library role for --package")
+    run.add_argument("--review-video", action="append", default=[], type=Path,
+                     help="source clip the stored output review was made against (for --package)")
+    run.add_argument("--accept-no-visual-review", action="store_true",
+                     help="package without a visual review; recorded inside the sealed library")
     run.add_argument("--cycles", type=int, default=0, help="also try the top-K detected repetition windows")
     run.add_argument("--cache-dir", required=True)
     run.add_argument("--out-dir", required=True)
@@ -139,6 +162,11 @@ def main(argv: list[str] | None = None) -> int:
     review.add_argument("--three-module", type=Path, required=True)
     review.add_argument("--out-dir", type=Path, required=True)
     sub.add_parser("legacy")
+    bake_adapter.register_parser(sub)
+    register_generate(sub)
+    register_definition(sub)
+    register_plan(sub)
+    utilities.register_parser(sub)
     try:
         a = ap.parse_args(argv)
     except SystemExit as exc:
@@ -155,6 +183,17 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, ValueError, RuntimeError, KeyError) as exc:
                 print(f"review failed: {exc}", file=sys.stderr)
                 return EXIT_REJECTED
+        if a.cmd == "bake-and-rank":
+            a.legacy_args = legacy_args
+            return bake_adapter.command(a)
+        if a.cmd == "definition":
+            return definition_command(a)
+        if a.cmd == "generate-plan":
+            return plan_command(a)
+        if hasattr(a, "utility"):
+            return utilities.command(a)
+        if a.cmd == "generate":
+            return generate_command(a)
         return run_legacy(legacy_args) if a.cmd == "legacy" else run_command(a, legacy_args)
     except KeyboardInterrupt:
         return EXIT_INTERRUPTED

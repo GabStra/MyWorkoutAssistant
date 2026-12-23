@@ -241,6 +241,80 @@ if ($IsLinux -and (Test-Path "$env:XDG_RUNTIME_DIR/systemd/private") -and
     exit $LASTEXITCODE
 }
 
+# Opt-in v2 engine (generate-plan). Exercises it rejects or blocks go to legacy one by one and share one
+# package. A request it cannot serve at all continues below with legacy and the original parameters.
+if ($env:MWA_MOTION_ENGINE -eq 'v2') {
+    $v2Parameters = @("WorkoutPlanJson", "WorkspaceRoot", "MobilePackageOutputJson", "OnlyExerciseName",
+        "PythonCommand", "LlamaCppBaseUrl", "SpeedProfile")
+    $v2Unsupported = @($PSBoundParameters.Keys | Where-Object { $_ -notin $v2Parameters } | Sort-Object)
+    if ($v2Unsupported.Count -gt 0) {
+        Write-Host "v2 not used, running legacy: no v2 equivalent for $($v2Unsupported -join ', ')"
+    } elseif ([string]::IsNullOrWhiteSpace($env:MWA_MOTION_CONTRACTS_DIR)) {
+        Write-Host "v2 not used, running legacy: MWA_MOTION_CONTRACTS_DIR (approved contracts) is not set"
+    } else {
+        $v2Root = Split-Path -Parent $PSScriptRoot
+        $v2Path = { param($path) $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($path) }
+        $v2Python = if ($PythonCommand) { $PythonCommand } elseif ($env:EXERCISE_MOTION_PYTHON) { $env:EXERCISE_MOTION_PYTHON } `
+            elseif ($IsLinux) { Join-Path $v2Root ".venv-linux/bin/python" } else { "python" }
+        $v2Out = Join-Path (& $v2Path $WorkspaceRoot) "v2"
+        $v2Args = @("-m", "exercise_motion_v2.orchestrate", "generate-plan", "--plan", (& $v2Path $WorkoutPlanJson),
+            "--contracts-dir", (& $v2Path $env:MWA_MOTION_CONTRACTS_DIR), "--discover", "--out-dir", $v2Out)
+        foreach ($map in @(@("--video-map", $env:MWA_MOTION_VIDEO_MAP), @("--accessory-map", $env:MWA_MOTION_ACCESSORY_MAP),
+                @("--acting-side-map", $env:MWA_MOTION_ACTING_SIDE_MAP))) {
+            if ($map[1]) { $v2Args += @($map[0], (& $v2Path $map[1])) }
+        }
+        foreach ($name in $OnlyExerciseName) { $v2Args += @("--only", $name) }
+        if ($PSBoundParameters.ContainsKey("LlamaCppBaseUrl")) { $v2Args += @("--llama-url", $LlamaCppBaseUrl) }
+        $v2Package = if ($MobilePackageOutputJson) { & $v2Path $MobilePackageOutputJson } else { $null }
+        Push-Location $v2Root
+        try { & $v2Python @v2Args; $v2Exit = $LASTEXITCODE } finally { Pop-Location }
+        if ($v2Exit -in @(75, 130)) { exit $v2Exit }
+        $v2Status = Join-Path $v2Out "plan_status.json"
+        if ($v2Exit -in @(0, 1) -and (Test-Path -LiteralPath $v2Status)) {
+            # Fallback is per exercise: accepted v2 movements are kept and legacy runs only for the rest.
+            $v2Merge = @("-m", "exercise_motion_v2.orchestrate.plan_merge")
+            $v2Selection = @("--plan", (& $v2Path $WorkoutPlanJson), "--status", $v2Status)
+            foreach ($name in $OnlyExerciseName) { $v2Selection += @("--only", $name) }
+            Push-Location $v2Root
+            try {
+                $v2Pending = @(& $v2Python @v2Merge pending @v2Selection | Where-Object { $_ })
+                $v2PendingExit = $LASTEXITCODE
+            } finally { Pop-Location }
+            if ($v2PendingExit -eq 0) {
+                # The incremental package keeps each successful legacy exercise even if another one fails.
+                $v2Legacy = Join-Path $v2Out "legacy_package.json"
+                Remove-Item -LiteralPath $v2Legacy -Force -ErrorAction SilentlyContinue
+                $legacyExit = 0
+                if ($v2Pending.Count -gt 0) {
+                    Write-Host "Running legacy for: $($v2Pending -join ', ')"
+                    $legacyParameters = @{}
+                    foreach ($pair in $PSBoundParameters.GetEnumerator()) { $legacyParameters[$pair.Key] = $pair.Value }
+                    $legacyParameters.Remove("MobilePackageOutputJson")
+                    $legacyParameters["OnlyExerciseName"] = [string[]]$v2Pending
+                    $legacyParameters["IncrementalMobilePackageOutputJson"] = $v2Legacy
+                    $env:MWA_MOTION_ENGINE = $null
+                    try { & $PSCommandPath @legacyParameters; $legacyExit = $LASTEXITCODE }
+                    catch { Write-Warning "legacy did not finish every exercise: $($_.Exception.Message)" }
+                    finally { $env:MWA_MOTION_ENGINE = 'v2' }
+                }
+                $v2Merged = Join-Path $v2Out "workout_plan_with_movements.json"
+                Push-Location $v2Root
+                try {
+                    & $v2Python @v2Merge merge @v2Selection --legacy $v2Legacy --out $v2Merged
+                    $v2MergeExit = $LASTEXITCODE
+                } finally { Pop-Location }
+                if ($v2Package -and (Test-Path -LiteralPath $v2Merged)) {
+                    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $v2Package) | Out-Null
+                    Copy-Item -LiteralPath $v2Merged -Destination $v2Package -Force
+                }
+                if ($legacyExit -eq 130) { exit 130 }
+                exit $v2MergeExit
+            }
+        }
+        Write-Host "v2 not used, running legacy: generate-plan exited $v2Exit"
+    }
+}
+
 if (-not $PSBoundParameters.ContainsKey("LlamaCppServerCommand") -and [string]::IsNullOrWhiteSpace($env:EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND)) {
     $userLlamaCppServerCommand = [Environment]::GetEnvironmentVariable("EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND", "User")
     if (-not [string]::IsNullOrWhiteSpace($userLlamaCppServerCommand)) {

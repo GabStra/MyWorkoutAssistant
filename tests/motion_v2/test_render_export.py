@@ -8,8 +8,7 @@ import pytest
 
 from exercise_motion_v2.contracts import Candidate, FitResult, PoseTrack, SourceClip, Verdict
 from exercise_motion_v2.render.payload import build_payload, validate_payload
-from exercise_motion_v2.render.sampler import cursor_for_time, cursor_grid, phase_cursors, sample, seam_metrics
-from exercise_motion_v2.render.views import frustum, project
+from exercise_motion_v2.render.sampler import phase_cursors, sample, seam_metrics
 
 ROOT = Path(os.environ.get("MOTION9_DIR", "/var/tmp/motion9.Bs89STlE")) / "A3/pair"
 RETAINED = {
@@ -100,20 +99,9 @@ def test_sampler_wraps_and_interpolates_seam(retained):
     np.testing.assert_allclose(sample(keys, count - 0.5, True), (keys[-1] + keys[0]) / 2, atol=1e-15)
     np.testing.assert_allclose(sample(keys, count + 3.25, True), sample(keys, 3.25, True), atol=1e-12)
     np.testing.assert_array_equal(sample(keys, count + 5, False), keys[-1])
-    assert cursor_for_time(count / new["fps"], new["fps"], count, True) == pytest.approx(0.0)
-    assert len(cursor_grid(count, True, 4)) == 4 * count and cursor_grid(count, False)[-1] == count - 1
     smooth = sample(keys, 10.5, True, "catmull")
     assert np.isfinite(smooth).all() and np.abs(smooth - sample(keys, 10.5, True)).max() < 0.05
     assert all(0 <= c <= count for c in phase_cursors(count, True))
-
-
-def test_views_frame_every_frame(retained):
-    _, _, new = retained
-    pts = joints_of(new)
-    for view in ("front", "side", "top"):
-        box, xy = frustum(pts, view), project(pts, view)
-        assert box["left"] < xy[..., 0].min() and xy[..., 0].max() < box["right"]
-        assert box["bottom"] < xy[..., 1].min() and xy[..., 1].max() < box["top"]
 
 
 def test_deterministic_and_rejects_bad_input(retained):

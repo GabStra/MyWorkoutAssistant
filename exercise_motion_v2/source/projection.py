@@ -122,3 +122,4 @@ class SourceEvidence:
     contacts: tuple[ContactSpan, ...] = ()
     # Covered feet with no positive observations still need an explicit empty mask.
     covered_feet: tuple[str, ...] = ()
+    record: dict | None = None  # which contact sources were combined, conflicts and licence

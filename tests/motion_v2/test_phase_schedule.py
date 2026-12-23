@@ -1,0 +1,112 @@
+import argparse
+import contextlib
+import threading
+
+import pytest
+
+from exercise_motion_v2 import resources
+from exercise_motion_v2.discovery import llama_server
+from exercise_motion_v2.orchestrate import plan
+
+
+@pytest.mark.parametrize("peer", [False, True])
+def test_model_and_card_phases_never_overlap_and_a_failed_window_goes_round_again(tmp_path, monkeypatch, peer):
+    events, serving = [], []
+    monkeypatch.delenv(llama_server.PEER_ENV, raising=False)
+    monkeypatch.setattr(plan, "healthy", lambda url: False)
+
+    @contextlib.contextmanager
+    def server(url, log=None, card=None):
+        if card == 1:  # the peer, up for the whole batch
+            events.append("peer")
+            yield
+            events.append("peer stopped")
+            return
+        serving.append(card)
+        events.append("server")
+        try:
+            yield
+        finally:
+            serving.pop()
+            events.append("stopped")
+
+    def prepare(ns, backends):
+        key, first = ns.exercise_key, f"compute {ns.exercise_key}" not in events
+        events.append(f"{ns.phase} {key}")
+        assert bool(serving) == (ns.phase == "ask")
+        assert (resources._PLACED.get("detector") == (1,)) == (ns.phase == "ask")
+        ns.waiting = ns.phase == "ask"
+        ns.pending = ns.phase == "compute" and key == "two" and first  # its accepted window did not reconstruct
+
+    def arguments(definition, data, args, a):
+        (a.out_dir / definition["id"]).mkdir(exist_ok=True)
+        return ["generate", "--exercise-key", definition["id"], "--contract", "c.json",
+                "--out-dir", str(a.out_dir / definition["id"])]
+
+    def child(definition, line, a, *flags):
+        assert flags == ("--defer-review",)
+        events.append(f"fit {definition['id']}")
+        return 0
+
+    def review(definition, data, line, a):
+        assert peer or serving == [0]
+        events.append(f"review {definition['id']}")
+        return {"status": "completed", "reason": ""}
+
+    monkeypatch.setattr(plan, "serving", server)
+    monkeypatch.setattr(resources, "make_room", lambda *args: None)
+    monkeypatch.setattr(resources, "free_mib", lambda card: 500 if card == 0 else 20000 if peer else 12000)
+    monkeypatch.setattr(plan.generate, "prepare", prepare)
+    monkeypatch.setattr(plan, "preflight", lambda *args: ("ready", "", ["--video", "v.mp4"]))
+    monkeypatch.setattr(plan, "_arguments", arguments)
+    monkeypatch.setattr(plan, "_child", child)
+    monkeypatch.setattr(plan, "run_exercise", review)
+    definitions = [{"id": key, "name": key} for key in ("one", "two")]
+    rows = {}
+    options = argparse.Namespace(out_dir=tmp_path, jobs=1, prepare_jobs=1, retry_failed=False,
+                                 accept_no_visual_review=False, llama_url="http://127.0.0.1:1", timeout_s=1.0)
+    plan._run_all(definitions, {}, {}, rows, options, phased=True)
+    order = [e for e in events if not e.startswith("fit")]
+    reviews = sorted(e for e in order if e.startswith("review"))
+    assert reviews == ["review one", "review two"]
+    assert (order[0], order[-1]) == (("peer", "peer stopped") if peer else ("server", "stopped"))
+    assert [e for e in order if not e.startswith(("review", "peer"))] == [
+        "server", "ask one", "ask two", "stopped", "compute one", "compute two",
+        "server", "ask two", "stopped", "compute two",
+        "server", "stopped"]
+    assert {row["status"] for row in rows.values()} == {"completed"}
+
+
+def test_slow_card_takes_a_job_only_when_it_finishes_it_first():
+    taken = []
+
+    def take():
+        with resources.card((0, 1), stage="gvhmr") as index:
+            taken.append(index)
+
+    with resources.card((0, 1), stage="gvhmr"):
+        waiter = threading.Thread(target=take)
+        waiter.start()
+        waiter.join(0.3)
+        assert waiter.is_alive()  # waiting for the fast card beats running on the slow one
+        resources.expect([f"item{n}" for n in range(6)], ("gvhmr",))  # now it stays busy long enough
+        waiter.join(5)
+        assert taken == [1]
+    for n in range(6):
+        with resources.working_on(f"item{n}"):
+            pass
+    assert not resources._EXPECTED and not resources._WAITING
+
+
+def test_peer_takes_overflow_and_covers_a_stopped_server(monkeypatch):
+    up = {"http://127.0.0.1:7", "http://127.0.0.1:8"}
+    monkeypatch.setattr(llama_server, "healthy", lambda url: url in up)
+    monkeypatch.setenv(llama_server.PEER_ENV, "http://127.0.0.1:8")
+    held = [llama_server.slot("http://127.0.0.1:7") for _ in range(llama_server.PARALLEL + 1)]
+    taken = [context.__enter__() for context in held]
+    assert taken == ["http://127.0.0.1:7"] * llama_server.PARALLEL + ["http://127.0.0.1:8"]
+    for context in held:
+        context.__exit__(None, None, None)
+    up.discard("http://127.0.0.1:7")
+    with llama_server.drained("http://127.0.0.1:7"), llama_server.slot("http://127.0.0.1:7") as url:
+        assert url == "http://127.0.0.1:8"

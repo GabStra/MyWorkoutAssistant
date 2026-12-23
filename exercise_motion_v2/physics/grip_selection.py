@@ -6,11 +6,11 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.spatial.transform import Rotation, Slerp
 
-from ..implements import grip_rotations
+from ..implements import DUMBBELL_HEAD_RADIUS_M, grip_rotations
 from ..sampling import sample_many
 
 from .geometry import require_finite, unit
-from .grip import HANDLE_HALF_M, HANDLE_RADIUS_M, Handle, palm_center
+from .grip import HANDLE_HALF_M, HANDLE_RADIUS_M, Handle, neutral_axes, palm_center
 
 SIDES = ("left", "right")
 # Local axial centre, half length and radius of the five rendered cylinders (metres).
@@ -105,7 +105,6 @@ def measure_grip(points, names, angle_deg: float, sides=SIDES) -> GripChoice:
     def joint(side, name):
         return points[:, names.index(f"{side}_{name}")]
 
-    lateral = unit(joint("right", "shoulder") - joint("left", "shoulder"), np.zeros(3))
     angle = np.deg2rad(angle_deg)
     if not sides or set(sides) - set(SIDES) or len(sides) != len(set(sides)):
         raise ValueError("invalid acting side")
@@ -114,10 +113,10 @@ def measure_grip(points, names, angle_deg: float, sides=SIDES) -> GripChoice:
         if side not in sides:
             continue
         arm = unit(joint(side, "wrist") - joint(side, "elbow"), np.zeros(3))
-        sagittal = np.cross(lateral, arm)
-        if np.any(np.linalg.norm(sagittal, axis=-1) <= 1e-4):
+        if np.any(np.linalg.norm(arm, axis=-1) < .5):
             raise ValueError("unresolved grip orientation")
-        axis = unit(np.cos(angle) * sagittal + sign * np.sin(angle) * np.cross(arm, sagittal), np.zeros(3))
+        neutral = neutral_axes(points, names, side)
+        axis = unit(np.cos(angle) * neutral + sign * np.sin(angle) * np.cross(arm, neutral), np.zeros(3))
         center = palm_center(points, names, side)
         half = axis * HANDLE_HALF_M
         handles[side] = Handle(center - half, center + half, center)
@@ -136,8 +135,41 @@ def _clearance(points, names, angle_deg, handles):
                       clearance[:, arm_count:].min(axis=1, initial=np.inf))
 
 
-def select_grip(points, names, sides=SIDES) -> GripChoice:
+SHARED = "both"
+
+
+def shared_grip(points, names) -> GripChoice:
+    """One weight cradled by both hands: a palm under each head, the handle along the line joining them.
+
+    The detector has no object, so the hold is assumed: two forearms do not fit on one handle.
+    """
+    points = require_finite(points, names)
+    left, right = (palm_center(points, names, side) for side in SIDES)
+    across = unit(right - left, np.array([0., 0., 1.]))
+    reach = sum(unit(palm - points[:, names.index(f"{side}_elbow")], np.array([0., 1., 0.]))
+                for side, palm in zip(SIDES, (left, right)))
+    beyond = unit(reach - np.sum(reach * across, axis=1, keepdims=True) * across, np.array([0., 1., 0.]))
+    half = across * HANDLE_HALF_M
+    center = (left + right) * .5 + beyond * DUMBBELL_HEAD_RADIUS_M
+    return _clearance(points, names, 0., {SHARED: Handle(center - half, center + half, center)})
+
+
+# Both palm-turned grips put a symmetric handle across the forearm, so they share one angle.
+STATED_GRIPS = {"neutral": 0., "pronated": 90., "supinated": 90.}
+
+
+def select_grip(points, names, sides=SIDES, stated: str | None = None) -> GripChoice:
     """Maximize worst clearance without changing the convention between frames or hands."""
+    if tuple(sides) == (SHARED,):
+        return shared_grip(points, names)
+    if stated:  # the approved definition decides; turn from it only as far as clearance needs
+        target = STATED_GRIPS[stated]
+        choices = []
+        for angle in sorted(range(-85, 91, 5), key=lambda a: min(abs(a - target), 180 - abs(a - target))):
+            choices.append(measure_grip(points, names, angle, sides))
+            if choices[-1].clearance_m >= 0.0:
+                return choices[-1]
+        return max(choices, key=lambda g: g.clearance_m)
     angles = sorted(range(-85, 91, 5), key=abs)
     return max((measure_grip(points, names, angle, sides) for angle in angles), key=lambda g: g.clearance_m)
 

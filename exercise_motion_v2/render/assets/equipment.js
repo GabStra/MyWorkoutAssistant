@@ -3,7 +3,8 @@
 import * as THREE from "three";
 import { bracket } from "./playback.js";
 
-const ROLE_COLOR = { grip: 0xe1e1e1, weight: 0xfe6a07, frame: 0xe1e1e1, pad: 0xfe6a07, cable: 0xe1e1e1 };
+// Theme colours (shared/Theme.kt): Orange is the figure's alone; DarkOrange and MediumLighterGray the rest.
+const ROLE_COLOR = { grip: 0x969696, weight: 0x7f3504, frame: 0x969696, pad: 0x7f3504, cable: 0x969696 };
 const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 function partGeometry(part) {

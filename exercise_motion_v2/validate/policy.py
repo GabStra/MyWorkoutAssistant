@@ -69,6 +69,7 @@ NOT_APPLICABLE = "not_applicable:"
 # known gap (legacy tolerates it on the retained lateral winner; it is never hidden).
 SEAM_ENDPOINT_SEVERE_BODY_RATIO = 0.15
 SEAM_STEP_RATIO, SEAM_STEP_BODY_RATIO = 2.5, 0.03
+SEAM_HITCH_VISIBLE_M = 0.005  # a restart step change this far past the sharpest in-cycle one is reported
 
 # Articulations compared with the source (anatomy_constraints.py ARTICULATIONS): (joint, parent, child),
 # angle measured at the joint. Hip is measured against the neck, as in legacy.

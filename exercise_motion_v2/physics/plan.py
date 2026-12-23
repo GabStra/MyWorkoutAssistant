@@ -10,9 +10,11 @@ import numpy as np
 
 from exercise_motion_v2.contracts import Contact, SupportPlan
 
+from ..implements import BODY_CONTACT_HEIGHT_M
+
 from .chain import build_chain
 from .geometry import joint_index
-from .ground import FootClearance, floor_contacts
+from .ground import FootClearance, floor_contacts, runs
 from .shoe import sole_height
 
 FOOT_JOINTS = ("ankle", "foot")
@@ -24,12 +26,19 @@ def sole_offsets(points: np.ndarray, names, feet: list[FootClearance]) -> dict[s
             for f in feet for j in FOOT_JOINTS}
 
 
+def body_contact_rows(masks: dict[str, np.ndarray]) -> tuple[Contact, ...]:
+    return tuple(Contact(name, "floor", a, b, 0.0) for name, mask in masks.items() for a, b in runs(mask))
+
+
 def build_support_plan(points: np.ndarray, names, floor_y: float, feet: list[FootClearance],
-                       contacts: tuple[Contact, ...] | None = None) -> SupportPlan:
+                       contacts: tuple[Contact, ...] | None = None,
+                       body: dict[str, np.ndarray] | None = None) -> SupportPlan:
     """``contacts`` defaults to the floor contacts; callers may pass the full list including pads."""
+    heights = sole_offsets(points, names, feet)
+    heights.update({name: np.full(len(points), BODY_CONTACT_HEIGHT_M[name]) for name in body or {}})
     return SupportPlan(
         floor_y=floor_y,
         contacts=floor_contacts(feet) if contacts is None else contacts,
         rest_pitch_rad={f.side: f.rest_pitch_rad for f in feet if f.rest_pitch_rad is not None},
-        joint_height_above_sole_m=sole_offsets(points, names, feet),
+        joint_height_above_sole_m=heights,
         chains=tuple(build_chain(points, names, f, floor_y) for f in feet))

@@ -1,0 +1,216 @@
+"""Reuse a healthy local llama-server or start one with the settings the vision model was validated with.
+
+The values port legacy's ``llama_defaults``. ``--image-min-tokens`` is the one that changes judgement: without
+it Qwen-VL answers review questions from a few hundred tokens per image. On two GPUs the whole model, vision
+encoder included, runs on the second card: reviews overlap reconstruction, which needs all of the first.
+A batch may also keep a peer server (same model and settings) whole on the second card; ``slot`` picks between them.
+"""
+from __future__ import annotations
+
+import atexit
+import base64
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Sequence
+from urllib.parse import urlparse
+
+from .model import ClientError
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+PARALLEL = 4
+SETTINGS = ["--jinja", "--parallel", str(PARALLEL), "--ctx-size", str(16384 * PARALLEL), "--batch-size", "1024",
+            "--ubatch-size", "512", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0",
+            "--reasoning", "off", "--reasoning-format", "none", "--reasoning-budget", "0",
+            "--image-min-tokens", "1024", "--image-max-tokens", "2048", "--mtmd-batch-max-tokens", "1024",
+            "--cont-batching"]
+LOAD_TIMEOUT_S = 300.0
+PEER_ENV = "MWA_LLAMA_PEER"  # url of the batch's second server; children inherit it
+PEER_TAIL_SLOTS = 2  # the slower peer takes only overflow, and few at once, while the first server is up
+
+
+def chat(url: str, prompt: str, images: Sequence[bytes], timeout_s: float, schema: dict | None = None,
+         name: str = "reply") -> str:
+    """One deterministic completion constrained to JSON, optionally to one schema. Raises ``ClientError``."""
+    content = [{"type": "image_url", "image_url": {"url": "data:image/{};base64,{}".format(
+        "png" if image.startswith(b"\x89PNG") else "jpeg", base64.b64encode(image).decode())}} for image in images]
+    content.append({"type": "text", "text": prompt})
+    shape = ({"type": "json_schema", "json_schema": {"name": name, "schema": schema}} if schema
+             else {"type": "json_object"})
+    body = {"messages": [{"role": "user", "content": content}], "temperature": 0, "top_p": 1, "top_k": 1,
+            "response_format": shape}
+    request = urllib.request.Request(url.rstrip("/") + "/v1/chat/completions", json.dumps(body).encode(),
+                                     {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout_s) as response:
+            return json.load(response)["choices"][0]["message"]["content"]
+    except (urllib.error.URLError, TimeoutError, OSError, KeyError, IndexError, ValueError) as exc:
+        raise ClientError(str(exc)) from exc
+
+
+class LlamaCppClient:
+    """``chat`` bound to one server and one reply schema."""
+
+    def __init__(self, schema: dict, base_url: str = "http://127.0.0.1:8090"):
+        self.schema, self.url = schema, base_url
+
+    def at(self, url: str) -> "LlamaCppClient":
+        return self if url == self.url else LlamaCppClient(self.schema, url)
+
+    def ask(self, prompt: str, images: Sequence[bytes], timeout_s: float) -> str:
+        return chat(self.url, prompt, images, timeout_s, self.schema, "review")
+
+
+def healthy(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/health", timeout=3) as response:
+            return response.status == 200
+    except (urllib.error.URLError, OSError, ValueError):
+        return False
+
+
+def peer_url(url: str) -> str:
+    parsed = urlparse(url)
+    return f"{parsed.scheme}://{parsed.hostname}:{parsed.port + 1}"
+
+
+def _locks(url: str) -> list:
+    stem = f"mwa-llama-{hashlib.sha256(url.encode()).hexdigest()[:8]}"
+    return [open(Path(tempfile.gettempdir()) / f"{stem}-{n}.lock", "a") for n in range(PARALLEL)]
+
+
+def _try_lock(handle) -> bool:
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return False
+    return True
+
+
+@contextlib.contextmanager
+def slot(url: str):
+    """The server to send one request to, holding one of its slots across every process so none times out in the
+    queue: ``url``, or the batch's peer while ``url`` is full or stopped."""
+    peer = os.environ.get(PEER_ENV)
+    handles = {server: _locks(server) for server in (url, peer) if server}
+    try:
+        while True:
+            for server, locks in handles.items():
+                if server != url and healthy(url):
+                    locks = locks[:PEER_TAIL_SLOTS]
+                for handle in locks:
+                    if not _try_lock(handle):
+                        continue
+                    if peer and not healthy(server):
+                        fcntl.flock(handle, fcntl.LOCK_UN)
+                        break
+                    yield server
+                    return
+            if peer and not healthy(peer) and not healthy(url):
+                yield url  # nothing to wait for: the request fails and reports why
+                return
+            time.sleep(0.05)
+    finally:
+        for locks in handles.values():
+            for handle in locks:
+                handle.close()
+
+
+@contextlib.contextmanager
+def drained(url: str):
+    """No request is in flight on ``url`` and none starts, so its server can be stopped."""
+    handles = _locks(url)
+    try:
+        for handle in handles:
+            fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+    finally:
+        for handle in handles:
+            handle.close()
+
+
+def _gpus() -> int:
+    try:
+        out = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True, timeout=15, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    return sum(line.startswith("GPU ") for line in out.splitlines())
+
+
+def movable(url: str) -> bool:
+    """Whether a server at ``url`` would be ours to place and stop between two cards."""
+    return urlparse(url).hostname in ("127.0.0.1", "localhost") and _gpus() > 1 and not healthy(url)
+
+
+def command(port: int, card: int | None = None) -> list[str]:
+    """Server command line. ``EXERCISE_MOTION_LLAMA_CPP_{SERVER_COMMAND,MODEL,MMPROJ}`` override the files."""
+    models = REPOSITORY / "models/Qwen3.5-9B-Q6_K"
+    newer = REPOSITORY / "tools/llama.cpp/b13435/llama-server"
+    binary = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND") or str(
+        newer if newer.is_file() else REPOSITORY / "tools/llama.cpp/llama-server")
+    model = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MODEL") or str(models / "Qwen3.5-9B-Q6_K.gguf")
+    mmproj = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_MMPROJ") or str(models / "mmproj-BF16.gguf")
+    # Two cards: the language model on the second, the image encoder (about 1.4 GB) on the faster first one.
+    # Encoding stalls every slot, and on the second card it took as long as reading the prompt.
+    # One card: let llama.cpp fit around whatever else is loaded.
+    placement = ["-ngl", "99", "--device", "CUDA1", "--mmproj-device", "CUDA0"] if _gpus() > 1 else []
+    if card is not None:  # nothing else runs on it meanwhile
+        placement = ["-ngl", "99", "--device", f"CUDA{card}", "--mmproj-device", f"CUDA{card}"]
+    return [binary, "-m", model, "--mmproj", mmproj, "--host", "127.0.0.1", "--port", str(port),
+            *SETTINGS, *placement]
+
+
+@contextlib.contextmanager
+def serving(url: str, log: Path | None = None, card: int | None = None):
+    """A healthy server at ``url`` for the duration. Only a server started here is stopped."""
+    parsed = urlparse(url)
+    process = None
+    lock = Path(tempfile.gettempdir()) / f"mwa-llama-start-{parsed.port}.lock"
+    with open(lock, "a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)  # two launchers must not both start one
+        # A review process of a phased batch must not start its own server while the peer serves for it.
+        peer = os.environ.get(PEER_ENV)
+        covered = card is None and peer and healthy(peer)
+        if not healthy(url) and not covered and parsed.hostname in ("127.0.0.1", "localhost"):
+            process = _start(url, parsed.port, log or Path(tempfile.gettempdir()) / f"mwa-llama-{parsed.port}.log", card)
+    try:
+        yield
+    finally:
+        if process is not None:
+            _stop(process)
+
+
+def _start(url: str, port: int, log: Path, card: int | None = None) -> subprocess.Popen:
+    environment = {**os.environ, "CUDA_DEVICE_ORDER": "PCI_BUS_ID"}
+    environment.pop("CUDA_VISIBLE_DEVICES", None)  # the callers pin themselves to one card; the server uses both
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "ab") as stream:
+        process = subprocess.Popen(command(port, card), cwd=REPOSITORY, stdout=stream, stderr=subprocess.STDOUT,
+                                   env=environment, start_new_session=True)
+    atexit.register(_stop, process)
+    deadline = time.monotonic() + LOAD_TIMEOUT_S
+    while not healthy(url):
+        if process.poll() is not None or time.monotonic() > deadline:
+            _stop(process)
+            raise ClientError(f"llama-server did not become healthy; see {log}")
+        time.sleep(1)
+    return process
+
+
+def _stop(process: subprocess.Popen) -> None:
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()  # its GPU memory is free only once it has exited
+    atexit.unregister(_stop)

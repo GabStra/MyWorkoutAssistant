@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "generated",
+  "source": "llm",
+  "exerciseName": "Ring Row",
+  "advisoryText": "Source: llm\nComplete: lean back holding both rings with body straight; pull chest toward rings through elbow draw; extend both arms back to start",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "Lean back holding the rings, pull the chest toward them with the body straight, then extend both arms to return.",
+      "completionMode": "return_to_start",
+      "variantQualifiers": [
+        "rings"
+      ],
+      "bilateralExecution": {
+        "arms": "mirrored",
+        "legs": "mirrored",
+        "torso": "sagittal",
+        "stance": "unconstrained"
+      },
+      "feetSupport": "planted_on_floor",
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-22T15:01:32.785326+00:00",
+        "reviewArtifactSha256": "dd8792348edc0ee9bce320f5fea5ac8b2667ac5651d7c7617b964f9714e2f138",
+        "proposalContractSha256": "f05cd6267670fb0f4a87590d8c0be8cc0fef2ba55f3afe625edf17aac0c95a4d"
+      }
+    },
+    "requiredAccessories": [
+      {
+        "id": "860fedac-30a1-40fa-bfff-269484fa246b",
+        "type": "ACCESSORY",
+        "name": "Rings"
+      }
+    ],
+    "exerciseType": "BODY_WEIGHT",
+    "exerciseCategory": "MODERATE_COMPOUND",
+    "requiredAccessoryEquipmentIds": [
+      "860fedac-30a1-40fa-bfff-269484fa246b"
+    ],
+    "bodyWeightPercentage": 60.0,
+    "muscleGroups": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondaryMuscleGroups": [
+      "FRONT_BICEPS",
+      "BACK_DELTOIDS",
+      "BACK_TRAPEZIUS"
+    ]
+  },
+  "movementType": "repetition",
+  "groundContactMode": "none",
+  "implementSupportMode": "none",
+  "handRelationship": "independent",
+  "requiresReturnToStart": true,
+  "completionMode": "return_to_start",
+  "definingAction": "Lean back holding the rings, pull the chest toward them with the body straight, then extend both arms to return.",
+  "requiredPhasesAuthority": "contract_proposal",
+  "variantQualifiers": [
+    "rings"
+  ],
+  "actionDefinitionStatus": "defined",
+  "actionDefinitionAuthority": "structured_definition",
+  "requiredPhases": [
+    "lean back holding both rings with body straight",
+    "pull chest toward rings through elbow draw",
+    "extend both arms back to start"
+  ],
+  "primaryMovingRegions": [
+    "upper_limb",
+    "torso"
+  ],
+  "referenceRegions": [
+    "shoulders",
+    "hips"
+  ],
+  "mustBeVisibleRegions": [
+    "hands",
+    "shoulders",
+    "hips",
+    "knees"
+  ],
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "upper_limb",
+      "torso"
+    ],
+    "referenceRegions": [
+      "hips"
+    ],
+    "primaryAxis": "horizontal",
+    "motionPattern": "body_toward_anchor",
+    "requiresReturnToStart": true,
+    "oneWayPartialIsInvalid": true,
+    "mustShowFullCycle": true,
+    "mustBeVisibleRegions": [
+      "hands",
+      "shoulders",
+      "hips",
+      "knees"
+    ]
+  },
+  "contractScope": "definition_only",
+  "contractPolicyVersion": 39,
+  "bodySupportRequirements": {
+    "required": [],
+    "prohibited": []
+  },
+  "bilateralExecution": {
+    "arms": "mirrored",
+    "legs": "mirrored",
+    "torso": "sagittal",
+    "stance": "unconstrained"
+  },
+  "bilateralExecutionAuthority": "structured_definition",
+  "model": "qwen4-35b-a3b-nvfp4",
+  "generationMode": "thinking",
+  "generationElapsedSeconds": 7.72,
+  "cacheStatus": "generated",
+  "cachePath": "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/build/exercise_motion/jen2-overlap-o87UitBn/work/exercise-motion-contract-cache/9c8cee46f327ca99ec6395be3abd327009fe407cd4be5faeb2fd7fdb4e5a5a2f.json"
+}

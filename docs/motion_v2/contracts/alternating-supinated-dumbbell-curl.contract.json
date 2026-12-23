@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "status": "generated",
+  "source": "llm",
+  "exerciseName": "Alternating Supinated Dumbbell Curl",
+  "advisoryText": "Source: llm",
+  "motionContext": {
+    "exerciseDefinition": {
+      "definingAction": "Stand holding two dumbbells with palms up throughout. Curl one arm and lower it fully while the other stays down, then repeat with the opposite arm.",
+      "completionMode": "alternating_pair",
+      "variantQualifiers": [
+        "alternating",
+        "supinated"
+      ],
+      "bilateralExecution": {
+        "arms": "unconstrained",
+        "legs": "mirrored",
+        "torso": "sagittal",
+        "stance": "stationary_bilateral"
+      },
+      "review": {
+        "status": "approved",
+        "approvedAtUtc": "2026-12-16T21:22:48.671210+00:00",
+        "reviewArtifactSha256": "80fb153cb5ccd72be07da9d145af76c7c1aa982ebca30da62bd62c6abfdfc9a5",
+        "proposalContractSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      "grip": "supinated"
+    },
+    "primaryEquipment": {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair"
+    },
+    "exerciseType": "WEIGHT",
+    "exerciseCategory": "ISOLATION",
+    "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+    "muscleGroups": [
+      "FRONT_BICEPS"
+    ]
+  },
+  "movementType": "repetition",
+  "groundContactMode": "continuous",
+  "implementSupportMode": "none",
+  "handRelationship": "independent",
+  "requiresReturnToStart": false,
+  "completionMode": "alternating_pair",
+  "definingAction": "Stand holding two dumbbells with palms up throughout. Curl one arm and lower it fully while the other stays down, then repeat with the opposite arm.",
+  "requiredPhasesAuthority": "unresolved",
+  "variantQualifiers": [
+    "alternating",
+    "supinated"
+  ],
+  "actionDefinitionStatus": "defined",
+  "actionDefinitionAuthority": "structured_definition",
+  "primaryMovingRegions": [
+    "upper_limb"
+  ],
+  "referenceRegions": [
+    "torso"
+  ],
+  "mustBeVisibleRegions": [
+    "upper_limb",
+    "torso"
+  ],
+  "observableMotionSpec": {
+    "schemaVersion": 1,
+    "primaryMovingRegions": [
+      "upper_limb"
+    ],
+    "referenceRegions": [
+      "torso"
+    ],
+    "primaryAxis": "vertical",
+    "motionPattern": "distal_limb_vertical",
+    "requiresReturnToStart": false,
+    "oneWayPartialIsInvalid": false,
+    "mustShowFullCycle": false,
+    "mustBeVisibleRegions": [
+      "upper_limb",
+      "torso"
+    ]
+  },
+  "contractScope": "definition_only",
+  "contractPolicyVersion": 39,
+  "bodySupportRequirements": {
+    "required": [],
+    "prohibited": []
+  },
+  "bodySupportDiscoveryHints": {
+    "required": [
+      {
+        "region": "foot",
+        "side": "both",
+        "surface": "floor",
+        "contactMode": "stationary"
+      }
+    ],
+    "prohibited": []
+  },
+  "bodySupportDiscoveryHintsAuthority": "definition_projection",
+  "bodySupportDiscoveryHintsDefinitionDigest": "b01eb5205eb673722ef8e213098b4689b81a9df17cdbe6e629ba0a987762e0e8",
+  "bilateralExecution": {
+    "arms": "unconstrained",
+    "legs": "mirrored",
+    "torso": "sagittal",
+    "stance": "stationary_bilateral"
+  },
+  "bilateralExecutionAuthority": "structured_definition",
+  "model": "qwen4-35b-a3b-nvfp4",
+  "generationMode": "thinking",
+  "generationElapsedSeconds": 17.852,
+  "cacheStatus": "generated",
+  "cachePath": "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/build/exercise_motion/jen2-overlap-o87UitBn/work/exercise-motion-contract-cache/24e7d153f3ee7397190396c1e7d0c0d757fe608055fd99b567185105d70a83a2.json"
+}
