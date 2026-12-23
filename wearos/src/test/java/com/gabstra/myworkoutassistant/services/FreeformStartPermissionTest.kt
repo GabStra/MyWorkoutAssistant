@@ -24,7 +24,7 @@ import org.robolectric.shadows.ShadowSensor
  * the normal home entry but never gates recording, because a denial only disables moving pace.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], application = Application::class)
 class FreeformStartPermissionTest {
 
     private val application: Application

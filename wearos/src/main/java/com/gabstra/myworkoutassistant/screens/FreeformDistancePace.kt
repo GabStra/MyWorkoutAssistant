@@ -144,16 +144,33 @@ internal fun FreeformDistancePace(
                 paceCell(paceLabel)
             }
         } else {
+            // Values never wrap, so a long one must step down to stay inside its half column.
+            val columnWidth = (constraints.maxWidth -
+                with(LocalDensity.current) { FreeformMetricCellCompactGap.roundToPx() }) / 2
+            val fittedValueStyle = if (
+                maxOf(naturalWidth(distanceValue, valueStyle), naturalWidth(paceValue, valueStyle)) <= columnWidth
+            ) valueStyle else MaterialTheme.typography.numeralMicro
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(FreeformMetricCellCompactGap),
                 verticalAlignment = Alignment.Top,
             ) {
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    distanceCell()
+                    MetricCell(
+                        label = distanceLabel,
+                        value = distanceValue,
+                        labelStyle = labelStyle,
+                        valueStyle = fittedValueStyle,
+                        valueModifier = Modifier.semantics { contentDescription = distanceDescription },
+                    )
                 }
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    paceCell(compactPaceLabel)
+                    MetricCell(
+                        label = compactPaceLabel,
+                        value = paceValue,
+                        labelStyle = labelStyle,
+                        valueStyle = fittedValueStyle,
+                    )
                 }
             }
         }

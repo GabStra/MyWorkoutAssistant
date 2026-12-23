@@ -3,6 +3,7 @@ package com.gabstra.myworkoutassistant.e2e
 import android.Manifest
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import androidx.test.uiautomator.BySelector
 import com.gabstra.myworkoutassistant.e2e.driver.WearWorkoutDriver
@@ -31,6 +32,9 @@ class WearRunningGpsPermissionDeniedE2ETest : WearBaseE2ETest() {
     override fun baseSetUp() {
         super.baseSetUp()
         workoutDriver = createWorkoutDriver()
+        // The app asks for location when it opens; refuse so the run-time request is exercised.
+        findDenyButton()?.let { workoutDriver.clickObjectOrAncestor(it) }
+        device.waitForIdle()
     }
 
     @After
@@ -49,20 +53,7 @@ class WearRunningGpsPermissionDeniedE2ETest : WearBaseE2ETest() {
         }
         clickText("Start run")
 
-        val denialSelector: BySelector = By.text(Pattern.compile("(?i).*(don.?t allow|deny).*"))
-        var denyButton = device.wait(Until.findObject(denialSelector), 2_000)
-        repeat(4) {
-            if (denyButton == null) {
-                val permissionDialog = device.findObject(By.scrollable(true))
-                if (permissionDialog != null) {
-                    runCatching { permissionDialog.scroll(Direction.DOWN, 0.8f) }
-                } else {
-                    device.swipe(device.displayWidth / 2, device.displayHeight * 9 / 10, device.displayWidth / 2, device.displayHeight / 3, 15)
-                }
-                device.waitForIdle(250)
-                denyButton = device.wait(Until.findObject(denialSelector), 1_000)
-            }
-        }
+        val denyButton = findDenyButton()
         val deniedAction = denyButton
             ?: device.findObjects(By.clickable(true)).firstOrNull { button ->
                 button.text?.contains("don't", ignoreCase = true) == true ||
@@ -130,6 +121,24 @@ class WearRunningGpsPermissionDeniedE2ETest : WearBaseE2ETest() {
 
         CrossDeviceWearSyncStateHelper.waitForCompletedHistoryAndEnqueueSync(context)
         CrossDeviceWearSyncStateHelper.waitForWearSyncMarker(context)
+    }
+
+    private fun findDenyButton(): UiObject2? {
+        val denialSelector: BySelector = By.text(Pattern.compile("(?i).*(don.?t allow|deny).*"))
+        var denyButton = device.wait(Until.findObject(denialSelector), 2_000)
+        repeat(4) {
+            if (denyButton == null) {
+                val permissionDialog = device.findObject(By.scrollable(true))
+                if (permissionDialog != null) {
+                    runCatching { permissionDialog.scroll(Direction.DOWN, 0.8f) }
+                } else {
+                    device.swipe(device.displayWidth / 2, device.displayHeight * 9 / 10, device.displayWidth / 2, device.displayHeight / 3, 15)
+                }
+                device.waitForIdle(250)
+                denyButton = device.wait(Until.findObject(denialSelector), 1_000)
+            }
+        }
+        return denyButton
     }
 
     private fun navigateToRunControls() {

@@ -6,6 +6,7 @@
 
 package com.gabstra.myworkoutassistant
 
+import com.gabstra.myworkoutassistant.data.missingStartupPermissions
 import androidx.compose.foundation.background
 import androidx.compose.ui.input.pointer.pointerInput
 import com.gabstra.myworkoutassistant.sync.WearVerification
@@ -134,14 +135,10 @@ class MainActivity : ComponentActivity() {
 
     private val notificationManager by lazy { getSystemService(NOTIFICATION_SERVICE) as NotificationManager }
 
-    private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            // Fire-and-forget: the prompt is asked once per install and sync never depends on
-            // its result, so there is nothing to do here beyond keeping the outcome visible.
-            Log.d(
-                "MainActivity",
-                "First-launch POST_NOTIFICATIONS ${if (granted) "granted" else "denied"}",
-            )
+    private val startupPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+            // Nothing waits on the answer: every feature still checks its own permissions.
+            Log.d("MainActivity", "Startup permissions: $results")
         }
 
     private val dataClient by lazy { Wearable.getDataClient(this) }
@@ -347,25 +344,23 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        maybeRequestNotificationPermissionOnFirstLaunch()
+        if (savedInstanceState == null) requestMissingStartupPermissions()
     }
 
     /**
-     * Background phone-sync notifications are dropped silently unless POST_NOTIFICATIONS is
-     * granted (runtime permission since Android 13; Wear minSdk 34 is always above it), so ask
-     * once at first launch. The ask is persisted whether the user allows or denies: a denial is
-     * never re-prompted and never blocks the app, the workout flow or syncs.
+     * Asks for everything still missing in one prompt. Android stops showing it for a permission
+     * the user keeps denying. Notifications are only asked once per install.
      */
-    private fun maybeRequestNotificationPermissionOnFirstLaunch() {
-        if (!FirstLaunchNotificationPermission.shouldPrompt(
-                granted = FirstLaunchNotificationPermission.isGranted(this),
-                hasPromptedBefore = FirstLaunchNotificationPermission.hasPromptedBefore(this),
-            )
-        ) {
-            return
+    private fun requestMissingStartupPermissions() {
+        val missing = missingStartupPermissions(
+            context = this,
+            notificationsPromptedBefore = FirstLaunchNotificationPermission.hasPromptedBefore(this),
+        )
+        if (missing.isEmpty()) return
+        if (Manifest.permission.POST_NOTIFICATIONS in missing) {
+            FirstLaunchNotificationPermission.markPrompted(this)
         }
-        FirstLaunchNotificationPermission.markPrompted(this)
-        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        startupPermissionLauncher.launch(missing.toTypedArray())
     }
 
     override fun onNewIntent(intent: Intent) {

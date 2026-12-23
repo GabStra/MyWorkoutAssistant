@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant
 
+import org.robolectric.annotation.Config
+import android.app.Application
 import android.content.Intent
 import com.gabstra.myworkoutassistant.data.OPEN_ACTIVE_WORKOUT_ACTION
 import com.gabstra.myworkoutassistant.data.configureOpenActiveWorkoutIntent
@@ -12,6 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import java.util.UUID
 
 @RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class NotificationUtilsTest {
 
     @Test

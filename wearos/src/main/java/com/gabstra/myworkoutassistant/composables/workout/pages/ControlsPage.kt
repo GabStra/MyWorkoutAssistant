@@ -581,7 +581,8 @@ fun ControlsPage(
                 }
             }
 
-            if (samsungHeartRateAvailable) item {
+            // Keep the switch while it is on, or an unavailable service could never be turned off.
+            if (samsungHeartRateAvailable || viewModel.useSamsungHeartRate.value) item {
                 val useSamsungHeartRate = viewModel.useSamsungHeartRate.value
                 val updateUseSamsungHeartRate: (Boolean) -> Unit = { enabled ->
                     viewModel.setUseSamsungHeartRate(enabled)

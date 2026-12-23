@@ -62,8 +62,7 @@ data class MotionCaptureSensorConfig(
         MotionSensorType.ROTATION_VECTOR,
         MotionSensorType.HEART_RATE,
         MotionSensorType.GRAVITY,
-        MotionSensorType.LINEAR_ACCELERATION,
-        MotionSensorType.PRESSURE
+        MotionSensorType.LINEAR_ACCELERATION
     ),
     // Sensors actually present/registered on the capturing device; null on records written before this field existed.
     val observedSensors: List<MotionSensorType>? = null,

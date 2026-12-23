@@ -18,7 +18,7 @@ import java.util.Locale
 class FreeformRecordingFormattingTest {
 
     @Test
-    fun `source cycling skips disconnected streams and groups watch sensors`() {
+    fun `source cycling skips disconnected streams and visits both watch sources`() {
         val watch = FreeformHeartRateSource.WATCH_SENSOR
         val samsung = FreeformHeartRateSource.SAMSUNG_HEALTH
         val polar = FreeformHeartRateSource.POLAR_BLE
@@ -40,6 +40,7 @@ class FreeformRecordingFormattingTest {
         )
 
         assertEquals(whoop, nextStreamingFreeformSource(state))
+        assertEquals(samsung, nextStreamingFreeformSource(state.copy(heartRateSource = watch)))
         assertEquals(watch, nextStreamingFreeformSource(state.copy(heartRateSource = whoop)))
         assertNull(nextStreamingFreeformSource(state.copy(
             heartRateSource = samsung,

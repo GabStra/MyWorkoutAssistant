@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.data
 
+import android.Manifest
 import android.app.Application
 import android.content.Context
 import androidx.core.content.edit
@@ -37,9 +38,9 @@ class FreeformSensorPreferencesTest {
     fun `running gps is on by default and can be disabled independently`() {
         assertTrue(FreeformSensorPreferences.isRunningGpsEnabled(context))
         FreeformSensorPreferences.setRunningGpsEnabled(context, false)
-        FreeformSensorPreferences.setEnabled(context, MotionSensorType.PRESSURE, false)
+        FreeformSensorPreferences.setEnabled(context, MotionSensorType.GRAVITY, false)
         assertFalse(FreeformSensorPreferences.isRunningGpsEnabled(context))
-        assertFalse(MotionSensorType.PRESSURE in FreeformSensorPreferences.enabledSensors(context))
+        assertFalse(MotionSensorType.GRAVITY in FreeformSensorPreferences.enabledSensors(context))
     }
 
     @Test
@@ -56,16 +57,15 @@ class FreeformSensorPreferencesTest {
 
     @Test
     fun `each toggle persists independently and narrows the resolved config`() {
-        FreeformSensorPreferences.setEnabled(context, MotionSensorType.PRESSURE, false)
+        FreeformSensorPreferences.setEnabled(context, MotionSensorType.GRAVITY, false)
         FreeformSensorPreferences.setHeartRateEnabled(context, false)
 
         assertTrue(FreeformSensorPreferences.hasCoreSensorsEnabled(context))
-        assertFalse(FreeformSensorPreferences.isEnabled(context, MotionSensorType.PRESSURE))
+        assertFalse(FreeformSensorPreferences.isEnabled(context, MotionSensorType.GRAVITY))
         assertFalse(FreeformSensorPreferences.isHeartRateEnabled(context))
         assertTrue(FreeformSensorPreferences.isEnabled(context, MotionSensorType.ACCELEROMETER))
         assertTrue(FreeformSensorPreferences.isEnabled(context, MotionSensorType.GYROSCOPE))
         assertTrue(FreeformSensorPreferences.isEnabled(context, MotionSensorType.ROTATION_VECTOR))
-        assertTrue(FreeformSensorPreferences.isEnabled(context, MotionSensorType.GRAVITY))
         assertTrue(
             FreeformSensorPreferences.isEnabled(context, MotionSensorType.LINEAR_ACCELERATION)
         )
@@ -74,7 +74,7 @@ class FreeformSensorPreferencesTest {
             context = context,
             baseConfig = MotionCaptureSensorConfig(),
         )
-        assertFalse(MotionSensorType.PRESSURE in resolved.enabledSensors)
+        assertFalse(MotionSensorType.GRAVITY in resolved.enabledSensors)
         assertFalse(MotionSensorType.HEART_RATE in resolved.enabledSensors)
         assertTrue(MotionSensorType.ACCELEROMETER in resolved.enabledSensors)
     }
@@ -87,7 +87,7 @@ class FreeformSensorPreferencesTest {
     }
 
     @Test
-    fun `workout presets preserve rep inputs and reserve pressure for freeform`() {
+    fun `workout presets preserve rep inputs and pressure is never captured by default`() {
         val lightweight = setOf(
             MotionSensorType.LINEAR_ACCELERATION, MotionSensorType.GRAVITY, MotionSensorType.HEART_RATE
         )
@@ -96,7 +96,8 @@ class FreeformSensorPreferencesTest {
         assertEquals(lightweight, MotionCaptureDetailLevel.LIGHTWEIGHT.toSensorConfig().enabledSensors.toSet())
         assertEquals(core, MotionCaptureDetailLevel.CORE.toSensorConfig().enabledSensors.toSet())
         assertEquals(full, MotionCaptureDetailLevel.FULL.toSensorConfig().enabledSensors.toSet())
-        assertTrue(MotionSensorType.PRESSURE in MotionCaptureSensorConfig().enabledSensors)
+        assertFalse(MotionSensorType.PRESSURE in MotionCaptureSensorConfig().enabledSensors)
+        assertFalse(MotionSensorType.PRESSURE in FreeformSensorPreferences.enabledSensors(context))
     }
 
     @Test
@@ -284,6 +285,7 @@ class FreeformSensorPreferencesTest {
 
         assertEquals(
             setOf(
+                FreeformHeartRateSource.WATCH_SENSOR,
                 FreeformHeartRateSource.SAMSUNG_HEALTH,
                 FreeformHeartRateSource.POLAR_BLE,
             ),
@@ -298,6 +300,7 @@ class FreeformSensorPreferencesTest {
         )
         assertEquals(
             setOf(
+                FreeformHeartRateSource.WATCH_SENSOR,
                 FreeformHeartRateSource.POLAR_BLE,
             ),
             FreeformSensorPreferences.enabledHeartRateSources(context),
@@ -340,6 +343,7 @@ class FreeformSensorPreferencesTest {
         assertEquals(
             setOf(
                 FreeformHeartRateSource.WATCH_SENSOR,
+                FreeformHeartRateSource.SAMSUNG_HEALTH,
             ),
             FreeformSensorPreferences.enabledHeartRateSources(context),
         )
@@ -349,6 +353,7 @@ class FreeformSensorPreferencesTest {
         assertEquals(
             setOf(
                 FreeformHeartRateSource.WATCH_SENSOR,
+                FreeformHeartRateSource.SAMSUNG_HEALTH,
             ),
             FreeformSensorPreferences.enabledHeartRateSources(context),
         )
@@ -408,6 +413,7 @@ class FreeformSensorPreferencesTest {
     @Test
     fun `permission union covers every enabled source and de-duplicates`() {
         val permissions = FreeformHeartRatePermissions.requiredPermissions(
+            context,
             setOf(
                 FreeformHeartRateSource.WATCH_SENSOR,
                 FreeformHeartRateSource.SAMSUNG_HEALTH,
@@ -420,6 +426,7 @@ class FreeformSensorPreferencesTest {
         assertTrue(
             permissions.containsAll(
                 FreeformHeartRatePermissions.requiredPermissions(
+                    context,
                     setOf(FreeformHeartRateSource.POLAR_BLE)
                 )
             )
@@ -427,18 +434,36 @@ class FreeformSensorPreferencesTest {
         assertTrue(
             permissions.containsAll(
                 FreeformHeartRatePermissions.requiredPermissions(
+                    context,
                     setOf(FreeformHeartRateSource.SAMSUNG_HEALTH)
                 )
             )
         )
     }
     @Test
-    fun `built in sources are mutually exclusive and external sources are retained`() {
-        FreeformSensorPreferences.setHeartRateSourceEnabled(context, FreeformHeartRateSource.POLAR_BLE, true)
-        FreeformSensorPreferences.setHeartRateSourceEnabled(context, FreeformHeartRateSource.SAMSUNG_HEALTH, true)
-        assertEquals(setOf(FreeformHeartRateSource.SAMSUNG_HEALTH, FreeformHeartRateSource.POLAR_BLE), FreeformSensorPreferences.enabledHeartRateSources(context))
-        FreeformSensorPreferences.setHeartRateSourceEnabled(context, FreeformHeartRateSource.WATCH_SENSOR, true)
-        assertEquals(setOf(FreeformHeartRateSource.WATCH_SENSOR, FreeformHeartRateSource.POLAR_BLE), FreeformSensorPreferences.enabledHeartRateSources(context))
+    @Config(sdk = [36])
+    fun `android 16 watch requests the permission Samsung enforces for a target 35 app`() {
+        val permissions = FreeformHeartRatePermissions.requiredPermissions(
+            context,
+            setOf(FreeformHeartRateSource.SAMSUNG_HEALTH),
+        )
+
+        assertEquals(
+            listOf(Manifest.permission.BODY_SENSORS, Manifest.permission.ACTIVITY_RECOGNITION),
+            permissions,
+        )
+    }
+
+    @Test
+    fun `watch sensor and Samsung Health stay enabled together and can be turned off alone`() {
+        val watch = FreeformHeartRateSource.WATCH_SENSOR
+        val samsung = FreeformHeartRateSource.SAMSUNG_HEALTH
+        FreeformSensorPreferences.setHeartRateSourceEnabled(context, samsung, true)
+        FreeformSensorPreferences.setHeartRateSourceEnabled(context, watch, true)
+        assertEquals(setOf(watch, samsung), FreeformSensorPreferences.enabledHeartRateSources(context))
+
+        FreeformSensorPreferences.setHeartRateSourceEnabled(context, samsung, false)
+        assertEquals(setOf(watch), FreeformSensorPreferences.enabledHeartRateSources(context))
     }
 
 }

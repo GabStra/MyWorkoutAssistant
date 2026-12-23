@@ -112,7 +112,7 @@
 <string name="wear_freeform_heart_rate_source_whoop">WHOOP</string>
 <string name="wear_freeform_heart_rate_source_external_note">Configured on the phone. Bluetooth is used during recording.</string>
 <string name="wear_freeform_heart_rate_source_selected_unavailable">%1$s is selected but unavailable. Configure it in the phone app or choose another source.</string>
-<string name="wear_freeform_heart_rate_sources_note">For freeform sessions, choose either watch sensor or Samsung Health. External sources can also be recorded separately.</string>
+<string name="wear_freeform_heart_rate_sources_note">Every source you turn on is recorded separately, including watch sensor and Samsung Health together.</string>
 <string name="wear_freeform_heart_rate_live_source_header">Live indicator source</string>
 <string name="wear_freeform_hr_source_unavailable">%1$s is unavailable for freeform recording.</string>
 <string name="wear_freeform_hr_permission_required">Heart-rate permissions are requested when recording starts.</string>
@@ -389,4 +389,5 @@
 <string name="completion_recovery_apply_message">The session may have changed sets you later edited. Applying uses recorded results and can replace later edits. History stays saved.</string>
 <string name="completion_recovery_apply">Apply recorded session</string>
 <string name="wear_freeform_samsung_unavailable">Samsung Health is unavailable. Select the watch sensor or another source for freeform sessions.</string>
+<string name="wear_freeform_samsung_no_data">No Samsung heart rate. Check permissions and developer mode, or use Watch sensor.</string>
 </resources>

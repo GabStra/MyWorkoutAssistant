@@ -615,6 +615,8 @@ internal fun FreeformRecordingStatusPage(
     onStartClick: () -> Unit,
     onStopClick: () -> Unit,
     onCloseClick: () -> Unit,
+    // Previews open a specific vertical metric page; production always starts on the timer.
+    initialMetricPage: Int = 0,
 ) {
     val scrollState = rememberTransformingLazyColumnState()
     val spec = rememberWearListTransformationSpec()
@@ -653,7 +655,8 @@ internal fun FreeformRecordingStatusPage(
         // two full-width action pills cannot fit there. Use the measured viewport (not the
         // configuration, which previews do not update) so the compact action row is chosen only
         // on genuinely short round displays.
-        val compactViewport = maxHeight < FreeformCompactStatusViewportHeight
+        val compactViewport = maxHeight < FreeformCompactStatusViewportHeight ||
+            LocalDensity.current.fontScale > 1.1f || state.messageRes() != null
         val compactTimer = maxWidth <= 200.dp
         Box(modifier = Modifier.fillMaxSize()) {
         if (state.status == FreeformRecordingStatus.RECORDING && state.startedAtEpochMs != null) {
@@ -662,6 +665,7 @@ internal fun FreeformRecordingStatusPage(
                 showCalories = showCalories, heartRateStatusText = heartRateStatusText,
                 compactTimer = compactTimer,
                 modifier = pageModifier,
+                initialPage = initialMetricPage,
             )
         } else if (state.status == FreeformRecordingStatus.SAVED && !savedLayoutPending) {
             FreeformSavedRecapPage(
@@ -699,7 +703,7 @@ internal fun FreeformRecordingStatusPage(
                 // scrolls into the band still dissolves. The scaffold indicator stays outside
                 // the mask so it remains visible.
                 contentPadding = PaddingValues(top = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compactViewport) 4.dp else 6.dp),
             ) {
                 // Non-recording states (idle, saving, saved, failed) keep their localized titles;
                 // only the active recording swaps the title for the elapsed timer.
@@ -767,7 +771,11 @@ internal fun FreeformRecordingStatusPage(
                             .padding(horizontal = 12.dp)
                             .transformedListItem(this, spec),
                         text = stringResource(messageRes),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = if (compactViewport) {
+                            MaterialTheme.typography.bodyExtraSmall
+                        } else {
+                            MaterialTheme.typography.bodySmall
+                        },
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -883,10 +891,15 @@ private fun FreeformSavedRecapPage(
         },
     ) { _ ->
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(scrollState)
+            modifier = Modifier.fillMaxSize()
+                .padding(
+                    top = WorkoutPagerHeaderReservedHeight + extraHeaderSpace,
+                    bottom = FreeformStatusPageBottomInset,
+                )
+                .clipToBounds()
+                .verticalScroll(scrollState)
                 .testTag("freeformStatsList")
-                .padding(start = 25.dp, end = 25.dp,
-                    top = WorkoutPagerHeaderReservedHeight + extraHeaderSpace + 4.dp, bottom = 44.dp),
+                .padding(start = 25.dp, end = 25.dp, top = 4.dp, bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -984,6 +997,7 @@ private fun FreeformLiveMetricPages(
     heartRateStatusText: String?,
     compactTimer: Boolean,
     modifier: Modifier = Modifier,
+    initialPage: Int = 0,
 ) {
     val statusText = heartRateStatusText?.takeIf { state.heartRateSelected }
     val message = state.messageRes()?.let { stringResource(it) }
@@ -992,7 +1006,7 @@ private fun FreeformLiveMetricPages(
         if (state.runningGpsEnabled) add(FreeformMetricPage.RUNNING)
         if (statusText != null || message != null) add(FreeformMetricPage.STATUS)
     }
-    val pagerState = rememberVerticalPagerState(pageCount = { pages.size })
+    val pagerState = rememberVerticalPagerState(initialPage = initialPage, pageCount = { pages.size })
     var indicatorVisible by remember { mutableStateOf(true) }
     LaunchedEffect(pagerState.currentPage, pagerState.isScrollInProgress, pages.size) {
         indicatorVisible = true
@@ -1062,14 +1076,19 @@ private fun FreeformLiveMetricPages(
                         FreeformMetricPage.STATUS -> {
                             val activeStatus = state.heartRateSource?.let { state.heartRateSourceStates[it]?.status }
                                 ?: state.heartRateStatus
+                            val textStyle = if (LocalDensity.current.fontScale > 1.1f) {
+                                MaterialTheme.typography.bodyExtraSmall
+                            } else {
+                                MaterialTheme.typography.bodySmall
+                            }
                             statusText?.let {
-                                Text(it, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
+                                Text(it, modifier = Modifier.fillMaxWidth(), style = textStyle,
                                     textAlign = TextAlign.Center, color = if (activeStatus == FreeformHeartRateStatus.UNAVAILABLE ||
                                         activeStatus == FreeformHeartRateStatus.DISCONNECTED) MaterialTheme.colorScheme.error
                                     else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             message?.let {
-                                Text(it, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall,
+                                Text(it, modifier = Modifier.fillMaxWidth(), style = textStyle,
                                     textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -1131,7 +1150,7 @@ internal fun FreeformHeartRateIndicator(
 }
 
 @Composable
-private fun FreeformRecordingPreparation(heartRateStatusText: String?) {
+internal fun FreeformRecordingPreparation(heartRateStatusText: String?) {
     FullScreenLoadingIndicator(text = stringResource(R.string.freeform_recording_preparing)) {
         if (heartRateStatusText != null) {
             Text(
@@ -1139,7 +1158,11 @@ private fun FreeformRecordingPreparation(heartRateStatusText: String?) {
                     .fillMaxWidth()
                     .padding(horizontal = 15.dp),
                 text = heartRateStatusText,
-                style = MaterialTheme.typography.bodySmall,
+                style = if (LocalDensity.current.fontScale > 1.1f) {
+                    MaterialTheme.typography.bodyExtraSmall
+                } else {
+                    MaterialTheme.typography.bodySmall
+                },
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1153,7 +1176,7 @@ private fun FreeformRecordingPreparation(heartRateStatusText: String?) {
  * carries no workout-specific state, so it stays valid while the service records freeform data.
  */
 @Composable
-private fun FreeformRecordingTopBar(extraHeaderSpace: Dp, extraTopPadding: Dp, modifier: Modifier = Modifier) {
+internal fun FreeformRecordingTopBar(extraHeaderSpace: Dp, extraTopPadding: Dp, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -1204,8 +1227,6 @@ internal fun nextStreamingFreeformSource(state: FreeformRecordingState): Freefor
         source in state.heartRateSources && state.heartRateSourceStates[source]?.let {
             it.collecting && it.status == FreeformHeartRateStatus.STREAMING
         } == true
-    }.groupBy { it.toHeartRateSource() }.values.map { providers ->
-        state.heartRateSource?.takeIf { it in providers } ?: providers.first()
     }
     if (available.isEmpty()) return null
     val next = available[(available.indexOf(state.heartRateSource) + 1) % available.size]

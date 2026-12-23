@@ -113,7 +113,7 @@
     <string name="wear_freeform_heart_rate_source_whoop">WHOOP</string>
     <string name="wear_freeform_heart_rate_source_external_note">Configurato nell\'app del telefono. Il Bluetooth viene usato durante la registrazione.</string>
     <string name="wear_freeform_heart_rate_source_selected_unavailable">%1$s è selezionato ma non disponibile. Configuralo nell\'app del telefono o scegli un\'altra fonte.</string>
-    <string name="wear_freeform_heart_rate_sources_note">Per le sessioni libere scegli il sensore dell’orologio oppure Samsung Health. Puoi registrare anche fonti esterne separatamente.</string>
+    <string name="wear_freeform_heart_rate_sources_note">Ogni fonte attiva viene registrata separatamente, anche sensore dell’orologio e Samsung Health insieme.</string>
     <string name="wear_freeform_heart_rate_live_source_header">Fonte dell\'indicatore live</string>
     <string name="wear_freeform_hr_source_unavailable">%1$s non è disponibile per la registrazione libera.</string>
     <string name="wear_freeform_hr_permission_required">I permessi per la frequenza cardiaca vengono richiesti all\'avvio della registrazione.</string>
@@ -390,4 +390,5 @@
 <string name="completion_recovery_apply_message">La sessione potrebbe aver modificato serie che hai poi cambiato. Applicare usa i risultati registrati e può sostituire le modifiche successive. La cronologia resta salvata.</string>
 <string name="completion_recovery_apply">Applica sessione registrata</string>
 <string name="wear_freeform_samsung_unavailable">Samsung Health non è disponibile. Per le sessioni libere scegli il sensore dell’orologio o un’altra fonte.</string>
+<string name="wear_freeform_samsung_no_data">Nessun battito Samsung. Controlla permessi e modalità sviluppatore o usa il sensore.</string>
 </resources>

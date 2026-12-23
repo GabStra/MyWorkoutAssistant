@@ -50,7 +50,7 @@ class FreeformCaptureSensorPlanTest {
         val plan = planFreeformCaptureSensors(
             selectedSensors = setOf(
                 MotionSensorType.ACCELEROMETER,
-                MotionSensorType.PRESSURE,
+                MotionSensorType.GRAVITY,
             ),
             availableSensors = allSensors,
         )
@@ -58,7 +58,7 @@ class FreeformCaptureSensorPlanTest {
         assertNull(plan.failure)
         assertFalse(plan.heartRateEnabled)
         assertEquals(
-            setOf(MotionSensorType.ACCELEROMETER, MotionSensorType.PRESSURE),
+            setOf(MotionSensorType.ACCELEROMETER, MotionSensorType.GRAVITY),
             plan.captureSensors,
         )
     }

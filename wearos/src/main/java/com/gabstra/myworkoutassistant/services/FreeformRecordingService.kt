@@ -1507,12 +1507,16 @@ class FreeformRecordingService : Service() {
                             // recorded; preparation buffers the first one until the session exists.
                             submitOrBufferHeartRateSample(source, accepted)
                         }
-                        // A normal completion means the source has no sensor to offer.
+                        // A normal completion means the source has no sensor to offer. Samsung
+                        // also ends this way on a missing permission or a rejected SDK policy, so
+                        // say so instead of leaving the source "preparing".
+                        reportSamsungHeartRateFailure(source, collectorGeneration)
                         break
                     } catch (exception: CancellationException) {
                         throw exception
                     } catch (exception: Exception) {
                         Log.e(TAG, "Freeform heart-rate measurement stopped", exception)
+                        reportSamsungHeartRateFailure(source, collectorGeneration)
                         delay(HEART_RATE_RETRY_MS)
                     }
                 }
@@ -1764,6 +1768,23 @@ class FreeformRecordingService : Service() {
     }
 
     @Synchronized
+    private fun reportSamsungHeartRateFailure(
+        source: FreeformHeartRateSource,
+        collectorGeneration: Long,
+    ) {
+        if (source != FreeformHeartRateSource.SAMSUNG_HEALTH ||
+            heartRateCollectorGenerations[source] != collectorGeneration
+        ) {
+            return
+        }
+        updateHeartRateSourceState(source) { current ->
+            current.copy(
+                status = FreeformHeartRateStatus.UNAVAILABLE,
+                message = getString(R.string.wear_freeform_samsung_no_data),
+            )
+        }
+    }
+
     private fun clearHeartRateCollectingIfCurrent(
         source: FreeformHeartRateSource,
         collectorGeneration: Long,
@@ -1918,11 +1939,11 @@ class FreeformRecordingService : Service() {
     }.getOrNull()
 
     private fun unavailableHeartRateMessage(source: FreeformHeartRateSource): String {
-        val sourceLabel = if (source == FreeformHeartRateSource.SAMSUNG_HEALTH) {
-            getString(R.string.wear_freeform_heart_rate_source_samsung)
-        } else {
-            source.toHeartRateSource().displayName()
+        // Samsung's own message also names the way back to another source.
+        if (source == FreeformHeartRateSource.SAMSUNG_HEALTH) {
+            return getString(R.string.wear_freeform_samsung_unavailable)
         }
+        val sourceLabel = source.toHeartRateSource().displayName()
         return if (source.isExternalDevice) {
             getString(R.string.wear_hr_configure_source_first, sourceLabel)
         } else {
@@ -2497,6 +2518,7 @@ class FreeformRecordingService : Service() {
         /** Union of permissions needed by every enabled heart-rate source. */
         fun requiredHeartRatePermissions(context: Context): List<String> =
             FreeformHeartRatePermissions.requiredPermissions(
+                context,
                 FreeformSensorPreferences.enabledHeartRateSources(context)
             )
 

@@ -1,20 +1,32 @@
 package com.gabstra.myworkoutassistant.screens
 
+import android.Manifest
 import android.content.Context
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.wear.compose.foundation.pager.rememberPagerState
+import com.gabstra.myworkoutassistant.R
+import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
+import com.gabstra.myworkoutassistant.composables.CustomHorizontalPager
+import com.gabstra.myworkoutassistant.composables.PermissionRequestDialog
+import com.gabstra.myworkoutassistant.composables.workoutPermissionMessage
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.offset
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.FreeformHeartRateSource
 import com.gabstra.myworkoutassistant.data.HapticsHelper
 import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
-import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
+import com.gabstra.myworkoutassistant.preview.Watch4Previews
 import com.gabstra.myworkoutassistant.services.FreeformHeartRateSourceState
 import com.gabstra.myworkoutassistant.services.FreeformHeartRateStatus
 import com.gabstra.myworkoutassistant.services.FreeformRecordingFailure
@@ -37,8 +49,8 @@ import java.util.UUID
  *
  * Fixtures use fixed timestamps, identifiers and synthetic values copied from the durable E2E
  * scenario in `WearRecordingRecapLayoutE2ETest` (same distance, moving duration, calories and HR
- * source snapshot), so captures are reproducible. Every preview is declared for both viewports
- * through [WearDevicePreviews].
+ * source snapshot), so captures are reproducible. Every preview is declared for both Watch4 sizes
+ * and both font scales through [Watch4Previews].
  */
 
 private const val PREVIEW_START_EPOCH_MS = 100_000L
@@ -61,48 +73,229 @@ private val previewAppViewModel = AppViewModel()
 private fun createPreviewHapticsViewModel(context: Context): HapticsViewModel =
     HapticsViewModel(context, HapticsHelper(context))
 
-@WearDevicePreviews
+private const val LONG_HR_STATUS =
+    "Polar H10 A1B2C3D4 (chest strap)\nConnected. Waiting for heart rate data…"
+
+@Watch4Previews
 @Composable
-private fun FreeformRecordingIdlePreview() {
-    FreeformRecordingStatusPreview(
-        state = FreeformRecordingState(status = FreeformRecordingStatus.IDLE),
-        savedSession = null,
-    )
+private fun FreeformIdlePreview() =
+    FreeformRecordingStatusPreview(FreeformRecordingState(status = FreeformRecordingStatus.IDLE))
+
+@Watch4Previews
+@Composable
+private fun FreeformPreparingPreview() {
+    MyWorkoutAssistantTheme { FreeformRecordingPreparation(heartRateStatusText = LONG_HR_STATUS) }
 }
 
-/**
- * Recording with the production distance/pace block, live calories and the real heart-rate ring.
- * A 600 s moving duration over 1.234 km renders the same 08:06 moving pace asserted by the E2E
- * scenario, while the elapsed timer reads 10:00.
- */
-@WearDevicePreviews
+/** Timer page with live calories and the real heart-rate ring. */
+@Watch4Previews
 @Composable
-private fun FreeformRecordingActivePreview() {
-    val state = previewRecordingState()
-    val context = LocalContext.current
-    val hapticsViewModel = remember(context) { createPreviewHapticsViewModel(context) }
+private fun FreeformTimerPreview() = FreeformRecordingStatusPreview(previewRecordingState(), ring = true)
 
-    FreeformRecordingStatusPreview(state = state, savedSession = null) {
-        FreeformHeartRateIndicator(
-            state = state,
-            appViewModel = previewAppViewModel,
-            hapticsViewModel = hapticsViewModel,
-            age = PREVIEW_USER_AGE,
-            measuredMaxHeartRate = PREVIEW_MEASURED_MAX_HEART_RATE,
-            restingHeartRate = PREVIEW_RESTING_HEART_RATE,
-            onCycleSource = {},
+/** Ten-hour session with four-digit calories, without heart rate. */
+@Watch4Previews
+@Composable
+private fun FreeformTimerLargePreview() = FreeformRecordingStatusPreview(
+    previewRecordingState().copy(heartRateSelected = false, caloriesKcal = 9_999),
+    nowEpochMs = PREVIEW_START_EPOCH_MS + 45_296_000L,
+)
+
+@Watch4Previews
+@Composable
+private fun FreeformRunningPreview() =
+    FreeformRecordingStatusPreview(previewRecordingState(), ring = true, metricPage = 1)
+
+@Watch4Previews
+@Composable
+private fun FreeformRunningLargePreview() = FreeformRecordingStatusPreview(
+    previewRecordingState().copy(
+        runDistanceMeters = 123_456.0,
+        runMovingDurationMillis = 45_296_000L,
+        runMovingDistanceMeters = 7_600.0,
+    ),
+    nowEpochMs = PREVIEW_START_EPOCH_MS + 45_296_000L,
+    ring = true,
+    metricPage = 1,
+)
+
+@Watch4Previews
+@Composable
+private fun FreeformHeartRateStatusPreview() = FreeformRecordingStatusPreview(
+    previewRecordingState().copy(heartRateStatus = FreeformHeartRateStatus.DISCONNECTED),
+    heartRateStatusText = LONG_HR_STATUS,
+    ring = true,
+    metricPage = 2,
+)
+
+@Watch4Previews
+@Composable
+private fun FreeformStoppingPreview() =
+    FreeformRecordingStatusPreview(FreeformRecordingState(status = FreeformRecordingStatus.STOPPING))
+
+@Watch4Previews
+@Composable
+private fun FreeformSavedPreview() = SavedPreview(failure = null)
+
+@Watch4Previews
+@Composable
+private fun FreeformSavedInterruptedPreview() = SavedPreview(FreeformRecordingFailure.INTERRUPTED)
+
+@Watch4Previews
+@Composable
+private fun FreeformFailedPermissionPreview() =
+    FailedPreview(FreeformRecordingFailure.PERMISSION_REQUIRED)
+
+@Watch4Previews
+@Composable
+private fun FreeformFailedSensorsPreview() =
+    FailedPreview(FreeformRecordingFailure.SENSORS_UNAVAILABLE)
+
+@Watch4Previews
+@Composable
+private fun FreeformFailedNoSamplesPreview() = FailedPreview(FreeformRecordingFailure.NO_SAMPLES)
+
+@Watch4Previews
+@Composable
+private fun FreeformFailedStopPreview() = FailedPreview(FreeformRecordingFailure.STOP_FAILED)
+
+@Watch4Previews
+@Composable
+private fun FreeformControlsActivePreview() =
+    FreeformRecordingControlsPreview(keepScreenOn = true, canDiscardRecording = true)
+
+@Watch4Previews
+@Composable
+private fun FreeformControlsIdlePreview() =
+    FreeformRecordingControlsPreview(keepScreenOn = false, canDiscardRecording = false)
+
+@Watch4Previews
+@Composable
+private fun FreeformStartDialogPreview() =
+    ConfirmationPreview(R.string.freeform_recording_start, R.string.freeform_capture_record)
+
+@Watch4Previews
+@Composable
+private fun FreeformExitActiveDialogPreview() = ConfirmationPreview(
+    R.string.freeform_recording_exit_title,
+    R.string.freeform_recording_exit_active_stop_message,
+)
+
+@Watch4Previews
+@Composable
+private fun FreeformExitDialogPreview() = ConfirmationPreview(
+    R.string.freeform_recording_exit_title,
+    R.string.freeform_recording_exit_message,
+)
+
+@Watch4Previews
+@Composable
+private fun FreeformDiscardDialogPreview() = ConfirmationPreview(
+    R.string.wear_discard_recording,
+    R.string.freeform_recording_discard_confirmation,
+)
+
+/** Longest permission rationale a freeform start can show. */
+@Watch4Previews
+@Composable
+private fun FreeformPermissionDialogPreview() {
+    MyWorkoutAssistantTheme {
+        PermissionRequestDialog(
+            title = stringResource(R.string.wear_workout_permissions),
+            message = workoutPermissionMessage(
+                listOf(
+                    Manifest.permission.BODY_SENSORS,
+                    Manifest.permission.BLUETOOTH_CONNECT,
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                    Manifest.permission.ACTIVITY_RECOGNITION,
+                ),
+            ),
+            onContinue = {},
+            onDismiss = {},
         )
     }
 }
 
-/** Saved session recap: duration, full distance, moving pace and the stored calorie estimate. */
-@WearDevicePreviews
+/** Freeform sensor section of the home settings dialog. */
+@Watch4Previews
 @Composable
-private fun FreeformRecordingSavedPreview() {
+private fun FreeformSettingsSensorsPreview() = SettingsPreview(initialItemIndex = 3)
+
+@Watch4Previews
+@Composable
+private fun FreeformSettingsGpsPreview() = SettingsPreview(initialItemIndex = 13)
+
+@Watch4Previews
+@Composable
+private fun FreeformSettingsSourcesPreview() = SettingsPreview(initialItemIndex = 16)
+
+/** Home entry into freeform; with no workouts it sits on the first screen. */
+@Watch4Previews
+@Composable
+private fun FreeformHomeEntryPreview() {
+    MyWorkoutAssistantTheme {
+        WorkoutSelectionContent(
+            workoutSections = emptyList(),
+            completedWorkoutHistories = emptyList(),
+            userAge = PREVIEW_USER_AGE,
+            currentYear = 2026,
+            canScheduleExactAlarms = true,
+            canUseFullScreenIntent = true,
+            isPhoneConnectedAndHasApp = false,
+            showFreeformEntry = true,
+            onVersionLongClick = {},
+            onOpenReminderSettings = {},
+            onOpenFullScreenSettings = {},
+            onOpenPhoneApp = {},
+            onWorkoutClick = {},
+            onFreeformClick = {},
+            onSettingsClick = {},
+        )
+    }
+}
+
+/** Longest heart-rate message: Samsung Health accepted the request but sent nothing. */
+@Watch4Previews
+@Composable
+private fun FreeformSamsungNoDataPreview() = FreeformRecordingStatusPreview(
+    previewRecordingState().copy(heartRateStatus = FreeformHeartRateStatus.UNAVAILABLE),
+    heartRateStatusText = stringResource(R.string.wear_freeform_samsung_no_data),
+    ring = true,
+    metricPage = 2,
+)
+
+@Composable
+private fun SettingsPreview(initialItemIndex: Int) {
+    MyWorkoutAssistantTheme {
+        WearSettingsDialog(
+            onProfileSelectorClick = {},
+            onClearLocalData = {},
+            onDismiss = {},
+            initialItemIndex = initialItemIndex,
+        )
+    }
+}
+
+@Composable
+private fun ConfirmationPreview(title: Int, message: Int) {
+    MyWorkoutAssistantTheme {
+        CustomDialogYesOnLongPress(
+            show = true,
+            title = stringResource(title),
+            message = stringResource(message),
+            handleYesClick = {},
+            handleNoClick = {},
+        )
+    }
+}
+
+@Composable
+private fun SavedPreview(failure: FreeformRecordingFailure?) {
     val session = previewSavedSession()
     FreeformRecordingStatusPreview(
-        state = FreeformRecordingState(
+        FreeformRecordingState(
             status = FreeformRecordingStatus.SAVED,
+            failure = failure,
             lastSavedSessionId = session.id,
             lastSavedStartedAtEpochMs = session.startedAtEpochMs,
         ),
@@ -110,61 +303,62 @@ private fun FreeformRecordingSavedPreview() {
     )
 }
 
-/** Failed stop keeps the production retry-stop action on the status page. */
-@WearDevicePreviews
 @Composable
-private fun FreeformRecordingStopFailedPreview() {
+private fun FailedPreview(failure: FreeformRecordingFailure) =
     FreeformRecordingStatusPreview(
-        state = FreeformRecordingState(
+        FreeformRecordingState(
             status = FreeformRecordingStatus.FAILED,
             startedAtEpochMs = PREVIEW_START_EPOCH_MS,
-            failure = FreeformRecordingFailure.STOP_FAILED,
+            failure = failure,
         ),
-        savedSession = null,
     )
-}
 
-/** Active-session controls: screen kept awake and the discard action available. */
-@WearDevicePreviews
-@Composable
-private fun FreeformRecordingControlsActivePreview() {
-    FreeformRecordingControlsPreview(
-        keepScreenOn = true,
-        canDiscardRecording = true,
-    )
-}
-
-/** Idle-session controls: screen may dim and no session exists to discard. */
-@WearDevicePreviews
-@Composable
-private fun FreeformRecordingControlsIdlePreview() {
-    FreeformRecordingControlsPreview(
-        keepScreenOn = false,
-        canDiscardRecording = false,
-    )
-}
-
+/** The recording page with the same top bar and pager chrome production composes around it. */
 @Composable
 private fun FreeformRecordingStatusPreview(
     state: FreeformRecordingState,
-    savedSession: MotionCaptureSessionEntity?,
-    heartRateOverlay: (@Composable () -> Unit)? = null,
+    savedSession: MotionCaptureSessionEntity? = null,
+    heartRateStatusText: String? = null,
+    nowEpochMs: Long = PREVIEW_NOW_EPOCH_MS,
+    ring: Boolean = false,
+    metricPage: Int = 0,
 ) {
-    MyWorkoutAssistantTheme {
+    val context = LocalContext.current
+    val hapticsViewModel = remember(context) { createPreviewHapticsViewModel(context) }
+    val fontScaleIncrease = (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
+    PagerChrome(
+        page = FreeformHorizontalPage.RECORDING,
+        extraHeaderSpace = 50.dp * fontScaleIncrease,
+        extraHeaderTopPadding = 30.dp * fontScaleIncrease,
+        offsetIndicator = ring,
+    ) {
         FreeformRecordingStatusPage(
-            extraHeaderSpace = 0.dp,
+            extraHeaderSpace = 50.dp * fontScaleIncrease,
             state = state,
             savedSession = savedSession,
             savedSessionResolved = true,
-            nowEpochMs = PREVIEW_NOW_EPOCH_MS,
+            nowEpochMs = nowEpochMs,
             distanceUnit = DistanceUnit.KILOMETERS,
             showCalories = true,
-            heartRateStatusText = null,
-            showHeartRateOverlay = heartRateOverlay != null,
-            heartRateOverlay = heartRateOverlay,
+            heartRateStatusText = heartRateStatusText,
+            showHeartRateOverlay = ring,
+            heartRateOverlay = if (ring) {
+                {
+                    FreeformHeartRateIndicator(
+                        state = state,
+                        appViewModel = previewAppViewModel,
+                        hapticsViewModel = hapticsViewModel,
+                        age = PREVIEW_USER_AGE,
+                        measuredMaxHeartRate = PREVIEW_MEASURED_MAX_HEART_RATE,
+                        restingHeartRate = PREVIEW_RESTING_HEART_RATE,
+                        onCycleSource = {},
+                    )
+                }
+            } else null,
             onStartClick = {},
             onStopClick = {},
             onCloseClick = {},
+            initialMetricPage = metricPage,
         )
     }
 }
@@ -174,14 +368,49 @@ private fun FreeformRecordingControlsPreview(
     keepScreenOn: Boolean,
     canDiscardRecording: Boolean,
 ) {
-    MyWorkoutAssistantTheme {
+    val fontScaleIncrease = (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
+    PagerChrome(
+        page = FreeformHorizontalPage.CONTROLS,
+        extraHeaderSpace = 50.dp * fontScaleIncrease,
+        extraHeaderTopPadding = 30.dp * fontScaleIncrease,
+    ) {
         Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
             FreeformRecordingControlsPage(
-                extraHeaderSpace = 0.dp,
+                extraHeaderSpace = 50.dp * fontScaleIncrease,
                 keepScreenOn = keepScreenOn,
                 canDiscardRecording = canDiscardRecording,
                 onToggleKeepScreenOn = {},
                 onDiscardRecordingClick = {},
+            )
+        }
+    }
+}
+
+@Composable
+private fun PagerChrome(
+    page: FreeformHorizontalPage,
+    extraHeaderSpace: Dp,
+    extraHeaderTopPadding: Dp,
+    offsetIndicator: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    MyWorkoutAssistantTheme {
+        val pagerState = rememberPagerState(
+            initialPage = page.ordinal,
+            pageCount = { FreeformHorizontalPage.entries.size },
+        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            CustomHorizontalPager(
+                modifier = Modifier.fillMaxSize(),
+                pagerState = pagerState,
+                animatePages = false,
+                movingPlaceholder = null,
+                indicatorModifier = if (offsetIndicator) Modifier.offset(y = 4.dp) else Modifier,
+            ) { index -> if (index == page.ordinal) content() }
+            FreeformRecordingTopBar(
+                extraHeaderSpace,
+                extraHeaderTopPadding,
+                modifier = Modifier.align(Alignment.TopCenter),
             )
         }
     }

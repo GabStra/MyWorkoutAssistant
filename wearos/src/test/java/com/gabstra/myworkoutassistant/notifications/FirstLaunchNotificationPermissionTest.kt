@@ -1,5 +1,7 @@
 package com.gabstra.myworkoutassistant.notifications
 
+import org.robolectric.annotation.Config
+import android.app.Application
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,6 +15,7 @@ import org.robolectric.RuntimeEnvironment
  * repeated on later launches.
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class FirstLaunchNotificationPermissionTest {
 
     private val application = RuntimeEnvironment.getApplication()

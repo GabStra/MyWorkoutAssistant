@@ -9,6 +9,7 @@ import androidx.core.content.edit
 import com.gabstra.myworkoutassistant.repository.SamsungHeartRatePreferences
 import com.gabstra.myworkoutassistant.repository.SamsungSensorDataRepository
 import com.gabstra.myworkoutassistant.repository.SensorDataRepository
+import com.gabstra.myworkoutassistant.samsung.samsungHeartRatePermission
 import com.gabstra.myworkoutassistant.shared.ExternalHeartRateConfig
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSensorConfig
@@ -87,7 +88,6 @@ object FreeformSensorPreferences {
         MotionSensorType.ROTATION_VECTOR,
         MotionSensorType.GRAVITY,
         MotionSensorType.LINEAR_ACCELERATION,
-        MotionSensorType.PRESSURE,
         MotionSensorType.HEART_RATE,
     )
 
@@ -161,8 +161,8 @@ object FreeformSensorPreferences {
         storedHeartRateSource(context) != null
 
     /**
-     * Every heart-rate source enabled for the next recording. The two built-in watch sources are
-     * mutually exclusive; external sources may be selected independently. Before this multi-source key existed, the selection was the one
+     * Every heart-rate source enabled for the next recording; each is selected independently and
+     * recorded as its own stream. Before this multi-source key existed, the selection was the one
      * legacy/explicit source, so that value is returned as the backward-compatible default.
      */
     fun enabledHeartRateSources(context: Context): Set<FreeformHeartRateSource> {
@@ -171,17 +171,10 @@ object FreeformSensorPreferences {
             prefs.contains(enabledHeartRateSourceKey(source))
         }
         if (!hasPerSourceChoice) return setOf(preferredHeartRateSource(context))
-        val sources = FreeformHeartRateSource.entries
+        return FreeformHeartRateSource.entries
             .filterTo(linkedSetOf()) { source ->
                 prefs.getBoolean(enabledHeartRateSourceKey(source), false)
             }
-        if (FreeformHeartRateSource.WATCH_SENSOR in sources &&
-            FreeformHeartRateSource.SAMSUNG_HEALTH in sources) {
-            val preferred = preferredHeartRateSource(context)
-            sources.remove(if (preferred == FreeformHeartRateSource.SAMSUNG_HEALTH)
-                FreeformHeartRateSource.WATCH_SENSOR else FreeformHeartRateSource.SAMSUNG_HEALTH)
-        }
-        return sources
     }
 
     fun isHeartRateSourceEnabled(
@@ -190,7 +183,7 @@ object FreeformSensorPreferences {
     ): Boolean = source in enabledHeartRateSources(context)
 
     /**
-     * Persists one source toggle, excluding the alternate built-in watch source when enabled. Writing an explicit false key also
+     * Persists one source toggle without changing the others. Writing an explicit false key also
      * records that the user opted into per-source choices, so an all-disabled selection stays
      * empty instead of silently returning the legacy default.
      *
@@ -210,11 +203,6 @@ object FreeformSensorPreferences {
         prefs.edit {
             if (!hasPerSourceChoice) {
                 putBoolean(enabledHeartRateSourceKey(preferredHeartRateSource(context)), true)
-            }
-            if (enabled && source == FreeformHeartRateSource.WATCH_SENSOR) {
-                putBoolean(enabledHeartRateSourceKey(FreeformHeartRateSource.SAMSUNG_HEALTH), false)
-            } else if (enabled && source == FreeformHeartRateSource.SAMSUNG_HEALTH) {
-                putBoolean(enabledHeartRateSourceKey(FreeformHeartRateSource.WATCH_SENSOR), false)
             }
             putBoolean(enabledHeartRateSourceKey(source), enabled)
         }
@@ -309,13 +297,13 @@ object FreeformSensorPreferences {
  * the permission dialog requests the union for every enabled source.
  */
 object FreeformHeartRatePermissions {
-    fun requiredPermissions(sources: Set<FreeformHeartRateSource>): List<String> =
-        sources.flatMap(::requiredPermissionsFor).distinct()
+    fun requiredPermissions(context: Context, sources: Set<FreeformHeartRateSource>): List<String> =
+        sources.flatMap { requiredPermissionsFor(context, it) }.distinct()
 
     fun missingPermissions(
         context: Context,
         sources: Set<FreeformHeartRateSource>,
-    ): List<String> = requiredPermissions(sources).filter { permission ->
+    ): List<String> = requiredPermissions(context, sources).filter { permission ->
         ContextCompat.checkSelfPermission(context, permission) !=
             PackageManager.PERMISSION_GRANTED
     }
@@ -325,7 +313,7 @@ object FreeformHeartRatePermissions {
         sources: Set<FreeformHeartRateSource>,
     ): Boolean = missingPermissions(context, sources).isEmpty()
 
-    fun requiredPermissionsFor(source: FreeformHeartRateSource): List<String> =
+    fun requiredPermissionsFor(context: Context, source: FreeformHeartRateSource): List<String> =
         when (source) {
             FreeformHeartRateSource.WATCH_SENSOR ->
                 if (Build.VERSION.SDK_INT >= 36) {
@@ -333,18 +321,10 @@ object FreeformHeartRatePermissions {
                 } else {
                     listOf(Manifest.permission.BODY_SENSORS)
                 }
-            FreeformHeartRateSource.SAMSUNG_HEALTH -> if (Build.VERSION.SDK_INT >= 36) {
-                listOf(
-                    "com.samsung.android.hardware.sensormanager.permission.READ_ADDITIONAL_HEALTH_DATA",
-                    "android.permission.health.READ_HEART_RATE",
-                    Manifest.permission.ACTIVITY_RECOGNITION,
-                )
-            } else {
-                listOf(
-                    Manifest.permission.BODY_SENSORS,
-                    Manifest.permission.ACTIVITY_RECOGNITION,
-                )
-            }
+            FreeformHeartRateSource.SAMSUNG_HEALTH -> listOf(
+                samsungHeartRatePermission(context),
+                Manifest.permission.ACTIVITY_RECOGNITION,
+            )
             FreeformHeartRateSource.POLAR_BLE,
             FreeformHeartRateSource.WHOOP_BLE ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

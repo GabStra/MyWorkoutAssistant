@@ -85,15 +85,7 @@ class WearExerciseHistoryE2ETest : WearBaseE2ETest() {
         context = ApplicationProvider.getApplicationContext()
 
         // Grant all required runtime permissions
-        grantPermissions(
-            android.Manifest.permission.BODY_SENSORS,
-            android.Manifest.permission.ACTIVITY_RECOGNITION,
-            android.Manifest.permission.POST_NOTIFICATIONS,
-            android.Manifest.permission.ACCESS_FINE_LOCATION,
-            android.Manifest.permission.ACCESS_COARSE_LOCATION,
-            android.Manifest.permission.BLUETOOTH_SCAN,
-            android.Manifest.permission.BLUETOOTH_CONNECT
-        )
+        grantPermissions(*runtimePermissionsToGrant().toTypedArray())
 
         runBlocking {
             val db = AppDatabase.getDatabase(context)

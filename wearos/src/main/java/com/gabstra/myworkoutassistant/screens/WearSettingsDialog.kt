@@ -103,6 +103,8 @@ fun WearSettingsDialog(
     onProfileSelectorClick: () -> Unit,
     onClearLocalData: () -> Unit,
     onDismiss: () -> Unit,
+    // Previews open the list at a later section; production always starts at the top.
+    initialItemIndex: Int = 0,
 ) {
     val context = LocalContext.current
     var showProfilePicker by remember { mutableStateOf(false) }
@@ -167,7 +169,8 @@ fun WearSettingsDialog(
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.Center,
         ) {
-            val scrollState = rememberTransformingLazyColumnState()
+            val scrollState =
+                rememberTransformingLazyColumnState(initialAnchorItemIndex = initialItemIndex)
             val spec = rememberTransformationSpec(
                 ResponsiveTransformationSpec.smallScreen(
                     containerAlpha = TransformationVariableSpec(1f),
@@ -370,7 +373,7 @@ fun WearSettingsDialog(
                                 .transformedSettingsItem(this, spec),
                             text = stringResource(R.string.wear_freeform_running_gps_note),
                             style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Start,
+                            textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.tertiaryContent,
                         )
                     }
@@ -610,7 +613,7 @@ private fun TransformingLazyColumnScope.heartRateSourceItems(
                 .semantics { heading() },
             text = stringResource(R.string.wear_freeform_heart_rate_source_header),
             style = MaterialTheme.typography.titleSmall,
-            textAlign = TextAlign.Start,
+            textAlign = TextAlign.Center,
         )
     }
     item {
@@ -620,13 +623,17 @@ private fun TransformingLazyColumnScope.heartRateSourceItems(
                 .transformedSettingsItem(this, spec),
             text = stringResource(R.string.wear_freeform_heart_rate_sources_note),
             style = MaterialTheme.typography.labelSmall,
-            textAlign = TextAlign.Start,
+            textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.tertiaryContent,
         )
     }
     HEART_RATE_SOURCE_DISPLAY_ORDER
-        .filter { (it != FreeformHeartRateSource.SAMSUNG_HEALTH || it in availableSources) &&
-            (it in availableSources || it in enabledSources || it == selectedSource) }
+        // An enabled but unavailable source stays listed so it can be switched off.
+        // Samsung is offered only while it works; one already on stays so it can be turned off.
+        .filter {
+            it in availableSources || it in enabledSources ||
+                (it == selectedSource && it != FreeformHeartRateSource.SAMSUNG_HEALTH)
+        }
         .forEach { source ->
             item {
                 SensorToggleRow(
@@ -651,7 +658,7 @@ private fun TransformingLazyColumnScope.heartRateSourceItems(
                     .transformedSettingsItem(this, spec),
                 text = stringResource(R.string.wear_freeform_heart_rate_source_samsung_note),
                 style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Start,
+                textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.tertiaryContent,
             )
         }
@@ -662,7 +669,7 @@ private fun TransformingLazyColumnScope.heartRateSourceItems(
                 modifier = Modifier.fillMaxWidth().transformedSettingsItem(this, spec),
                 text = stringResource(R.string.wear_freeform_samsung_unavailable),
                 style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Start,
+                textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.tertiaryContent,
             )
         }
@@ -681,7 +688,7 @@ private fun TransformingLazyColumnScope.heartRateSourceItems(
                     stringResource(unavailableSelectedSource.labelRes()),
                 ),
                 style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Start,
+                textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.tertiaryContent,
             )
         }
@@ -693,7 +700,7 @@ private fun TransformingLazyColumnScope.heartRateSourceItems(
                     .transformedSettingsItem(this, spec),
                 text = stringResource(R.string.wear_freeform_heart_rate_source_external_note),
                 style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Start,
+                textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.tertiaryContent,
             )
         }

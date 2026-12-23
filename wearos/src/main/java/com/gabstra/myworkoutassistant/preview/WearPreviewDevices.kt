@@ -28,6 +28,10 @@ internal object WearPreviewDevices {
     const val GALAXY_WATCH4_40MM: String =
         "spec:width=396px,height=396px,dpi=320,isRound=true"
 
+    /** Galaxy Watch4 44mm: 450 px at an assumed 320 dpi = 225 dp round viewport. */
+    const val GALAXY_WATCH4_44MM: String =
+        "spec:width=450px,height=450px,dpi=320,isRound=true"
+
     /** Galaxy Watch7 44mm: 480 px at an assumed 320 dpi = 240 dp round viewport. */
     const val GALAXY_WATCH7_44MM: String =
         "spec:width=480px,height=480px,dpi=320,isRound=true"
@@ -59,3 +63,10 @@ internal object WearPreviewDevices {
     showBackground = true,
 )
 internal annotation class WearDevicePreviews
+
+/** Both Watch4 sizes, each at the default and the largest Wear system font scale. */
+@Preview(name = "W4 40mm", device = WearPreviewDevices.GALAXY_WATCH4_40MM, showBackground = true)
+@Preview(name = "W4 44mm", device = WearPreviewDevices.GALAXY_WATCH4_44MM, showBackground = true)
+@Preview(name = "W4 40mm big font", device = WearPreviewDevices.GALAXY_WATCH4_40MM, fontScale = 1.24f, showBackground = true)
+@Preview(name = "W4 44mm big font", device = WearPreviewDevices.GALAXY_WATCH4_44MM, fontScale = 1.24f, showBackground = true)
+internal annotation class Watch4Previews

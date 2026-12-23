@@ -116,7 +116,11 @@ abstract class WearBaseE2ETest {
         android.Manifest.permission.ACCESS_COARSE_LOCATION,
         android.Manifest.permission.BLUETOOTH_SCAN,
         android.Manifest.permission.BLUETOOTH_CONNECT,
-    )
+    ) + if (android.os.Build.VERSION.SDK_INT >= 36) {
+        listOf("android.permission.health.READ_HEART_RATE")
+    } else {
+        emptyList()
+    }
 
     protected open fun shouldClearPersistedE2eState(): Boolean = true
 

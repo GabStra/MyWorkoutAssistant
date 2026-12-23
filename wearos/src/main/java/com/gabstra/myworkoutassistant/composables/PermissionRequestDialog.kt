@@ -28,6 +28,7 @@ import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.presentation.theme.baseline
 import com.gabstra.myworkoutassistant.presentation.theme.darkScheme
 import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
+import com.gabstra.myworkoutassistant.samsung.samsungHeartRatePermission
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
@@ -108,21 +109,10 @@ internal fun missingWorkoutPermissions(
     useSamsungHeartRate: Boolean = false,
 ): List<String> = buildList {
     when {
-        // Samsung Health raw trackers need only BODY_SENSORS + ACTIVITY_RECOGNITION
-        // on every supported API level (developer-mode HealthPlatform).
+        // Samsung Health raw trackers (developer-mode HealthPlatform).
         useSamsungHeartRate && heartRateSource == HeartRateSource.WATCH_SENSOR -> {
-            if (Build.VERSION.SDK_INT >= 36) {
-                // The service switches to its granular permission map when the device runs
-                // API 36+: raw PPG/ECG/BIA/EDA then need Samsung's (dangerous-level)
-                // READ_ADDITIONAL_HEALTH_DATA and HR need Health Connect grants. Harmless
-                // to declare below 36; we only request it where the map actually applies.
-                add("com.samsung.android.hardware.sensormanager.permission.READ_ADDITIONAL_HEALTH_DATA")
-                add("android.permission.health.READ_HEART_RATE")
-                add(Manifest.permission.ACTIVITY_RECOGNITION)
-            } else {
-                add(Manifest.permission.BODY_SENSORS)
-                add(Manifest.permission.ACTIVITY_RECOGNITION)
-            }
+            add(samsungHeartRatePermission(context))
+            add(Manifest.permission.ACTIVITY_RECOGNITION)
         }
         heartRateSource == HeartRateSource.WATCH_SENSOR -> add(
             if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEART_RATE"

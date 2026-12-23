@@ -35,6 +35,9 @@ import kotlin.math.roundToInt
  * Factory for the app wiring ([com.gabstra.myworkoutassistant.repository.SamsungSensorDataRepository]).
  * Returns the default [SamsungHealthTrackerClient] bound to the on-device Health Tracking Service.
  */
+internal fun isSamsungTrackerLive(type: SamsungTrackerType): Boolean =
+    SamsungHealthClientImpl.isTrackerLive(type)
+
 fun createSamsungHealthTrackerClient(context: Context): SamsungHealthTrackerClient =
     SamsungHealthClientImpl(context)
 
@@ -186,7 +189,8 @@ class SamsungHealthClientImpl(context: Context) : SamsungHealthTrackerClient {
         // Best-effort: release every tracker listener server-side before unbinding, otherwise
         // the service keeps sensor listeners (and its foreground notification) running.
         service?.let { svc ->
-            activeListeners.keys.toList().forEach { type ->
+            activeListeners.toList().forEach { (type, listener) ->
+                if (!liveListeners.remove(type, listener)) return@forEach
                 runCatching { if (type == SERVER_SWEAT_LOSS) svc.setExerciseState(appId(), type, "STOP") }
                 runCatching { svc.unsetEventListener(appId(), type) }
             }
@@ -339,10 +343,12 @@ class SamsungHealthClientImpl(context: Context) : SamsungHealthTrackerClient {
             return@callbackFlow
         }
         activeListeners[trackerType] = listener
+        liveListeners[trackerType] = listener
 
         awaitClose {
             activeListeners.remove(trackerType)
-            runCatching {
+            // Another client may have registered this tracker since; leave its listener alone.
+            if (liveListeners.remove(trackerType, listener)) runCatching {
                 // Push buffered samples out before detaching, or the tail of a session is lost.
                 runCatching { svc.flush(appId(), trackerType) }
                 if (type == SamsungTrackerType.SWEAT_LOSS) {
@@ -487,6 +493,12 @@ class SamsungHealthClientImpl(context: Context) : SamsungHealthTrackerClient {
         /** HealthTracker.TrackerError ordinals sent over onThrowException(int). */
         private const val TRACKER_ERROR_PERMISSION = 0
         private const val TRACKER_ERROR_SDK_POLICY = 1
+
+        /** Current listener per server tracker type, across every client in this process. */
+        private val liveListeners = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
+        fun isTrackerLive(type: SamsungTrackerType): Boolean =
+            SERVER_TRACKER_TYPE[type]?.let(liveListeners::containsKey) == true
 
         /** Facade type -> server tracker string (HealthTrackingService.l.convertTrackerTypeToString). */
         private val SERVER_TRACKER_TYPE: Map<SamsungTrackerType, String> = mapOf(

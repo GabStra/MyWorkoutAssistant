@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -119,6 +120,9 @@ fun CustomDialogYesOnLongPress(
         if (isCompactRoundScreen) CompactActionsBottomPadding else RegularActionsBottomPadding
     val actionsHorizontalPadding =
         if (isCompactRoundScreen) CompactActionsHorizontalPadding else RegularActionsHorizontalPadding
+
+    // Large system fonts leave only one message line above the actions; step the roles down.
+    val isLargeText = LocalDensity.current.fontScale > 1.1f
 
     var hasBeenShownOnce by remember { mutableStateOf(false) }
     var closeDialogJob by remember { mutableStateOf<Job?>(null) }
@@ -278,7 +282,11 @@ fun CustomDialogYesOnLongPress(
                         Text(
                             text = resolvedTitle,
                             textAlign = TextAlign.Center,
-                            style = if (isCompactRoundScreen) {
+                            style = if (isLargeText) {
+                                MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            } else if (isCompactRoundScreen) {
                                 MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -303,7 +311,11 @@ fun CustomDialogYesOnLongPress(
                                 text = resolvedMessage,
                                 textAlign = TextAlign.Center,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = if (isLargeText) {
+                                    MaterialTheme.typography.bodySmall
+                                } else {
+                                    MaterialTheme.typography.bodyLarge
+                                },
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }

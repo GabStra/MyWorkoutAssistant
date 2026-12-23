@@ -6,7 +6,7 @@ per-exercise coverage map).
 ## On the watch (automatic)
 
 Nothing to do. Motion capture runs during every workout by default (accelerometer,
-gyroscope, rotation vector, heart rate, gravity, linear acceleration, pressure @ 50 Hz).
+gyroscope, rotation vector, heart rate, gravity, linear acceleration @ 50 Hz).
 The session is gzipped when the workout completes and sent to the phone automatically
 (with retries; a startup resend covers missed transfers).
 

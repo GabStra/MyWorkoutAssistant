@@ -188,7 +188,12 @@ private fun RoundScreenContent(
             val contentHeight = contentPlaceable?.height ?: 0
 
             fun fittedStatus(text: String, width: Int): String =
-                textMeasurer.fitSeparatedLabel(if (animateStatus) "$text..." else text, statusStyle, width)
+                textMeasurer.fitSeparatedLabel(
+                    // The animated dots replace any ellipsis the status already ends with.
+                    if (animateStatus) "${text.trimEnd('…', '.')}..." else text,
+                    statusStyle,
+                    width,
+                )
 
             fun textHeightAt(width: Int): Int {
                 val statusHeight = status?.let {
