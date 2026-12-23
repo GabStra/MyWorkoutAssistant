@@ -136,6 +136,7 @@ def _bind_contract(entry: dict) -> None:
             raise ValueError("equipment conflicts with approved definition")
         entry["equipment"] = kinds
         entry["contract_sha"] = sha(contract)
+        entry["ground_contact"] = contract.get("groundContactMode")
         for key, stated, field in (("anchorSide", "cableFrom", "anchor_side"),
                                    ("anchorLevel", "cableHeight", "anchor_level"),
                                    ("grip", "grip", "grip"), ("cableHandle", "cableHandle", "cable_handle")):

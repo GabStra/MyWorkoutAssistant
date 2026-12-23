@@ -121,6 +121,42 @@ def close_loop(joints: np.ndarray, names: tuple[str, ...], supported: Iterable[s
     return closed
 
 
+def close_seam(joints: np.ndarray, names: tuple[str, ...], planted: Iterable[str] = ()) -> np.ndarray:
+    """Make a loop restart at the speed it had, changing only the frames beside the restart.
+
+    A repetition is nearly still where it restarts, so a mismatch no bigger than an ordinary step, which
+    ``close_loop`` leaves in, shows as a jump. Each side of the restart takes half of it, eased to nothing
+    over a quarter of the cycle, in bone-offset space so lengths stay exact. ``planted`` legs stay where they
+    are. A mismatch too big to be drift is left for the loop gates.
+    """
+    points = np.asarray(joints, float)
+    frames = len(points)
+    ease = frames // 4
+    if ease < 2:
+        return joints
+    names = list(names)
+    parents = rig.parents_for(tuple(names))
+    lengths = np.array([0.0 if p < 0 else np.median(np.linalg.norm(points[:, j] - points[:, p], axis=1))
+                        for j, p in enumerate(parents)])
+    drift = points[0] - points[-1] - 0.5 * (points[1] - points[0] + points[-1] - points[-2])
+    height = max(0.01, float(np.median(np.ptp(points[:, :, 1], axis=1))), _stature(names, lengths))
+    if np.linalg.norm(drift, axis=1).max() > CLOSABLE_BODY_RATIO * height:
+        return joints
+    skeleton = rig.Rig(tuple(names), parents, lengths)
+    params = rig.observed_params(points, skeleton)
+    excess = params[0] - params[-1] - 0.5 * (params[1] - params[0] + params[-1] - params[-2])
+    ramp = np.linspace(0.0, 1.0, ease + 1)[1:]
+    ramp = 0.5 * ramp * ramp * (3.0 - 2.0 * ramp)
+    weight = np.zeros(frames)
+    weight[-ease:], weight[:ease] = ramp, -ramp[::-1]
+    healed = rig.forward(params + weight[:, None] * excess, skeleton)
+    standing = set(planted)
+    for side in ("left", "right"):
+        if f"{side}_foot" in standing or f"{side}_ankle" in standing:
+            _pin_leg(healed, points, names, side, np.zeros((frames, 1)))
+    return healed
+
+
 def _rms(values: np.ndarray) -> float:
     return float(np.sqrt(np.mean(np.sum(values ** 2, axis=-1))))
 

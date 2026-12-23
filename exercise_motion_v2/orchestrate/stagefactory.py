@@ -33,10 +33,11 @@ from ..stages import StageRunner
 from ..physics.ground import runs
 from ..fit.gates import fit_gate_measures, hold_weights
 from ..render.gates import measure_playback
+from ..render.camera import side_on_yaw
 from ..render.payload import build_payload, center_xz, validate_payload
 from ..render.equipment import equipment_constraints
 from ..fit.canonical import feet_stay_down, plant_feet, plant_mirrored, planted_leg_checks, resting_feet, technique_target
-from ..fit.stabilize import close_loop
+from ..fit.stabilize import close_loop, close_seam
 from ..physics.placement import place_on_pads, rest_on_pads
 from ..physics.native_foot import native_foot_payload
 from ..physics.torso import torso_shell
@@ -166,6 +167,10 @@ def payload_of(clip: SourceClip, pose: PoseTrack, fit, report, meta: dict, cycli
         if drawn:
             extras["equipmentConstraints"] = equipment_constraints(
                 points, names, equipment=drawn, handles=handles, pads=pads, floor_y=report.floor_y)
+    if (yaw := side_on_yaw(points, names)) is not None:
+        extras["wearDisplay"] = {"viewYawDegrees": yaw}
+    if clip.ground_contact:
+        meta = {**meta, "groundContactMode": clip.ground_contact}
     meta = {**meta, "export_extras": extras, "renderFloorY": report.floor_y, "physics": report,
             "frame_extras": frame_extras(np.asarray(fit.joints), tuple(pose.joint_names))}
     payload = build_payload(Candidate(clip, pose, fit, Verdict(()), 0.0, meta), loop=cyclic)
@@ -530,7 +535,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
     versions["validate"] = package_version("validate", "render", "fit", "physics")
     versions["render"] = package_version("render", "physics")
     versions["initialize"] = package_version("fit", "physics", "source")
-    versions["target"] = versions["initialize"]
+    versions["target"] = versions["restart"] = versions["initialize"]
     versions["source"] += "-aligned" if fit is None else "-replay"
     for name in ("initialize", "physics", "validate", "render"):
         versions[name] += "-loop" if cyclic else "-open"
@@ -551,12 +556,16 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         smooth = stabilize(result.joints, tuple(pose.joint_names), pose.times_s, cyclic=cyclic, supported=supported)
         if not smooth.applied:
             return result
-        # Filtering in world space breaks exact mirroring by fractions of a millimetre; restore the approved rule.
-        mirrored = bilateral_reference(smooth.joints, tuple(pose.joint_names), pose.execution)
-        joints = rigidify_bones(mirrored, tuple(pose.joint_names))  # playback needs exact lengths
+        return replace(result, joints=restored(pose, smooth.joints))
+
+    def restored(pose: PoseTrack, joints):
+        """Filtering and seam closing break exact mirroring by fractions of a millimetre; restore the approved rule."""
+        from ..fit.canonical import bilateral_reference
+        names = tuple(pose.joint_names)
+        joints = rigidify_bones(bilateral_reference(joints, names, pose.execution), names)  # exact playback lengths
         if feet_stay_down(pose):  # last, and length preserving: no later step may move the mirrored legs
-            joints = plant_mirrored(joints, tuple(pose.joint_names), pose.execution, rigid=rigidify_bones)
-        return replace(result, joints=joints)
+            joints = plant_mirrored(joints, names, pose.execution, rigid=rigidify_bones)
+        return joints
 
     def finished(pose: PoseTrack, result):
         """Smoothing, then the bar: grounding and filtering both move the body the bar has to clear."""
@@ -565,6 +574,17 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             result = replace(result, joints=held_still(pose, result.joints))
         return None if result is None else replace(result, joints=over_floor(pose, anchored(
             pose, holding(pose, result.joints))))
+
+    def restarted(pose: PoseTrack, result):
+        """The same fit with a smoother loop restart, or None when there is nothing to smooth."""
+        if not cyclic or pose.hold:
+            return None
+        planted = {f"{side}_foot" for side in ("left", "right")
+                   if np.any((pose.observed_contact or {}).get(f"{side}_foot", False))}
+        healed = close_seam(result.joints, tuple(pose.joint_names), planted)
+        if healed is result.joints:
+            return None
+        return replace(result, joints=over_floor(pose, anchored(pose, holding(pose, restored(pose, healed)))))
 
     def over_floor(pose: PoseTrack, joints):
         """The floor as physics will infer it from these joints; the head must not end up under it."""
@@ -590,4 +610,4 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
 
     return StageSet(source, fit or stable_fit, physics, validate, render, select_mod.select, score=score, gpu=frozenset(), versions=versions,
                     target=target if fit is None else None, initialize=stable_seed if fit is None else None,
-                    support=support, meta=lambda clip: source_meta(clock_of(clip), clip))
+                    support=support, restart=restarted if fit is None else None, meta=lambda clip: source_meta(clock_of(clip), clip))

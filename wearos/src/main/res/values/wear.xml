@@ -1,5 +1,6 @@
 <resources>
     <string-array name="android_wear_capabilities">
         <item>data_layer_app_helper_device_watch</item>
+        <item>mwa_movement_bundle_v2</item>
     </string-array>
 </resources>

@@ -26,7 +26,8 @@
         "proposalContractSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
       },
       "cableFrom": "side",
-      "cableHeight": "middle"
+      "cableHeight": "middle",
+      "cableHandle": "single"
     },
     "primaryEquipment": {
       "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",

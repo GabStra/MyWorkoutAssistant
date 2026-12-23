@@ -90,6 +90,7 @@ import com.gabstra.myworkoutassistant.shared.fromJSONtoAppBackup
 import com.gabstra.myworkoutassistant.shared.fromWorkoutStoreToJSON
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementRef
 import com.gabstra.myworkoutassistant.shared.motion.BackupMovementWireClassification
+import com.gabstra.myworkoutassistant.shared.motion.allNodesAcceptMovementBundles
 import com.gabstra.myworkoutassistant.shared.motion.classifyBackupMovementWire
 import com.gabstra.myworkoutassistant.shared.motion.classifyWorkoutStoreMovementWire
 import com.gabstra.myworkoutassistant.shared.setdata.BodyWeightSetData
@@ -111,6 +112,7 @@ import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.WorkoutComponent
 import com.gabstra.myworkoutassistant.utils.sync.WatchConnectionMonitor
 import com.google.android.gms.tasks.Tasks
+import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.DataClient
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.PutDataRequest
@@ -178,11 +180,21 @@ sealed class SyncError(message: String, val transactionId: String? = null, val r
 }
 
 /**
- * V2 movements are deliberately deferred until the receiver can be negotiated and addressed
- * safely. DataItems are broadcast/retained, so sending v2 on the legacy routes is unsafe.
+ * V2 movements are sent only when every connected watch advertises that it reads them. DataItems are
+ * broadcast/retained, so an older watch app must never receive one.
  */
 class MovementV2SyncDeferredException :
     Exception("Update the watch app before syncing this profile's v2 movement bundle.")
+
+/** Any lookup failure counts as "cannot read them": the bundle stays on the phone. */
+private fun connectedWatchesAcceptMovementBundles(context: android.content.Context): Boolean = runCatching {
+    val connected = Tasks.await(Wearable.getNodeClient(context).connectedNodes).map { it.id }.toSet()
+    val capable = Tasks.await(
+        Wearable.getCapabilityClient(context)
+            .getCapability(DataLayerPaths.MOVEMENT_BUNDLE_CAPABILITY, CapabilityClient.FILTER_REACHABLE),
+    ).nodes.map { it.id }.toSet()
+    allNodesAcceptMovementBundles(connected, capable)
+}.onFailure { Log.w("DataLayerSync", "Could not confirm watch movement bundle support", it) }.getOrDefault(false)
 
 // Helper object to manage sync handshake state
 object SyncHandshakeManager {
@@ -904,11 +916,10 @@ suspend fun sendAppBackup(
         val frozenBackup = fromJSONtoAppBackup(sendSnapshot.payloadJson)
         when (val movementWire = classifyBackupMovementWire(frozenBackup)) {
             BackupMovementWireClassification.LegacyCompatible -> Unit
-            BackupMovementWireClassification.RequiresV2 -> throw MovementV2SyncDeferredException()
+            BackupMovementWireClassification.RequiresV2 -> Unit // gated on the watch below
             is BackupMovementWireClassification.Invalid ->
                 throw IllegalArgumentException(movementWire.reason)
         }
-        transactionDataItemsMayExist = true
         Log.d("DataLayerSync", "Starting app backup, transactionId=$transactionId")
         sendSnapshot.identity?.let { identity ->
             Log.d(
@@ -926,6 +937,12 @@ suspend fun sendAppBackup(
                 throw SyncError.ConnectionError(transactionId)
             }
         }
+
+        // Checked after the connection, so an absent watch is retried rather than called outdated.
+        if (classifyBackupMovementWire(frozenBackup) == BackupMovementWireClassification.RequiresV2 &&
+            (context == null || !connectedWatchesAcceptMovementBundles(context))
+        ) throw MovementV2SyncDeferredException()
+        transactionDataItemsMayExist = true
 
         SyncHandshakeManager.registerProgressListener(transactionId, onProgress)
         cleanupAbandonedAppBackupPayloadDataItems(dataClient)

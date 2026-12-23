@@ -44,6 +44,7 @@ class StageSet:
     score: Callable[[Verdict], float] | None = None
     initialize: Callable[..., Any] | None = None
     target: Callable[..., Any] | None = None
+    restart: Callable[..., Any] | None = None   # a smoother loop restart of an accepted fit
 
 
 @dataclass
@@ -70,6 +71,7 @@ class RunResult:
     notes: list[str] = field(default_factory=list)
 
 
+SMOOTH_RESTART_SCORE_SLACK = 0.005  # source fidelity moves this much when the two ends are eased together
 MAX_WORKERS = 8  # each fit is one core; more mainly adds memory pressure
 _FORKED: tuple | None = None  # (pipeline, clips) inherited by forked workers; stage closures cannot be pickled
 
@@ -100,7 +102,7 @@ class Pipeline:
         self.gate = ResourceGate(Path(cache_dir) / "locks", policy.cpu_slots, policy.gpu_wait_s)
         self.records: list[StageRecord] = []
         names = ("source", "fit", "physics", "validate", "render", "select") + (("support",) if stages.support else ())
-        names += tuple(n for n in ("target", "initialize") if getattr(stages, n))
+        names += tuple(n for n in ("target", "initialize", "restart") if getattr(stages, n))
         self._stage = {n: Stage(n, getattr(stages, n), stages.versions.get(n, "1")) for n in names}
 
     def _call(self, name: str, label: str, tries: int, *inputs: Any, **settings: Any) -> Any:
@@ -174,10 +176,26 @@ class Pipeline:
                 break
         if best is None:
             raise StageError("fit", label, RuntimeError("no time budget to start a fit"))
+        if best.verdict.accepted and self.stages.restart:
+            best = self._smoother_restart(best, label, extra)
         if best.verdict.accepted:
             art = self._call("render", label, int(best.meta["attempt"]), best)
             best = dataclasses.replace(best, meta={**best.meta, "render": art})
         return best
+
+    def _smoother_restart(self, best: Candidate, label: str, extra: dict) -> Candidate:
+        """Take the smoother restart only if it passes the same gates and scores no worse."""
+        attempt = int(best.meta["attempt"])
+        fit = self._call("restart", label, attempt, best.pose, best.fit)
+        if fit is None:
+            return best
+        report = self._call("physics", label, attempt, best.pose, fit)
+        verdict = self._call("validate", label, attempt, best.pose, fit, report, clip=best.clip, meta=extra)
+        score = self.stages.score(verdict) if verdict.accepted and self.stages.score else 0.0
+        if not verdict.accepted or score < best.score - SMOOTH_RESTART_SCORE_SLACK:
+            return best
+        return dataclasses.replace(best, fit=fit, verdict=verdict, score=score,
+                                   meta={**best.meta, "physics": report})
 
     def _run_one(self, index: int, clip: SourceClip) -> tuple:
         """One candidate with its own records and notes. Failures travel as plain values."""
