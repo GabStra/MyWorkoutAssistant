@@ -28,6 +28,7 @@ from ..source.heading import align_heading, heading_rotation
 from ..source.registration import assign_sides
 from ..source.refine import image_agreement
 from .intent import working_side
+from ..source.build import clean_track
 from ..source.evidence import load_evidence
 from ..stages import StageRunner
 from ..physics.ground import runs
@@ -36,7 +37,7 @@ from ..render.gates import measure_playback
 from ..render.camera import side_on_yaw
 from ..render.payload import build_payload, center_xz, validate_payload
 from ..render.equipment import equipment_constraints
-from ..frontal import SIDE_ON_COSINE, frontal_arms, frontal_legs
+from ..frontal import SIDE_ON_COSINE, frontal_arms, frontal_legs, propped_forearms
 from ..fit.canonical import feet_stay_down, plant_feet, plant_mirrored, planted_leg_checks, resting_feet, technique_target
 from ..fit.stabilize import close_loop, close_seam
 from ..physics.placement import place_on_pads, rest_on_pads
@@ -48,6 +49,7 @@ from ..sampling import PLAYBACK_METHOD, dense_cursors, sample_playback
 from ..source import Cycle, build_source, inferred_clock, load_raw_clip, mirrored_loop, slice_track
 from ..validate import select as select_mod, validate_artifact
 from ..validate.source_agreement import Observation, seen_straight_legs, source_agreement
+from ..validate.intent import bearing_joints, intent_checks
 from ..validate.technique import phase_metrics, technique_checks
 from ..validate.policy import DENSE_SAMPLE_OFFSETS, DENSE_SUBDIVISIONS, SMPL_NAMES, SMPL_PARENTS
 from .clips import source_paths
@@ -97,6 +99,24 @@ def bench_pads(points: np.ndarray, names) -> list:
         if str(exc) != NO_BENCH:
             raise
         return []
+
+
+def body_of(points: np.ndarray, names, cyclic: bool = True):
+    """The body the watch will draw for these joints."""
+    return physics_pkg.drawn_body(points, names, frame_extras(np.asarray(points), tuple(names)), cyclic)
+
+
+def cleared(pads: list, pose: PoseTrack, cyclic: bool = True) -> list:
+    """Pads cut to the body of the pre-fit target. Never the fitted body: it is judged against them."""
+    if not pads:
+        return pads
+    return physics_pkg.clear_pads(pads, body_of(pose.joints, pose.joint_names, cyclic))
+
+
+def drawn_supports(pose: PoseTrack, cyclic: bool = True) -> list:
+    """The supports of a bench exercise as exported and judged: the trunk's bench, or a block under limbs."""
+    pads = bench_pads(pose.joints, pose.joint_names) or physics_pkg.resting_block(pose.joints, pose.joint_names)
+    return cleared(pads, pose, cyclic)
 
 
 def support_from(plan: SupportPlan | None):
@@ -160,9 +180,7 @@ def payload_of(clip: SourceClip, pose: PoseTrack, fit, report, meta: dict, cycli
         extras["canonicalExecution"] = {k: v for k, v in asdict(pose.execution).items() if v is not None}
     if clip.equipment:
         handles = report.grip.handles if report.grip else {}
-        pads = bench_pads(pose.joints, names) if "BENCH" in clip.equipment else []
-        if "BENCH" in clip.equipment and not pads:
-            pads = physics_pkg.resting_block(points, names)
+        pads = drawn_supports(pose, cyclic) if "BENCH" in clip.equipment else []
         # A bench nothing rests on has nothing to draw; validation records that it is missing.
         drawn = tuple(k for k in clip.equipment if k != "BENCH" or pads)
         if drawn:
@@ -260,6 +278,11 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         window = track if (i0, i1) == (0, len(track.times_s)) else slice_track(track, Cycle(i0, i1, 0.0, 0.0))
         return mirrored_loop(window, clip.held_limbs) if clip.held_limbs else window
 
+    def labelled(clip: SourceClip, evidence):
+        """The detector with left and right as source/build.py read it."""
+        raw = clock_of(clip)
+        return assign_sides(replace(raw, track=clean_track(raw.track)[0]), evidence.pose, evidence.camera)
+
     def against_source(clip: SourceClip, payload: dict, meta: dict):
         """Exported joints versus the raw detector in the source camera, bypassing the fit target."""
         unavailable = {"available": False}, ("source_agreement_unavailable:no_detector_camera",)
@@ -272,7 +295,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if seen is None or camera is None:
             return unavailable
         # a side view exchanges the legs for long stretches, which would be judged as the figure's movement
-        seen = assign_sides(clock_of(clip), seen, camera)
+        seen = labelled(clip, evidence)
         yaw = heading_rotation(window_of(clip)) if fit is None else np.eye(3)
         observation = Observation(seen.times_s, seen.joints, seen.confidence, tuple(seen.names),
                                   camera.matrix @ yaw.T, tuple(camera.transform[:2]), camera.swap_bilateral)
@@ -291,6 +314,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         window = window_of(clip)
         aligned = align_heading(window) if fit is None else window
         aligned, repairs = supported(aligned, clip)
+        if (view := view_axis(clip)) is not None:
+            aligned = propped_forearms(aligned, view / np.linalg.norm(view))
         if clip.completion_mode == "stable_hold":
             names = tuple(aligned.joint_names)
             joints = rigidify_bones(still_loop(aligned.joints, aligned.times_s), names)
@@ -315,7 +340,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         evidence = load_evidence(paths[1], paths[2], raw=raw, clock_path=paths[3] if len(paths) > 3 else None)
         if evidence.pose is None:
             return ()
-        seen, seconds = evidence.pose, source_meta(raw, clip)["sourceTimesSec"]
+        seen = evidence.pose if evidence.camera is None else labelled(clip, evidence)
+        seconds = source_meta(raw, clip)["sourceTimesSec"]
         clip_frames = (seen.times_s >= min(seconds) - 1e-6) & (seen.times_s <= max(seconds) + 1e-6)
         names = list(seen.names)
         if evidence.camera is not None and evidence.camera.swap_bilateral:
@@ -343,7 +369,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if evidence.pose is None or evidence.camera is None:
             return ()
         camera = evidence.camera
-        seen = assign_sides(raw, evidence.pose, camera)
+        seen = labelled(clip, evidence)
         yaw = heading_rotation(window_of(clip)) if fit is None else np.eye(3)
         observation = Observation(seen.times_s, seen.joints, seen.confidence, tuple(seen.names),
                                   camera.matrix @ yaw.T, tuple(camera.transform[:2]), camera.swap_bilateral)
@@ -354,15 +380,20 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
 
     def side_on(clip) -> bool:
         """The camera looked along the hip line, so it saw nothing of left and right."""
+        view = view_axis(clip)
+        return view is not None and bool(abs(view[2]) >= SIDE_ON_COSINE)
+
+    def view_axis(clip):
+        """The direction the camera could not measure, in the pose's own axes."""
         if not clip.registration_sha:
-            return False
+            return None
         paths = source_paths(clip, inputs)
         evidence = load_evidence(paths[1], paths[2], raw=clock_of(clip),
                                  clock_path=paths[3] if len(paths) > 3 else None)
         if evidence.camera is None:
-            return False
+            return None
         yaw = heading_rotation(window_of(clip)) if fit is None else np.eye(3)
-        return bool(abs((evidence.camera.matrix @ yaw.T)[2, 2]) >= SIDE_ON_COSINE)
+        return (evidence.camera.matrix @ yaw.T)[2]
 
     def supported(pose, clip):
         """Declared contacts merged into the observed floor contacts, then the floor levelled from them."""
@@ -389,12 +420,25 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         aimed = replace(aimed, joints=anchored(aimed, aimed.joints))
         aimed = frontal_arms(aimed)
         aimed = replace(aimed, joints=anchored(aimed, holding(aimed, aimed.joints)))
-        if clip.execution.torso != "sagittal" or "BENCH" not in aimed.equipment:
+        if "BENCH" not in aimed.equipment:
+            return lifted(aimed)
+        if clip.execution.torso != "sagittal":
             return aimed
         points, names = aimed.joints, aimed.joint_names
         rested = rest_on_pads(points, names, bench_pads(points, names), fps=fps_of(aimed))
         rested = replace(aimed, joints=rested)
         return replace(rested, joints=plant_feet(rested.joints, names, standing(rested)))
+
+    def lifted(pose):
+        """A lying body clear of the floor on every frame, as the fit will be held."""
+        names = tuple(pose.joint_names)
+        floor = physics_pkg.infer_floor(pose.joints, names, fps_of(pose), physics_pkg.load_native_feet(),
+                                        pose.observed_contact)
+        joints = physics_pkg.lift_off_floor(pose.joints, names, floor, fps_of(pose), loop=cyclic)
+        if joints is pose.joints:
+            return pose
+        seen = pose.observed_joints if pose.observed_joints is not None else pose.joints
+        return replace(pose, joints=joints, observed_joints=seen)
 
     def standing(pose) -> tuple[str, ...]:
         """Feet to hold still while a bench shifts or turns the trunk; mirrored legs keep their exact rule."""
@@ -439,7 +483,9 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         return rigidify_bones(bilateral_reference(held, names, pose.execution, pose.visibility), names)
 
     def pads_for(pose):
-        return bench_pads(pose.joints, pose.joint_names) if "BENCH" in pose.equipment else []
+        """The bench inferred from the reference and cleared of the reference's own body."""
+        pads = bench_pads(pose.joints, pose.joint_names) if "BENCH" in pose.equipment else []
+        return cleared(pads, pose, cyclic)
 
     def support(pose: PoseTrack) -> SupportPlan:
         return physics_pkg.evaluate(pose.joints, pose.joint_names, fps_of(pose), times_s=pose.times_s,
@@ -552,13 +598,15 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if "BENCH" in pose.equipment and not pads_for(pose):
             # A bench that only carries a hand or knee has no trunk pose to place it from.
             source_gaps = [*source_gaps, "bench_contact_not_gated:drawn_under_resting_parts"
-                           if physics_pkg.resting_block(fit_result.joints, names) else
+                           if physics_pkg.resting_block(pose.joints, names) else
                            "bench_not_modelled:nothing_rests_on_it"]
         if "BENCH" in pose.equipment:  # the supports as drawn: the trunk's bench, or a block under limbs
-            drawn = bench_pads(pose.joints, names) or physics_pkg.resting_block(fit_result.joints, names)
-            depth = physics_pkg.limb_penetration(fit_result.joints, names, drawn)
+            depth = physics_pkg.limb_penetration(fit_result.joints, names, drawn_supports(pose, cyclic))
             limit = physics_pkg.LIMB_PENETRATION_LIMIT_M
             technique += (Check("limb_support_penetration_m", depth <= limit, depth, limit, "physics.support"),)
+        technique += physics_pkg.drawn_checks(payload)
+        bearing = bearing_joints(names, clip.contacts, pose.observed_contact, pose.joints)
+        technique += intent_checks(fit_result.joints, names, fps_of(pose), bearing)
         return Verdict(v.checks + technique, v.known_gaps + tuple(source_gaps), review)
 
     def render(cand: Candidate) -> dict:
@@ -574,10 +622,11 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
 
     versions = {n: package_version(n) for n in ("source", "physics", "validate", "render")}
     versions["source"] = package_version("source", "validate")  # straight legs are judged in the source stage
-    versions["fit"] = package_version("fit", "physics", "source")
+    versions["physics"] = package_version("physics", "render")  # pads are cleared of the drawn body (render extras)
+    versions["fit"] = package_version("fit", "physics", "source", "render")
     versions["validate"] = package_version("validate", "render", "fit", "physics")
     versions["render"] = package_version("render", "physics")
-    versions["initialize"] = package_version("fit", "physics", "source")
+    versions["initialize"] = package_version("fit", "physics", "source", "render")
     versions["target"] = versions["restart"] = versions["initialize"]
     versions["source"] += "-aligned" if fit is None else "-replay"
     for name in ("initialize", "physics", "validate", "render"):
@@ -634,6 +683,10 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         names = tuple(pose.joint_names)
         floor = physics_pkg.infer_floor(joints, names, fps_of(pose), physics_pkg.load_native_feet(),
                                         pose.observed_contact)
+        if "BENCH" not in pose.equipment:
+            joints = physics_pkg.lift_off_floor(joints, names, floor, fps_of(pose), loop=cyclic)
+        if pose.hold:
+            joints = physics_pkg.level_prop(joints, body_of(joints, names, cyclic), floor)
         return physics_pkg.keep_head_above_floor(joints, names, floor)
 
     def held_still(pose: PoseTrack, joints):

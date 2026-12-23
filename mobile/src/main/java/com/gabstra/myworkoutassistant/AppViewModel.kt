@@ -36,6 +36,12 @@ import com.gabstra.myworkoutassistant.shared.sets.Set
 import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.ExerciseDefinition
 import com.gabstra.myworkoutassistant.shared.ExerciseLibraryPackage
+import com.gabstra.myworkoutassistant.shared.PlanUpdatePackage
+import com.gabstra.myworkoutassistant.shared.PlanUpdateStatus
+import com.gabstra.myworkoutassistant.shared.planUpdate
+import com.gabstra.myworkoutassistant.shared.normalizedForImport
+import com.gabstra.myworkoutassistant.shared.motion.requireExerciseMovementPayloads
+import com.gabstra.myworkoutassistant.shared.motion.restoreExerciseMovementBackups
 import com.gabstra.myworkoutassistant.shared.deleteExerciseDefinition
 import com.gabstra.myworkoutassistant.shared.effectiveFamilyId
 import com.gabstra.myworkoutassistant.shared.addExerciseDefinition
@@ -364,6 +370,8 @@ internal fun resolveWorkoutPlanSelection(
 }
 
 enum class BackupOperation { SAVING, RESTORING }
+
+data class LibraryImportCounts(val added: Int, val updated: Int)
 
 class AppViewModel(
     application: Application
@@ -761,7 +769,47 @@ class AppViewModel(
         updateWorkoutStore(workoutStore.deleteExerciseDefinition(definitionId))
     }
 
-    fun importExerciseLibrary(exerciseLibrary: ExerciseLibraryPackage): Int {
+    /**
+     * Applies the changes of [update] that still match, versioning workouts that have history as
+     * editing them would. Returns the number of changes applied.
+     */
+    suspend fun applyPlanUpdate(update: PlanUpdatePackage): Int {
+        val context = getApplication<Application>()
+        update.library?.takeIf { it.exerciseDefinitions.isNotEmpty() }?.let { library ->
+            withContext(Dispatchers.IO) {
+                restoreExerciseMovementBackups(context, library.exerciseMovements)
+                requireExerciseMovementPayloads(
+                    context,
+                    workoutStore.copy(
+                        exerciseDefinitions = library.exerciseDefinitions.normalizedForImport(),
+                        workouts = emptyList(),
+                    ),
+                )
+            }
+            importExerciseLibrary(library)
+        }
+        val currentWorkouts = workouts
+        val result = workoutStore.copy(workouts = currentWorkouts).planUpdate(update.changes)
+        val withHistory = withContext(Dispatchers.IO) {
+            val dao = AppDatabase.getDatabase(context).workoutHistoryDao()
+            result.workouts.map { (old, _) ->
+                WorkoutManager.workoutVersionIds(old, currentWorkouts)
+                    .any { versionId -> dao.workoutHistoryExistsByWorkoutId(versionId) }
+            }
+        }
+        check(workouts == currentWorkouts) { context.getString(R.string.loc_workout_list_changed) }
+        val updatedWorkouts = result.workouts.zip(withHistory)
+            .fold(currentWorkouts) { list, (change, hasHistory) ->
+                applyWorkoutUpdate(list, change.first, change.second, hasHistory)
+            }
+        val candidate = workoutStore.copy(workouts = updatedWorkouts).synchronizeWorkoutPlanMemberships()
+        validateWorkoutStoreForRuntimeUse(candidate)
+        updateWorkoutStore(candidate)
+        scheduleWorkoutSave(context)
+        return result.rows.count { it.status == PlanUpdateStatus.APPLY }
+    }
+
+    fun importExerciseLibrary(exerciseLibrary: ExerciseLibraryPackage): LibraryImportCounts {
         require(exerciseLibrary.exerciseDefinitions.isNotEmpty()) {
             getApplication<Application>().getString(R.string.loc_library_empty)
         }
@@ -870,15 +918,20 @@ class AppViewModel(
             }
         }
 
-        val addedCount = mergedDefinitions.size - workoutStore.exerciseDefinitions.size
-        updateWorkoutStore(
-            workoutStore.copy(
-                exerciseDefinitions = mergedDefinitions,
-                equipments = mergedEquipment,
-                accessoryEquipments = mergedAccessories,
-            ).normalizeExerciseFamilyMovementOwnership()
+        val previous = workoutStore.exerciseDefinitions.associateBy { it.id }
+        val merged = workoutStore.copy(
+            exerciseDefinitions = mergedDefinitions,
+            equipments = mergedEquipment,
+            accessoryEquipments = mergedAccessories,
+        ).normalizeExerciseFamilyMovementOwnership()
+        updateWorkoutStore(merged)
+        // An existing definition may only differ in its movement, so that is what an update means.
+        return LibraryImportCounts(
+            added = merged.exerciseDefinitions.count { it.id !in previous },
+            updated = merged.exerciseDefinitions.count {
+                previous[it.id]?.let { old -> old.movementRef != it.movementRef } == true
+            },
         )
-        return addedCount
     }
     /**
      * The active plan filter, including the explicit "No plan" (null) selection.

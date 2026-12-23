@@ -15,6 +15,7 @@ import numpy as np
 
 from .. import resources
 from .. import cache
+from . import vitpose
 
 COCO_JOINTS = {5: "left_shoulder", 6: "right_shoulder", 7: "left_elbow", 8: "right_elbow", 9: "left_wrist",
                10: "right_wrist", 11: "left_hip", 12: "right_hip", 13: "left_knee", 14: "right_knee",
@@ -59,7 +60,9 @@ def _probe_file(video: Path, size: int, modified_ns: int) -> tuple[int, int, flo
 
 def _code() -> str:
     """Detections and cuts made by other code are not reused."""
-    return _sha(Path(__file__))
+    here = Path(__file__)
+    return "".join(_sha(path) for path in (here, here.with_name("vitpose.py"),
+                                           here.parent / "container" / "vitpose_serve.py"))
 
 
 def cut_window(parent: Path, start_s: float, end_s: float, out: Path) -> tuple[Path, Path, float]:
@@ -146,8 +149,10 @@ def detect_batches(model: str, images):
     batch: list = []
 
     def infer():
-        results = resources.run_on_card("detector", lambda: _detector(model)(batch, verbose=False),
+        results = resources.run_on_card("detector", lambda: _detector(vitpose.box_model(model))(batch, verbose=False),
                                         resources.DETECT_MIB)
+        if model == vitpose.MODEL:
+            results = vitpose.with_keypoints(batch, results)
         yield from zip(batch, results)
 
     for image in images:
@@ -166,12 +171,14 @@ def detect_pose(video: Path, clock_path: Path, out: Path, *, model: str) -> Path
     """
     clock = json.loads(clock_path.read_text())
     video_sha, clock_sha = clock["outputVideoSha256"], _sha(clock_path)
+    provenance = vitpose.provenance() if model == vitpose.MODEL else {}
     if out.exists():
         kept = json.loads(out.read_text())
         if kept["sourceVideoSha256"] == video_sha and kept["pose"]["sourceFrameClockSha256"] == clock_sha \
-                and kept["detectorModel"] == model:
+                and kept["detectorModel"] == model \
+                and all(kept.get(key) == value for key, value in provenance.items()):
             return out
-    shared = cache.entry("detections", "detector_pose.json", video_sha, clock_sha, model, _code())
+    shared = cache.entry("detections", "detector_pose.json", video_sha, clock_sha, model, provenance, _code())
     if shared.exists():
         return cache.copy(shared, out)
     width, height, fps, _ = _probe(video)
@@ -202,6 +209,7 @@ def detect_pose(video: Path, clock_path: Path, out: Path, *, model: str) -> Path
               "sourcePoseEvidenceAudit": {"unresolved": missing > MAX_MISSING_FRAME_RATIO * len(frames),
                                           "framesWithoutPerson": missing}}
     out.parent.mkdir(parents=True, exist_ok=True)
-    _write(out, {"sourceVideoSha256": video_sha, "detectorModel": model, "pose": record})
+    _write(out, {"sourceVideoSha256": video_sha, "detectorModel": model, "detectorCode": _code(), **provenance,
+                 "pose": record})
     cache.copy(out, shared)  # before later stages add their own evidence to ``out``
     return out

@@ -1,0 +1,171 @@
+"""Keep the drawn body out of the floor and the pads.
+
+Grounding and bench inference start from joints and the torso shell; the watch also draws limbs, head, hands
+and feet. Here those move the equipment, or the whole body where only that can work, and the exported
+movement is checked against the same volume.
+"""
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Mapping
+
+import numpy as np
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+from scipy.spatial.transform import Rotation
+
+from ..contracts import Check
+from .body import lying
+from .drawn_body import SIDES, DrawnBody, _surface_samples, box_penetration, floor_heights, load_movement
+from .native_foot import native_foot_payload
+from .support import PENETRATION_LIMIT_M, Pad
+from .torso import torso_shell
+
+OWNER = "physics.drawn_body"
+CLEARANCE_M = PENETRATION_LIMIT_M - .002   # solved inside the gate, leaving room for the curve between frames
+SMOOTH_SECONDS = .05
+MAX_PROP_TILT_RAD = np.radians(5.)
+MAX_YIELD_M = .05   # a pad is lowered this far at most for a part it does not carry; deeper is not resting on it
+# Drawn parts a pad carries, by the joint that rests on it. It is lowered under these; others it is cut back from.
+CARRIED = {"spine3": ("torso", "neck", "head"), "hip": ("hips",), "knee": ("knee", "shin"),
+           "ankle": ("ankle", "foot"), "wrist": ("wrist", "hand")}
+AXIAL = ("hips", "torso", "neck", "head")
+ARM = ("upper_arm", "elbow", "forearm", "wrist", "hand")
+LEG = ("shin", "ankle", "foot")
+
+
+def drawn_body(points: np.ndarray, names, extras: list[Mapping] | None = None, loop: bool = True) -> DrawnBody:
+    """The drawn body of fitted joints; ``extras`` are the per-frame foot axes as they will be exported."""
+    bones = shoes = None
+    if extras:
+        bones = [{tuple(k.split("->", 1)): np.asarray(v, float) for k, v in row["boneSides"].items()}
+                 for row in extras]
+        shoes = [{side: np.asarray(v["side"], float) for side, v in row["shoeOrientation"].items()} for row in extras]
+    return DrawnBody(np.asarray(points, float), tuple(names), native_foot_payload()["sides"], bones, shoes, loop)
+
+
+def lift_off_floor(points: np.ndarray, names, floor_y: float, fps: float, *, loop: bool = True) -> np.ndarray:
+    """Raise a lying body on the frames where a curl or a tilt takes its trunk under the floor.
+
+    Grounding shifts the whole clip by the trunk's median height, which leaves half the frames below it.
+    Only lifts, never presses down; returns ``points`` unchanged for any other pose.
+    """
+    if not lying(points, names):
+        return points
+    deficit = np.maximum(floor_y - torso_shell(points, names)[:, :, 1].min(axis=1) - PENETRATION_LIMIT_M / 2, 0.)
+    if not deficit.any():
+        return points
+    sigma, mode = SMOOTH_SECONDS * fps, "wrap" if loop else "nearest"
+    radius = max(1, int(np.ceil(2 * sigma)))
+    # The maximum over the filter's own support keeps the smoothed lift at or above what each frame needs.
+    lift = gaussian_filter1d(maximum_filter1d(deficit, 2 * radius + 1, mode=mode), sigma, mode=mode, radius=radius)
+    out = points.copy()
+    out[:, :, 1] += lift[:, None]
+    return out
+
+
+def level_prop(points: np.ndarray, body: DrawnBody, floor_y: float) -> np.ndarray:
+    """A held pose propped on an arm and a leg: tilt it rigidly about the foot until the arm is out of the floor.
+
+    Moving the floor instead would leave the foot in the air. Returns ``points`` unchanged if nothing sinks,
+    or if only a large tilt would free it (validation then reports it).
+    """
+    lows = {group: (np.inf, None) for group in ("arm", "leg")}
+    for t in range(len(body)):
+        for name, (vertices, _) in body.frame(t).items():
+            part = name.split("_", 1)[-1]
+            group = "arm" if part in ARM else "leg" if part in LEG else None
+            if group and vertices[:, 1].min() < lows[group][0]:
+                lows[group] = float(vertices[:, 1].min()), vertices[vertices[:, 1].argmin()]
+    (low, arm), (_, foot) = lows["arm"], lows["leg"]
+    rise = floor_y - CLEARANCE_M - low
+    if rise <= 0 or arm is None or foot is None:
+        return points
+    lever = (arm - foot) * [1., 0., 1.]
+    length = np.linalg.norm(lever)
+    if length < 1e-6 or rise / length > MAX_PROP_TILT_RAD:
+        return points
+    turn = Rotation.from_rotvec(rise / length * np.cross(lever / length, [0., 1., 0.]))
+    return foot + turn.apply((points - foot).reshape(-1, 3)).reshape(points.shape)
+
+
+def _near(body: DrawnBody, pads: list[Pad]) -> list[dict[str, np.ndarray]]:
+    """Per pad, {part: surface points in pad coordinates} within its footprint, up to just over its top face."""
+    found: list[dict[str, list]] = [{} for _ in pads]
+    for t in range(len(body)):
+        for name, (vertices, faces) in body.frame(t).items():
+            for pad, rows in zip(pads, found):
+                low = np.array([-pad.half_x, -np.inf, -pad.half_z])
+                high = np.array([pad.half_x, PENETRATION_LIMIT_M, pad.half_z])
+                corners = ((vertices - pad.center) @ pad.axes)[faces]
+                touching = np.all((corners.max(1) > low) & (corners.min(1) < high), axis=1)
+                if touching.any():
+                    samples = _surface_samples(corners[touching])
+                    samples = samples[np.all((samples > low) & (samples < high), axis=1)]
+                    rows.setdefault(name, []).append(samples)
+    return [{name: np.concatenate(chunks) for name, chunks in rows.items()} for rows in found]
+
+
+def _carried(pad: Pad) -> tuple[str, ...]:
+    out = []
+    for joint in pad.support_joints:
+        side, _, part = joint.partition("_")
+        for name in CARRIED[part if side in SIDES else joint]:
+            out.append(name if name in AXIAL else f"{side}_{name}")
+    return tuple(out)
+
+
+def _clear_pad(pad: Pad, parts: dict[str, np.ndarray]) -> Pad:
+    if not any(len(v) for v in parts.values()):
+        return pad
+    carried = _carried(pad)
+    samples = np.concatenate(list(parts.values()))
+    trimmable = np.concatenate([np.full(len(v), name not in carried) for name, v in parts.items()])
+    resting = ~trimmable & (np.abs(samples[:, 1]) <= PENETRATION_LIMIT_M)
+    bounds = np.array([[-pad.half_x, -pad.half_z], [pad.half_x, pad.half_z]])
+    flat, height, top = samples[:, [0, 2]], samples[:, 1], 0.
+    held = (np.array([flat[resting].min(0), flat[resting].max(0)]) if resting.any() else None)
+    # A limb that crosses the carried part itself cannot be cut away from the pad.
+    stuck = trimmable.copy()
+    if held is not None:
+        stuck &= np.all((flat > held[0] + CLEARANCE_M) & (flat < held[1] - CLEARANCE_M), axis=1)
+    for _ in range(128):
+        # Distance to the nearest face of the pad's box as it now stands.
+        overlap = np.minimum(np.minimum(flat - bounds[0], bounds[1] - flat).min(1),
+                             np.minimum(top - height, height - top + pad.thickness))
+        # One that would take the pad too far down is left where it is; validation reports it.
+        overlap = np.where(stuck & (top - overlap + CLEARANCE_M < -MAX_YIELD_M), -np.inf, overlap)
+        worst = int(np.argmax(overlap))
+        if overlap[worst] <= CLEARANCE_M:
+            break
+        moves = []  # (distance moved, side, axis, new edge) that frees the point and cuts no carried part
+        if trimmable[worst] and held is not None:
+            for axis in (0, 1):
+                for side, sign in ((0, 1.), (1, -1.)):
+                    edge = flat[worst, axis] - sign * CLEARANCE_M
+                    if sign * (held[side, axis] - edge) >= 0:
+                        moves.append((sign * (edge - bounds[side, axis]), side, axis, edge))
+        if moves:
+            # Shorten before narrowing: the width is what makes it read as a bench.
+            _, side, axis, edge = min(moves, key=lambda move: (move[2], move[0]))
+            bounds[side, axis] = edge
+        else:
+            top -= float(overlap[worst]) - CLEARANCE_M + 1e-4
+    middle, half = bounds.mean(0), (bounds[1] - bounds[0]) / 2
+    return replace(pad, center=pad.center + pad.axes @ [middle[0], top, middle[1]],
+                   half_x=float(half[0]), half_z=float(half[1]))
+
+
+def clear_pads(pads: list[Pad], body: DrawnBody) -> list[Pad]:
+    """Pads cut back from limbs that pass them, then lowered under what they carry, or slightly under a limb
+    that cannot be cut away without cutting that."""
+    return [_clear_pad(pad, parts) for pad, parts in zip(pads, _near(body, pads))]
+
+
+def drawn_checks(payload: Mapping) -> tuple[Check, ...]:
+    """The exported movement, as the watch draws it, against its own floor and pads."""
+    body, floor_y, pads = load_movement(payload)
+    floor = 0. if floor_y is None else max(float(-v.min()) for v in floor_heights(body, floor_y).values())
+    _, overlap = box_penetration(body, pads) if pads else ({}, {})
+    pad = max((float(v.max()) for v in overlap.values()), default=0.)
+    return tuple(Check(name, value <= PENETRATION_LIMIT_M, max(value, 0.), PENETRATION_LIMIT_M, OWNER)
+                 for name, value in (("drawn_floor_penetration_m", floor), ("drawn_pad_penetration_m", pad)))

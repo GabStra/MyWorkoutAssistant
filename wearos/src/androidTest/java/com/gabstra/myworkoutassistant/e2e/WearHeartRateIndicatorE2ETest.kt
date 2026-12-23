@@ -123,7 +123,7 @@ class WearHeartRateIndicatorE2ETest {
         val haptics = HapticsViewModel(context, HapticsHelper(context))
         val bottom = mutableStateOf(false)
         val fontScale = mutableStateOf(1f)
-        val providerLabel = mutableStateOf("Samsung Health")
+        val providerLabel = mutableStateOf("Chest HR strap")
         composeRule.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale.value)) {
@@ -151,7 +151,7 @@ class WearHeartRateIndicatorE2ETest {
             composeRule.runOnIdle {
                 bottom.value = bottomPositioned
                 fontScale.value = 1f
-                providerLabel.value = "Samsung Health"
+                providerLabel.value = "Chest HR strap"
             }
             composeRule.waitForIdle()
             if (composeRule.onAllNodes(androidx.compose.ui.test.hasText("132")).fetchSemanticsNodes().isNotEmpty()) {
@@ -160,11 +160,11 @@ class WearHeartRateIndicatorE2ETest {
             if (composeRule.onAllNodes(androidx.compose.ui.test.hasText("51%")).fetchSemanticsNodes().isNotEmpty()) {
                 composeRule.onNodeWithText("51%").performTouchInput { click() }
             }
-            composeRule.onNodeWithText("Samsung Health").assertExists()
+            composeRule.onNodeWithText("Chest HR strap").assertExists()
             // The provider readout owns the row; the zone chip must not squeeze it.
             composeRule.onNodeWithText("Z2").assertDoesNotExist()
-            assertLabelFitsRoot("Samsung Health")
-            assertTrue(device.takeScreenshot(File(captures, "samsung-${if (bottomPositioned) "bottom" else "side"}.png")))
+            assertLabelFitsRoot("Chest HR strap")
+            assertTrue(device.takeScreenshot(File(captures, "provider-${if (bottomPositioned) "bottom" else "side"}.png")))
 
             composeRule.runOnIdle {
                 fontScale.value = 1.3f

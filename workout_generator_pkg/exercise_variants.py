@@ -1,5 +1,6 @@
 """Materialize technique-specific definitions before review, search or export."""
 import copy
+import hashlib
 import json
 import uuid
 
@@ -18,6 +19,12 @@ def build_exercise_definition_id(definition):
     return str(
         uuid.uuid5(uuid.NAMESPACE_URL, f"mwa-exercise-definition-v2:{stable_content}")
     )
+
+
+def exercise_family_id(name):
+    """The app's name-derived family id (Java ``UUID.nameUUIDFromBytes`` in ExerciseLibrary.kt)."""
+    seed = f"mwa-exercise-family-v3\0{name.strip().lower()}".encode("utf-8")
+    return str(uuid.UUID(bytes=hashlib.md5(seed).digest(), version=3))
 
 
 def resolve_exercise_variants(package, *, in_place=False):
@@ -55,11 +62,19 @@ def resolve_exercise_variants(package, *, in_place=False):
                     raise ValueError(f"Ambiguous exercise variant: {variant}")
                 if matches:
                     target = matches[0]
+                    family = base.get("exerciseFamilyId")
+                    if family and target.get("exerciseFamilyId") == family:
+                        # Stored in the base's family by an earlier split.
+                        target["exerciseFamilyId"] = exercise_family_id(variant)
+                        if base.get("movementRef") == target.get("movementRef"):
+                            target.pop("movementRef", None)
                 else:
                     target = copy.deepcopy(base)
                     target["name"] = variant
                     for key in ("movementRef", "motionContext", "exerciseName", "reviewedExecution"):
                         target.pop(key, None)
+                    # The app shows a family as one exercise under one name, sharing one movement.
+                    target["exerciseFamilyId"] = exercise_family_id(variant)
                     target["id"] = build_exercise_definition_id(target)
                     if target["id"] in by_id:
                         raise ValueError(f"Conflicting variant id: {variant}")

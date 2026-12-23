@@ -54,33 +54,6 @@ class HrvEstimationTest {
     }
 
     @Test
-    fun `beats flagged as moving or unreliable are dropped`() {
-        val ibi = listOf(800, 805, 1200, 810)
-        // 0 = NONE, -1 = ATTACHED, -2 = DETECT_MOVE, -8 = LOW_RELIABILITY.
-        val statuses = listOf(0, -1, -2, 0)
-
-        assertEquals(listOf(800, 805, 810), HrvEstimation.filterUsableBeats(ibi, statuses))
-    }
-
-    @Test
-    fun `usable flags and missing statuses are kept whole`() {
-        val ibi = listOf(800, 805, 810)
-        assertEquals(ibi, HrvEstimation.filterUsableBeats(ibi, listOf(0, 1, -1)))
-        assertEquals(ibi, HrvEstimation.filterUsableBeats(ibi, emptyList()))
-    }
-
-    @Test
-    fun `heart rate status accepts only usable sensor flags`() {
-        assertTrue(HeartRateQuality.isUsable(null))
-        assertTrue(HeartRateQuality.isUsable(0))
-        assertTrue(HeartRateQuality.isUsable(1))
-        assertTrue(HeartRateQuality.isUsable(-1))
-        assertFalse(HeartRateQuality.isUsable(-2))
-        assertFalse(HeartRateQuality.isUsable(-8))
-        assertFalse(HeartRateQuality.isUsable(-10))
-    }
-
-    @Test
     fun `all beats filtered out returns null`() {
         val implausible = listOf(100, 2500, 0, 5000)
         assertNull(HrvEstimation.rmssd(implausible))

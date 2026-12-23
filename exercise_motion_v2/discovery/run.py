@@ -1,9 +1,10 @@
 """Composition root: wires the pure discovery logic to the edge. The only module that imports ``edge``."""
 from __future__ import annotations
 
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Iterator, Sequence
+from typing import Callable, Iterator, Sequence
 
 from exercise_motion_v2 import suitability
 from exercise_motion_v2.discovery import edge
@@ -19,7 +20,9 @@ from exercise_motion_v2.discovery.segments import candidate_windows, motion_inte
 
 def list_sources(name: str, contract: dict | None = None) -> list[Source]:
     """Search every planned query; keep the best rank per video; a failing query is skipped."""
-    queries = build_queries(name, query_aliases(contract), (contract or {}).get("completionMode"))
+    definition = ((contract or {}).get("motionContext") or {}).get("exerciseDefinition") or {}
+    queries = build_queries(name, query_aliases(contract), (contract or {}).get("completionMode"),
+                            definition.get("armPath"))
     found: dict[str, Source] = {}
     for q in queries:
         try:
@@ -31,14 +34,48 @@ def list_sources(name: str, contract: dict | None = None) -> list[Source]:
     return list(found.values())
 
 
+def screener(contract: dict | None, seen: dict | None = None) -> Callable[[Path], object]:
+    """video -> its ``screen_video`` result, or None when it could not be screened; ``seen`` memoizes by path."""
+    context = (contract or {}).get("motionContext") or {}
+    view = (context.get("exerciseDefinition") or {}).get("motionView") or (contract or {}).get("motionView")
+    seen = {} if seen is None else seen
+    try:
+        from exercise_motion_v2.discovery.screen import screen_video
+    except ModuleNotFoundError as exc:
+        if exc.name != "exercise_motion_v2.discovery.screen":
+            raise
+        screen_video = None
+    if view is None or screen_video is None:
+        why = "the definition has no motionView" if view is None else "no screen module"
+        print(f"warning: videos are not screened: {why}", file=sys.stderr)
+        return lambda video: None
+
+    def screen(video: Path):
+        if str(video) not in seen:
+            try:
+                seen[str(video)] = screen_video(video, view)
+            except (ClientError, OSError, ValueError, RuntimeError) as exc:
+                print(f"warning: {Path(video).name}: not screened: {exc}", file=sys.stderr)
+                return None
+        return seen[str(video)]
+
+    return screen
+
+
+def screen_order(result) -> tuple[int, float]:
+    """Sort key: passed by score, then unscreened, then failed by score."""
+    return (1, 0.0) if result is None else (0 if result.ok else 2, -result.score)
+
+
 def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, contract: dict | None = None,
              budget: Budget = Budget(), excluded: dict[str, str] | None = None,
-             sources: Sequence[Source] | None = None) -> Outcome:
+             sources: Sequence[Source] | None = None, screened: dict | None = None) -> Outcome:
     """List sources, then review motion-ranked, pose-prefiltered windows of each until one is accepted."""
     needs_motion = (contract or {}).get("completionMode") != "stable_hold"
     paths: dict[str, Path] = {}
 
     detector = edge.PoseDetector()
+    screen = screener(contract, screened)
     candidates = sources if sources is not None else list_sources(name, contract)
     order = [s.video_id for s in prefilter(candidates, exercise_key, budget, excluded or {})[0]]
     ahead = ThreadPoolExecutor(edge.PARALLEL_DOWNLOADS)
@@ -67,7 +104,15 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
             except ClientError:
                 return None  # reported when the review reaches it
 
-        best = [pool[i] for i in suitability.rank([measured(s) for s in pool])] + ranked[SUITABILITY_POOL:]
+        best = [pool[i] for i in suitability.rank([measured(s) for s in pool])]
+
+        def screen_key(s: Source) -> tuple[int, float]:
+            try:
+                return screen_order(screen(video(s)))
+            except ClientError:
+                return screen_order(None)  # reported when the review reaches it
+
+        best = sorted(best, key=screen_key) + ranked[SUITABILITY_POOL:]  # stable: suitability breaks ties
         order[:] = [s.video_id for s in best]
         return best
 
@@ -76,6 +121,9 @@ def discover(exercise_key: str, name: str, client: ModelClient, workdir: Path, c
         return score_window(samples, width, height, needs_motion)
 
     def windows(s: Source) -> Iterator[Window]:
+        result = screen(video(s))
+        if result is not None and not result.ok:  # before any review or reconstruction
+            raise ClientError(f"screened out: {'; '.join(result.reasons)}")
         times, scores = edge.motion_scores(video(s))
         picks = candidate_windows(motion_intervals(times, scores, s.duration_s), s.duration_s, budget.window_attempts * 2)
         scored = [(score(s, w), w) for w in picks]

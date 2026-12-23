@@ -370,9 +370,8 @@ fun WorkoutSelectionScreen(
     // user open the flow and configure it (or see why it cannot start).
     val availableFreeformSensors = remember(context, viewModel.workoutStore.externalHeartRateConfigs) {
         val sensors = MotionSensorRepository(context).availableSensors()
-        // Samsung Health heart rate is not in the public sensor inventory, but it is a recordable
-        // freeform source (the recording service owns it). Include it so a heart-rate-only
-        // selection still exposes the freeform entry on Samsung-only watches.
+        // A configured strap is not in the public sensor inventory, but it is a recordable
+        // freeform source. Include it so a heart-rate-only selection still exposes the entry.
         if (FreeformRecordingService.isHeartRateAvailable(context, viewModel.workoutStore)) {
             sensors + MotionSensorType.HEART_RATE
         } else {

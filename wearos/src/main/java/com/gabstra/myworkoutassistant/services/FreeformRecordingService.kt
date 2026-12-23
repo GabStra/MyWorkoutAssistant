@@ -29,7 +29,6 @@ import com.gabstra.myworkoutassistant.data.FreeformExternalHeartRateSources
 import com.gabstra.myworkoutassistant.data.FreeformHeartRateSource
 import com.gabstra.myworkoutassistant.data.FreeformHeartRateSourceCatalog
 import com.gabstra.myworkoutassistant.data.FreeformHeartRatePermissions
-import com.gabstra.myworkoutassistant.samsung.probeSamsungHeartRate
 import com.gabstra.myworkoutassistant.data.FreeformSensorPreferences
 import com.gabstra.myworkoutassistant.data.CyclingPowerPreferences
 import com.gabstra.myworkoutassistant.shared.cycling.BleCyclingPowerSource
@@ -44,7 +43,6 @@ import com.gabstra.myworkoutassistant.notifications.FreeformRecordingNotificatio
 import com.gabstra.myworkoutassistant.notifications.OPEN_FREEFORM_RECORDING_ACTION
 import com.gabstra.myworkoutassistant.repository.MeasureMessageSensor
 import com.gabstra.myworkoutassistant.repository.MotionSensorRepository
-import com.gabstra.myworkoutassistant.repository.SamsungSensorDataRepository
 import com.gabstra.myworkoutassistant.repository.SensorDataRepository
 import com.gabstra.myworkoutassistant.shared.AppDatabase
 import com.gabstra.myworkoutassistant.shared.ExternalHeartRateConfig
@@ -57,7 +55,6 @@ import com.gabstra.myworkoutassistant.shared.motion.MotionSensorSample
 import com.gabstra.myworkoutassistant.shared.motion.MotionSensorType
 import com.gabstra.myworkoutassistant.shared.utils.LiveCalorieAccumulator
 import com.gabstra.myworkoutassistant.shared.utils.estimateKcalPerMinute
-import com.gabstra.myworkoutassistant.shared.utils.HeartRateQuality
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -191,6 +188,7 @@ data class FreeformRecordingState(
     val runMovingDistanceMeters: Double? = null,
     val runningGpsEnabled: Boolean = false,
     val lastSavedSessionId: UUID? = null,
+    val stopwatch: FreeformStopwatch = FreeformStopwatch(),
 ) {
     val isActive: Boolean
         get() = status == FreeformRecordingStatus.STARTING ||
@@ -523,7 +521,6 @@ class FreeformRecordingService : Service() {
     private val heartRateCollectorGenerations =
         mutableMapOf<FreeformHeartRateSource, Long>()
     private var sensorDataRepository: SensorDataRepository? = null
-    private var samsungSensorDataRepository: SamsungSensorDataRepository? = null
     private var recordingWakeLock: PowerManager.WakeLock? = null
     private var runningGpsForSession = false
     private var gpsListener: LocationListener? = null
@@ -589,6 +586,7 @@ class FreeformRecordingService : Service() {
             ACTION_DISCARD -> requestDiscard()
             ACTION_REFRESH_HEART_RATE -> refreshHeartRateMeasurement()
             ACTION_REFRESH_STEPS -> refreshStepTrackingMeasurement()
+            ACTION_STOPWATCH_START, ACTION_STOPWATCH_STOP -> updateStopwatch(intent)
         }
         return START_NOT_STICKY
     }
@@ -617,6 +615,7 @@ class FreeformRecordingService : Service() {
                 snapshot?.first,
                 calorieTracker.estimatedCaloriesOrNull(),
                 freeformSessionId,
+                destroyedState.stopwatch.stop(SystemClock.elapsedRealtime()).recordsMillis,
             )
         }
         stopHeartRateMeasurement()
@@ -829,12 +828,6 @@ class FreeformRecordingService : Service() {
      */
     private suspend fun prepareHeartRateBeforeCapture(): FreeformHeartRatePreparationResult {
         if (!heartRateSelectedForSession) return FreeformHeartRatePreparationResult.READY
-        // Package presence does not prove the Samsung service authorizes this app or has HR.
-        if (FreeformHeartRateSource.SAMSUNG_HEALTH in availableHeartRateSourcesForSession &&
-            !probeSamsungHeartRate(applicationContext)) {
-            availableHeartRateSourcesForSession = availableHeartRateSourcesForSession -
-                FreeformHeartRateSource.SAMSUNG_HEALTH
-        }
         val permittedSources = availableHeartRateSourcesForSession.filter { source ->
             FreeformHeartRatePermissions.hasPermissions(applicationContext, setOf(source))
         }.toSet()
@@ -1015,7 +1008,10 @@ class FreeformRecordingService : Service() {
             // timestamp yet.
             val knownStartedAt = current.startedAtEpochMs
                 ?: captureCoordinator?.uiState?.value?.freeformStartedAtEpochMs
-            val next = current.toStopping(knownStartedAt) ?: return
+            // A stopwatch still running when the recording stops keeps its time.
+            val next = current.toStopping(knownStartedAt)
+                ?.copy(stopwatch = current.stopwatch.stop(SystemClock.elapsedRealtime()))
+                ?: return
             mutableState.value = next
             next
         }
@@ -1191,7 +1187,12 @@ class FreeformRecordingService : Service() {
         val caloriesSaved = calories == null || (sessionId != null && runCatching {
             captureCoordinator.checkpointFreeformCalories(calories, sessionId)
         }.onFailure { Log.e(TAG, "Unable to save freeform calories", it) }.getOrDefault(false))
-        val finalized = gpsSaved && caloriesSaved && captureCoordinator.stopFreeformCaptureAndAwaitFinalization()
+        val stopwatchRecords = mutableState.value.stopwatch.recordsMillis
+        val stopwatchSaved = stopwatchRecords.isEmpty() || (sessionId != null && runCatching {
+            captureCoordinator.checkpointFreeformStopwatch(stopwatchRecords, sessionId)
+        }.onFailure { Log.e(TAG, "Unable to save freeform stopwatch records", it) }.getOrDefault(false))
+        val finalized = gpsSaved && caloriesSaved && stopwatchSaved &&
+            captureCoordinator.stopFreeformCaptureAndAwaitFinalization()
         // Cancellation of the stop waiter is not enough here: finalization runs NonCancellable, so
         // re-check the discard intent before scheduling sync or publishing a terminal outcome.
         if (discardRequestedForSession) return
@@ -1474,19 +1475,11 @@ class FreeformRecordingService : Service() {
             )
         }
         heartRateJobs[source] = serviceScope.launch {
-            // Samsung timestamps are epoch milliseconds; the capture format needs the elapsed
-            // realtime base. One anchor per collector keeps both paths on the same time base.
-            val timeBase = HeartRateTimeBase(
-                epochAtAnchorMs = System.currentTimeMillis(),
-                elapsedAtAnchorNanos = SystemClock.elapsedRealtimeNanos(),
-            )
             try {
                 while (heartRateSelectedForSession) {
                     val heartRateFlow = when (source) {
                         FreeformHeartRateSource.WATCH_SENSOR ->
                             sensorRepository(appContext).heartBeatMeasureFlow()
-                        FreeformHeartRateSource.SAMSUNG_HEALTH ->
-                            samsungRepository(appContext).heartBeatMeasureFlow()
                         FreeformHeartRateSource.POLAR_BLE,
                         FreeformHeartRateSource.WHOOP_BLE -> return@launch
                     }
@@ -1498,7 +1491,6 @@ class FreeformRecordingService : Service() {
                             val accepted = FreeformHeartRateSampleMapper.toSample(
                                 sample = sample,
                                 source = source,
-                                timeBase = timeBase,
                                 arrivalEpochMs = System.currentTimeMillis(),
                                 arrivalElapsedNanos = SystemClock.elapsedRealtimeNanos(),
                                 previousElapsedNanos = lastAcceptedHeartRateElapsedNanos[source],
@@ -1507,16 +1499,12 @@ class FreeformRecordingService : Service() {
                             // recorded; preparation buffers the first one until the session exists.
                             submitOrBufferHeartRateSample(source, accepted)
                         }
-                        // A normal completion means the source has no sensor to offer. Samsung
-                        // also ends this way on a missing permission or a rejected SDK policy, so
-                        // say so instead of leaving the source "preparing".
-                        reportSamsungHeartRateFailure(source, collectorGeneration)
+                        // A normal completion means the source has no sensor to offer.
                         break
                     } catch (exception: CancellationException) {
                         throw exception
                     } catch (exception: Exception) {
                         Log.e(TAG, "Freeform heart-rate measurement stopped", exception)
-                        reportSamsungHeartRateFailure(source, collectorGeneration)
                         delay(HEART_RATE_RETRY_MS)
                     }
                 }
@@ -1767,24 +1755,6 @@ class FreeformRecordingService : Service() {
         updateCalorieTracking()
     }
 
-    @Synchronized
-    private fun reportSamsungHeartRateFailure(
-        source: FreeformHeartRateSource,
-        collectorGeneration: Long,
-    ) {
-        if (source != FreeformHeartRateSource.SAMSUNG_HEALTH ||
-            heartRateCollectorGenerations[source] != collectorGeneration
-        ) {
-            return
-        }
-        updateHeartRateSourceState(source) { current ->
-            current.copy(
-                status = FreeformHeartRateStatus.UNAVAILABLE,
-                message = getString(R.string.wear_freeform_samsung_no_data),
-            )
-        }
-    }
-
     private fun clearHeartRateCollectingIfCurrent(
         source: FreeformHeartRateSource,
         collectorGeneration: Long,
@@ -1849,6 +1819,30 @@ class FreeformRecordingService : Service() {
         calorieCheckpointJob = serviceScope.launch {
             runCatching { owner.checkpointFreeformCalories(calories, sessionId) }
                 .onFailure { Log.e(TAG, "Unable to checkpoint freeform calories", it) }
+        }
+    }
+
+    /** The tap time travels with the intent so delivery delay never changes a record. */
+    private fun updateStopwatch(intent: Intent) {
+        val atElapsedMs = intent.getLongExtra(EXTRA_ELAPSED_MS, SystemClock.elapsedRealtime())
+        val records = synchronized(stateTransitionLock) {
+            val current = mutableState.value
+            if (current.status != FreeformRecordingStatus.RECORDING) return
+            val next = if (intent.action == ACTION_STOPWATCH_START) {
+                current.stopwatch.start(atElapsedMs)
+            } else {
+                current.stopwatch.stop(atElapsedMs)
+            }
+            mutableState.value = current.copy(stopwatch = next)
+            next.recordsMillis
+        }
+        if (intent.action != ACTION_STOPWATCH_STOP || records.isEmpty()) return
+        // Persist each record as it is taken so it survives process death.
+        val owner = coordinator ?: return
+        val sessionId = freeformSessionId ?: return
+        serviceScope.launch {
+            runCatching { owner.checkpointFreeformStopwatch(records, sessionId) }
+                .onFailure { Log.e(TAG, "Unable to checkpoint freeform stopwatch", it) }
         }
     }
 
@@ -1939,10 +1933,6 @@ class FreeformRecordingService : Service() {
     }.getOrNull()
 
     private fun unavailableHeartRateMessage(source: FreeformHeartRateSource): String {
-        // Samsung's own message also names the way back to another source.
-        if (source == FreeformHeartRateSource.SAMSUNG_HEALTH) {
-            return getString(R.string.wear_freeform_samsung_unavailable)
-        }
         val sourceLabel = source.toHeartRateSource().displayName()
         return if (source.isExternalDevice) {
             getString(R.string.wear_hr_configure_source_first, sourceLabel)
@@ -1956,11 +1946,6 @@ class FreeformRecordingService : Service() {
             getString(R.string.wear_freeform_hr_bluetooth_permission_required)
         } else {
             getString(R.string.wear_freeform_hr_permission_required)
-        }
-
-    private fun samsungRepository(context: Context): SamsungSensorDataRepository =
-        samsungSensorDataRepository ?: SamsungSensorDataRepository(context).also {
-            samsungSensorDataRepository = it
         }
 
     private fun sensorRepository(context: Context): SensorDataRepository =
@@ -2361,6 +2346,11 @@ class FreeformRecordingService : Service() {
         const val ACTION_START = "com.gabstra.myworkoutassistant.FREEFORM_RECORD_START"
         const val ACTION_STOP = "com.gabstra.myworkoutassistant.FREEFORM_RECORD_STOP"
         const val ACTION_DISCARD = "com.gabstra.myworkoutassistant.FREEFORM_RECORD_DISCARD"
+        private const val ACTION_STOPWATCH_START =
+            "com.gabstra.myworkoutassistant.FREEFORM_STOPWATCH_START"
+        private const val ACTION_STOPWATCH_STOP =
+            "com.gabstra.myworkoutassistant.FREEFORM_STOPWATCH_STOP"
+        private const val EXTRA_ELAPSED_MS = "elapsedMs"
         const val ACTION_REFRESH_HEART_RATE =
             "com.gabstra.myworkoutassistant.FREEFORM_RECORD_REFRESH_HEART_RATE"
         const val ACTION_REFRESH_STEPS =
@@ -2422,6 +2412,15 @@ class FreeformRecordingService : Service() {
                     }
                 }
             }
+        }
+
+        fun setStopwatchRunning(context: Context, running: Boolean, atElapsedMs: Long) {
+            if (state.value.status != FreeformRecordingStatus.RECORDING) return
+            context.startService(
+                Intent(context, FreeformRecordingService::class.java)
+                    .setAction(if (running) ACTION_STOPWATCH_START else ACTION_STOPWATCH_STOP)
+                    .putExtra(EXTRA_ELAPSED_MS, atElapsedMs)
+            )
         }
 
         fun stop(context: Context) {
@@ -2689,59 +2688,36 @@ internal fun FreeformRecordingState.toStopping(
 }
 
 /**
- * Converts wall-clock epochs to the elapsed-realtime base used by [MotionSensorSample]. Standard
- * sensor readings arrive with no timestamp, so they use the callback clock directly; Samsung
- * readings carry epoch milliseconds and are anchored to the clock captured when collection started.
- */
-internal data class HeartRateTimeBase(
-    val epochAtAnchorMs: Long,
-    val elapsedAtAnchorNanos: Long,
-) {
-    fun elapsedNanosFor(epochMs: Long): Long =
-        (elapsedAtAnchorNanos + (epochMs - epochAtAnchorMs) * 1_000_000L).coerceAtLeast(0L)
-}
-
-/**
  * Maps the service's single heart-rate collector into the capture stream. The service stays the
- * sole collector, so the standard sensor is never registered a second time and Samsung Health
- * readings use exactly the same persistence path.
+ * sole collector, so the standard sensor is never registered a second time.
  */
 internal object FreeformHeartRateSampleMapper {
     const val MIN_USABLE_BPM = 25
     const val MAX_USABLE_BPM = 250
 
     fun isUsableReading(sample: MeasureMessageSensor.MeasureData): Boolean =
-        HeartRateQuality.isUsable(sample.heartRateStatus) &&
-            sample.bpm in MIN_USABLE_BPM..MAX_USABLE_BPM
+        sample.bpm in MIN_USABLE_BPM..MAX_USABLE_BPM
 
     /**
-     * Returns null for readings that must not be persisted: unusable sensor quality, implausible
+     * Returns null for readings that must not be persisted: implausible
      * BPM, or a duplicate/out-of-order clock. [previousElapsedNanos] suppresses reconnect replays.
      */
     fun toSample(
         sample: MeasureMessageSensor.MeasureData,
         source: FreeformHeartRateSource,
-        timeBase: HeartRateTimeBase,
         arrivalEpochMs: Long,
         arrivalElapsedNanos: Long,
         previousElapsedNanos: Long?,
     ): MotionSensorSample? {
         if (!isUsableReading(sample)) return null
-        val hasSourceTimestamp = sample.timestampMs > 0
-        val epochTimeMs = if (hasSourceTimestamp) sample.timestampMs else arrivalEpochMs
-        val elapsedRealtimeNanos = if (hasSourceTimestamp) {
-            timeBase.elapsedNanosFor(epochTimeMs)
-        } else {
-            arrivalElapsedNanos
-        }
-        if (previousElapsedNanos != null && elapsedRealtimeNanos <= previousElapsedNanos) {
+        if (previousElapsedNanos != null && arrivalElapsedNanos <= previousElapsedNanos) {
             return null
         }
         return MotionSensorSample(
             sensorType = MotionSensorType.HEART_RATE,
-            epochTimeMs = epochTimeMs,
-            elapsedRealtimeNanos = elapsedRealtimeNanos,
-            accuracy = sample.heartRateStatus ?: 0,
+            epochTimeMs = arrivalEpochMs,
+            elapsedRealtimeNanos = arrivalElapsedNanos,
+            accuracy = 0,
             x = sample.bpm.toFloat(),
             y = 0f,
             z = 0f,
@@ -2753,7 +2729,7 @@ internal object FreeformHeartRateSampleMapper {
 /**
  * Maps strap notifications into the capture stream. External straps deliver an arrival clock but
  * no source timestamp, so the callback time is the sample time and the stored schema stays the
- * same as the watch/Samsung paths.
+ * same as the watch path.
  */
 internal object FreeformExternalHeartRateSampleMapper {
     fun isUsableReading(bpm: Int): Boolean =
@@ -2787,7 +2763,6 @@ internal object FreeformExternalHeartRateSampleMapper {
 /** Maps the freeform collector enum onto the persisted sample provenance enum. */
 internal fun FreeformHeartRateSource.toMotionSampleSource(): MotionSampleSource = when (this) {
     FreeformHeartRateSource.WATCH_SENSOR -> MotionSampleSource.WATCH_SENSOR
-    FreeformHeartRateSource.SAMSUNG_HEALTH -> MotionSampleSource.SAMSUNG_HEALTH
     FreeformHeartRateSource.POLAR_BLE -> MotionSampleSource.POLAR_BLE
     FreeformHeartRateSource.WHOOP_BLE -> MotionSampleSource.WHOOP_BLE
 }

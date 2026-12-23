@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.gabstra.myworkoutassistant.samsung.rememberSamsungHeartRateAvailable
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -58,6 +57,8 @@ import com.gabstra.myworkoutassistant.data.Screen
 import com.gabstra.myworkoutassistant.data.cancelWorkoutInProgressNotification
 import com.gabstra.myworkoutassistant.shared.DarkOrange
 import com.gabstra.myworkoutassistant.shared.ExerciseType
+import com.gabstra.myworkoutassistant.composables.WorkoutPagerTitle
+import androidx.compose.ui.draw.clipToBounds
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.MediumLightGray
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureDetailLevel
@@ -94,7 +95,6 @@ fun ControlsPage(
 
     val context = LocalContext.current
     val resources = LocalResources.current
-    val samsungHeartRateAvailable = rememberSamsungHeartRateAvailable()
     val scope = rememberWearCoroutineScope()
 
     val controlsPageDescription = stringResource(R.string.page_controls_cd)
@@ -222,6 +222,8 @@ fun ControlsPage(
     ) { _ ->
         TransformingLazyColumn(
             modifier = Modifier
+                // Rows are not clipped by the list itself and would paint under the pager dots.
+                .clipToBounds()
                 .padding(horizontal = 20.dp)
                 .semantics { contentDescription = controlsPageDescription },
             contentPadding = WorkoutPagerPageSafeAreaPadding,
@@ -231,6 +233,7 @@ fun ControlsPage(
                 item {
                     ControlsPageSectionHeader(
                         text = stringResource(R.string.page_controls_section_navigation),
+                        isPageTitle = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(
@@ -307,6 +310,7 @@ fun ControlsPage(
                 item {
                     ControlsPageSectionHeader(
                         text = stringResource(R.string.page_controls_section_exercise),
+                        isPageTitle = !showNavigationSection,
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(
@@ -397,6 +401,7 @@ fun ControlsPage(
             item {
                 ControlsPageSectionHeader(
                     text = stringResource(R.string.page_controls_section_preferences),
+                    isPageTitle = !showNavigationSection && !showExerciseSection,
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(
@@ -577,69 +582,6 @@ fun ControlsPage(
                                 color = MaterialTheme.colorScheme.tertiaryContent
                             )
                         }
-                    }
-                }
-            }
-
-            // Keep the switch while it is on, or an unavailable service could never be turned off.
-            if (samsungHeartRateAvailable || viewModel.useSamsungHeartRate.value) item {
-                val useSamsungHeartRate = viewModel.useSamsungHeartRate.value
-                val updateUseSamsungHeartRate: (Boolean) -> Unit = { enabled ->
-                    viewModel.setUseSamsungHeartRate(enabled)
-                    hapticsViewModel.doGentleVibration()
-                }
-
-                WearTonalContentButton(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(
-                            if (isInspectionMode) Modifier else Modifier.transformedHeight(
-                                this,
-                                spec
-                            )
-                        ),
-                    transformation = if (isInspectionMode) null else SurfaceTransformation(spec),
-                    onClick = {
-                        updateUseSamsungHeartRate(!useSamsungHeartRate)
-                    }
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.5.dp)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.page_controls_samsung_heart_rate),
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Start,
-                            )
-                            Text(
-                                text = if (useSamsungHeartRate) {
-                                    stringResource(R.string.page_controls_samsung_hr_on)
-                                } else {
-                                    stringResource(R.string.page_controls_samsung_hr_off)
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                textAlign = TextAlign.Start,
-                                color = MaterialTheme.colorScheme.tertiaryContent
-                            )
-                        }
-                        Switch(
-                            checked = useSamsungHeartRate,
-                            onCheckedChange = updateUseSamsungHeartRate,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                                checkedBorderColor = MaterialTheme.colorScheme.primary,
-                                uncheckedThumbColor = MaterialTheme.colorScheme.onBackground,
-                                uncheckedTrackColor = MediumLightGray,
-                                uncheckedBorderColor = MaterialTheme.colorScheme.onBackground,
-                            ),
-                        )
                     }
                 }
             }
@@ -1329,8 +1271,13 @@ private const val TAG = "ControlsPage"
 @Composable
 private fun ControlsPageSectionHeader(
     text: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isPageTitle: Boolean = false
 ) {
+    if (isPageTitle) {
+        WorkoutPagerTitle(text = text, modifier = modifier)
+        return
+    }
     val currentLocale = LocalLocale.current.platformLocale
     Text(
         text = text.uppercase(currentLocale),

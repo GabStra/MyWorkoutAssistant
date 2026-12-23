@@ -345,6 +345,8 @@
     <string name="sensor_profile_line">Profilo: %1$s</string>
     <string name="sensor_profile_unknown">Profilo sconosciuto (eliminato)</string>
     <string name="sensor_export_cd">Esporta sessione come zip</string>
+    <string name="sensor_export_all_cd">Esporta tutte le sessioni come zip</string>
+    <string name="sensor_export_all_done">Esportate %1$d sessioni su %2$d nella cartella dei file dell\'app.</string>
     <string name="sensor_not_on_phone">I file della sessione sensori non sono su questo telefono.</string>
     <string name="sensor_path_copied">Percorso copiato.</string>
     <string name="sensor_share_chooser">Condividi sessione sensori</string>
@@ -354,6 +356,7 @@
     <string name="sensor_status_line">Stato: %1$s</string>
     <string name="sensor_session_dir_line">Sessione: %1$s</string>
     <string name="sensor_segments_title">Segmenti (%1$d)</string>
+    <string name="sensor_stopwatch_title">Cronometro (%1$d)</string>
     <string name="sensor_exported_title">Sessione esportata</string>
     <string name="sensor_copy_path">Copia percorso</string>
     <string name="sensor_share">Condividi</string>
@@ -774,4 +777,19 @@
     <string name="main_restore_replace_title">Sostituire i dati con il backup?</string>
     <string name="main_restore_replace_body">Il backup selezionato sostituisce la raccolta condivisa degli allenamenti, le impostazioni e la cronologia dei profili inclusi. Le modifiche locali e le sessioni assenti dal backup andranno perse. Gli altri profili non verranno eliminati. Se vuoi conservare le modifiche, salva prima un backup aggiornato.</string>
     <string name="main_restore_replace_confirm">Ripristina e sostituisci</string>
+    <string name="plan_update_title">Aggiorna gli allenamenti salvati</string>
+    <string name="plan_update_apply">Applica %1$d modifiche</string>
+    <string name="plan_update_done">%1$d modifiche applicate</string>
+    <string name="plan_update_error">Impossibile applicare l\'aggiornamento</string>
+    <string name="plan_update_status_apply">da modificare</string>
+    <string name="plan_update_status_already">già fatto</string>
+    <string name="plan_update_status_changed">modificato nel frattempo, lasciato com\'è</string>
+    <string name="plan_update_status_missing">non trovato</string>
+    <string name="plan_update_status_incompatible">non applicabile</string>
+    <string name="plan_update_field_auto_start">Avvio automatico</string>
+    <string name="plan_update_field_auto_stop">Stop automatico</string>
+    <string name="plan_update_field_exercise">Esercizio</string>
+    <string name="plan_update_field_rep_counting">Conteggio ripetizioni</string>
+    <string name="plan_update_field_cue">Nota breve</string>
+    <string name="plan_update_value_unset">non impostato</string>
 </resources>

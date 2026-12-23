@@ -118,6 +118,7 @@ import com.gabstra.myworkoutassistant.composables.ExerciseNameText
 import com.gabstra.myworkoutassistant.composables.ProgressState
 import com.gabstra.myworkoutassistant.composables.RestSetsTableHeader
 import com.gabstra.myworkoutassistant.composables.ScalableFadingText
+import com.gabstra.myworkoutassistant.composables.WorkoutPagerLayoutTokens
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerPageSafeAreaPadding
 import com.gabstra.myworkoutassistant.composables.WorkoutStepIndicatorText
 import com.gabstra.myworkoutassistant.composables.buildExercisesPagePreparedRows
@@ -788,7 +789,8 @@ private fun ExercisePagerContent(
         val availableHeight = LocalConfiguration.current.screenHeightDp.dp
         val isHostPagePadded =
             (availableHeight - maxHeight) >= (hostPageInsetHeight - 0.5.dp)
-        val footerMaskHeight = if (isHostPagePadded) 18.dp else 32.dp
+        val footerMaskHeight =
+            if (isHostPagePadded) 18.dp else WorkoutPagerLayoutTokens.StepCounterBandHeight
         // A rest is a page too. Keep the exercise on its far side ready so landing
         // on rest never synchronously builds (or discards) the next table.
         val radius = minOf(2, pageItems.lastIndex)
@@ -945,7 +947,7 @@ private fun ExercisePageFooter(
 }
 
 @Composable
-private fun ExercisePageDots(pager: PagerState, count: Int, modifier: Modifier) {
+internal fun ExercisePageDots(pager: PagerState, count: Int, modifier: Modifier) {
     val selectedColor = MaterialTheme.colorScheme.onSurface
     val visible = minOf(count, 5)
     // Only the paint changes at the midpoint. Do not remeasure a column of dots.
@@ -1057,7 +1059,8 @@ private fun ExerciseStep(
         val rowHorizontalPadding = exerciseRowInset(compact)
         val itemSpacingDp = if (compact) 2.dp else 3.dp
         val supersetTitleGap = if (compact) 5.dp else 7.dp
-        val titleInset = (maxWidth * 0.15f - rowHorizontalPadding).coerceAtLeast(0.dp)
+        val titleInset = (WorkoutPagerLayoutTokens.ExercisePageTitleInset - rowHorizontalPadding)
+            .coerceAtLeast(0.dp)
         val pageTopInset = if (isHostPagePadded) {
             0.dp
         } else {

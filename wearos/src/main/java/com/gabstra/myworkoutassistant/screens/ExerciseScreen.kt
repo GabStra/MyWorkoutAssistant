@@ -2,6 +2,7 @@
 
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.composables.workoutPagerTitleTextStyle
 import com.gabstra.myworkoutassistant.composables.SeparatedText
 import android.content.Context
 import androidx.compose.foundation.background
@@ -55,18 +56,18 @@ import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.material3.MaterialTheme
 import com.gabstra.myworkoutassistant.composables.CustomDialogYesOnLongPress
 import com.gabstra.myworkoutassistant.composables.CustomHorizontalPager
-import com.gabstra.myworkoutassistant.composables.workout.pages.ExerciseAnimationPage
+import com.gabstra.myworkoutassistant.composables.workout.pages.ExerciseMovementsPage
 import com.gabstra.myworkoutassistant.composables.ExerciseDetail
 import com.gabstra.myworkoutassistant.composables.ExerciseEquipmentPickerOption
 import com.gabstra.myworkoutassistant.composables.ExerciseEquipmentPickerOverlay
 import com.gabstra.myworkoutassistant.composables.ExerciseIndicator
 import com.gabstra.myworkoutassistant.composables.FadingText
-import com.gabstra.myworkoutassistant.composables.fittedSetTitleStyle
 import com.gabstra.myworkoutassistant.composables.WorkoutStateHeader
 import com.gabstra.myworkoutassistant.composables.HeartRateCircularChart
 import com.gabstra.myworkoutassistant.composables.HeartRateStatus
 import com.gabstra.myworkoutassistant.composables.HrStatusBadge
 import com.gabstra.myworkoutassistant.composables.LocalPreviewCalories
+import com.gabstra.myworkoutassistant.composables.LocalSetTitleMaxLines
 import com.gabstra.myworkoutassistant.composables.SetContentBottom
 import com.gabstra.myworkoutassistant.composables.LocalTopOverlayController
 import com.gabstra.myworkoutassistant.composables.workout.pages.ControlsPage
@@ -78,6 +79,7 @@ import com.gabstra.myworkoutassistant.composables.workout.pages.CompletedReview
 import com.gabstra.myworkoutassistant.composables.workout.pages.PreviousSessionPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.PREVIEW_RUN_ROUTE
 import com.gabstra.myworkoutassistant.composables.workout.pages.RunningMapPage
+import com.gabstra.myworkoutassistant.composables.workout.pages.NotesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesSection
 import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesSectionPresentation
@@ -138,8 +140,6 @@ import java.lang.reflect.Field
 import java.time.LocalDateTime
 import java.util.UUID
 
-private val MovementPagerGestureGutter = 40.dp
-private val MovementViewportBottomSpacing = 12.5.dp
 
 internal enum class ExerciseHorizontalPage {
     BUTTONS,
@@ -414,20 +414,14 @@ internal fun ExerciseScreen(
                 compact -> 45.dp
                 else -> 50.dp
             }
-            val titleStyle = when {
-                maxLines == 1 -> MaterialTheme.typography.titleLarge
-                screenWidth < 220.dp -> MaterialTheme.typography.titleSmall
-                else -> MaterialTheme.typography.titleMedium
-            }.copy(fontWeight = if (detail) FontWeight.Medium else FontWeight.SemiBold)
+            val titleStyle = workoutPagerTitleTextStyle()
             val name = exercise.name.replace('\n', ' ')
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = titleInset)) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = titleInset)) {
                 FadingText(
                     text = name,
-                    maxLines = maxLines,
+                    maxLines = minOf(maxLines, LocalSetTitleMaxLines.current),
                     modifier = Modifier.fillMaxWidth(),
-                    style = if (detail) {
-                        fittedSetTitleStyle(name, titleStyle, constraints.maxWidth)
-                    } else titleStyle,
+                    style = titleStyle,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -577,35 +571,12 @@ internal fun ExerciseScreen(
                     }
 
                     ExerciseHorizontalPage.ANIMATION -> {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(
-                                        top = WorkoutPagerPageSafeAreaPadding.calculateTopPadding(),
-                                    )
-                            ) {
-                                ExerciseName(maxLines = 1)
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f)
-                                    .padding(
-                                        top = 5.dp,
-                                        bottom = MovementViewportBottomSpacing,
-                                    )
-                                    .clipToBounds()
-                            ) {
-                                ExerciseAnimationPage(
-                                    exercise = exercise,
-                                    isActive = horizontalPagerState.currentPage == pageIndex &&
-                                        !horizontalPagerState.isScrollInProgress,
-                                    dragRotationHorizontalInset = MovementPagerGestureGutter,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-                        }
+                        ExerciseMovementsPage(
+                            viewModel = viewModel,
+                            currentExercise = exercise,
+                            isActive = horizontalPagerState.currentPage == pageIndex &&
+                                !horizontalPagerState.isScrollInProgress,
+                        )
                     }
 
                     ExerciseHorizontalPage.INFO -> {
@@ -651,17 +622,8 @@ internal fun ExerciseScreen(
                     }
 
                     ExerciseHorizontalPage.NOTES -> {
-                        Box(modifier = Modifier.fillMaxSize().padding(
-                            top = WorkoutPagerHeaderReservedHeight,
-                            bottom = 20.dp,
-                        ).clipToBounds()) {
-                            TitledLinesPage(
-                                modifier = Modifier.fillMaxSize(),
-                                sections = listOf(TitledLinesSection(
-                                    stringResource(R.string.wear_info_notes), listOf(fullNote),
-                                    TitledLinesSectionPresentation.NOTE,
-                                )),
-                            )
+                        Box(modifier = pageModifier) {
+                            NotesPage(fullNote)
                         }
                     }
 

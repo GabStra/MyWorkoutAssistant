@@ -119,25 +119,28 @@ fun restoreExerciseMovementBackups(
     context: Context,
     movementBackups: List<ExerciseMovementBackup>,
 ) {
-    // Validate the entire incoming set before changing any live file.
-    val validated = movementBackups.map { movementBackup ->
-        val compressedJson = movementBackup.compressedJsonBytesOrNull()
-        if (compressedJson != null) {
-            movementBackup.movementRef to decompressToString(compressedJson)
-        } else {
-            val json = movementBackup.json
-                ?: throw IllegalArgumentException("Movement ${movementBackup.movementRef.movementId} has no payload.")
-            movementBackup.movementRef to json
-        }
-    }
-    validated.forEach { (ref, json) ->
+    // Validate the entire incoming set before changing any live file. Each payload is decompressed
+    // one at a time: holding them all costs several times the size of the received library.
+    movementBackups.forEach { movementBackup ->
+        val ref = movementBackup.movementRef
+        val json = movementBackup.compressedJsonBytesOrNull()?.let { decompressToString(it) }
+            ?: movementBackup.json
+            ?: throw IllegalArgumentException("Movement ${ref.movementId} has no payload.")
         require(ExerciseMovementRef.supports(ref)) { "Unsupported exercise movement format/version." }
         require(ref.contentHash.equals(ExerciseMovementRef.contentHashFor(json), ignoreCase = true)) {
             "Exercise movement content hash does not match the provided reference."
         }
         if (ref.format == ExerciseMovementBundleCodec.FORMAT) ExerciseMovementBundleCodec.decode(json)
     }
-    validated.forEach { (ref, json) -> ExerciseMovementStorage.writeMovementJson(context, ref, json) }
+    movementBackups.forEach { movementBackup ->
+        val ref = movementBackup.movementRef
+        val compressedJson = movementBackup.compressedJsonBytesOrNull()
+        if (compressedJson != null) {
+            ExerciseMovementStorage.writeCompressedMovementJsonBytes(context, ref, compressedJson)
+        } else {
+            ExerciseMovementStorage.writeMovementJson(context, ref, checkNotNull(movementBackup.json))
+        }
+    }
 }
 
 fun ExerciseMovementBackup.resolveMovementJson(): String? {

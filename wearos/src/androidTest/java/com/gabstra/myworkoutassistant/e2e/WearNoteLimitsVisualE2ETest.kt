@@ -211,7 +211,7 @@ class WearNoteLimitsVisualE2ETest {
         composeRule.onNodeWithTag("exercise-horizontal-pager").performTouchInput { swipeRight() }
         device.waitForIdle()
         composeRule.onNodeWithContentDescription("set timer").assertIsDisplayed()
-        composeRule.onNodeWithText("NOTES").assertIsDisplayed()
+        composeRule.onNodeWithText("Notes").assertIsDisplayed()
         composeRule.waitForIdle()
         assertTrue(device.takeScreenshot(File(directory, "full-note-top.png")))
         repeat(8) {

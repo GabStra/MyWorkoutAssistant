@@ -12,12 +12,13 @@ from dataclasses import replace
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from .contacts import two_bone
+from .contacts import out_of_the_chest, two_bone
 from .contracts import PoseTrack
 from .physics.grip_selection import SPARE_M, select_grip
 
 SIDE_ON_COSINE = .87     # the camera looks along the hip line to within 30 degrees
 TOE_OUT_DEG = 7.
+RESTING = .35            # an elbow or wrist this close to the floor, in upper-arm lengths, rests on it
 STANDING = .8            # vertical share of hip->ankle for at least one leg
 HANGING_DEG = 45.        # an arm that never leaves this cone below the shoulder is hanging
 ABDUCTION_STEP_DEG = 2.
@@ -90,6 +91,40 @@ def _arms(points, names, across, forward, sides, grip):
         if chosen.clearance_m >= 0.0 and chosen.spare_m >= SPARE_M:  # every wrist angle is tried first
             return out
     return points  # nothing clears nearer the body than the reconstruction put the arms
+
+
+def propped_forearms(pose: PoseTrack, view: np.ndarray) -> PoseTrack:
+    """A forearm lying on the floor under a chest that faces the camera runs ahead of the body.
+
+    Seen end on, the image is the same whether that forearm reaches towards the chest or behind the back,
+    and only the first holds a body up with the shoulder at rest. ``view`` is the camera's depth axis.
+    """
+    names, points = list(pose.joint_names), pose.joints
+    needed = [f"{side}_{part}" for side in ("left", "right") for part in ("shoulder", "elbow", "wrist", "hip")]
+    if not {*needed, "neck", "pelvis"} <= set(names):
+        return pose
+    at = lambda name: points[:, names.index(name)]
+    chest = _unit(out_of_the_chest(at("right_hip") - at("left_hip"), at("neck") - at("pelvis")))
+    if abs(float(np.median(chest @ view))) < SIDE_ON_COSINE:
+        return pose
+    floor = points[..., 1].min(axis=1)
+    out = points.copy()
+    for side in ("left", "right"):
+        elbow, wrist = at(f"{side}_elbow"), at(f"{side}_wrist")
+        near = RESTING * np.median(np.linalg.norm(elbow - at(f"{side}_shoulder"), axis=1))
+        if max(np.median(elbow[:, 1] - floor), np.median(wrist[:, 1] - floor)) > near:
+            continue
+        forearm = wrist - elbow
+        unseen = (forearm @ view)[:, None] * view
+        behind = np.median(np.sum(forearm * chest, axis=1))
+        ahead = np.median(np.sum((forearm - 2. * unseen) * chest, axis=1))
+        if behind >= 0 or ahead <= 0:
+            continue
+        for part in ("wrist", "hand"):
+            if f"{side}_{part}" in names:
+                joint = names.index(f"{side}_{part}")
+                out[:, joint] = points[:, joint] - 2. * ((points[:, joint] - elbow) @ view)[:, None] * view
+    return replace(pose, joints=out)
 
 
 def _frame(pose):

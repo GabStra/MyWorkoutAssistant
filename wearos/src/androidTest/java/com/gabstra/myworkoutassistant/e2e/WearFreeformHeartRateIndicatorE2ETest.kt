@@ -21,7 +21,6 @@ import com.gabstra.myworkoutassistant.services.FreeformHeartRateSourceState
 import com.gabstra.myworkoutassistant.services.FreeformHeartRateStatus
 import com.gabstra.myworkoutassistant.services.FreeformRecordingState
 import com.gabstra.myworkoutassistant.services.FreeformRecordingStatus
-import com.gabstra.myworkoutassistant.services.HeartRateTimeBase
 import com.gabstra.myworkoutassistant.services.withHeartRateSourceStateUpdate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -107,10 +106,6 @@ class WearFreeformHeartRateIndicatorE2ETest {
         val mapped = FreeformHeartRateSampleMapper.toSample(
             sample = reading,
             source = source,
-            timeBase = HeartRateTimeBase(
-                epochAtAnchorMs = 1_700_000_000_000L,
-                elapsedAtAnchorNanos = 5_000_000_000L,
-            ),
             arrivalEpochMs = 1_700_000_010_000L,
             arrivalElapsedNanos = 15_000_000_000L,
             previousElapsedNanos = null,

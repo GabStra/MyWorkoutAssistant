@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.sync
 
 import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -38,5 +39,22 @@ class SensorSessionSyncWorkerQueueTest {
         assertEquals(ExistingWorkPolicy.REPLACE, sweep.existingWorkPolicy)
         assertNotEquals(sweep.uniqueName, session.uniqueName)
         assertNotEquals(SensorSessionSyncWorkQueue.LEGACY_UNIQUE_WORK_NAME, sweep.uniqueName)
+    }
+
+    @Test
+    fun `a transfer waiting in retry backoff is restarted but a running one is kept`() {
+        val id = UUID.randomUUID()
+        val waiting = listOf(WorkInfo.State.ENQUEUED to 7)
+        val running = listOf(WorkInfo.State.RUNNING to 7)
+        val firstAttempt = listOf(WorkInfo.State.ENQUEUED to 0)
+
+        assert(SensorSessionSyncWorkQueue.isWaitingInBackoff(waiting))
+        assert(!SensorSessionSyncWorkQueue.isWaitingInBackoff(running))
+        assert(!SensorSessionSyncWorkQueue.isWaitingInBackoff(firstAttempt))
+        assert(!SensorSessionSyncWorkQueue.isWaitingInBackoff(emptyList()))
+        assertEquals(
+            ExistingWorkPolicy.REPLACE,
+            SensorSessionSyncWorkQueue.forSession(id, restartBackedOff = true).existingWorkPolicy,
+        )
     }
 }

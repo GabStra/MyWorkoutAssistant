@@ -171,6 +171,10 @@ import com.gabstra.myworkoutassistant.shared.fromBackupJsonToAppBackup
 import com.gabstra.myworkoutassistant.shared.fromJSONToWorkoutPlanPackage
 import com.gabstra.myworkoutassistant.shared.fromWorkoutStoreToJSON
 import com.gabstra.myworkoutassistant.shared.motion.restoreExerciseMovementBackups
+import com.gabstra.myworkoutassistant.shared.PlanUpdatePackage
+import com.gabstra.myworkoutassistant.shared.PlanUpdateStatus
+import com.gabstra.myworkoutassistant.shared.fromJSONToPlanUpdatePackage
+import com.gabstra.myworkoutassistant.shared.planUpdate
 import com.gabstra.myworkoutassistant.shared.motion.requireExerciseMovementPayloads
 import com.gabstra.myworkoutassistant.shared.sanitizeRestPlacementInSetHistoriesByWorkoutAndExercise
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
@@ -798,6 +802,8 @@ fun MyWorkoutAssistantNavHost(
     var importPlanResultMessage by remember { mutableStateOf<String?>(null) }
     var pendingHistoryImport by remember { mutableStateOf<PendingWorkoutHistoryImport?>(null) }
     var isImportingHistory by remember { mutableStateOf(false) }
+    var pendingPlanUpdate by remember { mutableStateOf<PlanUpdatePackage?>(null) }
+    var isApplyingPlanUpdate by remember { mutableStateOf(false) }
 
     val workoutStorePickerLauncher =
         rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -854,6 +860,10 @@ fun MyWorkoutAssistantNavHost(
                             }
                             BackupFileType.UNKNOWN -> {
                                 appViewModel.showOperationError(resources.getString(R.string.main_file_not_valid_plan_package))
+                                return@let
+                            }
+                            BackupFileType.PLAN_UPDATE -> {
+                                pendingPlanUpdate = fromJSONToPlanUpdatePackage(content)
                                 return@let
                             }
                             BackupFileType.WORKOUT_PLAN_PACKAGE -> Unit
@@ -1090,6 +1100,51 @@ fun MyWorkoutAssistantNavHost(
             dismissText = resources.getString(R.string.common_cancel),
             onDismissButton = { if (!isImportingHistory) pendingHistoryImport = null },
             confirmEnabled = !isImportingHistory,
+        )
+    }
+
+    pendingPlanUpdate?.let { update ->
+        val preview = remember(update) { appViewModel.workoutStore.planUpdate(update) }
+        val applicable = preview.rows.count { it.status == PlanUpdateStatus.APPLY }
+        StandardDialog(
+            onDismissRequest = { if (!isApplyingPlanUpdate) pendingPlanUpdate = null },
+            title = resources.getString(R.string.plan_update_title),
+            body = {
+                com.gabstra.myworkoutassistant.composables.PlanUpdateSummary(
+                    rows = preview.rows,
+                    definitionNames = (appViewModel.workoutStore.exerciseDefinitions +
+                        update.library?.exerciseDefinitions.orEmpty()).associate { it.id.toString() to it.name },
+                )
+            },
+            confirmText = resources.getString(R.string.plan_update_apply, applicable),
+            onConfirm = {
+                if (!isApplyingPlanUpdate) {
+                    isApplyingPlanUpdate = true
+                    scope.launch {
+                        try {
+                            val applied = appViewModel.applyPlanUpdate(update)
+                            pendingPlanUpdate = null
+                            Toast.makeText(
+                                context,
+                                resources.getString(R.string.plan_update_done, applied),
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        } catch (e: Exception) {
+                            appViewModel.showOperationError(
+                                e.toMainActivityErrorMessage(
+                                    intro = resources.getString(R.string.plan_update_error),
+                                    fallbackDetail = resources.getString(R.string.main_review_profile_and_file)
+                                )
+                            )
+                        } finally {
+                            isApplyingPlanUpdate = false
+                        }
+                    }
+                }
+            },
+            dismissText = resources.getString(R.string.common_cancel),
+            onDismissButton = { if (!isApplyingPlanUpdate) pendingPlanUpdate = null },
+            confirmEnabled = applicable > 0 && !isApplyingPlanUpdate,
         )
     }
 

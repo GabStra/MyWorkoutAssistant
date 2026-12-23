@@ -28,7 +28,6 @@ import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.presentation.theme.baseline
 import com.gabstra.myworkoutassistant.presentation.theme.darkScheme
 import com.gabstra.myworkoutassistant.preview.WearDevicePreviews
-import com.gabstra.myworkoutassistant.samsung.samsungHeartRatePermission
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
@@ -106,14 +105,8 @@ internal fun PermissionRequestDialog(
 internal fun missingWorkoutPermissions(
     context: Context,
     heartRateSource: HeartRateSource,
-    useSamsungHeartRate: Boolean = false,
 ): List<String> = buildList {
     when {
-        // Samsung Health raw trackers (developer-mode HealthPlatform).
-        useSamsungHeartRate && heartRateSource == HeartRateSource.WATCH_SENSOR -> {
-            add(samsungHeartRatePermission(context))
-            add(Manifest.permission.ACTIVITY_RECOGNITION)
-        }
         heartRateSource == HeartRateSource.WATCH_SENSOR -> add(
             if (Build.VERSION.SDK_INT >= 36) "android.permission.health.READ_HEART_RATE"
             else Manifest.permission.BODY_SENSORS,
@@ -140,8 +133,7 @@ internal fun workoutPermissionMessage(permissions: List<String>): String {
     val optionalFooter = stringResource(R.string.components_permission_optional_footer)
     val heartRateRequested = permissions.any {
         it == Manifest.permission.BODY_SENSORS ||
-            it == "android.permission.health.READ_HEART_RATE" ||
-            it == "com.samsung.android.hardware.sensormanager.permission.READ_ADDITIONAL_HEALTH_DATA"
+            it == "android.permission.health.READ_HEART_RATE"
     }
     return buildList {
         if (heartRateRequested) add(heartRateMessage)
@@ -158,7 +150,6 @@ internal fun workoutPermissionMessage(permissions: List<String>): String {
         }
         // Movement is the reason for ACTIVITY_RECOGNITION when GPS is part of this request, or
         // when it is the standalone optional step permission (a mid-recording grant recovery).
-        // A Samsung Health request already explains it as part of the heart-rate access.
         if (Manifest.permission.ACTIVITY_RECOGNITION in permissions &&
             (Manifest.permission.ACCESS_FINE_LOCATION in permissions || !heartRateRequested)
         ) {

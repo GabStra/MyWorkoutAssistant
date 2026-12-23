@@ -106,13 +106,11 @@
 <string name="chart_hr_source_sensor">Sensor</string>
 <string name="chart_hr_source_unknown">—</string>
 <string name="chart_cd_change_hr_source">Change heart-rate source</string>
-<string name="wear_freeform_heart_rate_source_samsung">Samsung Health</string>
-<string name="wear_freeform_heart_rate_source_samsung_note">Samsung Health permissions are requested when recording starts.</string>
 <string name="wear_freeform_heart_rate_source_polar">Polar</string>
 <string name="wear_freeform_heart_rate_source_whoop">WHOOP</string>
 <string name="wear_freeform_heart_rate_source_external_note">Configured on the phone. Bluetooth is used during recording.</string>
 <string name="wear_freeform_heart_rate_source_selected_unavailable">%1$s is selected but unavailable. Configure it in the phone app or choose another source.</string>
-<string name="wear_freeform_heart_rate_sources_note">Every source you turn on is recorded separately, including watch sensor and Samsung Health together.</string>
+<string name="wear_freeform_heart_rate_sources_note">Every source you turn on is recorded separately.</string>
 <string name="wear_freeform_heart_rate_live_source_header">Live indicator source</string>
 <string name="wear_freeform_hr_source_unavailable">%1$s is unavailable for freeform recording.</string>
 <string name="wear_freeform_hr_permission_required">Heart-rate permissions are requested when recording starts.</string>
@@ -244,9 +242,6 @@
 <string name="page_controls_calories_off">Estimate hidden</string>
 <string name="page_controls_live_heart_rate">Live heart rate</string>
 <string name="page_controls_hr_source_hint">%1$s · tap for %2$s</string>
-<string name="page_controls_samsung_heart_rate">Samsung heart rate</string>
-<string name="page_controls_samsung_hr_on">Raw sensor via Samsung Health</string>
-<string name="page_controls_samsung_hr_off">Standard watch sensor</string>
 <string name="page_controls_record_motion">Record motion</string>
 <string name="freeform_capture_record">Record freeform session</string>
 <string name="freeform_capture_recording">Recording sensor data — tap to stop</string>
@@ -276,6 +271,9 @@
 <string name="freeform_recording_stop">Stop recording</string>
 <string name="freeform_recording_start">Start recording</string>
 <string name="freeform_recording_done">Done</string>
+<string name="freeform_stopwatch_title">Stopwatch</string>
+<string name="freeform_stopwatch_stop">Stop</string>
+<string name="freeform_stopwatch_stop_message">Stop and save this time?</string>
 <string name="freeform_recording_in_progress_entry">Recording in progress</string>
 <string name="freeform_recording_stop_before_workout">Stop the freeform recording before starting a workout.</string>
 <string name="freeform_recording_exit_title">Leave recording?</string>
@@ -368,7 +366,7 @@
 <string name="page_header_round">ROUND</string>
 <string name="page_plates_title">Barbell guide</string>
 <string name="page_plates_not_available">Not available</string>
-<string name="page_plates_target">Target %1$s</string>
+<string name="page_plates_target">Target %1$s kg</string>
 <string name="page_plates_cd_change_loaded_plates">Change loaded plates</string>
 <string name="page_plates_already_loaded">Barbell already loaded</string>
 <string name="page_plates_step">Step %1$d/%2$d</string>
@@ -388,6 +386,4 @@
 <string name="completion_recovery_apply_title">Apply recorded session?</string>
 <string name="completion_recovery_apply_message">The session may have changed sets you later edited. Applying uses recorded results and can replace later edits. History stays saved.</string>
 <string name="completion_recovery_apply">Apply recorded session</string>
-<string name="wear_freeform_samsung_unavailable">Samsung Health is unavailable. Select the watch sensor or another source for freeform sessions.</string>
-<string name="wear_freeform_samsung_no_data">No Samsung heart rate. Check permissions and developer mode, or use Watch sensor.</string>
 </resources>

@@ -5,7 +5,7 @@ itself: all source and support questions, then (server stopped) detection, FECO 
 fits, then the output reviews. A second server of the same model stays on the second card throughout where memory
 allows: it takes overflow questions and reviews each fit as it ends; without it, reviews wait for the last phase.
 An exercise whose accepted window fails to reconstruct, or whose fit or output review is rejected, goes round again
-with another window (the same cap as for rejected sources).
+with its next source, then with other windows (the same cap as for rejected sources).
 
 The launcher is the only GPU user: up to ``--prepare-jobs`` exercises are prepared side by side (frame cuts,
 decoding and vision reviews overlap; detection, FECO and reconstruction take turns on the card, with one warm
@@ -186,7 +186,7 @@ def _kill(process: subprocess.Popen) -> None:
 def _outcome(folder: Path, key: str, code: int, contract: dict, skip_review: bool) -> dict:
     skeleton = folder / "output" / slugify(key) / "wear" / "skeleton.preview.json"
     if code != EXIT_OK:
-        return {"status": "failed", "reason": f"generate exited {code}"}
+        return {"status": "failed", "reason": generate.no_good_video(folder) or f"generate exited {code}"}
     if not skeleton.is_file():
         return {"status": "failed", "reason": "no accepted skeleton"}
     if not skip_review:
@@ -440,6 +440,7 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
                 refused[key] = generate.fit_rejections(folder)
                 retry.append(key)
                 return
+            outcome["reason"] = generate.no_good_video(folder) or outcome["reason"]
         if problems.get(key) and outcome["status"] != "completed":
             outcome["reason"] = f"{outcome['reason']}; {problems[key]}"
         update(key, {**outcome, "timings": spent.get(key, {})})

@@ -417,10 +417,6 @@ class FreeformRecordingLifecycleTest {
         val mapped = FreeformHeartRateSampleMapper.toSample(
             sample = reading,
             source = watch,
-            timeBase = HeartRateTimeBase(
-                epochAtAnchorMs = 1_700_000_000_000L,
-                elapsedAtAnchorNanos = 5_000_000_000L,
-            ),
             arrivalEpochMs = 1_700_000_010_000L,
             arrivalElapsedNanos = 15_000_000_000L,
             previousElapsedNanos = null,

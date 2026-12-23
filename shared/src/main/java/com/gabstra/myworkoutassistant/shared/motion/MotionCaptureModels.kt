@@ -78,7 +78,9 @@ data class MotionCaptureSensorConfig(
     /** Optional freeform running summary; absent for older sessions or without a location fix. */
     val runSummary: MotionCaptureRunSummary? = null,
     /** HR-based estimate for a freeform session, absent when no estimate was available. */
-    val freeformCaloriesKcal: Int? = null
+    val freeformCaloriesKcal: Int? = null,
+    /** Freeform stopwatch times in the order they were recorded; null when none were taken. */
+    val stopwatchRecordsMillis: List<Long>? = null
 )
 
 data class MotionCaptureRunSummary(

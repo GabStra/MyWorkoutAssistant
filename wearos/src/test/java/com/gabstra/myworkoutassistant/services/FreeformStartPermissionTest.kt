@@ -7,7 +7,6 @@ import android.hardware.Sensor
 import android.hardware.SensorManager
 import androidx.core.content.edit
 import com.gabstra.myworkoutassistant.data.FreeformSensorPreferences
-import com.gabstra.myworkoutassistant.repository.SamsungHeartRatePreferences
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -37,7 +36,6 @@ class FreeformStartPermissionTest {
         shadowOf(application).denyPermissions(Manifest.permission.ACTIVITY_RECOGNITION)
         context.getSharedPreferences(FreeformSensorPreferences.PREFS_NAME, Context.MODE_PRIVATE)
             .edit { clear() }
-        SamsungHeartRatePreferences.setSamsungHeartRateEnabled(context, false)
     }
 
     private fun addStepDetector() {

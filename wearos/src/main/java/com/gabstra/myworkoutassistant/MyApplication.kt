@@ -13,6 +13,7 @@ import com.gabstra.myworkoutassistant.shared.datalayer.SyncUiGateRuntime
 import com.gabstra.myworkoutassistant.sync.HistoricalHistoryRecoveryQueue
 import com.gabstra.myworkoutassistant.sync.HistoricalHistoryRecoveryWorker
 import com.gabstra.myworkoutassistant.sync.HistoryInventoryRequestWorker
+import com.gabstra.myworkoutassistant.sync.SensorSessionSyncWorker
 import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +55,7 @@ class MyApplication : Application() {
         super.onCreate()
         SyncUiGateRuntime.install(this)
         HistoryInventoryRequestWorker.schedule(this)
+        SensorSessionSyncWorker.schedulePeriodicSweep(this)
         if (HistoricalHistoryRecoveryQueue.pending(this).isNotEmpty()) {
             HistoricalHistoryRecoveryWorker.enqueue(this)
         }

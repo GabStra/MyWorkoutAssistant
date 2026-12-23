@@ -58,6 +58,8 @@ internal enum class FreeformHorizontalPage {
     // rightward swipe reveals the settings page, matching the workout pager's mental model.
     CONTROLS,
     RECORDING,
+    // Right of the recording page, and only while a recording is running.
+    STOPWATCH,
 }
 
 /**

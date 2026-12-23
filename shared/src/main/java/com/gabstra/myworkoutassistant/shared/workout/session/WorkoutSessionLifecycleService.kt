@@ -184,11 +184,11 @@ internal class WorkoutSessionLifecycleService(
                 .filter { row ->
                     if (legacy) {
                         (row.equipmentIdSnapshot == null || row.equipmentIdSnapshot == exercise.equipmentId) &&
-                            (row.exerciseDefinitionIdSnapshot == null || row.exerciseDefinitionIdSnapshot == exercise.exerciseDefinitionId) &&
+                            (row.exerciseDefinitionIdSnapshot == null || exercise.performedAs(row.exerciseDefinitionIdSnapshot)) &&
                             (row.exerciseTypeSnapshot == null || row.exerciseTypeSnapshot == exercise.exerciseType.name)
                     } else {
                         row.equipmentIdSnapshot == exercise.equipmentId &&
-                            row.exerciseDefinitionIdSnapshot == exercise.exerciseDefinitionId &&
+                            exercise.performedAs(row.exerciseDefinitionIdSnapshot) &&
                             row.exerciseTypeSnapshot == exercise.exerciseType.name
                     }
                 }
@@ -197,7 +197,7 @@ internal class WorkoutSessionLifecycleService(
                     val sourceWorkout = workoutVersionsById[history.workoutId] ?: return@filter true
                     val sourceExercise = flattenExercises(sourceWorkout).firstOrNull { it.id == row.exerciseId }
                         ?: return@filter false
-                    sourceExercise.exerciseDefinitionId == exercise.exerciseDefinitionId &&
+                    exercise.performedAs(sourceExercise.exerciseDefinitionId) &&
                         sourceExercise.exerciseType == exercise.exerciseType &&
                         sourceExercise.equipmentId == exercise.equipmentId
                 }

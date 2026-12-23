@@ -1758,6 +1758,7 @@ fun ExerciseForm(
                                 RunningPrescription(runningEnvironment.value, runningTargetType.value, canonicalValue)
                             } else null,
                             exerciseDefinitionId = exercise?.exerciseDefinitionId,
+                            previousDefinitionId = exercise?.previousDefinitionId,
                             nameOverride = linkedDefinition?.let { definition ->
                                 nameState.value.trim().takeIf { it != definition.name }
                             },

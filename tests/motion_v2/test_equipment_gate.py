@@ -51,3 +51,10 @@ def test_search_rejects_an_accepted_video_with_other_equipment():
     outcome = search_sources([source], "split_squat", Client(), lambda s: [Window(0, 5)],
                              lambda s, w: [b""], contract=contract("DUMBBELLS"))
     assert outcome.accepted is None and "equipment mismatch" in outcome.exclusions["a"]
+
+
+def test_arms_that_open_sideways_need_a_camera_that_can_see_it():
+    context = {"primaryEquipment": {"type": "DUMBBELLS"}, "exerciseDefinition": {"armPath": "out_to_sides"}}
+
+    assert equipment.mismatch({"motionContext": context}, seen("dumbbell", 2, side=True))
+    assert not equipment.mismatch({"motionContext": context}, seen("dumbbell", 2))

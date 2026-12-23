@@ -340,6 +340,8 @@
 <string name="sensor_profile_line">Profile: %1$s</string>
 <string name="sensor_profile_unknown">Unknown profile (deleted)</string>
 <string name="sensor_export_cd">Export session as zip</string>
+    <string name="sensor_export_all_cd">Export all sessions as zips</string>
+    <string name="sensor_export_all_done">Exported %1$d of %2$d sessions to the app files folder.</string>
 <string name="sensor_not_on_phone">Sensor session files are not on this phone.</string>
 <string name="sensor_path_copied">Path copied.</string>
 <string name="sensor_share_chooser">Share sensor session</string>
@@ -349,6 +351,7 @@
 <string name="sensor_status_line">Status: %1$s</string>
 <string name="sensor_session_dir_line">Session: %1$s</string>
 <string name="sensor_segments_title">Segments (%1$d)</string>
+<string name="sensor_stopwatch_title">Stopwatch (%1$d)</string>
 <string name="sensor_exported_title">Session exported</string>
 <string name="sensor_copy_path">Copy path</string>
 <string name="sensor_share">Share</string>
@@ -767,4 +770,19 @@
     <string name="main_restore_replace_title">Replace data from backup?</string>
     <string name="main_restore_replace_body">The selected backup replaces the shared workout library and the included profiles’ settings and history. Local changes and sessions missing from the backup will be lost. Other profiles are not deleted. Save a current backup first if you need to keep those changes.</string>
     <string name="main_restore_replace_confirm">Restore and replace</string>
+    <string name="plan_update_title">Update saved workouts</string>
+    <string name="plan_update_apply">Apply %1$d changes</string>
+    <string name="plan_update_done">%1$d changes applied</string>
+    <string name="plan_update_error">The update could not be applied</string>
+    <string name="plan_update_status_apply">will change</string>
+    <string name="plan_update_status_already">already done</string>
+    <string name="plan_update_status_changed">edited since, left as is</string>
+    <string name="plan_update_status_missing">not found</string>
+    <string name="plan_update_status_incompatible">cannot be applied</string>
+    <string name="plan_update_field_auto_start">Auto start</string>
+    <string name="plan_update_field_auto_stop">Auto stop</string>
+    <string name="plan_update_field_exercise">Exercise</string>
+    <string name="plan_update_field_rep_counting">Rep counting</string>
+    <string name="plan_update_field_cue">Cue</string>
+    <string name="plan_update_value_unset">not set</string>
 </resources>

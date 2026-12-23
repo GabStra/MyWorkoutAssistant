@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -82,19 +85,31 @@ internal fun setValueStyle(compactLevel: Int = 0): TextStyle {
 }
 
 /** Center the measured stack, shrinking gaps before requiring scrolling on small watches. */
-internal object SetDetailArrangement : Arrangement.Vertical {
+internal class CenteredSetArrangement(
+    private val maxGap: Dp,
+    // Raise the stack while there is spare height: the header sits closer to it than the heart rate.
+    private val lift: Dp = 0.dp,
+) : Arrangement.Vertical {
     override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
         if (sizes.isEmpty()) return
         val spare = (totalSize - sizes.sum()).coerceAtLeast(0)
         val gapCount = sizes.size - 1
-        val gap = minOf(6.dp.roundToPx(), spare / gapCount.coerceAtLeast(1))
-        var y = (spare - gap * gapCount) / 2
+        val gap = minOf(maxGap.roundToPx(), spare / gapCount.coerceAtLeast(1))
+        var y = ((spare - gap * gapCount) / 2 - lift.roundToPx()).coerceAtLeast(0)
         for (index in sizes.indices) {
             outPositions[index] = y
             y += sizes[index] + gap
         }
     }
 }
+
+internal val SetDetailArrangement = CenteredSetArrangement(maxGap = 6.dp)
+
+/** Title, timer, calories and load/goal of a timed set, all separated by the same gap. */
+private val TimedSetArrangement = CenteredSetArrangement(maxGap = 10.dp, lift = 4.dp)
+
+/** Lines the exercise title may use; a timed set drops to one when its content does not fit. */
+internal val LocalSetTitleMaxLines = compositionLocalOf { Int.MAX_VALUE }
 
 // The cue lives outside the scroll mask, but follows the last row rather than the screen edge.
 internal val SetContentBottom = HorizontalAlignmentLine(::maxOf)
@@ -111,6 +126,7 @@ internal fun SetDetailContent(
     scroll: ScrollState = rememberScrollState(),
     editing: Boolean = false,
     scrollModifier: Modifier = Modifier,
+    arrangement: Arrangement.Vertical = SetDetailArrangement,
     content: @Composable (Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -129,7 +145,7 @@ internal fun SetDetailContent(
             val heights = IntArray(rows.size) { rows[it].height }
             val height = maxOf(constraints.minHeight, heights.sum())
             val positions = IntArray(rows.size)
-            with(SetDetailArrangement) { arrange(height, heights, positions) }
+            with(arrangement) { arrange(height, heights, positions) }
             val bottom = if (rows.isEmpty()) 0 else positions.last() + heights.last()
             layout(constraints.maxWidth, height, mapOf(SetContentBottom to bottom)) {
                 rows.forEachIndexed { index, row ->
@@ -137,27 +153,6 @@ internal fun SetDetailContent(
                 }
             }
         }
-    }
-}
-
-/** Only trade title size for a complete name. Otherwise keep the normal marquee size. */
-@Composable
-internal fun fittedSetTitleStyle(text: String, style: TextStyle, widthPx: Int): TextStyle {
-    val measurer = rememberTextMeasurer()
-    return remember(text, style, widthPx, measurer) {
-        val floor = maxOf(12f, style.fontSize.value - 3f)
-        (0..6).firstNotNullOfOrNull { step ->
-            val size = style.fontSize.value - step * 0.5f
-            if (size < floor) return@firstNotNullOfOrNull null
-            val candidate = style.copy(fontSize = size.sp)
-            val layout = measurer.measure(
-                text = text,
-                style = candidate,
-                maxLines = 2,
-                constraints = Constraints(maxWidth = widthPx),
-            )
-            candidate.takeUnless { layout.hasVisualOverflow }
-        } ?: style
     }
 }
 
@@ -201,17 +196,27 @@ internal fun TimedSetContent(
     goal: String?,
     loadModifier: Modifier,
     extraInfo: @Composable () -> Unit,
-    hasLiveCalories: Boolean = false,
+    setId: UUID,
+    calories: (@Composable (showLabel: Boolean) -> Unit)? = null,
     timer: @Composable (Modifier, Boolean) -> Unit,
 ) {
     val hasMetrics = load != null || goal != null
-    SetDetailContent { viewportHeight ->
-        val compact = (hasMetrics || hasLiveCalories) && viewportHeight < 115.dp
+    val scroll = rememberScrollState()
+    var tight by remember(setId) { mutableStateOf(false) }
+    LaunchedEffect(scroll, setId) {
+        snapshotFlow { scroll.viewportSize > 0 && scroll.maxValue > 0 }.collect { overflows ->
+            if (overflows) tight = true
+        }
+    }
+    SetDetailContent(scroll = scroll, arrangement = TimedSetArrangement) { viewportHeight ->
+        val compact = (hasMetrics || calories != null) && viewportHeight < 115.dp
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            title()
+            CompositionLocalProvider(LocalSetTitleMaxLines provides if (tight) 1 else Int.MAX_VALUE) {
+                title()
+            }
             if (!hasMetrics) extraInfo()
         }
         // Keep the gaps stable when the start button disappears.
@@ -220,7 +225,8 @@ internal fun TimedSetContent(
             compact -> CompactTimerActionHeight
             else -> WearSecondaryIconButtonHitBoxSize
         }
-        timer(Modifier.fillMaxWidth().padding(top = if (compact) 0.dp else 2.dp).heightIn(min = timerHeight), compact)
+        timer(Modifier.fillMaxWidth().heightIn(min = timerHeight), compact)
+        calories?.invoke(!tight)
         if (hasMetrics) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

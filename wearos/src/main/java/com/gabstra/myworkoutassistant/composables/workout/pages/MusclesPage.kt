@@ -56,13 +56,9 @@ fun MusclesPage(
     Column(
         modifier = Modifier.fillMaxSize(),
     ) {
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 22.5.dp),
+        WorkoutPagerTitle(
             text = stringResource(R.string.components_muscle_groups_title),
-            style = workoutPagerTitleTextStyle(),
-            textAlign = TextAlign.Center
+            modifier = Modifier.padding(horizontal = 22.5.dp),
         )
 
         if (muscleGroups.isEmpty() && secondaryMuscleGroups.isEmpty()) {

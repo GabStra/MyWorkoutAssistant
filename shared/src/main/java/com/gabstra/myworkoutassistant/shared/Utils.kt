@@ -265,6 +265,7 @@ enum class BackupFileType {
     INCREMENTAL_APP_BACKUP,
     EXERCISE_LIBRARY_PACKAGE,
     WORKOUT_PLAN_PACKAGE,
+    PLAN_UPDATE,
     WORKOUT_STORE,
     UNKNOWN
 }
@@ -293,6 +294,9 @@ fun detectBackupFileType(json: String): BackupFileType {
         }
         if (format == APP_BACKUP_ARCHIVE_FORMAT) {
             return BackupFileType.INCREMENTAL_APP_BACKUP
+        }
+        if (format == PLAN_UPDATE_FORMAT) {
+            return BackupFileType.PLAN_UPDATE
         }
         if (format == EXERCISE_LIBRARY_PACKAGE_FORMAT) {
             return BackupFileType.EXERCISE_LIBRARY_PACKAGE

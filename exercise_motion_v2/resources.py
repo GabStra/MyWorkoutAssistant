@@ -28,7 +28,7 @@ _WAITING: list[str | None] = []  # stage of every thread waiting for a card
 _EXPECTED: set[tuple[str, str]] = set()  # (work item, stage) announced but not yet at a card
 _LOCAL = threading.local()
 _PLACED: dict[str, tuple[int, ...]] = {}  # phase overrides of the stage cards
-_RELEASERS: dict[str, Callable[[int], None]] = {}  # models we keep loaded, by owner
+_RELEASERS: dict[tuple[str, str], Callable[[int], None]] = {}  # models we keep loaded, by (owner, model)
 # Free memory wanted before a job (MiB). Estimates: too little only costs an eviction or a wait, since the
 # job is then attempted anyway and an out-of-memory failure is retried alone.
 DETECT_MIB, FECO_MIB, GVHMR_LOAD_MIB, GVHMR_JOB_MIB = 2500, 4000, 7000, 2500
@@ -37,13 +37,16 @@ WAIT_S, POLL_S = 300.0, 5.0
 Result = TypeVar("Result")
 
 
-def on_release(owner: str, release: Callable[[int], None]) -> None:
-    """``release(card)`` unloads ``owner``'s model there; called only while this thread holds the card."""
-    _RELEASERS[owner] = release
+def on_release(owner: str, release: Callable[[int], None], model: str = "") -> None:
+    """``release(card)`` unloads ``owner``'s model there; called only while this thread holds the card.
+
+    ``model`` tells apart several models one owner keeps; making room for the owner's job unloads none of them.
+    """
+    _RELEASERS[owner, model] = release
 
 
 def release(card: int, keep: str | None = None) -> None:
-    for owner, unload in list(_RELEASERS.items()):
+    for (owner, _), unload in list(_RELEASERS.items()):
         if owner != keep:
             try:
                 unload(card)

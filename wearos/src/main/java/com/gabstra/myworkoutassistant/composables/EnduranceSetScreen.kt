@@ -358,67 +358,50 @@ fun EnduranceSetScreen (
                 viewModel.feedLiveCalorieSample(latestHeartRate, displayMillis.toLong())
             }
         }
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            SetTimerRow(seconds = displayMillis / 1000, action = action, compact = compact && hasLiveCalories) { timerStyle ->
-                TimeViewer(
-                    modifier = Modifier.combinedClickable(
-                        onClick = {},
-                        onLongClick = {
-                            if (showStartButton) {
-                                setTimerEditMode(!isTimerInEditMode)
-                                updateInteractionTime()
-                                hapticsViewModel.doGentleVibration()
-                            }
-                        },
-                        onDoubleClick = {}
-                    ),
-                    seconds = displayMillis / 1000,
-                    style = timerStyle,
-                    color = if (overLimit) Green else MaterialTheme.colorScheme.onBackground,
-                )
+        SetTimerRow(seconds = displayMillis / 1000, action = action, compact = compact && hasLiveCalories) { timerStyle ->
+            TimeViewer(
+                modifier = Modifier.combinedClickable(
+                    onClick = {},
+                    onLongClick = {
+                        if (showStartButton) {
+                            setTimerEditMode(!isTimerInEditMode)
+                            updateInteractionTime()
+                            hapticsViewModel.doGentleVibration()
+                        }
+                    },
+                    onDoubleClick = {}
+                ),
+                seconds = displayMillis / 1000,
+                style = timerStyle,
+                color = if (overLimit) Green else MaterialTheme.colorScheme.onBackground,
+            )
+        }
+    }
+
+    @Composable
+    fun EnduranceCalories(showLabel: Boolean) {
+        BoxWithConstraints {
+            val size = if (maxWidth < 190.dp) 11.sp else 12.sp
+            val metricStyle = MaterialTheme.typography.numeralMicro.let { style ->
+                if (calorieRowGoal == null) style
+                else style.copy(fontSize = size, lineHeight = size * NumericLineHeightScale)
             }
-            if (hasLiveCalories) {
-                BoxWithConstraints {
-                    val size = if (maxWidth < 190.dp) 11.sp else 12.sp
-                    val metricStyle = MaterialTheme.typography.numeralMicro.let { style ->
-                        if (calorieRowGoal == null) style
-                        else style.copy(fontSize = size, lineHeight = size * NumericLineHeightScale)
-                    }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                LiveCalories(liveCaloriesKcal, showLabel, metricStyle)
+                if (calorieRowGoal != null) {
+                    SetValueSection(
+                        label = stringResource(R.string.set_label_goal),
+                        headerStyle = MaterialTheme.typography.bodyExtraSmall,
                     ) {
-                        SetValueSection(
-                            label = stringResource(R.string.set_label_calories),
-                            headerStyle = MaterialTheme.typography.bodyExtraSmall,
-                        ) {
-                            TightNumericText(
-                                text = styledMetricSuffixes(
-                                    stringResource(R.string.set_calories_value, liveCaloriesKcal),
-                                    MaterialTheme.colorScheme.tertiaryContent, "kcal",
-                                ),
-                                style = metricStyle,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
-                        if (calorieRowGoal != null) {
-                            SetValueSection(
-                                label = stringResource(R.string.set_label_goal),
-                                headerStyle = MaterialTheme.typography.bodyExtraSmall,
-                            ) {
-                                TightNumericText(
-                                    text = styledMetricSuffixes(
-                                        calorieRowGoal, MaterialTheme.colorScheme.tertiaryContent, "cal", "km", "m",
-                                    ),
-                                    style = metricStyle,
-                                )
-                            }
-                        }
+                        TightNumericText(
+                            text = styledMetricSuffixes(
+                                calorieRowGoal, MaterialTheme.colorScheme.tertiaryContent, "cal", "km", "m",
+                            ),
+                            style = metricStyle,
+                        )
                     }
                 }
             }
@@ -719,7 +702,10 @@ fun EnduranceSetScreen (
                         equipment?.formatWeight(weight) ?: stringResource(R.string.components_weight_kg, formatWeight(weight))
                     },
                     goal = if (calorieRowGoal == null) goal else null,
-                    hasLiveCalories = hasLiveCalories,
+                    setId = set.id,
+                    calories = if (hasLiveCalories) {
+                        { showLabel -> EnduranceCalories(showLabel) }
+                    } else null,
                     loadModifier = Modifier.combinedClickable(
                         onClick = {},
                         onLongClick = {

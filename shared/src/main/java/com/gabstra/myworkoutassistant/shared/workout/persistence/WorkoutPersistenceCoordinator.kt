@@ -724,9 +724,9 @@ internal class WorkoutPersistenceCoordinator(
                 ibiRecords = snapshot.ibiRecords,
                 restRmssdMs = snapshot.restRmssdMs,
                 restSdnnMs = snapshot.restSdnnMs,
-                sweatLossMl = snapshot.sweatLossMl,
-                skinTempStartC = snapshot.skinTempStartC,
-                skinTempMaxC = snapshot.skinTempMaxC,
+                sweatLossMl = snapshot.sweatLossMl ?: boundHistory.sweatLossMl,
+                skinTempStartC = snapshot.skinTempStartC ?: boundHistory.skinTempStartC,
+                skinTempMaxC = snapshot.skinTempMaxC ?: boundHistory.skinTempMaxC,
                 heartRateSource = snapshot.heartRateSource,
                 heartRateStreams = snapshot.heartRateStreams,
                 heartRateStreamTimes = snapshot.heartRateStreamTimes,
@@ -1022,11 +1022,22 @@ internal class WorkoutPersistenceCoordinator(
         // actually changed. A missing persisted definition keeps the previous behavior; recovery
         // will report the missing workout when it applies.
         val baselineWorkout = persistedWorkout ?: selectedWorkoutSnapshot
+        // A prescribed exercise stays as stored: the session copy carries hydrated loads, which
+        // the phone never sees and could not reconcile with its own template.
+        val stored = flattenExercises(baselineWorkout)
+            .filter(ExerciseSessionReconstruction::shouldPreservePrescription)
+            .associateBy { it.id }
         val finalizedComponents = CompletedSessionWorkoutMerger.merge(
             selectedWorkoutSnapshot.workoutComponents,
             exercises,
             mergeByExerciseId,
-        )
+        ).map { component ->
+            when (component) {
+                is Exercise -> stored[component.id] ?: component
+                is Superset -> component.copy(exercises = component.exercises.map { stored[it.id] ?: it })
+                else -> component
+            }
+        }
 
         val gson = backupGson()
         // When the store no longer holds the workout, [baselineWorkout] falls back to the

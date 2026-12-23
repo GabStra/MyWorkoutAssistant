@@ -7,7 +7,7 @@ from statistics import mean
 import numpy as np
 
 from .load import RawClip, SourceError
-from .projection import Camera, Pose2D
+from .projection import Camera, Pose2D, mirrored_name
 from .skeleton import ALIGNMENT_JOINTS
 
 
@@ -63,11 +63,32 @@ def register_camera(raw: RawClip, pose: Pose2D, rotation: np.ndarray) -> Camera:
 SIDED_LIMBS = (("elbow", "wrist"), ("knee", "ankle", "heel", "foot_index"))
 
 
+SWITCH_FRAMES = 1.0  # one change costs one typical frame of disagreement, so a lone noisy frame never exchanges
+
+
+def _cheapest_labelling(kept, exchanged):
+    """(T,) True where exchanged: the sequence of labellings with the least misfit plus changes (Viterbi)."""
+    gap = np.abs(exchanged - kept)
+    switch = SWITCH_FRAMES * float(np.median(gap[gap > 0])) if np.any(gap > 0) else 0.0
+    cost = np.stack([kept, exchanged], axis=1)
+    total, came = cost[0].copy(), np.zeros((len(cost), 2), int)
+    for i in range(1, len(cost)):
+        options = total[:, None] + switch * (1.0 - np.eye(2))   # [from, to]
+        came[i] = options.argmin(axis=0)
+        total = options.min(axis=0) + cost[i]
+    state = np.zeros(len(cost), int)
+    state[-1] = total.argmin()
+    for i in range(len(cost) - 1, 0, -1):
+        state[i - 1] = came[i, state[i]]
+    return state.astype(bool)
+
+
 def assign_sides(raw: RawClip, pose: Pose2D, camera: Camera) -> Pose2D:
     """``pose`` with left and right taken from the reconstruction, frame by frame and limb by limb.
 
     A side view lets the detector exchange the two legs or arms, with high confidence, for long stretches. The
-    reconstruction keeps each limb's identity over time, so each frame takes the labelling nearer its projection.
+    reconstruction keeps each limb's identity over time, so the labelling is the one nearer its projection.
+    With ``camera.swap_bilateral`` the result stays mirrored, as readers of that camera expect.
     """
     names, joints, confidence = list(pose.names), pose.joints.copy(), pose.confidence.copy()
     for limb in SIDED_LIMBS:
@@ -75,9 +96,10 @@ def assign_sides(raw: RawClip, pose: Pose2D, camera: Camera) -> Pose2D:
                                         for side in ("left", "right"))]
         if not parts:
             continue
-        here = [names.index(f"left_{p}") for p in parts] + [names.index(f"right_{p}") for p in parts]
-        there = here[len(parts):] + here[:len(parts)]
         order = [f"left_{p}" for p in parts] + [f"right_{p}" for p in parts]
+        # the pose columns that hold each reconstruction joint under this camera
+        here = [names.index(mirrored_name(n, camera.swap_bilateral)) for n in order]
+        there = here[len(parts):] + here[:len(parts)]
         track = raw.track.joints[:, [raw.track.joint_names.index(n) for n in order]]
         seen = (camera.rotation @ track[..., None])[..., :2, 0]  # image axes, as registered
         expected = np.stack([np.interp(pose.times_s, raw.source_time_s, seen[:, j, a])
@@ -91,8 +113,11 @@ def assign_sides(raw: RawClip, pose: Pose2D, camera: Camera) -> Pose2D:
             off = np.linalg.norm(joints[:, columns[chosen]] - expected[:, chosen], axis=-1)
             return np.sum(weight[:, chosen] * np.nan_to_num(off), axis=1)
 
-        # both sides must fit better exchanged: where the two nearly coincide, one side's noise decides nothing
-        swap = np.flatnonzero((cost(there, 0) < cost(here, 0)) & (cost(there, 1) < cost(here, 1)))
+        # Judged on both limbs together and over time: a reconstruction that under-bends one limb can leave
+        # that side alone preferring the wrong label, and one noisy frame must not exchange anything.
+        kept = cost(here, 0) + cost(here, 1)
+        exchanged = cost(there, 0) + cost(there, 1)
+        swap = np.flatnonzero(_cheapest_labelling(kept, exchanged))
         joints[np.ix_(swap, here)], confidence[np.ix_(swap, here)] = (
             joints[np.ix_(swap, there)], confidence[np.ix_(swap, there)])
     return replace(pose, joints=joints, confidence=confidence)

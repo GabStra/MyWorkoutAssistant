@@ -1,6 +1,7 @@
 package com.gabstra.myworkoutassistant.screens
 
 import android.Manifest
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -186,6 +188,8 @@ fun FreeformRecordingScreen(
     var showStartConfirmation by remember { mutableStateOf(false) }
     var showExitConfirmation by remember { mutableStateOf(false) }
     var showDiscardConfirmation by remember { mutableStateOf(false) }
+    // The tap time of a pending stopwatch stop, so confirming later does not lengthen the record.
+    var stopwatchStopAtElapsedMs by remember { mutableStateOf<Long?>(null) }
     var exitAfterStop by remember { mutableStateOf(false) }
     var exitAfterDiscard by remember { mutableStateOf(false) }
     val keepScreenOn by viewModel.keepScreenOn
@@ -219,7 +223,7 @@ fun FreeformRecordingScreen(
 
     fun requestStartPermissionsOr(action: () -> Unit) {
         // A freeform start asks for the same categories as a normal workout start (heart rate,
-        // Samsung Health extras, notification) plus the union of permissions for every enabled
+        // notification) plus the union of permissions for every enabled
         // freeform heart-rate source, including external Polar/WHOOP straps. ACTIVITY_RECOGNITION
         // is requested only to read the low-power step signal; denying it still starts the
         // recording with an honest unavailable moving pace instead of blocking GPS distance.
@@ -277,6 +281,7 @@ fun FreeformRecordingScreen(
         if (showStartConfirmation ||
             showExitConfirmation ||
             showDiscardConfirmation ||
+            stopwatchStopAtElapsedMs != null ||
             exitAfterDiscard
         ) {
             return@BackHandler
@@ -309,10 +314,12 @@ fun FreeformRecordingScreen(
         showStartConfirmation,
         showExitConfirmation,
         showDiscardConfirmation,
+        stopwatchStopAtElapsedMs,
         exitAfterStop,
         exitAfterDiscard,
     ) {
         val dialogVisible = showStartConfirmation ||
+            stopwatchStopAtElapsedMs != null ||
             showExitConfirmation ||
             showDiscardConfirmation
         when {
@@ -491,6 +498,34 @@ fun FreeformRecordingScreen(
         },
     )
 
+    CustomDialogYesOnLongPress(
+        show = stopwatchStopAtElapsedMs != null && state.status == FreeformRecordingStatus.RECORDING,
+        title = stringResource(R.string.freeform_stopwatch_title),
+        message = stringResource(R.string.freeform_stopwatch_stop_message),
+        handleYesClick = {
+            stopwatchStopAtElapsedMs?.let {
+                FreeformRecordingService.setStopwatchRunning(context, running = false, atElapsedMs = it)
+            }
+            stopwatchStopAtElapsedMs = null
+            hapticsViewModel.doGentleVibration()
+        },
+        handleNoClick = {
+            stopwatchStopAtElapsedMs = null
+            hapticsViewModel.doGentleVibration()
+        },
+        closeTimerInMillis = 5000,
+        handleOnAutomaticClose = {
+            stopwatchStopAtElapsedMs = null
+        },
+        onVisibilityChange = { isVisible ->
+            if (isVisible) {
+                viewModel.setDimming(false)
+            } else {
+                viewModel.reEvaluateDimmingForCurrentState()
+            }
+        },
+    )
+
     if (state.status == FreeformRecordingStatus.STARTING) {
         // The preparation state intentionally omits the edge clock/battery bar.
         FreeformRecordingPreparation(heartRateStatusText = heartRateStatusText)
@@ -505,11 +540,16 @@ fun FreeformRecordingScreen(
         status = state.status,
         heartRateSelected = state.heartRateSelected,
     )
+    val pageCount = freeformHorizontalPageCount(state.status)
+    val currentPageCount by rememberUpdatedState(pageCount)
     val pagerState = rememberPagerState(
         initialPage = FreeformHorizontalPage.RECORDING.ordinal,
-        pageCount = { FreeformHorizontalPage.entries.size },
+        pageCount = { currentPageCount },
     )
     LaunchedEffect(state.status) {
+        if (state.status != FreeformRecordingStatus.RECORDING) {
+            stopwatchStopAtElapsedMs = null
+        }
         if (state.status == FreeformRecordingStatus.SAVED) {
             pagerState.scrollToPage(FreeformHorizontalPage.RECORDING.ordinal)
         }
@@ -591,6 +631,23 @@ fun FreeformRecordingScreen(
                             },
                         )
                     }
+                }
+
+                FreeformHorizontalPage.STOPWATCH -> {
+                    FreeformStopwatchPage(
+                        extraHeaderSpace = extraHeaderSpace,
+                        stopwatch = state.stopwatch,
+                        onStartClick = {
+                            hapticsViewModel.doGentleVibration()
+                            FreeformRecordingService.setStopwatchRunning(
+                                context, running = true, atElapsedMs = SystemClock.elapsedRealtime(),
+                            )
+                        },
+                        onStopClick = {
+                            hapticsViewModel.doGentleVibration()
+                            stopwatchStopAtElapsedMs = SystemClock.elapsedRealtime()
+                        },
+                    )
                 }
             }
         }
@@ -917,6 +974,14 @@ private fun FreeformSavedRecapPage(
                     distanceUnit = distanceUnit, modifier = Modifier.fillMaxWidth(),
                 )
             }
+            config?.stopwatchRecordsMillis?.takeIf { it.isNotEmpty() }?.let { records ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(text = stringResource(R.string.freeform_stopwatch_title),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FreeformStopwatchRecords(records)
+                }
+            }
             state.messageRes()?.let { message ->
                 Text(text = stringResource(message), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
@@ -1142,8 +1207,7 @@ internal fun FreeformHeartRateIndicator(
         upperBoundMaxHRPercent = null,
         bottomPositioned = true,
         sourceOverride = state.heartRateSource?.toHeartRateSource(),
-        // Freeform distinguishes Samsung Health from the generic watch sensor, so pass the
-        // provider-specific localized label instead of the shared enum's short fallback.
+        // Pass the freeform source's localized label instead of the shared enum's fallback.
         sourceLabelOverride = state.heartRateSource?.let { stringResource(it.chartSourceLabelRes()) },
         onCycleSource = onCycleSource,
     )
@@ -1199,6 +1263,13 @@ internal fun FreeformRecordingTopBar(extraHeaderSpace: Dp, extraTopPadding: Dp, 
     }
 }
 
+internal fun freeformHorizontalPageCount(status: FreeformRecordingStatus): Int =
+    if (status == FreeformRecordingStatus.RECORDING) {
+        FreeformHorizontalPage.entries.size
+    } else {
+        FreeformHorizontalPage.STOPWATCH.ordinal
+    }
+
 /**
  * The recording page always hosts the exercise-style heart-rate ring while heart rate is part of
  * the session, including disconnected/preparing states. Preparation and control pages never use
@@ -1237,8 +1308,6 @@ internal fun nextStreamingFreeformSource(state: FreeformRecordingState): Freefor
 internal fun FreeformHeartRateSource.sourceLabelRes(): Int = when (this) {
     FreeformHeartRateSource.WATCH_SENSOR ->
         R.string.wear_freeform_heart_rate_source_watch
-    FreeformHeartRateSource.SAMSUNG_HEALTH ->
-        R.string.wear_freeform_heart_rate_source_samsung
     FreeformHeartRateSource.POLAR_BLE ->
         R.string.wear_freeform_heart_rate_source_polar
     FreeformHeartRateSource.WHOOP_BLE ->
@@ -1248,13 +1317,11 @@ internal fun FreeformHeartRateSource.sourceLabelRes(): Int = when (this) {
 /**
  * Compact label for the live indicator. Status messages use the longer device-oriented
  * [sourceLabelRes], but the third-tap readout must stay legible on a round watch, so the watch
- * sensor keeps its short "Sensor" label while Samsung Health still gets its own provider name.
+ * sensor keeps its short "Sensor" label.
  */
 internal fun FreeformHeartRateSource.chartSourceLabelRes(): Int = when (this) {
     FreeformHeartRateSource.WATCH_SENSOR ->
         R.string.chart_hr_source_sensor
-    FreeformHeartRateSource.SAMSUNG_HEALTH ->
-        R.string.wear_freeform_heart_rate_source_samsung
     FreeformHeartRateSource.POLAR_BLE ->
         R.string.wear_freeform_heart_rate_source_polar
     FreeformHeartRateSource.WHOOP_BLE ->

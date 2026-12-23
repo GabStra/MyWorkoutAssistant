@@ -107,13 +107,11 @@
     <string name="chart_hr_source_sensor">Sensore</string>
     <string name="chart_hr_source_unknown">—</string>
     <string name="chart_cd_change_hr_source">Cambia sorgente della frequenza cardiaca</string>
-    <string name="wear_freeform_heart_rate_source_samsung">Samsung Health</string>
-    <string name="wear_freeform_heart_rate_source_samsung_note">I permessi di Samsung Health vengono richiesti all\'avvio della registrazione.</string>
     <string name="wear_freeform_heart_rate_source_polar">Polar</string>
     <string name="wear_freeform_heart_rate_source_whoop">WHOOP</string>
     <string name="wear_freeform_heart_rate_source_external_note">Configurato nell\'app del telefono. Il Bluetooth viene usato durante la registrazione.</string>
     <string name="wear_freeform_heart_rate_source_selected_unavailable">%1$s è selezionato ma non disponibile. Configuralo nell\'app del telefono o scegli un\'altra fonte.</string>
-    <string name="wear_freeform_heart_rate_sources_note">Ogni fonte attiva viene registrata separatamente, anche sensore dell’orologio e Samsung Health insieme.</string>
+    <string name="wear_freeform_heart_rate_sources_note">Ogni fonte attiva viene registrata separatamente.</string>
     <string name="wear_freeform_heart_rate_live_source_header">Fonte dell\'indicatore live</string>
     <string name="wear_freeform_hr_source_unavailable">%1$s non è disponibile per la registrazione libera.</string>
     <string name="wear_freeform_hr_permission_required">I permessi per la frequenza cardiaca vengono richiesti all\'avvio della registrazione.</string>
@@ -245,9 +243,6 @@
     <string name="page_controls_calories_off">Stima nascosta</string>
     <string name="page_controls_live_heart_rate">Frequenza cardiaca in tempo reale</string>
     <string name="page_controls_hr_source_hint">%1$s · tocca per %2$s</string>
-    <string name="page_controls_samsung_heart_rate">Frequenza cardiaca Samsung</string>
-    <string name="page_controls_samsung_hr_on">Sensore grezzo tramite Samsung Health</string>
-    <string name="page_controls_samsung_hr_off">Sensore standard dell\'orologio</string>
     <string name="page_controls_record_motion">Registra movimento</string>
     <string name="freeform_capture_record">Registra sessione libera</string>
     <string name="freeform_capture_recording">Registrazione sensori — tocca per interrompere</string>
@@ -277,6 +272,9 @@
     <string name="freeform_recording_stop">Interrompi registrazione</string>
     <string name="freeform_recording_start">Avvia registrazione</string>
     <string name="freeform_recording_done">Fine</string>
+    <string name="freeform_stopwatch_title">Cronometro</string>
+    <string name="freeform_stopwatch_stop">Ferma</string>
+    <string name="freeform_stopwatch_stop_message">Fermare e salvare il tempo?</string>
     <string name="freeform_recording_in_progress_entry">Registrazione in corso</string>
     <string name="freeform_recording_stop_before_workout">Interrompi la registrazione libera prima di iniziare un allenamento.</string>
     <string name="freeform_recording_exit_title">Uscire dalla registrazione?</string>
@@ -369,7 +367,7 @@
     <string name="page_header_round">ROUND</string>
     <string name="page_plates_title">Guida bilanciere</string>
     <string name="page_plates_not_available">Non disponibile</string>
-    <string name="page_plates_target">Obiettivo %1$s</string>
+    <string name="page_plates_target">Obiettivo %1$s kg</string>
     <string name="page_plates_cd_change_loaded_plates">Cambia dischi caricati</string>
     <string name="page_plates_already_loaded">Bilanciere già caricato</string>
     <string name="page_plates_step">Passo %1$d/%2$d</string>
@@ -389,6 +387,4 @@
 <string name="completion_recovery_apply_title">Applicare la sessione registrata?</string>
 <string name="completion_recovery_apply_message">La sessione potrebbe aver modificato serie che hai poi cambiato. Applicare usa i risultati registrati e può sostituire le modifiche successive. La cronologia resta salvata.</string>
 <string name="completion_recovery_apply">Applica sessione registrata</string>
-<string name="wear_freeform_samsung_unavailable">Samsung Health non è disponibile. Per le sessioni libere scegli il sensore dell’orologio o un’altra fonte.</string>
-<string name="wear_freeform_samsung_no_data">Nessun battito Samsung. Controlla permessi e modalità sviluppatore o usa il sensore.</string>
 </resources>

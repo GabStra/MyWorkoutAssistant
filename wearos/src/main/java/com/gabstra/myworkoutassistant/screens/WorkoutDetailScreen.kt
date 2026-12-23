@@ -220,8 +220,7 @@ fun WorkoutDetailScreen(
     fun requestPermissionsOrStartWorkout() {
         val missingPermissions = missingWorkoutPermissions(
             context,
-            workout.heartRateSource,
-            viewModel.useSamsungHeartRate.value
+            workout.heartRateSource
         )
         if (missingPermissions.isEmpty()) {
             startWorkoutAfterPermissions()
@@ -235,8 +234,7 @@ fun WorkoutDetailScreen(
     fun requestPermissionsOrResumeWorkout() {
         val missingPermissions = missingWorkoutPermissions(
             context,
-            workout.heartRateSource,
-            viewModel.useSamsungHeartRate.value
+            workout.heartRateSource
         )
         if (missingPermissions.isEmpty()) {
             resumeWorkoutAfterPermissions()

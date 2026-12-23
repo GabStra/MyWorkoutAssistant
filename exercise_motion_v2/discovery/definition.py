@@ -47,7 +47,8 @@ NO_BAR_POSITION = "barbell definition has no barPosition; draft it again with th
 # straight forward while the cable pulls from the side.
 CABLE_CHOICES = {"cableFrom": ("front", "behind", "side"), "cableHeight": ("high", "middle", "low"),
                  "cableHandle": ("bar", "single")}
-GRIP_CHOICES = {"grip": ("neutral", "pronated", "supinated")}
+# What a dumbbell movement does that one camera can miss: how the palms face and where the arms travel.
+GRIP_CHOICES = {"grip": ("neutral", "pronated", "supinated"), "armPath": ("out_to_sides", "other")}
 REGIONS = ("upper_limb", "lower_limb", "torso", "hips")
 MAX_CONTACTS = 8
 SENTENCES = ("definingAction", "validStartState", "validEndState")
@@ -146,7 +147,9 @@ CABLE_PROMPT = ("cableFrom is where the pulley stands, seen from the person: 'fr
                 "around the chest or waist, 'low' near the floor. cableHandle is 'single' when both hands clasp one handle, "
                 "else 'bar' (a bar, rope or one handle per hand).\n")
 GRIP_PROMPT = ("grip is how the palms face on the weights: 'neutral' facing each other or the body (also a lateral "
-               "raise performed thumbs forward), 'pronated' or 'supinated' when the handles lie across the body.\n")
+               "raise performed thumbs forward), 'pronated' or 'supinated' when the handles lie across the body.\n"
+               "armPath is 'out_to_sides' when both arms open sideways away from the body with the elbows kept at "
+               "one soft bend (a lateral raise or a fly), else 'other'.\n")
 
 
 def draft_prompt(exercise: Mapping) -> str:

@@ -215,7 +215,7 @@ class MovementSceneLoadingTest {
             }
         }
         val palette = call("createSkeletonPalette", Color.White.value.toLong())
-        val scene = call("toStableRenderedSceneCameraFrame", loaded, palette, 15f)
+        val scene = call("toStableRenderedSceneCameraFrame", loaded, palette, 15f, false)
         val target = checkNotNull(field(scene, "target"))
         assertTrue(kotlin.math.abs(field(target, "x") as Float) < 10f)
     }
@@ -375,7 +375,7 @@ class MovementSceneLoadingTest {
         for (height in listOf(2.0, 12.0)) {
             for (pixels in listOf(160, 400)) {
                 val halfWidth = call("gridLineHalfWidth", height, pixels) as Float
-                assertEquals(1.0, 2 * halfWidth * pixels / height, 1e-6)
+                assertEquals(1.7, 2 * halfWidth * pixels / height, 1e-6)
             }
         }
     }
@@ -383,7 +383,7 @@ class MovementSceneLoadingTest {
     @Test
     fun gridHasSixInwardFacesAndFixedCellSpacing() {
         val palette = call("createSkeletonPalette", Color.White.value.toLong())
-        val scene = call("toStableRenderedSceneCameraFrame", call("parseWearSkeleton", payload().toString()), palette, 15f)
+        val scene = call("toStableRenderedSceneCameraFrame", call("parseWearSkeleton", payload().toString()), palette, 15f, false)
         val floor = checkNotNull(field(scene, "floor"))
         val constructor = floor.javaClass.declaredConstructors.single().apply { isAccessible = true }
         for (size in listOf(1.5f, 4f)) {
@@ -422,10 +422,10 @@ class MovementSceneLoadingTest {
     fun groundMetadataControlsPlacementAndCameraEnvelope() {
         val payload = payload().apply { addProperty("renderFloorY", -2f) }
         val palette = call("createSkeletonPalette", Color.White.value.toLong())
-        val grounded = call("toStableRenderedSceneCameraFrame", call("parseWearSkeleton", payload.toString()), palette, 15f)
+        val grounded = call("toStableRenderedSceneCameraFrame", call("parseWearSkeleton", payload.toString()), palette, 15f, false)
         assertEquals(-2f, field(checkNotNull(field(grounded, "floor")), "floorY") as Float, 0f)
         payload.addProperty("groundContactMode", "none")
-        val airborne = call("toStableRenderedSceneCameraFrame", call("parseWearSkeleton", payload.toString()), palette, 15f)
+        val airborne = call("toStableRenderedSceneCameraFrame", call("parseWearSkeleton", payload.toString()), palette, 15f, false)
         assertNull(field(airborne, "floor"))
         assertTrue((field(airborne, "orbitVerticalHalfExtent") as Float) <
             (field(grounded, "orbitVerticalHalfExtent") as Float))
@@ -433,7 +433,7 @@ class MovementSceneLoadingTest {
         payload.add("bakedPreviewConfiguration", JsonParser.parseString("""
             {"wearCoordinateNormalization":{"sceneInversionRemoved":true,"transform":"rotate_x_pi"}}
         """))
-        val inverted = call("toStableRenderedSceneCameraFrame", call("parseWearSkeleton", payload.toString()), palette, 15f)
+        val inverted = call("toStableRenderedSceneCameraFrame", call("parseWearSkeleton", payload.toString()), palette, 15f, false)
         assertEquals(2f, field(checkNotNull(field(inverted, "floor")), "floorY") as Float, 0f)
     }
 }

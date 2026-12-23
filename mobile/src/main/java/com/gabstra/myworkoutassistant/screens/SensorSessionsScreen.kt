@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
@@ -72,6 +73,7 @@ import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureLabel
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureLabelKind
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureJson
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSensorConfig
+import com.gabstra.myworkoutassistant.shared.motion.formatStopwatchRecord
 import com.gabstra.myworkoutassistant.shared.motion.isFreeformSession
 import com.gabstra.myworkoutassistant.sync.SensorSessionCatalog
 import com.gabstra.myworkoutassistant.sync.SensorSessionCatalogItem
@@ -107,7 +109,8 @@ private fun formatSessionDuration(context: Context, startedAtEpochMs: Long, ende
  */
 internal suspend fun zipSessionDirectoryForExport(
     context: Context,
-    sessionDirectoryName: String
+    sessionDirectoryName: String,
+    metadataJson: String? = null
 ): File? = withContext(Dispatchers.IO) {
     val sessionDirectory = File(File(context.filesDir, "motion_capture/sessions"), sessionDirectoryName)
     if (!sessionDirectory.isDirectory) return@withContext null
@@ -117,7 +120,8 @@ internal suspend fun zipSessionDirectoryForExport(
     val tempFile = File(exportRoot, "${target.name}.tmp")
     try {
         tempFile.outputStream().use { output ->
-            output.write(SensorSessionPayloadCodec.zipDirectory(sessionDirectory))
+            val payload = SensorSessionPayloadCodec.zipDirectory(sessionDirectory)
+            output.write(if (metadataJson == null) payload else withSessionMetadata(payload, metadataJson))
         }
         if (!tempFile.renameTo(target)) {
             null
@@ -130,6 +134,56 @@ internal suspend fun zipSessionDirectoryForExport(
     }
 }
 
+internal const val SESSION_METADATA_ENTRY = "session.json"
+
+/**
+ * What the database knows about a session and the zip would otherwise lose: who recorded it,
+ * on which watch, whether it was freeform, and when the user started and stopped it.
+ */
+internal fun sessionMetadataJson(
+    session: MotionCaptureSessionEntity,
+    profileId: String?,
+    profileName: String?,
+    segmentCount: Int?
+): String = org.json.JSONObject().apply {
+    put("sessionId", session.id.toString())
+    put("workoutId", session.workoutId.toString())
+    put("profileId", profileId ?: org.json.JSONObject.NULL)
+    put("profileName", profileName ?: org.json.JSONObject.NULL)
+    put("kind", if (session.isFreeformSession()) "freeform" else "workout")
+    put("status", session.status)
+    put("startedAtEpochMs", session.startedAtEpochMs)
+    put("endedAtEpochMs", session.endedAtEpochMs ?: org.json.JSONObject.NULL)
+    put("deviceManufacturer", session.deviceManufacturer)
+    put("deviceModel", session.deviceModel)
+    put("deviceName", session.deviceName)
+    put("appVersion", session.appVersion)
+    put("segmentCount", segmentCount ?: org.json.JSONObject.NULL)
+    put("sessionDirectoryName", session.sessionDirectoryName)
+}.toString(2)
+
+/** Returns [zipBytes] with [SESSION_METADATA_ENTRY] added, unless the zip already has one. */
+internal fun withSessionMetadata(zipBytes: ByteArray, metadataJson: String): ByteArray {
+    val output = java.io.ByteArrayOutputStream()
+    java.util.zip.ZipOutputStream(output).use { out ->
+        out.putNextEntry(java.util.zip.ZipEntry(SESSION_METADATA_ENTRY))
+        out.write(metadataJson.toByteArray(Charsets.UTF_8))
+        out.closeEntry()
+        java.util.zip.ZipInputStream(java.io.ByteArrayInputStream(zipBytes)).use { input ->
+            var entry = input.nextEntry
+            while (entry != null) {
+                if (entry.name != SESSION_METADATA_ENTRY && !entry.isDirectory) {
+                    out.putNextEntry(java.util.zip.ZipEntry(entry.name))
+                    input.copyTo(out)
+                    out.closeEntry()
+                }
+                entry = input.nextEntry
+            }
+        }
+    }
+    return output.toByteArray()
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SensorSessionsScreen(
@@ -138,11 +192,37 @@ fun SensorSessionsScreen(
     onOpenSession: (UUID, String) -> Unit
 ) {
     val sessions by sessionsFlow.collectAsState(initial = emptyList())
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    var isExportingAll by remember { mutableStateOf(false) }
 
     SensorSessionsScreenContent(
         sessions = sessions,
+        isExportingAll = isExportingAll,
         onBack = onBack,
-        onOpenSession = onOpenSession
+        onOpenSession = onOpenSession,
+        onExportAll = {
+            isExportingAll = true
+            scope.launch {
+                var exported = 0
+                sessions.forEach { item ->
+                    // Sessions whose files never reached this phone are skipped, not failed.
+                    val metadata = sessionMetadataJson(
+                        item.session, item.profileId, item.profileName, item.segmentCount
+                    )
+                    if (zipSessionDirectoryForExport(context, item.session.sessionDirectoryName, metadata) != null) {
+                        exported++
+                    }
+                }
+                isExportingAll = false
+                Toast.makeText(
+                    context,
+                    resources.getString(R.string.sensor_export_all_done, exported, sessions.size),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
     )
 }
 
@@ -150,8 +230,10 @@ fun SensorSessionsScreen(
 @Composable
 private fun SensorSessionsScreenContent(
     sessions: List<SensorSessionCatalogItem>,
+    isExportingAll: Boolean,
     onBack: () -> Unit,
-    onOpenSession: (UUID, String) -> Unit
+    onOpenSession: (UUID, String) -> Unit,
+    onExportAll: () -> Unit
 ) {
     BreadcrumbScaffold(
         topBar = {
@@ -175,6 +257,17 @@ private fun SensorSessionsScreenContent(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.common_back)
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        enabled = sessions.isNotEmpty() && !isExportingAll,
+                        onClick = onExportAll
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = stringResource(R.string.sensor_export_all_cd)
                         )
                     }
                 }
@@ -328,7 +421,10 @@ fun SensorSessionDetailScreen(
             scope.launch {
                 val exportedFile = zipSessionDirectoryForExport(
                     context = context,
-                    sessionDirectoryName = currentSession.sessionDirectoryName
+                    sessionDirectoryName = currentSession.sessionDirectoryName,
+                    metadataJson = sessionMetadataJson(
+                        currentSession, null, profileName, segments.size
+                    )
                 )
                 isExporting = false
                 if (exportedFile == null) {
@@ -547,6 +643,25 @@ private fun SensorSessionDetailScreenContent(
                         }
                     }
                 }
+                val stopwatchRecords = MotionCaptureJson
+                    .sensorConfigFromJson(currentSession.sensorConfigJson)
+                    .stopwatchRecordsMillis.orEmpty()
+                if (stopwatchRecords.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.sensor_stopwatch_title, stopwatchRecords.size),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
+                    itemsIndexed(stopwatchRecords) { index, millis ->
+                        Text(
+                            text = "#${index + 1}   ${formatStopwatchRecord(millis)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
                 item {
                     Text(
                         text = stringResource(R.string.sensor_segments_title, segments.size),
@@ -647,6 +762,7 @@ private fun previewSession(
     status: String,
     durationMs: Long,
     freeform: Boolean = false,
+    stopwatchRecordsMillis: List<Long>? = null,
 ) = MotionCaptureSessionEntity(
     id = id,
     workoutId = UUID.fromString("11111111-1111-1111-1111-111111111111"),
@@ -660,7 +776,7 @@ private fun previewSession(
     appVersion = "1.0",
     sessionDirectoryName = id.toString(),
     sensorConfigJson = MotionCaptureJson.sensorConfigToJson(
-        MotionCaptureSensorConfig(freeform = freeform)
+        MotionCaptureSensorConfig(freeform = freeform, stopwatchRecordsMillis = stopwatchRecordsMillis)
     ),
     exerciseCandidatesJson = "[]"
 )
@@ -746,8 +862,10 @@ private fun SensorSessionsScreenPopulatedPreview() {
         )
         SensorSessionsScreenContent(
             sessions = sessions,
+            isExportingAll = false,
             onBack = {},
-            onOpenSession = { _, _ -> }
+            onOpenSession = { _, _ -> },
+            onExportAll = {}
         )
     }
 }
@@ -759,8 +877,10 @@ private fun SensorSessionsScreenEmptyPreview() {
     MyWorkoutAssistantTheme {
         SensorSessionsScreenContent(
             sessions = emptyList(),
+            isExportingAll = false,
             onBack = {},
-            onOpenSession = { _, _ -> }
+            onOpenSession = { _, _ -> },
+            onExportAll = {}
         )
     }
 }
@@ -777,7 +897,8 @@ private fun SensorSessionDetailScreenPreview() {
                 startedAtEpochMs = 1_760_000_000_000,
                 status = "COMPLETED",
                 durationMs = 3_725_000,
-                freeform = true
+                freeform = true,
+                stopwatchRecordsMillis = listOf(65_200L, 71_900L, 83_400L)
             ),
             segments = listOf(
                 previewSegment(

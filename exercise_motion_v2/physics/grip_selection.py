@@ -165,19 +165,17 @@ STATED_GRIPS = {"neutral": 0., "pronated": 90., "supinated": 90.}
 
 
 def select_grip(points, names, sides=SIDES, stated: str | None = None) -> GripChoice:
-    """Maximize worst clearance without changing the convention between frames or hands."""
+    """The grip nearest the intended one that keeps the weight clear, the same for every frame and hand."""
     if tuple(sides) == (SHARED,):
         return shared_grip(points, names)
-    if stated:  # the approved definition decides; turn from it only as far as clearance needs
-        target = STATED_GRIPS[stated]
-        choices = []
-        for angle in sorted(range(-85, 91, 5), key=lambda a: min(abs(a - target), 180 - abs(a - target))):
-            choices.append(measure_grip(points, names, angle, sides))
-            if choices[-1].clearance_m >= 0.0 and choices[-1].spare_m >= SPARE_M:
-                return choices[-1]
-        return next((g for g in choices if g.clearance_m >= 0.0), max(choices, key=lambda g: g.clearance_m))
-    angles = sorted(range(-85, 91, 5), key=abs)
-    return max((measure_grip(points, names, angle, sides) for angle in angles), key=lambda g: g.clearance_m)
+    # The approved definition decides, else the unstrained palm-in grip; turn only as far as clearance needs.
+    target = STATED_GRIPS[stated or "neutral"]
+    choices = []
+    for angle in sorted(range(-85, 91, 5), key=lambda a: min(abs(a - target), 180 - abs(a - target))):
+        choices.append(measure_grip(points, names, angle, sides))
+        if choices[-1].clearance_m >= 0.0 and choices[-1].spare_m >= SPARE_M:
+            return choices[-1]
+    return next((g for g in choices if g.clearance_m >= 0.0), max(choices, key=lambda g: g.clearance_m))
 
 
 def sample_grip(grip, points, names, positions, loop):

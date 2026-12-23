@@ -2,14 +2,12 @@ package com.gabstra.myworkoutassistant.data
 
 import android.Manifest
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
-import com.gabstra.myworkoutassistant.repository.SamsungHeartRatePreferences
-import com.gabstra.myworkoutassistant.repository.SamsungSensorDataRepository
 import com.gabstra.myworkoutassistant.repository.SensorDataRepository
-import com.gabstra.myworkoutassistant.samsung.samsungHeartRatePermission
 import com.gabstra.myworkoutassistant.shared.ExternalHeartRateConfig
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSensorConfig
@@ -18,13 +16,12 @@ import com.gabstra.myworkoutassistant.shared.motion.MotionSensorType
 /**
  * Heart-rate sources that a freeform recording can actually collect.
  *
- * The watch and Samsung Health sources are hardware capabilities; Polar and WHOOP are external
+ * The watch source is a hardware capability; Polar and WHOOP are external
  * straps configured for the active profile. The recording service owns every source, so a
  * freeform session writes the same stream to the live heart-rate UI and to the stored samples.
  */
 enum class FreeformHeartRateSource {
     WATCH_SENSOR,
-    SAMSUNG_HEALTH,
     POLAR_BLE,
     WHOOP_BLE;
 
@@ -32,12 +29,9 @@ enum class FreeformHeartRateSource {
     val isExternalDevice: Boolean
         get() = this == POLAR_BLE || this == WHOOP_BLE
 
-    /**
-     * Maps the freeform choice onto the shared source model used by the external controllers.
-     * Samsung Health is still the watch's own sensor from the capture point of view.
-     */
+    /** Maps the freeform choice onto the shared source model used by the external controllers. */
     fun toHeartRateSource(): HeartRateSource = when (this) {
-        WATCH_SENSOR, SAMSUNG_HEALTH -> HeartRateSource.WATCH_SENSOR
+        WATCH_SENSOR -> HeartRateSource.WATCH_SENSOR
         POLAR_BLE -> HeartRateSource.POLAR_BLE
         WHOOP_BLE -> HeartRateSource.WHOOP_BLE
     }
@@ -60,9 +54,6 @@ object FreeformHeartRateSourceCatalog {
         if (SensorDataRepository(context).hasHeartRateCapability()) {
             add(FreeformHeartRateSource.WATCH_SENSOR)
         }
-        if (SamsungSensorDataRepository(context).hasHeartRateCapability()) {
-            add(FreeformHeartRateSource.SAMSUNG_HEALTH)
-        }
         addAll(externalConfigs.keys)
     }
 }
@@ -80,6 +71,9 @@ object FreeformSensorPreferences {
     private const val KEY_HEART_RATE_SOURCE = "heart_rate_source"
     private const val KEY_HR_SOURCE_ENABLED_PREFIX = "heart_rate_source_enabled_"
     private const val KEY_RUNNING_GPS_ENABLED = "running_gps_enabled"
+
+    /** Source name written by versions that also offered Samsung Health. */
+    private const val REMOVED_SAMSUNG_SOURCE = "SAMSUNG_HEALTH"
 
     /** Order used by the Wear settings UI: core motion, optional motion, then heart rate. */
     val SELECTABLE_SENSORS: List<MotionSensorType> = listOf(
@@ -140,13 +134,9 @@ object FreeformSensorPreferences {
         prefs(context).edit { putBoolean(KEY_RUNNING_GPS_ENABLED, enabled) }
     }
 
-    /**
-     * The source that feeds the single live heart-rate indicator. A missing value follows the
-     * legacy workout-wide Samsung toggle, so existing users keep the source they had before this
-     * setting existed and other workout settings are not rewritten by a freeform choice.
-     */
+    /** The source that feeds the single live heart-rate indicator. */
     fun preferredHeartRateSource(context: Context): FreeformHeartRateSource =
-        storedHeartRateSource(context) ?: legacyHeartRateSource(context)
+        storedHeartRateSource(context) ?: FreeformHeartRateSource.WATCH_SENSOR
 
     /**
      * Selects the source for the live indicator without changing which sources are recorded.
@@ -163,7 +153,7 @@ object FreeformSensorPreferences {
     /**
      * Every heart-rate source enabled for the next recording; each is selected independently and
      * recorded as its own stream. Before this multi-source key existed, the selection was the one
-     * legacy/explicit source, so that value is returned as the backward-compatible default.
+     * live source, so that value is returned as the backward-compatible default.
      */
     fun enabledHeartRateSources(context: Context): Set<FreeformHeartRateSource> {
         val prefs = prefs(context)
@@ -226,16 +216,14 @@ object FreeformSensorPreferences {
      *
      * An explicit choice is returned even when its source is currently unavailable. The service
      * reports that source as unavailable instead of silently recording another device, which keeps
-     * the session's source snapshot truthful. Only the legacy default (no stored choice) falls back
-     * to another available source when its preferred hardware is missing.
+     * the session's source snapshot truthful. Only the default (no stored choice) falls back to
+     * another available source when the watch sensor is missing.
      */
     fun resolveHeartRateSource(
         context: Context,
         availableSources: Set<FreeformHeartRateSource>,
     ): FreeformHeartRateSource? {
         storedHeartRateSource(context)?.let { return it }
-        val legacyDefault = legacyHeartRateSource(context)
-        if (legacyDefault in availableSources) return legacyDefault
         return FreeformHeartRateSource.WATCH_SENSOR.takeIf { it in availableSources }
             ?: availableSources.firstOrNull()
     }
@@ -273,18 +261,30 @@ object FreeformSensorPreferences {
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .also(::migrateRemovedSamsungSource)
+
+    /** A saved Samsung Health choice becomes the standard watch sensor. */
+    private fun migrateRemovedSamsungSource(prefs: SharedPreferences) {
+        val samsungKey = "$KEY_HR_SOURCE_ENABLED_PREFIX$REMOVED_SAMSUNG_SOURCE"
+        val selected = prefs.getString(KEY_HEART_RATE_SOURCE, null) == REMOVED_SAMSUNG_SOURCE
+        if (!selected && !prefs.contains(samsungKey)) return
+        prefs.edit {
+            if (selected) putString(KEY_HEART_RATE_SOURCE, FreeformHeartRateSource.WATCH_SENSOR.name)
+            if (prefs.contains(samsungKey)) {
+                val watchKey = enabledHeartRateSourceKey(FreeformHeartRateSource.WATCH_SENSOR)
+                putBoolean(
+                    watchKey,
+                    prefs.getBoolean(watchKey, false) || prefs.getBoolean(samsungKey, false),
+                )
+                remove(samsungKey)
+            }
+        }
+    }
 
     private fun key(type: MotionSensorType): String = "$KEY_PREFIX${type.name}"
 
     private fun enabledHeartRateSourceKey(source: FreeformHeartRateSource): String =
         "$KEY_HR_SOURCE_ENABLED_PREFIX${source.name}"
-
-    private fun legacyHeartRateSource(context: Context): FreeformHeartRateSource =
-        if (SamsungHeartRatePreferences.isSamsungHeartRateEnabled(context)) {
-            FreeformHeartRateSource.SAMSUNG_HEALTH
-        } else {
-            FreeformHeartRateSource.WATCH_SENSOR
-        }
 
     private fun storedHeartRateSource(context: Context): FreeformHeartRateSource? =
         prefs(context).getString(KEY_HEART_RATE_SOURCE, null)
@@ -321,10 +321,6 @@ object FreeformHeartRatePermissions {
                 } else {
                     listOf(Manifest.permission.BODY_SENSORS)
                 }
-            FreeformHeartRateSource.SAMSUNG_HEALTH -> listOf(
-                samsungHeartRatePermission(context),
-                Manifest.permission.ACTIVITY_RECOGNITION,
-            )
             FreeformHeartRateSource.POLAR_BLE,
             FreeformHeartRateSource.WHOOP_BLE ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

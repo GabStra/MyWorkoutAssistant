@@ -99,7 +99,9 @@ import com.gabstra.myworkoutassistant.shared.normalizedForImport
 import com.gabstra.myworkoutassistant.shared.motion.restoreExerciseMovementBackups
 import com.gabstra.myworkoutassistant.shared.motion.requireExerciseMovementPayloads
 import com.gabstra.myworkoutassistant.shared.profile.Profiles
+import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionStatus
 import com.gabstra.myworkoutassistant.sync.HistorySyncConflictStore
+import com.gabstra.myworkoutassistant.sync.SensorSessionCatalog
 import com.gabstra.myworkoutassistant.sync.PhoneToWatchSyncCoordinator.ManualSyncUiState
 import com.gabstra.myworkoutassistant.shared.equipments.AccessoryEquipment
 import com.gabstra.myworkoutassistant.shared.equipments.WeightLoadedEquipment
@@ -114,6 +116,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.LocalDateTime
+import java.time.Instant
 import android.util.Log
 import android.widget.Toast
 import java.util.UUID
@@ -176,6 +181,30 @@ fun WorkoutsScreen(
     val showsExternalSessions = remember(context) { Profiles.isHealthConnectProfile(context) }
     val visibleExternalSessions =
         if (showsExternalSessions) externalSessions else emptyList<ExternalHealthConnectSessionEntity>()
+
+    // Completed freeform watch recordings of the active profile appear beside workouts.
+    val sensorSessionCatalog by remember(context) { SensorSessionCatalog.observe(context) }
+        .collectAsState(initial = emptyList())
+    val freeformSessions = remember(sensorSessionCatalog) {
+        sensorSessionCatalog
+            .filter {
+                it.isFreeform && it.isActiveProfile &&
+                    it.session.status == MotionCaptureSessionStatus.COMPLETED.name
+            }
+            .map { item ->
+                val zone = ZoneId.systemDefault()
+                FreeformWorkoutStatusSessionEntry(
+                    sessionId = item.session.id,
+                    profileId = item.profileId,
+                    startedAt = LocalDateTime.ofInstant(
+                        Instant.ofEpochMilli(item.session.startedAtEpochMs), zone
+                    ),
+                    endedAt = item.session.endedAtEpochMs?.let {
+                        LocalDateTime.ofInstant(Instant.ofEpochMilli(it), zone)
+                    },
+                )
+            }
+    }
 
     var isDaySelectionLoading by remember { mutableStateOf(false) }
     var hasInitializedSelectedDate by remember { mutableStateOf(false) }
@@ -410,6 +439,7 @@ fun WorkoutsScreen(
         remember(
             groupedWorkoutsHistories,
             visibleExternalSessions,
+            freeformSessions,
             selectedWeekStart,
             selectedWeekEnd,
             workoutById,
@@ -437,7 +467,10 @@ fun WorkoutsScreen(
                     val dayExternalSessions = visibleExternalSessions
                         .filter { it.date == date }
                         .map(::ExternalWorkoutStatusSessionEntry)
-                    val daySessions = deduplicateWorkoutStatusSessions(dayWorkouts + dayExternalSessions)
+                    val dayFreeformSessions = freeformSessions.filter { it.date == date }
+                    val daySessions = deduplicateWorkoutStatusSessions(
+                        dayWorkouts + dayExternalSessions + dayFreeformSessions
+                    )
                         .sortedBy { it.startedAt }
                     if (daySessions.isEmpty()) null else (date to daySessions)
                 }.toMap(LinkedHashMap())
@@ -446,16 +479,20 @@ fun WorkoutsScreen(
             }
         }
 
-    val activityDates = remember(groupedWorkoutsHistories, visibleExternalSessions) {
+    val activityDates = remember(groupedWorkoutsHistories, visibleExternalSessions, freeformSessions) {
         buildSet {
             groupedWorkoutsHistories?.keys?.forEach(::add)
             visibleExternalSessions.forEach { add(it.date) }
+            freeformSessions.forEach { add(it.date) }
         }
     }
 
-    val activityKindByDate = remember(groupedWorkoutsHistories, visibleExternalSessions, activityDates) {
+    val activityKindByDate = remember(
+        groupedWorkoutsHistories, visibleExternalSessions, freeformSessions, activityDates
+    ) {
         activityDates.associateWith { date ->
-            val hasAppOwned = groupedWorkoutsHistories?.get(date)?.isNotEmpty() == true
+            val hasAppOwned = groupedWorkoutsHistories?.get(date)?.isNotEmpty() == true ||
+                freeformSessions.any { it.date == date }
             val hasExternal = visibleExternalSessions.any { it.date == date }
             when {
                 !hasAppOwned && hasExternal -> WorkoutCalendarActivityKind.EXTERNAL_ONLY
@@ -1196,14 +1233,14 @@ fun WorkoutsScreen(
                                                                 ),
                                                             )
                                                         }
-                                                        val addedDefinitions = appViewModel
+                                                        val counts = appViewModel
                                                             .importExerciseLibrary(importedLibrary)
                                                         appViewModel.scheduleWorkoutSave(context)
-                                                        addedDefinitions
-                                                    }.onSuccess { addedDefinitions ->
+                                                        counts
+                                                    }.onSuccess { counts ->
                                                         Toast.makeText(
                                                             context,
-                                                            resources.getString(R.string.loc_scr_imported_definitions, addedDefinitions),
+                                                            resources.getString(R.string.loc_scr_imported_definitions, counts.added, counts.updated),
                                                             Toast.LENGTH_LONG,
                                                         ).show()
                                                     }.onFailure { error ->

@@ -39,7 +39,7 @@ class HeartRateSourceRevealTest {
                     age = 30,
                     lowerBoundMaxHRPercent = null,
                     upperBoundMaxHRPercent = null,
-                    sourceLabelOverride = "Samsung Health",
+                    sourceLabelOverride = "WHOOP strap",
                     onCycleSource = {},
                 )
             }
@@ -50,10 +50,10 @@ class HeartRateSourceRevealTest {
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
             .performSemanticsAction(SemanticsActions.OnLongClick)
         compose.mainClock.advanceTimeBy(500)
-        compose.onNodeWithText("Samsung Health").assertExists()
+        compose.onNodeWithText("WHOOP strap").assertExists()
 
         compose.mainClock.advanceTimeBy(2_000)
-        compose.onNodeWithText("Samsung Health").assertDoesNotExist()
+        compose.onNodeWithText("WHOOP strap").assertDoesNotExist()
         compose.onNodeWithText("132").assertExists()
     }
 }

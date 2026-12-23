@@ -18,9 +18,8 @@ import java.util.Locale
 class FreeformRecordingFormattingTest {
 
     @Test
-    fun `source cycling skips disconnected streams and visits both watch sources`() {
+    fun `source cycling skips disconnected streams and visits every streaming source`() {
         val watch = FreeformHeartRateSource.WATCH_SENSOR
-        val samsung = FreeformHeartRateSource.SAMSUNG_HEALTH
         val polar = FreeformHeartRateSource.POLAR_BLE
         val whoop = FreeformHeartRateSource.WHOOP_BLE
         fun streaming(source: FreeformHeartRateSource) = FreeformHeartRateSourceState(
@@ -29,22 +28,20 @@ class FreeformRecordingFormattingTest {
             status = FreeformHeartRateStatus.STREAMING,
         )
         val state = FreeformRecordingState(
-            heartRateSource = samsung,
-            heartRateSources = setOf(watch, samsung, polar, whoop),
+            heartRateSource = watch,
+            heartRateSources = setOf(watch, polar, whoop),
             heartRateSourceStates = mapOf(
                 watch to streaming(watch),
-                samsung to streaming(samsung),
                 polar to FreeformHeartRateSourceState(source = polar),
                 whoop to streaming(whoop),
             ),
         )
 
         assertEquals(whoop, nextStreamingFreeformSource(state))
-        assertEquals(samsung, nextStreamingFreeformSource(state.copy(heartRateSource = watch)))
         assertEquals(watch, nextStreamingFreeformSource(state.copy(heartRateSource = whoop)))
         assertNull(nextStreamingFreeformSource(state.copy(
-            heartRateSource = samsung,
-            heartRateSourceStates = mapOf(samsung to streaming(samsung)),
+            heartRateSource = watch,
+            heartRateSourceStates = mapOf(watch to streaming(watch)),
         )))
     }
 
@@ -109,9 +106,16 @@ class FreeformRecordingFormattingTest {
         val pages = FreeformHorizontalPage.entries
 
         assertEquals(
-            listOf(FreeformHorizontalPage.CONTROLS, FreeformHorizontalPage.RECORDING),
+            listOf(
+                FreeformHorizontalPage.CONTROLS,
+                FreeformHorizontalPage.RECORDING,
+                FreeformHorizontalPage.STOPWATCH,
+            ),
             pages,
         )
+        // The stopwatch page exists only while a recording is running.
+        assertEquals(3, freeformHorizontalPageCount(FreeformRecordingStatus.RECORDING))
+        assertEquals(2, freeformHorizontalPageCount(FreeformRecordingStatus.SAVED))
         assertEquals(FreeformHorizontalPage.RECORDING, pages[FreeformHorizontalPage.RECORDING.ordinal])
         assertTrue(FreeformHorizontalPage.CONTROLS.ordinal < FreeformHorizontalPage.RECORDING.ordinal)
     }

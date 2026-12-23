@@ -133,9 +133,7 @@ import com.gabstra.myworkoutassistant.shared.getEffectiveMaxHeartRate
 import com.gabstra.myworkoutassistant.shared.utils.CalibrationHelper
 import com.gabstra.myworkoutassistant.shared.utils.DoubleProgressionHelper
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
-import com.gabstra.myworkoutassistant.shared.utils.HeartRateQuality
 import com.gabstra.myworkoutassistant.shared.utils.HrvEstimation
-import com.gabstra.myworkoutassistant.shared.utils.HydrationEstimation
 import com.gabstra.myworkoutassistant.shared.utils.StructuredSessionCalories
 import com.gabstra.myworkoutassistant.shared.utils.LiveCalorieFreshness
 import com.gabstra.myworkoutassistant.shared.utils.LiveCalorieAccumulator
@@ -1345,14 +1343,6 @@ open class WorkoutViewModel(
     val restHrvSdnnMs: State<Double?> = _restHrvSdnnMs
 
 
-    private var _liveSweatLossMl = mutableIntStateOf(0)
-    val liveSweatLossMl: State<Int> = _liveSweatLossMl
-
-    private var _liveSkinTempCelsius = mutableStateOf<Float?>(null)
-    val liveSkinTempCelsius: State<Float?> = _liveSkinTempCelsius
-    private var skinTempStartC: Float? = null
-    private var skinTempMaxC: Float? = null
-    private var sweatLossSamplesSeen: Boolean = false
 
     /**
      * State machine managing workout state progression.
@@ -2935,11 +2925,6 @@ open class WorkoutViewModel(
         completedRestSdnnMs.clear()
         _restHrvRmssdMs.value = null
         _restHrvSdnnMs.value = null
-        _liveSweatLossMl.intValue = 0
-        sweatLossSamplesSeen = false
-        _liveSkinTempCelsius.value = null
-        skinTempStartC = null
-        skinTempMaxC = null
     }
 
     private suspend fun prepareWorkoutForStart(foundWorkout: Workout) {
@@ -3255,13 +3240,8 @@ open class WorkoutViewModel(
     open fun registerHeartBeat(
         heartBeat: Int,
         ibiList: List<Int> = emptyList(),
-        ibiStatusList: List<Int> = emptyList(),
-        heartRateStatus: Int? = null,
         source: HeartRateSource = HeartRateSource.WATCH_SENSOR,
     ) {
-        // Sensor flags: NONE/FIND_HR/ATTACHED are usable; move/detached/low-reliability are not.
-        if (!HeartRateQuality.isUsable(heartRateStatus)) return
-
         // Every source is recorded side by side with its own arrival time.
         beatsFor(source).add(heartBeat)
         ibisFor(source).add(ibiList)
@@ -3296,10 +3276,9 @@ open class WorkoutViewModel(
         // A moving wrist makes beat detection unreliable: only accumulate IBI while still.
         val rest = _workoutState.value as? WorkoutState.Rest ?: return
         if (!motionStill || rest.awaitingRepeatChoice) return
-        val goodIbi = HrvEstimation.filterUsableBeats(ibiList, ibiStatusList)
-        if (goodIbi.isNotEmpty() && goodIbi != lastRestIbiSample) {
-            lastRestIbiSample = goodIbi
-            restIbiBuffer.addAll(goodIbi)
+        if (ibiList.isNotEmpty() && ibiList != lastRestIbiSample) {
+            lastRestIbiSample = ibiList
+            restIbiBuffer.addAll(ibiList)
             val restBeats = restIbiBuffer.toList()
             _restHrvRmssdMs.value = HrvEstimation.rmssd(restBeats)
             _restHrvSdnnMs.value = HrvEstimation.sdnn(restBeats)
@@ -3309,29 +3288,6 @@ open class WorkoutViewModel(
     /** Motion gate for HRV; fed from the capture accelerometer on the wear side. */
     fun registerMotionStillness(still: Boolean) {
         motionStill = still
-    }
-
-    /**
-     * Tracks the session's skin-temperature span: the first reading is the baseline, the maximum
-     * is what the session reached. Recorded as a heat-load summary, not a live medical cue.
-     */
-    fun registerSkinTemperature(celsius: Float) {
-        if (celsius !in 20f..45f) return
-        skinTempStartC = skinTempStartC ?: celsius
-        skinTempMaxC = skinTempMaxC?.let { maxOf(it, celsius) } ?: celsius
-        _liveSkinTempCelsius.value = celsius
-    }
-
-    /**
-     * Folds one raw sweat-loss sample into the live accumulated total.
-     */
-    fun registerSweatLossSample(value: Int) {
-        if (value < 0) return
-        _liveSweatLossMl.intValue = HydrationEstimation.accumulateSweatLoss(
-            accumulatedMl = _liveSweatLossMl.intValue,
-            sample = value,
-        )
-        sweatLossSamplesSeen = true
     }
 
     /**
@@ -3884,9 +3840,6 @@ open class WorkoutViewModel(
         ibiRecords = ibisFor(_activeHeartRateSource.value).toList(),
         restRmssdMs = completedRestRmssdMs.takeIf { it.isNotEmpty() }?.average(),
         restSdnnMs = completedRestSdnnMs.takeIf { it.isNotEmpty() }?.average(),
-        sweatLossMl = if (sweatLossSamplesSeen) _liveSweatLossMl.intValue else null,
-        skinTempStartC = skinTempStartC,
-        skinTempMaxC = skinTempMaxC,
         heartRateSource = _activeHeartRateSource.value.name,
         heartRateStreams = heartRateStreamSnapshot(),
         heartRateStreamTimes = heartRateStreamTimesSnapshot(),

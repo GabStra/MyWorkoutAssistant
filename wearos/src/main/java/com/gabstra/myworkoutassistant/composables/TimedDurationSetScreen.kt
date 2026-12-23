@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
-import com.gabstra.myworkoutassistant.presentation.theme.numeralMicro
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.shared.formatWeight
 import com.gabstra.myworkoutassistant.data.AppViewModel
@@ -44,7 +43,6 @@ import com.gabstra.myworkoutassistant.shared.Green
 import com.gabstra.myworkoutassistant.shared.buildTimedSetGoalLabel
 import com.gabstra.myworkoutassistant.shared.setdata.TimedDurationSetData
 import com.gabstra.myworkoutassistant.shared.sets.TimedDurationSet
-import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 import com.gabstra.myworkoutassistant.shared.workout.state.WorkoutState
 import com.gabstra.myworkoutassistant.shared.workout.timer.WorkoutTimerService
 import kotlinx.coroutines.Job
@@ -440,13 +438,13 @@ fun TimedDurationSetScreen(
         }
     }
 
+    val showCalories by viewModel.calorieDisplayEnabled
+    val liveCaloriesKcal by viewModel.liveCaloriesKcal
+
     @Composable
     fun TimedDurationRunningDisplay(action: (@Composable () -> Unit)?) {
         val displayMillis = resolveTimedDurationDisplayMillis()
-        val showCalories by viewModel.calorieDisplayEnabled
         val latestHeartRate by viewModel.latestHeartRateBpm
-        val liveCaloriesKcal by viewModel.liveCaloriesKcal
-
         // Feed the per-set calorie integral on every clock tick and HR update;
         // the accumulator charges each interval at the previous sample's rate.
         LaunchedEffect(displayMillis, latestHeartRate) {
@@ -455,47 +453,25 @@ fun TimedDurationSetScreen(
                 viewModel.feedLiveCalorieSample(latestHeartRate, elapsedMillis.toLong())
             }
         }
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            SetTimerRow(seconds = displayMillis / 1000, action = action) { timerStyle ->
-                TimeViewer(
-                    modifier = Modifier
-                        .combinedClickable(
-                            onClick = {},
-                            onLongClick = {
-                                if (showStartButton) {
-                                    timerEditModeController.toggleEditMode()
-                                    updateInteractionTime()
-                                    hapticsViewModel.doGentleVibration()
-                                }
-                            },
-                            onDoubleClick = {}
-                        )
-                        .semantics { contentDescription = timedDurationValueDescription },
-                    seconds = displayMillis / 1000,
-                    style = timerStyle,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            if (showCalories && liveCaloriesKcal > 0) {
-                SetValueSection(
-                    label = stringResource(R.string.set_label_calories),
-                    headerStyle = MaterialTheme.typography.bodyExtraSmall,
-                ) {
-                    TightNumericText(
-                        text = styledMetricSuffixes(
-                            stringResource(R.string.set_calories_value, liveCaloriesKcal),
-                            MaterialTheme.colorScheme.tertiaryContent, "kcal",
-                        ),
-                        style = MaterialTheme.typography.numeralMicro,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onBackground
+        SetTimerRow(seconds = displayMillis / 1000, action = action) { timerStyle ->
+            TimeViewer(
+                modifier = Modifier
+                    .combinedClickable(
+                        onClick = {},
+                        onLongClick = {
+                            if (showStartButton) {
+                                timerEditModeController.toggleEditMode()
+                                updateInteractionTime()
+                                hapticsViewModel.doGentleVibration()
+                            }
+                        },
+                        onDoubleClick = {}
                     )
-                }
-            }
+                    .semantics { contentDescription = timedDurationValueDescription },
+                seconds = displayMillis / 1000,
+                style = timerStyle,
+                color = MaterialTheme.colorScheme.onBackground
+            )
         }
     }
 
@@ -718,6 +694,10 @@ fun TimedDurationSetScreen(
                         },
                     ),
                     extraInfo = { extraInfo?.invoke(state) },
+                    setId = set.id,
+                    calories = if (showCalories && liveCaloriesKcal > 0) {
+                        { showLabel -> LiveCalories(liveCaloriesKcal, showLabel) }
+                    } else null,
                 ) { timerModifier, compact ->
                     SetScreen(timerModifier, compact)
                 }

@@ -31,10 +31,23 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.util.UUID
 
+/**
+ * [deferredSessionIds] were not attempted because the phone is unreachable. That is not a transfer
+ * failure: it must not consume retry backoff, because the next connect or periodic sweep resends.
+ */
 internal data class SensorSessionSyncResult(
     val attemptedSessionIds: Set<UUID>,
-    val failedSessionIds: Set<UUID>
+    val failedSessionIds: Set<UUID>,
+    val deferredSessionIds: Set<UUID> = emptySet(),
+    /** Sessions the phone understood and refused; they wait out a cooldown, never retry-loop. */
+    val rejectedSessionIds: Set<UUID> = emptySet()
 )
+
+internal sealed interface SensorSessionSendOutcome {
+    data object Delivered : SensorSessionSendOutcome
+    data object Failed : SensorSessionSendOutcome
+    data class Rejected(val message: String) : SensorSessionSendOutcome
+}
 
 internal data class BuiltSensorSessionPayload(
     val chunks: List<ByteArray>,
@@ -122,9 +135,15 @@ internal object SensorSessionSyncSender {
             return SensorSessionSyncResult(emptySet(), emptySet())
         }
 
+        if (!checkConnection(context)) {
+            Log.d(LOG_TAG, "Deferring ${sessionIds.size} sensor session(s): phone not connected")
+            return SensorSessionSyncResult(emptySet(), emptySet(), deferredSessionIds = sessionIds)
+        }
+
         val db = AppDatabase.getDatabase(context, profileId)
         val attemptedIds = linkedSetOf<UUID>()
         val failedIds = linkedSetOf<UUID>()
+        val rejectedIds = linkedSetOf<UUID>()
 
         for (sessionId in sessionIds) {
             val sessionEntity = db.motionCaptureSessionDao().getById(sessionId) ?: continue
@@ -139,13 +158,19 @@ internal object SensorSessionSyncSender {
                     .map(MotionCaptureSyncMappings::segmentEntityToRecord)
                 val payload = SensorSessionPayloadBuilder.build(context, session, segments)
 
-                val success = SensorSessionTransferCoordinator.sendMutex.withLock {
+                val outcome = SensorSessionTransferCoordinator.sendMutex.withLock {
                     sendPayload(context, dataClient, sessionId, payload, profileId)
                 }
-                if (success) {
-                    SensorSessionSyncedIdTracker.markSynced(context, sessionId)
-                } else {
-                    failedIds += sessionId
+                when (outcome) {
+                    SensorSessionSendOutcome.Delivered -> {
+                        SensorSessionSyncedIdTracker.markSynced(context, sessionId)
+                        SensorSessionRejectionStore.clear(context, sessionId)
+                    }
+                    SensorSessionSendOutcome.Failed -> failedIds += sessionId
+                    is SensorSessionSendOutcome.Rejected -> {
+                        rejectedIds += sessionId
+                        recordRejection(context, sessionId, outcome.message)
+                    }
                 }
             } catch (exception: Exception) {
                 failedIds += sessionId
@@ -155,8 +180,27 @@ internal object SensorSessionSyncSender {
 
         return SensorSessionSyncResult(
             attemptedSessionIds = attemptedIds,
-            failedSessionIds = failedIds
+            failedSessionIds = failedIds,
+            rejectedSessionIds = rejectedIds
         )
+    }
+
+    /** Persists the cooldown state and surfaces the reason in the phone's error log. */
+    private fun recordRejection(context: Context, sessionId: UUID, message: String) {
+        val rejection = SensorSessionRejectionStore.record(
+            context, sessionId, message, System.currentTimeMillis()
+        )
+        Log.e(
+            LOG_TAG,
+            "Phone rejected sensor session $sessionId (attempt ${rejection.attempts}): $message"
+        )
+        (context.applicationContext as? com.gabstra.myworkoutassistant.MyApplication)
+            ?.logErrorToFile(
+                "SensorSessionSync",
+                IllegalStateException(
+                    "Phone rejected sensor session $sessionId (attempt ${rejection.attempts}): $message"
+                )
+            )
     }
 
     private suspend fun sendPayload(
@@ -165,7 +209,7 @@ internal object SensorSessionSyncSender {
         sessionId: UUID,
         payload: BuiltSensorSessionPayload,
         profileId: String
-    ): Boolean {
+    ): SensorSessionSendOutcome {
         val transactionId = UUID.randomUUID().toString()
         try {
             cleanupAbandonedSensorSessionDataItems(dataClient)
@@ -173,7 +217,7 @@ internal object SensorSessionSyncSender {
             val hasConnection = checkConnection(context)
             if (!hasConnection) {
                 Log.d(LOG_TAG, "Skipping sensor session sync - phone not connected (tx=$transactionId)")
-                return false
+                return SensorSessionSendOutcome.Failed
             }
 
             val handshakeSuccess = sendSyncRequest(dataClient, transactionId, context)
@@ -230,7 +274,7 @@ internal object SensorSessionSyncSender {
         } catch (exception: Exception) {
             SyncHandshakeManager.cleanup(transactionId)
             Log.e(LOG_TAG, "Error sending sensor session payload tx=$transactionId", exception)
-            return false
+            return SensorSessionSendOutcome.Failed
         } finally {
             cleanupSensorSessionTransactionDataItems(dataClient, transactionId)
         }
@@ -290,7 +334,7 @@ internal object SensorSessionSyncSender {
         completionTimeoutMs: Long,
         completionWaiter: CompletableDeferred<Unit>,
         errorWaiter: CompletableDeferred<String>
-    ): Boolean {
+    ): SensorSessionSendOutcome {
         var currentCompletionWaiter = completionWaiter
         var currentErrorWaiter = errorWaiter
         var retryAttempt = 0
@@ -318,12 +362,12 @@ internal object SensorSessionSyncSender {
                         continue
                     }
                     SyncHandshakeManager.cleanup(transactionId)
-                    return false
+                    return SensorSessionSendOutcome.Failed
                 }
                 result.first -> {
                     Log.d(LOG_TAG, "Sensor session sync completed for transaction: $transactionId")
                     SyncHandshakeManager.cleanup(transactionId)
-                    return true
+                    return SensorSessionSendOutcome.Delivered
                 }
                 else -> {
                     val errorMessage = result.second ?: "Unknown error"
@@ -334,7 +378,7 @@ internal object SensorSessionSyncSender {
                         if (missingChunksError != null && missingChunksError.missingIndices.isNotEmpty()) {
                             if (SyncHandshakeManager.hasCompletion(transactionId)) {
                                 SyncHandshakeManager.cleanup(transactionId)
-                                return true
+                                return SensorSessionSendOutcome.Delivered
                             }
                             retryAttempt++
                             currentCompletionWaiter =
@@ -354,12 +398,16 @@ internal object SensorSessionSyncSender {
                         }
                     }
                     SyncHandshakeManager.cleanup(transactionId)
-                    return false
+                    return if (SensorSessionRejectionPolicy.isRejection(errorMessage)) {
+                        SensorSessionSendOutcome.Rejected(errorMessage)
+                    } else {
+                        SensorSessionSendOutcome.Failed
+                    }
                 }
             }
         }
         SyncHandshakeManager.cleanup(transactionId)
-        return false
+        return SensorSessionSendOutcome.Failed
     }
 
     private suspend fun cleanupAbandonedSensorSessionDataItems(dataClient: DataClient) {

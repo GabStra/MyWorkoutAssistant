@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..contacts import out_of_the_chest
+
 APP_YAW_DEG = -28.0   # SkeletonMotionPreview's viewYawDegrees: camera at (sin yaw, cos yaw) in (x, z)
 END_ON_DEG = 45.0     # further than this from side-on, a lying body is seen end first
 QUARTER_DEG = 20.0    # keeps some depth instead of a flat profile
@@ -22,7 +24,7 @@ def side_on_yaw(points: np.ndarray, names: tuple[str, ...]) -> float | None:
     default = np.array([np.sin(yaw), np.cos(yaw)])
     if abs(across @ default) >= np.cos(np.radians(END_ON_DEG)):
         return None
-    chest = np.cross(mean("right_hip") - mean("left_hip"), trunk)  # out of the front of the body
+    chest = out_of_the_chest(mean("right_hip") - mean("left_hip"), trunk)
     side = chest[[0, 2]] @ across
     if abs(side) < 0.5 * np.linalg.norm(chest):  # face up or down: nearest side
         side = across @ default

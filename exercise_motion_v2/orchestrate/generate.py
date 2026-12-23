@@ -36,6 +36,7 @@ from .legacy import BRIDGE_PACKAGE
 from .policy import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
 
 STATE = "generate_state.json"
+NO_GOOD_VIDEO = "no good video"
 REPOSITORY = Path(__file__).resolve().parents[2]
 REVIEW_SKIPPED = "visual_review_skipped"
 MEASURED_COMPLETENESS = "source_completeness_measured_not_model_reviewed"
@@ -175,7 +176,8 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--candidates", type=int, default=3, help="accepted sources to reconstruct and rank")
     parser.add_argument("--discovery-budget-s", type=float)
     parser.add_argument("--llama-url", default="http://127.0.0.1:8090")
-    parser.add_argument("--pose-model", default="yolo26x-pose.pt")
+    parser.add_argument("--pose-model", default="vitpose-h-multi-coco",
+                        help="2D joint detector; a YOLO pose file replaces ViTPose-H")
     parser.add_argument("--bridge-dir", type=Path, default=REPOSITORY / BRIDGE_PACKAGE)
     parser.add_argument("--body-model-root", type=Path,
                         default=REPOSITORY / "third_party/GVHMR/inputs/checkpoints/body_models")
@@ -207,19 +209,24 @@ def _save_state(path: Path, state: dict) -> None:
 
 
 def _local_rows(a, contract: dict) -> list[dict]:
-    """One row per local video, most suitable first. What makes one unsuitable is warned about, never dropped."""
+    """One row per local video, best screened then most suitable first. Problems are warned about, never dropped."""
     from .. import suitability
-    from ..discovery import edge
-    detector, measures = edge.PoseDetector(a.pose_model), []
+    from ..discovery import edge, run
+    from ..reconstruct.vitpose import box_model
+    detector, measures = edge.PoseDetector(box_model(a.pose_model)), []  # a coarse survey: YOLO is enough
     for video in a.video:
         try:
             measures.append(suitability.survey(video, detector, contract))
         except (ClientError, ImportError, OSError) as exc:
             print(f"warning: {video.name}: suitability not measured: {exc}", file=sys.stderr)
             measures.append(None)
+    screen = run.screener(contract)
+    screened = [screen(video) for video in a.video]
     rows = []
-    for i in suitability.rank(measures):
+    for i in sorted(suitability.rank(measures), key=lambda i: run.screen_order(screened[i])):
         video, warnings = a.video[i], (measures[i] or {}).get("warnings", [])
+        if screened[i] is not None and not screened[i].ok:
+            warnings = [*warnings, *screened[i].reasons]
         if warnings:
             print(f"warning: {video.name} may reconstruct poorly: {', '.join(warnings)}", file=sys.stderr)
         sha = hashlib.sha256(video.read_bytes()).hexdigest()
@@ -240,10 +247,11 @@ def _select(a, contract: dict, state: dict, save) -> None:
     budget = Budget(exercise_budget_s=a.discovery_budget_s) if a.discovery_budget_s else Budget()
     sources = run.list_sources(a.name or a.exercise_key, contract)
     taken = {row["id"] for row in state["selected"]}
+    screened: dict = {}
     while len(state["selected"]) < a.candidates:
         remaining = [s for s in sources if s.video_id not in taken]
         outcome = run.discover(a.exercise_key, a.name or a.exercise_key, client, a.out_dir / "discovery", contract,
-                               budget, excluded=state["excluded"], sources=remaining)
+                               budget, excluded=state["excluded"], sources=remaining, screened=screened)
         # A time-out is not a verdict on the source, so only real exclusions persist.
         state["excluded"] = outcome.exclusions
         if outcome.accepted is None:
@@ -477,6 +485,36 @@ def fit_failure(output: Path) -> str:
     return f"the fit or its gates: {', '.join(failed)}" if failed else "the fit or its gates"
 
 
+def no_good_video(folder: Path) -> str:
+    """The last run's verdict that every candidate was turned down, else empty."""
+    path = folder / STATE
+    return json.loads(path.read_text()).get("noGoodVideo", "") if path.exists() else ""
+
+
+def _no_source(path: Path) -> None:
+    """Report why nothing is left to fit; processing errors are not a verdict on the videos."""
+    try:
+        state = json.loads(path.read_text())
+    except (OSError, ValueError):
+        state = {}
+    rejected = {**state.get("failures", {}), **state.get("fitRejected", {})}
+    screened = {key: why for key, why in state.get("excluded", {}).items() if why != "duration_out_of_range"}
+    errors = any(not why.startswith("ValueError:") for why in state.get("failures", {}).values())
+    errors = errors or any("unavailable" in why and "screened out" not in why
+                           for why in screened.values())
+    verdict = ""
+    if not errors and (rejected or screened):
+        verdict = f"{NO_GOOD_VIDEO}: none of {len(rejected) or len(screened)} candidate(s) passed; nothing published"
+    state["noGoodVideo"] = verdict
+    if path.exists():
+        _save_state(path, state)
+    print(verdict or "no usable source", file=sys.stderr)
+    _report_rejections(path)
+    if not rejected:
+        for key, why in screened.items():
+            print(f"  {key}: {why}", file=sys.stderr)
+
+
 def _report_rejections(path: Path) -> None:
     """Name what was wrong with each window, so a run that ends without a source says why."""
     try:
@@ -488,18 +526,20 @@ def _report_rejections(path: Path) -> None:
 
 
 def _reject_windows(a, reason: str, keys: list[str] | None = None) -> None:
-    """The windows of ``keys``, or those answering for ``reason``, were turned down: ``prepare`` searches another.
+    """The windows of ``keys``, or those answering for ``reason``, were turned down: ``prepare`` tries another.
 
-    A failed fit speaks for every prepared window. The output review only saw the winner's render, so it
+    A failed fit speaks for every window it was given. The output review only saw the winner's render, so it
     speaks for that window alone and the others still get their own verdict.
     """
     state = json.loads((a.out_dir / STATE).read_text())
     if keys is None and reason.startswith(OUTPUT_VERDICT):
         keys = _winner_windows(a.out_dir / "output", state["clips"]) or None  # unidentified: all, so it ends
+    if keys is None:
+        keys = state.get("fitting", state["clips"])  # not those an earlier run prepared but this one did not try
     rejected = state.setdefault("fitRejected", {})
     for row in state["selected"]:
         key = f"{row['id']}@{row['start']}"
-        if key in (state["clips"] if keys is None else keys):
+        if key in keys:
             rejected.setdefault(key, reason)
     _save_state(a.out_dir / STATE, state)
 
@@ -533,6 +573,7 @@ def _is_prepared(a, row: dict, clip: dict | None) -> bool:
 def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
     """Select, observe and reconstruct the sources not prepared yet: all the GPU work of ``generate``.
 
+    Selected sources are tried in order: only the first one not turned down is prepared and fitted.
     Returns (contract, clips entries). ``backends`` stays open so a batch can share the loaded models.
     Raises ``OSError``/``ValueError``/``KeyError`` for a bad contract or out-dir.
     ``a.run`` names the invocation: windows rejected by its fits are skipped, earlier invocations' are retried.
@@ -560,7 +601,8 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
                 state["askedRun"] = run  # selecting again would drop the windows already searched
         except ClientError as exc:
             print(f"discovery failed: {exc}", file=sys.stderr)
-    clips = []
+    clips, fitting = [], []
+    state.pop("noGoodVideo", None)
     # once a window has been turned down, the next ones are prepared together and then judged in order
     want = MAX_ALTERNATIVES if state.get("fitRejected") and not a.prepared_only else 1
     for row in alternatives(a, state, clips, want):
@@ -569,6 +611,9 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
             continue
         if _is_prepared(a, row, state["clips"].get(key)):
             clips.append({**state["clips"][key], **entry_base})
+            fitting.append(key)
+            if not row.get("searched"):
+                break  # the next source only if this one is turned down
             continue
         if a.prepared_only:
             print(f"candidate {key} is not prepared: {state['failures'].get(key, '')}", file=sys.stderr)
@@ -584,11 +629,18 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
             if entry is None:
                 a.waiting = True
                 clips.append(None)  # stops the window search as a prepared clip would
+                if not row.get("searched"):
+                    save()
+                    break
                 continue
             state["clips"][key] = entry
             row["preparedFor"] = _prepare_key(a, row)
             state["failures"].pop(key, None)
             clips.append(state["clips"][key])
+            fitting.append(key)
+            if not row.get("searched"):
+                save()
+                break
         except (ClientError, OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
             # One bad source must not end the batch; it is retried on the next invocation.
             state["failures"][key] = f"{type(exc).__name__}: {exc}"
@@ -597,6 +649,7 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
                 row["asked"] = {"run": a.run, "rejected": state["failures"][key]}
             print(f"candidate {key} failed: {exc}", file=sys.stderr)
         save()
+    state["fitting"] = fitting
     save()
     return contract, [clip for clip in clips if clip]
 
@@ -640,8 +693,7 @@ def _attempt(a: argparse.Namespace) -> tuple[int | None, str]:
     finally:
         close_backends(backends)  # release GPU memory before the CPU stages
     if not clips:
-        print("no usable source", file=sys.stderr)
-        _report_rejections(a.out_dir / STATE)
+        _no_source(a.out_dir / STATE)
         return None if retried else EXIT_REJECTED, ""
     trials = _trials(a.out_dir / STATE, clips)
     return _in_order(a, contract, trials) if trials else _fit(a, contract, clips)

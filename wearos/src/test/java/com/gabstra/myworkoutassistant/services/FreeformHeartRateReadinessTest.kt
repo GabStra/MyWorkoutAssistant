@@ -16,7 +16,7 @@ import org.junit.Test
 class FreeformHeartRateReadinessTest {
     @Test
     fun `heart rate only startup allows a cold sensor to produce its first valid reading`() = runTest {
-        val source = FreeformHeartRateSource.SAMSUNG_HEALTH
+        val source = FreeformHeartRateSource.POLAR_BLE
         val readings = MutableStateFlow<Map<FreeformHeartRateSource, Int>>(emptyMap())
         val ready = async { awaitFreeformHeartRateReadiness(readings, setOf(source), true) }
         runCurrent()

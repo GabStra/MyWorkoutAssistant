@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -29,9 +30,11 @@ import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import com.gabstra.myworkoutassistant.R
@@ -160,10 +163,13 @@ fun ExerciseAnimationPage(
         }
 
         else -> {
-            MovementStatusMessage(
-                text = stringResource(R.string.components_movement_syncing),
-                modifier = modifier,
-            )
+            val syncing = stringResource(R.string.components_movement_syncing)
+            Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(32.dp).semantics { contentDescription = syncing },
+                    strokeWidth = 4.dp,
+                )
+            }
         }
     }
 }
@@ -314,7 +320,8 @@ private fun MovementStatusMessage(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.fillMaxSize(),
+        // Away from the edges, where a round screen cuts the text off.
+        modifier = modifier.fillMaxSize().padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(

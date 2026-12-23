@@ -1298,3 +1298,18 @@ def test_typed_replacement_schema_stays_compact_for_per_occurrence_allowlists():
     # compiler owns the occurrence-specific allowlist and rejects this before
     # applying any candidate mutation.
     validate(invalid, schema)
+
+
+def test_session_role_writes_the_label_and_free_text_names_are_rejected():
+    from jsonschema import Draft7Validator
+    from workout_generator_pkg.planning_tools import _EXERCISE, build_draft_plan
+
+    equipment, _, stored, draft = planning_case()
+    item = draft['workouts'][0]['exercises'][0]
+    assert 'nameOverride' not in build_draft_plan(draft, equipment, stored['requirements'])['exercises'][0]
+    item['sessionRole'] = 'warm_up'
+    exercise = build_draft_plan(draft, equipment, stored['requirements'])['exercises'][0]
+    assert (exercise['nameOverride'], exercise['name'], exercise['libraryDefinitionId']) == ('Warm-up', 'Push-Up', 'press')
+    for field, value in (('name', 'Diamond Push-Up'), ('nameOverride', 'Diamond Push-Up'), ('sessionRole', 'Diamond')):
+        assert not Draft7Validator(_EXERCISE).is_valid({**item, field: value})
+    assert Draft7Validator(_EXERCISE).is_valid(item)

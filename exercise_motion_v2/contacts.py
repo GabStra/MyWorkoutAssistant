@@ -6,6 +6,7 @@ on the surface and is free along it.
 from __future__ import annotations
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 
 def sole_pitch(side: str) -> float:
@@ -13,6 +14,11 @@ def sole_pitch(side: str) -> float:
     from .physics.native_foot import load_native_feet
     from .physics.shoe import flat_pitch
     return flat_pitch(load_native_feet()[side])
+
+
+def out_of_the_chest(left_to_right: np.ndarray, up_the_trunk: np.ndarray) -> np.ndarray:
+    """The way the front of the body faces (the way the toes of a standing body point)."""
+    return np.cross(up_the_trunk, left_to_right)
 
 
 def two_bone(root, end, bend_hint, upper, lower):
@@ -67,7 +73,9 @@ def hold_trunk(points: np.ndarray, names, rows) -> np.ndarray:
     """A trunk that bears on a fixed support does not travel: one rigid transform per frame.
 
     Articulation is untouched. Travel of the reconstructed pelvis under a resting trunk is camera-depth
-    noise. So is its turning once three places that are not in line are resting.
+    noise. So is its roll about its own length once three places that are not in line are resting. Pitch
+    and side tilt are left alone: the spine bends between those places, so a change in their arrangement
+    is not a turn of the body, and undoing it as one swings everything that does not rest.
     """
     joints = [name for name in trunk_joints(rows) if name in names]
     if not joints:
@@ -78,9 +86,13 @@ def hold_trunk(points: np.ndarray, names, rows) -> np.ndarray:
     rest = np.median(shape, axis=0)
     moved = points - centre[:, None]
     if np.linalg.svd(rest, compute_uv=False)[1:2].sum() > SPREAD_M:
-        u, _, vt = np.linalg.svd(shape.transpose(0, 2, 1) @ rest)   # Kabsch, one rotation per frame
-        u[:, :, -1] *= np.linalg.det(u @ vt)[:, None]
-        moved = moved @ (u @ vt)
+        length = np.median(points[:, names.index("spine3")] - points[:, names.index("pelvis")], axis=0)
+        length /= max(float(np.linalg.norm(length)), 1e-9)
+        across = shape - (shape @ length)[..., None] * length
+        resting = rest - (rest @ length)[:, None] * length
+        roll = np.arctan2(np.sum(np.cross(across, resting) @ length, axis=1),
+                          np.sum(across * resting, axis=(1, 2)))
+        moved = moved @ Rotation.from_rotvec(roll[:, None] * length).as_matrix().transpose(0, 2, 1)
         # A limb turns with the trunk only where that does not speed it up: a turn that removes the
         # reconstruction's wobble slows the fastest step of the hand or foot, one that invents motion raises it.
         for anchor, chain in LIMBS:
@@ -95,12 +107,9 @@ def hold_trunk(points: np.ndarray, names, rows) -> np.ndarray:
     return moved + np.median(centre, axis=0)
 
 
-def resolve_contacts(rows, points: np.ndarray, names) -> tuple[dict, dict, tuple[str, ...]]:
-    """(joint -> bears on the floor, sole -> "floor" | "surface" to anchor, contacts that are not enforced).
-
-    Where one side of a pair is declared, the floor takes the lowest one and anything else the stillest of
-    what remains. Every declared contact is either enforced or listed.
-    """
+def chosen_contacts(rows, points: np.ndarray, names):
+    """Yield (row, the joints that stand for it). Where one side of a pair is declared, the floor takes the
+    lowest one and anything else the stillest of what remains."""
     index = {name: i for i, name in enumerate(names)}
 
     def height(joint):
@@ -109,13 +118,27 @@ def resolve_contacts(rows, points: np.ndarray, names) -> tuple[dict, dict, tuple
     def travel(joint):
         return float(np.linalg.norm(np.ptp(np.percentile(points[:, index[joint]], (5, 95), axis=0), axis=0)))
 
-    floor, soles, unenforced, taken = {}, {}, [], {}
-    for part, count, on, other, role, when in sorted(rows, key=lambda row: (row[2] != "floor", row)):
-        label = f"{part}_on_{other if on == 'body' else on}:{role}:{when}"
+    taken = {}
+    for row in sorted(rows, key=lambda row: (row[2] != "floor", row)):
+        part, count, on = row[:3]
         base, sided = CONTACT_PARTS[part]
         pair = [f"left_{base}", f"right_{base}"] if sided else [base]
         free = [j for j in pair if j in index and j not in taken.get(part, ())]
         chosen = free if count == "both" or not sided else sorted(free, key=height if on == "floor" else travel)[:1]
+        taken.setdefault(part, set()).update(chosen)
+        yield row, chosen
+
+
+def resolve_contacts(rows, points: np.ndarray, names) -> tuple[dict, dict, tuple[str, ...]]:
+    """(joint -> bears on the floor, sole -> "floor" | "surface" to anchor, contacts that are not enforced).
+
+    Sides are chosen by ``chosen_contacts``. Every declared contact is either enforced or listed.
+    """
+    index = {name: i for i, name in enumerate(names)}
+    floor, soles, unenforced, taken = {}, {}, [], {}
+    for (part, count, on, other, role, when), chosen in chosen_contacts(rows, points, names):
+        label = f"{part}_on_{other if on == 'body' else on}:{role}:{when}"
+        base, sided = CONTACT_PARTS[part]
         taken.setdefault(part, set()).update(chosen)
         held = part in TRUNK_PARTS and on in TRUNK_TARGETS and role == "bears" and when == "throughout"
         for joint in chosen:

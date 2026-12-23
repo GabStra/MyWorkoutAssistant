@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Application
 import android.content.Context
 import androidx.core.content.edit
-import com.gabstra.myworkoutassistant.repository.SamsungHeartRatePreferences
 import com.gabstra.myworkoutassistant.shared.HeartRateSource
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureDetailLevel
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSensorConfig
@@ -27,11 +26,13 @@ class FreeformSensorPreferencesTest {
     private val context: Context
         get() = RuntimeEnvironment.getApplication()
 
+    private fun storedPrefs() =
+        context.getSharedPreferences(FreeformSensorPreferences.PREFS_NAME, Context.MODE_PRIVATE)
+
     @Before
     fun clearPreferences() {
         context.getSharedPreferences(FreeformSensorPreferences.PREFS_NAME, Context.MODE_PRIVATE)
             .edit { clear() }
-        SamsungHeartRatePreferences.setSamsungHeartRateEnabled(context, false)
     }
 
     @Test
@@ -137,73 +138,60 @@ class FreeformSensorPreferencesTest {
     }
 
     @Test
-    fun `heart rate source defaults to the legacy Samsung setting`() {
+    fun `heart rate source defaults to the watch sensor`() {
         assertEquals(
             FreeformHeartRateSource.WATCH_SENSOR,
             FreeformSensorPreferences.preferredHeartRateSource(context),
         )
-
-        SamsungHeartRatePreferences.setSamsungHeartRateEnabled(context, true)
-
         assertEquals(
-            FreeformHeartRateSource.SAMSUNG_HEALTH,
-            FreeformSensorPreferences.preferredHeartRateSource(context),
+            setOf(FreeformHeartRateSource.WATCH_SENSOR),
+            FreeformSensorPreferences.enabledHeartRateSources(context),
         )
     }
 
     @Test
-    fun `explicit freeform source wins over the legacy setting`() {
-        SamsungHeartRatePreferences.setSamsungHeartRateEnabled(context, true)
-        FreeformSensorPreferences.setHeartRateSource(
-            context,
-            FreeformHeartRateSource.WATCH_SENSOR,
-        )
+    fun `saved Samsung Health selection loads as the watch sensor`() {
+        storedPrefs().edit()
+            .putString("heart_rate_source", "SAMSUNG_HEALTH")
+            .putBoolean("heart_rate_source_enabled_SAMSUNG_HEALTH", true)
+            .putBoolean("heart_rate_source_enabled_WATCH_SENSOR", false)
+            .commit()
 
         assertEquals(
             FreeformHeartRateSource.WATCH_SENSOR,
             FreeformSensorPreferences.preferredHeartRateSource(context),
         )
-
-        FreeformSensorPreferences.setHeartRateSource(
-            context,
-            FreeformHeartRateSource.SAMSUNG_HEALTH,
-        )
-        SamsungHeartRatePreferences.setSamsungHeartRateEnabled(context, false)
-
         assertEquals(
-            FreeformHeartRateSource.SAMSUNG_HEALTH,
-            FreeformSensorPreferences.preferredHeartRateSource(context),
+            setOf(FreeformHeartRateSource.WATCH_SENSOR),
+            FreeformSensorPreferences.enabledHeartRateSources(context),
         )
+
+        // The migrated choice can be turned off and stays off.
+        FreeformSensorPreferences.setHeartRateSourceEnabled(
+            context, FreeformHeartRateSource.WATCH_SENSOR, false,
+        )
+        assertTrue(FreeformSensorPreferences.enabledHeartRateSources(context).isEmpty())
+    }
+
+    @Test
+    fun `disabled Samsung Health selection stays disabled`() {
+        storedPrefs().edit()
+            .putBoolean("heart_rate_source_enabled_SAMSUNG_HEALTH", false)
+            .commit()
+
+        assertTrue(FreeformSensorPreferences.enabledHeartRateSources(context).isEmpty())
     }
 
     @Test
     fun `explicit source is kept even when it is unavailable`() {
-        FreeformSensorPreferences.setHeartRateSource(
-            context,
-            FreeformHeartRateSource.SAMSUNG_HEALTH,
-        )
+        FreeformSensorPreferences.setHeartRateSource(context, FreeformHeartRateSource.POLAR_BLE)
 
         // An explicit choice is never silently replaced by another recording source.
         assertEquals(
-            FreeformHeartRateSource.SAMSUNG_HEALTH,
+            FreeformHeartRateSource.POLAR_BLE,
             FreeformSensorPreferences.resolveHeartRateSource(
                 context,
                 setOf(FreeformHeartRateSource.WATCH_SENSOR),
-            ),
-        )
-
-        FreeformSensorPreferences.setHeartRateSource(
-            context,
-            FreeformHeartRateSource.POLAR_BLE,
-        )
-        assertEquals(
-            FreeformHeartRateSource.POLAR_BLE,
-            FreeformSensorPreferences.resolveHeartRateSource(
-                context,
-                setOf(
-                    FreeformHeartRateSource.WATCH_SENSOR,
-                    FreeformHeartRateSource.SAMSUNG_HEALTH,
-                ),
             ),
         )
         assertEquals(
@@ -213,24 +201,12 @@ class FreeformSensorPreferencesTest {
     }
 
     @Test
-    fun `legacy default falls back only to an available source`() {
-        SamsungHeartRatePreferences.setSamsungHeartRateEnabled(context, true)
-
+    fun `default falls back only to an available source`() {
         assertEquals(
-            FreeformHeartRateSource.SAMSUNG_HEALTH,
+            FreeformHeartRateSource.WHOOP_BLE,
             FreeformSensorPreferences.resolveHeartRateSource(
                 context,
-                setOf(
-                    FreeformHeartRateSource.WATCH_SENSOR,
-                    FreeformHeartRateSource.SAMSUNG_HEALTH,
-                ),
-            ),
-        )
-        assertEquals(
-            FreeformHeartRateSource.WATCH_SENSOR,
-            FreeformSensorPreferences.resolveHeartRateSource(
-                context,
-                setOf(FreeformHeartRateSource.WATCH_SENSOR),
+                setOf(FreeformHeartRateSource.WHOOP_BLE),
             ),
         )
         assertNull(FreeformSensorPreferences.resolveHeartRateSource(context, emptySet()))
@@ -274,7 +250,7 @@ class FreeformSensorPreferencesTest {
         )
         FreeformSensorPreferences.setHeartRateSourceEnabled(
             context,
-            FreeformHeartRateSource.SAMSUNG_HEALTH,
+            FreeformHeartRateSource.WHOOP_BLE,
             true,
         )
         FreeformSensorPreferences.setHeartRateSourceEnabled(
@@ -286,7 +262,7 @@ class FreeformSensorPreferencesTest {
         assertEquals(
             setOf(
                 FreeformHeartRateSource.WATCH_SENSOR,
-                FreeformHeartRateSource.SAMSUNG_HEALTH,
+                FreeformHeartRateSource.WHOOP_BLE,
                 FreeformHeartRateSource.POLAR_BLE,
             ),
             FreeformSensorPreferences.enabledHeartRateSources(context),
@@ -295,7 +271,7 @@ class FreeformSensorPreferencesTest {
         // Disabling one source never disables the others.
         FreeformSensorPreferences.setHeartRateSourceEnabled(
             context,
-            FreeformHeartRateSource.SAMSUNG_HEALTH,
+            FreeformHeartRateSource.WHOOP_BLE,
             false,
         )
         assertEquals(
@@ -308,7 +284,7 @@ class FreeformSensorPreferencesTest {
         assertFalse(
             FreeformSensorPreferences.isHeartRateSourceEnabled(
                 context,
-                FreeformHeartRateSource.SAMSUNG_HEALTH,
+                FreeformHeartRateSource.WHOOP_BLE,
             )
         )
     }
@@ -323,40 +299,6 @@ class FreeformSensorPreferencesTest {
 
         assertTrue(FreeformSensorPreferences.enabledHeartRateSources(context).isEmpty())
         assertNull(FreeformSensorPreferences.liveHeartRateSource(context))
-    }
-
-    @Test
-    fun `legacy setting seeds the first multi-source read`() {
-        SamsungHeartRatePreferences.setSamsungHeartRateEnabled(context, true)
-
-        assertEquals(
-            setOf(FreeformHeartRateSource.SAMSUNG_HEALTH),
-            FreeformSensorPreferences.enabledHeartRateSources(context),
-        )
-
-        // The first explicit toggle materializes the inherited source instead of replacing it.
-        FreeformSensorPreferences.setHeartRateSourceEnabled(
-            context,
-            FreeformHeartRateSource.WATCH_SENSOR,
-            true,
-        )
-        assertEquals(
-            setOf(
-                FreeformHeartRateSource.WATCH_SENSOR,
-                FreeformHeartRateSource.SAMSUNG_HEALTH,
-            ),
-            FreeformSensorPreferences.enabledHeartRateSources(context),
-        )
-
-        // Once per-source keys exist, the legacy toggle no longer influences the selection.
-        SamsungHeartRatePreferences.setSamsungHeartRateEnabled(context, false)
-        assertEquals(
-            setOf(
-                FreeformHeartRateSource.WATCH_SENSOR,
-                FreeformHeartRateSource.SAMSUNG_HEALTH,
-            ),
-            FreeformSensorPreferences.enabledHeartRateSources(context),
-        )
     }
 
     @Test
@@ -416,7 +358,6 @@ class FreeformSensorPreferencesTest {
             context,
             setOf(
                 FreeformHeartRateSource.WATCH_SENSOR,
-                FreeformHeartRateSource.SAMSUNG_HEALTH,
                 FreeformHeartRateSource.POLAR_BLE,
                 FreeformHeartRateSource.WHOOP_BLE,
             )
@@ -431,39 +372,17 @@ class FreeformSensorPreferencesTest {
                 )
             )
         )
-        assertTrue(
-            permissions.containsAll(
-                FreeformHeartRatePermissions.requiredPermissions(
-                    context,
-                    setOf(FreeformHeartRateSource.SAMSUNG_HEALTH)
-                )
-            )
-        )
     }
+
     @Test
     @Config(sdk = [36])
-    fun `android 16 watch requests the permission Samsung enforces for a target 35 app`() {
-        val permissions = FreeformHeartRatePermissions.requiredPermissions(
-            context,
-            setOf(FreeformHeartRateSource.SAMSUNG_HEALTH),
-        )
-
+    fun `android 16 watch sensor requests the health heart rate permission`() {
         assertEquals(
-            listOf(Manifest.permission.BODY_SENSORS, Manifest.permission.ACTIVITY_RECOGNITION),
-            permissions,
+            listOf("android.permission.health.READ_HEART_RATE"),
+            FreeformHeartRatePermissions.requiredPermissions(
+                context,
+                setOf(FreeformHeartRateSource.WATCH_SENSOR),
+            ),
         )
     }
-
-    @Test
-    fun `watch sensor and Samsung Health stay enabled together and can be turned off alone`() {
-        val watch = FreeformHeartRateSource.WATCH_SENSOR
-        val samsung = FreeformHeartRateSource.SAMSUNG_HEALTH
-        FreeformSensorPreferences.setHeartRateSourceEnabled(context, samsung, true)
-        FreeformSensorPreferences.setHeartRateSourceEnabled(context, watch, true)
-        assertEquals(setOf(watch, samsung), FreeformSensorPreferences.enabledHeartRateSources(context))
-
-        FreeformSensorPreferences.setHeartRateSourceEnabled(context, samsung, false)
-        assertEquals(setOf(watch), FreeformSensorPreferences.enabledHeartRateSources(context))
-    }
-
 }

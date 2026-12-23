@@ -24,7 +24,7 @@ REPLY = "@@MWA "
 
 
 class _Worker:
-    def __init__(self, config: GvhmrDocker, device: str, state: Path):
+    def __init__(self, config: GvhmrDocker, device: str, state: Path, script: str = "serve.py"):
         self.state, self.name = state, f"mwa-gvhmr-{uuid.uuid4().hex[:12]}"
         state.mkdir(parents=True, exist_ok=True)
         user = ["--user", f"{os.getuid()}:{os.getgid()}", "--tmpfs", "/tmp:rw,nosuid,nodev,size=2g",
@@ -32,7 +32,7 @@ class _Worker:
         cmd = ["docker", "run", "--rm", "-i", "--name", self.name, *user, "--gpus", device,
                "--shm-size", config.shm_size, "-v", f"{state.resolve()}:/state",
                "-v", f"{Path(config.bridge_dir).resolve()}:/mwa:ro", "-v", f"{CONTAINER_DIR}:/serve:ro",
-               "-w", "/opt/gvhmr", config.image, "python", "/serve/serve.py"]
+               "-w", "/opt/gvhmr", config.image, "python", f"/serve/{script}"]
         self.log = open(state / f"{self.name}.log", "w", encoding="utf-8")
         self.process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, text=True)
         self.replies: queue.Queue[str] = queue.Queue()

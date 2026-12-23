@@ -367,8 +367,7 @@ fun WorkoutScreen(
         if (HeartRateSource.WATCH_SENSOR in selectedWorkout.enabledHeartRateSources) {
             launch {
                 hrViewModel.heartRateSamples.collect { sample ->
-                    viewModel.registerHeartBeat(sample.bpm, sample.ibiList, sample.ibiStatusList,
-                        sample.heartRateStatus, HeartRateSource.WATCH_SENSOR)
+                    viewModel.registerHeartBeat(sample.bpm, source = HeartRateSource.WATCH_SENSOR)
                 }
             }
         }

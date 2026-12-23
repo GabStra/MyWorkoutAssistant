@@ -62,6 +62,7 @@ import com.gabstra.myworkoutassistant.shared.decompressToString
 import com.gabstra.myworkoutassistant.shared.llm.DEFAULT_PHONE_LLM_OPERATION
 import com.gabstra.myworkoutassistant.shared.llm.PhoneLlmDataMapKeys
 import com.gabstra.myworkoutassistant.shared.llm.PhoneLlmOperationResult
+import com.gabstra.myworkoutassistant.composables.MovementPreparationQueue
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementRef
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementStorage
 import com.gabstra.myworkoutassistant.shared.motion.restoreExerciseMovementBackups
@@ -86,6 +87,8 @@ import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMap
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.MessageEvent
+import com.gabstra.myworkoutassistant.sync.SensorSessionSyncWorker
+import com.google.android.gms.wearable.CapabilityInfo
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
@@ -788,6 +791,19 @@ class DataLayerListenerService : WearableListenerService() {
         }
     }
 
+    /**
+     * The phone app becoming reachable is the moment missed sensor sessions can finally be
+     * delivered. The sweep only enqueues sessions not yet acknowledged, so repeated or flapping
+     * connect events never resend a delivered session.
+     */
+    override fun onCapabilityChanged(capabilityInfo: CapabilityInfo) {
+        super.onCapabilityChanged(capabilityInfo)
+        if (capabilityInfo.name != DataLayerPaths.PHONE_APP_CAPABILITY) return
+        if (capabilityInfo.nodes.isEmpty()) return
+        Log.d("SensorSessionSync", "Phone app reachable; sweeping unsent sensor sessions")
+        SensorSessionSyncWorker.enqueue(applicationContext)
+    }
+
     override fun onMessageReceived(messageEvent: MessageEvent) {
         val path = messageEvent.path
         if (path.startsWith(SyncProof.RESULT_PATH)) {
@@ -1361,6 +1377,7 @@ class DataLayerListenerService : WearableListenerService() {
                 movementRef = transfer.movementRef,
                 json = movementJson,
             )
+            MovementPreparationQueue.prepare(this@DataLayerListenerService, transfer.movementRef)
 
             Log.d(
                 "DataLayerSync",

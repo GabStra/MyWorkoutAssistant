@@ -24,6 +24,8 @@ DENSE_SUBDIVISIONS = 16
 DENSE_SAMPLE_OFFSETS = (0.0, 0.5)
 DENSE_NEGATIVE_MARGIN = -1e-8
 FLOOR_LIMIT_METERS = 0.002  # contracts/kinematic_policy.py PLAYBACK_FLOOR_LIMIT_METERS
+# physics/gates LOCAL_CONTACT_RANGE_RATIO: how far a planted part may slide, as a share of the pelvis-neck span.
+SUPPORT_SLIDE_BODY_RATIO = 0.055
 SOURCE_ARTICULATION_MAX_DEGREES = 20.0  # controlled_motion.py sourceArticulation gate
 
 PHYSICAL_CHECK_NAMES = (

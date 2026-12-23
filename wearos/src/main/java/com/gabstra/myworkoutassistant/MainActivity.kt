@@ -95,7 +95,6 @@ import com.gabstra.myworkoutassistant.data.sendErrorLogsToMobile
 import com.gabstra.myworkoutassistant.e2e.E2eRuntimePreferences
 import com.gabstra.myworkoutassistant.notifications.FirstLaunchNotificationPermission
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
-import com.gabstra.myworkoutassistant.repository.SamsungSensorDataRepository
 import com.gabstra.myworkoutassistant.repository.SensorDataRepository
 import com.gabstra.myworkoutassistant.scheduling.WorkoutAlarmScheduler
 import com.gabstra.myworkoutassistant.screens.LoadingScreen
@@ -614,8 +613,7 @@ fun WearApp(
 
         val hrViewModel: SensorDataViewModel = viewModel(
             factory = SensorDataViewModelFactory(
-                sensorDataRepository = SensorDataRepository(localContext),
-                samsungSensorDataRepository = SamsungSensorDataRepository(localContext)
+                sensorDataRepository = SensorDataRepository(localContext)
             )
         )
         hrViewModel.initApplicationContext(localContext)
@@ -957,8 +955,7 @@ fun WearApp(
                     ?.heartRateSource ?: HeartRateSource.WATCH_SENSOR
                 val missingPermissions = missingWorkoutPermissions(
                     localContext,
-                    heartRateSource,
-                    appViewModel.useSamsungHeartRate.value
+                    heartRateSource
                 )
                 if (missingPermissions.isEmpty()) {
                     appViewModel.hideRecoveryPrompt()

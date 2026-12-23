@@ -23,21 +23,4 @@ class HydrationEstimationTest {
         assertEquals(0, HydrationEstimation.replacementTargetMl(0))
         assertEquals(0, HydrationEstimation.replacementTargetMl(-100))
     }
-
-    @Test
-    fun `sweat loss is the library's cumulative total`() {
-        assertEquals(10, HydrationEstimation.accumulateSweatLoss(0, 10))
-        assertEquals(25, HydrationEstimation.accumulateSweatLoss(10, 25))
-        assertEquals(40, HydrationEstimation.accumulateSweatLoss(25, 40))
-    }
-
-    @Test
-    fun `a lower repeat never reduces the total`() {
-        assertEquals(25, HydrationEstimation.accumulateSweatLoss(25, 10))
-    }
-
-    @Test
-    fun `negative samples are ignored`() {
-        assertEquals(12, HydrationEstimation.accumulateSweatLoss(12, -4))
-    }
 }

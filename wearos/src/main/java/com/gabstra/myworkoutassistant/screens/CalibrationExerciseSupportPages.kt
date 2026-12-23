@@ -1,25 +1,17 @@
 package com.gabstra.myworkoutassistant.screens
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material3.MaterialTheme
 import com.gabstra.myworkoutassistant.R
-import com.gabstra.myworkoutassistant.composables.workout.pages.ExerciseAnimationPage
-import com.gabstra.myworkoutassistant.composables.ExerciseNameText
+import com.gabstra.myworkoutassistant.composables.workout.pages.ExerciseMovementsPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesPage
 import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesSection
 import com.gabstra.myworkoutassistant.composables.workout.pages.TitledLinesSectionPresentation
-import com.gabstra.myworkoutassistant.composables.WorkoutPagerLayoutTokens
 import com.gabstra.myworkoutassistant.composables.WorkoutPagerPageSafeAreaPadding
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.shared.ExerciseType
@@ -96,36 +88,13 @@ internal fun CalibrationExerciseInfoPage(
 
 @Composable
 internal fun CalibrationExerciseMovementPage(
+    viewModel: AppViewModel,
     exercise: Exercise,
     isActive: Boolean,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        ExerciseNameText(
-            text = exercise.name,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    top = WorkoutPagerPageSafeAreaPadding.calculateTopPadding(),
-                    start = WorkoutPagerLayoutTokens.ExerciseTitleHorizontalPadding,
-                    end = WorkoutPagerLayoutTokens.ExerciseTitleHorizontalPadding,
-                ),
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.SemiBold,
-            ),
-            textAlign = TextAlign.Center,
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(top = 5.dp, bottom = 12.5.dp),
-        ) {
-            ExerciseAnimationPage(
-                exercise = exercise,
-                isActive = isActive,
-                dragRotationHorizontalInset = 40.dp,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
+    ExerciseMovementsPage(
+        viewModel = viewModel,
+        currentExercise = exercise,
+        isActive = isActive,
+    )
 }

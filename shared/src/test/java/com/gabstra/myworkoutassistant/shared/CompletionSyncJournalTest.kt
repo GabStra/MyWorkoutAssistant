@@ -239,4 +239,20 @@ class CompletionSyncJournalTest {
             )
         }
     }
+
+    @Test fun archivedPhoneVersionDoesNotBlockThePhone() {
+        val template = templateWorkout()
+        val exercise = template.workoutComponents.single() as Exercise
+        val phone = template.copy(workoutComponents = listOf(exercise.copy(notes = "changed")))
+        fun reconcile(incoming: Workout) = reconcileIncomingCompletionSync(
+            previous = null, sender = "phone", generation = 1L,
+            journal = listOf(CompletionSyncJournal(entryId, backupGson().toJson(template))),
+            current = store(template), incoming = store(incoming),
+            incomingHistoryIds = setOf(entryId), incomingSetHistories = emptyList(),
+        )
+
+        val archived = phone.copy(isActive = false, nextVersionId = UUID.randomUUID())
+        assertEquals(listOf(entryId), reconcile(archived).journalIds)
+        assertThrows(IllegalStateException::class.java) { reconcile(phone) }
+    }
 }

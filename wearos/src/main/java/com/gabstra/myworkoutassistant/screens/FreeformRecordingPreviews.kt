@@ -20,6 +20,9 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
+import com.gabstra.myworkoutassistant.preview.WearPreviewDevices
+import com.gabstra.myworkoutassistant.services.FreeformStopwatch
 import androidx.compose.foundation.layout.offset
 import com.gabstra.myworkoutassistant.data.AppViewModel
 import com.gabstra.myworkoutassistant.data.FreeformHeartRateSource
@@ -114,6 +117,37 @@ private fun FreeformRunningLargePreview() = FreeformRecordingStatusPreview(
     ring = true,
     metricPage = 1,
 )
+
+@Preview(name = "a396", device = WearPreviewDevices.GALAXY_WATCH4_40MM)
+@Preview(name = "b450", device = WearPreviewDevices.GALAXY_WATCH4_44MM)
+@Preview(name = "c480", device = WearPreviewDevices.GALAXY_WATCH7_44MM)
+@Composable
+private fun FreeformStopwatchRunningPreview() = StopwatchPreview(
+    FreeformStopwatch(startedAtElapsedMs = 0L, recordsMillis = listOf(83_400L, 71_900L, 65_200L)),
+)
+
+@Preview(name = "a396", device = WearPreviewDevices.GALAXY_WATCH4_40MM)
+@Preview(name = "b450", device = WearPreviewDevices.GALAXY_WATCH4_44MM)
+@Preview(name = "c480", device = WearPreviewDevices.GALAXY_WATCH7_44MM)
+@Composable
+private fun FreeformStopwatchIdlePreview() = StopwatchPreview(FreeformStopwatch())
+
+@Composable
+private fun StopwatchPreview(stopwatch: FreeformStopwatch) {
+    PagerChrome(
+        page = FreeformHorizontalPage.STOPWATCH,
+        extraHeaderSpace = 0.dp,
+        extraHeaderTopPadding = 0.dp,
+    ) {
+        FreeformStopwatchPage(
+            extraHeaderSpace = 0.dp,
+            stopwatch = stopwatch,
+            onStartClick = {},
+            onStopClick = {},
+            elapsedRealtime = { 83_000L },
+        )
+    }
+}
 
 @Watch4Previews
 @Composable
@@ -251,16 +285,6 @@ private fun FreeformHomeEntryPreview() {
     }
 }
 
-/** Longest heart-rate message: Samsung Health accepted the request but sent nothing. */
-@Watch4Previews
-@Composable
-private fun FreeformSamsungNoDataPreview() = FreeformRecordingStatusPreview(
-    previewRecordingState().copy(heartRateStatus = FreeformHeartRateStatus.UNAVAILABLE),
-    heartRateStatusText = stringResource(R.string.wear_freeform_samsung_no_data),
-    ring = true,
-    metricPage = 2,
-)
-
 /** The heart-rate readout after tapping (percentage, source) and long-pressing (source). */
 @Watch4Previews
 @Composable
@@ -272,17 +296,13 @@ private fun FreeformHrSensorSourcePreview() = HrReadoutPreview(FreeformHeartRate
 
 @Watch4Previews
 @Composable
-private fun FreeformHrSamsungSourcePreview() = HrReadoutPreview(FreeformHeartRateSource.SAMSUNG_HEALTH, 2)
-
-@Watch4Previews
-@Composable
 private fun FreeformHrWhoopSourceRunningPreview() =
     HrReadoutPreview(FreeformHeartRateSource.WHOOP_BLE, 2, metricPage = 1)
 
 @Watch4Previews
 @Composable
 private fun FreeformHrNoSignalPreview() =
-    HrReadoutPreview(FreeformHeartRateSource.SAMSUNG_HEALTH, 0, bpm = null)
+    HrReadoutPreview(FreeformHeartRateSource.WATCH_SENSOR, 0, bpm = null)
 
 @Composable
 private fun HrReadoutPreview(
@@ -434,7 +454,10 @@ private fun PagerChrome(
     MyWorkoutAssistantTheme {
         val pagerState = rememberPagerState(
             initialPage = page.ordinal,
-            pageCount = { FreeformHorizontalPage.entries.size },
+            pageCount = {
+                if (page == FreeformHorizontalPage.STOPWATCH) FreeformHorizontalPage.entries.size
+                else FreeformHorizontalPage.STOPWATCH.ordinal
+            },
         )
         Box(modifier = Modifier.fillMaxSize()) {
             CustomHorizontalPager(

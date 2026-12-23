@@ -68,7 +68,7 @@
     <string name="loc_scr_switch_profile_cd">Cambia profilo: %1$s</string>
     <string name="loc_scr_no_enabled_workouts_plan">Nessun allenamento attivo in questo piano.</string>
     <string name="loc_scr_no_workouts_plan">Ancora nessun allenamento in questo piano.</string>
-    <string name="loc_scr_imported_definitions">Importate %1$d definizioni di esercizi.</string>
+    <string name="loc_scr_imported_definitions">Esercizi importati: %1$d aggiunti, %2$d aggiornati.</string>
     <string name="loc_scr_import_library_error">Impossibile importare quella libreria di esercizi.</string>
     <string name="loc_scr_select_workout_plan">Seleziona piano di allenamento</string>
     <string name="loc_scr_workout_plan_label">Piano di allenamento:</string>

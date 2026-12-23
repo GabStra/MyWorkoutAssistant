@@ -58,6 +58,7 @@ class WorkoutComponentAdapter : JsonSerializer<WorkoutComponent>,
                 }
                 if (src.timedPerSide) jsonObject.addProperty("timedPerSide", true)
                 src.shortCue?.let { jsonObject.addProperty("shortCue", it) }
+                src.previousDefinitionId?.let { jsonObject.addProperty("previousDefinitionId", it.toString()) }
                 src.exerciseDefinitionId?.let {
                     jsonObject.addProperty("exerciseDefinitionId", it.toString())
                 }
@@ -471,6 +472,8 @@ class WorkoutComponentAdapter : JsonSerializer<WorkoutComponent>,
                         ?.let { RepCountingMode.valueOf(it.asString) } ?: RepCountingMode.TOTAL,
                     timedPerSide = jsonObject.get("timedPerSide")?.takeUnless { it.isJsonNull }?.asBoolean ?: false,
                     shortCue = jsonObject.get("shortCue")?.takeUnless { it.isJsonNull }?.asString,
+                    previousDefinitionId = jsonObject.get("previousDefinitionId")?.takeUnless { it.isJsonNull }
+                        ?.let { UUID.fromString(it.asString) },
                 )
             }
 

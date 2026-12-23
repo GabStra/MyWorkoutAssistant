@@ -14,6 +14,7 @@ import numpy as np
 from exercise_motion_v2.contracts import Check, Contact, Measure, SupportPlan
 
 from .body import body_masks, contact_error
+from .clearance import clear_pads, drawn_body, drawn_checks, level_prop, lift_off_floor
 from .articulation import BONE_DRIFT_LIMIT, ArticulationReport, check_articulation
 from .contacts import contact_list
 from .dense import dense_pad_gaps

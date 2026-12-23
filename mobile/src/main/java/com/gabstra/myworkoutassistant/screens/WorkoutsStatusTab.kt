@@ -47,6 +47,7 @@ import com.gabstra.myworkoutassistant.WorkoutTypes
 import com.gabstra.myworkoutassistant.composables.AppSecondaryButton
 import com.gabstra.myworkoutassistant.composables.ExpandableContainer
 import com.gabstra.myworkoutassistant.composables.ExternalWorkoutSessionCard
+import com.gabstra.myworkoutassistant.composables.FreeformSessionCard
 import com.gabstra.myworkoutassistant.composables.ObjectiveProgressBar
 import com.gabstra.myworkoutassistant.composables.SessionInfoPill
 import com.gabstra.myworkoutassistant.composables.StandardDialog
@@ -479,6 +480,7 @@ private fun WorkoutHistoriesByWorkoutGroup(
             val stableKey = when (first) {
                 is AppWorkoutStatusSessionEntry -> "app:${first.weeklyStatusWorkoutHistory.workoutHistory.id}"
                 is ExternalWorkoutStatusSessionEntry -> "external:${first.session.id}"
+                is FreeformWorkoutStatusSessionEntry -> "freeform:${first.sessionId}"
             }
             key(stableKey) {
                 if (group.size == 1) {
@@ -489,6 +491,7 @@ private fun WorkoutHistoriesByWorkoutGroup(
                         is ExternalWorkoutStatusSessionEntry ->
                             WorkoutTypes.GetStringResourceFromInt(first.session.exerciseType)
                                 ?.let { stringResource(it) } ?: first.session.exerciseTypeLabel
+                        is FreeformWorkoutStatusSessionEntry -> stringResource(R.string.sensor_freeform_type)
                     }
                     ExpandableContainer(
                         modifier = Modifier.fillMaxWidth(),
@@ -509,6 +512,7 @@ private fun WorkoutHistoriesByWorkoutGroup(
                                     val sourceLabels = group.map { session ->
                                         when (session) {
                                             is ExternalWorkoutStatusSessionEntry -> stringResource(R.string.loc_scr_health_connect)
+                                            is FreeformWorkoutStatusSessionEntry -> stringResource(R.string.sensor_freeform_type)
                                             is AppWorkoutStatusSessionEntry -> stringResource(
                                                 session.weeklyStatusWorkoutHistory.workoutHistory.origin.labelRes()
                                             )
@@ -561,6 +565,14 @@ private fun WorkoutStatusSessionRow(
         }
         is ExternalWorkoutStatusSessionEntry -> ExternalWorkoutSessionCard(
             session = session.session,
+            appViewModel = appViewModel,
+            timeFormatter = timeFormatter,
+        )
+        is FreeformWorkoutStatusSessionEntry -> FreeformSessionCard(
+            sessionId = session.sessionId,
+            profileId = session.profileId,
+            startedAt = session.startedAt,
+            endedAt = session.endedAt,
             appViewModel = appViewModel,
             timeFormatter = timeFormatter,
         )

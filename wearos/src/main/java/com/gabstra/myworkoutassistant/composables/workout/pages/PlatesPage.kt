@@ -1,6 +1,9 @@
 package com.gabstra.myworkoutassistant.composables.workout.pages
 
 import com.gabstra.myworkoutassistant.composables.workoutPagerTitleTextStyle
+import com.gabstra.myworkoutassistant.composables.WorkoutPagerTitle
+import com.gabstra.myworkoutassistant.composables.WorkoutPagerLayoutTokens
+import com.gabstra.myworkoutassistant.composables.WorkoutPagerHeaderReservedHeight
 import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 
 import android.annotation.SuppressLint
@@ -629,13 +632,10 @@ private fun PlatesPageContent(
             verticalArrangement = Arrangement.spacedBy(pageSpacing)
         ) {
             if (!useMinimalChrome) {
-                Text(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 30.dp),
+                WorkoutPagerTitle(
                     text = stringResource(R.string.page_plates_title),
+                    modifier = Modifier.padding(horizontal = 30.dp),
                     style = pageTitleStyle,
-                    textAlign = TextAlign.Center
                 )
             }
 
@@ -985,6 +985,16 @@ private fun PlatesPageContent(
                             textAlign = TextAlign.Center,
                         )
                     }
+                }
+
+                // With no footer at all, keep the drawing off the dot band like other pages.
+                if (steps.isNotEmpty() && !showStepIndicator && !useCompactLayout) {
+                    Spacer(
+                        Modifier.height(
+                            WorkoutPagerLayoutTokens.HorizontalPagerBottomContentPadding -
+                                WorkoutPagerLayoutTokens.BottomIndicatorSpacing
+                        )
+                    )
                 }
 
                 if (showStepIndicator) {

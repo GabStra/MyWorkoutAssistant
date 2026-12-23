@@ -20,6 +20,7 @@ CORE_DISTANCE_WEIGHT = 20.0
 DIRECTION_SCALE = 0.2
 SPEED_BODY_RATE, ACCEL_BODY_RATE, JERK_BODY_RATE = 0.03, 0.012, 1.0   # per 30 Hz frame, in body scale
 LIMIT_MARGIN = 1.05
+CORRECTION_CUTOFF_HZ = 3.0   # the motion bandwidth kept after the fit; anything faster is tracker jitter
 INIT_SMOOTH_SECONDS = 0.10
 
 
@@ -109,6 +110,17 @@ def motion_limits(problem):
         local_jerk=2 * 0.008 * scale * 30 ** 3)
 
 
+def correction_stiffness(times):
+    """Weight per second-difference that halves a correction varying at CORRECTION_CUTOFF_HZ.
+
+    The image terms judge each frame alone, so without this the detector's jitter is copied into the motion.
+    The reconstruction's own movement is untouched: only the change made to it is held smooth.
+    """
+    rate = 1.0 / float(np.median(np.diff(times)))
+    half = 2.0 * np.sin(np.pi * min(CORRECTION_CUTOFF_HZ / rate, 0.4))
+    return 1.0 / (half * half) / (rate * rate)
+
+
 def _direction_evidence(problem):
     """Observed image direction and evidence of each projected segment: [(a, b, unit (T,2), evidence (T,))]."""
     slot = {j: m for m, j in enumerate(problem.moved)}
@@ -131,13 +143,15 @@ def residual_function(problem):
     pairs = [(a, b) for a in problem.core for b in problem.core if a < b]
     rigid = [np.linalg.norm(problem.points[:, a] - problem.points[:, b], axis=-1) for a, b in pairs]
     directions = _direction_evidence(problem)
+    stiffness = correction_stiffness(problem.times) / pose_scale
 
     def residual(values):
         p = decode(values, problem)
         velocity, acceleration, jerk = _derivatives(p[:, moved] - root_path, problem.times)
         pose = (p[:, moved] - problem.target[:, moved]) * sqrt_w / pose_scale
         pose[:, :, 2] = DEPTH_PRIOR_WEIGHT * (p[:, moved, 2] - problem.points[:, moved, 2]) / pose_scale
-        blocks = [pose.ravel(), ROTATION_PRIOR_WEIGHT * values,
+        correction = _derivatives(p[:, moved] - problem.points[:, moved], problem.times)[1]
+        blocks = [pose.ravel(), ROTATION_PRIOR_WEIGHT * values, (stiffness * correction).ravel(),
                   (100 * np.maximum(_norm(velocity) - limits.speed, 0) / (scale * SPEED_BODY_RATE * 30)).ravel(),
                   (100 * np.maximum(_norm(acceleration) - limits.acceleration, 0) / (scale * ACCEL_BODY_RATE * 30 ** 2)).ravel(),
                   (np.maximum(_norm(jerk) - limits.jerk_rms[None, :], 0) / limits.jerk_rms[None, :]).ravel(),
@@ -292,7 +306,8 @@ def jacobian_function(problem):
         derivs = _derivatives(p[:, moved] - root_path, problem.times)
         matrices = [op @ chosen for op in time_ops]
         velocity, acceleration, jerk = derivs
-        blocks = [diags(axis_weight.ravel()) @ chosen, prior,
+        stiffness = correction_stiffness(problem.times) / pose_scale
+        blocks = [diags(axis_weight.ravel()) @ chosen, prior, stiffness * matrices[1],
                   hinge(matrices[0], velocity, limits.speed, 100 / (scale * SPEED_BODY_RATE * 30)),
                   hinge(matrices[1], acceleration, limits.acceleration, 100 / (scale * ACCEL_BODY_RATE * 30 ** 2)),
                   hinge(matrices[2], jerk, limits.jerk_rms[None, :], 1 / limits.jerk_rms[None, :]),

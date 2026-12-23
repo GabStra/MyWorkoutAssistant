@@ -8,6 +8,7 @@ from ..contacts import two_bone
 from ..contracts import SupportPlan
 from ..implements import BODY_CONTACT_HEIGHT_M
 from .body import joint_floor, lying, trunk_underside
+from .clearance import lift_off_floor
 from .hold import solve_arm
 from .chain import EPS, REACH_MARGIN_M
 from .gates import FLOOR_LIMIT_M, PITCH_TOLERANCE_DEG
@@ -103,6 +104,7 @@ def ground_legs(points: np.ndarray, names, plan: SupportPlan, *, fps: float = 30
     # One constant shift for the whole body: a lying trunk onto the floor, or knees onto it when no sole is planted.
     if lying(out, names):
         out[:, :, 1] -= trunk_underside(out, names) - plan.floor_y
+        out = lift_off_floor(out, names, plan.floor_y, fps)
     elif masks and not any(chain.active.any() for chain in plan.chains):
         out[:, :, 1] -= joint_floor(out, names, masks) - plan.floor_y
     for chain in plan.chains:

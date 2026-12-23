@@ -77,7 +77,13 @@ data class Exercise (
     val shortCue: String? = null,
     val timedPerSide: Boolean = false,
     val repCountingMode: RepCountingMode = RepCountingMode.TOTAL,
+    /** The exercise this entry was before a correction moved it. Its recorded sets still count. */
+    val previousDefinitionId: UUID? = null,
     ): WorkoutComponent(id,enabled) {
+
+    /** Whether sets recorded under [definitionId] were sets of this entry's exercise. */
+    fun performedAs(definitionId: UUID?): Boolean =
+        definitionId == exerciseDefinitionId || (definitionId != null && definitionId == previousDefinitionId)
 
     // Pre-mode strength prescriptions already stored one side's count for paired sets.
     val effectiveRepCountingMode: RepCountingMode

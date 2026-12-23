@@ -104,7 +104,6 @@ import com.gabstra.myworkoutassistant.shared.workout.recovery.WorkoutRecoverySna
 import com.gabstra.myworkoutassistant.shared.workout.session.SessionResumeOutcome
 import com.gabstra.myworkoutassistant.shared.workout.session.WorkoutStartBlocker
 import com.gabstra.myworkoutassistant.repository.MotionSensorRepository
-import com.gabstra.myworkoutassistant.repository.SamsungHeartRatePreferences
 import com.gabstra.myworkoutassistant.services.FreeformRecordingService
 import com.gabstra.myworkoutassistant.services.FreeformRecordingState
 
@@ -366,7 +365,6 @@ open class AppViewModel : WorkoutViewModel() {
         observeProfileChanges(context.applicationContext)
         _alertSoundEnabled.value = AlertSoundPreferences.isEnabled(context.applicationContext)
         _calorieDisplayEnabled.value = CalorieDisplayPreferences.isEnabled(context.applicationContext)
-        _useSamsungHeartRate.value = SamsungHeartRatePreferences.isSamsungHeartRateEnabled(context.applicationContext)
         (context.applicationContext as? MyApplication)?.coroutineExceptionHandler?.let {
             coroutineExceptionHandler = it
         }
@@ -614,12 +612,6 @@ open class AppViewModel : WorkoutViewModel() {
         _calorieDisplayEnabled.value = enabled
     }
 
-    fun setUseSamsungHeartRate(enabled: Boolean) {
-        val context = applicationContext ?: return
-        if (_useSamsungHeartRate.value == enabled) return
-        SamsungHeartRatePreferences.setSamsungHeartRateEnabled(context, enabled)
-        _useSamsungHeartRate.value = enabled
-    }
     private fun checkpointStore(): WorkoutRecoveryCheckpointStore? {
         val context = applicationContext ?: return null
         return WorkoutRecoveryCheckpointStore(context)
@@ -732,9 +724,6 @@ open class AppViewModel : WorkoutViewModel() {
 
     private val _calorieDisplayEnabled = mutableStateOf(CalorieDisplayPreferences.DEFAULT_CALORIES_ENABLED)
     val calorieDisplayEnabled: State<Boolean> = _calorieDisplayEnabled
-
-    private val _useSamsungHeartRate = mutableStateOf(SamsungHeartRatePreferences.DEFAULT_USE_SAMSUNG_HEART_RATE)
-    val useSamsungHeartRate: State<Boolean> = _useSamsungHeartRate
 
     fun consumeRecoveredWorkoutNotice() {
         _showRecoveredWorkoutNotice.value = false

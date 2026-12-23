@@ -523,7 +523,7 @@ class MotionCaptureCoordinator(
 
     /**
      * Hardware this watch can actually capture from. Heart rate may come from the standard sensor,
-     * Samsung Health, or a configured Polar/WHOOP strap; the same catalog drives the settings
+     * or a configured Polar/WHOOP strap; the same catalog drives the settings
      * chooser and the recording service so a heart-rate-only session resolves consistently.
      */
     private fun freeformAvailableSensors(): Set<MotionSensorType> {
@@ -1021,6 +1021,7 @@ class MotionCaptureCoordinator(
         runSummarySessionId: UUID? = null,
         caloriesKcal: Int? = null,
         caloriesSessionId: UUID? = null,
+        stopwatchRecordsMillis: List<Long> = emptyList(),
     ) {
         // Terminal persistence must finish even when the owning activity/service is going away.
         finalizationScope.launch(NonCancellable) {
@@ -1041,6 +1042,13 @@ class MotionCaptureCoordinator(
             if (caloriesKcal != null && caloriesSessionId != null) {
                 val saved = runCatching { checkpointFreeformCalories(caloriesKcal, caloriesSessionId) }
                     .onFailure { Log.e(TAG, "Unable to save freeform calorie estimate", it) }
+                    .getOrDefault(false)
+                if (!saved) return@launch
+            }
+            if (stopwatchRecordsMillis.isNotEmpty() && caloriesSessionId != null) {
+                val saved = runCatching {
+                    checkpointFreeformStopwatch(stopwatchRecordsMillis, caloriesSessionId)
+                }.onFailure { Log.e(TAG, "Unable to save freeform stopwatch records", it) }
                     .getOrDefault(false)
                 if (!saved) return@launch
             }
@@ -1965,6 +1973,23 @@ class MotionCaptureCoordinator(
             }
         }
     }
+
+    /** Records are append-only, so a late checkpoint with fewer of them is ignored. */
+    suspend fun checkpointFreeformStopwatch(recordsMillis: List<Long>, sessionId: UUID): Boolean =
+        stopMutex.withLock {
+            chunkFlushMutex.withLock flush@{
+                val session = activeSession ?: return@flush false
+                if (session.id != sessionId || session.sensorConfig.freeform != true) return@flush false
+                val previous = session.sensorConfig.stopwatchRecordsMillis
+                if (previous != null && previous.size >= recordsMillis.size) return@flush true
+                val updated = session.copy(
+                    sensorConfig = session.sensorConfig.copy(stopwatchRecordsMillis = recordsMillis),
+                )
+                sessionDao.insert(updated.toEntity())
+                activeSession = updated
+                true
+            }
+        }
 
     /**
      * Records only external sensor types that actually delivered samples. HR provenance remains

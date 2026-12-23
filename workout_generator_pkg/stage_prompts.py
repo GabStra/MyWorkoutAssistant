@@ -475,7 +475,7 @@ PLAN_INDEX_SYSTEM_PROMPT = (
     "Output JSON only (no markdown/explanations).\n"
     "Exercise entries in the PlanIndex are workout-specific prescriptions, not reusable identity records.\n"
     "When an exercise-library catalog is supplied, every exercise must include a listed libraryDefinitionId.\n"
-    "Never create a movement outside that catalog. nameOverride may provide a workout-local alias.\n"
+    "Never create a movement outside that catalog. Never write or alter exercise names; a different movement is a different catalog entry.\n"
     "Use generateWarmUpSets for app-generated ramp-up sets. Do not invent a standalone generic Warm Up or EXERCISE_WARMUP. An explicitly selected library warm-up exercise still needs a unique numeric EXERCISE_X prescription per occurrence.\n"
     "For periodized or versioned programming, emit a separate EXERCISE_X prescription for each "
     "independently programmed occurrence, even when multiple occurrences share the same movement.\n"

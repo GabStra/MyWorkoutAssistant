@@ -57,7 +57,6 @@ import androidx.wear.compose.material3.lazy.TransformationVariableSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import com.gabstra.myworkoutassistant.R
-import com.gabstra.myworkoutassistant.samsung.rememberSamsungHeartRateAvailable
 import com.gabstra.myworkoutassistant.composables.ButtonWithText
 import com.gabstra.myworkoutassistant.composables.StepControlButton
 import com.gabstra.myworkoutassistant.composables.WearTonalContentButton
@@ -123,11 +122,8 @@ fun WearSettingsDialog(
     var enabledSensors by remember(context) {
         mutableStateOf(FreeformSensorPreferences.enabledSensors(context))
     }
-    val samsungHeartRateAvailable = rememberSamsungHeartRateAvailable()
-    val availableHeartRateSources = remember(context, samsungHeartRateAvailable) {
-        FreeformHeartRateSourceCatalog.availableSources(context).let { sources ->
-            if (samsungHeartRateAvailable) sources else sources - FreeformHeartRateSource.SAMSUNG_HEALTH
-        }
+    val availableHeartRateSources = remember(context) {
+        FreeformHeartRateSourceCatalog.availableSources(context)
     }
     var enabledHeartRateSources by remember(context) {
         mutableStateOf(FreeformSensorPreferences.enabledHeartRateSources(context))
@@ -629,10 +625,8 @@ private fun TransformingLazyColumnScope.heartRateSourceItems(
     }
     HEART_RATE_SOURCE_DISPLAY_ORDER
         // An enabled but unavailable source stays listed so it can be switched off.
-        // Samsung is offered only while it works; one already on stays so it can be turned off.
         .filter {
-            it in availableSources || it in enabledSources ||
-                (it == selectedSource && it != FreeformHeartRateSource.SAMSUNG_HEALTH)
+            it in availableSources || it in enabledSources || it == selectedSource
         }
         .forEach { source ->
             item {
@@ -650,33 +644,7 @@ private fun TransformingLazyColumnScope.heartRateSourceItems(
                 )
             }
         }
-    if (selectedSource == FreeformHeartRateSource.SAMSUNG_HEALTH && selectedSource in availableSources) {
-        item {
-            Text(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .transformedSettingsItem(this, spec),
-                text = stringResource(R.string.wear_freeform_heart_rate_source_samsung_note),
-                style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.tertiaryContent,
-            )
-        }
-    }
-    if (selectedSource == FreeformHeartRateSource.SAMSUNG_HEALTH && selectedSource !in availableSources) {
-        item {
-            Text(
-                modifier = Modifier.fillMaxWidth().transformedSettingsItem(this, spec),
-                text = stringResource(R.string.wear_freeform_samsung_unavailable),
-                style = MaterialTheme.typography.labelSmall,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.tertiaryContent,
-            )
-        }
-    }
-    val unavailableSelectedSource = selectedSource?.takeIf {
-        it !in availableSources && it != FreeformHeartRateSource.SAMSUNG_HEALTH
-    }
+    val unavailableSelectedSource = selectedSource?.takeIf { it !in availableSources }
     if (unavailableSelectedSource != null) {
         item {
             Text(
@@ -709,20 +677,18 @@ private fun TransformingLazyColumnScope.heartRateSourceItems(
 
 private val HEART_RATE_SOURCE_DISPLAY_ORDER = listOf(
     FreeformHeartRateSource.WATCH_SENSOR,
-    FreeformHeartRateSource.SAMSUNG_HEALTH,
     FreeformHeartRateSource.POLAR_BLE,
     FreeformHeartRateSource.WHOOP_BLE,
 )
 
 private fun FreeformHeartRateSource.labelRes(): Int = when (this) {
     FreeformHeartRateSource.WATCH_SENSOR -> R.string.wear_freeform_heart_rate_source_watch
-    FreeformHeartRateSource.SAMSUNG_HEALTH -> R.string.wear_freeform_heart_rate_source_samsung
     FreeformHeartRateSource.POLAR_BLE -> R.string.wear_freeform_heart_rate_source_polar
     FreeformHeartRateSource.WHOOP_BLE -> R.string.wear_freeform_heart_rate_source_whoop
 }
 
 /**
- * Heart rate can come from the standard sensor, Samsung Health, or a configured strap, so the
+ * Heart rate can come from the standard sensor or a configured strap, so the
  * public sensor inventory alone would incorrectly mark it unavailable. Any freeform-capable source
  * counts here; the source chooser then exposes only those that actually resolve.
  */

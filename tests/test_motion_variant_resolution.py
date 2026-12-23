@@ -65,3 +65,20 @@ def test_duplicate_definition_ids_still_fail(plan):
     plan["exerciseDefinitions"].append(dict(plan["exerciseDefinitions"][0]))
     with pytest.raises(ValueError, match="Duplicate exercise definition id"):
         extract_workout_plan_exercises(plan)
+
+
+@pytest.mark.parametrize("already_stored", [False, True])
+def test_split_variant_gets_its_own_family_and_not_the_base_movement(plan, already_stored):
+    from workout_generator_pkg.exercise_variants import resolve_exercise_variants
+    base = plan["exerciseDefinitions"][0]
+    base["exerciseFamilyId"] = "1472a061-8a16-3579-9e7c-05b54d314659"
+    base["movementRef"] = {"movementId": "curl"}
+    if already_stored:
+        plan["exerciseDefinitions"].append(dict(base, id="stored", name="Alternating Supinated Dumbbell Curl"))
+    definitions = resolve_exercise_variants(plan)["exerciseDefinitions"]
+    generic, variant = sorted(definitions, key=lambda d: d["name"].startswith("Alternating"))
+    # value of the app's Java UUID.nameUUIDFromBytes for this name
+    assert variant["exerciseFamilyId"] == "1fff923a-a438-34d8-bf9c-6916d20c952e"
+    assert "movementRef" not in variant
+    assert generic["exerciseFamilyId"] == "1472a061-8a16-3579-9e7c-05b54d314659"
+    assert generic["movementRef"] == {"movementId": "curl"}

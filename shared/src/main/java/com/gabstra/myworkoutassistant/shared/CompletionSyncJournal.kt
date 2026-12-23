@@ -68,19 +68,31 @@ fun reconcileIncomingCompletionSync(
         val desired = entries.last().second
         val local = current.workouts.singleOrNull { it.id == workoutId }
         val remote = incomingStore.workouts.singleOrNull { it.id == workoutId }
+        // The phone replaced this version and kept it only for history: it is never performed
+        // again, so its template has nothing left to protect.
+        if (remote != null && !remote.isActive && remote.nextVersionId != null) return@forEach
         if (local != null && local.workoutComponents == remote?.workoutComponents &&
             local.workoutComponents != desired.workoutComponents &&
             local.matchesRetiredCountdownKeys(desired, remote, current, incomingStore)
         ) return@forEach
-        check(local != null && local.workoutComponents == desired.workoutComponents) {
+        check(local != null && local.withoutMovements() == desired.withoutMovements()) {
             "Phone and watch workout changes conflict; reconcile them before syncing"
         }
         check(remote != null) { "Phone and watch workout changes conflict; sync again after reconciling them" }
-        check(remote.workoutComponents == desired.workoutComponents) {
+        check(remote.withoutMovements() == desired.withoutMovements()) {
             "Phone and watch workout changes conflict; sync again after reconciling them"
         }
     }
     return CompletionSyncReconciliation(journal.map { it.historyId }, incomingStore, retainedPendingJournal = false)
+}
+
+// Movements are presentation: completing a workout never writes them, so linking one is no conflict.
+private fun Workout.withoutMovements() = workoutComponents.map { component ->
+    when (component) {
+        is Exercise -> component.copy(movementRef = null)
+        is Superset -> component.copy(exercises = component.exercises.map { it.copy(movementRef = null) })
+        else -> component
+    }
 }
 
 // A library cleanup can retire a generated countdown definition while a completion

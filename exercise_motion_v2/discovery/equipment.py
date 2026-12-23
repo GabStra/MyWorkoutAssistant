@@ -97,6 +97,9 @@ def mismatch(contract: Mapping, seen: Mapping) -> list[str]:
         wrong.append("needs a bench or box; none is used")
     if floor and not bench and seen["benchUsed"]:
         wrong.append("is done on the floor; a bench or box is used")
+    definition = contract["motionContext"].get("exerciseDefinition") or {}
+    if definition.get("armPath") == "out_to_sides" and seen["sideView"]:
+        wrong.append("the arms open sideways, which a side view cannot show")
     if any("rack" in name for name in names) and not seen["rackSeen"]:
         wrong.append("needs a squat rack; none is visible")
     return wrong

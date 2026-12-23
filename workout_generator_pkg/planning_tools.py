@@ -1004,7 +1004,11 @@ _EFFORT_ACCEPTANCE_SCHEMA = {'type': 'object', 'properties': {
     'required': ['kind'],
     'additionalProperties': False}
 
+# Entry labels come from code. A movement difference is another library definition_id, never a name.
+_SESSION_ROLE_LABELS = {"warm_up": "Warm-up", "main_set": "Main Set", "cool_down": "Cool-down"}
 _EXERCISE = {"type": "object", "properties": {
+    "sessionRole": {"type": "string", "enum": list(_SESSION_ROLE_LABELS),
+        "description": "Optional role this occurrence plays in the session; changes its label only, never the movement."},
     "shortCue": {"type": ["string", "null"], "description": "Optional glanceable exercise cue. Aim for 26 characters including spaces where practical; this is guidance, not a hard limit. Preserve explicit user wording and safety information."},
     'effortAcceptance': {**copy.deepcopy(_EFFORT_ACCEPTANCE_SCHEMA),
         'description': ('Required when no approved general workingSetRIR exists. Choose either a plan-authored 0–10 RIR range (minimum <= maximum), '
@@ -4200,6 +4204,8 @@ def build_draft_plan(arguments, equipment, requirements, restriction_policy=None
             kind = definition["exerciseType"]
             exercise = library_exercise_fields(definition)
             exercise.update(prescription_fields(definition))
+            if item.get("sessionRole"):
+                exercise["nameOverride"] = _SESSION_ROLE_LABELS[item["sessionRole"]]
             exercise.update({key: copy.deepcopy(item[key]) for key in ("numWorkSets", "minReps", "maxReps", "restBetweenSetsSeconds", "intraSetRestInSeconds", "generateWarmUpSets")})
             exercise.update(id=f"EXERCISE_{len(plan['exercises'])}", libraryDefinitionId=definition["id"])
             # Persist the same app-owned progression for interactive and direct exports.

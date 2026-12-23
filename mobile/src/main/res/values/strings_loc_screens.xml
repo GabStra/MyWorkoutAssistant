@@ -68,7 +68,7 @@
     <string name="loc_scr_switch_profile_cd">Switch profile: %1$s</string>
     <string name="loc_scr_no_enabled_workouts_plan">No enabled workouts in this plan.</string>
     <string name="loc_scr_no_workouts_plan">No workouts in this plan yet.</string>
-    <string name="loc_scr_imported_definitions">Imported %1$d exercise definition(s).</string>
+    <string name="loc_scr_imported_definitions">Exercises imported: %1$d added, %2$d updated.</string>
     <string name="loc_scr_import_library_error">Couldn\'t import that exercise library.</string>
     <string name="loc_scr_select_workout_plan">Select workout plan</string>
     <string name="loc_scr_workout_plan_label">Workout Plan:</string>

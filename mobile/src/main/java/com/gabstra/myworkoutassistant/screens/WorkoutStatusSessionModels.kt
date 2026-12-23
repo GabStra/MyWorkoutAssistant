@@ -45,6 +45,16 @@ data class ExternalWorkoutStatusSessionEntry(
     }
 }
 
+/** A completed freeform watch recording, shown beside workouts in the calendar and history. */
+data class FreeformWorkoutStatusSessionEntry(
+    val sessionId: UUID,
+    val profileId: String,
+    override val startedAt: LocalDateTime,
+    val endedAt: LocalDateTime?,
+) : WorkoutStatusSessionEntry {
+    override val date: LocalDate = startedAt.toLocalDate()
+}
+
 fun sortWorkoutStatusSessions(
     sessions: List<WorkoutStatusSessionEntry>,
 ): List<WorkoutStatusSessionEntry> = sessions
@@ -96,6 +106,7 @@ fun deduplicateWorkoutStatusSessions(
     sessions.forEach { session ->
         when (session) {
             is AppWorkoutStatusSessionEntry -> deduped += session
+            is FreeformWorkoutStatusSessionEntry -> deduped += session
             is ExternalWorkoutStatusSessionEntry -> {
                 if (seenExternalKeys.add(session.dedupeKey)) {
                     deduped += session

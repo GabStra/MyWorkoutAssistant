@@ -170,6 +170,12 @@ class MobileSyncToWatchWorker(
                 if (isGlobalSync) PhoneToWatchSyncCoordinator.onWorkerSyncFailedDueToMovementPayload()
                 return Result.failure()
             }
+            // The watch refuses this exact data every time, so retrying only repeats the transfer.
+            if (exception.message?.contains("workout changes conflict") == true) {
+                Log.e(TAG, "Mobile sync stopped: the watch has conflicting workout changes")
+                if (isGlobalSync) PhoneToWatchSyncCoordinator.onWorkerSyncStopped()
+                return Result.failure()
+            }
             Log.e(TAG, "SYNC_TRACE event=worker_retry side=mobile channel=full_backup", exception)
             Log.e(TAG, "Mobile sync worker failed", exception)
             val shouldRetry = !isGlobalSync ||

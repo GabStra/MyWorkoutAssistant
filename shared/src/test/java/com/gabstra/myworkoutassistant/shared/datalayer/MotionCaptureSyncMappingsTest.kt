@@ -33,6 +33,7 @@ class MotionCaptureSyncMappingsTest {
                 movementSource = MotionCaptureMovementSource.STEP_DETECTOR,
             ),
             freeformCaloriesKcal = 85,
+            stopwatchRecordsMillis = listOf(65_200L, 71_900L),
         )
         val record = base.copy(sensorConfig = config)
         val restored = MotionCaptureSyncMappings.sessionEntityToRecord(

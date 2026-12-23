@@ -217,6 +217,7 @@ fun AutoRegulationRIRScreen(
                     }
                     CalibrationPageType.MOVEMENT -> {
                         CalibrationExerciseMovementPage(
+                            viewModel = viewModel,
                             exercise = exercise,
                             isActive = pagerState.currentPage == pageIndex &&
                                 !pagerState.isScrollInProgress,

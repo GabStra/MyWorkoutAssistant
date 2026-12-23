@@ -19,6 +19,7 @@ from .load import RawClip
 from .phase import source_phase_signal
 from .projection import SourceEvidence
 from .refine import match_visible_extension, refine_with_source_pose
+from .registration import assign_sides
 from .repair_record import Repair
 from .spine_fold import repair_spine_fold
 
@@ -55,6 +56,8 @@ def analyze(raw: RawClip, evidence: SourceEvidence | None = None, *, max_evaluat
     track, repaired = clean_track(raw.track)
     fit = phase = None
     if evidence.pose is not None and evidence.camera is not None:
+        # Every later step reads the detector through the same left/right labelling.
+        evidence = replace(evidence, pose=assign_sides(replace(raw, track=track), evidence.pose, evidence.camera))
         track, fit = refine_with_source_pose(track, raw.source_time_s, evidence.pose, evidence.camera,
                                              raw.fps, max_evaluations=max_evaluations)
         phase = source_phase_signal(evidence.pose, evidence.camera, raw.source_time_s)

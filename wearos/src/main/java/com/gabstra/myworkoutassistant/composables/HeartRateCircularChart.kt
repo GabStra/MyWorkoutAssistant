@@ -344,7 +344,7 @@ private fun HeartRateDisplay(
 ) {
     val density = LocalDensity.current
     if (isSource) {
-        // At large font the bigger style wraps "Samsung Health" into the metric above it.
+        // At large font the bigger style wraps a long source name into the metric above it.
         val style = if (larger && density.fontScale <= 1.1f) {
             MaterialTheme.typography.bodyMedium
         } else {
@@ -750,8 +750,7 @@ private fun HeartRateView(
     val workoutSource by appViewModel.activeHeartRateSource.collectAsState()
     val workoutSources by appViewModel.availableHeartRateSources.collectAsState()
     val activeSource = if (onCycleSource != null) sourceOverride else workoutSource
-    // The consumer may know the concrete provider (for example Samsung Health versus the
-    // generic watch sensor); fall back to the shared source enum labels when it does not.
+    // The consumer may know the concrete provider (for example "Sensor" or a strap name); fall back to the shared source enum labels when it does not.
     val sourceLabel = sourceLabelOverride?.takeIf { it.isNotBlank() } ?: when (activeSource) {
         HeartRateSource.WATCH_SENSOR -> stringResource(R.string.chart_hr_source_sensor)
         HeartRateSource.POLAR_BLE -> stringResource(R.string.wear_freeform_heart_rate_source_polar)
@@ -938,23 +937,6 @@ fun HeartRateLive(
     upperBoundMaxHRPercent: Float?,
     onHrStatusChange: ((HeartRateStatus?) -> Unit)? = null,
 ) {
-    // Sweat loss and skin temperature exist only on the Samsung tracker path. Collect them only
-    // while those trackers are actually running, so the stock sensor path records nothing.
-    val auxSensorsAvailable by hrViewModel.auxSensorsAvailable.collectAsState()
-    LaunchedEffect(auxSensorsAvailable) {
-        if (!auxSensorsAvailable) return@LaunchedEffect
-        launch {
-            hrViewModel.sweatLossMl.collect { lossMl ->
-                lossMl?.let { appViewModel.registerSweatLossSample(it) }
-            }
-        }
-        launch {
-            hrViewModel.skinTempCelsius.collect { celsius ->
-                celsius?.let { appViewModel.registerSkinTemperature(it) }
-            }
-        }
-    }
-
     val activeSource by appViewModel.activeHeartRateSource.collectAsState()
     val availableSources by appViewModel.availableHeartRateSources.collectAsState()
     val watchHeartRate by hrViewModel.heartRateBpm.collectAsState()

@@ -57,3 +57,29 @@ def test_a_second_card_takes_a_job_only_while_the_first_is_busy(monkeypatch):
     assert sorted(seen) == [0, 1]
     assert resources.run_on_card("mine", resources.current_card, 0) == 0
     assert (resources.torch_device(1), resources.stage_cards("other")) == ("cuda:1", (0,))
+
+
+def test_making_room_unloads_no_model_of_the_jobs_own_owner(monkeypatch):
+    released, free = [], [1000]
+    monkeypatch.setattr(resources, "_RELEASERS", {})
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+    monkeypatch.setattr(resources, "free_mib", lambda card: free[0])
+
+    def unloading(name):
+        def unload(card):
+            released.append(name)
+            free[0] = 9000
+        return unload
+
+    resources.on_release("mine", unloading("boxes"))
+    resources.on_release("mine", unloading("keypoints"), "second")
+    resources.on_release("idle", unloading("idle"))
+    resources.run_on_card("mine", lambda: None, 4000)
+    assert released == ["idle"]
+
+
+def test_both_detector_passes_share_one_owner():
+    from exercise_motion_v2.reconstruct import observe, vitpose
+
+    assert resources._RELEASERS["detector", ""] is observe._release_detector
+    assert resources._RELEASERS["detector", "vitpose"] is vitpose._release

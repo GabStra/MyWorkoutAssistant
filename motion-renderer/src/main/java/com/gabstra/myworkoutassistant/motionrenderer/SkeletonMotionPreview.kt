@@ -7,8 +7,10 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
+import android.view.SurfaceView
 import android.view.TextureView
 import android.view.View
 import android.widget.FrameLayout
@@ -19,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -41,6 +45,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -50,11 +55,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.gabstra.myworkoutassistant.shared.MediumGray
+import com.gabstra.myworkoutassistant.shared.MediumLightGray
+import com.gabstra.myworkoutassistant.shared.MediumLighterGray
 import com.gabstra.myworkoutassistant.shared.Orange
-import com.gabstra.myworkoutassistant.shared.MediumDarkGray
 import com.google.android.filament.Camera
 import com.google.android.filament.Engine
 import com.google.android.filament.EntityManager
+import com.google.android.filament.BufferObject
 import com.google.android.filament.Filament
 import com.google.android.filament.IndexBuffer
 import com.google.android.filament.Material
@@ -72,6 +79,13 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementBundleCodec
 import com.gabstra.myworkoutassistant.shared.motion.ExerciseMovementPlayback
+import java.util.concurrent.Executors
+import java.util.concurrent.Semaphore
+import java.io.BufferedOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -90,6 +104,24 @@ import com.google.android.filament.Box as FilamentBox
 import com.google.android.filament.View as FilamentView
 
 private const val OrbitDegreesPerSecond = 18f
+// Position as three floats, then the normal in four bytes.
+private const val BodyPoseStrideBytes = 16
+private const val MaxCachedPoseBytes = 64 * 1024 * 1024
+// Poses per second that stay on a 60 Hz screen for a whole number of refreshes each.
+private val EvenPoseRates = intArrayOf(60, 30, 20, 15)
+// The crown above the head joint and the heel below the ankle, as a share of the bones between them.
+private const val HeadAndHeelShare = 1.15f
+// The watch's floor: a disc at least this wide, so a standing figure is not left on a coin.
+private const val MinFloorDiscRadius = 0.55f
+private const val FloorDiscMargin = 0.2f
+// A round screen curves in over the corners of the view, where a wide floor would be cut off.
+private const val RoundScreenWidthMargin = 1.2f
+private const val FloorDiscThickness = 0.04f
+private const val FloorDiscSegments = 48
+private const val FloorDiscTopGrey = 0.22f
+private const val FloorDiscRimGrey = 0.38f
+// Every nth prepared pose loads first, so the whole loop moves before every pose is there.
+private const val CoarsePoseStride = 4
 private const val FilamentPoseFloatCount = 7
 private const val FilamentPoseStrideBytes = FilamentPoseFloatCount * 4
 private const val FilamentPositionOffsetBytes = 0
@@ -147,7 +179,9 @@ private data class WearSkeleton(
     val footRestPitchRadians: Map<String, Float> = emptyMap(),
     val nativeFootGeometry: WearNativeFootGeometry? = null,
     val sharedObject: SharedObjectPlayback? = null,
-)
+) {
+    val bodyProportions by lazy { computeBodyProportions() }
+}
 
 enum class WearMovementPlayback { LOOP, ONCE, HOLD }
 
@@ -269,6 +303,7 @@ private data class WearSkeletonFrame(
     val joints: Map<String, WearSkeletonVec3>,
     val boneSides: Map<LimbKey, WearSkeletonVec3> = emptyMap(),
     val shoeOrientation: Map<String, WearSkeletonShoeOrientation> = emptyMap(),
+    val contactSides: Map<LimbKey, WearSkeletonVec3> = emptyMap(),
 )
 
 private data class WearSkeletonShoeOrientation(
@@ -676,14 +711,41 @@ private data class BodyAxes(
     val forward: WearSkeletonVec3,
 )
 
-private data class GeneratedLowPolyMesh(
-    val vertices: MutableList<WearSkeletonVec3> = mutableListOf(),
-    val faces: MutableList<GeneratedLowPolyFace> = mutableListOf(),
-)
+// Faces live in flat arrays: a face object, its index list and boxed indices per
+// polygon made up much of the cost of building a pose on a watch.
+private class GeneratedLowPolyMesh {
+    val vertices: MutableList<WearSkeletonVec3> = ArrayList(4096)
 
-private data class GeneratedLowPolyFace(
-    val vertexIndices: List<Int>,
-    val fill: Color,
+    // Four indices per face; the last is -1 for a triangle.
+    var faceIndices = IntArray(4096 * 4)
+        private set
+    var faceFills = LongArray(4096)
+        private set
+    var faceCount = 0
+        private set
+
+    fun addTriangle(a: Int, b: Int, c: Int, fill: Color) = addQuad(a, b, c, -1, fill)
+
+    fun addQuad(a: Int, b: Int, c: Int, d: Int, fill: Color) {
+        if (faceCount == faceFills.size) {
+            faceIndices = faceIndices.copyOf(faceIndices.size * 2)
+            faceFills = faceFills.copyOf(faceFills.size * 2)
+        }
+        val at = faceCount * 4
+        faceIndices[at] = a
+        faceIndices[at + 1] = b
+        faceIndices[at + 2] = c
+        faceIndices[at + 3] = d
+        faceFills[faceCount++] = fill.value.toLong()
+    }
+}
+
+private val ZeroVec3 = WearSkeletonVec3(0f, 0f, 0f)
+
+// Read-only. Eight (side, depth) elliptical facets keep volume without the beveled box's broad flat front.
+private val RoundedRingProfile = floatArrayOf(
+    0.94f, 0.34f, 0.15f, 0.99f, -0.15f, 0.99f, -0.94f, 0.34f,
+    -0.94f, -0.34f, -0.15f, -0.99f, 0.15f, -0.99f, 0.94f, -0.34f,
 )
 
 private val VisibleJointCapNames = setOf(
@@ -743,7 +805,13 @@ fun SkeletonMotionPreview(
         skeletonKeyLightDirection(baseViewYawDegrees)
     }
     val palette = remember(primaryFill) { createSkeletonPalette(primaryFill) }
-    val playbackKey = "$skeletonJson:${segmentPlayback?.name.orEmpty()}"
+    val preparedKey = remember(skeletonJson, primaryFill, baseViewPitchDegrees) {
+        preparedMovementKey(skeletonJson, primaryFill, baseViewPitchDegrees)
+    }
+    // Built once per movement: this body runs on every frame and the document is large.
+    val playbackKey = remember(skeletonJson, segmentPlayback) {
+        "${skeletonJson.hashCode()}:${segmentPlayback?.name.orEmpty()}"
+    }
     var playbackVisibility by rememberSaveable(playbackKey) { mutableStateOf(1f) }
     var frameIndex by rememberSaveable(playbackKey, animated) {
         mutableStateOf(if (animated) 0 else min(12, skeleton.frames.lastIndex))
@@ -765,20 +833,17 @@ fun SkeletonMotionPreview(
                 if (down.position.x < horizontalInsetPx || down.position.x > size.width - horizontalInsetPx) {
                     return@awaitEachGesture
                 }
-                down.consume()
+                var slop = 0f
+                val started = awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                    change.consume()
+                    slop = over
+                } ?: return@awaitEachGesture
                 orbitPausedByTouch = true
-                var previousX = down.position.x
+                dragYawOffsetDegrees -= slop * dragRotationDegreesPerPixel
                 try {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        val deltaX = change.position.x - previousX
-                        if (deltaX != 0f) {
-                            dragYawOffsetDegrees -= deltaX * dragRotationDegreesPerPixel
-                        }
-                        previousX = change.position.x
+                    horizontalDrag(started.id) { change ->
+                        dragYawOffsetDegrees -= change.positionChange().x * dragRotationDegreesPerPixel
                         change.consume()
-                        if (!change.pressed) break
                     }
                 } finally {
                     orbitPausedByTouch = false
@@ -802,6 +867,18 @@ fun SkeletonMotionPreview(
         Modifier
     }
 
+    // A looping rig is sampled by the view on each display frame, so playing it recomposes nothing.
+    val viewClock: ((Double) -> SkeletonLoopPlayback)? =
+        remember(skeleton, segmentPlayback, loopRestartFadeMillis, animated, effectiveLoopable) {
+            if (!animated || skeleton.fixedRig == null || !effectiveLoopable) null
+            else { seconds: Double ->
+                if (segmentPlayback != null) {
+                    resolveSegmentPlayback(segmentPlayback, seconds, skeleton.frames.size, skeleton.fps)
+                } else {
+                    resolveLoopPlayback(seconds, skeleton.frames.size, skeleton.fps, loopRestartFadeMillis, loopable = true)
+                }
+            }
+        }
     LaunchedEffect(
         replayNonce,
         animated,
@@ -837,7 +914,7 @@ fun SkeletonMotionPreview(
                 }
             }
             previousFrameTimeNanos = frameTimeNanos
-            if (animated && skeleton.frames.isNotEmpty()) {
+            if (animated && viewClock == null && skeleton.frames.isNotEmpty()) {
                 val playback = if (segmentPlayback != null) {
                     resolveSegmentPlayback(segmentPlayback, playbackElapsedSeconds.toDouble(), skeleton.frames.size, skeleton.fps)
                 } else {
@@ -888,6 +965,8 @@ fun SkeletonMotionPreview(
             backgroundColor = backgroundColor,
             keyLightDirection = keyLightDirection,
             isRenderingActive = isRenderingActive,
+            clock = viewClock,
+            preparedKey = preparedKey,
             modifier = Modifier.fillMaxSize(),
         )
         if (animated && !effectiveLoopable && frameIndex == skeleton.frames.lastIndex) {
@@ -1052,6 +1131,8 @@ private fun WearSkeletonRenderer(
     backgroundColor: Color,
     keyLightDirection: WearSkeletonVec3,
     isRenderingActive: Boolean,
+    clock: ((Double) -> SkeletonLoopPlayback)? = null,
+    preparedKey: String? = null,
     modifier: Modifier = Modifier,
 ) {
     AndroidView(
@@ -1061,6 +1142,8 @@ private fun WearSkeletonRenderer(
             .semantics { contentDescription = SkeletonPreviewContentDescription },
         factory = { context ->
             WearSkeletonFilamentView(context).apply {
+                skeletonRenderer.preparedKey = preparedKey
+                setClock(clock)
                 setRenderingActive(isRenderingActive)
                 updateSkeletonState(
                     skeleton = skeleton,
@@ -1076,6 +1159,8 @@ private fun WearSkeletonRenderer(
             }
         },
         update = { view ->
+            view.skeletonRenderer.preparedKey = preparedKey
+            view.setClock(clock)
             view.setRenderingActive(isRenderingActive)
             view.updateSkeletonState(
                 skeleton = skeleton,
@@ -1098,13 +1183,26 @@ private fun WearSkeletonRenderer(
 private class WearSkeletonFilamentView(
     context: Context,
 ) : FrameLayout(context), Choreographer.FrameCallback {
-    private val renderView = TextureView(context)
+    // A SurfaceView is composed by the display hardware, so a new frame does not redraw the app
+    // window as a TextureView does. Elsewhere the preview scrolls with its page and stays a texture.
+    private val renderView: View =
+        if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)) SurfaceView(context)
+        else TextureView(context)
     private val choreographer = Choreographer.getInstance()
-    private val skeletonRenderer = WearSkeletonFilamentRenderer(context)
+    val skeletonRenderer = WearSkeletonFilamentRenderer(context)
     private var rendering = false
     private var attached = false
     private var renderingRequested = true
     private var released = false
+    private var clock: ((Double) -> SkeletonLoopPlayback)? = null
+    private var clockStartNanos = 0L
+
+    fun setClock(next: ((Double) -> SkeletonLoopPlayback)?) {
+        if (clock === next) return
+        clock = next
+        clockStartNanos = 0L
+        skeletonRenderer.clockDriven = next != null
+    }
 
     init {
         setBackgroundColor(SkeletonFallbackBackground.toArgb())
@@ -1178,6 +1276,14 @@ private class WearSkeletonFilamentView(
             return
         }
         skeletonRenderer.render(frameTimeNanos)
+        if (skeletonRenderer.awaitingPoses) clockStartNanos = 0L
+        clock?.let { playbackAt ->
+            if (clockStartNanos == 0L) clockStartNanos = frameTimeNanos
+            // Build the pose for the next display frame, which is when it can first be shown.
+            val seconds = (frameTimeNanos - clockStartNanos) / 1_000_000_000.0 + 1.0 / 60.0
+            val playback = playbackAt(seconds)
+            skeletonRenderer.showPlayback(playback.frameIndex, playback.frameCursor, playback.visibility)
+        }
         choreographer.postFrameCallback(this)
     }
 
@@ -1213,7 +1319,6 @@ private class WearSkeletonFilamentRenderer(
     private var floorEntity: Int = 0
     private var floorVertexBuffer: VertexBuffer? = null
     private var floorIndexBuffer: IndexBuffer? = null
-    private var poseUploadBuffer: FloatBuffer? = null
     private var colorUploadBuffer: FloatBuffer? = null
     private var indexUploadBuffer: ShortBuffer? = null
     private var viewportWidth: Int = 0
@@ -1235,6 +1340,139 @@ private class WearSkeletonFilamentRenderer(
     private var lastBackgroundColor: Color? = null
     private var lastKeyLightDirection: WearSkeletonVec3? = null
     private var destroyed = false
+    private val isWatch = context.packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)
+    private var framesToRender = 0
+    private val meshExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var buildingPose = false
+    private var queuedPose: PoseRequest? = null
+    private var shownSkeleton: WearSkeleton? = null
+    var clockDriven = false
+    var preparedKey: String? = null
+    private var loadingPrepared = false
+    /** True until a saved movement has enough poses to play its whole loop. */
+    var awaitingPoses = false
+        private set
+    private var bodyPoseBuffer: BufferObject? = null
+    private var bodyColorBuffer: BufferObject? = null
+
+    // A rigged loop repeats, and a pose takes tens of milliseconds to build on a watch. So each
+    // pose is built once into its own GPU buffer, and playing it only swaps buffers.
+    @Volatile private var poseCache: Array<BufferObject?> = emptyArray()
+    private var poseStep = 1.0
+    private var shownPose = -1
+
+    fun showPlayback(frameIndex: Int, frameCursor: Double, visibility: Float) {
+        val skeleton = shownSkeleton ?: return
+        if (destroyed) return
+        if (lastVisibility != visibility.coerceIn(0f, 1f)) {
+            updateLookUniforms(visibility, lastKeyLightDirection ?: return)
+            requestRender()
+        }
+        lastFrameIndex = frameIndex
+        lastFrameCursor = frameCursor
+        val vertexBuffer = bodyVertexBuffer ?: return
+        if (poseCache.isEmpty()) {
+            val count = cachedPoseCount(skeleton, bodyVertexCount)
+            poseCache = arrayOfNulls(count)
+            poseStep = skeleton.frames.size.toDouble() / count
+        }
+        val wanted = (frameCursor / poseStep).roundToInt() % poseCache.size
+        val nearest = nearestCachedPose(wanted)
+        if (nearest >= 0 && nearest != shownPose) {
+            vertexBuffer.setBufferObjectAt(engine, 0, poseCache[nearest]!!)
+            shownPose = nearest
+            requestRender()
+        }
+        buildNextCachedPose(skeleton)
+    }
+
+    private fun nearestCachedPose(wanted: Int): Int {
+        for (distance in 0..poseCache.size / 2) {
+            val before = (wanted - distance).mod(poseCache.size)
+            if (poseCache[before] != null) return before
+            val after = (wanted + distance).mod(poseCache.size)
+            if (poseCache[after] != null) return after
+        }
+        return -1
+    }
+
+    // An uneven rate shows some poses for longer than others, which reads as stutter.
+    private fun cachedPoseCount(skeleton: WearSkeleton, vertexCount: Int): Int {
+        val affordable = (MaxCachedPoseBytes / (vertexCount * BodyPoseStrideBytes).coerceAtLeast(1)).coerceAtLeast(1)
+        val seconds = skeleton.frames.size / skeleton.fps.coerceAtLeast(1f).toDouble()
+        val rate = EvenPoseRates.firstOrNull { seconds * it <= affordable } ?: return affordable
+        return (seconds * rate).roundToInt().coerceAtLeast(1)
+    }
+
+    private fun playPrepared(skeleton: WearSkeleton, prepared: PreparedMovement) {
+        queuedPose = null
+        clearPoseCache()
+        val first = runCatching { prepared.firstPose() }.getOrNull() ?: return
+        replaceBodyRenderable(
+            ShadedMeshData(first, prepared.colors, prepared.indices, prepared.vertexCount, prepared.framing.bounds),
+            uploadColors = true,
+        )
+        val cache = arrayOfNulls<BufferObject>(cachedPoseCount(skeleton, prepared.vertexCount))
+        poseCache = cache
+        poseStep = skeleton.frames.size.toDouble() / cache.size
+        loadingPrepared = true
+        awaitingPoses = true
+        meshExecutor.execute {
+            // Only a few uploads wait at a time: each is a large buffer on the app's heap.
+            val waiting = Semaphore(8)
+            val (coarse, rest) = cache.indices.partition { it % CoarsePoseStride == 0 }
+            runCatching {
+                listOf(coarse, rest).forEach { indices ->
+                    prepared.interpolatedPoses(cache.size, indices, { poseCache !== cache }) { index, vertices ->
+                        val data = packPose(vertices)
+                        waiting.acquire()
+                        mainHandler.post {
+                            if (!destroyed && poseCache === cache) cache[index] = poseBufferObject(data)
+                            waiting.release()
+                        }
+                    }
+                    // Posted after that pass's uploads, so playback starts with all of them in place.
+                    mainHandler.post { if (poseCache === cache) awaitingPoses = false }
+                }
+            }.onFailure {
+                Log.w("MovementPreparation", "Could not read a prepared movement", it)
+                mainHandler.post { if (poseCache === cache) awaitingPoses = false }
+            }
+        }
+    }
+
+    // Every eighth pose first, so the whole loop plays roughly before it plays finely.
+    private fun buildNextCachedPose(skeleton: WearSkeleton) {
+        if (buildingPose || loadingPrepared || destroyed) return
+        val palette = lastPalette ?: return
+        val cache = poseCache
+        val index = listOf(8, 4, 2, 1).firstNotNullOfOrNull { stride ->
+            (cache.indices step stride).firstOrNull { cache[it] == null }
+        } ?: return
+        val request = PoseRequest(
+            skeleton, (index * poseStep).toInt().coerceAtMost(skeleton.frames.lastIndex), index * poseStep,
+            palette,
+            modelBounds = lastBounds ?: skeleton.bounds.toStableFilamentBounds(),
+            uploadColors = false,
+        )
+        buildInBackground(request) { mesh ->
+            if (poseCache === cache && mesh.vertexCount == bodyVertexCount) {
+                cache[index] = poseBufferObject(packPose(mesh.poseVertices))
+            }
+        }
+    }
+
+    private fun poseBufferObject(data: ByteBuffer): BufferObject =
+        BufferObject.Builder().size(data.remaining()).build(engine).also { it.setBuffer(engine, data) }
+
+    private fun clearPoseCache() {
+        poseCache.forEach { buffer -> buffer?.let(engine::destroyBufferObject) }
+        poseCache = emptyArray()
+        shownPose = -1
+        loadingPrepared = false
+        awaitingPoses = false
+    }
 
     init {
         WearSkeletonFilamentRuntime.ensureInitialized()
@@ -1281,12 +1519,13 @@ private class WearSkeletonFilamentRenderer(
         }
     }
 
-    fun attachTo(renderView: TextureView) {
+    fun attachTo(renderView: View) {
         uiHelper.setRenderCallback(
             object : UiHelper.RendererCallback {
                 override fun onNativeWindowChanged(surface: Surface) {
                     swapChain?.let { engine.destroySwapChain(it) }
                     swapChain = engine.createSwapChain(surface, uiHelper.getSwapChainFlags())
+                    requestRender()
                 }
 
                 override fun onDetachedFromSurface() {
@@ -1302,10 +1541,12 @@ private class WearSkeletonFilamentRenderer(
                     viewportHeight = height
                     view.setViewport(Viewport(0, 0, width, height))
                     updateCamera()
+                    requestRender()
                 }
             }
         )
-        uiHelper.attachTo(renderView)
+        if (renderView is SurfaceView) uiHelper.attachTo(renderView)
+        else uiHelper.attachTo(renderView as TextureView)
     }
 
     fun updateScene(
@@ -1336,20 +1577,29 @@ private class WearSkeletonFilamentRenderer(
         }
         lastYawDegrees = viewYawDegrees
         lastPitchDegrees = viewPitchDegrees
-        val resolvedFrameIndex = frameIndex.coerceIn(0, skeleton.frames.lastIndex)
         val skeletonId = System.identityHashCode(skeleton)
-        updateLookUniforms(visibility, keyLightDirection)
-
         val skeletonChanged = lastSkeletonId != skeletonId
+        val keepPose = clockDriven && !skeletonChanged
+        shownSkeleton = skeleton
+        @Suppress("NAME_SHADOWING")
+        val frameCursor = if (keepPose) lastFrameCursor ?: frameCursor else frameCursor
+        val resolvedFrameIndex = (if (keepPose) lastFrameIndex ?: frameIndex else frameIndex)
+            .coerceIn(0, skeleton.frames.lastIndex)
+        updateLookUniforms(if (keepPose) lastVisibility ?: visibility else visibility, keyLightDirection)
+
         val poseChanged = skeletonChanged || lastFrameIndex != resolvedFrameIndex ||
             (skeleton.fixedRig != null && lastFrameCursor != frameCursor)
         val paletteChanged = lastPalette != palette
 
+        val prepared = if (skeletonChanged && clockDriven) {
+            preparedKey?.let { PreparedMovement.open(context, it) }
+        } else null
         if (skeletonChanged) {
             initialFitPitchDegrees = viewPitchDegrees
-            val cameraFrame = skeleton.toStableRenderedSceneCameraFrame(
+            val cameraFrame = prepared?.framing ?: skeleton.toStableRenderedSceneCameraFrame(
                 palette = palette,
                 pitchDegrees = viewPitchDegrees,
+                floorDisc = isWatch,
             )
             lastBounds = cameraFrame.bounds
             lastCameraTarget = cameraFrame.target
@@ -1360,34 +1610,28 @@ private class WearSkeletonFilamentRenderer(
             if (cameraFrame.floor == null) clearFloorRenderable()
         }
 
-        if (poseChanged || paletteChanged) {
-            val posedFrame = skeleton.frameAt(frameCursor)
-            val sides = skeleton.sidesAt(frameCursor)
-            val generatedMesh = buildSingleLowPolyMesh(
-                joints = posedFrame.joints,
-                palette = palette,
-                stableLimbSides = sides,
-                stableBodyAxes = if (skeleton.fixedRig != null) posedFrame.joints.toBodyAxes() else skeleton.bodyAxesByFrame.getOrNull(resolvedFrameIndex),
-                boneSides = posedFrame.boneSides,
-                shoeOrientation = posedFrame.shoeOrientation,
-                bodyProportions = skeleton.stableBodyProportions(),
-                footRestPitches = skeleton.footRestPitchRadians,
-                nativeFootGeometry = skeleton.nativeFootGeometry,
-                inferredHandOrientation = skeleton.sharedObject?.inferredHandOrientation == true,
-            ) ?: GeneratedLowPolyMesh()
-            skeleton.appendSharedObject(generatedMesh, frameCursor)
-            val reuseTopology = bodyEntity != 0 &&
-                generatedMesh.vertices.size == bodyVertexCount &&
-                bodyVertexCount > 0
-            val includeColors = !reuseTopology || paletteChanged || skeletonChanged
-            val mesh = generatedMesh.toShadedMesh(
+        if (prepared != null) {
+            playPrepared(skeleton, prepared)
+            lastSkeletonId = skeletonId
+            lastFrameIndex = resolvedFrameIndex
+            lastFrameCursor = frameCursor
+            lastPalette = palette
+        } else if (poseChanged || paletteChanged) {
+            val request = PoseRequest(
+                skeleton, resolvedFrameIndex, frameCursor, palette,
                 modelBounds = if (skeleton.sharedObject != null) {
                     lastBounds ?: skeleton.bounds.toStableFilamentBounds()
                 } else skeleton.bounds.toStableFilamentBounds(),
-                includeColors = includeColors,
-                includeIndices = !reuseTopology,
+                uploadColors = paletteChanged || skeletonChanged || queuedPose?.uploadColors == true,
             )
-            replaceBodyRenderable(mesh, uploadColors = includeColors)
+            // A new movement is built at once so it never shows the previous one.
+            if (skeletonChanged || bodyEntity == 0) {
+                queuedPose = null
+                showPose(request, buildPose(request))
+            } else {
+                queuedPose = request
+                buildQueuedPose()
+            }
             lastSkeletonId = skeletonId
             lastFrameIndex = resolvedFrameIndex
             lastFrameCursor = frameCursor
@@ -1397,7 +1641,48 @@ private class WearSkeletonFilamentRenderer(
             lastCameraTarget = lastBounds?.center
         }
         updateCamera()
+        requestRender()
     }
+
+    private class PoseRequest(
+        val skeleton: WearSkeleton,
+        val frameIndex: Int,
+        val frameCursor: Double,
+        val palette: SkeletonPalette,
+        val modelBounds: FilamentMeshBounds,
+        val uploadColors: Boolean,
+    )
+
+    // One build at a time; poses that arrive meanwhile replace each other.
+    private fun buildQueuedPose() {
+        if (buildingPose || destroyed) return
+        val request = queuedPose ?: return
+        queuedPose = null
+        buildInBackground(request) { mesh ->
+            showPose(request, mesh)
+            requestRender()
+            buildQueuedPose()
+        }
+    }
+
+    private fun buildInBackground(request: PoseRequest, onBuilt: (ShadedMeshData) -> Unit) {
+        buildingPose = true
+        meshExecutor.execute {
+            val mesh = runCatching { buildPose(request) }
+            mainHandler.post {
+                buildingPose = false
+                if (destroyed) return@post
+                val built = mesh.getOrThrow()
+                if (lastSkeletonId == System.identityHashCode(request.skeleton)) onBuilt(built)
+            }
+        }
+    }
+
+    private fun showPose(request: PoseRequest, mesh: ShadedMeshData) =
+        replaceBodyRenderable(mesh, uploadColors = request.uploadColors || bodyVertexCount != mesh.vertexCount)
+
+    private fun buildPose(request: PoseRequest): ShadedMeshData =
+        request.skeleton.buildPose(request.frameIndex, request.frameCursor, request.palette, request.modelBounds)
 
     private fun updateLookUniforms(
         visibility: Float,
@@ -1434,13 +1719,20 @@ private class WearSkeletonFilamentRenderer(
 
     fun render(frameTimeNanos: Long) {
         val chain = swapChain ?: return
-        if (destroyed || !uiHelper.isReadyToRender()) {
+        if (destroyed || framesToRender == 0 || !uiHelper.isReadyToRender()) {
             return
         }
         if (renderer.beginFrame(chain, frameTimeNanos)) {
             renderer.render(view)
             renderer.endFrame()
+            framesToRender--
         }
+    }
+
+    // The surface keeps its last image, so an unchanged scene needs no new frame. A few extra
+    // frames let pending buffer uploads reach the screen.
+    private fun requestRender() {
+        framesToRender = 3
     }
 
     fun destroy() {
@@ -1448,6 +1740,7 @@ private class WearSkeletonFilamentRenderer(
             return
         }
         destroyed = true
+        meshExecutor.shutdownNow()
         uiHelper.detach()
         swapChain?.let { chain ->
             engine.destroySwapChain(chain)
@@ -1472,8 +1765,7 @@ private class WearSkeletonFilamentRenderer(
             return
         }
 
-        val poseBuffer = writeDirectFloats(poseUploadBuffer, mesh.poseVertices)
-        poseUploadBuffer = poseBuffer
+        val poseBuffer = packPose(mesh.poseVertices)
         val reusableVertexBuffer = bodyVertexBuffer
         val reusableIndexBuffer = bodyIndexBuffer
         val canReuseTopology = bodyEntity != 0 &&
@@ -1482,11 +1774,15 @@ private class WearSkeletonFilamentRenderer(
             bodyVertexCount == mesh.vertexCount &&
             (mesh.indices.isEmpty() || bodyIndexCount == mesh.indices.size)
         if (canReuseTopology) {
-            reusableVertexBuffer.setBufferAt(engine, 0, poseBuffer)
+            // A new pose or color outside the loop makes the cached ones stale.
+            clearPoseCache()
+            val livePose = bodyPoseBuffer!!
+            livePose.setBuffer(engine, poseBuffer)
+            reusableVertexBuffer.setBufferObjectAt(engine, 0, livePose)
             if (uploadColors && mesh.colors.isNotEmpty()) {
                 val colorBuffer = writeDirectFloats(colorUploadBuffer, mesh.colors)
                 colorUploadBuffer = colorBuffer
-                reusableVertexBuffer.setBufferAt(engine, 1, colorBuffer)
+                bodyColorBuffer!!.setBuffer(engine, colorBuffer)
             }
             return
         }
@@ -1504,20 +1800,22 @@ private class WearSkeletonFilamentRenderer(
         val newVertexBuffer = VertexBuffer.Builder()
             .vertexCount(mesh.vertexCount)
             .bufferCount(2)
+            .enableBufferObjects(true)
             .attribute(
                 VertexBuffer.VertexAttribute.POSITION,
                 0,
                 VertexBuffer.AttributeType.FLOAT3,
                 FilamentPositionOffsetBytes,
-                FilamentPoseStrideBytes,
+                BodyPoseStrideBytes,
             )
             .attribute(
                 VertexBuffer.VertexAttribute.CUSTOM0,
                 0,
-                VertexBuffer.AttributeType.FLOAT4,
+                VertexBuffer.AttributeType.BYTE4,
                 FilamentNormalOffsetBytes,
-                FilamentPoseStrideBytes,
+                BodyPoseStrideBytes,
             )
+            .normalized(VertexBuffer.VertexAttribute.CUSTOM0)
             .attribute(
                 VertexBuffer.VertexAttribute.COLOR,
                 1,
@@ -1531,8 +1829,13 @@ private class WearSkeletonFilamentRenderer(
             .bufferType(IndexBuffer.Builder.IndexType.USHORT)
             .build(engine)
 
-        newVertexBuffer.setBufferAt(engine, 0, poseBuffer)
-        newVertexBuffer.setBufferAt(engine, 1, colorBuffer)
+        val newPoseBuffer = poseBufferObject(poseBuffer)
+        val newColorBuffer = BufferObject.Builder().size(colorBuffer.remaining() * 4).build(engine)
+        newColorBuffer.setBuffer(engine, colorBuffer)
+        newVertexBuffer.setBufferObjectAt(engine, 0, newPoseBuffer)
+        newVertexBuffer.setBufferObjectAt(engine, 1, newColorBuffer)
+        bodyPoseBuffer = newPoseBuffer
+        bodyColorBuffer = newColorBuffer
         newIndexBuffer.setBuffer(engine, indexBufferData)
 
         val entity = EntityManager.get().create()
@@ -1624,6 +1927,7 @@ private class WearSkeletonFilamentRenderer(
     }
 
     private fun clearBodyRenderable() {
+        clearPoseCache()
         if (bodyEntity != 0) {
             scene.remove(bodyEntity)
             engine.renderableManager.destroy(bodyEntity)
@@ -1636,6 +1940,10 @@ private class WearSkeletonFilamentRenderer(
         bodyVertexBuffer = null
         bodyVertexCount = 0
         bodyIndexCount = 0
+        bodyPoseBuffer?.let(engine::destroyBufferObject)
+        bodyColorBuffer?.let(engine::destroyBufferObject)
+        bodyPoseBuffer = null
+        bodyColorBuffer = null
     }
 
     private fun clearFloorRenderable() {
@@ -1680,10 +1988,19 @@ private class WearSkeletonFilamentRenderer(
         )
 
         val aspect = viewportWidth.toDouble() / viewportHeight.toDouble()
-        val projection = cameraFrame.fixedProjection(aspect)
+        val round = isWatch && context.resources.configuration.isScreenRound
+        val projection = cameraFrame.fixedProjection(aspect, if (round) RoundScreenWidthMargin else 1f)
+        // A watch screen is too small for a grid: a solid disc shows where the floor is.
         lastFloorPlacement?.let { placement ->
             val halfWidth = gridLineHalfWidth(projection.top - projection.bottom, viewportHeight)
-            if (lastFloorLineHalfWidth != halfWidth) {
+            if (isWatch) {
+                // The disc looks right from every side, so it is built once.
+                if (lastFloorLineHalfWidth == null) {
+                    val radius = max(lastOrbitHorizontalRadius ?: bounds.halfExtent.x, MinFloorDiscRadius)
+                    replaceFloorRenderable(buildFloorDiscMesh(placement, radius))
+                    lastFloorLineHalfWidth = halfWidth
+                }
+            } else if (lastFloorLineHalfWidth != halfWidth) {
                 val gridColor = if ((lastBackgroundColor ?: Color.Black).luminance() > 0.4f) {
                     Color(0xFFE0E0E0)
                 } else {
@@ -1787,7 +2104,8 @@ private data class SkeletonCameraFrame(
     val eye: WearSkeletonVec3 = target + eyeDirection * CameraDistance
     val farPlane: Float = CameraFarPlane
 
-    fun fixedProjection(aspect: Double): CameraProjectionBounds {
+    /** [widthMargin] leaves room at both sides of the scene, for a screen that does not show the corners. */
+    fun fixedProjection(aspect: Double, widthMargin: Float = 1f): CameraProjectionBounds {
         val safeAspect = aspect.toFloat().coerceAtLeast(0.001f)
         val fallbackHorizontalRadius = sqrt(
             bounds.halfExtent.x * bounds.halfExtent.x +
@@ -1800,7 +2118,7 @@ private data class SkeletonCameraFrame(
             abs(cos(fitPitch)) * bounds.halfExtent.y +
                 abs(sin(fitPitch)) * horizontalRadius
             )
-        var halfWidth = horizontalRadius * CameraFrameSafetyScale
+        var halfWidth = horizontalRadius * CameraFrameSafetyScale * widthMargin
         var halfHeight = projectedHalfHeight * CameraFrameSafetyScale
         if (halfWidth / halfHeight < safeAspect) {
             halfWidth = halfHeight * safeAspect
@@ -1819,6 +2137,8 @@ private data class SkeletonCameraFrame(
 
 private const val CameraFrameSafetyScale = 1.02f
 private const val CameraDistance = 8f
+// Poses sampled across a movement to frame it.
+private const val FramingSamples = 16
 private const val CameraFarPlane = 20f
 
 private data class CameraProjectionBounds(
@@ -1860,6 +2180,19 @@ private fun createVertexColorMaterial(context: Context, engine: Engine): Materia
         .build(engine)
 }
 
+// A fresh buffer each time: Filament reads it later, on its own thread.
+private fun packPose(vertices: FloatArray): ByteBuffer {
+    val count = vertices.size / FilamentPoseFloatCount
+    val buffer = ByteBuffer.allocateDirect(count * BodyPoseStrideBytes).order(ByteOrder.nativeOrder())
+    for (index in 0 until count) {
+        val at = index * FilamentPoseFloatCount
+        buffer.putFloat(vertices[at]).putFloat(vertices[at + 1]).putFloat(vertices[at + 2])
+        for (component in 3..6) buffer.put((vertices[at + component] * 127f).roundToInt().toByte())
+    }
+    buffer.flip()
+    return buffer
+}
+
 private fun writeDirectFloats(existing: FloatBuffer?, values: FloatArray): FloatBuffer {
     val buffer = if (existing != null && existing.capacity() >= values.size) {
         existing
@@ -1892,52 +2225,92 @@ private fun GeneratedLowPolyMesh.toShadedMesh(
     // The browser bake lights every polygon with its own flat normal; emit a
     // triangle soup so each corner carries its face's normal and reproduces
     // the same faceted shading instead of smoothed per-vertex normals.
-    val poseVertexList = ArrayList<Float>()
-    val colorList = ArrayList<Float>()
-    val indexList = ArrayList<Int>()
-    faces.forEach { face ->
-        val points = face.vertexIndices.mapNotNull { index -> vertices.getOrNull(index) }
-        if (points.size < 3) {
-            return@forEach
+    // Sized up front, and written without temporary vectors or lists.
+    val corners = faceIndices
+    var triangleCount = faceCount
+    for (face in 0 until faceCount) if (corners[face * 4 + 3] >= 0) triangleCount++
+    val vertexCount = triangleCount * 3
+    require(vertexCount <= UShort.MAX_VALUE.toInt() + 1) {
+        "Wear skeleton mesh exceeded 16-bit index capacity."
+    }
+    val poseVertices = FloatArray(vertexCount * FilamentPoseFloatCount)
+    val colors = FloatArray(if (includeColors) vertexCount * FilamentColorFloatCount else 0)
+    var pose = 0
+    var color = 0
+    // Vertex colors reach the shader in linear space while the fills are authored in sRGB;
+    // feeding them unconverted lifts the green channel and renders the orange fill pale yellow.
+    val linearFills = HashMap<Long, FloatArray>()
+    var lastFill = 0L
+    var linearFill: FloatArray? = null
+    for (face in 0 until faceCount) {
+        val at = face * 4
+        val first = vertices[corners[at]]
+        val second = vertices[corners[at + 1]]
+        var third = vertices[corners[at + 2]]
+        val ax = second.x - first.x
+        val ay = second.y - first.y
+        val az = second.z - first.z
+        val bx = third.x - second.x
+        val by = third.y - second.y
+        val bz = third.z - second.z
+        var nx = ay * bz - az * by
+        var ny = az * bx - ax * bz
+        var nz = ax * by - ay * bx
+        val length = sqrt(nx * nx + ny * ny + nz * nz)
+        if (length <= 0.0001f) {
+            nx = 0f
+            ny = 1f
+            nz = 0f
+        } else {
+            val scale = 1f / length
+            nx *= scale
+            ny *= scale
+            nz *= scale
         }
-        val normal = (points[1] - points[0]).cross(points[2] - points[1])
-            .normalizedOr(WearSkeletonVec3(0f, 1f, 0f))
-        fun addCorner(point: WearSkeletonVec3) {
-            require(poseVertexList.size / FilamentPoseFloatCount <= UShort.MAX_VALUE.toInt()) {
-                "Wear skeleton mesh exceeded 16-bit index capacity."
-            }
-            poseVertexList += point.x
-            poseVertexList += point.y
-            poseVertexList += point.z
-            poseVertexList += normal.x
-            poseVertexList += normal.y
-            poseVertexList += normal.z
-            poseVertexList += 0f
-            if (includeColors) {
-                // Vertex colors reach the shader in linear space while the fills
-                // are authored in sRGB; feeding them unconverted lifts the green
-                // channel and renders the orange fill pale yellow.
-                colorList += face.fill.red.srgbToLinearChannel()
-                colorList += face.fill.green.srgbToLinearChannel()
-                colorList += face.fill.blue.srgbToLinearChannel()
-                colorList += face.fill.alpha
-            }
-            if (includeIndices) {
-                indexList += indexList.size
+        if (includeColors && (linearFill == null || faceFills[face] != lastFill)) {
+            lastFill = faceFills[face]
+            linearFill = linearFills.getOrPut(lastFill) {
+                val source = Color(lastFill.toULong())
+                floatArrayOf(
+                    source.red.srgbToLinearChannel(),
+                    source.green.srgbToLinearChannel(),
+                    source.blue.srgbToLinearChannel(),
+                    source.alpha,
+                )
             }
         }
-        for (fanIndex in 1 until points.lastIndex) {
-            addCorner(points[0])
-            addCorner(points[fanIndex])
-            addCorner(points[fanIndex + 1])
+        // A quad is two triangles fanned from its first corner.
+        val last = if (corners[at + 3] >= 0) 3 else 2
+        var previous = second
+        for (corner in 2..last) {
+            third = vertices[corners[at + corner]]
+            for (index in 0..2) {
+                val point = if (index == 0) first else if (index == 1) previous else third
+                poseVertices[pose] = point.x
+                poseVertices[pose + 1] = point.y
+                poseVertices[pose + 2] = point.z
+                poseVertices[pose + 3] = nx
+                poseVertices[pose + 4] = ny
+                poseVertices[pose + 5] = nz
+                // The seventh float stays zero.
+                pose += FilamentPoseFloatCount
+                linearFill?.let {
+                    colors[color] = it[0]
+                    colors[color + 1] = it[1]
+                    colors[color + 2] = it[2]
+                    colors[color + 3] = it[3]
+                    color += FilamentColorFloatCount
+                }
+            }
+            previous = third
         }
     }
 
     return ShadedMeshData(
-        poseVertices = poseVertexList.toFloatArray(),
-        colors = if (includeColors) colorList.toFloatArray() else FloatArray(0),
-        indices = if (includeIndices) indexList.toIntArray() else intArrayOf(),
-        vertexCount = poseVertexList.size / FilamentPoseFloatCount,
+        poseVertices = poseVertices,
+        colors = colors,
+        indices = if (includeIndices) IntArray(vertexCount) { it } else intArrayOf(),
+        vertexCount = vertexCount,
         modelBounds = modelBounds,
     )
 }
@@ -1947,7 +2320,46 @@ private const val FloorCellSize = 0.25f
 private const val FloorLineHalfWidth = 0.0023f
 
 private fun gridLineHalfWidth(projectionHeight: Double, viewportHeight: Int): Float =
-    max(FloorLineHalfWidth, (projectionHeight / viewportHeight.coerceAtLeast(1) * 0.5).toFloat())
+    // Wider than one pixel: without multisampling a one-pixel line breaks into dots.
+    max(FloorLineHalfWidth, (projectionHeight / viewportHeight.coerceAtLeast(1) * 0.85).toFloat())
+
+/** A thin round slab whose top is the floor. */
+private fun buildFloorDiscMesh(placement: FloorPlacement, radius: Float): ShadedMeshData {
+    val vertices = ArrayList<Float>()
+    val colors = ArrayList<Float>()
+    val indices = ArrayList<Int>()
+    fun add(point: WearSkeletonVec3, normal: WearSkeletonVec3, grey: Float): Int {
+        listOf(point.x, point.y, point.z, normal.x, normal.y, normal.z, 0f).forEach { vertices += it }
+        val linear = grey.srgbToLinearChannel()
+        listOf(linear, linear, linear, 1f).forEach { colors += it }
+        return vertices.size / FilamentPoseFloatCount - 1
+    }
+    val up = WearSkeletonVec3(0f, 1f, 0f)
+    val down = WearSkeletonVec3(0f, -FloorDiscThickness, 0f)
+    val center = WearSkeletonVec3(placement.centerX, placement.floorY, placement.centerZ)
+    val middle = add(center, up, FloorDiscTopGrey)
+    val outward = List(FloorDiscSegments) { index ->
+        val angle = 2f * PI.toFloat() * index / FloorDiscSegments
+        WearSkeletonVec3(sin(angle), 0f, cos(angle))
+    }
+    val top = outward.map { add(center + it * radius, up, FloorDiscTopGrey) }
+    val rimTop = outward.map { add(center + it * radius, it, FloorDiscRimGrey) }
+    val rimBottom = outward.map { add(center + it * radius + down, it, FloorDiscRimGrey) }
+    repeat(FloorDiscSegments) { index ->
+        val next = (index + 1) % FloorDiscSegments
+        indices += listOf(middle, top[index], top[next])
+        indices += listOf(rimTop[index], rimBottom[index], rimBottom[next])
+        indices += listOf(rimTop[index], rimBottom[next], rimTop[next])
+    }
+    val reach = WearSkeletonVec3(radius, 0f, radius)
+    return ShadedMeshData(
+        poseVertices = vertices.toFloatArray(),
+        colors = colors.toFloatArray(),
+        indices = indices.toIntArray(),
+        vertexCount = vertices.size / FilamentPoseFloatCount,
+        modelBounds = FilamentMeshBounds(center - reach + down, center + reach),
+    )
+}
 
 private fun buildMovementGridMesh(
     placement: FloorPlacement,
@@ -2058,7 +2470,7 @@ private fun WearSkeletonBounds.toStableFilamentBounds(): FilamentMeshBounds {
     )
 }
 
-private fun WearSkeleton.stableBodyProportions(): StableBodyProportions {
+private fun WearSkeleton.computeBodyProportions(): StableBodyProportions {
     frames.forEach { frame ->
         val leftHip = frame.joints["left_hip"] ?: return@forEach
         val rightHip = frame.joints["right_hip"] ?: return@forEach
@@ -2092,6 +2504,8 @@ private fun WearSkeleton.stableBodyProportions(): StableBodyProportions {
 private fun WearSkeleton.toStableRenderedSceneCameraFrame(
     palette: SkeletonPalette,
     pitchDegrees: Float,
+    /** The watch draws a floor disc under every movement, and the frame has to hold it. */
+    floorDisc: Boolean,
 ): StableRenderedSceneCameraFrame {
     var minX = Float.POSITIVE_INFINITY
     var minY = Float.POSITIVE_INFINITY
@@ -2110,13 +2524,14 @@ private fun WearSkeleton.toStableRenderedSceneCameraFrame(
     }
 
     val frameVertices = ArrayList<List<WearSkeletonVec3>>(frames.size)
-    val bodyProportions = stableBodyProportions()
-    frames.indices.forEach { frameIndex ->
+    val bodyProportions = this.bodyProportions
+    val framingStride = (frames.size / FramingSamples).coerceAtLeast(1)
+    ((0 until frames.size step framingStride) + frames.lastIndex).distinct().forEach { frameIndex ->
         val frame = frameAt(frameIndex.toDouble())
         val mesh = buildSingleLowPolyMesh(
             joints = frame.joints,
             palette = palette,
-            stableLimbSides = sidesAt(frameIndex.toDouble()),
+            stableLimbSides = sidesAt(frameIndex.toDouble(), frame),
             stableBodyAxes = if (fixedRig != null) frame.joints.toBodyAxes() else bodyAxesByFrame.getOrNull(frameIndex),
             boneSides = frame.boneSides,
             shoeOrientation = frame.shoeOrientation,
@@ -2170,7 +2585,7 @@ private fun WearSkeleton.toStableRenderedSceneCameraFrame(
         modelBounds.max.x - modelBounds.min.x,
         modelBounds.max.z - modelBounds.min.z,
     ) * FloorSizeScale / FloorCellSize).coerceAtLeast(1f) * FloorCellSize
-    val floorPlacement = if (groundContactMode == "none") null else FloorPlacement(
+    val floorPlacement = if (groundContactMode == "none" && !floorDisc) null else FloorPlacement(
         centerX = orbitCenterX,
         centerZ = orbitCenterZ,
         floorY = floorY,
@@ -2197,8 +2612,12 @@ private fun WearSkeleton.toStableRenderedSceneCameraFrame(
         )
         includeInBounds(floorMinimumCorner)
         includeInBounds(floorMaximumCorner)
-        includeInOrbitEnvelope(floorMinimumCorner)
-        includeInOrbitEnvelope(floorMaximumCorner)
+        includeInOrbitEnvelope(WearSkeletonVec3(floorCenterX, floorY, floorCenterZ))
+        if (floorDisc) {
+            // The floor reaches clear past the figure, so nothing stands on its edge.
+            val radius = max(orbitHorizontalRadius + FloorDiscMargin, MinFloorDiscRadius)
+            includeInOrbitEnvelope(WearSkeletonVec3(floorCenterX + radius, floorY - FloorDiscThickness, floorCenterZ))
+        }
     }
 
     val renderedBounds = FilamentMeshBounds(
@@ -2235,8 +2654,22 @@ private fun WearSkeleton.toStableRenderedSceneCameraFrame(
         ),
         floor = floorPlacement,
         orbitHorizontalRadius = orbitHorizontalRadius.coerceAtLeast(0.001f),
-        orbitVerticalHalfExtent = orbitVerticalHalfExtent.coerceAtLeast(0.001f),
+        // Never closer than a standing person needs, so a low, lying body is not drawn larger than others.
+        orbitVerticalHalfExtent = max(orbitVerticalHalfExtent, standingHeight() * 0.5f).coerceAtLeast(0.001f),
     )
+}
+
+/** Head to heel of this body standing straight, whatever pose the movement holds. */
+private fun WearSkeleton.standingHeight(): Float {
+    val joints = frames.firstOrNull()?.joints ?: return 0f
+    fun length(start: String, end: String): Float {
+        val from = joints[start] ?: return 0f
+        val to = joints[end] ?: return 0f
+        return (to - from).length()
+    }
+    val bones = length("head", "neck") + length("neck", "pelvis") +
+        length("left_hip", "left_knee") + length("left_knee", "left_ankle")
+    return bones * HeadAndHeelShare
 }
 
 private fun skeletonKeyLightDirection(initialViewYawDegrees: Float): WearSkeletonVec3 {
@@ -2477,7 +2910,7 @@ private fun buildSingleLowPolyMesh(
     // Socket collar (see JS/Python mirrors): a rounded ring on the shoulder cap's
     // lower slope. It spreads the lateral step from the scapular contour into the
     // pinned socket over two strips. Socket corners stay pinned to the joints.
-    val socketCollarRing = List(8) { i ->
+    val socketCollarRing = IntArray(8) { i ->
         val contour = mesh.vertices[chestRings.last()[i]]
         val mid = mesh.vertices[upperBackRing[i]].lerp(contour, 0.5f)
         if (i != 0 && i != 3 && i != 4 && i != 7) {
@@ -2522,7 +2955,7 @@ private fun buildSingleLowPolyMesh(
             shoulderUp * max(rise * 0.35f, shoulderWidth * 0.05f) +
             upperChestAxes.forward * (if (index >= 4) -shoulderWidth * 0.025f else 0f)
         addMeshVertex(mesh, lower.lerp(control, 0.5f).lerp(control.lerp(upper, 0.5f), 0.5f))
-    }
+    }.toIntArray()
     val neckMidLerp = 0.55f
     val neckConnector = addNeckConnector(
         mesh = mesh,
@@ -2692,11 +3125,13 @@ private fun buildSingleLowPolyMesh(
     }
     fun region(name: String, build: () -> Unit) {
         val firstVertex = mesh.vertices.size
-        val firstFace = mesh.faces.size
+        val firstFace = mesh.faceCount
         build()
         inspectRegion?.invoke(name, mesh.vertices.subList(firstVertex, mesh.vertices.size),
-            mesh.faces.subList(firstFace, mesh.faces.size).map { face ->
-                face.vertexIndices.map { it - firstVertex }
+            (firstFace until mesh.faceCount).map { face ->
+                (face * 4 until face * 4 + 4).map { mesh.faceIndices[it] }
+                    .filter { it >= 0 }
+                    .map { it - firstVertex }
             })
     }
     region("left_hand") { addHand("left_wrist", "left_hand", "left_elbow") }
@@ -2861,16 +3296,16 @@ private fun addShoeBlockFromNames(
             nativeVertices, ankle, foot, sideAxis ?: bodyAxes.side, bodyAxes.side,
             displayHalfWidth, ankleRadius, bluntCaps,
         )
-        val rings = shell.rings.map { ring -> ring.map { addMeshVertex(mesh, it) } }
+        val rings = shell.rings.map { ring -> IntArray(ring.size) { addMeshVertex(mesh, ring[it]) } }
         rings.zipWithNext().forEach { (rear, front) -> addMeshStrip(mesh, rear, front, fill) }
         if (bluntCaps) {
             addMeshCap(mesh, rings.first(), fill)
-            addMeshCap(mesh, rings.last().asReversed(), fill)
+            addMeshCap(mesh, rings.last().reversedArray(), fill)
         } else {
             val rearTip = addMeshVertex(mesh, shell.rearTip)
             val toeTip = addMeshVertex(mesh, shell.toeTip)
             addMeshFan(mesh, rearTip, rings.first(), fill)
-            addMeshFan(mesh, toeTip, rings.last().asReversed(), fill)
+            addMeshFan(mesh, toeTip, rings.last().reversedArray(), fill)
         }
         return
     }
@@ -2938,13 +3373,13 @@ private fun addShoeBlockFromNames(
     rings.zipWithNext().forEach { (rear, front) ->
         addMeshStrip(mesh, rear, front, fill)
     }
-    fun capCenter(ring: List<Int>): WearSkeletonVec3 =
+    fun capCenter(ring: IntArray): WearSkeletonVec3 =
         (mesh.vertices[ring[0]] + mesh.vertices[ring[3]] +
             mesh.vertices[ring[4]] + mesh.vertices[ring[7]]) * 0.25f
     val rearTip = addMeshVertex(mesh, capCenter(rings.first()) - footForward * (height * 0.20f))
     val toeTip = addMeshVertex(mesh, capCenter(rings.last()) + footForward * (height * 0.20f))
     addMeshFan(mesh, rearTip, rings.first(), fill)
-    addMeshFan(mesh, toeTip, rings.last().asReversed(), fill)
+    addMeshFan(mesh, toeTip, rings.last().reversedArray(), fill)
 }
 
 private fun addJointCapAtNames(
@@ -2980,7 +3415,7 @@ private fun addFacetedAnkleBall(
     for (index in 0 until rings.size - 1) {
         addMeshStrip(mesh, rings[index], rings[index + 1], fill)
     }
-    addMeshFan(mesh, top, rings.last().asReversed(), fill)
+    addMeshFan(mesh, top, rings.last().reversedArray(), fill)
 }
 
 
@@ -3004,8 +3439,8 @@ private fun addJointCap(
 
 private data class NeckConnectorResult(
     val axes: BodyAxes,
-    val midRing: List<Int>,
-    val upperRing: List<Int>,
+    val midRing: IntArray,
+    val upperRing: IntArray,
 )
 
 private fun addNeckConnector(
@@ -3054,7 +3489,7 @@ private fun addHeadVolume(
     headAxes: BodyAxes,
     shoulderWidth: Float,
     headSegmentLength: Float,
-    neckUpperRing: List<Int>,
+    neckUpperRing: IntArray,
     fill: Color,
 ) {
     val height = max(headSegmentLength, shoulderWidth * 0.12f)
@@ -3082,7 +3517,7 @@ private fun addHeadVolume(
         ))
     }
     rings.zipWithNext().forEach { (lower, upper) -> addMeshStrip(mesh, lower, upper, fill) }
-    addMeshCap(mesh, rings.last().asReversed(), fill)
+    addMeshCap(mesh, rings.last().reversedArray(), fill)
 }
 
 private fun addMeshSegment(
@@ -3149,9 +3584,9 @@ private fun addMeshSegment(
     addMeshCap(mesh, startRing, fill)
     if (roundEnd) {
         val tip = addMeshVertex(mesh, safeEnd + direction * (endWidth * 0.25f))
-        addMeshFan(mesh, tip, endRing.asReversed(), fill)
+        addMeshFan(mesh, tip, endRing.reversedArray(), fill)
     } else {
-        addMeshCap(mesh, endRing.asReversed(), fill)
+        addMeshCap(mesh, endRing.reversedArray(), fill)
     }
 }
 
@@ -3186,7 +3621,7 @@ private fun addLowPolySphere(
     )
     addMeshFan(mesh, bottom, lowerRing, fill)
     addMeshStrip(mesh, lowerRing, upperRing, fill)
-    addMeshFan(mesh, top, upperRing.asReversed(), fill)
+    addMeshFan(mesh, top, upperRing.reversedArray(), fill)
 
 }
 
@@ -3197,7 +3632,7 @@ private fun addMeshSegmentRing(
     depth: WearSkeletonVec3,
     width: Float,
     depthScale: Float,
-): List<Int> {
+): IntArray {
     return addMeshDirectionalRing(
         mesh = mesh,
         center = center,
@@ -3226,12 +3661,16 @@ private fun addMeshRing(
     halfWidth: Float,
     halfDepth: Float,
     sides: Int,
-): List<Int> {
-    return List(sides.coerceAtLeast(4)) { index ->
+): IntArray {
+    return IntArray(sides.coerceAtLeast(4)) { index ->
         val angle = (2.0 * PI * index / sides).toFloat()
-        val point = center + side * (cos(angle) * halfWidth) + depth * (sin(angle) * halfDepth)
-        mesh.vertices += point
-        mesh.vertices.lastIndex
+        val across = cos(angle) * halfWidth
+        val outward = sin(angle) * halfDepth
+        addMeshVertex(mesh, WearSkeletonVec3(
+            center.x + side.x * across + depth.x * outward,
+            center.y + side.y * across + depth.y * outward,
+            center.z + side.z * across + depth.z * outward,
+        ))
     }
 }
 
@@ -3250,10 +3689,10 @@ private fun addMeshTorsoRing(
     grooveDepthScale: Float,
     backDepthTracker: FloatArray? = null,
     backDepthBoost: Float = 1.0f,
-    backCenterBias: WearSkeletonVec3 = WearSkeletonVec3(0f, 0f, 0f),
+    backCenterBias: WearSkeletonVec3 = ZeroVec3,
     minBackDepth: Float? = null,
     cornerBevel: Float = 0f,
-): List<Int> {
+): IntArray {
     val latScale = latWidthScale.coerceIn(1.0f, 1.18f)
     val frontDepth = (halfDepth * (0.90f + latDepthScale * 0.08f))
         .coerceIn(halfDepth * 0.85f, halfDepth * 1.08f)
@@ -3291,57 +3730,74 @@ private fun addMeshDirectionalRing(
     halfWidth: Float,
     frontDepth: Float,
     backDepth: Float,
-    backCenterBias: WearSkeletonVec3 = WearSkeletonVec3(0f, 0f, 0f),
+    backCenterBias: WearSkeletonVec3 = ZeroVec3,
     cornerBevel: Float = 0f,
     backWidthScale: Float = 1f,
     roundedProfile: Boolean = false,
     frontWidthScale: Float = 1f,
-): List<Int> {
+): IntArray {
     val backCenter = center + backCenterBias
     val backHalfWidth = halfWidth * max(1f, backWidthScale)
     if (roundedProfile) {
-        // Eight elliptical facets keep volume without the beveled box's broad flat front.
-        return listOf(0.94f to 0.34f, 0.15f to 0.99f, -0.15f to 0.99f, -0.94f to 0.34f,
-            -0.94f to -0.34f, -0.15f to -0.99f, 0.15f to -0.99f, 0.94f to -0.34f).map { (x, z) ->
-            addMeshVertex(mesh, (if (z < 0f) backCenter else center) +
-                side * (x * (if (z < 0f) backHalfWidth else halfWidth)) +
-                depth * (z * (if (z < 0f) backDepth else frontDepth)))
+        return IntArray(RoundedRingProfile.size / 2) { index ->
+            val x = RoundedRingProfile[index * 2]
+            val z = RoundedRingProfile[index * 2 + 1]
+            val origin = if (z < 0f) backCenter else center
+            val across = x * (if (z < 0f) backHalfWidth else halfWidth)
+            val outward = z * (if (z < 0f) backDepth else frontDepth)
+            addMeshVertex(mesh, WearSkeletonVec3(
+                origin.x + side.x * across + depth.x * outward,
+                origin.y + side.y * across + depth.y * outward,
+                origin.z + side.z * across + depth.z * outward,
+            ))
         }
     }
-    val corners = listOf(
-        center + side * (halfWidth * frontWidthScale) + depth * frontDepth,
-        center - side * (halfWidth * frontWidthScale) + depth * frontDepth,
-        backCenter - side * backHalfWidth - depth * backDepth,
-        backCenter + side * backHalfWidth - depth * backDepth,
-    )
+    // x, y, z of the four box corners, without a vector object for each term.
+    val corners = FloatArray(12)
+    fun setCorner(at: Int, origin: WearSkeletonVec3, across: Float, outward: Float) {
+        corners[at] = origin.x + side.x * across + depth.x * outward
+        corners[at + 1] = origin.y + side.y * across + depth.y * outward
+        corners[at + 2] = origin.z + side.z * across + depth.z * outward
+    }
+    val frontHalfWidth = halfWidth * frontWidthScale
+    setCorner(0, center, frontHalfWidth, frontDepth)
+    setCorner(3, center, -frontHalfWidth, frontDepth)
+    setCorner(6, backCenter, -backHalfWidth, -backDepth)
+    setCorner(9, backCenter, backHalfWidth, -backDepth)
     val bevel = cornerBevel.coerceIn(0f, 0.45f)
-    val outline = if (bevel > 0f) corners.flatMapIndexed { index, corner ->
-        listOf(
-            corner.lerp(corners[(index + 3) % 4], bevel),
-            corner.lerp(corners[(index + 1) % 4], bevel),
-        )
-    } else corners
-    return outline.map { point ->
-        mesh.vertices += point
-        mesh.vertices.lastIndex
+    if (bevel <= 0f) {
+        return IntArray(4) { index ->
+            val at = index * 3
+            addMeshVertex(mesh, WearSkeletonVec3(corners[at], corners[at + 1], corners[at + 2]))
+        }
+    }
+    val keep = 1f - bevel
+    return IntArray(8) { index ->
+        val at = index / 2 * 3
+        val toward = (index / 2 + if (index % 2 == 0) 3 else 1) % 4 * 3
+        addMeshVertex(mesh, WearSkeletonVec3(
+            corners[at] * keep + corners[toward] * bevel,
+            corners[at + 1] * keep + corners[toward + 1] * bevel,
+            corners[at + 2] * keep + corners[toward + 2] * bevel,
+        ))
     }
 }
 
 private fun addMeshFan(
     mesh: GeneratedLowPolyMesh,
     centerIndex: Int,
-    ring: List<Int>,
+    ring: IntArray,
     fill: Color,
 ) {
     for (index in ring.indices) {
         val next = (index + 1) % ring.size
-        mesh.faces += GeneratedLowPolyFace(listOf(centerIndex, ring[index], ring[next]), fill)
+        mesh.addTriangle(centerIndex, ring[index], ring[next], fill)
     }
 }
 
 private fun addMeshSmoothTorsoTube(
     mesh: GeneratedLowPolyMesh,
-    rings: List<List<Int>>,
+    rings: List<IntArray>,
     fill: Color,
     jointStart: Float,
     jointFill: Color,
@@ -3351,8 +3807,8 @@ private fun addMeshSmoothTorsoTube(
     val progress = mutableListOf(0f)
     rings.zipWithNext().forEachIndexed { index, (lower, upper) ->
         for (t in listOf(0.5f)) {
-            rounded.add(lower.zip(upper).map { (lowerIndex, upperIndex) ->
-                addMeshVertex(mesh, mesh.vertices[lowerIndex].lerp(mesh.vertices[upperIndex], t))
+            rounded.add(IntArray(min(lower.size, upper.size)) { corner ->
+                addMeshVertex(mesh, mesh.vertices[lower[corner]].lerp(mesh.vertices[upper[corner]], t))
             })
             progress.add(index + t)
         }
@@ -3372,48 +3828,44 @@ private fun addMeshSmoothTorsoTube(
 
 private fun addMeshStrip(
     mesh: GeneratedLowPolyMesh,
-    lower: List<Int>,
-    upper: List<Int>,
+    lower: IntArray,
+    upper: IntArray,
     fill: Color,
 ) {
     if (upper.size == lower.size * 2) {
         for (index in lower.indices) {
             val next = (index + 1) % lower.size
-            mesh.faces += GeneratedLowPolyFace(listOf(lower[index], upper[index * 2], upper[index * 2 + 1]), fill)
-            mesh.faces += GeneratedLowPolyFace(listOf(lower[index], upper[index * 2 + 1], upper[next * 2], lower[next]), fill)
+            mesh.addTriangle(lower[index], upper[index * 2], upper[index * 2 + 1], fill)
+            mesh.addQuad(lower[index], upper[index * 2 + 1], upper[next * 2], lower[next], fill)
         }
         return
     }
     if (lower.size == upper.size * 2) {
         for (index in upper.indices) {
             val next = (index + 1) % upper.size
-            mesh.faces += GeneratedLowPolyFace(listOf(lower[index * 2], upper[index], lower[index * 2 + 1]), fill)
-            mesh.faces += GeneratedLowPolyFace(listOf(lower[index * 2 + 1], upper[index], upper[next], lower[next * 2]), fill)
+            mesh.addTriangle(lower[index * 2], upper[index], lower[index * 2 + 1], fill)
+            mesh.addQuad(lower[index * 2 + 1], upper[index], upper[next], lower[next * 2], fill)
         }
         return
     }
     val count = min(lower.size, upper.size)
     for (index in 0 until count) {
         val next = (index + 1) % count
-        mesh.faces += GeneratedLowPolyFace(listOf(lower[index], upper[index], upper[next], lower[next]), fill)
+        mesh.addQuad(lower[index], upper[index], upper[next], lower[next], fill)
     }
 }
 
 private fun addMeshCap(
     mesh: GeneratedLowPolyMesh,
-    ring: List<Int>,
+    ring: IntArray,
     fill: Color,
 ) {
-    if (ring.size == 3) {
-        mesh.faces += GeneratedLowPolyFace(ring, fill)
-        return
-    }
     if (ring.size == 4) {
-        mesh.faces += GeneratedLowPolyFace(ring, fill)
+        mesh.addQuad(ring[0], ring[1], ring[2], ring[3], fill)
         return
     }
     for (index in 1 until ring.size - 1) {
-        mesh.faces += GeneratedLowPolyFace(listOf(ring[0], ring[index], ring[index + 1]), fill)
+        mesh.addTriangle(ring[0], ring[index], ring[index + 1], fill)
     }
 }
 
@@ -3738,6 +4190,7 @@ private fun WearSkeleton.frameAt(cursor: Double): WearSkeletonFrame {
     val joints = pose.joints.mapValues { (_, value) ->
         displayTransform.apply(WearSkeletonVec3(value[0].toFloat(), value[1].toFloat(), value[2].toFloat()))
     }
+    val contactSides = mutableMapOf<LimbKey, WearSkeletonVec3>()
     pose.contactSideAxes.forEach { (key, value) ->
         val names = key.split("->", limit = 2)
         if (names.size == 2) {
@@ -3745,6 +4198,7 @@ private fun WearSkeleton.frameAt(cursor: Double): WearSkeletonFrame {
                 WearSkeletonVec3(value[0].toFloat(), value[1].toFloat(), value[2].toFloat())
             ).normalizedOr(WearSkeletonVec3(0f, 0f, 1f))
             sides[LimbKey(names[0], names[1])] = resolvedSide
+            contactSides[LimbKey(names[0], names[1])] = resolvedSide
             shoeOrientation[names[0].removeSuffix("_ankle")]?.let { orientation ->
                 shoeOrientation[names[0].removeSuffix("_ankle")] = WearSkeletonShoeOrientation(orientation.forward, resolvedSide)
             }
@@ -3767,7 +4221,7 @@ private fun WearSkeleton.frameAt(cursor: Double): WearSkeletonFrame {
             sides[LimbKey(wristName, handName)] = lateral * (1f / lateral.length())
         }
     }
-    return WearSkeletonFrame(joints, sides, shoeOrientation)
+    return WearSkeletonFrame(joints, sides, shoeOrientation, contactSides)
 }
 
 private fun WearSkeleton.appendSharedObject(mesh: GeneratedLowPolyMesh, cursor: Double) {
@@ -3787,7 +4241,7 @@ private fun WearSkeleton.appendSharedObject(mesh: GeneratedLowPolyMesh, cursor: 
             val side = up.cross(if (abs(up.y) < 0.9f) yAxis else zAxis).normalizedOr(xAxis)
             val depth = side.cross(up)
             val count = profile?.size ?: 2
-            var previous: List<Int>? = null
+            var previous: IntArray? = null
             for (index in 0 until count) {
                 val row = profile?.get(index)
                 val center = start.lerp(end, row?.get(0)?.toFloat() ?: index.toFloat())
@@ -3800,7 +4254,7 @@ private fun WearSkeleton.appendSharedObject(mesh: GeneratedLowPolyMesh, cursor: 
                 }
                 previous = ring
             }
-            addMeshCap(mesh, checkNotNull(previous).asReversed(), fill)
+            addMeshCap(mesh, checkNotNull(previous).reversedArray(), fill)
         }
         for (equipment in objectPlayback.equipmentScene) {
             val pose = equipment.sample(cursor, loopable)
@@ -3812,24 +4266,24 @@ private fun WearSkeleton.appendSharedObject(mesh: GeneratedLowPolyMesh, cursor: 
                 val start = point(part.start)
                 val end = point(part.end)
                 val fill = when (part.role) {
-                    "weight", "pad" -> MediumDarkGray
+                    "weight", "pad" -> MediumLightGray
                     "hand" -> Orange
-                    else -> MediumGray
+                    else -> MediumLighterGray
                 }
                 if (part.shape == "sphere") {
                     addLowPolySphere(mesh, start, yAxis, xAxis, zAxis, part.radius, fill)
                     continue
                 }
                 if (part.shape == "box") {
-                    fun face(y: Double): List<Int> = listOf(
+                    fun face(y: Double): IntArray = listOf(
                         part.start[0] to part.start[2], part.end[0] to part.start[2],
                         part.end[0] to part.end[2], part.start[0] to part.end[2],
-                    ).map { (x, z) -> addMeshVertex(mesh, point(doubleArrayOf(x, y, z))) }
+                    ).map { (x, z) -> addMeshVertex(mesh, point(doubleArrayOf(x, y, z))) }.toIntArray()
                     val lower = face(part.start[1])
                     val upper = face(part.end[1])
                     addMeshCap(mesh, lower, fill)
                     addMeshStrip(mesh, lower, upper, fill)
-                    addMeshCap(mesh, upper.asReversed(), fill)
+                    addMeshCap(mesh, upper.reversedArray(), fill)
                     continue
                 }
                 cylinder(start, end, part.radius, fill, part.profile)
@@ -3838,15 +4292,15 @@ private fun WearSkeleton.appendSharedObject(mesh: GeneratedLowPolyMesh, cursor: 
                 val end = displayTransform.apply(WearSkeletonVec3(
                     anchor[0].toFloat(), anchor[1].toFloat(), anchor[2].toFloat(),
                 ))
-                cylinder(point(DoubleArray(3)), end, 0.006f, MediumGray)
+                cylinder(point(DoubleArray(3)), end, 0.006f, MediumLighterGray)
                 val radius = if (equipment.isBand) 0.018f else 0.05f
-                addLowPolySphere(mesh, end, yAxis, xAxis, zAxis, radius, MediumGray)
+                addLowPolySphere(mesh, end, yAxis, xAxis, zAxis, radius, MediumLighterGray)
             }
         }
         return
     }
     val pose = objectPlayback.sample(cursor, loopable)
-    val fill = MediumDarkGray
+    val fill = MediumLightGray
     fun point(local: DoubleArray): WearSkeletonVec3 {
         val (x, y, z) = pose.transformPoint(local)
         return displayTransform.apply(WearSkeletonVec3(x.toFloat(), y.toFloat(), z.toFloat()))
@@ -3875,37 +4329,248 @@ private fun WearSkeleton.appendSharedObject(mesh: GeneratedLowPolyMesh, cursor: 
     }
 }
 
-private fun WearSkeleton.sidesAt(cursor: Double): Map<LimbKey, WearSkeletonVec3> {
+// [posed] is frameAt(cursor), which has already solved the rig's contacts.
+private fun WearSkeleton.sidesAt(cursor: Double, posed: WearSkeletonFrame): Map<LimbKey, WearSkeletonVec3> {
     val first = cursor.toInt().coerceIn(0, frames.lastIndex)
     val sides = limbSidesByFrame.getOrNull(first).orEmpty()
     if (fixedRig == null) return sides
     val next = if (loopable) (first + 1) % frames.size else min(first + 1, frames.lastIndex)
     val alpha = (cursor - kotlin.math.floor(cursor)).toFloat()
-    val result = sides.mapValues { (key, value) ->
+    return sides.mapValues { (key, value) ->
         value.lerp(limbSidesByFrame.getOrNull(next)?.get(key) ?: value, alpha).normalizedOr(value)
-    }.toMutableMap()
-    val currentFrame = frames[first]
-    val nextFrame = frames[next]
-    val baselineSides = currentFrame.boneSides.mapValues { (key, value) ->
-        value.lerp(nextFrame.boneSides[key] ?: value, alpha).normalizedOr(value)
+    } + posed.contactSides
+}
+
+private fun WearSkeleton.buildPose(
+    frameIndex: Int,
+    cursor: Double,
+    palette: SkeletonPalette,
+    modelBounds: FilamentMeshBounds,
+): ShadedMeshData {
+    val posedFrame = frameAt(cursor)
+    val generatedMesh = buildSingleLowPolyMesh(
+        joints = posedFrame.joints,
+        palette = palette,
+        stableLimbSides = sidesAt(cursor, posedFrame),
+        stableBodyAxes = if (fixedRig != null) posedFrame.joints.toBodyAxes() else bodyAxesByFrame.getOrNull(frameIndex),
+        boneSides = posedFrame.boneSides,
+        shoeOrientation = posedFrame.shoeOrientation,
+        bodyProportions = bodyProportions,
+        footRestPitches = footRestPitchRadians,
+        nativeFootGeometry = nativeFootGeometry,
+        inferredHandOrientation = sharedObject?.inferredHandOrientation == true,
+    ) ?: GeneratedLowPolyMesh()
+    appendSharedObject(generatedMesh, cursor)
+    return generatedMesh.toShadedMesh(modelBounds = modelBounds)
+}
+
+private const val PreparedMovementVersion = 4
+private const val PreparedDirectory = "movement-poses"
+private const val PreparedPosesPerSecond = 30.0
+private const val PreparedBytesLimit = 400L * 1024 * 1024
+// Position as three shorts within the pose's box, then the four packed normal bytes.
+private const val PreparedVertexBytes = 10
+
+private fun preparedMovementKey(skeletonJson: String, primaryFill: Color, pitchDegrees: Float): String =
+    "$PreparedMovementVersion-${skeletonJson.hashCode()}-${skeletonJson.length}-" +
+        "${primaryFill.value.toString(16)}-${pitchDegrees.toBits()}"
+
+/**
+ * Builds a movement's poses once and stores them, so that showing it later needs no mesh building.
+ * Slow: call it from a background thread.
+ */
+fun prepareMovement(context: Context, movementJson: String, isBundle: Boolean, primaryFill: Color) {
+    val skeletonJsons = if (isBundle) {
+        loadWearMovementBundle(movementJson).segments.map { it.skeletonJson }
+    } else listOf(movementJson)
+    skeletonJsons.forEach { prepareSkeleton(context, it, primaryFill) }
+}
+
+private fun prepareSkeleton(context: Context, skeletonJson: String, primaryFill: Color) {
+    val skeleton = parseWearSkeleton(skeletonJson)
+    if (skeleton.fixedRig == null) return
+    val pitch = skeleton.display.viewPitchDegrees ?: 15f
+    val directory = File(context.cacheDir, PreparedDirectory).apply { mkdirs() }
+    val file = File(directory, preparedMovementKey(skeletonJson, primaryFill, pitch))
+    if (file.exists()) return
+    val palette = createSkeletonPalette(primaryFill)
+    val framing = skeleton.toStableRenderedSceneCameraFrame(palette = palette, pitchDegrees = pitch, floorDisc = true)
+    val seconds = skeleton.frames.size / skeleton.fps.toDouble()
+    val count = min(skeleton.frames.size, ceil(seconds * PreparedPosesPerSecond).toInt()).coerceAtLeast(1)
+    val step = skeleton.frames.size.toDouble() / count
+    val started = System.currentTimeMillis()
+    val partial = File(directory, "${file.name}.partial")
+    try {
+        DataOutputStream(BufferedOutputStream(partial.outputStream(), 1 shl 16)).use { out ->
+            var vertexCount = 0
+            repeat(count) { index ->
+                val cursor = index * step
+                val mesh = skeleton.buildPose(
+                    cursor.toInt().coerceAtMost(skeleton.frames.lastIndex), cursor, palette, framing.bounds,
+                )
+                if (index == 0) {
+                    vertexCount = mesh.vertexCount
+                    PreparedMovement.writeHeader(out, framing, mesh, count)
+                }
+                check(mesh.vertexCount == vertexCount) { "Poses differ in size" }
+                PreparedMovement.writePose(out, mesh.poseVertices)
+            }
+        }
+        check(partial.renameTo(file)) { "Could not keep ${file.name}" }
+        Log.i(
+            "MovementPreparation",
+            "Prepared $count poses, ${file.length() / 1024} KB, in ${System.currentTimeMillis() - started} ms",
+        )
+    } finally {
+        partial.delete()
     }
-    val baselineShoeSides = currentFrame.shoeOrientation.mapNotNull { (side, orientation) ->
-        val nextOrientation = nextFrame.shoeOrientation[side] ?: return@mapNotNull null
-        val forward = orientation.forward.lerp(nextOrientation.forward, alpha).normalizedOr(orientation.forward)
-        val lateral = orientation.side.lerp(nextOrientation.side, alpha)
-        side to (lateral - forward * lateral.dot(forward)).normalizedOr(orientation.side)
-    }.toMap()
-    fixedRig.samplePose(
-        cursor,
-        wrap = loopable,
-        originalMaterialSideAxes = originalMaterialSideAxes(baselineSides, baselineShoeSides, displayTransform),
-    ).contactSideAxes.forEach { (key, value) ->
-        val names = key.split("->", limit = 2)
-        if (names.size == 2) result[LimbKey(names[0], names[1])] = displayTransform.apply(
-            WearSkeletonVec3(value[0].toFloat(), value[1].toFloat(), value[2].toFloat())
-        ).normalizedOr(WearSkeletonVec3(0f, 0f, 1f))
+    // Old movements stay until space is needed, the least recently used going first.
+    var total = 0L
+    directory.listFiles().orEmpty().sortedByDescending { it.lastModified() }.forEach {
+        total += it.length()
+        if (total > PreparedBytesLimit) it.delete()
     }
-    return result
+}
+
+private class PreparedMovement(
+    private val file: File,
+    val framing: StableRenderedSceneCameraFrame,
+    val vertexCount: Int,
+    val colors: FloatArray,
+    val indices: IntArray,
+    private val poseCount: Int,
+    private val posesOffset: Long,
+) {
+    /** The first stored pose, in the float layout the renderer packs. */
+    fun firstPose(): FloatArray = readingPoses { read -> read(0) }
+
+    /** The stored poses spread over [count] evenly spaced ones, blending neighbours, in the order of [indices]. */
+    fun interpolatedPoses(count: Int, indices: List<Int>, cancelled: () -> Boolean, emit: (Int, FloatArray) -> Unit) =
+        readingPoses { read ->
+            var blended = FloatArray(0)
+            for (index in indices) {
+                if (cancelled()) break
+                val at = index.toDouble() * poseCount / count
+                val before = read(at.toInt() % poseCount)
+                val after = read((at.toInt() + 1) % poseCount)
+                val blend = (at - at.toInt()).toFloat()
+                if (blended.size != before.size) blended = FloatArray(before.size)
+                for (part in blended.indices) blended[part] = before[part] + (after[part] - before[part]) * blend
+                emit(index, blended)
+            }
+        }
+
+    private fun <T> readingPoses(block: ((Int) -> FloatArray) -> T): T = RandomAccessFile(file, "r").use { input ->
+        val record = ByteArray(24 + vertexCount * PreparedVertexBytes)
+        // Neighbouring requests share a stored pose, so the last two are kept.
+        val recent = LinkedHashMap<Int, FloatArray>()
+        block { index ->
+            recent[index] ?: run {
+                input.seek(posesOffset + index.toLong() * record.size)
+                input.readFully(record)
+                decode(record).also {
+                    if (recent.size == 2) recent.remove(recent.keys.first())
+                    recent[index] = it
+                }
+            }
+        }
+    }
+
+    private fun decode(bytes: ByteArray): FloatArray {
+        val buffer = ByteBuffer.wrap(bytes)
+        val low = FloatArray(3) { buffer.float }
+        val scale = FloatArray(3) { buffer.float }
+        val vertices = FloatArray(vertexCount * FilamentPoseFloatCount)
+        var at = 0
+        repeat(vertexCount) {
+            for (axis in 0..2) vertices[at++] = low[axis] + (buffer.short.toInt() and 0xffff) * scale[axis]
+            for (part in 0..3) vertices[at++] = buffer.get() / 127f
+        }
+        return vertices
+    }
+
+    companion object {
+        fun writeHeader(
+            out: DataOutputStream,
+            framing: StableRenderedSceneCameraFrame,
+            mesh: ShadedMeshData,
+            poseCount: Int,
+        ) {
+            out.writeInt(mesh.vertexCount)
+            out.writeInt(mesh.indices.size)
+            out.writeInt(mesh.colors.size)
+            out.writeInt(poseCount)
+            listOf(framing.bounds.min, framing.bounds.max, framing.target).forEach {
+                out.writeFloat(it.x); out.writeFloat(it.y); out.writeFloat(it.z)
+            }
+            out.writeFloat(framing.orbitHorizontalRadius)
+            out.writeFloat(framing.orbitVerticalHalfExtent)
+            out.writeBoolean(framing.floor != null)
+            framing.floor?.let {
+                out.writeFloat(it.centerX); out.writeFloat(it.centerZ)
+                out.writeFloat(it.floorY); out.writeFloat(it.size)
+            }
+            mesh.colors.forEach(out::writeFloat)
+            mesh.indices.forEach(out::writeInt)
+        }
+
+        fun writePose(out: DataOutputStream, vertices: FloatArray) {
+            val low = FloatArray(3) { Float.POSITIVE_INFINITY }
+            val high = FloatArray(3) { Float.NEGATIVE_INFINITY }
+            for (at in vertices.indices step FilamentPoseFloatCount) {
+                for (axis in 0..2) {
+                    low[axis] = min(low[axis], vertices[at + axis])
+                    high[axis] = max(high[axis], vertices[at + axis])
+                }
+            }
+            val scale = FloatArray(3) { ((high[it] - low[it]) / 65535f).coerceAtLeast(1e-9f) }
+            val buffer = ByteBuffer.allocate(24 + vertices.size / FilamentPoseFloatCount * PreparedVertexBytes)
+            low.forEach { buffer.putFloat(it) }
+            scale.forEach { buffer.putFloat(it) }
+            for (at in vertices.indices step FilamentPoseFloatCount) {
+                for (axis in 0..2) {
+                    buffer.putShort(((vertices[at + axis] - low[axis]) / scale[axis]).roundToInt().toShort())
+                }
+                for (part in 3..6) buffer.put((vertices[at + part] * 127f).roundToInt().toByte())
+            }
+            out.write(buffer.array())
+        }
+
+        /** Null when the movement has not been prepared, or its file cannot be read. */
+        fun open(context: Context, key: String): PreparedMovement? {
+            val file = File(File(context.cacheDir, PreparedDirectory), key)
+            if (!file.exists()) return null
+            return runCatching {
+                DataInputStream(file.inputStream().buffered(1 shl 16)).use { input ->
+                    val vertexCount = input.readInt()
+                    val indexCount = input.readInt()
+                    val colorCount = input.readInt()
+                    val poseCount = input.readInt()
+                    val points = List(3) {
+                        WearSkeletonVec3(input.readFloat(), input.readFloat(), input.readFloat())
+                    }
+                    val radius = input.readFloat()
+                    val halfExtent = input.readFloat()
+                    val floor = if (input.readBoolean()) {
+                        FloorPlacement(input.readFloat(), input.readFloat(), input.readFloat(), input.readFloat())
+                    } else null
+                    val colors = FloatArray(colorCount) { input.readFloat() }
+                    val indices = IntArray(indexCount) { input.readInt() }
+                    val header = 16 + 36 + 8 + 1 + (if (floor != null) 16 else 0) + 4L * (colorCount + indexCount)
+                    val record = 24L + vertexCount * PreparedVertexBytes
+                    check(file.length() == header + record * poseCount) { "Incomplete file" }
+                    file.setLastModified(System.currentTimeMillis())
+                    PreparedMovement(
+                        file,
+                        StableRenderedSceneCameraFrame(
+                            FilamentMeshBounds(points[0], points[1]), points[2], floor, radius, halfExtent,
+                        ),
+                        vertexCount, colors, indices, poseCount, header,
+                    )
+                }
+            }.getOrNull()
+        }
+    }
 }
 
 private fun parseWearSkeleton(json: String): WearSkeleton {

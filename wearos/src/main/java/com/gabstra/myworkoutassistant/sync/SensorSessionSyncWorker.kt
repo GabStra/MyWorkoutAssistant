@@ -4,8 +4,11 @@ import android.content.Context
 import android.util.Log
 import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -14,7 +17,9 @@ import com.gabstra.myworkoutassistant.shared.profile.Profiles
 import com.gabstra.myworkoutassistant.shared.motion.MotionCaptureSessionStatus
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
@@ -75,6 +80,7 @@ class SensorSessionSyncWorker(
                     .motionCaptureSyncDao()
                     .getSessionsByStatus(MotionCaptureSessionStatus.COMPLETED.name)
                     .filterNot { it.id in syncedIds }
+                    .filterNot { isCoolingDown(context, it.id) }
                     .forEach { put(it.id, profile.id) }
             }
         }
@@ -108,6 +114,11 @@ class SensorSessionSyncWorker(
             return Result.success()
         }
 
+        if (isCoolingDown(context, sessionId)) {
+            Log.d(TAG, "SYNC_TRACE event=worker_noop side=wear channel=sensorSession reason=rejected_cooldown sessionId=$sessionId")
+            return Result.success()
+        }
+
         val session = AppDatabase.getDatabase(context, profileId)
             .motionCaptureSessionDao()
             .getById(sessionId)
@@ -134,6 +145,16 @@ class SensorSessionSyncWorker(
                 profileId = profileId,
             )
         }
+        if (result.rejectedSessionIds.isNotEmpty()) {
+            // The phone refused it; a cooldown (not WorkManager backoff) governs the next attempt.
+            return Result.success()
+        }
+        if (result.deferredSessionIds.isNotEmpty()) {
+            // Phone unreachable: finish without retry so backoff is not spent while away. The
+            // connect-triggered and periodic sweeps pick the session up when the phone returns.
+            Log.d(TAG, "SYNC_TRACE event=worker_deferred side=wear channel=sensorSession sessionId=$sessionId")
+            return Result.success()
+        }
         return if (result.failedSessionIds.isEmpty()) {
             Result.success()
         } else {
@@ -143,6 +164,12 @@ class SensorSessionSyncWorker(
     }
 
     companion object {
+        private fun isCoolingDown(context: Context, sessionId: UUID): Boolean =
+            SensorSessionRejectionPolicy.isCoolingDown(
+                SensorSessionRejectionStore.get(context, sessionId),
+                System.currentTimeMillis()
+            )
+
         private const val TAG = "SensorSessionSyncWorker"
         private const val INPUT_SESSION_ID = "sessionId"
         private const val INPUT_PROFILE_ID = "profileId"
@@ -170,8 +197,41 @@ class SensorSessionSyncWorker(
             )
         }
 
-        private fun enqueueSession(context: Context, sessionId: UUID, profileId: String) {
-            val spec = SensorSessionSyncWorkQueue.forSession(sessionId)
+        /**
+         * Safety net for a missed connect event: a sweep every few hours that resends sessions
+         * not yet acknowledged by the phone. KEEP leaves an existing schedule untouched.
+         */
+        fun schedulePeriodicSweep(context: Context) {
+            val request = PeriodicWorkRequestBuilder<SensorSessionSyncWorker>(
+                SensorSessionSyncWorkQueue.PERIODIC_SWEEP_HOURS, TimeUnit.HOURS
+            )
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
+                SensorSessionSyncWorkQueue.PERIODIC_SWEEP_UNIQUE_NAME,
+                ExistingPeriodicWorkPolicy.KEEP,
+                request
+            )
+        }
+
+        private suspend fun enqueueSession(context: Context, sessionId: UUID, profileId: String) {
+            val workManager = WorkManager.getInstance(context.applicationContext)
+            // A failed transfer waits out an exponential backoff that grows to hours. A sweep runs
+            // when the phone is known to be reachable, so a transfer that is only waiting (never
+            // one in flight) is restarted now instead of being kept behind its backoff.
+            val existing = withContext(Dispatchers.IO) {
+                runCatching {
+                    workManager.getWorkInfosForUniqueWork(
+                        SensorSessionSyncWorkQueue.uniqueNameForSession(sessionId)
+                    ).get()
+                }.getOrDefault(emptyList())
+            }
+            val spec = SensorSessionSyncWorkQueue.forSession(
+                sessionId,
+                restartBackedOff = SensorSessionSyncWorkQueue.isWaitingInBackoff(
+                    existing.map { it.state to it.runAttemptCount }
+                ),
+            )
             val request = OneTimeWorkRequestBuilder<SensorSessionSyncWorker>()
                 .setInputData(
                     workDataOf(
@@ -181,11 +241,7 @@ class SensorSessionSyncWorker(
                 )
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
-            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
-                spec.uniqueName,
-                spec.existingWorkPolicy,
-                request
-            )
+            workManager.enqueueUniqueWork(spec.uniqueName, spec.existingWorkPolicy, request)
         }
     }
 }
@@ -205,6 +261,8 @@ internal data class SensorSessionSyncWorkSpec(
  */
 internal object SensorSessionSyncWorkQueue {
     const val LEGACY_UNIQUE_WORK_NAME = "wear_sensor_session_sync"
+    const val PERIODIC_SWEEP_UNIQUE_NAME = "wear_sensor_session_sync_periodic"
+    const val PERIODIC_SWEEP_HOURS = 3L
     private const val SWEEP_UNIQUE_WORK_NAME = "wear_sensor_session_sync_sweep"
     private const val SESSION_UNIQUE_WORK_NAME_PREFIX = "wear_sensor_session_sync_session_"
 
@@ -213,8 +271,24 @@ internal object SensorSessionSyncWorkQueue {
         existingWorkPolicy = ExistingWorkPolicy.REPLACE,
     )
 
-    fun forSession(sessionId: UUID): SensorSessionSyncWorkSpec = SensorSessionSyncWorkSpec(
-        uniqueName = SESSION_UNIQUE_WORK_NAME_PREFIX + sessionId,
-        existingWorkPolicy = ExistingWorkPolicy.KEEP,
-    )
+    fun uniqueNameForSession(sessionId: UUID): String = SESSION_UNIQUE_WORK_NAME_PREFIX + sessionId
+
+    /**
+     * [restartBackedOff] replaces a transfer that is only waiting out a retry backoff; running
+     * or first-attempt work is always kept so a live transfer is never cancelled.
+     */
+    fun forSession(sessionId: UUID, restartBackedOff: Boolean = false): SensorSessionSyncWorkSpec =
+        SensorSessionSyncWorkSpec(
+            uniqueName = uniqueNameForSession(sessionId),
+            existingWorkPolicy = if (restartBackedOff) {
+                ExistingWorkPolicy.REPLACE
+            } else {
+                ExistingWorkPolicy.KEEP
+            },
+        )
+
+    /** True when work exists, is ENQUEUED after at least one failed attempt, and none runs. */
+    fun isWaitingInBackoff(infos: List<Pair<WorkInfo.State, Int>>): Boolean =
+        infos.none { it.first == WorkInfo.State.RUNNING } &&
+            infos.any { it.first == WorkInfo.State.ENQUEUED && it.second > 0 }
 }
