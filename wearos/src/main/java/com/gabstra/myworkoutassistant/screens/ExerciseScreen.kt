@@ -876,6 +876,10 @@ internal data class ExercisePreviewScenario(
     /** Preview-only route; stands in for the live tracker so the map page can be inspected. */
     val previewRunRoute: List<RunningRoutePoint>? = null,
     val previewRunTracker: com.gabstra.myworkoutassistant.services.RunningTrackingState? = null,
+    /** Heart-rate readout: 0 = bpm, 1 = percentage, 2 = source name. */
+    val hrDisplayMode: Int = 0,
+    val hrSourceLabel: String? = null,
+    val hrBpm: Int? = null,
 )
 
 internal data class ExercisePreviewFixture(
@@ -1408,7 +1412,11 @@ private fun ExerciseScreenPreviewScenarioContent(
     powerPage: (@Composable () -> Unit)? = null,
     includeWorkoutHeader: Boolean = false,
 ) {
-    val fixture = remember(scenario) { buildExercisePreviewFixture(scenario) }
+    val fixture = remember(scenario) {
+        buildExercisePreviewFixture(scenario).also { fixture ->
+            repeat(scenario.hrDisplayMode) { fixture.viewModel.switchHrDisplayMode() }
+        }
+    }
     var hrBadgeHeight by remember(scenario) { mutableStateOf(0.dp) }
     val badgeDensity = LocalDensity.current
     val context = LocalContext.current
@@ -1439,12 +1447,13 @@ private fun ExerciseScreenPreviewScenarioContent(
                         modifier = modifier,
                         appViewModel = fixture.viewModel,
                         hapticsViewModel = hapticsViewModel,
-                        hr = if (scenario.liveEndurance) 152 else 140,
+                        hr = scenario.hrBpm ?: if (scenario.liveEndurance) 152 else 140,
                         age = 30,
                         measuredMaxHeartRate = null,
                         restingHeartRate = null,
                         lowerBoundMaxHRPercent = if (scenario.liveEndurance) 60f else null,
-                        upperBoundMaxHRPercent = if (scenario.liveEndurance) 70f else null
+                        upperBoundMaxHRPercent = if (scenario.liveEndurance) 70f else null,
+                        sourceLabelOverride = scenario.hrSourceLabel,
                     )
                 },
                 navController = navController,

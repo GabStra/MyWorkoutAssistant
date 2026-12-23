@@ -67,9 +67,6 @@ private const val PREVIEW_RESTING_HEART_RATE = 60
 private val PREVIEW_SESSION_ID = UUID.fromString("40000000-0000-0000-0000-000000000001")
 private val PREVIEW_WORKOUT_ID = UUID.fromString("40000000-0000-0000-0000-000000000002")
 
-// Constructed outside composition, matching HeartRateCircularChart's preview fixtures.
-private val previewAppViewModel = AppViewModel()
-
 private fun createPreviewHapticsViewModel(context: Context): HapticsViewModel =
     HapticsViewModel(context, HapticsHelper(context))
 
@@ -264,6 +261,42 @@ private fun FreeformSamsungNoDataPreview() = FreeformRecordingStatusPreview(
     metricPage = 2,
 )
 
+/** The heart-rate readout after tapping (percentage, source) and long-pressing (source). */
+@Watch4Previews
+@Composable
+private fun FreeformHrPercentPreview() = HrReadoutPreview(FreeformHeartRateSource.WATCH_SENSOR, 1)
+
+@Watch4Previews
+@Composable
+private fun FreeformHrSensorSourcePreview() = HrReadoutPreview(FreeformHeartRateSource.WATCH_SENSOR, 2)
+
+@Watch4Previews
+@Composable
+private fun FreeformHrSamsungSourcePreview() = HrReadoutPreview(FreeformHeartRateSource.SAMSUNG_HEALTH, 2)
+
+@Watch4Previews
+@Composable
+private fun FreeformHrWhoopSourceRunningPreview() =
+    HrReadoutPreview(FreeformHeartRateSource.WHOOP_BLE, 2, metricPage = 1)
+
+@Watch4Previews
+@Composable
+private fun FreeformHrNoSignalPreview() =
+    HrReadoutPreview(FreeformHeartRateSource.SAMSUNG_HEALTH, 0, bpm = null)
+
+@Composable
+private fun HrReadoutPreview(
+    source: FreeformHeartRateSource,
+    hrDisplayMode: Int,
+    metricPage: Int = 0,
+    bpm: Int? = PREVIEW_HEART_RATE_BPM,
+) = FreeformRecordingStatusPreview(
+    previewRecordingState(source, bpm),
+    ring = true,
+    metricPage = metricPage,
+    hrDisplayMode = hrDisplayMode,
+)
+
 @Composable
 private fun SettingsPreview(initialItemIndex: Int) {
     MyWorkoutAssistantTheme {
@@ -322,7 +355,11 @@ private fun FreeformRecordingStatusPreview(
     nowEpochMs: Long = PREVIEW_NOW_EPOCH_MS,
     ring: Boolean = false,
     metricPage: Int = 0,
+    hrDisplayMode: Int = 0,
 ) {
+    val indicatorViewModel = remember(hrDisplayMode) {
+        AppViewModel().apply { repeat(hrDisplayMode) { switchHrDisplayMode() } }
+    }
     val context = LocalContext.current
     val hapticsViewModel = remember(context) { createPreviewHapticsViewModel(context) }
     val fontScaleIncrease = (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
@@ -346,7 +383,7 @@ private fun FreeformRecordingStatusPreview(
                 {
                     FreeformHeartRateIndicator(
                         state = state,
-                        appViewModel = previewAppViewModel,
+                        appViewModel = indicatorViewModel,
                         hapticsViewModel = hapticsViewModel,
                         age = PREVIEW_USER_AGE,
                         measuredMaxHeartRate = PREVIEW_MEASURED_MAX_HEART_RATE,
@@ -417,15 +454,17 @@ private fun PagerChrome(
 }
 
 /** The exact recording snapshot shape used by the E2E scenario, with fixed values. */
-private fun previewRecordingState(): FreeformRecordingState {
-    val source = FreeformHeartRateSource.WATCH_SENSOR
+private fun previewRecordingState(
+    source: FreeformHeartRateSource = FreeformHeartRateSource.WATCH_SENSOR,
+    bpm: Int? = PREVIEW_HEART_RATE_BPM,
+): FreeformRecordingState {
     val sourceState = FreeformHeartRateSourceState(
         source = source,
         available = true,
         collecting = true,
         status = FreeformHeartRateStatus.STREAMING,
-        bpm = PREVIEW_HEART_RATE_BPM,
-        hasProducedSample = true,
+        bpm = bpm,
+        hasProducedSample = bpm != null,
     )
     return FreeformRecordingState(
         status = FreeformRecordingStatus.RECORDING,
@@ -436,7 +475,7 @@ private fun previewRecordingState(): FreeformRecordingState {
         heartRateStatus = FreeformHeartRateStatus.STREAMING,
         heartRateSources = setOf(source),
         heartRateSourceStates = mapOf(source to sourceState),
-        heartRateBpmBySource = mapOf(source to PREVIEW_HEART_RATE_BPM),
+        heartRateBpmBySource = bpm?.let { mapOf(source to it) }.orEmpty(),
         caloriesKcal = PREVIEW_CALORIES_KCAL,
         caloriesPerMinute = PREVIEW_CALORIES_PER_MINUTE,
         calorieEstimateAvailable = true,

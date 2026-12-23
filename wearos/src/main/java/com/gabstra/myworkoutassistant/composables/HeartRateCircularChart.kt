@@ -340,7 +340,12 @@ private fun HeartRateDisplay(
 ) {
     val density = LocalDensity.current
     if (isSource) {
-        val style = if (larger) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall
+        // At large font the bigger style wraps "Samsung Health" into the metric above it.
+        val style = if (larger && density.fontScale <= 1.1f) {
+            MaterialTheme.typography.bodyMedium
+        } else {
+            MaterialTheme.typography.bodySmall
+        }
         val labelWidth = heartRateSourceLabelWidth(contentWidth, 0.dp, itemGap = 0.dp)
         FadingText(
             text = textToDisplay,
