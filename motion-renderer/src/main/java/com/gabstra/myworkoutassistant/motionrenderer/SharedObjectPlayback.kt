@@ -252,7 +252,7 @@ internal class SharedObjectPlayback private constructor(
                 start = DoubleArray(3) { contact[it] - axis[it] * FistHalfMeters },
                 end = DoubleArray(3) { contact[it] + axis[it] * FistHalfMeters },
                 radius = grip.radius + FingerMeters,
-                role = "pad",
+                role = "hand",
                 profile = null,
             )
         }

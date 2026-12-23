@@ -122,6 +122,7 @@ class PoseTrack:
     resting: tuple = ()              # declared soles to anchor: (joint, "floor" | "surface"), sides from the source
     unenforced_contacts: tuple = ()  # declared contacts the movement does not hold; reported, never dropped
     visibility: tuple = ()           # (joint, median detector confidence over the clip): what the camera saw
+    straight_legs: tuple = ()        # sides whose knee the camera saw side-on and straight for the whole clip
 
     def __post_init__(self):
         t, j, _ = self.joints.shape

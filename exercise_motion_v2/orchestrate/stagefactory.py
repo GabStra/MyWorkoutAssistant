@@ -21,7 +21,7 @@ from ..source.support_tilt import level_on_supports
 from ..contacts import hold_trunk, resolve_contacts
 from ..implements import BODY_CONTACT_HEIGHT_M, held_implement
 from ..source.clean import rigidify_bones
-from ..contracts import (Artifact, Candidate, DenseSamples, Evidence, Measure, PoseTrack, SourceClip,
+from ..contracts import (Artifact, Candidate, Check, DenseSamples, Evidence, Measure, PoseTrack, SourceClip,
                          SourceTargets, SupportPlan, Verdict)
 from ..fit.arm_wrap import loop_motion_check
 from ..source.heading import align_heading, heading_rotation
@@ -46,7 +46,7 @@ from ..render.rig_extras import frame_extras
 from ..sampling import PLAYBACK_METHOD, dense_cursors, sample_playback
 from ..source import Cycle, build_source, inferred_clock, load_raw_clip, mirrored_loop, slice_track
 from ..validate import select as select_mod, validate_artifact
-from ..validate.source_agreement import Observation, source_agreement
+from ..validate.source_agreement import Observation, seen_straight_legs, source_agreement
 from ..validate.technique import phase_metrics, technique_checks
 from ..validate.policy import DENSE_SAMPLE_OFFSETS, DENSE_SUBDIVISIONS, SMPL_NAMES, SMPL_PARENTS
 from .clips import source_paths
@@ -299,6 +299,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if "DUMBBELL" in clip.equipment and side in ("left", "right"):
             side = working_side(aligned.joints, aligned.joint_names, side)
         return replace(aligned, equipment=clip.equipment, acting_side=side, visibility=visibility(clip),
+                       straight_legs=straight_legs(clip, aligned),
                        anchor=(clip.anchor_side, clip.anchor_level), bar_position=clip.bar_position,
                        grip=clip.grip, cable_handle=clip.cable_handle,
                        source_repairs=result_of(clip).repairs + repairs)
@@ -330,6 +331,25 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
                 if joint in confidence:
                     confidence[joint] *= share
         return tuple(confidence.items())
+
+    def straight_legs(clip, pose) -> tuple[str, ...]:
+        """Legs the footage shows straight throughout, judged side-on against the detector."""
+        if not clip.registration_sha or clip.held_limbs:  # an inferred half has no footage of its own
+            return ()
+        paths = source_paths(clip, inputs)
+        raw = clock_of(clip)
+        evidence = load_evidence(paths[1], paths[2], raw=raw, clock_path=paths[3] if len(paths) > 3 else None)
+        if evidence.pose is None or evidence.camera is None:
+            return ()
+        camera = evidence.camera
+        seen = assign_sides(raw, evidence.pose, camera)
+        yaw = heading_rotation(window_of(clip)) if fit is None else np.eye(3)
+        observation = Observation(seen.times_s, seen.joints, seen.confidence, tuple(seen.names),
+                                  camera.matrix @ yaw.T, tuple(camera.transform[:2]), camera.swap_bilateral)
+        seconds = np.asarray(source_meta(raw, clip)["sourceTimesSec"], float)
+        if len(seconds) != len(pose.times_s):
+            return ()
+        return seen_straight_legs(pose.joints, list(pose.joint_names), seconds, observation)
 
     def supported(pose, clip):
         """Declared contacts merged into the observed floor contacts, then the floor levelled from them."""
@@ -517,6 +537,11 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             source_gaps = [*source_gaps, "bench_contact_not_gated:drawn_under_resting_parts"
                            if physics_pkg.resting_block(fit_result.joints, names) else
                            "bench_not_modelled:nothing_rests_on_it"]
+        if "BENCH" in pose.equipment:  # the supports as drawn: the trunk's bench, or a block under limbs
+            drawn = bench_pads(pose.joints, names) or physics_pkg.resting_block(fit_result.joints, names)
+            depth = physics_pkg.limb_penetration(fit_result.joints, names, drawn)
+            limit = physics_pkg.LIMB_PENETRATION_LIMIT_M
+            technique += (Check("limb_support_penetration_m", depth <= limit, depth, limit, "physics.support"),)
         return Verdict(v.checks + technique, v.known_gaps + tuple(source_gaps), review)
 
     def render(cand: Candidate) -> dict:
@@ -531,6 +556,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         return select_mod.selection_score(components, verdict.known_gaps)
 
     versions = {n: package_version(n) for n in ("source", "physics", "validate", "render")}
+    versions["source"] = package_version("source", "validate")  # straight legs are judged in the source stage
     versions["fit"] = package_version("fit", "physics", "source")
     versions["validate"] = package_version("validate", "render", "fit", "physics")
     versions["render"] = package_version("render", "physics")
