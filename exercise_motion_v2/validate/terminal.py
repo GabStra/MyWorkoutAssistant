@@ -35,12 +35,29 @@ def bone_stretch_check(art: Artifact) -> Check:
     return Check("terminal:bone_stretch", not severe, float(by_body.max()), policy.BONE_LENGTH_VARIATION_BODY_RATIO, OWNER)
 
 
+def _abruptness(velocity: np.ndarray) -> np.ndarray:
+    """How far each step departs from its neighbouring steps (the first and last have one neighbour), metres."""
+    if len(velocity) < 2:
+        return np.linalg.norm(velocity, axis=-1)
+    residual = np.empty_like(velocity)
+    residual[1:-1] = velocity[1:-1] - 0.5 * (velocity[:-2] + velocity[2:])
+    residual[0], residual[-1] = velocity[0] - velocity[1], velocity[-1] - velocity[-2]
+    return np.linalg.norm(residual, axis=-1)
+
+
 def distal_step_check(art: Artifact) -> Check:
-    """A joint step is severe only if it is both large against the body and against that joint's typical step."""
-    steps = np.linalg.norm(np.diff(art.joints, axis=0), axis=-1)
-    by_body = steps / _body_height(art.joints)
+    """A joint step is severe only if it is large against the body and that joint's typical step, and abrupt.
+
+    A fast but smooth lift beside a slow lowering is large against the median step without being a jump.
+    """
+    velocity = np.diff(art.joints, axis=0)
+    steps = np.linalg.norm(velocity, axis=-1)
+    height = _body_height(art.joints)
+    by_body = steps / height
     by_typical = steps / np.maximum(np.median(steps, axis=0), 1e-9)
-    severe = (by_body > policy.DISTAL_STEP_BODY_RATIO) & (by_typical > policy.DISTAL_STEP_RATIO)
+    change = _abruptness(velocity) / height * max(1.0, art.fps / 30.0) ** 3
+    severe = ((by_body > policy.DISTAL_STEP_BODY_RATIO) & (by_typical > policy.DISTAL_STEP_RATIO)
+              & (change > policy.DISTAL_STEP_CHANGE_BODY_RATIO))
     return Check("terminal:distal_step", not severe.any(), float(by_body.max()), policy.DISTAL_STEP_BODY_RATIO, OWNER)
 
 

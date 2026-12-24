@@ -4,10 +4,12 @@ Each constant names the legacy location it was taken from so a reviewer can diff
 """
 from __future__ import annotations
 
-from ..contracts import SMPL_NAMES, SMPL_PARENTS
+from ..contracts import SMPL_NAMES, SMPL_PARENTS, SUPPORT_SLIDE_BODY_RATIO
 
 # controlled_motion.py:24164-24170 (acceptance limits are relative to the temporal reference).
 JERK_REFERENCE_FACTOR, JERK_ABSOLUTE_SLACK = 1.05, 1e-7
+# RMS third difference below this is invisible (micrometre noise on a held pose). Scales with the frame step cubed.
+JERK_FLOOR_AT_30HZ = 1e-5
 SHAKE_REFERENCE_FACTOR, SHAKE_FLOOR_AT_30HZ = 1.2, 0.003
 # motion_placement.py:231 root continuity, as a fraction of body scale.
 ROOT_CONTINUITY_BODY_RATIO = 0.05
@@ -24,8 +26,6 @@ DENSE_SUBDIVISIONS = 16
 DENSE_SAMPLE_OFFSETS = (0.0, 0.5)
 DENSE_NEGATIVE_MARGIN = -1e-8
 FLOOR_LIMIT_METERS = 0.002  # contracts/kinematic_policy.py PLAYBACK_FLOOR_LIMIT_METERS
-# physics/gates LOCAL_CONTACT_RANGE_RATIO: how far a planted part may slide, as a share of the pelvis-neck span.
-SUPPORT_SLIDE_BODY_RATIO = 0.055
 SOURCE_ARTICULATION_MAX_DEGREES = 20.0  # controlled_motion.py sourceArticulation gate
 
 PHYSICAL_CHECK_NAMES = (
@@ -62,6 +62,9 @@ SETTLING_REFERENCE_FACTOR, SETTLING_FLOOR = 1.1, 0.003
 ANGLE_STEP_MAX_DEGREES = 25.0
 BONE_LENGTH_VARIATION_RATIO, BONE_LENGTH_VARIATION_BODY_RATIO = 0.18, 0.06
 DISTAL_STEP_RATIO, DISTAL_STEP_BODY_RATIO = 3.0, 0.03
+# A large step is a defect only if it also departs from the mean of its neighbouring steps by this fraction of
+# body height at 30 Hz (motion_metrics.py track_discontinuity_metrics velocity residual).
+DISTAL_STEP_CHANGE_BODY_RATIO = 0.01
 MIN_FRAMES = 2
 # A measure whose owner starts with this prefix is a producer's declaration that the gate does not apply.
 NOT_APPLICABLE = "not_applicable:"

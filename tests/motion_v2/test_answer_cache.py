@@ -57,7 +57,7 @@ def test_unidentified_server_is_never_cached(server):
 
 def test_equipment_looks_are_in_flight_together():
     together = threading.Barrier(equipment.LOOKS, timeout=5)
-    reply = {"held": "nothing", "dumbbells": 0, "handsSeen": 2, "emptyHandsSeen": 2, "sideView": False,
+    reply = {"held": "nothing", "dumbbells": 0, "handsSeen": 2, "emptyHandsSeen": 2, "sideView": False, "frontView": False,
              "sharedWeight": False, "benchUsed": False, "rackSeen": False}
 
     class Client:

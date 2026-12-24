@@ -8,7 +8,7 @@ import pytest
 
 from exercise_motion_pkg.fitting.anatomy.fit_geometry import canonical_bilateral_reference
 from exercise_motion_v2.contracts import Candidate, Execution, FitResult, PoseTrack, SourceClip, Verdict
-from exercise_motion_v2.fit.canonical import bilateral_reference, technique_target
+from exercise_motion_v2.fit.canonical import bilateral_reference, plant_feet, planted_leg_checks, technique_target
 from exercise_motion_v2.orchestrate.clips import load_clips
 from exercise_motion_v2.orchestrate.emit import cleaned_motion
 from exercise_motion_v2.render.payload import build_payload
@@ -95,6 +95,34 @@ def test_arm_mirroring_preserves_travel_and_independent_foot_contacts(observed):
     assert all(c.passed for c in technique_checks(result.joints, result.joint_names, policy))
     with pytest.raises(ValueError, match="foot leaving the ground"):
         technique_target(moving, replace(policy, stance="stationary_bilateral"))
+
+
+def test_planted_knee_on_a_sloped_leg_stays_over_a_turned_out_foot(observed):
+    """A wide, turned-out stance: the pitched ankle->toe line must not tilt the knee off the foot's line."""
+    n, points = observed.joint_names, observed.joints.copy()
+    for side, out in (("left", -1.), ("right", 1.)):
+        hip, knee, ankle, foot = (n.index(f"{side}_{part}") for part in ("hip", "knee", "ankle", "foot"))
+        points[:, ankle] = points[:, hip] + [out * .3, -.7, 0.]
+        points[:, knee] = (points[:, hip] + points[:, ankle]) * .5 + [0., 0., .1]
+        points[:, foot] = points[:, ankle] + [out * .08, -.06, .12]
+    checks = {c.name: c for c in planted_leg_checks(plant_feet(points, n), n, ("left", "right"))}
+    assert checks["plantedKneeOverToes"].value < 1e-6
+
+
+def test_approved_mirroring_survives_a_fit_the_filter_leaves_alone(observed, monkeypatch):
+    from exercise_motion_v2.fit import stabilize
+    from exercise_motion_v2.orchestrate import stagefactory
+
+    policy = Execution(arms="mirrored")
+    pose = replace(technique_target(observed, policy), execution=policy)
+    n, joints = pose.joint_names, pose.joints.copy()
+    joints[:, n.index("left_wrist"), 1] += .02  # what the optimiser leaves between the two sides
+    fit = FitResult(joints, np.zeros((len(joints), 1)), (), 0., 1, 480)
+    monkeypatch.setattr(stagefactory, "v2_fit", lambda *args: fit)
+    monkeypatch.setattr(stabilize, "stabilize",
+                        lambda points, *args, **kwargs: stabilize.Stabilized(points, False, "range lost", 0., 0.))
+    result = stagefactory.build_stages({}).fit(pose, None)
+    assert all(c.passed for c in technique_checks(result.joints, n, policy))
 
 
 def test_cleaned_and_wear_preserve_repeated_parent_ordinals_and_inference_clock(observed):

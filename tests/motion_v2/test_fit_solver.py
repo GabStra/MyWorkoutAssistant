@@ -8,6 +8,7 @@ import pytest
 from exercise_motion_v2.contracts import Contact, PoseTrack
 from exercise_motion_v2.fit import Support, contacts_from_observed, fit_pose_track
 from exercise_motion_v2.fit import rig as rigmod
+from exercise_motion_v2.fit.arm_wrap import loop_motion_margins
 
 NAMES = ("pelvis", "left_hip", "right_hip", "spine1", "left_knee", "right_knee", "spine2",
          "left_ankle", "right_ankle", "spine3", "left_foot", "right_foot", "neck", "left_collar",
@@ -145,3 +146,17 @@ def test_settling_uses_fitted_frame_under_changing_global_rotation():
     kin = obj.Kinematics(rotated, lambda: None, 0)
     rows, _ = obj.settling_term(kin, constraints, 30.0, obj.Weights())
     assert len(rows) and np.max(np.abs(rows)) < 1e-8
+
+
+def test_cyclic_fit_keeps_the_arm_loop_closed_when_the_reference_does_not_repeat():
+    path = next((Path(__file__).parents[1] / "fixtures/motion_v2/pair").glob("*lateral*/wear/skeleton.baked.*.json"))
+    payload = json.loads(path.read_text())
+    names, fps = tuple(payload["jointNames"]), payload["fps"]
+    source = np.array([[frame["controlledSourceJoints"][n] for n in names] for frame in payload["frames"]])
+    pose = PoseTrack(np.arange(len(source)) / fps, source, names, np.ones(source.shape[:2]))
+
+    def failing(joints):
+        return [n for n, row in loop_motion_margins(joints, names, source, fps).items() if row.min() < 0]
+
+    assert failing(fit_pose_track(pose, cyclic=False).joints)
+    assert not failing(fit_pose_track(pose).joints)

@@ -237,6 +237,12 @@ def _local_rows(a, contract: dict) -> list[dict]:
 
 def _select(a, contract: dict, state: dict, save) -> None:
     """Fill ``state['selected']`` with up to ``--candidates`` accepted sources, keeping exclusions."""
+    from ..discovery.definition import DefinitionError, ensure_motion_view
+    from ..discovery.model import ClientError
+    try:
+        ensure_motion_view(contract, LlamaCppClient(reply_schema(), a.llama_url))
+    except (ClientError, DefinitionError) as exc:  # unknown view: sources are judged without it
+        print(f"motion view unknown: {exc}", file=sys.stderr)
     if a.video:
         state["selected"] = _local_rows(a, contract)
         return save()
@@ -385,6 +391,7 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
     if phase == "ask":
         row["asked"] = {"run": a.run, "support": _support_answer(a, registration, video, clock)}
         return None
+    from ..reconstruct import image_evidence
     from ..reconstruct.feco import measure
     if phase == "compute":
         support = _stored_support(row["asked"]["support"])
@@ -397,6 +404,9 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
         document["feco"] = run_on_card("feco", lambda: _feco_receipt(measure(video, document["pose"])), FECO_MIB)
     if "unavailable" in document["feco"]:
         print(f"FECO unavailable: {document['feco']['unavailable']}", file=sys.stderr)
+    with timed("image_evidence"):
+        document["imageEvidence"] = image_evidence.build(
+            video, document["pose"], shared_cache.root() / "image_evidence" / document["pose"]["sourceVideoSha256"])
     registration.write_text(json.dumps(document), encoding="utf-8")
     key = (str(a.bridge_dir), a.static_camera)
     with _BACKENDS:  # prepared exercises run side by side and share one warm set

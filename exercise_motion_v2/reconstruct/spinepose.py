@@ -25,6 +25,8 @@ POSE_MODEL = "spinepose-l_32xb256-10e_simspine-256x192.onnx"
 LIFTER_MODEL = "simspine/3d/onnx/spinepose_lifter_8xb256-90e_simspine-37x2.onnx"
 CURVE = (19, 28, 18)  # hip, spine_03, neck: the points comparable to SMPL pelvis, spine2, neck
 HIP, NECK = CURVE[0], CURVE[-1]
+# The image points kept as evidence, hip to neck: spine_01 (L5), 02 (L3), 03 (T12/L1), 04 (T8), 05 (T3).
+SPINE_2D = {"hip": 19, "spine_01": 26, "spine_02": 27, "spine_03": 28, "spine_04": 29, "spine_05": 30, "neck": 18}
 LIFT_SCORE = 0.5  # the lifter treats points below this as unseen
 SEARCH_SHARES = (1.0, 0.7, 0.5)  # central parts of the picture searched for a lost person
 TURN_SMOOTH_FRAMES = 2.0  # gaussian sigma on the torso direction: ~1 degree of jitter removed, little lag
@@ -152,13 +154,16 @@ def _torso_turns(pose, video: Path) -> np.ndarray:
     return gaussian_filter1d(_fill(angles, seen), TURN_SMOOTH_FRAMES, mode="nearest")
 
 
-def _curves(video: Path) -> np.ndarray:
+def _curves(video: Path) -> tuple[np.ndarray, np.ndarray]:
+    """(lifted curve (frames,3,3), image points (frames,len(SPINE_2D),3) as x, y pixels and score)."""
     pose, lifter = _models()
-    out, seen, previous = [], [], None
+    out, image_points, seen, previous = [], [], [], None
     for image, degrees in zip(_frames(video), _torso_turns(pose, video)):
         (keypoints, scores), _ = _locate(pose, image, (degrees,), previous)
         previous = _followed(keypoints, scores)
         seen.append(_visible(scores))
+        index = list(SPINE_2D.values())
+        image_points.append(np.column_stack([keypoints[index], scores[index] * seen[-1]]))  # lost: score 0
         # Lift the upright view as the same camera would see it, then roll the result back.
         height, width = image.shape[:2]
         centre = np.array([width / 2, height / 2])
@@ -172,7 +177,7 @@ def _curves(video: Path) -> np.ndarray:
     # A lost person lifts to a constant made-up curve: bridge short losses, refuse a mostly unseen clip.
     if 2 * sum(seen) < len(seen):
         raise ValueError(f"the spine was seen in only {sum(seen)} of {len(seen)} frames")
-    return _fill(np.asarray(out, float), np.asarray(seen))
+    return _fill(np.asarray(out, float), np.asarray(seen)), np.asarray(image_points, float)
 
 
 def _roll(degrees: float) -> np.ndarray:
@@ -181,7 +186,7 @@ def _roll(degrees: float) -> np.ndarray:
     return np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
 
 
-def _on_card(video: Path) -> np.ndarray:
+def _on_card(video: Path) -> tuple[np.ndarray, np.ndarray]:
     if not _gpu():
         return _curves(video)
 
@@ -196,7 +201,7 @@ def _on_card(video: Path) -> np.ndarray:
 class SpinePose:
     """(frames, 3, 3) lifted hip, mid-spine and neck points in camera space, stored in ``out_dir``."""
     name: str = "spinepose"
-    export_version: str = "2"
+    export_version: str = "3"
 
     def deps(self) -> dict[str, str]:
         out = {"pose": POSE_MODEL, "lifter": LIFTER_MODEL,
@@ -212,9 +217,19 @@ class SpinePose:
         path = out_dir / "spine_curve.npy"
         with _LOCK:
             if not path.exists():
-                curves = _on_card(video)
+                curves, points = _on_card(video)
                 out_dir.mkdir(parents=True, exist_ok=True)
-                partial = out_dir / "spine_curve.part.npy"
-                np.save(partial, curves)
-                partial.replace(path)
+                _save(out_dir / "spine_2d.npy", points)
+                _save(path, curves)  # last: its presence marks both complete
         return np.load(path)
+
+    def image_points(self, video: Path, out_dir: Path) -> np.ndarray:
+        """(frames, len(SPINE_2D), 3): where each spine point was seen, as x, y pixels and score."""
+        self.infer(video, out_dir)
+        return np.load(out_dir / "spine_2d.npy")
+
+
+def _save(path: Path, values: np.ndarray) -> None:
+    partial = path.with_name(f"{path.stem}.part.npy")
+    np.save(partial, values)
+    partial.replace(path)

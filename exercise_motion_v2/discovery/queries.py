@@ -22,14 +22,14 @@ def stripped_aliases(name: str) -> list[str]:
 
 
 def build_queries(name: str, aliases: tuple[str, ...] = (), completion_mode: str | None = None,
-                  arm_path: str | None = None) -> list[str]:
+                  motion_view: str | None = None) -> list[str]:
     """Ordered, deduplicated queries: name templates, stripped aliases, contract aliases, mode suffixes."""
     quote = lambda t: f'"{" ".join(t.replace(chr(34), "").split())}"'  # noqa: E731
     raw = [t.format(quote(name)) for t in policy.QUERY_TEMPLATES]
     for alias in (*stripped_aliases(name), *aliases):
         raw += [t.format(quote(alias)) for t in policy.ALIAS_TEMPLATES]
     raw += [f"{quote(name)} {s}" for s in policy.MODE_SUFFIXES.get(completion_mode or "", policy.DEFAULT_SUFFIXES)]
-    if arm_path == "out_to_sides":  # a camera beside the body cannot see the arms open
+    if motion_view == "front":  # the templates ask for a side view, which cannot show sideways movement
         raw = [q.replace("side view", "front view") for q in raw]
     unique = dict.fromkeys(q for q in map(clean_query, raw) if q)
     return list(unique)[:policy.MAX_QUERIES]

@@ -1,7 +1,7 @@
 """Hard equipment gate: the model counts what it sees, code compares it with the approved definition.
 
-A video with other implements (kind or number) or without the defined bench, rack, cable or rings is rejected,
-whether it was found by search or supplied by the user. A hand the frames never show is not a mismatch.
+A video with other implements (kind or number), without the defined bench, rack, cable or rings, or resting on a
+bench the definition does not have is rejected, whether it was found by search or supplied by the user. A hand the frames never show is not a mismatch.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from exercise_motion_v2.discovery.reply import extract_json
 
 HELD = ("nothing", "dumbbell", "kettlebell", "barbell", "cable_handle", "rings_or_straps", "other")
 COUNTS = ("dumbbells", "handsSeen", "emptyHandsSeen")
-FLAGS = ("sideView", "sharedWeight", "benchUsed", "rackSeen")
+FLAGS = ("sideView", "frontView", "sharedWeight", "benchUsed", "rackSeen")
 FIELDS = {"held": {"enum": list(HELD)}, "dumbbells": {"type": "integer", "minimum": 0, "maximum": 4},
           **{key: {"type": "integer", "minimum": 0, "maximum": 2} for key in ("handsSeen", "emptyHandsSeen")},
           **{flag: {"type": "boolean"} for flag in FLAGS}}
@@ -23,11 +23,14 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": list(FIEL
 ASK = ("Count only what is visible in the picture. sideView: the person is seen from the side, so one side "
        "of the body largely covers the other. held: what the person's hands hold (a bar or grip attached "
        "to a cable is cable_handle; rings or straps hanging from above are rings_or_straps). dumbbells: how many "
-       "dumbbells are there in the person's hands. handsSeen: how many of the person's hands can you actually "
+       "separate dumbbells are there in the person's hands. A dumbbell has a weight at each end; one that both "
+       "hands hold together counts once. handsSeen: how many of the person's hands can you actually "
        "see. emptyHandsSeen: how many of those hold nothing. sharedWeight: true only if both "
        "hands grip the very same physical object; false when each hand has its own, even if they look identical. "
        "benchUsed: the person sits, lies, leans or rests a foot on a bench or box. rackSeen: a squat rack or "
-       "stand is visible.")
+       "stand is visible. frontView: the person's chest or back faces the camera squarely, so their left and right "
+       "sides appear about equally, one on each side of the picture. It is false for a side view and for a "
+       "diagonal view.")
 LOOKS = 4  # frames asked one at a time: several in one request were answered worse
 TIMEOUT_S = 180.0
 
@@ -46,20 +49,40 @@ def observe(client, frames: Sequence[bytes]) -> dict:
         values = [r[key] for r in replies]
         if key in COUNTS:
             seen[key] = int(sorted(values)[len(values) // 2])
+        elif key == "benchUsed":  # half the looks is enough: a bench seen from the front is easy to miss
+            seen[key] = 2 * sum(map(bool, values)) >= len(values)
         else:
             seen[key] = max(values, key=values.count)
     return seen
 
 
+MOTION_VIEWS = ("side", "front", "either")  # the camera that shows a definition's movement
+
+
+def motion_view(contract: Mapping | None) -> str:
+    """The definition's ``motionView``; 'either' (no restriction) until it has been filled."""
+    context = (contract or {}).get("motionContext") or {}
+    view = (context.get("exerciseDefinition") or {}).get("motionView") or (contract or {}).get("motionView")
+    return view if view in MOTION_VIEWS else "either"
+
+
+# Accessory names, contact targets and postures that already give the body something besides the floor to rest on.
+SUPPORT_NAMES = ("bench", "box", "step", "platform", "chair", "seat", "ball")
+SUPPORT_TARGETS = ("bench_or_box", "ball")
+
+
 def _requirements(contract: Mapping) -> tuple[str, list[str], bool, bool]:
-    """(primary kind, accessory names, single cable handle, trunk on the floor)."""
+    """(primary kind, accessory names, single cable handle, the definition has a raised support)."""
     context = contract.get("motionContext") or {}
     definition = context.get("exerciseDefinition") or {}
     kind = str((context.get("primaryEquipment") or {}).get("type") or "").upper()
     names = [str(a.get("name") or "").lower() for a in context.get("requiredAccessories") or []]
-    floor = any(c.get("on") == "floor" and c.get("part") in ("upper_back", "hip")
-                for c in definition.get("contacts") or [])
-    return kind, names, definition.get("cableHandle") == "single", floor
+    supported = ("MACHINE" in kind  # a machine brings its own seat or pad
+                 or any(word in name for name in names for word in SUPPORT_NAMES)
+                 or any(c.get("on") in SUPPORT_TARGETS for c in definition.get("contacts") or [])
+                 or any((contract.get(pose) or {}).get("supportMode") == "seated"
+                        for pose in ("startPoseConstraints", "endPoseConstraints")))
+    return kind, names, definition.get("cableHandle") == "single", supported
 
 
 def mismatch(contract: Mapping, seen: Mapping) -> list[str]:
@@ -68,7 +91,7 @@ def mismatch(contract: Mapping, seen: Mapping) -> list[str]:
         return []
     if any(key not in seen for key in FIELDS):
         return ["equipment could not be observed"]
-    kind, names, single, floor = _requirements(contract)
+    kind, names, single, supported = _requirements(contract)
     held, dumbbells = seen["held"], seen["dumbbells"]
     empty, both = seen["emptyHandsSeen"], seen["handsSeen"] == 2
     shared, clear = seen["sharedWeight"], both and not seen["sideView"]  # profiles merge two hands into one
@@ -95,11 +118,13 @@ def mismatch(contract: Mapping, seen: Mapping) -> list[str]:
     bench = any("bench" in name or "box" in name for name in names)
     if bench and not seen["benchUsed"]:
         wrong.append("needs a bench or box; none is used")
-    if floor and not bench and seen["benchUsed"]:
-        wrong.append("is done on the floor; a bench or box is used")
-    definition = contract["motionContext"].get("exerciseDefinition") or {}
-    if definition.get("armPath") == "out_to_sides" and seen["sideView"]:
-        wrong.append("the arms open sideways, which a side view cannot show")
+    if seen["benchUsed"] and not supported:  # nothing would be drawn under the body
+        wrong.append("has no bench or box; one is used")
+    view = motion_view(contract)
+    if view == "front" and seen["sideView"]:
+        wrong.append("the movement goes sideways, which a side view cannot show")
+    if view == "side" and seen["frontView"] and not seen["sideView"]:  # a diagonal view still shows it
+        wrong.append("the movement goes forward and back, which a front view cannot show")
     if any("rack" in name for name in names) and not seen["rackSeen"]:
         wrong.append("needs a squat rack; none is visible")
     return wrong

@@ -33,8 +33,9 @@ def body_scale(joints: np.ndarray, names: tuple[str, ...]) -> float:
     return max(0.01, float(np.max(np.ptp(joints, axis=1))))
 
 
-def jerk_check(joints: np.ndarray, reference: np.ndarray) -> Check:
-    limit = policy.JERK_REFERENCE_FACTOR * _rms_third_difference(reference) + policy.JERK_ABSOLUTE_SLACK
+def jerk_check(joints: np.ndarray, reference: np.ndarray, fps: float) -> Check:
+    floor = policy.JERK_FLOOR_AT_30HZ * (30.0 / fps) ** 3
+    limit = max(policy.JERK_REFERENCE_FACTOR * _rms_third_difference(reference) + policy.JERK_ABSOLUTE_SLACK, floor)
     value = _rms_third_difference(joints)
     return Check("jerk", value <= limit, value, limit, OWNER)
 

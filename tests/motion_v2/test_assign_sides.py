@@ -35,3 +35,12 @@ def test_a_retained_mirrored_camera_still_reads_each_side_from_the_reconstructio
     assert np.array_equal(pose.joints, mirrored)
     targets, _ = observe(pose, camera, _Track.joint_names, range(4), pose.times_s)
     assert np.allclose(targets, truth * (1.0, -1.0))  # the camera frame is y-up
+
+
+def test_an_undetected_side_does_not_hand_the_seen_one_to_the_other_label():
+    seen = _Track.joints[..., :2] + .02  # ordinary detector noise
+    confidence = np.ones((6, 4))
+    seen[:, [0, 2]], confidence[:, [0, 2]] = np.nan, 0.0  # the left leg is hidden behind the right
+    camera = Camera(np.eye(3), (1.0, 0.0, 0.0, 0.0, 0.0, 0.0), False)
+    pose = assign_sides(_Raw, Pose2D(np.arange(6.0), seen, confidence, _Track.joint_names), camera)
+    assert np.array_equal(pose.confidence, confidence)

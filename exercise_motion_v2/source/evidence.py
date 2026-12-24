@@ -29,6 +29,27 @@ def pose_from_record(record: dict) -> Pose2D:
     return Pose2D(np.array([f["sourceTimeSec"] for f in frames], float), joints, confidence, names)
 
 
+def with_spine(pose: Pose2D, detector: dict, evidence: dict | None) -> Pose2D:
+    """``pose`` carrying the spine points of the clip's image evidence, if it was seen for these exposures."""
+    if not evidence or not evidence.get("spine", {}).get("available"):
+        return pose
+    rows = evidence["frames"]
+    if (evidence["sourceVideoSha256"] != detector["sourceVideoSha256"]
+            or evidence["sourceFrameClockSha256"] != detector["sourceFrameClockSha256"]
+            or [r["sourceFrameOrdinal"] for r in rows] != [f["sourceFrameOrdinal"] for f in detector["frames"]]):
+        raise SourceError("image evidence belongs to other exposures")
+    aspect, names = float(evidence["imageWidth"]) / float(evidence["imageHeight"]), evidence["spine"]["names"]
+    spine = np.full((len(rows), len(names), 3), np.nan)
+    spine[..., 2] = 0.0
+    for t, row in enumerate(rows):
+        seen = row["spine"]
+        for k, name in enumerate(names):
+            if name in seen["joints"]:
+                x, y = seen["joints"][name]
+                spine[t, k] = x * aspect, y, seen["jointConfidence"][name]
+    return replace(pose, spine=spine)
+
+
 def camera_from_record(record: dict) -> Camera:
     return Camera(np.asarray(record["cameraRotation"], float), tuple(record["cameraImageTransform"]),
                   record.get("bilateralAssignment") == "swapped")
@@ -120,6 +141,7 @@ def load_evidence(cleaned_path: str | Path, baked_path: str | Path | None = None
         if raw is None or raw.camera_rotation is None:
             raise SourceError("detector registration requires reconstruction camera")
         pose = _mapped_pose(raw, doc["pose"], doc["clock"])
+        pose = with_spine(pose, doc["pose"], doc.get("imageEvidence"))
         camera = register_camera(raw, pose, raw.camera_rotation)
         if "support" in doc:
             if baked_path is not None:

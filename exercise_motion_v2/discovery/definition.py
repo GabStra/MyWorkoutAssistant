@@ -1,4 +1,4 @@
-"""From a workout-plan exercise to an approved motion contract. Pure: no I/O, no model transport.
+"""From a workout-plan exercise to an approved motion contract. No I/O and no model transport: a caller passes a client.
 
 The model only picks closed-enum values and writes bounded sentences. Identity, equipment and
 digests come from the plan and this module. Approval is a separate, explicit act on a review document.
@@ -13,6 +13,9 @@ from ..contracts import Execution, digest
 from ..implements import FREE_WEIGHTS, HELD_KINDS
 from ..contacts import CONTACT_FIELDS
 from .contract import MAX_PHASES, POSE_ENUMS, TEXT_MAX, TEXT_MIN, is_trusted_definition
+from .equipment import MOTION_VIEWS, motion_view
+from .policy import REQUEST_TIMEOUT_S
+from .reply import extract_json
 
 REVIEW_SCHEMA = 1
 POLICY_VERSION = 1
@@ -47,8 +50,9 @@ NO_BAR_POSITION = "barbell definition has no barPosition; draft it again with th
 # straight forward while the cable pulls from the side.
 CABLE_CHOICES = {"cableFrom": ("front", "behind", "side"), "cableHeight": ("high", "middle", "low"),
                  "cableHandle": ("bar", "single")}
-# What a dumbbell movement does that one camera can miss: how the palms face and where the arms travel.
-GRIP_CHOICES = {"grip": ("neutral", "pronated", "supinated"), "armPath": ("out_to_sides", "other")}
+GRIP_CHOICES = {"grip": ("neutral", "pronated", "supinated")}
+# Which camera shows the movement. The model says which way the limbs travel; the view follows from that.
+TRAVEL_VIEWS = {"sideways": "front", "forward_backward": "side", "none": "either"}
 REGIONS = ("upper_limb", "lower_limb", "torso", "hips")
 MAX_CONTACTS = 8
 SENTENCES = ("definingAction", "validStartState", "validEndState")
@@ -147,9 +151,7 @@ CABLE_PROMPT = ("cableFrom is where the pulley stands, seen from the person: 'fr
                 "around the chest or waist, 'low' near the floor. cableHandle is 'single' when both hands clasp one handle, "
                 "else 'bar' (a bar, rope or one handle per hand).\n")
 GRIP_PROMPT = ("grip is how the palms face on the weights: 'neutral' facing each other or the body (also a lateral "
-               "raise performed thumbs forward), 'pronated' or 'supinated' when the handles lie across the body.\n"
-               "armPath is 'out_to_sides' when both arms open sideways away from the body with the elbows kept at "
-               "one soft bend (a lateral raise or a fly), else 'other'.\n")
+               "raise performed thumbs forward), 'pronated' or 'supinated' when the handles lie across the body.\n")
 
 
 def draft_prompt(exercise: Mapping) -> str:
@@ -219,7 +221,7 @@ def _checked(reply: Mapping, barbell: bool, cable: bool = False) -> dict:
         if reply.get(key) not in allowed:
             raise DefinitionError(f"{key} must be one of {allowed}, got {reply.get(key)!r}")
         out[key] = reply[key]
-    for key, allowed in GRIP_CHOICES.items():
+    for key, allowed in {**GRIP_CHOICES, "motionView": MOTION_VIEWS}.items():
         if key in reply:
             if reply[key] not in allowed:
                 raise DefinitionError(f"{key} must be one of {allowed}, got {reply[key]!r}")
@@ -268,7 +270,7 @@ def build_contract(exercise: Mapping, reply: Mapping) -> dict:
                   "contacts": choice.pop("contacts")}
     if "barPosition" in choice:
         definition["barPosition"] = choice["barPosition"]
-    definition.update({k: choice[k] for k in (*CABLE_CHOICES, *GRIP_CHOICES) if k in choice})
+    definition.update({k: choice[k] for k in (*CABLE_CHOICES, *GRIP_CHOICES, "motionView") if k in choice})
     observable = {"schemaVersion": 1, "primaryMovingRegions": choice["primaryMovingRegions"],
                   "referenceRegions": choice["referenceRegions"], "primaryAxis": choice.pop("primaryAxis"),
                   "motionPattern": choice.pop("motionPattern"), "requiresReturnToStart": returns,
@@ -287,6 +289,46 @@ def build_contract(exercise: Mapping, reply: Mapping) -> dict:
             "contractPolicyVersion": POLICY_VERSION, "exerciseName": exercise["name"], "motionContext": context,
             "requiresReturnToStart": returns, "bilateralExecution": execution,
             "observableMotionSpec": observable, **choice}
+
+
+TRAVEL_PROMPT = (
+    "travel is the direction in which the working joints move the limbs, described in the body's own frame whatever "
+    "the body position: 'sideways' when arms or legs move out away from the body's midline to the left and right "
+    "(abduction, adduction, side bending); 'forward_backward' when they flex or extend ahead of or behind the trunk "
+    "(hinging, squatting, curling, pressing, rowing); 'none' for a motionless hold.\n"
+    "Judge only the path of the limbs that move. Using one side of the body, or a supporting hand, does not make a "
+    "movement sideways.\nReply with JSON matching the schema.\n")
+TRAVEL_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["travel"],
+                 "properties": {"travel": {"type": "string", "enum": list(TRAVEL_VIEWS)}}}
+
+
+def ensure_motion_view(contract: dict, client, timeout_s: float = REQUEST_TIMEOUT_S) -> str:
+    """Fill a missing ``motionView`` into the contract's definition, in place, and return it.
+
+    ``client`` is a ``LlamaCppClient`` (its replies are cached across runs) or the definition command's model.
+    A contract without a definition is left alone. Raises ``ClientError`` or ``DefinitionError``.
+    """
+    context = contract.get("motionContext") or {}
+    definition = context.get("exerciseDefinition")
+    if not definition or definition.get("motionView") in MOTION_VIEWS:
+        return motion_view(contract)
+    if contract.get("completionMode") == "stable_hold":  # nothing travels, any camera shows a hold
+        definition["motionView"] = "either"
+        return "either"
+    facts = {"name": contract.get("exerciseName"), "definingAction": definition.get("definingAction"),
+             "equipment": (context.get("primaryEquipment") or {}).get("type"),
+             "accessories": [a.get("name") for a in context.get("requiredAccessories") or []]}
+    prompt = TRAVEL_PROMPT + json.dumps(facts, sort_keys=True)
+    if hasattr(client, "shaped"):
+        reply = client.shaped(TRAVEL_SCHEMA).ask(prompt, [], timeout_s)
+    else:
+        reply = client.ask(prompt, timeout_s=timeout_s, schema=TRAVEL_SCHEMA)
+    data = extract_json(reply)
+    travel = data.get("travel") if isinstance(data, dict) else None
+    if travel not in TRAVEL_VIEWS:
+        raise DefinitionError(f"travel must be one of {tuple(TRAVEL_VIEWS)}, got {travel!r}")
+    definition["motionView"] = TRAVEL_VIEWS[travel]
+    return definition["motionView"]
 
 
 def accessory_kinds(exercise: Mapping) -> dict[str, str]:

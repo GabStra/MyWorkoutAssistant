@@ -8,17 +8,19 @@ import numpy as np
 from ..contracts import PoseTrack
 from .articulation import FitReport
 from .bend_repair import repair_bend_bursts
-from .repair_record import Repair
 from .clean import ONE_EURO, enforce_anatomy, repair_isolated_outliers, smooth_root_xz
 from .contact import contact_masks, slice_masks
 from .cycle import Cycle, propose_cycles, whole_clip_cycle
+from .faults import (head_implausibility, hinge_jerk, implausible_turnout, leg_asymmetry,
+                     skeleton_inconsistency, spine_kink)
 from .foot_mirror import repair_mirrored_feet
+from ..guard import MOVING_JOINTS, Judge, jerk_m
 from ..leg_symmetry import mirror_legs_seen_alike
 from .head import keep_head_plausible
 from .load import RawClip
 from .phase import source_phase_signal
 from .projection import SourceEvidence
-from .refine import match_visible_extension, refine_with_source_pose
+from .refine import match_visible_extension, refine_with_source_pose, unseen_bend
 from .registration import assign_sides
 from .repair_record import Repair
 from .spine_fold import repair_spine_fold
@@ -53,31 +55,61 @@ def analyze(raw: RawClip, evidence: SourceEvidence | None = None, *, max_evaluat
     first cycle candidate, ahead of ranked sub-intervals.
     """
     evidence = evidence or SourceEvidence()
-    track, repaired = clean_track(raw.track)
-    fit = phase = None
-    if evidence.pose is not None and evidence.camera is not None:
+    cleaned, repaired = clean_track(raw.track)
+    seeing = evidence.pose is not None and evidence.camera is not None
+    if seeing:
         # Every later step reads the detector through the same left/right labelling.
-        evidence = replace(evidence, pose=assign_sides(replace(raw, track=track), evidence.pose, evidence.camera))
-        track, fit = refine_with_source_pose(track, raw.source_time_s, evidence.pose, evidence.camera,
-                                             raw.fps, max_evaluations=max_evaluations)
+        evidence = replace(evidence, pose=assign_sides(replace(raw, track=cleaned), evidence.pose, evidence.camera))
+    names = raw.track.joint_names
+    judge = Judge(raw.track, raw.source_time_s, raw.fps, evidence.pose, evidence.camera, evidence.contacts)
+    repairs: list[Repair] = []
+
+    def guarded(step, before, after, fault, records=()):
+        """``after``, recording what the step decided and what the guard found it made worse."""
+        joints, verdict = judge.judge(step, before, after, fault)
+        repairs.extend(records)
+        if verdict is not None:
+            repairs.append(verdict)
+        return joints
+
+    moving = [names.index(n) for n in MOVING_JOINTS if n in names]
+    joints = guarded("clean", raw.track.joints, cleaned.joints, lambda p: jerk_m(p, moving))
+    if joints is raw.track.joints:
+        cleaned, repaired = raw.track, 0
+    track = replace(cleaned, joints=joints)
+    fit = phase = None
+    if seeing:
+        refined, fit = refine_with_source_pose(track, raw.source_time_s, evidence.pose, evidence.camera,
+                                               raw.fps, contacts=evidence.contacts,
+                                               max_evaluations=max_evaluations)
+        joints = guarded("refine", track.joints, refined.joints,
+                         lambda p: np.mean(list(judge.image(p).values()) or [0.0]))
+        if fit.applied and joints is track.joints:
+            fit = replace(fit, applied=False)
+        track = replace(track, joints=joints)
         phase = source_phase_signal(evidence.pose, evidence.camera, raw.source_time_s)
-    head_ok = keep_head_plausible(track.joints, track.joint_names, track.times_s)
-    track = replace(track, joints=enforce_anatomy(head_ok, track.joint_names))
-    unbent, bends = repair_bend_bursts(track.joints, track.joint_names, track.times_s)
-    track = replace(track, joints=unbent)
-    if visible_extension and evidence.pose is not None and evidence.camera is not None:
-        track = match_visible_extension(track, raw.source_time_s, evidence.pose, evidence.camera, raw.fps)
-    joints, repairs = repair_spine_fold(track.joints, track.joint_names)
-    masks = contact_masks(evidence.contacts, track.joint_names, len(track.times_s))
+    joints = guarded("head", track.joints, keep_head_plausible(track.joints, names, track.times_s),
+                     lambda p: head_implausibility(p, names, track.times_s))
+    joints = guarded("anatomy", joints, enforce_anatomy(joints, names), lambda p: skeleton_inconsistency(p, names))
+    unbent, bends = repair_bend_bursts(joints, names, track.times_s)
+    joints = guarded("bends", joints, unbent, lambda p: hinge_jerk(p, names),
+                     [Repair("bend_flip", b.joint, b.deviation_deg, 0.0 if b.applied else b.deviation_deg,
+                             b.applied, b.reason) for b in bends])
+    track = replace(track, joints=joints)
+    if visible_extension and seeing:
+        opened = match_visible_extension(track, raw.source_time_s, evidence.pose, evidence.camera, raw.fps)
+        joints = guarded("extension", joints, opened.joints,
+                         lambda p: unseen_bend(p, names, raw.source_time_s, evidence.pose, evidence.camera))
+    unfolded, records = repair_spine_fold(joints, names)
+    joints = guarded("spine", joints, unfolded, lambda p: spine_kink(p, names), records)
+    masks = contact_masks(evidence.contacts, names, len(track.times_s))
     if evidence.camera is not None:
-        joints, feet = repair_mirrored_feet(joints, track.joint_names, evidence.camera.matrix[2], masks)
-        repairs += feet
-    if evidence.pose is not None and evidence.camera is not None:
-        joints, legs = mirror_legs_seen_alike(joints, track.joint_names, raw.source_time_s, evidence.pose,
-                                              evidence.camera)
-        repairs += legs
-    repairs = tuple(Repair("bend_flip", b.joint, b.deviation_deg, 0.0 if b.applied else b.deviation_deg,
-                           b.applied, b.reason) for b in bends) + tuple(repairs)
+        turned, records = repair_mirrored_feet(joints, names, evidence.camera.matrix[2], masks)
+        joints = guarded("feet", joints, turned, lambda p: implausible_turnout(p, names), records)
+    if seeing:
+        alike, records = mirror_legs_seen_alike(joints, names, raw.source_time_s, evidence.pose, evidence.camera)
+        joints = guarded("legs", joints, alike, lambda p: leg_asymmetry(p, names), records)
+    repairs = tuple(repairs)
     track = replace(track, joints=joints)
     cycles = propose_cycles(track.joints, track.joint_names, raw.fps, phase=phase)
     if input_is_one_repetition:

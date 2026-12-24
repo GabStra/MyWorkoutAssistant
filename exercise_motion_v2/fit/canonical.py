@@ -335,7 +335,7 @@ def _solve_legs(points, body, legs):
         out[:, ankle] = root + distance * u
         hint = points[:, knee] - points[:, hip]
         if not free:
-            hint = _over_toes(root, out[:, ankle], hint, vector[None] / np.linalg.norm(vector))
+            hint = _over_toes(root, out[:, ankle], hint, _unit(vector[None] * [1., 0., 1.]))  # as the check reads it
         elif across is not None:
             hint = hint - np.sum(hint * across, axis=1, keepdims=True) * across
         out[:, knee] = two_bone(root, out[:, ankle], hint, upper, lower)

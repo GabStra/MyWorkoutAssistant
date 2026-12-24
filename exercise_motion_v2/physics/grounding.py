@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt
+from scipy.spatial.transform import Rotation
 
 from ..contacts import two_bone
 from ..contracts import SupportPlan
 from ..implements import BODY_CONTACT_HEIGHT_M
 from .body import joint_floor, lying, trunk_underside
 from .clearance import lift_off_floor
-from .hold import solve_arm
+from .hold import _turn, solve_arm
 from .chain import EPS, REACH_MARGIN_M
 from .gates import FLOOR_LIMIT_M, PITCH_TOLERANCE_DEG
 from .geometry import joint_index, require_finite
@@ -29,6 +30,66 @@ def _vertical_shift(gap: np.ndarray, active: np.ndarray, fps: float) -> np.ndarr
     phase = np.minimum(distance / (TRANSITION_SECONDS * fps), 1.0)
     free = phase**2 * (3.0 - 2.0 * phase)
     return free * np.maximum(gap, 0.0) - gap
+
+
+def _tipped(bone: np.ndarray, height: np.ndarray) -> np.ndarray:
+    """``bone`` (T,3) at its own length and heading, its far end ``height`` above its near end."""
+    length = np.linalg.norm(bone, axis=1)
+    height = np.clip(height, -length, length)
+    flat = bone[:, [0, 2]]
+    span = np.linalg.norm(flat, axis=1, keepdims=True)
+    flat = np.where(span > EPS, flat / np.maximum(span, EPS), [1.0, 0.0]) * np.sqrt(length**2 - height**2)[:, None]
+    return np.stack([flat[:, 0], height, flat[:, 1]], axis=1)
+
+
+def _lean_on_elbows(points, ix, plan, masks, fps):
+    """Tilt the whole body about its knees, else its planted feet, until resting elbows reach their height.
+
+    Lowering an elbow under a fixed shoulder swings a steep upper arm far sideways; the lean barely moves it.
+    A support within an upper arm's length spans no body to lean, so the arm is left to adjust alone.
+    """
+    elbows = [name for name in masks if name.endswith("_elbow")]
+    supports = ([name for name in masks if name.endswith("_knee")]
+                or [f"{chain.side}_foot" for chain in plan.chains if chain.active.any()])
+    if not elbows or not supports:
+        return
+    columns = [ix[name] for name in elbows]
+    shoulders = [ix[name.replace("_elbow", "_shoulder")] for name in elbows]
+    pivot = points[:, [ix[name] for name in supports]].mean(axis=1)
+    pivot[:, 1] = plan.floor_y
+    span = np.linalg.norm((points[:, columns] - pivot[:, None])[:, :, [0, 2]], axis=-1)
+    if np.any(span <= np.linalg.norm(points[:, columns] - points[:, shoulders], axis=-1)):
+        return
+    height = np.stack([points[:, ix[name], 1] for name in elbows], axis=1)
+    target = np.stack([y + _vertical_shift(y - plan.floor_y - BODY_CONTACT_HEIGHT_M[name], masks[name], fps)
+                       for name, y in zip(elbows, height.T)], axis=1)
+    for _ in range(4):  # the linear solve for a few degrees converges quadratically
+        arm = points[:, columns] - pivot[:, None]
+        # Height gained per radian about the two level axes; near-coincident elbows share one.
+        lever = np.stack([-arm[:, :, 2], arm[:, :, 0]], axis=-1)
+        tilt = np.linalg.pinv(lever, rcond=0.1) @ (target - points[:, columns, 1])[..., None]
+        turn = Rotation.from_rotvec(np.insert(tilt[..., 0], 1, 0.0, axis=1)).as_matrix()
+        points[:] = pivot[:, None] + (points - pivot[:, None]) @ turn.transpose(0, 2, 1)
+
+
+def _rest_forearm(points, ix, side, floor_y, masks, fps):
+    """Bring a weight-bearing elbow to its resting height, then its wrist if that rests too.
+
+    The shoulder stays, the arm bones keep their length and heading, and the hand keeps its angle to the forearm.
+    """
+    shoulder, elbow, wrist, hand = (ix[f"{side}_{part}"] for part in ("shoulder", "elbow", "wrist", "hand"))
+    s, e, w = (points[:, joint].copy() for joint in (shoulder, elbow, wrist))
+
+    def target(name, joint):
+        return joint[:, 1] + _vertical_shift(joint[:, 1] - floor_y - BODY_CONTACT_HEIGHT_M[name], masks[name], fps)
+
+    new_elbow = s + _tipped(e - s, target(f"{side}_elbow", e) - s[:, 1])
+    fore = w - e
+    if f"{side}_wrist" in masks:
+        fore = _tipped(fore, target(f"{side}_wrist", w) - new_elbow[:, 1])
+    a, b = ((v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), EPS)) for v in (w - e, fore))
+    points[:, hand] = new_elbow + fore + _turn(points[:, hand] - w, a, b)
+    points[:, elbow], points[:, wrist] = new_elbow, new_elbow + fore
 
 
 def _close_knee(hip, knee, ankle, thigh, shin):
@@ -107,6 +168,8 @@ def ground_legs(points: np.ndarray, names, plan: SupportPlan, *, fps: float = 30
         out = lift_off_floor(out, names, plan.floor_y, fps)
     elif masks and not any(chain.active.any() for chain in plan.chains):
         out[:, :, 1] -= joint_floor(out, names, masks) - plan.floor_y
+    if not lying(out, names):  # a lying trunk already carries the body
+        _lean_on_elbows(out, ix, plan, masks, fps)
     for chain in plan.chains:
         side = chain.side
         hip, knee, ankle, toe = (out[:, ix[f"{side}_{j}"]] for j in ("hip", "knee", "ankle", "foot"))
@@ -139,7 +202,10 @@ def ground_legs(points: np.ndarray, names, plan: SupportPlan, *, fps: float = 30
         toe[:, 1] += shift + drop
         knee[:] = _close_knee(hip, knee, ankle, thigh, shin)
     for name, mask in masks.items():
-        if not name.endswith("_wrist"):
+        if name.endswith("_elbow"):
+            _rest_forearm(out, ix, name.removesuffix("_elbow"), plan.floor_y, masks, fps)
+    for name, mask in masks.items():
+        if not name.endswith("_wrist") or name.replace("_wrist", "_elbow") in masks:
             continue
         wrist = out[:, ix[name]].copy()
         wrist[:, 1] += _vertical_shift(wrist[:, 1] - plan.floor_y - BODY_CONTACT_HEIGHT_M[name], mask, fps)

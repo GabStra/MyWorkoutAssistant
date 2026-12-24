@@ -10,6 +10,7 @@ from exercise_motion_v2 import suitability
 from exercise_motion_v2.discovery import edge
 from exercise_motion_v2.discovery.policy import SUITABILITY_POOL
 from exercise_motion_v2.discovery.contract import query_aliases
+from exercise_motion_v2.discovery.equipment import motion_view
 from exercise_motion_v2.discovery.model import (
     Budget, ClientError, ModelClient, Outcome, Source, Window, prefilter)
 from exercise_motion_v2.discovery.prefilter import score_window
@@ -20,9 +21,8 @@ from exercise_motion_v2.discovery.segments import candidate_windows, motion_inte
 
 def list_sources(name: str, contract: dict | None = None) -> list[Source]:
     """Search every planned query; keep the best rank per video; a failing query is skipped."""
-    definition = ((contract or {}).get("motionContext") or {}).get("exerciseDefinition") or {}
     queries = build_queries(name, query_aliases(contract), (contract or {}).get("completionMode"),
-                            definition.get("armPath"))
+                            motion_view(contract or {}))
     found: dict[str, Source] = {}
     for q in queries:
         try:

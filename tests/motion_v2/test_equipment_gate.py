@@ -1,6 +1,6 @@
 import json
 
-from exercise_motion_v2.discovery import equipment
+from exercise_motion_v2.discovery import definition, equipment
 from exercise_motion_v2.discovery.model import Source, Window
 from exercise_motion_v2.discovery.review import search_sources
 
@@ -13,9 +13,9 @@ def contract(kind=None, *accessories, contacts=(), **definition):
     return {"motionContext": context}
 
 
-def seen(held, dumbbells=0, hands=2, empty=0, shared=False, bench=False, rack=False, side=False):
+def seen(held, dumbbells=0, hands=2, empty=0, shared=False, bench=False, rack=False, side=False, front=False):
     return {"held": held, "dumbbells": dumbbells, "handsSeen": hands, "emptyHandsSeen": empty,
-            "sideView": side, "sharedWeight": shared, "benchUsed": bench, "rackSeen": rack}
+            "sideView": side, "frontView": front, "sharedWeight": shared, "benchUsed": bench, "rackSeen": rack}
 
 
 def test_implement_kind_count_and_supports_must_match():
@@ -42,6 +42,24 @@ def test_implement_kind_count_and_supports_must_match():
     assert equipment.mismatch(pair, {})
 
 
+def test_a_bench_the_definition_does_not_have_is_rejected():
+    used = seen("dumbbell", 2, bench=True)
+    assert equipment.mismatch(contract("DUMBBELLS"), used)
+    assert not equipment.mismatch(contract("DUMBBELLS"), seen("dumbbell", 2))
+    for declared in (contract("DUMBBELLS", "Step Platform"),
+                     contract("DUMBBELLS", contacts=[{"on": "bench_or_box", "part": "hip"}]),
+                     {**contract("DUMBBELLS"), "startPoseConstraints": {"supportMode": "seated"}}):
+        assert not equipment.mismatch(declared, used)
+    assert not equipment.mismatch(contract("MACHINE"), seen("nothing", bench=True, empty=2))
+
+
+def test_a_bench_in_half_the_looks_counts():
+    class Looker:
+        def ask(self, prompt, images, timeout):
+            return json.dumps(seen("dumbbell", 2, bench=images[0] in (b"1", b"2")))
+    assert equipment.observe(Looker(), [b"0", b"1", b"2", b"3"])["benchUsed"] is True
+
+
 def test_search_rejects_an_accepted_video_with_other_equipment():
     class Client:
         def ask(self, prompt, images, timeout):
@@ -53,8 +71,33 @@ def test_search_rejects_an_accepted_video_with_other_equipment():
     assert outcome.accepted is None and "equipment mismatch" in outcome.exclusions["a"]
 
 
-def test_arms_that_open_sideways_need_a_camera_that_can_see_it():
-    context = {"primaryEquipment": {"type": "DUMBBELLS"}, "exerciseDefinition": {"armPath": "out_to_sides"}}
+def test_the_camera_must_see_the_way_the_movement_goes():
+    def viewed(view):
+        return contract("DUMBBELLS", **({"motionView": view} if view else {}))
 
-    assert equipment.mismatch({"motionContext": context}, seen("dumbbell", 2, side=True))
-    assert not equipment.mismatch({"motionContext": context}, seen("dumbbell", 2))
+    profile, frontal = seen("dumbbell", 2, side=True), seen("dumbbell", 2, front=True)
+    assert equipment.mismatch(viewed("front"), profile) and not equipment.mismatch(viewed("front"), frontal)
+    assert equipment.mismatch(viewed("side"), frontal) and not equipment.mismatch(viewed("side"), profile)
+    diagonal = seen("dumbbell", 2)
+    for view in ("front", "side", "either", None):  # None: a definition from before the field
+        assert not equipment.mismatch(viewed(view), diagonal)
+    for view in ("either", None):
+        assert not equipment.mismatch(viewed(view), profile) and not equipment.mismatch(viewed(view), frontal)
+
+
+def test_a_missing_motion_view_is_asked_once_and_kept_on_the_definition():
+    asked = []
+
+    class Client:
+        def ask(self, prompt, images=(), timeout_s=0, schema=None):
+            asked.append(schema)
+            return json.dumps({"travel": "sideways"})
+
+    target = viewed = contract("DUMBBELLS", definingAction="Raise the arms out to the sides, then lower them.")
+    assert equipment.motion_view(target) == "either"
+    assert definition.ensure_motion_view(viewed, Client()) == "front"
+    assert definition.ensure_motion_view(viewed, Client()) == "front" and len(asked) == 1
+    assert target["motionContext"]["exerciseDefinition"]["motionView"] == "front"
+    hold = {**contract(definingAction="Hold the position."), "completionMode": "stable_hold"}
+    assert definition.ensure_motion_view(hold, Client()) == "either" and len(asked) == 1
+    assert definition.ensure_motion_view({}, Client()) == "either" and len(asked) == 1

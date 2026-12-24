@@ -12,7 +12,7 @@ def artifact_checks(art: Artifact) -> list[Check]:
     return [
         kinematics.anatomy_proportion_check(art.joints, art.names, art.parents),
         kinematics.fixed_rig_check(art.joints, art.parents),
-        kinematics.jerk_check(art.joints, art.reference),
+        kinematics.jerk_check(art.joints, art.reference, art.fps),
         kinematics.shake_check(art.joints, art.reference, art.fps),
         kinematics.root_continuity_check(art.joints, art.names, art.root, art.fps),
         kinematics.source_articulation_check(art.joints, art.reference, art.names),

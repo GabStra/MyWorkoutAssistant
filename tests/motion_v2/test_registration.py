@@ -59,6 +59,31 @@ def test_registration_interpolates_on_source_clock_and_ignores_missing_points(sa
     np.testing.assert_allclose([scale, roll, u - scale * x, v - scale * y], [0.75, 0, 0.2, 0.6], atol=1e-12)
 
 
+def test_limbs_overrule_a_torso_that_gives_the_wrong_image_scale():
+    raw = load_raw_clip(sorted(PAIR.glob("*/raw/motion.raw.json"))[0])
+    names = tuple(f"{side}_{part}" for side in ("left", "right")
+                  for part in ("shoulder", "elbow", "wrist", "hip", "knee", "ankle"))
+    times, first = np.unique(raw.source_time_s, return_index=True)
+    plane = raw.track.joints[first][:, [raw.track.joint_names.index(n) for n in names]][..., :2]
+    image = 0.75 * plane + [0.2, 0.6]
+    torso = [names.index(n) for n in ALIGNMENT_JOINTS]
+    middle = image[:, torso].mean(axis=1, keepdims=True)
+    image[:, torso] = middle + 0.7 * (image[:, torso] - middle)  # the torso reads short
+    pose = Pose2D(times, image, np.ones(image.shape[:2]), names)
+
+    def scale(pose):
+        return register_camera(raw, pose, np.eye(3)).transform[0]
+
+    torso_only = scale(Pose2D(times, image[:, torso], np.ones((len(times), len(torso))), ALIGNMENT_JOINTS))
+    assert torso_only < 0.6
+    assert scale(pose) == pytest.approx(0.75, rel=0.1)
+    # One limb that does not agree leaves no proof against the torso.
+    arm = [names.index(f"left_{part}") for part in ("shoulder", "elbow", "wrist")]
+    doubted = image.copy()
+    doubted[:, arm[1:]] = doubted[:, arm[:1]] + 0.3 * (doubted[:, arm[1:]] - doubted[:, arm[:1]])
+    assert scale(Pose2D(times, doubted, pose.confidence, names)) == pytest.approx(torso_only, abs=1e-12)
+
+
 @pytest.mark.parametrize("native,reference", list(zip(json.loads((PAIR / "native.json").read_text()),
                                                      json.loads((PAIR / "clips.json").read_text()), strict=True)))
 def test_detector_path_replays_source_evidence(native, reference):

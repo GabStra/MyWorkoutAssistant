@@ -160,6 +160,8 @@ internal fun sessionMetadataJson(
     put("appVersion", session.appVersion)
     put("segmentCount", segmentCount ?: org.json.JSONObject.NULL)
     put("sessionDirectoryName", session.sessionDirectoryName)
+    MotionCaptureJson.sensorConfigFromJson(session.sensorConfigJson).stopwatchRecordsMillis
+        ?.let { put("stopwatchRecordsMillis", org.json.JSONArray(it)) }
 }.toString(2)
 
 /** Returns [zipBytes] with [SESSION_METADATA_ENTRY] added, unless the zip already has one. */

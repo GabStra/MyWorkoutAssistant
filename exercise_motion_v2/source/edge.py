@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .. import guard, leg_symmetry
 from ..stages import Stage, StageRunner
 from .build import SourceResult, analyze, with_contacts
 from .projection import SourceEvidence
@@ -26,6 +27,9 @@ def build_source(raw_path: str | Path, cleaned_path: str | Path | None = None,
     # execution affect later stages and must not trigger another 2D solve.
     evidence = evidence or SourceEvidence()
     geometry = SourceEvidence(evidence.pose, evidence.camera)
-    result = cache.run(Stage("refinement", analyze), raw, geometry,
+    # these steps live outside this package, so their source versions the stage
+    stage = Stage("refinement", analyze,
+                  "".join(Path(module.__file__).read_text() for module in (guard, leg_symmetry)))
+    result = cache.run(stage, raw, geometry,
                        input_is_one_repetition=input_is_one_repetition)
     return with_contacts(result, evidence)

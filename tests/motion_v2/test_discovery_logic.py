@@ -19,6 +19,9 @@ def test_motion_intervals_and_windows_stay_inside_video():
 def test_queries():
     q = build_queries("Dumbbell Lateral Raise", ("Side Raise",), "return_to_start")
     assert '"Lateral Raise" exercise demonstration' in q and len(q) == len(set(q))
+    wide = build_queries("Dumbbell Lateral Raise", (), "return_to_start", "front")
+    assert any("front view" in x for x in wide) and not any("side view" in x for x in wide)
+    assert any("side view" in x for x in build_queries("Squat", (), "return_to_start", "side"))
     assert clean_query('curl -"bad term" form -x') == "curl form"
 
 

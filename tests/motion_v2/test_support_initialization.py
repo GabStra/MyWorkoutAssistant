@@ -4,6 +4,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from exercise_motion_v2.contracts import Contact
+from exercise_motion_v2.implements import BODY_CONTACT_HEIGHT_M
 from exercise_motion_v2.physics import ground_legs, load_native_feet
 from exercise_motion_v2.physics.ground import foot_clearance
 from exercise_motion_v2.physics.plan import build_support_plan
@@ -71,3 +73,32 @@ def test_support_mask_must_match_pose_clock():
     bad = replace(plan.chains[0], active=np.ones(len(points)-1, bool))
     with pytest.raises(ValueError, match="contact mask"):
         ground_legs(points, NAMES, replace(plan, chains=(bad,)))
+
+
+@pytest.mark.parametrize("feet_at, leans", [((.2, 0.), False), ((0., 1.), True)])
+def test_resting_forearm_reaches_the_floor_without_swinging_its_arm_sideways(feet_at, leans):
+    legs = _stance(.3)
+    legs[:, :, 0] += feet_at[0]
+    legs[:, :, 2] += feet_at[1]
+    mask = np.ones(len(legs), bool)
+    plan = replace(_plan(legs, mask), contacts=tuple(
+        Contact(f"right_{part}", "floor", 0, len(legs) - 1, 0.) for part in ("elbow", "wrist")))
+    # The elbow and wrist rest on the floor, but the pose holds them above it under a steep upper arm.
+    arm = plan.floor_y + np.array([[.05, .36, 0.], [.23, .09, 0.], [.48, .05, 0.], [.56, .07, 0.]])
+    names = (*NAMES, "right_elbow", "right_wrist", "right_hand")
+    points = np.concatenate([legs, np.repeat(arm[None, 1:], len(legs), axis=0)], axis=1)
+    points[:, names.index("right_shoulder")] = arm[0]
+    ix = [names.index(f"right_{part}") for part in ("shoulder", "elbow", "wrist", "hand")]
+    result = ground_legs(points, names, plan)
+    for joint, column in (("right_elbow", ix[1]), ("right_wrist", ix[2])):
+        np.testing.assert_allclose(result[:, column, 1] - plan.floor_y, BODY_CONTACT_HEIGHT_M[joint], atol=1e-9)
+    np.testing.assert_allclose(np.linalg.norm(np.diff(result[:, ix], axis=1), axis=-1),
+                               np.linalg.norm(np.diff(points[:, ix], axis=1), axis=-1), atol=1e-9)
+    travel = np.linalg.norm((result - points)[:, ix[1]][:, [0, 2]], axis=-1)
+    if leans:  # feet far from the elbow: the body tilts onto it and the sole stays down
+        assert travel.max() < .01
+        np.testing.assert_allclose(_sole(result), plan.floor_y, atol=1e-9)
+        hips_to_shoulder = [np.linalg.norm(p[:, ix[0]] - p[:, 0], axis=-1) for p in (points, result)]
+        np.testing.assert_allclose(*hips_to_shoulder, atol=2e-3)
+    else:  # nothing to lean about: only the arm moves
+        np.testing.assert_array_equal(result[:, ix[0]], points[:, ix[0]])

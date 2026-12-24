@@ -6,10 +6,12 @@ from dataclasses import replace
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
-from ..contracts import PoseTrack
+from ..contracts import SUPPORT_SLIDE_BODY_RATIO, PoseTrack
 from .articulation import FitReport, Problem, fit_articulation
-from .projection import Camera, Pose2D, from_camera, mirrored_name, observe, recentered, to_camera
-from .skeleton import ALIGNMENT_JOINTS, ANGLE_CHAINS, CORE, ROOT, bones, index_of
+from .contact import contact_masks, still_feet, trunk_length
+from .projection import (Camera, Pose2D, from_camera, image_to_motion_plane, mirrored_name, observe, recentered,
+                         to_camera)
+from .skeleton import ALIGNMENT_JOINTS, ANGLE_CHAINS, CORE, ROOT, SPINE, bones, index_of
 
 
 def projection_segments(names, moved):
@@ -20,7 +22,24 @@ def projection_segments(names, moved):
     return tuple(p for p in pairs if p[0] in moved and p[1] in moved)
 
 
-def build_problem(track: PoseTrack, source_time_s, pose: Pose2D, camera: Camera) -> Problem:
+def support_holds(names, masks, still):
+    """[(joint index, mask)] for each unbroken support span; a foot seen still holds its ankle too."""
+    masks = dict(masks)
+    for foot, mask in still.items():
+        for joint in (foot, foot.replace("foot", "ankle")):
+            masks[joint] = masks.get(joint, False) | mask
+    holds = []
+    for joint, mask in masks.items():
+        edges = np.flatnonzero(np.diff(np.concatenate([[False], mask, [False]])))
+        for start, stop in edges.reshape(-1, 2):
+            if stop - start > 1:
+                span = np.zeros(len(mask), bool)
+                span[start:stop] = True
+                holds.append((names.index(joint), span))
+    return tuple(holds)
+
+
+def build_problem(track: PoseTrack, source_time_s, pose: Pose2D, camera: Camera, contacts=()) -> Problem:
     names, idx = track.joint_names, index_of(track.joint_names)
     points = to_camera(track.joints, camera)
     camera = recentered(camera, points, names, pose, source_time_s, ALIGNMENT_JOINTS)
@@ -30,14 +49,70 @@ def build_problem(track: PoseTrack, source_time_s, pose: Pose2D, camera: Camera)
     target = points.copy()
     for m, joint in enumerate(moved):
         target[:, joint, :2] = np.where(weights[:, m, None] > 0, seen_xy[:, m], points[:, joint, :2])
+    observe_spine(pose, camera, names, moved, points, source_time_s, target, weights)
+    holds = support_holds(list(names), contact_masks(contacts, names, len(track.times_s)),
+                          still_feet(pose, camera, names, track.joints, source_time_s))
     return Problem(points, track.times_s, edges, idx[ROOT], target, weights,
-                   tuple(idx[n] for n in CORE if n in idx), projection_segments(names, set(moved)))
+                   tuple(idx[n] for n in CORE if n in idx), projection_segments(names, set(moved)), holds,
+                   SUPPORT_SLIDE_BODY_RATIO * trunk_length(names, track.joints) / 2)
+
+
+def observe_spine(pose: Pose2D, camera: Camera, names, moved, points, times_s, target, weights) -> None:
+    """Give the spine joints image targets from the seen spine polyline; ``target`` and ``weights`` are updated.
+
+    A vertebral point is not the body model's joint: it lies behind it, and at another height. So only the
+    change of the spine's bow is observed. Each joint keeps its place along the reconstruction's pelvis->neck
+    chord and its clip-median offset from it; across the chord it follows the polyline at that same height.
+    Where the trunk points at the camera the chord is too short to say anything.
+    """
+    idx = index_of(names)
+    if pose.spine is None or not {"pelvis", "neck"} <= set(idx):
+        return
+    xy = np.stack([np.stack([np.interp(times_s, pose.times_s, pose.spine[:, k, a]) for a in (0, 1)], -1)
+                   for k in range(pose.spine.shape[1])], 1)
+    seen = np.min([np.interp(times_s, pose.times_s, pose.spine[:, k, 2])
+                   for k in range(pose.spine.shape[1])], axis=0)
+    seen = seen * ((times_s >= pose.times_s[0]) & (times_s <= pose.times_s[-1]) & np.isfinite(xy).all(axis=(1, 2)))
+    spine = image_to_motion_plane(np.nan_to_num(xy), camera.transform)
+
+    def local(p, start, end):
+        """(along, across) of points p (T, ..., 2) as shares of the start->end chord."""
+        chord = end - start
+        offset = p - start
+        square = np.maximum(np.sum(chord * chord, axis=-1), 1e-12)
+        return (np.sum(offset * chord, axis=-1) / square,
+                (chord[..., 0] * offset[..., 1] - chord[..., 1] * offset[..., 0]) / square)
+
+    pelvis, neck = points[:, idx["pelvis"], :2], points[:, idx["neck"], :2]
+    chord = neck - pelvis
+    trunk = float(np.median(np.linalg.norm(points[:, idx["neck"]] - points[:, idx["pelvis"]], axis=-1)))
+    shorter = np.minimum(np.linalg.norm(spine[:, -1] - spine[:, 0], axis=-1), np.linalg.norm(chord, axis=-1))
+    low, high = FULL_VIEW_RATIO
+    trust = seen * np.clip((shorter / max(trunk, 1e-12) - low) / (high - low), 0.0, 1.0)
+    used = trust > 0
+    if not used.any():
+        return
+    along, across = local(spine, spine[:, :1], spine[:, -1:])
+    normal = np.stack([-chord[:, 1], chord[:, 0]], -1)  # times a share across: metres
+    for m, joint in enumerate(moved):
+        if names[joint] not in SPINE:
+            continue
+        place, own = local(points[:, joint, :2], pelvis, neck)
+        height = float(np.median(place[used]))
+        bow = np.array([np.interp(height, np.maximum.accumulate(a), c) for a, c in zip(along, across)])
+        bow -= np.median((bow - own)[used])
+        target[:, joint, :2] = points[:, joint, :2] + np.where(used, bow - own, 0.0)[:, None] * normal
+        weights[:, m] = trust
 
 
 def refine_with_source_pose(track: PoseTrack, source_time_s, pose: Pose2D, camera: Camera, fps: float,
-                            *, max_evaluations: int = 300) -> tuple[PoseTrack, FitReport]:
-    """Pure: bone-length-preserving fit to image observations. Returns the input track when not improved."""
-    problem = build_problem(track, source_time_s, pose, camera)
+                            *, contacts=(), max_evaluations: int = 300) -> tuple[PoseTrack, FitReport]:
+    """Pure: bone-length-preserving fit to image observations. Returns the input track when not improved.
+
+    Supports stay where they are, within the published slide of a planted foot: the ``contacts`` given and
+    the feet the video shows still.
+    """
+    problem = build_problem(track, source_time_s, pose, camera, contacts)
     if len(track.times_s) < 5 or not problem.weights.any():
         return track, FitReport(False, 0, 0.0, 0.0)
     fitted, report = fit_articulation(problem, fps, max_evaluations=max_evaluations)
@@ -69,6 +144,21 @@ def _visible_bend(pose: Pose2D, camera: Camera, times_s, chain, lengths):
     trust = np.nan_to_num(np.clip((ratio - low) / (high - low), 0.0, 1.0) * seen)
     bend = np.arccos(np.clip(np.sum(_unit(upper) * _unit(lower), axis=-1), -1.0, 1.0))
     return np.nan_to_num(bend), trust
+
+
+def unseen_bend(points, names, source_time_s, pose: Pose2D, camera: Camera) -> float:
+    """Mean radians elbows are bent beyond what the video shows, where it can show it."""
+    names, excess = list(names), []
+    for side in ("left", "right"):
+        chain = [f"{side}_{part}" for part in ("shoulder", "elbow", "wrist")]
+        if not all(n in names and mirrored_name(n, camera.swap_bilateral) in pose.names for n in chain):
+            continue
+        s, e, w = (points[:, names.index(n)] for n in chain)
+        lengths = tuple(np.median(np.linalg.norm(v, axis=-1)) for v in (e - s, w - e))
+        seen, trust = _visible_bend(pose, camera, source_time_s, chain, lengths)
+        bend = np.arccos(np.clip(np.sum(_unit(e - s) * _unit(w - e), axis=-1), -1.0, 1.0))
+        excess.append(np.mean(trust * np.maximum(bend - seen, 0.0)))
+    return float(sum(excess))
 
 
 def match_visible_extension(track: PoseTrack, source_time_s, pose: Pose2D, camera: Camera, fps: float) -> PoseTrack:

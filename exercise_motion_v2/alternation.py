@@ -159,8 +159,14 @@ def loop_problem(points: np.ndarray, names) -> str:
     if report.problem:
         return report.problem
     names = list(names)
-    ends = [_from_rest(points[:, names.index(tip)] - points[:, names.index(anchor)])[0]
-            for anchor, tip in (LIMBS[limb] for limb in report.shared)]
+    # A limb working on every turn rests where it is while both sides rest: its most frequent position can be
+    # the far end of a long hold.
+    still = np.all(report.activity <= RESTED, axis=0)
+    ends = []
+    for anchor, tip in (LIMBS[limb] for limb in report.shared):
+        vector = points[:, names.index(tip)] - points[:, names.index(anchor)]
+        ends.append(np.linalg.norm(vector - np.median(vector[still], axis=0), axis=-1) if still.any()
+                    else _from_rest(vector)[0])
     if np.any(report.activity[:, [0, -1]] > RESTED) or any(np.any(d[[0, -1]] > RESTED * d.max()) for d in ends):
         return "the loop does not start and end at rest"
     counts = [len(e) for e in report.episodes]

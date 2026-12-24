@@ -12,6 +12,7 @@ import numpy as np
 
 from exercise_motion_v2.contracts import Contact, FitResult, PoseTrack, digest
 from exercise_motion_v2.fit import canonical, normal, objective, rig as rigmod
+from exercise_motion_v2.fit.arm_wrap import arm_wrap_seed
 from exercise_motion_v2.fit.deadline import Deadline
 from exercise_motion_v2.fit.lm import levenberg_marquardt
 from exercise_motion_v2.fit.objective import Weights
@@ -133,11 +134,15 @@ def evaluate_seed(pose: PoseTrack, joints: np.ndarray, support: Support | None) 
 
 def fit_pose_track(pose: PoseTrack, support: Support | None = None, *, budget: int = DEFAULT_BUDGET,
                    stages: tuple[int, ...] = DEFAULT_STAGES, weights: Weights | None = None,
-                   mirror_strength: float = 0.0, deadline: Deadline | None = None) -> FitResult:
+                   mirror_strength: float = 0.0, deadline: Deadline | None = None, cyclic: bool = True) -> FitResult:
     """Fit rigid-bone joints to ``pose`` under ``support`` (default: observed-contact evidence, floor at 0).
 
     ``budget`` is never lowered; ``deadline`` only stops early and the best finite stage is returned.
-    ``mirror_strength`` > 0 applies optional canonical mirroring after the fit; ``params`` stay pre-mirroring."""
+    ``mirror_strength`` > 0 applies optional canonical mirroring after the fit.
+
+    No objective term crosses the loop seam, so a ``cyclic`` fit follows a reference whose arms end away from
+    where they began. The arm closure that initialization applies is applied to the fit as well.
+    ``params`` stay as solved, before mirroring and closure."""
     prob = _problem(pose, support, weights)
     rig, contacts = prob.rig, prob.contacts
     params, evaluations, cost = rigmod.observed_params(pose.joints, rig), 0, np.inf
@@ -153,5 +158,7 @@ def fit_pose_track(pose: PoseTrack, support: Support | None = None, *, budget: i
         raise RuntimeError("fit produced no finite stage; refuse to return unverified joints")
     joints = canonical.mirror_blend(rigmod.forward(params, rig), rigmod.mirror_pairs(rig), mirror_strength,
                                     rig.root, (rig.names.index("left_hip"), rig.names.index("right_hip")))
+    closed = arm_wrap_seed(joints, rig.names, pose.joints, fps=prob.fps, cyclic=cyclic, observed=pose.observed_joints)
+    joints = joints if closed is None else closed
     return FitResult(joints=joints, params=params, contacts=contacts,
                      objective=cost, evaluations=evaluations, budget=budget)

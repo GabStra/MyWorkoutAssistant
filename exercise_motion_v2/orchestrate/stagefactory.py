@@ -592,7 +592,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if pose.source_repairs:
             review["sourceRepairs"] = [asdict(r) for r in pose.source_repairs]
             source_gaps = (*source_gaps, *dict.fromkeys(
-                f"source_defect_kept:{r.kind}:{r.target}" for r in pose.source_repairs if not r.applied))
+                f"source_step_worse:{r.target}" if r.kind == "step_worse" else f"source_defect_kept:{r.kind}:{r.target}"
+                for r in pose.source_repairs if r.kind == "step_worse" or not r.applied))
         if clip.completion_mode == "alternating_pair":
             technique += (alternation_check(fit_result.joints, names),)
         if "BENCH" in pose.equipment and not pads_for(pose):
@@ -646,9 +647,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if "BENCH" in pose.equipment:
             supported |= {"pelvis", "head"}
         smooth = stabilize(result.joints, tuple(pose.joint_names), pose.times_s, cyclic=cyclic, supported=supported)
-        if not smooth.applied:
-            return result
-        return replace(result, joints=restored(pose, smooth.joints))
+        # Also when nothing was filtered: the optimiser does not keep the approved mirroring by itself.
+        return replace(result, joints=restored(pose, smooth.joints if smooth.applied else result.joints))
 
     def restored(pose: PoseTrack, joints):
         """Filtering and seam closing break exact mirroring by fractions of a millimetre; restore the approved rule."""

@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from .projection import ContactSpan
+from ..contracts import SUPPORT_SLIDE_BODY_RATIO
+from .projection import ContactSpan, observe
 
 
 def contact_masks(spans, joint_names, frame_count) -> dict[str, np.ndarray]:
@@ -21,6 +22,36 @@ def contact_masks(spans, joint_names, frame_count) -> dict[str, np.ndarray]:
         last = round(span.end_ratio * (frame_count - 1))
         mask[first:last + 1] = True
     return masks
+
+
+def path_travel(path) -> float:
+    """How far a path (T, D) ranges, ignoring the outermost 2 % of samples."""
+    return float(np.linalg.norm(np.ptp(np.percentile(path, (2, 98), axis=0), axis=0)))
+
+
+def trunk_length(names, points) -> float:
+    """Median pelvis-to-neck distance, the body size that slide limits are a share of; 0 without both."""
+    names = list(names)
+    if not {"neck", "pelvis"} <= set(names):
+        return 0.0
+    return float(np.median(np.linalg.norm(points[:, names.index("neck")] - points[:, names.index("pelvis")], axis=1)))
+
+
+def still_feet(pose, camera, names, points, source_time_s) -> dict[str, np.ndarray]:
+    """Feet the detector sees staying put all clip, by the published slide of a planted foot."""
+    idx = {name: i for i, name in enumerate(names)}
+    trunk, out = trunk_length(names, points), {}
+    if not trunk:
+        return out
+    for side in ("left", "right"):
+        foot, ankle = f"{side}_foot", f"{side}_ankle"
+        if foot not in idx or ankle not in idx:
+            continue
+        xy, weight = observe(pose, camera, list(names), [idx[ankle]], source_time_s)
+        seen = weight[:, 0] > 0
+        if seen.mean() > .9 and path_travel(xy[seen, 0]) <= SUPPORT_SLIDE_BODY_RATIO * trunk:
+            out[foot] = np.ones(len(points), bool)
+    return out
 
 
 def slice_masks(masks, start, stop):

@@ -1,4 +1,4 @@
-"""Estimate fixed framing from the uncorrected reconstruction and observed proximal joints."""
+"""Estimate fixed framing from the uncorrected reconstruction and observed joints, proximal ones first."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -32,15 +32,8 @@ def register_camera(raw: RawClip, pose: Pose2D, rotation: np.ndarray) -> Camera:
     if len(clock) < 5 or valid.any(axis=1).sum() < 5 or valid.sum() < 6:
         raise SourceError("insufficient proximal observations for camera registration")
 
-    # An exposure can occur twice in the reconstruction. Match its first sample
-    # at the exact timestamp and interpolate only between distinct exposures.
-    right = np.searchsorted(clock, times, side="left")
-    left = np.maximum(0, right - 1)
-    span = clock[right] - clock[left]
-    weight = np.divide(times - clock[left], span, out=np.zeros_like(times), where=span > 0)
-    points = raw.track.joints[:, [raw.track.joint_names.index(n) for n in shared]]
-    projected = (rotation @ points[..., None])[..., :2, 0]
-    motion = (projected[left] + weight[:, None, None] * (projected[right] - projected[left]))[valid]
+    projected = _at_exposures(raw, shared, times, rotation)
+    motion = projected[valid]
     observed = image[valid]
 
     # Preserve the reference reduction order. Even rounding changes to framing
@@ -55,8 +48,75 @@ def register_camera(raw: RawClip, pose: Pose2D, rotation: np.ndarray) -> Camera:
     scale = sum(x + y for x, y in products) / variance
     if not np.isfinite(scale) or scale <= 1e-12:
         raise SourceError("invalid camera registration scale")
-    offset = image_center - np.median(scale * centered + image_center - observed, axis=0)
-    return Camera(rotation, tuple(map(float, (scale, 0.0, *center, *offset))), False)
+
+    def camera(size):
+        offset = image_center - np.median(size * centered + image_center - observed, axis=0)
+        return Camera(rotation, tuple(map(float, (size, 0.0, *center, *offset))), False)
+
+    proximal = camera(scale)
+    better = _limb_corrected_scale(raw, pose, proximal, inside)
+    return proximal if better is None else camera(better)
+
+
+def _at_exposures(raw: RawClip, names, times, rotation) -> np.ndarray:
+    """(T, J, 2) the reconstruction's ``names`` in image axes at detector ``times``."""
+    # An exposure can occur twice in the reconstruction. Match its first sample
+    # at the exact timestamp and interpolate only between distinct exposures.
+    clock = raw.source_time_s
+    right = np.searchsorted(clock, times, side="left")
+    left = np.maximum(0, right - 1)
+    span = clock[right] - clock[left]
+    weight = np.divide(times - clock[left], span, out=np.zeros_like(times), where=span > 0)
+    points = raw.track.joints[:, [raw.track.joint_names.index(n) for n in names]]
+    projected = (rotation @ points[..., None])[..., :2, 0]
+    return projected[left] + weight[:, None, None] * (projected[right] - projected[left])
+
+
+# Independent witnesses of the image scale: none shares a measured bone with another.
+SCALE_CHAINS = tuple(tuple(f"{side}_{part}" for part in parts) for side in ("left", "right")
+                    for parts in (("shoulder", "elbow", "wrist"), ("hip", "knee", "ankle")))
+
+
+def _limb_corrected_scale(raw: RawClip, pose: Pose2D, proximal: Camera, inside) -> float | None:
+    """The scale from all limb and trunk joints, only where the hip/shoulder one is shown to be unreliable.
+
+    A torso seen end-on or badly reconstructed gives hips and shoulders little true extent to measure.
+    Each frame is centred on its own joints, so only the body's shape sets these scales, not its travel.
+    Both must hold: every limb alone puts the scale on the same side of the proximal one, and the joint
+    estimate differs from it by more than the share of the hip/shoulder image shape it leaves unexplained.
+    Returns None to keep the proximal scale, also when a limb cannot be measured.
+    """
+    joints = tuple(dict.fromkeys(n for chain in SCALE_CHAINS for n in chain))
+    if not all(n in raw.track.joint_names and n in pose.names for n in joints):
+        return None
+    seen = assign_sides(raw, pose, proximal)  # the detector may exchange limbs; judged once framing exists
+    columns = [seen.names.index(n) for n in joints]
+    image, confidence = seen.joints[inside][:, columns], seen.confidence[inside][:, columns]
+    valid = np.isfinite(image).all(axis=-1) & np.isfinite(confidence) & (confidence > 0)
+    motion = _at_exposures(raw, joints, seen.times_s[inside], proximal.rotation)
+
+    def shape(names):
+        """Frame-centred (motion, image) coordinates of ``names``, where observed."""
+        chosen = [joints.index(n) for n in names]
+        used = valid[:, chosen][..., None]
+        count = np.maximum(used.sum(axis=1, keepdims=True), 1)
+        return tuple(np.where(used, v - np.where(used, v, 0.0).sum(axis=1, keepdims=True) / count, 0.0)
+                     for v in (motion[:, chosen], np.nan_to_num(image[:, chosen])))
+
+    def fitted(names):
+        m, i = shape(names)
+        variance = np.sum(m * m)
+        return float(np.sum(m * i) / variance) if variance > 1e-12 else np.nan
+
+    scale = proximal.transform[0]
+    limbs = np.array([fitted(chain) for chain in SCALE_CHAINS])
+    every = fitted(joints)
+    m, i = shape(ALIGNMENT_JOINTS)
+    extent = np.sum(i * i)
+    if not (np.all(limbs > scale) or np.all((limbs > 0) & (limbs < scale))) or not every > 0 or not extent > 0:
+        return None
+    unexplained = np.sqrt(np.sum((i - scale * m) ** 2) / extent)
+    return every if abs(every / scale - 1.0) > unexplained else None
 
 
 # A limb's joints change sides together: a detector that loses left from right loses the whole limb.
@@ -106,7 +166,10 @@ def assign_sides(raw: RawClip, pose: Pose2D, camera: Camera) -> Pose2D:
                              for j in range(len(order)) for a in range(2)], -1).reshape(len(pose.times_s), -1, 2)
         scale, _, cx, cy, ox, oy = camera.transform
         expected = scale * (expected - (cx, cy)) + (ox, oy)
+        # A frame with one side undetected says nothing about an exchange; counting it would make "exchanged" free.
         weight = np.nan_to_num(confidence[:, here])
+        unseen = np.minimum(weight[:, :len(parts)], weight[:, len(parts):]) <= 0
+        weight = np.where(np.tile(unseen, 2), 0.0, weight)
 
         def cost(columns, part):  # one side's limb against that side's projection
             chosen = slice(part * len(parts), (part + 1) * len(parts))

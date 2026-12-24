@@ -30,6 +30,7 @@ class Pose2D:
     joints: np.ndarray
     confidence: np.ndarray
     names: tuple[str, ...]
+    spine: np.ndarray | None = None  # (T, P, 3) spine polyline hip -> neck as x, y, confidence
 
 
 def to_camera(points: np.ndarray, camera: Camera) -> np.ndarray:

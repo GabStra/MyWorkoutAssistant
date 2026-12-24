@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.optimize import least_squares
-from scipy.sparse import csr_matrix, diags, eye, kron, vstack
+from scipy.sparse import csr_matrix, diags, eye, hstack, kron, vstack
 from scipy.spatial.transform import Rotation
 
 POSE_SCALE_RATIO = 0.02
@@ -22,6 +22,7 @@ SPEED_BODY_RATE, ACCEL_BODY_RATE, JERK_BODY_RATE = 0.03, 0.012, 1.0   # per 30 H
 LIMIT_MARGIN = 1.05
 CORRECTION_CUTOFF_HZ = 3.0   # the motion bandwidth kept after the fit; anything faster is tracker jitter
 INIT_SMOOTH_SECONDS = 0.10
+HOLD_WEIGHT = 5.0   # per pose scale: how firmly a supported joint is kept within its slack of one place
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,8 @@ class Problem:
     weights: np.ndarray           # (T, M) over moved = children of edges + root
     core: tuple[int, ...]         # joints whose mutual distances stay rigid
     segments: tuple[tuple[int, int], ...]  # joint pairs whose image direction is observed
+    holds: tuple[tuple[int, np.ndarray], ...] = ()  # (joint, (T,) mask) that stays at one place over the mask
+    slack: float = 0.0                              # how far a held joint may be from that place for free
 
     @property
     def moved(self):
@@ -51,6 +54,11 @@ class Problem:
     @property
     def width(self):
         return 3 * len(self.edges) + 3
+
+    @property
+    def size(self):
+        """Length of the solved vector: per-frame values, then the one place of each hold."""
+        return len(self.points) * self.width + 3 * len(self.holds)
 
     @property
     def scale(self):
@@ -65,7 +73,7 @@ class Problem:
 def decode(values, problem):
     """Joint positions (T, J, 3) from per-frame bone rotation vectors and a root x/y offset."""
     count, n_bone = len(problem.points), 3 * len(problem.edges)
-    params = values.reshape(count, problem.width)
+    params = values[:count * problem.width].reshape(count, problem.width)
     rotated = Rotation.from_rotvec(params[:, :n_bone].reshape(-1, 3)).apply(
         problem.bones.reshape(-1, 3)).reshape(problem.bones.shape)
     points = problem.points.copy()
@@ -144,6 +152,7 @@ def residual_function(problem):
     rigid = [np.linalg.norm(problem.points[:, a] - problem.points[:, b], axis=-1) for a, b in pairs]
     directions = _direction_evidence(problem)
     stiffness = correction_stiffness(problem.times) / pose_scale
+    motion, places = len(problem.points) * problem.width, _hold_origins(problem)
 
     def residual(values):
         p = decode(values, problem)
@@ -151,7 +160,7 @@ def residual_function(problem):
         pose = (p[:, moved] - problem.target[:, moved]) * sqrt_w / pose_scale
         pose[:, :, 2] = DEPTH_PRIOR_WEIGHT * (p[:, moved, 2] - problem.points[:, moved, 2]) / pose_scale
         correction = _derivatives(p[:, moved] - problem.points[:, moved], problem.times)[1]
-        blocks = [pose.ravel(), ROTATION_PRIOR_WEIGHT * values, (stiffness * correction).ravel(),
+        blocks = [pose.ravel(), ROTATION_PRIOR_WEIGHT * values[:motion], (stiffness * correction).ravel(),
                   (100 * np.maximum(_norm(velocity) - limits.speed, 0) / (scale * SPEED_BODY_RATE * 30)).ravel(),
                   (100 * np.maximum(_norm(acceleration) - limits.acceleration, 0) / (scale * ACCEL_BODY_RATE * 30 ** 2)).ravel(),
                   (np.maximum(_norm(jerk) - limits.jerk_rms[None, :], 0) / limits.jerk_rms[None, :]).ravel(),
@@ -162,8 +171,24 @@ def residual_function(problem):
             vector = p[:, b, :2] - p[:, a, :2]
             now = vector / np.maximum(_norm(vector)[:, None], 1e-12)
             blocks.append(((now - unit) * evidence[:, None] / DIRECTION_SCALE).ravel())
+        for (joint, mask), place, offset in zip(problem.holds, places, values[motion:].reshape(-1, 3)):
+            blocks.append((HOLD_WEIGHT / pose_scale * _excess(p[mask, joint] - place - offset, problem.slack)[0]).ravel())
         return np.concatenate(blocks)
     return residual
+
+
+def _hold_origins(problem):
+    """Where each hold's place starts: the input's own mean over the held frames."""
+    return [np.mean(problem.points[mask, joint], axis=0) for joint, mask in problem.holds]
+
+
+def _excess(away, slack):
+    """(residual, d residual / d away) for (N, 3) offsets from a place: the part beyond ``slack``."""
+    length = np.maximum(_norm(away), 1e-12)
+    keep = np.maximum(1.0 - slack / length, 0.0)
+    unit = away / length[:, None]
+    local = keep[:, None, None] * np.eye(3) + ((keep > 0) * slack / length)[:, None, None] * unit[:, :, None] * unit[:, None, :]
+    return away * keep[:, None], local
 
 
 def _smooth_rotations(rotations, radius):
@@ -289,6 +314,7 @@ def jacobian_function(problem):
     time_ops = [kron(op, eye(3 * len(moved)), format="csr") for op in _time_operators(problem.times)]
     pairs = [(a, b) for a in problem.core for b in problem.core if a < b]
     directions = _direction_evidence(problem)
+    motion = count * problem.width
 
     def joint_rows(joint, axes):
         return frames[:, None] * joints * 3 + joint * 3 + np.arange(axes)
@@ -301,7 +327,7 @@ def jacobian_function(problem):
 
     def jacobian(values):
         p = decode(values, problem)
-        full = positions(values)
+        full = positions(values[:motion])
         chosen = full[moved_rows]
         derivs = _derivatives(p[:, moved] - root_path, problem.times)
         matrices = [op @ chosen for op in time_ops]
@@ -327,16 +353,29 @@ def jacobian_function(problem):
             rows = np.hstack([joint_rows(b, 2), joint_rows(a, 2)])
             blocks.append(_rows_times(np.concatenate([local, -local], axis=2).reshape(-1, 4), full,
                                       np.repeat(rows, 2, axis=0)))
-        return vstack(blocks, format="csr")
+        rows = vstack(blocks, format="csr")
+        if not problem.holds:
+            return rows
+        columns = 3 * len(problem.holds)
+        rows = hstack([rows, csr_matrix((rows.shape[0], columns))], format="csr")
+        offsets, held = values[motion:].reshape(-1, 3), []
+        for k, ((joint, mask), place) in enumerate(zip(problem.holds, _hold_origins(problem))):
+            at = joint_rows(joint, 3)[mask]
+            local = _excess(p[mask, joint] - place - offsets[k], problem.slack)[1] * (HOLD_WEIGHT / pose_scale)
+            moved_by = _rows_times(local.reshape(-1, 3), full, np.repeat(at, 3, axis=0))
+            anchor = csr_matrix((-local.ravel(), (np.repeat(np.arange(at.size), 3),
+                                                  3 * k + np.tile(np.arange(3), at.size))), shape=(at.size, columns))
+            held.append(hstack([moved_by, anchor]))
+        return vstack([rows, *held], format="csr")
     return jacobian
 
 
 def fit_articulation(problem, fps, *, max_evaluations=80, lsmr_iterations=100):
     """Solve the trajectory; returns (points (T, J, 3), FitReport). Unimproved fits return the input."""
     residual = residual_function(problem)
-    zero = np.zeros(len(problem.points) * problem.width)
+    zero = np.zeros(problem.size)
     initial_cost = float(np.sum(residual(zero) ** 2))
-    start = initial_guess(problem, fps)
+    start = np.concatenate([initial_guess(problem, fps), np.zeros(3 * len(problem.holds))])
     if float(np.sum(residual(start) ** 2)) > initial_cost:
         start = zero
     solved = least_squares(residual, start, jac=jacobian_function(problem), method="trf",
