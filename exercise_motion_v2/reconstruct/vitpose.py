@@ -17,6 +17,7 @@ import numpy as np
 
 from .. import cache, resources
 from .edge import GvhmrDocker
+from ..weights import local_weights
 from .warm import CONTAINER_DIR, _Worker
 
 MODEL = "vitpose-h-multi-coco"
@@ -47,8 +48,7 @@ def provenance() -> dict[str, str]:
         partial = kept.with_name(f"{uuid.uuid4().hex}.part")
         partial.write_text(out.split()[0], encoding="utf-8")
         partial.replace(kept)
-    from ultralytics.utils.downloads import attempt_download_asset  # finds, or fetches, what YOLO(BOX_MODEL) loads
-    with Path(attempt_download_asset(BOX_MODEL)).open("rb") as weights:
+    with Path(local_weights(BOX_MODEL)).open("rb") as weights:
         box_sha = hashlib.file_digest(weights, "sha256").hexdigest()
     return {"detectorCheckpointSha256": kept.read_text().strip(), "detectorImage": image,
             "boxModel": BOX_MODEL, "boxModelSha256": box_sha}

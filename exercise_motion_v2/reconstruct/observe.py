@@ -15,6 +15,7 @@ import numpy as np
 
 from .. import resources
 from .. import cache
+from ..weights import local_weights
 from . import vitpose
 
 COCO_JOINTS = {5: "left_shoulder", 6: "right_shoulder", 7: "left_elbow", 8: "right_elbow", 9: "left_wrist",
@@ -130,7 +131,7 @@ def _detector(model: str):
     card = resources.current_card()
     if (model, card) not in _DETECTORS:
         from ultralytics import YOLO
-        _DETECTORS[model, card] = YOLO(model)
+        _DETECTORS[model, card] = YOLO(local_weights(model))
     device = resources.torch_device(card)
     detector = _DETECTORS[model, card]
     return detector if device is None else functools.partial(detector, device=device)

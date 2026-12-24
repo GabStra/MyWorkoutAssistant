@@ -3,6 +3,8 @@ import json
 import subprocess
 from types import SimpleNamespace
 
+import pytest
+
 import numpy as np
 import torch
 
@@ -51,15 +53,17 @@ def test_record_takes_joints_from_vitpose_and_names_it(tmp_path, monkeypatch):
         assert json.loads(target.read_text())["detectorCheckpointSha256"] == "b" * 64
 
 
-def test_box_model_is_identified_where_yolo_finds_it_not_in_the_working_folder(tmp_path, monkeypatch):
-    from ultralytics.utils import downloads
+def test_box_model_is_found_outside_the_working_folder_and_never_downloaded(tmp_path, monkeypatch):
+    from ultralytics.utils import SETTINGS
+    from exercise_motion_v2 import weights as local
 
-    weights = tmp_path / "weights" / vitpose.BOX_MODEL
-    weights.parent.mkdir()
-    weights.write_bytes(b"box weights")
+    folder = tmp_path / "weights"
+    folder.mkdir()
+    (folder / vitpose.BOX_MODEL).write_bytes(b"box weights")
     monkeypatch.chdir(tmp_path)  # no weights here
+    monkeypatch.setattr(local, "_ROOT", tmp_path / "checkout")
+    monkeypatch.setitem(SETTINGS, "weights_dir", str(folder))
     monkeypatch.setenv("MWA_MOTION_CACHE", str(tmp_path / "cache"))
-    monkeypatch.setattr(downloads, "attempt_download_asset", lambda name: str(weights))
     monkeypatch.setattr(vitpose.subprocess, "run",
                         lambda command, **_: SimpleNamespace(stdout="sha256:image" if "inspect" in command
                                                              else "c" * 64 + "  checkpoint\n"))
@@ -68,3 +72,6 @@ def test_box_model_is_identified_where_yolo_finds_it_not_in_the_working_folder(t
         assert vitpose.provenance()["boxModelSha256"] == hashlib.sha256(b"box weights").hexdigest()
     finally:
         vitpose.provenance.cache_clear()
+    with pytest.raises(FileNotFoundError):
+        local.local_weights("absent-pose.pt")
+    assert not (tmp_path / "absent-pose.pt").exists()

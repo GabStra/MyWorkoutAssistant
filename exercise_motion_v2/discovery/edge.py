@@ -14,6 +14,7 @@ import numpy as np
 from exercise_motion_v2.discovery import policy
 from exercise_motion_v2.discovery.model import ClientError, Source, Window
 from exercise_motion_v2 import cache, resources
+from exercise_motion_v2.weights import local_weights
 
 VIDEO_FORMAT = "bv[height<=720]/b[height<=720]"
 DOWNLOAD_FRAGMENTS = 4
@@ -126,7 +127,7 @@ def _pose_model(path: str):
     card = resources.current_card()
     if (path, card) not in _POSE_MODELS:
         from ultralytics import YOLO
-        _POSE_MODELS[path, card] = YOLO(path)
+        _POSE_MODELS[path, card] = YOLO(local_weights(path))
     model, device = _POSE_MODELS[path, card], resources.torch_device(card)
     return functools.partial(model, verbose=False, **({} if device is None else {"device": device}))
 
