@@ -37,3 +37,11 @@ def test_raised_leg_folds_in_the_plane_of_its_own_foot():
 def test_a_foot_raised_well_aside_keeps_its_place():
     out = plant_feet(_split_stance(rear_aside=.4), NAMES, ("left", "right"), raised=("right",))
     assert out[0, NAMES.index("right_ankle"), 0] > .3
+
+
+def test_a_planted_hand_that_drifts_a_little_still_rests_while_the_other_one_works():
+    points = _split_stance()
+    for side, travel in (("left", .11), ("right", .54)):  # reconstruction drift beside a real pull
+        points[:, NAMES.index(f"{side}_wrist"), 1] = .56 + np.linspace(0., travel, 4)
+    joints = resting_block(points, NAMES)[0].support_joints
+    assert "left_wrist" in joints and "right_wrist" not in joints
