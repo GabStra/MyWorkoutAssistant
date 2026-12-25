@@ -13,7 +13,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from ..contacts import chosen_contacts
-from ..contracts import Check
+from ..contracts import SMPL_NAMES, Check
 from ..physics.support import PENETRATION_LIMIT_M
 from .humanoid import GROUP_OF_JOINT
 from .quality import posture
@@ -23,6 +23,9 @@ from .smooth import FitInput, fit_motion
 
 OWNER = "dynamics"
 RANGE_LIMIT_DEG = 1.0  # the controller keeps joints inside their range; more than this is a solver failure
+SNAG = 3.  # a hand or ankle accelerating this many times harder than any of them does in the input was caught on something
+ENDS_STILL = .001   # m per frame squared: below this nothing has been caught, however still the input was
+ENDS = tuple(SMPL_NAMES.index(n) for n in ('left_wrist', 'right_wrist', 'left_ankle', 'right_ankle'))
 
 
 @dataclass(frozen=True)
@@ -100,7 +103,31 @@ def notes(motion: Motion) -> list[str]:
                    + "+".join(sorted(n for n, f in m["torque_peak_fraction"].items() if f > 1)))
     if m["fell"]:
         out.append(f"physics_fall:{m['fell']['why']}@{m['fell']['t']}s")
+    if motion.joints is None:
+        return out
+    given, made = (_peak_acceleration(J) for J in (motion.smooth, motion.joints))
+    out += [f"end_snag:{SMPL_NAMES[j]}:{a / given.max():.0f}x" for j, a in zip(ENDS, made) if a > max(SNAG * given.max(), ENDS_STILL)]
+    depth = m.get("implement_in_pad_cm", 0.)
+    if depth > 100 * PENETRATION_LIMIT_M:
+        out.append(f"implement_in_pad:{depth}cm")
+    for side in ("left", "right"):  # a wrist bent further, most of the time, than the input ever had it
+        given, made = (_wrist_bend(J, side) for J in (motion.smooth, motion.joints))
+        if np.median(made) > given.max():
+            out.append(f"wrist_bent:{side}:{np.median(made):.0f}deg>{given.max():.0f}deg")
     return out
+
+
+def _peak_acceleration(joints: np.ndarray) -> np.ndarray:
+    ends = joints[:, ENDS]
+    return np.linalg.norm(np.roll(ends, -1, 0) - 2 * ends + np.roll(ends, 1, 0), axis=-1).max(0)
+
+
+def _wrist_bend(joints: np.ndarray, side: str) -> np.ndarray:
+    """(T,) angle in degrees between the forearm and the hand."""
+    elbow, wrist, hand = (joints[:, SMPL_NAMES.index(f"{side}_{n}")] for n in ("elbow", "wrist", "hand"))
+    u, v = wrist - elbow, hand - wrist
+    cosine = (u * v).sum(1) / np.maximum(np.linalg.norm(u, axis=1) * np.linalg.norm(v, axis=1), 1e-9)
+    return np.degrees(np.arccos(np.clip(cosine, -1, 1)))
 
 
 def drawn_pads(pads: list, motion: Motion) -> list:

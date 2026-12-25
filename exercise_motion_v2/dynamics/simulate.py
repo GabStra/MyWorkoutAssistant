@@ -397,6 +397,24 @@ def joints(M, q, collar):
         k = mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_BODY, name)
         imps.append(np.r_[d.xpos[k], d.xmat[k].reshape(3, 3) @ axis])
     return J, np.array(imps).reshape(-1, 6)
+def implement_depth(held, sizes, pads):
+    """how far (m) the ends of a drawn dumbbell or bar reach into a drawn pad, at their worst. ``held`` (T,n,6) centres
+    and axes, ``sizes`` their (half length, end radius), ``pads`` rows of top-face centre, quaternion, half sizes."""
+    worst, turn = 0., np.linspace(0, 2 * np.pi, 24, endpoint=False)
+    for pad in pads:
+        R, half = Rot.from_quat(pad[[4, 5, 6, 3]]).as_matrix(), pad[7:10]
+        centre = pad[:3] - R[:, 1] * half[1]
+        for k, (length, radius) in enumerate(sizes):
+            x, axis = held[:, k, :3], held[:, k, 3:] / np.linalg.norm(held[:, k, 3:], axis=1)[:, None]
+            u = np.cross(axis, [.3, .9, .3])
+            u /= np.linalg.norm(u, axis=1)[:, None]
+            ring = radius * (np.cos(turn)[None, :, None] * u[:, None] + np.sin(turn)[None, :, None] * np.cross(axis, u)[:, None])
+            for end in (-1., -.6, .6, 1.):     # the outer and inner face of each end
+                local = (x[:, None] + end * length * axis[:, None] + ring - centre) @ R
+                worst = max(worst, float((half - np.abs(local)).min(-1).max()))
+    return worst
+
+
 def foot_sides(M, Q):
     """(T,2,3) left/right drawn shoe side axis (toward the body's right) from the simulated foot bodies."""
     out = []
@@ -506,5 +524,7 @@ def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor
     held = np.array([f[1] for f in frames])
     if not held.size:
         held = np.zeros((len(at), 0, 6))
+    sizes = [(half, rad) for (_, _, half, rad), kind in zip(M.implement_draw, M.implement_kind) if kind in ('DUMBBELL', 'BARBELL')]
+    res['implement_in_pad_cm'] = round(100 * implement_depth(held, sizes, pads_of(M)), 1)
     return dict(joints=np.array([f[0] for f in frames]), implements=held, foot_sides=foot_sides(M, Q),
                 pads=pads_of(M), equipment=drawn_equipment(M, Q), metrics=res)
