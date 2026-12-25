@@ -28,3 +28,19 @@ def test_in_step_sides_are_not_turns():
 
 def test_sides_one_after_the_other_take_turns():
     assert analyse(_curls(3.0), NAMES).problem == ""
+
+
+def test_hands_on_one_weight_move_together_whichever_end_each_rests_at():
+    """Two hands on one weight while the legs take turns: held long at both ends, one hand's most frequent position
+    is overhead and the other's at the chest, which must not read as the hands taking turns."""
+    times = np.arange(600) / 30
+    points = np.array([[(REST[n.split("_")[1]][0] * (1 if n.startswith("left") else -1),
+                         *REST[n.split("_")[1]][1:]) for n in NAMES]] * len(times), float)
+    reach = np.clip(3 - np.abs((times % 10) - 5), 0, 1)                # up once per turn, held as long as it is down
+    for side, still in (("left", 0.9), ("right", 0.1)):                # one hand steadier overhead, one at the chest
+        noise = np.random.default_rng(0).normal(0, 0.1, len(times))
+        points[:, NAMES.index(f"{side}_wrist"), 1] += 0.5 * reach + noise * np.abs(still - reach)
+    for side, lift in (("left", reach * (times < 10)), ("right", reach * (times >= 10))):
+        points[:, NAMES.index(f"{side}_ankle"), 2] += 0.4 * lift
+    report = analyse(points, NAMES)
+    assert report.shared == ("left_arm", "right_arm") and report.problem == ""

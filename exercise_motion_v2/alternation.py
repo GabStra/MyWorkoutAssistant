@@ -22,6 +22,7 @@ MOVING_LIMB_RATIO = 0.35          # a limb moves when its excursion reaches this
 MIN_EXCURSION_RATIO = 0.1         # ... and this share of the leg length
 MAX_OVERLAP = 0.15                # share of the shorter excursion during which both groups may be active
 MIN_SIDE_BALANCE = 0.6            # smaller group's excursion over the larger one's
+SAME_TIMES = 0.5                  # correlation of two limbs' speeds above which they travel together
 
 
 @dataclass(frozen=True)
@@ -44,10 +45,36 @@ def _scale(points, names):
 
 def _from_rest(vector):
     """Distance (T,) from the densest position, and the largest such distance."""
+    distance = np.linalg.norm(vector - vector[_rest(vector)], axis=-1)
+    return distance, float(distance.max())
+
+
+def _rest(vector):
+    """Frame of the most frequent position."""
     spread = np.linalg.norm(vector[:, None] - vector[None], axis=-1)
     radius = REST_NEIGHBOURHOOD * max(float(spread.max()), 1e-9)
-    rest = int(np.argmax((spread <= radius).sum(axis=1)))
-    return spread[rest], float(spread[rest].max())
+    return int(np.argmax((spread <= radius).sum(axis=1)))
+
+
+def _together(vectors, measured):
+    """Measure both sides of a kind from one shared moment when they travel at the same times.
+
+    Each side's own most frequent position can be the opposite end of the same long holds (two hands on one weight
+    resting overhead and at the chest), and the two would then read as taking turns. When they travel does not depend
+    on where either rests.
+    """
+    for kind in ("arm", "leg"):
+        pair = [f"{side}_{kind}" for side in ("left", "right")]
+        step = max(1, len(vectors[pair[0]]) // 60)
+        speed = [np.linalg.norm(np.roll(vectors[n], -step, axis=0) - np.roll(vectors[n], step, axis=0), axis=-1)
+                 for n in pair]
+        if not (min(map(np.std, speed)) > 0 and np.corrcoef(*speed)[0, 1] > SAME_TIMES):
+            continue
+        at = _rest(np.concatenate([vectors[n] for n in pair], axis=1))
+        for name in pair:
+            distance = np.linalg.norm(vectors[name] - vectors[name][at], axis=-1)
+            measured[name] = (distance, float(distance.max()))
+    return measured
 
 
 def _episodes(activity):
@@ -121,8 +148,9 @@ def _shared(share, moving):
 def analyse(points: np.ndarray, names) -> Alternation:
     """Split the moving limbs into two groups and say why they do not alternate, if they do not."""
     names = list(names)
-    measured = {limb: _from_rest(points[:, names.index(end)] - points[:, names.index(anchor)])
-                for limb, (anchor, end) in LIMBS.items()}
+    vectors = {limb: points[:, names.index(end)] - points[:, names.index(anchor)]
+               for limb, (anchor, end) in LIMBS.items()}
+    measured = _together(vectors, {limb: _from_rest(vector) for limb, vector in vectors.items()})
     distance = {n: m[0] for n, m in measured.items()}
     travel = {n: m[1] for n, m in measured.items()}
     floor = max(MOVING_LIMB_RATIO * max(travel.values()), MIN_EXCURSION_RATIO * _scale(points, names))
