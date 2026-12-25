@@ -45,7 +45,8 @@ class FitInput:
 
 KNOT_S=.25; STILL_MPS=.05; STILL_S=.5; STILL_M=.04
 S2D, S3D_SEEN, S3D_UNSEEN, SJERK = .03, (.10,.10,.25), (.05,.05,.15), 4.0
-# the jerk penalty's sigma (SJERK) is widened stepwise while it flattens observed elbow/knee bend
+# both smoothness penalties (position jerk, SJERK, and the angles' third difference) are widened together, stepwise,
+# while they flatten observed elbow/knee bend: either one alone still holds a turnaround back
 JERK_WIDENING, BEND_MOVING, RANGE_SLACK = (1, 2, 4, 10), np.radians(25), .05
 SHINGE=np.radians(10.)     # elbow and knee bend of the reconstruction: depth-independent evidence of range of motion
 def basis(T,K):
@@ -254,7 +255,7 @@ class Fit:
         D3=np.zeros((s.K,s.K))
         for i in range(s.K):
             for o,c in ((2,1),(1,-3),(0,3),(-1,-1)): D3[i,(i+o)%s.K]+=c
-        W3=sp.kron(sp.csr_matrix(D3),sp.diags(ang/.25))@s.Mt
+        W3=sp.kron(sp.csr_matrix(D3),sp.diags(ang/(.25*s.jerk/SJERK)))@s.Mt       # widened with the jerk penalty (fit_motion)
         s.Az=sp.vstack([W0,W3]).tocsr(); s.bz=np.concatenate([np.tile(ang/.6/np.sqrt(4),s.K)*C0.ravel(),np.zeros(s.K*ND)])
         # hinge bend per frame, from the reconstruction
         cols=np.concatenate([np.arange(ND)[SL[n+j]] for n in ('left','right') for j in ('_elbow','_knee')])
@@ -606,7 +607,7 @@ def fit_motion(inp: FitInput) -> dict:
     """The smooth motion for one candidate, in a world frame turned about gravity (``world_rotation``).
 
     A moving elbow or knee that keeps less than the project's share of its observed bend range, and gets it back with
-    the widest jerk penalty, lost it to the penalty: the narrowest penalty that gives (nearly) all of it back wins.
+    the widest smoothness penalties, lost it to them: the narrowest penalty that gives (nearly) all of it back wins.
     Other losses are not the penalty's and only reported (``bend_range_kept``)."""
     def fit(factor):
         made = _fit(inp, SJERK * factor)
