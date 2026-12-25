@@ -13,6 +13,9 @@ from ..physics.native_foot import load_native_feet
 from .scene import build_scene, mquat  # supports and implement shapes
 
 BODY_KG = 73.0
+# Contact time constant of the body points, in time steps. MuJoCo's floor is two; at it the contacts of a lying body
+# ring and throw it off the bench (the skull crusher fell or stood by a centimetre of pad or five frames of source).
+CONTACT_STEPS = 4
 FIXTURES = ('BAR', 'GUIDE', 'RESTRAINT')
 SHARED_HANDLE, CLASP = .35, .04  # m: longest single handle (25 cm palm span + overhang); clasped hand centres
 # the drawn foot (heel and toe markers in the ankle->foot bone frame: forward, lateral, up). Physics uses the same one.
@@ -251,7 +254,7 @@ class Model:
                 if b == body:
                     ET.SubElement(elem, 'geom', name='c_' + n, type='sphere', size=f'{r}', pos=vec(pos - o), mass='0',
                                   contype='0', conaffinity='1', condim='3', friction='1.0 .005 .0001',
-                                  solref='.001 1', solimp='.95 .99 .001', priority='1')
+                                  solref=f'{CONTACT_STEPS * dt} 1', solimp='.95 .99 .001', priority='1')
             bodies[body] = (elem, origin)
             (bodies[parent][0] if parent else world).append(elem)
         self.loads, self.loops, self.supports, self.implement_draw, self.unsupported = [], [], [], [], []
