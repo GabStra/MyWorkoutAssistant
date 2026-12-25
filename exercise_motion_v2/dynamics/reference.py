@@ -308,7 +308,10 @@ def fk(M, Q):
 
 
 def schedule(M, P, fps, declared):
-    """per (frame, point): scheduled support. Declared pipeline contacts plus points resting near a support."""
+    """per (frame, point): scheduled support. Declared pipeline contacts plus points resting near a support.
+
+    Seen resting is enough only for what rests through most of the loop. A brief or slow approach is a limb on its way,
+    and a hand with a weight in it is carrying, not resting: those are supports only if the exercise says they bear."""
     gap, nrm = M.surface(P, M.pt_r)
     speed = np.linalg.norm(np.gradient(P, axis=0) * fps, axis=-1)
     speed = gaussian_filter1d(speed, 2, axis=0, mode='wrap')
@@ -329,6 +332,8 @@ def schedule(M, P, fps, declared):
         for i, hi in zip(ids, h):
             if hi < h.min() + .03:
                 on[start:end + 1, i] = True
+    passing = on.mean(0) <= .75
+    on[:, [i for i, x in enumerate(groups) if x not in M.bearing and (passing[i] or x in M.weighted)]] = False
     # a segment rests on one face: a point well above the lowest one of the same segment is not in contact
     typical = np.median(gap, axis=0)
     for body in set(M.pt_body):
@@ -460,7 +465,6 @@ def build_reference(M, targets, fps, declared, axes=None):
         hand = J[side + '_wrist'] + (J[side + '_hand'] - J[side + '_wrist']) * .6
         strap['length'] = float(np.linalg.norm(hand[0] - strap['anchor']))  # as long as the reference starts with
         M.m.tendon_range[mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_TENDON, strap['name'])] = 0, strap['length']
-    M.pt_leaves = (on.any(0) & ~on.all(0))  # points that the reference both plants and lifts
     for side in ('left', 'right'):  # limbs that never touch a support
         for parts, joints in ((('foot', 'ankle', 'shank', 'thigh', 'knee', 'heel', 'toe', 'instep', 'malleolus'), ('knee', 'ankle', 'foot')),
                               (('hand', 'forearm', 'palm', 'elbow'), ('elbow', 'wrist'))):
@@ -505,7 +509,6 @@ def build_reference(M, targets, fps, declared, axes=None):
             # that do not agree exactly with the gisted angles are taken up by flexion, never by tilting a leg sideways
             still = [n.endswith(LEG_PLANE) and n not in moving for n, *_ in M.dofs]
             weight[still] = LEG_PLANE_WEIGHT
-    M.pt_leaves = (on.any(0) & ~on.all(0))
     pins = pins_from(M, P, on, nrm)
     _, Jg, _ = fk(M, Qg)
     targets = {j: Jg[j] for j in targets}
@@ -536,7 +539,6 @@ def build_reference(M, targets, fps, declared, axes=None):
     # the plan is what the solved pose really does: a point it keeps above its support is not a support, and must
     # never be pulled down to it (that rolls the segment)
     on = on & (g2 < np.where(forced, .05, .01))  # a whole surface the pose cannot quite lay down is still meant to
-    M.pt_leaves = (on.any(0) & ~on.all(0))
     info['ref_contact_gap_cm_p95'] = round(float(np.percentile(np.abs(g2[on]), 95)) * 100, 2) if on.any() else None
     info['ref_worst_penetration_cm'] = round(float(-g2.min()) * 100, 1)
     return dict(Q=Qf, P=Pf, J=Jf, com=Cf, on=on, info=info, contacts=sorted({M.points[i][0] for i in np.flatnonzero(on.any(0))}),

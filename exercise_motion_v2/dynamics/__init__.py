@@ -12,8 +12,10 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from ..contacts import chosen_contacts
 from ..contracts import Check
 from ..physics.support import PENETRATION_LIMIT_M
+from .humanoid import GROUP_OF_JOINT
 from .quality import posture
 from .scene import spec_from_payload
 from .simulate import CYCLES, run_balance
@@ -48,7 +50,7 @@ def generate(inp: FitInput, *, cycles: int = CYCLES) -> Motion:
         bar_position=pose.bar_position, ground_contact=clip.ground_contact,
         stands=any(c.surface == "floor" for c in candidate.fit.contacts), load_kg=clip.load_kg, bar_kg=clip.bar_kg)
     out = run_balance(smooth["joints"], candidate.fit.joints, list(pose.joint_names), inp.times, spec, inp.contacts,
-                      turn, inp.floor, cycles=cycles)
+                      turn, inp.floor, bearing_limbs(candidate), cycles=cycles)
     # back from the turned frame the generator works in: p_turned = p @ turn.T
     held = out["implements"]
     held = np.concatenate([held[..., :3] @ turn, held[..., 3:] @ turn], axis=-1)
@@ -67,6 +69,13 @@ def _turned(objects, turn) -> tuple:
     return tuple(dict(o, poses=[dict(translation=(np.asarray(p["translation"]) @ turn).tolist(),
                                      quaternionXYZW=(back * Rotation.from_quat(p["quaternionXYZW"])).as_quat().tolist())
                                 for p in o["poses"]]) for o in objects)
+
+
+def bearing_limbs(candidate) -> set[str]:
+    """Limbs the exercise itself declares to carry weight on something."""
+    pose = candidate.pose
+    return {GROUP_OF_JOINT[joint] for row, joints in chosen_contacts(candidate.clip.contacts, pose.joints, pose.joint_names)
+            if row[4] == "bears" for joint in joints}
 
 
 def checks(motion: Motion) -> tuple[Check, ...]:

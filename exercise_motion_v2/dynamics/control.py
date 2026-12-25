@@ -102,8 +102,8 @@ class Controller:
                 pt, body, sign = M.pt_geom[g2], m.geom_bodyid[g2], 1
             else:
                 continue
-            if M.pt_leaves[pt] and not self.sched[i, pt]:
-                continue  # a point the reference lifts off is not held down
+            if not self.sched[i, pt]:
+                continue  # an unplanned touch pushes in the simulation; nothing holds it there
             fr = con.frame.reshape(3, 3).copy() * sign
             J = jac(d, con.pos, body)
             contacts.append((J, fr, jac_dv(con.pos, body, J), pt))

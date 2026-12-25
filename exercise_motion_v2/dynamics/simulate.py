@@ -9,7 +9,7 @@ from ..contracts import SMPL_NAMES
 from ..physics.clearance import drawn_body
 from ..physics.drawn_body import _surface_samples
 from .control import simulate
-from .humanoid import DRAWN_DEPTH, FIXTURES, Model, Skeleton, vec
+from .humanoid import DRAWN_DEPTH, FIXTURES, GROUP_OF_JOINT, Model, Skeleton, vec
 from .reference import build_reference, fk
 
 DT = .0005  # s, simulation step
@@ -233,7 +233,7 @@ def implement_axes(M, spec, R):
             M.axes[name] = Rot.from_quat(q).apply([1, 0, 0]) @ R.T
 
 
-def build(target, fit, names, times, spec, contacts, world_rotation, floor_y):
+def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing):
     """(model, targets, fps, declared contacts) for one smooth motion.
 
     ``target``: the smooth motion (T,24,3); ``fit``: the kinematic fit the supports and anchors were placed from;
@@ -264,6 +264,9 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y):
         M = Model(sk, floor_y, spec, R, dt=DT, radii=radii)
         fit_pads(M, spec, J, ix)
         implement_axes(M, spec, R)
+        M.bearing = bearing
+        M.weighted = {GROUP_OF_JOINT[limb] for o in spec['objects'] if o['kind'] in ('DUMBBELL', 'BARBELL')
+                      for limb in o['contacts']}
         return M
     M = model()
     # the body is as thick where it rests as it is drawn
@@ -482,10 +485,10 @@ def pads_of(M):
 
 
 
-def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor_y, cycles=CYCLES) -> dict:
+def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing, cycles=CYCLES) -> dict:
     """Simulate the whole body under the controller. Everything returned is in ``target``'s frame."""
     started = time.time()
-    M, targets, fps, declared = build(target, fit, names, times, spec, contacts, world_rotation, floor_y)
+    M, targets, fps, declared = build(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing)
     ref = build_reference(M, targets, fps, declared, axes=M.axes)
     if M.padded:  # last word: the pads lie against the body that is actually simulated
         settle_pads(M, M.spec, ref['Q'], limit=.01)
