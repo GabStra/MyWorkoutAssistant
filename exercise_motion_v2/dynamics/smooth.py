@@ -120,8 +120,8 @@ def ties(J,fps,K,hold):
         lab[:,cols]=root[:,None]; report[name]=held/T
     return lab,report
 class Fit:
-    def __init__(s,inp,turn=0.,jerk=SJERK):
-        s.jerk=jerk; s.inp=inp
+    def __init__(s,inp,turn=0.,jerk=SJERK,even=False):
+        s.jerk=jerk; s.inp=inp; s.even=even      # elbows keep about one bend
         s.turn=turn
         s.target=inp.target; s.current=inp.current; s.floor=float(inp.floor); T=s.T=len(s.target)
         s.fps=(T-1)/(inp.times[-1]-inp.times[0]); period=T/s.fps; s.hold=bool(inp.hold)
@@ -268,6 +268,11 @@ class Fit:
         # elbows and knees bend in the sagittal plane: where the camera sees that plane, the images say how much
         trust=1.05-np.median(unseen(s.target,NAMES,s.M[2]))
         s.Az=sp.vstack([s.Az,Ah*trust]).tocsr(); s.bz=np.concatenate([s.bz,hb*trust])
+        if s.even:      # each elbow stays softly about its own mean bend; where the images show a change, they still win
+            C=sp.csr_matrix(np.eye(s.K)-1./s.K)
+            for side in ('left','right'):
+                at=np.arange(s.K)*ND+SL[side+'_elbow'].start
+                s.Az=sp.vstack([s.Az,C@s.Mt[at]/np.radians(2.)]).tocsr(); s.bz=np.concatenate([s.bz,np.zeros(s.K)])
         sig=np.full(ND,np.inf)
         for side in ('left','right'):
             sig[SL[side+'_collar']]=np.radians(3)
@@ -438,10 +443,16 @@ class Fit:
             seen=1-s.depth[1]*(1-s.depth[3][end])   # the reconstructed spread counts only where the camera sees sideways
             res=(((P[:,a]-P[:,b])-(s.target[:,a]-s.target[:,b]))*x).sum(1)*seen/.04
             v=x*(seen/.04)[:,None]
+            if s.even and end=='wrist':      # here the arms' opening is the open question: only their nearest approach is kept
+                # believed where the images show the arms at their longest: there nothing is left for them to open into
+                long=sum(np.linalg.norm(s.u[:,I(n+'_wrist')]-s.u[:,I(n+'_shoulder')],axis=1)*(s.w[:,I(n+'_wrist')]>0) for n in ('left','right'))
+                near=long>=np.percentile(long,75)
+                res=res*near; v=v*near[:,None]
             add(res,np.repeat(np.arange(T),6),np.concatenate([ix[:,a],ix[:,b]],1).ravel(),np.concatenate([v,-v],1).ravel())
         x,weight,terms,_=s.depth; amp=np.sqrt(weight)    # |lateral . camera ray|
         rows=np.arange(T)
         for k,(j,parent,target) in enumerate(terms):
+            if s.even and NAMES[j].endswith('wrist'): continue
             dev=((P[:,j]-P[:,parent])*x).sum(1)
             cols=np.concatenate([ix[:,j],ix[:,parent]],1).ravel(); rr=np.repeat(rows,6)
             # motion along the ray needs evidence; the steady part is held loosely to the simplest value
@@ -622,6 +633,15 @@ def _fit(inp: FitInput, jerk: float) -> dict:
         v=np.median(sum(P_[:,I('left_'+n)]-P_[:,I('right_'+n)] for n in ('hip','shoulder','foot')),0)
         a=np.degrees(np.arctan2(v[0],v[2])); turn=round(a/90)*90-a
         if 1<abs(turn)<20: f=Fit(inp,turn,jerk); z=f.build(); z,it,c=f.solve(z)
+    # the definition says the limbs travel away from the body and one camera cannot tell an elbow bending along its ray
+    # from the arm opening there: of two explanations that fit the images equally, the one that moves fewer joints
+    if inp.candidate.clip.motion_pattern=='limb_away_from_body' and f.depth[3]['wrist']>.5:
+        def arms(f_,z_):
+            d=np.linalg.norm(f_.rig.fk(f_.angles(z_))@f_.Pim.T+f_.off-f_.u,axis=-1)/f_.scale
+            j=[I(s_+'_'+n_) for s_ in ('left','right') for n_ in ('elbow','wrist')]
+            return float((d[:,j]*f_.w[:,j]).sum()/max(f_.w[:,j].sum(),1e-9))
+        g_=Fit(inp,f.turn,jerk,True); z_=g_.build(); z_,i_,c_=g_.solve(z_); it+=i_
+        if arms(g_,z_)-arms(f,z)<.01: f,z,c=g_,z_,c_
     # second pass: align the main paths, then give back any end whose limb left the detections
     P1=f.rig.fk(f.angles(z)); lateral=int(np.argmax(np.abs(np.median(P1[:,I('left_hip')]-P1[:,I('right_hip')],0))))
     def miss(P):
