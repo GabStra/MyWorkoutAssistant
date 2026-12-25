@@ -189,6 +189,47 @@ def settle_pads(M, spec, Q, limit=None):
         M.pad_settle.append(dict(pad=o.get('surfaceId'), turned_deg=round(float(np.degrees(angle)), 1), moved_cm=round(float(min(low)) * 100, 1)))
 
 
+# the drawn parts that can rest at each limb contact point, by the end of the point's name
+LIMB_SURFACE = dict(palm_heel=('hand', 'wrist'), palm_i=('hand',), palm_o=('hand',),
+                    elbow=('elbow', 'forearm', 'upper_arm'), knee=('knee', 'shin', 'thigh'))
+NEAR = .05  # m: how far to the side of a contact point the drawn surface still rests with it
+
+
+def drawn_radii(M, ref):
+    """radius of each resting limb point = how far the DRAWN part reaches under it, in the pose it rests in. The
+    drawn cross-sections are flat and do not turn with the forearm, so one number per part cannot be right."""
+    step = max(len(ref['Q']) // 8, 1)
+    parts = drawn_samples(M, ref['Q'])
+    normals = M.surface(ref['P'], M.pt_r)[1]
+    out = {}
+    for i, (name, *_) in enumerate(M.points):
+        side, _, kind = name.partition('_')
+        if kind not in LIMB_SURFACE:
+            continue
+        depth = []
+        for k, t in enumerate(range(0, len(ref['Q']), step)):
+            if not ref['on'][t, i]:
+                continue
+            n = normals[t, i]
+            d = np.concatenate([parts[f'{side}_{x}'][k] for x in LIMB_SURFACE[kind]]) - ref['P'][t, i]
+            under = np.linalg.norm(d - (d @ n)[:, None] * n, axis=1) < NEAR
+            if under.any():
+                depth.append(float(-(d[under] @ n).min()))
+        if depth:
+            out[name] = max(float(np.median(depth)), .01)
+    return out
+
+
+def implement_axes(M, spec, R):
+    """the direction each one-handed dumbbell keeps in the source, per frame."""
+    M.axes = {}
+    held = [o for o in spec['objects'] if o['kind'] not in ('BENCH', 'RACK') + FIXTURES]
+    for o, (name, *_), kind in zip(held, M.implement_draw, M.implement_kind):
+        if kind == 'DUMBBELL' and len(o['contacts']) == 1:
+            q = np.array([p[3:] for p in o['poses']])
+            M.axes[name] = Rot.from_quat(q).apply([1, 0, 0]) @ R.T
+
+
 def build(target, fit, names, times, spec, contacts, world_rotation, floor_y):
     """(model, targets, fps, declared contacts) for one smooth motion.
 
@@ -211,18 +252,21 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y):
                             for o in spec['objects'] if o['kind'] not in ('BENCH', 'RACK') + FIXTURES]
     fixtures(spec, J, ix)
     sk = Skeleton(J, names)
-    M = Model(sk, floor_y, spec, R, dt=DT)
-    fit_pads(M, spec, J, ix)
     targets = {n: J[:, i] for i, n in enumerate(names) if n in sk.p and 'collar' not in n}
     declared = [tuple(row) for row in contacts]
     for o in spec['objects']:  # what each drawn pad carries
         declared += [(j, o.get('surfaceId', 'pad'), 0, len(J) - 1) for j in o.get('supportJoints') or ()]
-    M.axes = {}
-    held = [o for o in spec['objects'] if o['kind'] not in ('BENCH', 'RACK') + FIXTURES]
-    for o, (name, *_), kind in zip(held, M.implement_draw, M.implement_kind):
-        if kind == 'DUMBBELL' and len(o['contacts']) == 1:
-            q = np.array([p[3:] for p in o['poses']])
-            M.axes[name] = Rot.from_quat(q).apply([1, 0, 0]) @ R.T
+
+    def model(radii=None):
+        M = Model(sk, floor_y, spec, R, dt=DT, radii=radii)
+        fit_pads(M, spec, J, ix)
+        implement_axes(M, spec, R)
+        return M
+    M = model()
+    # the body is as thick where it rests as it is drawn
+    radii = drawn_radii(M, build_reference(M, targets, fps, declared, axes=M.axes))
+    if radii:
+        M = model(radii)
     M.world_rotation = R
     M.moved_cm = dict(bench=np.round(100 * np.array(spec['bench_shift'])).tolist(),
                       anchors=[None if a is None else np.round(100 * np.array(a)).tolist() for a in spec['anchor_shift']], pads=M.pad_fit)

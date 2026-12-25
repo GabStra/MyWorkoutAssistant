@@ -214,12 +214,14 @@ def pad_box(pos, size, quat, down=False):
 
 
 class Model:
-    def __init__(self, sk, floor_y, spec=None, R=None, dt=0.002):
-        """src: (source joints0 per name) frame the spec was built from, to mount trunk-carried loads."""
+    def __init__(self, sk, floor_y, spec=None, R=None, dt=0.002, radii=None):
+        """src: (source joints0 per name) frame the spec was built from, to mount trunk-carried loads.
+        radii: {contact point: radius} replacing the defaults (``simulate.drawn_radii``)."""
         self.sk, self.floor_y, p = sk, floor_y, sk.p
         self.padded = spec is not None and any(o['kind'] == 'BENCH' for o in spec['objects'])  # something to lie or lean on
         carried = {j for o in (spec['objects'] if self.padded else ()) for j in o.get('supportJoints') or ()}
         self.points = contact_points(sk, self.padded, [s for s in ('left', 'right') if s + '_knee' in carried])
+        self.points = [(n, group, b, pos, (radii or {}).get(n, r)) for n, group, b, pos, r in self.points]
         kg = lambda k: BODY_KG * INERTIA[k][0] / 100
         bodies = {}
         world = ET.Element('worldbody')
