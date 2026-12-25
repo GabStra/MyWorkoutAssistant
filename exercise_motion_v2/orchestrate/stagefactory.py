@@ -43,6 +43,7 @@ from ..validate.terminal import seam_checks
 from ..render.camera import side_on_yaw
 from ..render.payload import build_payload, center_xz, validate_payload
 from ..render.equipment import equipment_constraints
+from ..physics.vest import vest_objects
 from ..frontal import SIDE_ON_COSINE, frontal_arms, frontal_legs, propped_forearms
 from ..fit.canonical import feet_stay_down, plant_feet, plant_mirrored, planted_leg_checks, resting_feet, technique_target
 from ..fit.stabilize import close_loop, close_seam
@@ -193,7 +194,8 @@ def payload_of(clip: SourceClip, pose: PoseTrack, fit, report, meta: dict, cycli
         drawn = tuple(k for k in clip.equipment if k != "BENCH" or pads)
         if drawn:
             extras["equipmentConstraints"] = equipment_constraints(
-                points, names, equipment=drawn, handles=handles, pads=pads, floor_y=report.floor_y)
+                points, names, equipment=drawn, handles=handles, pads=pads, floor_y=report.floor_y,
+                vest=vest_objects)
     if (yaw := side_on_yaw(points, names)) is not None:
         extras["wearDisplay"] = {"viewYawDegrees": yaw}
     if clip.ground_contact:

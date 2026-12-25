@@ -24,11 +24,11 @@ def fit_pads(M, spec, J, ix):
     enough to carry them (both recorded in M.moved_cm)."""
     pads = [o for o in spec['objects'] if o['kind'] == 'BENCH']
     M.pad_fit = []
-    held = [g for g in M.supports if not g.get('name').startswith('restraint')]
+    held = [g for g in M.supports if not g.get('name').startswith(('restraint', 'seat'))]
     if len(pads) != len(held):
         M.assumed.append(f'ASSUMED pads left as drawn: {len(M.supports)} geoms for {len(pads)} pad objects')
         return
-    for o, g in zip(pads, [g for g in M.supports if not g.get('name').startswith('restraint')]):
+    for o, g in zip(pads, [g for g in M.supports if not g.get('name').startswith(('restraint', 'seat'))]):
         js = [J[:, ix[j]] for j in o.get('supportJoints') or () if j in ix]
         if not js:
             continue
@@ -81,6 +81,7 @@ def fit_pads(M, spec, J, ix):
         M.pad_fit.append(dict(pad=o.get('surfaceId'), lifted_cm=round(100 * lift, 1), widened_cm=np.round(200 * (wide - half)).tolist()))
 
 
+KNEE_DRAWN_M = .03  # half the drawn thickness of a knee: a mat's top meets it
 CRANK_RESIST_NM = 20.  # about 125 W at 60 turns a minute (assumed: no planned resistance)
 
 
@@ -165,7 +166,7 @@ def settle_pads(M, spec, Q, limit=None):
     parts = drawn_samples(M, Q)
     pads = [o for o in spec['objects'] if o['kind'] == 'BENCH']
     M.pad_settle = []
-    for o, g in zip(pads, [g for g in M.supports if not g.get('name').startswith('restraint')]):
+    for o, g in zip(pads, [g for g in M.supports if not g.get('name').startswith(('restraint', 'seat'))]):
         held = o.get('supportJoints') or ()
         c, half, quat = (np.fromstring(g.get(k), sep=' ') for k in ('pos', 'size', 'quat'))
         R = Rot.from_quat(quat[[1, 2, 3, 0]]).as_matrix()
@@ -543,6 +544,16 @@ def drawn_equipment(M, Q):
             if M.floor_y is not None:  # uprights beside the body, from the floor to the roller
                 parts += [rod(s * e, s * e + [0, M.floor_y - c[1], 0], .02) for s in (-1, 1)]
             anchored.append(dict(kind='RACK', contacts={}, parts=parts, poses=still(c)))
+            if M.floor_y is not None:  # a mat under the knees: drawn only, the floor is what holds them
+                d = mujoco.MjData(M.m)
+                d.qpos[:] = Q[0]
+                mujoco.mj_kinematics(M.m, d)
+                knees = np.mean([M.joint_world(d, s + '_knee') for s in ('left', 'right')], axis=0)
+                mat = np.where(np.arange(3) == axis, h[axis], .11)
+                top = max(knees[1] - KNEE_DRAWN_M, M.floor_y)
+                mat[1] = (top - M.floor_y + .02) / 2
+                anchored.append(dict(kind='RACK', contacts={}, parts=[box(mat, 'pad')],
+                                     poses=still(np.array([knees[0], top - mat[1], knees[2]]))))
         else:
             pads.append(dict(kind='BENCH', contacts={}, parts=[box(h, 'pad')], poses=still(c, quat)))
     for f in M.guide_draw:
