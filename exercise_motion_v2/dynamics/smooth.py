@@ -277,14 +277,13 @@ class Fit:
         if standing(s): sig[SL['root_rot'].start]=np.inf      # trunk pitch follows the images and balance, not the reconstruction
         neutral={k:LO[SL[f'spine{k}'].start]+np.radians(25) for k in (1,2,3)}     # the rest curve of the body model
         for k in (1,2,3): sig[SL[f'spine{k}'].start]=np.radians(4)
-        # an unseen wrist stays neutral, in line with the forearm, unless the hand carries the body
+        # an unseen wrist keeps to its reconstructed angle: nothing else says where it is, unless the hand carries the body
         loose=[sd for sd in ('left','right') if not s.w[:,I(sd+'_hand')].any() and not {I(sd+'_hand'),I(sd+'_wrist')}&set(s.spans)]
         for sd in loose: sig[SL[sd+'_wrist']]=np.radians(5)
         cols=np.nonzero(np.isfinite(sig))[0]; rows=(np.arange(T)[:,None]*ND+cols).ravel(); wv=np.tile(1/sig[cols]/np.sqrt(4),T)
         Sel=sp.csr_matrix((wv,(np.arange(len(rows)),rows)),(len(rows),T*ND))
         ref=gaussian_filter1d(s.A0[:,cols],3,axis=0,mode='wrap'); ref[:]=np.where(np.isin(cols,np.r_[np.arange(ND)[SL['left_collar']],np.arange(ND)[SL['right_collar']]]),np.median(ref,0),ref)
         for k in (1,2,3): ref[:,cols==SL[f'spine{k}'].start]=neutral[k]
-        for sd in loose: ref[:,np.isin(cols,np.arange(ND)[SL[sd+'_wrist']])]=0
         share=float(np.median(unseen(s.target,NAMES,s.M[2])))
         for joint,a_,c_,part in (('_elbow','_shoulder','_wrist','arms'),('_knee','_hip','_ankle','legs')):
             seen={}

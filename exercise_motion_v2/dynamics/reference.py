@@ -229,10 +229,11 @@ def smooth_q(M, Q, sigma):
     return Q
 
 
-# the gist of a movement, one rule for every joint coordinate: it takes part if its slow swing is a real share of the
-# largest swing in the body; then only that slow path is kept. Otherwise it holds still, and at its natural angle
-# if it was nearly there. Contacts and balance may move it again, by as little as they need.
-GIST_HZ, GIST_MIN, GIST_SHARE, GIST_NATURAL = 1.0, np.radians(15), .2, np.radians(10)
+# the gist of a movement, one rule for every joint coordinate: only its slow path is kept. It takes part in the movement
+# if its swing is a real share of the largest swing in the body; otherwise it is held to that path more firmly, so its
+# small natural variation and its own angle (a soft knee, a bent wrist) stay. Contacts and balance may move it, by as
+# little as they need.
+GIST_HZ, GIST_MIN, GIST_SHARE = 1.0, np.radians(15), .2
 LEG_PLANE, LEG_PLANE_WEIGHT = ('hip_abd', 'hip_rot', 'ankle_inv'), 3.
 
 
@@ -265,16 +266,13 @@ def gist(M, Q, fps):
         if np.ptp(hinge[:, ks].sum(1)) >= bar:
             moves[ks] = True
     out = Q.copy()
-    still = np.median(hinge, axis=0)
-    carries = np.array([n.startswith(('abdomen', 'thorax')) for n, *_ in M.dofs])  # the chest's bend is posture, not noise
-    still[(np.abs(still) < GIST_NATURAL) & ~carries] = 0
-    out[:, M.hq] = np.clip(np.where(moves, hinge, still), M.lo, M.hi)
+    out[:, M.hq] = np.clip(hinge, M.lo, M.hi)
     weight = np.where(moves, .1, .35)
     ball_weight = {}
     for side, (mean, v) in balls.items():
         a = M.ball[side][0]
         takes = ball_swing[side] >= bar
-        R = mean * Rot.from_rotvec(v if takes else np.zeros((T, 3)))
+        R = mean * Rot.from_rotvec(v)
         out[:, a:a + 4] = R.as_quat()[:, [3, 0, 1, 2]]
         ball_weight[side] = .1 if takes else .35
     # the trunk as a whole: same rule for where the pelvis is and how it is turned
