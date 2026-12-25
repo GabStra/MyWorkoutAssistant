@@ -77,7 +77,7 @@ def mirrors(execution):
     return parts
 def legs_idle(regions,execution,target,spans_feet):
     """legs that take no part (the contract's moving regions), both feet down side by side: they are planted
-    symmetrically, knees over feet, unless the reconstruction clearly staggers them."""
+    symmetrically, knees between the straight leg and over the feet, unless the reconstruction clearly staggers them."""
     ahead=target[:,I('left_ankle')]-target[:,I('right_ankle')]
     x=body_lateral(target,NAMES)
     ahead=ahead-(ahead*x).sum(1)[:,None]*x
@@ -466,13 +466,13 @@ class Fit:
                         np.tile(np.concatenate([v,-v])/.005,T))
         if s.idle:
             v=body_lateral(s.target,NAMES).mean(0); v/=np.linalg.norm(v)
+            sep=lambda n: float(np.median((s.target[:,I('left_'+n)]-s.target[:,I('right_'+n)])@v))
+            hip,knee,ankle=sep('hip'),sep('knee'),stance(s,sep('ankle'))
             for n in ('left','right'):
                 h,k,a=(I(f'{n}_{x}') for x in ('hip','knee','ankle'))
-                u=s.rig.len[k]/(s.rig.len[k]+s.rig.len[a])
+                u=knee_place(hip,knee,ankle,s.rig.len[k]/(s.rig.len[k]+s.rig.len[a]))
                 add((P[:,k]-P[:,h]-u*(P[:,a]-P[:,h]))@v/.01,np.repeat(np.arange(T),9),np.concatenate([ix[:,h],ix[:,k],ix[:,a]],1).ravel(),
                     np.tile(np.concatenate([(u-1)*v,v,-u*v])/.01,T))
-                add((P[:,a]-P[:,k])@v/.02,np.repeat(np.arange(T),6),np.concatenate([ix[:,k],ix[:,a]],1).ravel(),
-                    np.tile(np.concatenate([-v,v])/.02,T))
         if s.idle:          # feet as wide apart as the reconstruction has them
             v=body_lateral(s.target,NAMES).mean(0); v/=np.linalg.norm(v)
             W=stance(s,float(np.median((s.target[:,I('left_ankle')]-s.target[:,I('right_ankle')])@v)))
@@ -560,6 +560,12 @@ def stance(s,seen):
     if abs(seen)>=hips: return seen
     u=min(1.,2*float(np.median(unseen(s.target,NAMES,s.M[2]))))
     return (1-u)*seen+u*float(np.copysign(hips,seen))
+def knee_place(hip,knee,ankle,straight):
+    """how far from hip to ankle, sideways, an idle leg has its knee, from the sideways widths the reconstruction shows.
+    Between the straight leg's line (``straight``, the thigh's share of the leg) and 1, the knee over the foot."""
+    spread=ankle-hip
+    if abs(spread)<.02: return straight
+    return float(np.clip((knee-hip)/spread,straight,1.))
 def standing(s):
     """on its feet and on nothing else, from the supports and the reconstruction only"""
     if len(s.soles)!=2 or any(NAMES[j].split('_')[-1] not in ('foot','ankle') for j in s.spans): return False
@@ -685,7 +691,7 @@ def _fit(inp: FitInput, jerk: float) -> dict:
                 f.radius[t,j]=max(f.radius[t,j],P[t,j,1]-f.floor-v[t]+.003)
         z,i2,c=f.solve(z,25); it+=i2
     A=f.angles(z); P=f.rig.fk(A)
-    info=dict(frames=f.T,K=f.K,iterations=it,drawn_pen_cm_per_round=rounds,
+    info=dict(frames=f.T,K=f.K,iterations=it,idle_legs=bool(f.idle),drawn_pen_cm_per_round=rounds,
               still_fraction={k:round(v,2) for k,v in f.stillness.items()},planted=[NAMES[j] for j in f.spans],
               aligned=align.table(P,f.dist),alignment=why,
               miss_cm_change={k:round((v-before[k])*100,1) for k,v in miss(P).items()})

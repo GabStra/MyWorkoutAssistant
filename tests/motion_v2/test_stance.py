@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 
 from exercise_motion_v2.dynamics.rig import I
-from exercise_motion_v2.dynamics.smooth import stance
+from exercise_motion_v2.dynamics.smooth import knee_place, stance
 
 from motion_fixtures import standing
 
@@ -22,3 +22,12 @@ def test_stance_is_the_reconstructed_width_unless_unseen_and_narrower_than_the_h
     assert stance(from_front, .5 * hips) == .5 * hips
     assert np.isclose(stance(from_side, .5 * hips), hips)
     assert np.isclose(stance(from_side, -.5 * hips), -hips)
+
+
+def test_an_idle_knee_is_as_wide_as_reconstructed_between_the_straight_leg_and_over_the_foot():
+    hips, ankles = .14, .56
+    assert np.isclose(knee_place(hips, .44, ankles, .5), (.44 - hips) / (ankles - hips))
+    assert knee_place(hips, .20, ankles, .5) == .5      # never inside the straight leg's line
+    assert knee_place(hips, .80, ankles, .5) == 1.      # never outside the foot
+    assert knee_place(hips, .40, hips, .5) == .5        # feet under the hips: no sideways room to read
+    assert np.isclose(knee_place(-hips, -.44, -ankles, .5), knee_place(hips, .44, ankles, .5))

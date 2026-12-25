@@ -52,6 +52,7 @@ def generate(inp: FitInput, *, cycles: int = CYCLES) -> Motion:
         candidate.meta["render"], list(pose.joint_names), candidate.fit.joints, equipment=pose.equipment,
         bar_position=pose.bar_position, ground_contact=clip.ground_contact,
         stands=any(c.surface == "floor" for c in candidate.fit.contacts), load_kg=clip.load_kg, bar_kg=clip.bar_kg)
+    spec["idle_legs"] = smooth["info"]["idle_legs"]
     out = run_balance(smooth["joints"], candidate.fit.joints, list(pose.joint_names), inp.times, spec, inp.contacts,
                       turn, inp.floor, bearing_limbs(candidate), cycles=cycles)
     # back from the turned frame the generator works in: p_turned = p @ turn.T

@@ -44,7 +44,10 @@ HINGES = {
     'forearm': [('pron', (0, -1, 0), -85, 80, 15, 15)],  # a
     'wrist': [('flex', (0, 0, -1), -70, 75, 17, 38), ('dev', (1, 0, 0), -30, 30, 30, 30)],  # ext Hk, flex Hi, dev a
 }
-MIRROR = {'abd', 'inv', 'pron'}  # sign flips on the right side (and hip rot, wrist flex)
+# A bent knee also turns the shank under the thigh, so the toes need not follow the knee. Only legs that take no part
+# get it (``spec['idle_legs']``): a working leg is held by ligaments far stiffer than any muscle (range, torque assumed)
+TURN = ('turn', (0, 1, 0), -30, 40, 40, 40)
+MIRROR = {'abd', 'inv', 'pron', 'turn'}  # sign flips on the right side (and hip rot, wrist flex)
 # shoulder ball: abd Hi 60, add Hk 77 (x1.5); flexion, extension and twist bases 77, 87, 45 are assumed (x1.5)
 SHOULDER = dict(flex=115, ext=130, abd=90, add=116, rot=68)
 TWIST_LIMIT = np.radians(100)  # (a)
@@ -239,6 +242,8 @@ class Model:
                 ET.SubElement(elem, 'joint', name=body, type='ball', armature='.02')
             else:
                 groups = [('forearm', HINGES['forearm']), ('wrist', HINGES['wrist'])] if kind == 'wrist' else [(kind, HINGES[kind])]
+                if kind == 'ankle' and spec is not None and spec.get('idle_legs'):
+                    groups = [(kind, [TURN, *HINGES[kind]])]  # the shank turns first, the ankle moves under it
                 for gname, dofs in groups:
                     for name, axis, lo, hi, tn, tp in dofs:
                         axis = np.array(axis, float)
