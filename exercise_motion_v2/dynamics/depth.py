@@ -29,11 +29,24 @@ def agreement(joints, names, root, end):
     share = common.var() / max(common.var() + apart.var(), 1e-12)
     return float(np.clip((share - .5) / .3, 0, 1) * np.clip((np.ptp(common) - .05) / .05, 0, 1))
 
+def level_lateral(joints, names):
+    """(T,3) the body's left-right axis with the heading of each frame and the tilt of the whole loop.
+
+    Shoulders that roll within a movement (a one-arm row) must not tilt the planes the other limbs bend in: the fit
+    would move the whole body along the camera ray to keep them there."""
+    x = body_lateral(joints, names)
+    mean = x.mean(0) / np.linalg.norm(x.mean(0))
+    heading = x * [1, 0, 1]
+    heading /= np.maximum(np.linalg.norm(heading, axis=1), 1e-9)[:, None]
+    x = heading * np.linalg.norm(mean[[0, 2]]) + [0, mean[1], 0]
+    return x / np.linalg.norm(x, axis=1)[:, None]
+
 def depth_priors(joints, names, depth_axis, held=frozenset(), grip=None, mirrored=frozenset()):
     """held: end joint names fixed by a support or an implement. grip: seen distance between the hands on one implement.
     mirrored: end joint kinds ('wrist', 'ankle') of declared mirrored pairs. Returns (lateral (T,3), weight (T,),
     [(child, parent, target metres along lateral per frame)], {end kind: agreement})."""
-    i = names.index; x = body_lateral(joints, names); terms = []
+    i = names.index; terms = []
+    x = level_lateral(joints, names)
     agreed = {}
     for chain in LIMBS:
         root, mid, end = chain
