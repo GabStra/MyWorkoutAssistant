@@ -662,14 +662,18 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
                        if not c.passed and c.name not in decided]
         except ValueError as exc:  # the gates re-infer supports from the joints and cannot always
             refused = [f"not_evaluated: {exc}"]
-        notes = (*dynamics.notes(made), *gap_notes(gaps, measures["output"], measures["smooth"]),
+        # The review reads how the movement matches the video: of the one published, not of the kinematic seed.
+        agreement, mismatches = against_source(clip, payload, meta)
+        seed_gaps = tuple(g for g in cand.verdict.known_gaps if not g.startswith("video_mismatch:"))
+        notes = (*mismatches, *dynamics.notes(made), *gap_notes(gaps, measures["output"], measures["smooth"]),
                  *(f"kinematic_gate_on_physics_motion:{name}" for name in refused),
                  *(f"kinematic_seed_rejected:{c.name}" for c in cand.verdict.checks if not c.passed))
-        diagnostics = {**cand.verdict.diagnostics, "motionGenerator": "physics", "physicsMotion": plain(
+        diagnostics = {**cand.verdict.diagnostics, "sourceAgreement": agreement,
+                       "motionGenerator": "physics", "physicsMotion": plain(
             {"metrics": made.metrics, "smooth": made.smooth_info, "posture": measures, "supportGapsCm": gaps,
              "kinematicGatesFailed": refused, "jointNames": names})}
         verdict = Verdict(dynamics.checks(made) + own,
-                          tuple(dict.fromkeys((*cand.verdict.known_gaps, *report.known_gaps, *notes))), diagnostics)
+                          tuple(dict.fromkeys((*seed_gaps, *report.known_gaps, *notes))), diagnostics)
         ranked = cand.score if cand.verdict.accepted or not verdict.accepted else score(verdict)
         return Candidate(clip, pose, fit_result, verdict, ranked, {**meta, "render": payload})
 

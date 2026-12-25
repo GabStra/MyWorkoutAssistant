@@ -8,11 +8,13 @@ import pytest
 import numpy as np
 import torch
 
+from exercise_motion_v2 import resources
 from exercise_motion_v2.reconstruct import observe, vitpose
 
 
 def test_record_takes_joints_from_vitpose_and_names_it(tmp_path, monkeypatch):
     monkeypatch.setenv("MWA_MOTION_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setattr(resources, "free_mib", lambda card: None)  # no model runs: never wait for a real card
     video = tmp_path / "source.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=64x32:rate=10:duration=1",
                     str(video)], check=True)

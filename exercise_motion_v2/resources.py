@@ -176,7 +176,9 @@ def run_on_card(owner: str, job: Callable[[], Result], need_mib: int | Callable[
     need = need_mib if callable(need_mib) else lambda _: need_mib
     with card(stage_cards(owner), need, owner) as index:
         record(f"{owner}_card", index)
-        _make_room(owner, index, need(index))
+        hidden = index not in visible_cards()  # no card for this process: the job runs without its memory
+        if not hidden:
+            _make_room(owner, index, need(index))
         try:
             return job()
         except Exception as exc:

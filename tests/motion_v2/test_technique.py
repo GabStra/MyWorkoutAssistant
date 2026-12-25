@@ -169,3 +169,22 @@ def test_approved_contract_drives_execution_and_accessories_before_reconstructio
         manifest.write_text(json.dumps([{**entry, **mismatch}]))
         with pytest.raises(ValueError):
             load_clips(manifest, reconstruct=lambda *args: pytest.fail("unexpected inference"))
+
+
+@pytest.mark.parametrize("regions, carried", [(["lower_limb"], "front_rack"), (["upper_limb"], "in_hands")])
+def test_a_bar_rests_on_the_trunk_only_while_the_arms_hold_still(tmp_path, regions, carried):
+    row = json.loads(PAIR.read_text())[0]
+    contract = json.loads(Path(row["contact_path"]).read_text())["exerciseMotionContract"]
+    bench = contract["motionContext"]["requiredAccessories"][0]["id"]
+    contract["motionContext"]["primaryEquipment"] = {"id": contract["motionContext"].get("equipmentId", "bar"),
+                                                     "type": "BARBELL"}
+    contract["motionContext"]["exerciseDefinition"]["barPosition"] = "front_rack"
+    contract["primaryMovingRegions"] = regions
+    contract_path = tmp_path / "contract.json"
+    contract_path.write_text(json.dumps(contract))
+    entry = dict(row, contract_path=str(contract_path), accessory_kinds={bench: "BENCH"})
+    del entry["execution"], entry["equipment"]
+    manifest = tmp_path / "input.json"
+    manifest.write_text(json.dumps([entry]))
+    (clip,), _ = load_clips(manifest)
+    assert clip.bar_position == carried

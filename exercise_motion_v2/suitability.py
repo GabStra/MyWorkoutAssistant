@@ -79,7 +79,7 @@ def _in_plane(frames: list[dict], aspect: float, chains: list) -> float:
         for side in ("left", "right"):
             names = [f"{side}_{part}" for part in chain]
             track = np.array([[f["joints"][n] for n in names] for f in frames
-                              if all(n in f["joints"] for n in names)], float) * (aspect, 1.0)
+                              if all(n in f["joints"] for n in names)], float).reshape(-1, len(names), 2) * (aspect, 1.0)
             if len(track) < 8:
                 continue
             travel = np.linalg.norm(np.subtract(*np.percentile(track[:, 2] - track[:, 0], (95, 5), axis=0))) / torso

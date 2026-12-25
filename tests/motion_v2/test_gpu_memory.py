@@ -83,3 +83,13 @@ def test_both_detector_passes_share_one_owner():
 
     assert resources._RELEASERS["detector", ""] is observe._release_detector
     assert resources._RELEASERS["detector", "vitpose"] is vitpose._release
+
+
+def test_a_job_with_every_card_hidden_does_not_wait_for_their_memory(monkeypatch):
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+
+    def never(card):
+        raise AssertionError("asked about a card this process cannot use")
+
+    monkeypatch.setattr(resources, "free_mib", never)
+    assert resources.run_on_card("mine", lambda: "done", 4000) == "done"

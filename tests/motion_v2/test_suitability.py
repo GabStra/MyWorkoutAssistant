@@ -27,3 +27,9 @@ def test_a_one_off_change_of_position_does_not_set_the_range_of_a_repetition():
     travel = np.array([0.02, 0.6, 0.3])
     assert repetition._moving(travel, repetition._defining(names, ())).tolist() == [False, True, False]
     assert repetition._moving(travel, repetition._defining(names, ("upper_limb",))).tolist() == [False, False, True]
+
+
+def test_a_limb_never_seen_whole_has_no_say_in_the_image_plane():
+    trunk = {f"{side}_{part}": [.5, y] for side in ("left", "right") for part, y in (("shoulder", .3), ("hip", .6))}
+    frames = [{"joints": trunk} for _ in range(12)]
+    assert suitability._in_plane(frames, 16 / 9, [suitability.ARM]) == 0.0

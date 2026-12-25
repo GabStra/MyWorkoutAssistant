@@ -14,7 +14,7 @@ from .cycle import Cycle, propose_cycles, whole_clip_cycle
 from .faults import (head_implausibility, hinge_jerk, implausible_turnout, leg_asymmetry,
                      skeleton_inconsistency, spine_kink)
 from .foot_mirror import repair_mirrored_feet
-from ..guard import MOVING_JOINTS, Judge, jerk_m
+from .. import guard  # a module import: guard reads this package, so its names are not there yet
 from ..leg_symmetry import mirror_legs_seen_alike
 from .head import keep_head_plausible
 from .load import RawClip
@@ -61,7 +61,7 @@ def analyze(raw: RawClip, evidence: SourceEvidence | None = None, *, max_evaluat
         # Every later step reads the detector through the same left/right labelling.
         evidence = replace(evidence, pose=assign_sides(replace(raw, track=cleaned), evidence.pose, evidence.camera))
     names = raw.track.joint_names
-    judge = Judge(raw.track, raw.source_time_s, raw.fps, evidence.pose, evidence.camera, evidence.contacts)
+    judge = guard.Judge(raw.track, raw.source_time_s, raw.fps, evidence.pose, evidence.camera, evidence.contacts)
     repairs: list[Repair] = []
 
     def guarded(step, before, after, fault, records=()):
@@ -72,8 +72,8 @@ def analyze(raw: RawClip, evidence: SourceEvidence | None = None, *, max_evaluat
             repairs.append(verdict)
         return joints
 
-    moving = [names.index(n) for n in MOVING_JOINTS if n in names]
-    joints = guarded("clean", raw.track.joints, cleaned.joints, lambda p: jerk_m(p, moving))
+    moving = [names.index(n) for n in guard.MOVING_JOINTS if n in names]
+    joints = guarded("clean", raw.track.joints, cleaned.joints, lambda p: guard.jerk_m(p, moving))
     if joints is raw.track.joints:
         cleaned, repaired = raw.track, 0
     track = replace(cleaned, joints=joints)

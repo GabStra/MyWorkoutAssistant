@@ -1,10 +1,12 @@
 import subprocess
 
+from exercise_motion_v2 import resources
 from exercise_motion_v2.reconstruct import observe
 
 
 def test_second_run_reuses_cut_and_detection(tmp_path, monkeypatch):
     monkeypatch.setenv("MWA_MOTION_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setattr(resources, "free_mib", lambda card: None)  # no model runs: never wait for a real card
     video = tmp_path / "source.mp4"
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=64x64:rate=10:duration=1",
                     str(video)], check=True)

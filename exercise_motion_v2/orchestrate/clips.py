@@ -150,7 +150,8 @@ def _bind_contract(entry: dict) -> None:
                 raise ValueError(f"{entry['exercise_key']}: {NO_BAR_POSITION}")
             if position == "other":
                 raise ValueError(f"{entry['exercise_key']}: barPosition 'other' is not supported")
-            entry["bar_position"] = position
+            # A resting place holds the bar for the whole clip: arms that move carry it away (an overhead press).
+            entry["bar_position"] = "in_hands" if "upper_limb" in entry["moving_regions"] else position
         if mode != "return_to_start":
             # Fail closed: without this field validation cannot require that the sides take turns.
             if "completion_mode" not in SourceClip.__dataclass_fields__:
