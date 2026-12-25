@@ -78,6 +78,7 @@ def fit_pads(M, spec, J, ix):
         g.set('size', vec(wide))
         k = mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_GEOM, g.get('name'))
         M.m.geom_pos[k], M.m.geom_size[k] = c, wide
+        _rebound(M.m, k)
         M.pad_fit.append(dict(pad=o.get('surfaceId'), lifted_cm=round(100 * lift, 1), widened_cm=np.round(200 * (wide - half)).tolist()))
 
 
@@ -125,6 +126,15 @@ def drawn_samples(M, Q):
         for name, (v, faces) in body.frame(t).items():
             out.setdefault(name, []).append(_surface_samples(v[faces]))
     return out
+
+
+def _rebound(m, geom):
+    """Tell collision detection where a pad moved or grown after compiling now is. Its bounds, and the tree built over
+    them, date from compiling: contacts beyond them were only found once a limb was centimetres deep, and threw it."""
+    half = m.geom_size[geom]
+    m.geom_rbound[geom] = np.linalg.norm(half)
+    m.geom_aabb[geom] = [0, 0, 0, *half]
+    m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_MIDPHASE
 
 
 def settle_pads(M, spec, Q, limit=None):
@@ -186,6 +196,7 @@ def settle_pads(M, spec, Q, limit=None):
         g.set('quat', vec(q))
         k = mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_GEOM, g.get('name'))
         M.m.geom_pos[k], M.m.geom_quat[k] = c2, q
+        _rebound(M.m, k)
         M.pad_settle.append(dict(pad=o.get('surfaceId'), turned_deg=round(float(np.degrees(angle)), 1), moved_cm=round(float(min(low)) * 100, 1)))
 
 
