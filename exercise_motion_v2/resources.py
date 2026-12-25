@@ -1,18 +1,22 @@
-"""Shared hardware and timing state of one batch process: one lock per GPU, stage placement and wall times.
+"""Hardware and timing state: one lock per GPU shared by every process, stage placement and wall times.
 
 A card holds one compute job at a time: a detection batch, FECO or GVHMR. Cards are PCI indices (nvidia-smi
-and docker order); ``CUDA_VISIBLE_DEVICES`` restricts which ones are used.
+and docker order); ``CUDA_VISIBLE_DEVICES`` restricts which ones are used. A process short of memory on a card
+says so, and the others then unload the models they keep idle there.
 """
 from __future__ import annotations
 
 import contextlib
+import fcntl
 import functools
 import gc
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+from pathlib import Path
 from typing import Callable, TypeVar
 
 os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")  # torch indices must mean the same card as nvidia-smi
@@ -34,6 +38,10 @@ _RELEASERS: dict[tuple[str, str], Callable[[int], None]] = {}  # models we keep 
 DETECT_MIB, FECO_MIB, GVHMR_LOAD_MIB, GVHMR_JOB_MIB = 2500, 4000, 7000, 2500
 LLAMA_MIB = 10800  # the whole vision model, encoder included, on one card
 WAIT_S, POLL_S = 300.0, 5.0
+RETRY_WAITS_S = (0.0, 60.0)  # before each further attempt of a job that ran out of memory
+LOCK_DIR = Path(tempfile.gettempdir())  # the same for every run on this machine
+LOCK_POLL_S = 0.2  # how soon another process's finished job is noticed
+_USED: set[int] = set()  # cards this process has run on, watched for others short of memory
 Result = TypeVar("Result")
 
 
@@ -104,6 +112,77 @@ def placed(**stages: tuple[int, ...]):
             _PLACED.pop(stage, None)
 
 
+def _lock_file(kind: str, card: int):
+    return open(LOCK_DIR / f"mwa-gpu-{kind}-{card}.lock", "a")
+
+
+def _try_flock(handle) -> bool:
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return False
+    return True
+
+
+def _claim(cards: list[int]):
+    """(card, held lock file) for the first of ``cards`` no other process is using, else None. A card this
+    process cannot see needs no lock."""
+    visible = visible_cards()
+    for index in cards:
+        if index not in visible:
+            return index, None
+        handle = _lock_file("card", index)
+        if _try_flock(handle):
+            return index, handle
+        handle.close()
+    return None
+
+
+@contextlib.contextmanager
+def _wanted(card: int):
+    """Tell the other processes that this one is short of memory on ``card``."""
+    with _lock_file("wanted", card) as handle:
+        fcntl.flock(handle, fcntl.LOCK_SH)
+        yield
+
+
+def unload_if_wanted(card: int) -> None:
+    """Unload our idle models on ``card`` while another process is short of memory there."""
+    with _FREE:
+        if card in _BUSY:
+            return
+        with _lock_file("wanted", card) as handle:
+            if _try_flock(handle):  # closing the file unlocks it
+                return
+        _BUSY.add(card)
+    try:
+        release(card)
+    finally:
+        with _FREE:
+            _BUSY.discard(card)
+            _FREE.notify_all()
+
+
+def _watch() -> None:
+    while True:
+        time.sleep(POLL_S)
+        try:
+            for index in list(_USED):
+                unload_if_wanted(index)
+        except Exception as exc:  # best effort: the waiting process still reports its shortage
+            print(f"could not release idle models: {exc}", file=sys.stderr)
+
+
+_WATCHER_PID = 0  # a forked child has none of its parent's threads
+
+
+def _start_watching() -> None:
+    global _WATCHER_PID
+    if _WATCHER_PID != os.getpid():
+        _WATCHER_PID = os.getpid()
+        threading.Thread(target=_watch, name="gpu-memory-watch", daemon=True).start()
+
+
 def make_room(owner: str, index: int, need_mib: int) -> None:
     """Unload our models on ``index`` if needed and wait for the memory before another program loads there."""
     with card((index,)):
@@ -160,7 +239,7 @@ def _make_room(owner: str, card: int, need_mib: int) -> None:
         return
     release(card, keep=owner)
     deadline = time.monotonic() + WAIT_S
-    with timed("memory_wait"):  # another process holds the card
+    with timed("memory_wait"), _wanted(card):  # another process holds the memory
         while (free := free_mib(card)) is not None and free < need_mib and time.monotonic() < deadline:
             time.sleep(POLL_S)
 
@@ -179,15 +258,18 @@ def run_on_card(owner: str, job: Callable[[], Result], need_mib: int | Callable[
         hidden = index not in visible_cards()  # no card for this process: the job runs without its memory
         if not hidden:
             _make_room(owner, index, need(index))
-        try:
-            return job()
-        except Exception as exc:
-            if not is_out_of_memory(exc):
-                raise
-            print(f"{owner} ran out of GPU memory; retrying once alone", file=sys.stderr)
-        # outside the handler: its traceback would keep the failed tensors alive
-        release(index)
-        _make_room(owner, index, need(index))
+        for wait_s in RETRY_WAITS_S:
+            try:
+                return job()
+            except Exception as exc:
+                if not is_out_of_memory(exc):
+                    raise
+                print(f"{owner} ran out of GPU memory; unloading and retrying", file=sys.stderr)
+            # outside the handler: its traceback would keep the failed tensors alive
+            release(index)
+            with _wanted(index):
+                time.sleep(wait_s)
+            _make_room(owner, index, need(index))
         return job()
 
 
@@ -265,19 +347,28 @@ def _worth_it(stage: str | None, first: int) -> bool:
 
 @contextlib.contextmanager
 def card(cards: tuple[int, ...] = (0,), need: Callable[[int], int] = lambda _: 0, stage: str | None = None):
-    """Exclusive use of one of ``cards`` (fastest first): the first idle one with room that is worth using,
-    else the first idle one that is. The wait is recorded as ``card_wait``."""
+    """Exclusive use, across processes, of one of ``cards`` (fastest first): the first idle one with room that is
+    worth using, else the first idle one that is. The wait is recorded as ``card_wait``."""
     with timed("card_wait"), _FREE:
         _EXPECTED.discard((getattr(_LOCAL, "item", None), stage))
         _WAITING.append(stage)
         _FREE.notify_all()
         try:
-            while not (idle := [c for c in cards if c not in _BUSY
-                                and (c == cards[0] or cards[0] not in _BUSY or _worth_it(stage, cards[0]))]):
-                _FREE.wait(1.0)  # the running job's remaining time shrinks without a notification
+            while True:
+                idle = [c for c in cards if c not in _BUSY
+                        and (c == cards[0] or cards[0] not in _BUSY or _worth_it(stage, cards[0]))]
+                if len(idle) > 1:
+                    idle.sort(key=lambda c: not _enough(c, need(c)))  # stable: faster first among equals
+                if claimed := _claim(idle):
+                    break
+                # the running job's remaining time shrinks, and other processes finish, without a notification
+                _FREE.wait(LOCK_POLL_S)
         finally:
             _WAITING.remove(stage)
-        index = idle[0] if len(idle) == 1 else next((c for c in idle if _enough(c, need(c))), idle[0])
+        index, held = claimed
+        if held is not None:
+            _USED.add(index)
+            _start_watching()
         _BUSY.add(index)
         _STARTED[index] = (stage, time.monotonic())
     previous, _LOCAL.card = current_card(), index
@@ -286,6 +377,9 @@ def card(cards: tuple[int, ...] = (0,), need: Callable[[int], int] = lambda _: 0
     finally:
         _LOCAL.card = previous
         with _FREE:
+            if held is not None:
+                fcntl.flock(held, fcntl.LOCK_UN)  # explicit: a forked child may still hold the descriptor
+                held.close()
             _BUSY.discard(index)
             _STARTED.pop(index, None)
             _FREE.notify_all()
