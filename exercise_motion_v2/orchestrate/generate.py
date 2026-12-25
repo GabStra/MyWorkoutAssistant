@@ -144,7 +144,8 @@ def review_winner(output: Path, videos, contract: dict, three_module: Path, llam
         folder.mkdir(parents=True, exist_ok=True)
         for stale in folder.glob("*.png"):
             stale.unlink()
-        render(json.loads(skeleton.read_text()), folder, Path(three_module))
+        # eight phases: a loop of two turns is at rest on all four quarters
+        render(json.loads(skeleton.read_text()), folder, Path(three_module), 8)
         review = review_output(skeleton, video, window, sorted(folder.glob("*.png")), contract,
                                _Queued(client or vision_client("output", llama_url), llama_url))
         record = output / "review/output_review.json"
