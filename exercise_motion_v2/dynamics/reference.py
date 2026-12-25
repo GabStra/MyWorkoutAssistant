@@ -86,7 +86,7 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
                         A.append(w * jac)
                         b.append(w * (x - P[i]))
                         if M.padded:  # resting ON it matters more than where on it
-                            up_ = M.surface(P[i:i + 1], M.pt_r[i:i + 1])[1][0]
+                            up_ = M.surface(P[i:i + 1], M.pt_r[i:i + 1], [i])[1][0]
                             A.append(3 * w * (up_ @ jac)[None])
                             b.append(np.atleast_1d(3 * w * (up_ @ (x - P[i]))))
                     else:  # only along the support normal
@@ -530,7 +530,12 @@ def build_reference(M, targets, fps, declared, axes=None):
     P, J, C = fk(M, Qc)
     pins = pins_from(M, P, on, M.surface(P, M.pt_r)[1])
     held_down = (M.surface(P, M.pt_r)[1][..., 1][on] < 0).any()  # a pad that holds from above
-    if M.straps or M.grips or held_down:  # held from elsewhere than under the feet
+    if M.grips and not on.any():  # hanging: a body at rest under a pivot has its weight straight below it
+        com = C.copy()
+        com[:, [0, 2]] = np.mean([g['point'] for g in M.grips], 0)[[0, 2]]
+        moved = np.linalg.norm((com - C)[:, [0, 2]], axis=1) * 100
+        info = dict(moved_mean_cm=round(float(moved.mean()), 2), moved_max_cm=round(float(moved.max()), 2))
+    elif M.straps or M.grips or held_down:  # held from elsewhere than under the feet
         com, info = statics.filter_com(M, C, P, M.surface(P, M.pt_r)[1], on, J, fps)
     elif M.guides:
         com, info = C.copy(), dict(moved_mean_cm=0, moved_max_cm=0)

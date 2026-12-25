@@ -151,6 +151,7 @@ class Controller:
                 n_ = u / dist
                 straps.append((n_ @ J, n_ @ jac_dv(p, k, J), dist - strap['length']))
         nc, nl, ns = len(contacts), 3 * len(loops), len(straps)
+        hanging = bool(M.grips) and not self.sched[i].any()  # nothing but the hands holds the body
         nx = nv + 3 * nc + ns + nl
         Jf = np.zeros((nx - nv, nv))
         for k, (J, fr, _, _) in enumerate(contacts):
@@ -179,7 +180,9 @@ class Controller:
         dJv = (Jc2 @ v - Jc @ v) / eps
         com, vcom = d.subtree_com[root].copy(), Jc @ v
         a = R['acom'][i] + wc ** 2 * (R['com'][i] - com) + 2 * wc * (R['vcom'][i] - vcom)
-        task(Jc, a - dJv, G['w_com'])
+        # Hanging, the hands are a pivot: chasing the horizontal COM with the body's shape pumps the swing it means
+        # to stop. Posture and grip friction settle it, as a hanging body does.
+        task(Jc, a - dJv, np.multiply(G['w_com'], (0, 1, 0) if hanging else 1))
         # angular momentum about the COM
         Am, Am2 = np.zeros((3, nv)), np.zeros((3, nv))
         mujoco.mj_angmomMat(m, d, Am, root)
@@ -194,16 +197,17 @@ class Controller:
         w = np.full(nv, G['w_post'])
         w[:3] = 0
         w[[g_['dof'] for g_ in M.guides]] = 0
-        w[3:6] = G['w_trunk']
+        w[3:6] = 0 if hanging else G['w_trunk']  # how it swings is not for the muscles to say
         w[[a for a, (n, *_) in zip(M.hv, M.dofs) if 'lumbar' in n or 'thoracic' in n]] = G['w_spine']  # balance with ankles and hips
         task(np.eye(nv), des, w)
         # thorax orientation
         tb = M.bid['thorax']
         Jr = jac(d, d.xpos[tb], tb, rot=True)
         err = Rot.from_matrix(R['Rt'][i] @ d.xmat[tb].reshape(3, 3).T).as_rotvec()
-        task(Jr, wt ** 2 * err - 2 * wt * (Jr @ v), G['w_trunk'] / 2)
+        task(Jr, wt ** 2 * err - 2 * wt * (Jr @ v), 0 if hanging else G['w_trunk'] / 2)
         # hands and head in the world, relative to the centre of mass actually achieved horizontally
-        for name, wgt in (('left_wrist', G['w_hand']), ('right_wrist', G['w_hand']), ('head', G['w_head'])):
+        for name, wgt in (('left_wrist', G['w_hand']), ('right_wrist', G['w_hand']),
+                          ('head', 0 if hanging else G['w_head'])):
             body = M.joint_site[name][0]
             pos = M.joint_world(d, name)
             J = jac(d, pos, body)
@@ -304,6 +308,26 @@ class Controller:
                     T -= (x - np.clip(x, -STRENGTH * neg, STRENGTH * pos)) * axis / max(axis @ axis, 1e-9)
             tau[va:va + 3] = Rb.T @ T
         return tau, nc
+
+
+GRIP_DRAG_NMS, GRIP_DRAG_MAX_NM = 200., 20.  # closed hands on a bar (assumed): bounded friction, only removes energy
+
+
+def grip_friction(M, d):
+    """friction of the hands on a fixed bar against the body's swing about it, as a torque the bar gives each hand.
+    The rate is that of the whole body about the bar: a hand is too light to carry an explicit damper stably."""
+    if not M.grips:
+        return
+    root = M.bid['pelvis']
+    mujoco.mj_subtreeVel(M.m, d)
+    pivot = np.mean([g['point'] for g in M.grips], 0)
+    axis = M.grips[0]['axis']
+    arm = d.subtree_com[root] - pivot
+    arm = arm - axis * (arm @ axis)
+    rate = float(np.cross(arm, d.subtree_linvel[root]) @ axis) / max(float(arm @ arm), .01)
+    torque = -float(np.clip(GRIP_DRAG_NMS * rate / len(M.grips), -GRIP_DRAG_MAX_NM, GRIP_DRAG_MAX_NM))
+    for grip in M.grips:
+        d.xfrc_applied[M.bid[grip['body']], 3:] = torque * axis
 
 
 def settle(M, d, ids):
@@ -435,6 +459,7 @@ def simulate(M, ref, fps, cycles=2, every=None, push=None, verbose=False):
         for sub in range(every):
             now = d.time
             d.xfrc_applied[:] = 0
+            grip_friction(M, d)
             if push and push[0] <= now < push[0] + push[1]:
                 d.xfrc_applied[M.bid['thorax'], :3] = push[2]
             mujoco.mj_step(m, d)

@@ -283,6 +283,21 @@ def build_scene(spec, **kw) -> Scene:
     return Scene(spec, **kw)
 
 
+HANG_CLEARANCE_M = .15  # floor under a hanging body: clear of its lowest joint at any time
+
+
+def room_fixtures(equipment, joints, floor):
+    """Supports the room provides for this equipment, placed later from the body that uses them (``simulate.fixtures``).
+    A body hanging from a bar stands on nothing: its floor lies under everything it reaches."""
+    fixed = []
+    if 'PULLUP_BAR' in equipment:
+        fixed.append(dict(kind='BAR', contacts=dict(left_hand=[], right_hand=[]), parts=[], poses=[]))
+        floor = float(joints[..., 1].min()) - HANG_CLEARANCE_M
+    if 'ANKLE_ANCHOR' in equipment:
+        fixed.append(dict(kind='RESTRAINT', joints=['left_ankle', 'right_ankle'], contacts={}, parts=[], poses=[]))
+    return fixed, floor
+
+
 def spec_from_payload(payload: dict, names, joints, *, equipment, bar_position, ground_contact, stands: bool,
                       load_kg: float | None = None, bar_kg: float | None = None) -> dict:
     """The plain spec of a candidate, from its render payload: geometry is exactly what the player draws, moved back
@@ -298,8 +313,10 @@ def spec_from_payload(payload: dict, names, joints, *, equipment, bar_position, 
         if o.get('tetherAnchor') is not None:
             o['tetherAnchor'] = list(np.asarray(o['tetherAnchor']) - shift)
         objects.append(o)
-    mode = ground_contact or payload.get('groundContactMode')
+    floor = float(payload['renderFloorY']) if stands or (ground_contact or payload.get('groundContactMode')) != 'none' else None
+    fixed, floor = room_fixtures(equipment, joints, floor)
+    objects += fixed
     # groundContactMode 'none' only tells the apps not to DRAW a floor; feet declared on it still need one.
-    return dict(floor_y=float(payload['renderFloorY']) if stands or mode != 'none' else None, names=list(names),
+    return dict(floor_y=floor, names=list(names),
                 joints0=joints[0].tolist(), equipment=list(equipment), bar_position=bar_position, objects=objects,
                 load_kg=load_kg, bar_kg=bar_kg)

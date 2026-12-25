@@ -10,7 +10,7 @@ import re
 from typing import Any, Mapping
 
 from ..contracts import Execution, digest
-from ..implements import FREE_WEIGHTS, HELD_KINDS
+from ..implements import FREE_WEIGHTS, HELD_KINDS, WORN, accessory_kind
 from ..contacts import CONTACT_FIELDS
 from .contract import MAX_PHASES, POSE_ENUMS, TEXT_MAX, TEXT_MIN, is_trusted_definition
 from .equipment import MOTION_VIEWS, motion_view
@@ -329,8 +329,8 @@ def ensure_motion_view(contract: dict, client, timeout_s: float = REQUEST_TIMEOU
 
 def accessory_kinds(exercise: Mapping) -> dict[str, str]:
     """Suggested geometry for generic accessories. A person confirms it; an unknown accessory stays unmapped."""
-    return {a["id"]: "BENCH" for a in exercise["requiredAccessories"]
-            if a["type"] == "ACCESSORY" and "bench" in str(a["name"]).lower()}
+    return {a["id"]: accessory_kind(a["name"]) for a in exercise["requiredAccessories"]
+            if a["type"] == "ACCESSORY" and accessory_kind(a["name"])}
 
 
 def review_document(exercise: Mapping, contract: dict) -> dict:
@@ -375,7 +375,7 @@ def generation_gaps(contract: Mapping, kinds: Mapping[str, str]) -> list[str]:
         gaps.append(f"completionMode {contract['completionMode']} is not supported")
     context = contract["motionContext"]
     primary = context.get("primaryEquipment")
-    if primary and primary["type"] not in (*FREE_WEIGHTS, *HELD_KINDS):
+    if primary and primary["type"] not in (*FREE_WEIGHTS, *HELD_KINDS, *WORN):
         gaps.append(f"equipment geometry {primary['type']} is not supported")
     if context.get("exerciseDefinition", {}).get("barPosition") == "other":
         gaps.append("barPosition 'other' is not supported")

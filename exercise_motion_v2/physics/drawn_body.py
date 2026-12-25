@@ -543,7 +543,7 @@ def _scene(payload, frames: int, flip: np.ndarray) -> tuple[list[BoxPad], list[F
     for obj in scene.get("objects", ()):
         center, rotation = _posed(obj, frames)
         for piece in obj["parts"]:
-            if piece["shape"] == "box":
+            if piece["shape"] == "box" and not obj.get("worn"):  # clothing sits on the body, it is no support
                 pads.append(BoxPad(center * flip, flip[:, None] * rotation, np.array(piece["start"], float),
                                    np.array(piece["end"], float), tuple(obj.get("supportJoints", ()))))
         grips = [p for p in obj["parts"] if p["role"] == "grip"]

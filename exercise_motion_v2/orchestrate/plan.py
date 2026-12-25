@@ -35,7 +35,7 @@ from pathlib import Path
 from ..discovery.llama_server import PEER_ENV, drained, healthy, movable, peer_url, serving
 from ..discovery.model import ClientError
 from .. import resources
-from ..implements import equipment_kinds
+from ..implements import accessory_kind, equipment_kinds
 from .emit import slugify
 from . import generate, offload
 from .generate import add_review_arguments, current_review
@@ -96,14 +96,12 @@ def load_contracts(directory: Path) -> dict[str, tuple[bytes, dict]]:
 
 
 def _accessories(contract: dict, mapping: dict) -> tuple[dict[str, str], list[str]]:
-    """Geometry kind per generic accessory. Only an accessory named a bench is derived; the rest must be mapped."""
+    """Geometry kind per generic accessory. Known names are derived; the rest must be mapped."""
     kinds, missing = {}, []
     for item in contract["motionContext"].get("requiredAccessories", []):
         if item.get("type") != "ACCESSORY":
             continue
-        label = str(item.get("name", "")).lower()
-        kind = mapping.get(item["id"]) or next(
-            (kind for word, kind in (("bench", "BENCH"), ("rack", "RACK"), ("ring", "RINGS")) if word in label), None)
+        kind = mapping.get(item["id"]) or accessory_kind(item.get("name"))
         if kind:
             kinds[item["id"]] = kind
         else:

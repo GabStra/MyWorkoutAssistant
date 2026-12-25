@@ -156,6 +156,28 @@ def _bench(points, names, pads, floor_y, shift):
     return objects
 
 
+def _vest(points, names, shift):
+    """A weight vest as two plates and shoulder straps fitted to this body: chest and back, moving with the trunk."""
+    at = lambda name: points[:, names.index(name)] + shift
+    across = at("left_shoulder") - at("right_shoulder")
+    width = float(np.median(np.linalg.norm(across, axis=1)))
+    up = at("neck") - at("spine2")
+    height = float(np.median(np.linalg.norm(up, axis=1)))
+    y = up / np.linalg.norm(up, axis=1, keepdims=True)
+    x = across - y * np.sum(across * y, axis=1, keepdims=True)
+    x /= np.linalg.norm(x, axis=1, keepdims=True)
+    turns = Rotation.from_matrix(np.stack((x, y, np.cross(x, y)), axis=-1)).as_quat()
+    centre = at("spine2") + up * .3
+    half, rise, plate = .34 * width, .55 * height, .015
+    back, front = -.07, .1  # the spine joints run nearer the back than the chest
+    box = lambda a, b: dict(shape="box", role="weight", start=a, end=b, radius=0.0)
+    parts = [box([-half, -rise, z - plate], [half, rise, z + plate]) for z in (back, front)]
+    parts += [box([s * half * .75 - .02, rise, back - plate], [s * half * .75 + .02, rise + .025, front + plate])
+              for s in (-1, 1)]
+    poses = [dict(translation=c.tolist(), quaternionXYZW=q.tolist()) for c, q in zip(centre, turns)]
+    return dict(kind="RACK", worn=True, contacts={}, poses=poses, parts=parts)
+
+
 def equipment_constraints(points, names, *, equipment, handles, pads, floor_y):
     """Build equipmentConstraints from explicit kinds and the corresponding physics geometry."""
     kinds = equipment_kinds(equipment)
@@ -179,6 +201,8 @@ def equipment_constraints(points, names, *, equipment, handles, pads, floor_y):
     objects = [build(side) for side in sorted(handles)]
     if "RACK" in kinds:
         objects.append(_rack(handles["bar"], floor_y, shift))
+    if "WEIGHTVEST" in kinds:
+        objects.append(_vest(points, list(names), shift))
     if pads:
         objects.extend(_bench(points, names, pads, floor_y, shift))
     scene = dict(version=1, provenance="inferred", objects=objects, measuredGrip=False,
