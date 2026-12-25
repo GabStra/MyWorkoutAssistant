@@ -9,6 +9,7 @@ from ..contracts import SMPL_NAMES
 from ..physics.clearance import drawn_body
 from ..physics.drawn_body import _surface_samples
 from .control import simulate
+from .scene import is_level
 from .humanoid import DRAWN_DEPTH, FIXTURES, GROUP_OF_JOINT, Model, Skeleton, vec
 from .reference import build_reference, fk
 
@@ -178,7 +179,7 @@ def settle_pads(M, spec, Q, limit=None):
                 out.append(float((d[over] @ m).min()) if over.any() else None)
             return out, turn
         angle = 0.
-        if len(groups) == 2 and all(x is not None for x in lowest(0.)[0]):
+        if len(groups) == 2 and all(x is not None for x in lowest(0.)[0]) and not is_level(n):  # a flat bench stays flat
             tries = np.radians(np.arange(-25, 25.01, .25))
             miss = [abs(a[0] - a[1]) if None not in a else np.inf for a in (lowest(t)[0] for t in tries)]
             angle = float(tries[int(np.argmin(miss))])

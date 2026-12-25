@@ -1,0 +1,73 @@
+"""Where a bar passes the head, flat benches, body heading, and pads moved after the model was compiled."""
+import mujoco
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+from exercise_motion_v2.contracts import SMPL_NAMES
+from exercise_motion_v2.dynamics import implement_in_body, squared
+from exercise_motion_v2.dynamics.scene import _levelled
+from exercise_motion_v2.dynamics.simulate import _rebound
+from exercise_motion_v2.physics.grip import palm_center
+from exercise_motion_v2.physics.hold import hold_bar
+
+from motion_fixtures import at, standing
+
+NAMES = list(SMPL_NAMES)
+
+
+def pressed():
+    """A press: the bar starts at head height just ahead of the face and ends overhead, a little behind it."""
+    points = standing(30)
+    head = points[:, at("head")]
+    travel = np.linspace(0, 1, 30) ** .5          # most of the loop is spent high, behind the shoulders
+    for side in ("left", "right"):
+        for part in ("wrist", "hand"):
+            j = at(f"{side}_{part}")
+            points[:, j, 0] = head[:, 0] + .05 - .12 * np.clip(3 * (travel - .3), 0, 1)
+            points[:, j, 1] = head[:, 1] + .55 * travel
+            points[:, j, 2] = points[:, at(f"{side}_shoulder"), 2]
+    return points
+
+
+def test_a_bar_at_the_face_is_pushed_forward_not_back_through_the_head():
+    points = pressed()
+    held = hold_bar(points, SMPL_NAMES, 30., loop=False)
+    bar = sum(palm_center(held, SMPL_NAMES, s) for s in ("left", "right")) / 2
+    assert bar[0, 0] > held[0, at("head"), 0] + .05
+
+
+def test_a_shaft_through_the_head_is_measured():
+    points = standing(4)
+    head = points[0, at("head")]
+    bar = {"kind": "BARBELL", "parts": [{"start": [-.9, 0, 0], "end": [.9, 0, 0], "radius": .014}]}
+    lateral = [0., 0., 1.]
+    through = np.tile(np.r_[head, lateral], (4, 1, 1))
+    ahead = np.tile(np.r_[head + [.4, 0, 0], lateral], (4, 1, 1))
+    assert implement_in_body(points, SMPL_NAMES, through, [bar]) > .05
+    assert implement_in_body(points, SMPL_NAMES, ahead, [bar]) == 0.
+
+
+def test_the_body_is_turned_back_to_the_heading_it_was_squared_to():
+    reference = standing(4)
+    made = reference @ Rotation.from_euler("y", 9, degrees=True).as_matrix().T
+    np.testing.assert_allclose(made @ squared(made, reference, SMPL_NAMES), reference, atol=1e-6)
+
+
+def test_only_a_nearly_level_back_pad_is_made_flat():
+    def up(degrees):
+        return Rotation.from_quat(_levelled(Rotation.from_euler("z", degrees, degrees=True).as_quat())).apply([0, 1, 0])
+
+    np.testing.assert_allclose(up(5), [0, 1, 0], atol=1e-6)
+    assert up(30)[1] < .9
+
+
+def test_a_pad_grown_after_compiling_is_still_touched():
+    m = mujoco.MjModel.from_xml_string(
+        '<mujoco><worldbody><geom name="pad" type="box" size=".05 .03 .05" contype="0" conaffinity="1"/>'
+        '<body pos=".3 .035 0"><freejoint/><geom type="sphere" size=".016" contype="1" conaffinity="0"/></body>'
+        '</worldbody></mujoco>')
+    m.geom_size[0] = [.4, .03, .2]
+    _rebound(m, 0)
+    d = mujoco.MjData(m)
+    mujoco.mj_forward(m, d)
+    assert d.ncon > 0

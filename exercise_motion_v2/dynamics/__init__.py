@@ -14,7 +14,10 @@ from scipy.spatial.transform import Rotation
 
 from ..contacts import chosen_contacts
 from ..contracts import SMPL_NAMES, Check
-from ..physics.support import PENETRATION_LIMIT_M
+from ..physics.grip import Handle, palm_center
+from ..physics.grip_held import obstacle_gaps, select_held
+from ..physics.hold import hold_bar
+from ..physics.support import LIMB_PENETRATION_LIMIT_M, PENETRATION_LIMIT_M
 from .humanoid import GROUP_OF_JOINT
 from .quality import posture
 from .scene import spec_from_payload
@@ -48,14 +51,25 @@ def generate(inp: FitInput, *, cycles: int = CYCLES) -> Motion:
     pose, clip = candidate.pose, candidate.clip
     smooth = fit_motion(inp)
     turn = np.asarray(smooth["world_rotation"])
+    names = tuple(pose.joint_names)
+    if ("BARBELL" in pose.equipment and pose.bar_position != "upper_back"
+            and select_held(smooth["joints"], names, "BARBELL").clearance_m < -LIMB_PENETRATION_LIMIT_M):
+        # the fit follows the pictures joint by joint and has put the bar in the hands into the head or trunk: the
+        # simulated bar would collide with them and be thrown to the wrong side. A clear path is left as fitted.
+        smooth["joints"] = hold_bar(smooth["joints"], names, 1. / float(np.median(np.diff(inp.times))), loop=True)
     spec = spec_from_payload(
         candidate.meta["render"], list(pose.joint_names), candidate.fit.joints, equipment=pose.equipment,
         bar_position=pose.bar_position, ground_contact=clip.ground_contact,
         stands=any(c.surface == "floor" for c in candidate.fit.contacts), load_kg=clip.load_kg, bar_kg=clip.bar_kg)
     spec["idle_legs"] = smooth["info"]["idle_legs"]
+    if "BARBELL" in pose.equipment:
+        left, right = (palm_center(smooth["joints"], tuple(pose.joint_names), side) for side in ("left", "right"))
+        spec["bar_grip_m"] = float(np.median(np.linalg.norm(right - left, axis=1)))
     out = run_balance(smooth["joints"], candidate.fit.joints, list(pose.joint_names), inp.times, spec, inp.contacts,
                       turn, inp.floor, bearing_limbs(candidate), cycles=cycles)
-    # back from the turned frame the generator works in: p_turned = p @ turn.T
+    # back from the turned frame the generator works in: p_turned = p @ turn.T; a symmetric body then faces the way the candidate does
+    if pose.execution.legs == "mirrored":  # a split or one-legged stance has no left-right line to square by
+        turn = turn @ squared(out["joints"] @ turn, candidate.fit.joints, tuple(pose.joint_names))
     held = out["implements"]
     held = np.concatenate([held[..., :3] @ turn, held[..., 3:] @ turn], axis=-1)
     pads = out["pads"].copy()
@@ -63,8 +77,43 @@ def generate(inp: FitInput, *, cycles: int = CYCLES) -> Motion:
         pads[:, :3] = pads[:, :3] @ turn
         pads[:, 3:7] = (Rotation.from_matrix(turn.T) * Rotation.from_quat(pads[:, 3:7])).as_quat()
     anchors = {side: np.asarray(a) @ turn for side, a in out["equipment"]["anchors"].items()}
+    out["metrics"]["implement_in_body_cm"] = round(100 * implement_in_body(
+        out["joints"] @ turn, tuple(pose.joint_names), held, spec["objects"]), 1)
     return Motion(out["joints"] @ turn, held, out["foot_sides"] @ turn, pads, smooth["joints"] @ turn, inp.floor,
                   out["metrics"], smooth["info"], anchors, _turned(out["equipment"]["fixed"], turn))
+
+
+def squared(made: np.ndarray, reference: np.ndarray, names) -> np.ndarray:
+    """Turn about gravity (row vectors, ``p @ R``) that faces ``made`` the way ``reference`` was squared to the world.
+
+    The fit follows the pictures, whose estimated camera leaves the whole body and its bar a few degrees askew.
+    Only a body whose left-right line is level has a heading; a larger difference is not a squaring error.
+    """
+    headings = []
+    for joints in (made, reference):
+        across = np.median(sum(joints[:, names.index(f"left_{n}")] - joints[:, names.index(f"right_{n}")]
+                               for n in ("hip", "shoulder", "foot")), axis=0)
+        if abs(across[1]) > .5 * np.linalg.norm(across):
+            return np.eye(3)
+        headings.append(np.arctan2(across[0], across[2]))
+    turn = (headings[1] - headings[0] + np.pi) % (2 * np.pi) - np.pi
+    if abs(turn) > np.radians(20):
+        return np.eye(3)
+    return Rotation.from_euler("y", turn).as_matrix().T
+
+
+def implement_in_body(joints: np.ndarray, names, held: np.ndarray, objects) -> float:
+    """Metres the shaft of a held bar or dumbbell reaches into the head, trunk or a leg (arms hold it, so not them)."""
+    shafts = [o for o in objects if o["kind"] in ("DUMBBELL", "BARBELL")]
+    handles = {}
+    for k, obj in enumerate(shafts):  # the simulated implements come first, in the scene's order
+        shaft = min(obj["parts"], key=lambda p: p["radius"])  # not the plates: their rims rest against a body
+        half = max(abs(shaft[end][0]) for end in ("start", "end"))
+        centre, axis = held[:, k, :3], held[:, k, 3:] / np.linalg.norm(held[:, k, 3:], axis=1, keepdims=True)
+        handles[k] = Handle(centre - axis * half, centre + axis * half, centre, shaft["radius"])
+    if not handles:
+        return 0.
+    return max(0., -float(obstacle_gaps(joints, names, handles, False).min()))
 
 
 def _turned(objects, turn) -> tuple:
@@ -87,7 +136,9 @@ def checks(motion: Motion) -> tuple[Check, ...]:
     fell = m["fell"]
     penetration = m["worst_penetration_cm"] / 100
     violation = m["joint_range_violation_deg"]
+    inside = m.get("implement_in_body_cm", 0.) / 100
     return (
+        Check("physics_implement_in_body_m", inside <= LIMB_PENETRATION_LIMIT_M, inside, LIMB_PENETRATION_LIMIT_M, OWNER),
         Check("physics_stays_up", fell is None, 0. if fell is None else float(fell["t"]), 0., OWNER),
         Check("physics_solver", m["qp_infeasible_steps"] == 0, float(m["qp_infeasible_steps"]), 0., OWNER),
         Check("physics_penetration_m", penetration <= PENETRATION_LIMIT_M, penetration, PENETRATION_LIMIT_M, OWNER),

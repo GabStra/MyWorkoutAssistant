@@ -387,6 +387,10 @@ class Model:
                         # apart on the handle as the input has them
                         palm = [J0[ix[s + '_wrist']] * .4 + J0[ix[s + '_hand']] * .6 for s in ('left', 'right')]
                         d = min(d, max(float(np.linalg.norm(palm[0] - palm[1])) - 2 * GRIP_INSET, 2 * GRIP_INSET))
+                    elif kind == 'BARBELL' and spec.get('bar_grip_m'):
+                        # likewise on a bar: the drawn grips are the kinematic seed's, and hands set closer on the bar
+                        # than the fitted motion has them leave the elbows bent where the arms should be straight
+                        d = max(spec['bar_grip_m'] - 2 * GRIP_INSET, 2 * GRIP_INSET)
                     axis = np.array([-1. if side == 'left' else 1., 0, 0])
                     grip = pos.copy()
                     pos = grip + axis * d / 2
