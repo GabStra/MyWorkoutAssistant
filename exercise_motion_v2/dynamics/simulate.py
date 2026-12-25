@@ -402,7 +402,7 @@ def implement_depth(held, sizes, pads):
     and axes, ``sizes`` their (half length, end radius), ``pads`` rows of top-face centre, quaternion, half sizes."""
     worst, turn = 0., np.linspace(0, 2 * np.pi, 24, endpoint=False)
     for pad in pads:
-        R, half = Rot.from_quat(pad[[4, 5, 6, 3]]).as_matrix(), pad[7:10]
+        R, half = Rot.from_quat(pad[3:7]).as_matrix(), pad[7:10]     # xyzw, as ``pads_of`` gives it
         centre = pad[:3] - R[:, 1] * half[1]
         for k, (length, radius) in enumerate(sizes):
             x, axis = held[:, k, :3], held[:, k, 3:] / np.linalg.norm(held[:, k, 3:], axis=1)[:, None]
