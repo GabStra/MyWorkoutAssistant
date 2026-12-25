@@ -1,0 +1,143 @@
+"""Physics motion generator: smooth periodic fit of the evidence, then a whole-body controller simulated in MuJoCo.
+
+``generate`` returns the simulated motion in the pipeline's own frame. It decides nothing about acceptance beyond the
+facts in ``checks``: a fall, solver failure or broken limit is a failed check, never a silent result.
+Seam for extensions (contacts, dynamics, equipment): ``scene.py`` builds supports and implements, ``humanoid.py`` the
+body, ``reference.py`` the contact schedule, ``control.py`` the controller.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+from ..contracts import Check
+from ..physics.support import PENETRATION_LIMIT_M
+from .quality import posture
+from .scene import spec_from_payload
+from .simulate import CYCLES, run_balance
+from .smooth import FitInput, fit_motion
+
+OWNER = "dynamics"
+RANGE_LIMIT_DEG = 1.0  # the controller keeps joints inside their range; more than this is a solver failure
+
+
+@dataclass(frozen=True)
+class Motion:
+    """The simulated motion, in the frame of the candidate's kinematic fit."""
+    joints: np.ndarray      # (T,24,3)
+    implements: np.ndarray  # (T,n,6): centre and axis of each simulated dumbbell or bar
+    foot_sides: np.ndarray  # (T,2,3): drawn shoe side axis, left and right
+    pads: np.ndarray        # (p,10): top-face centre, quaternion xyzw, half sizes of each support as simulated
+    smooth: np.ndarray      # (T,24,3): the controller's input
+    floor_y: float
+    metrics: dict
+    smooth_info: dict
+    anchors: dict = field(default_factory=dict)   # where each side's strap or cable is fixed, as simulated
+    fixtures: tuple = ()                          # drawn equipment fixed to the room (bar, sled and rails)
+
+
+def generate(inp: FitInput, *, cycles: int = CYCLES) -> Motion:
+    candidate = inp.candidate
+    pose, clip = candidate.pose, candidate.clip
+    smooth = fit_motion(inp)
+    turn = np.asarray(smooth["world_rotation"])
+    spec = spec_from_payload(
+        candidate.meta["render"], list(pose.joint_names), candidate.fit.joints, equipment=pose.equipment,
+        bar_position=pose.bar_position, ground_contact=clip.ground_contact,
+        stands=any(c.surface == "floor" for c in candidate.fit.contacts), load_kg=clip.load_kg, bar_kg=clip.bar_kg)
+    out = run_balance(smooth["joints"], candidate.fit.joints, list(pose.joint_names), inp.times, spec, inp.contacts,
+                      turn, inp.floor, cycles=cycles)
+    # back from the turned frame the generator works in: p_turned = p @ turn.T
+    held = out["implements"]
+    held = np.concatenate([held[..., :3] @ turn, held[..., 3:] @ turn], axis=-1)
+    pads = out["pads"].copy()
+    if len(pads):
+        pads[:, :3] = pads[:, :3] @ turn
+        pads[:, 3:7] = (Rotation.from_matrix(turn.T) * Rotation.from_quat(pads[:, 3:7])).as_quat()
+    anchors = {side: np.asarray(a) @ turn for side, a in out["equipment"]["anchors"].items()}
+    return Motion(out["joints"] @ turn, held, out["foot_sides"] @ turn, pads, smooth["joints"] @ turn, inp.floor,
+                  out["metrics"], smooth["info"], anchors, _turned(out["equipment"]["fixed"], turn))
+
+
+def _turned(objects, turn) -> tuple:
+    """Scene objects from the generator's turned frame back into the fit frame."""
+    back = Rotation.from_matrix(turn.T)
+    return tuple(dict(o, poses=[dict(translation=(np.asarray(p["translation"]) @ turn).tolist(),
+                                     quaternionXYZW=(back * Rotation.from_quat(p["quaternionXYZW"])).as_quat().tolist())
+                                for p in o["poses"]]) for o in objects)
+
+
+def checks(motion: Motion) -> tuple[Check, ...]:
+    m = motion.metrics
+    fell = m["fell"]
+    penetration = m["worst_penetration_cm"] / 100
+    violation = m["joint_range_violation_deg"]
+    return (
+        Check("physics_stays_up", fell is None, 0. if fell is None else float(fell["t"]), 0., OWNER),
+        Check("physics_solver", m["qp_infeasible_steps"] == 0, float(m["qp_infeasible_steps"]), 0., OWNER),
+        Check("physics_penetration_m", penetration <= PENETRATION_LIMIT_M, penetration, PENETRATION_LIMIT_M, OWNER),
+        Check("physics_joint_range_deg", violation <= RANGE_LIMIT_DEG, violation, RANGE_LIMIT_DEG, OWNER),
+    )
+
+
+def notes(motion: Motion) -> list[str]:
+    """What the simulation assumed or exceeded; reported with the candidate."""
+    m = motion.metrics
+    out = [f"physics_assumed:{row}" for row in (*m["assumed"], *m["unsupported_equipment"])]
+    if m["torque_peak_fraction_max"] > 1:
+        out.append(f"above_realistic_strength:{m['torque_peak_fraction_max']:.2f}x:"
+                   + "+".join(sorted(n for n, f in m["torque_peak_fraction"].items() if f > 1)))
+    if m["fell"]:
+        out.append(f"physics_fall:{m['fell']['why']}@{m['fell']['t']}s")
+    return out
+
+
+def drawn_pads(pads: list, motion: Motion) -> list:
+    """The inferred pads moved to where the body really rested on them. Unchanged when the numbers differ."""
+    if not len(motion.pads) or len(pads) != len(motion.pads):
+        return pads
+    out = []
+    for pad in pads:
+        row = min(motion.pads, key=lambda row: np.linalg.norm(row[:3] - pad.center))
+        out.append(replace(pad, center=row[:3], axes=Rotation.from_quat(row[3:7]).as_matrix(), half_x=float(row[7]),
+                           half_z=float(row[9])))
+    return out
+
+
+def draw(payload: dict, motion: Motion, shift: np.ndarray) -> None:
+    """Make the payload show what was simulated: implements, anchors, fixtures and shoe sides. ``shift`` is the payload's centring of the
+    motion. Supports are passed in before the scene is drawn (``drawn_pads``)."""
+    scene = (payload.get("equipmentConstraints") or {}).get("scene") or {}
+    objects = scene.get("objects", [])
+    held = sorted((o for o in objects if o["kind"] in ("DUMBBELL", "BARBELL")), key=lambda o: sorted(o["contacts"])[0])
+    if len(held) != motion.implements.shape[1]:
+        raise ValueError(f"payload draws {len(held)} implements, the simulation had {motion.implements.shape[1]}")
+    for k, item in enumerate(held):
+        item["poses"] = [
+            dict(translation=(row[:3] + shift).tolist(), quaternionXYZW=Rotation.align_vectors(
+                [row[3:] / np.linalg.norm(row[3:])], [[1, 0, 0]])[0].as_quat().tolist())
+            for row in motion.implements[:, k]]
+    for item in objects:
+        sides = sorted({k.split("_")[0] for k in item.get("contacts", {})} & set(motion.anchors))
+        if sides and item.get("tetherAnchor") is not None:
+            item["tetherAnchor"] = (np.mean([motion.anchors[s] for s in sides], axis=0) + shift).tolist()
+    if motion.fixtures:
+        count = len(payload["frames"])
+        constraints = payload.get("equipmentConstraints") or {}
+        scene = constraints.get("scene") or dict(version=1, provenance="inferred", objects=[])
+        added = [dict(o, poses=[dict(p, translation=(np.asarray(p["translation"]) + shift).tolist()) for p in
+                                (o["poses"] if len(o["poses"]) in (1, count) else
+                                 [o["poses"][i % len(o["poses"])] for i in range(count)])])
+                 for o in motion.fixtures]
+        payload["equipmentConstraints"] = dict(constraints, scene=dict(scene, objects=[*scene["objects"], *added]))
+    # the drawn shoe cannot derive its side when the foot points up: take it from the simulated foot body
+    for t, frame in enumerate(payload["frames"]):
+        for s, side in enumerate(("left", "right")):
+            forward = np.array(frame["shoeOrientation"][side]["forward"])
+            v = motion.foot_sides[t, s]
+            v = v - forward * (v @ forward)
+            v = (v / np.linalg.norm(v)).tolist()
+            frame["shoeOrientation"][side]["side"] = v
+            frame["boneSides"][f"{side}_ankle->{side}_foot"] = v

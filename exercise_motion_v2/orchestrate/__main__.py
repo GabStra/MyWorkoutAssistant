@@ -26,7 +26,7 @@ from ..publish.library import ROLES
 from .clips import NoUsableLoop, load_clips, reconstruct_with
 from .emit import emit_run, slugify, winner_fields
 from .package import package_winner
-from .generate import REVIEW_SKIPPED, current_review
+from .generate import REVIEW_SKIPPED, add_motion_argument, current_review
 from .legacy import run_legacy
 from .pipeline import Pipeline, RunResult, StageSet
 from .policy import (EXIT_INSUFFICIENT_STORAGE, EXIT_INTERRUPTED, EXIT_OK, EXIT_REJECTED, EXIT_USAGE, Policy)
@@ -37,10 +37,11 @@ MANIFEST = "v2_manifest.json"
 DEFAULT_STAGES = "exercise_motion_v2.orchestrate.stagefactory:build_stages"
 
 
-def load_stages(spec: str, inputs: dict[str, str], cache: StageRunner | None = None) -> StageSet:
+def load_stages(spec: str, inputs: dict[str, str], cache: StageRunner | None = None,
+                motion: str = "physics") -> StageSet:
     mod, _, fn = spec.partition(":")
     factory = getattr(importlib.import_module(mod), fn or "build_stages")
-    out = factory(inputs, cache=cache) if spec == DEFAULT_STAGES else factory(inputs)
+    out = factory(inputs, cache=cache, motion=motion) if spec == DEFAULT_STAGES else factory(inputs)
     if not isinstance(out, StageSet):
         raise TypeError(f"{spec} must return StageSet")
     return out
@@ -91,7 +92,7 @@ def run_command(a: argparse.Namespace, legacy_args: list[str]) -> int:
             if sha(json.loads(Path(a.package).read_text())) != clips[0].contract_sha:
                 raise ValueError("packaging contract differs from generation contract")
         cache = cache or StageRunner(analysis_dir)
-        stages = load_stages(a.stages, inputs, cache)
+        stages = load_stages(a.stages, inputs, cache, **({} if a.motion == "physics" else {"motion": a.motion}))
     except NoUsableLoop as exc:
         print(f"rejected: {exc}", file=sys.stderr)
         return EXIT_REJECTED
@@ -143,6 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     run = sub.add_parser("run")
     run.add_argument("--known-gap", action="append", default=[], help="recorded with the packaged member")
     run.add_argument("--clips-json", required=True)
+    add_motion_argument(run)
     run.add_argument("--stages", default=DEFAULT_STAGES, help="module:factory(inputs) returning StageSet")
     run.add_argument("--backend", help="module:factory -> (backend, body_model_root); enables video_path entries")
     run.add_argument("--work-dir", help="reconstruction work dir (default <out>/reconstruction)")

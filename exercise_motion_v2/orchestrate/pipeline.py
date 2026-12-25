@@ -9,6 +9,7 @@ Conventions (what real v2 stages must satisfy):
   validate(pose, fit, report, clip=, meta=) -> Verdict
   render(candidate)                     -> JSON-able dict (stored in candidate.meta["render"])
   select(candidates)                    -> Candidate     (owner of ranking/score)
+  generate(winner)                      -> Candidate     (optional: the delivered motion; its verdict adds its checks)
 """
 from __future__ import annotations
 
@@ -45,6 +46,7 @@ class StageSet:
     initialize: Callable[..., Any] | None = None
     target: Callable[..., Any] | None = None
     restart: Callable[..., Any] | None = None   # a smoother loop restart of an accepted fit
+    generate: Callable[..., Any] | None = None  # motion generator run on the winner (dynamics)
 
 
 @dataclass
@@ -102,7 +104,7 @@ class Pipeline:
         self.gate = ResourceGate(Path(cache_dir) / "locks", policy.cpu_slots, policy.gpu_wait_s)
         self.records: list[StageRecord] = []
         names = ("source", "fit", "physics", "validate", "render", "select") + (("support",) if stages.support else ())
-        names += tuple(n for n in ("target", "initialize", "restart") if getattr(stages, n))
+        names += tuple(n for n in ("target", "initialize", "restart", "generate") if getattr(stages, n))
         self._stage = {n: Stage(n, getattr(stages, n), stages.versions.get(n, "1")) for n in names}
 
     def _call(self, name: str, label: str, tries: int, *inputs: Any, **settings: Any) -> Any:
@@ -238,6 +240,24 @@ class Pipeline:
             self.records.extend(row[3])
         return sorted(rows, key=lambda row: row[0])
 
+    def _generate(self, winner: Candidate, cands: list[Candidate], failures: list[StageError]) -> Candidate | None:
+        """Replace the winner with its generated motion. A generator that fails or whose motion fails its checks
+        leaves no winner: the kinematic motion is never delivered in its place."""
+        label = winner.meta["label"]
+        try:
+            made = self._call("generate", label, 0, winner)
+        except StageError as exc:
+            failures.append(exc)
+            return None
+        cands[next(i for i, c in enumerate(cands) if c.meta["label"] == label)] = made
+        if made.verdict.accepted:
+            return made
+        failed = tuple(c for c in made.verdict.checks if not c.passed)
+        self.records[-1].failed_checks = failed
+        failures.append(StageError("generate", label, RuntimeError(
+            "motion failed " + ", ".join(f"{c.name}={c.value:g}" for c in failed))))
+        return None
+
     def run(self, clips: list[SourceClip]) -> RunResult:
         cands: list[Candidate] = []
         failures: list[StageError] = []
@@ -256,4 +276,6 @@ class Pipeline:
                 winner = self._call("select", "all", 0, accepted)
             except StageError as exc:
                 failures.append(exc)
+        if winner and self.stages.generate:
+            winner = self._generate(winner, cands, failures)
         return RunResult(winner, cands, failures, self.records, notes)

@@ -63,6 +63,14 @@ def default_three_module() -> Path:
     return Path(cache) / THREE_FILE
 
 
+MOTIONS = ("physics", "kinematic")
+
+
+def add_motion_argument(parser) -> None:
+    parser.add_argument("--motion", choices=MOTIONS, default=MOTIONS[0],
+                        help="physics: the simulated movement; kinematic: the previous fitted one")
+
+
 def add_review_arguments(parser) -> None:
     parser.add_argument("--three-module", type=Path, default=default_three_module(),
                         help=f"{THREE_FILE} used to render the output review")
@@ -169,6 +177,8 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--contract", required=True, type=Path, help="approved return-to-start definition")
     parser.add_argument("--accessory-kind", action="append", default=[], metavar="ID=KIND")
     parser.add_argument("--acting-side", choices=("left", "right"))
+    parser.add_argument("--load-kg", type=float, help="planned weight held (default: assumed and reported)")
+    parser.add_argument("--bar-kg", type=float, help="planned empty bar weight")
     parser.add_argument("--video", type=Path, nargs="+",
                         help="use these local videos instead of discovery; several are tried most suitable first")
     parser.add_argument("--start-s", type=float, default=0.0)
@@ -186,6 +196,7 @@ def register_parser(subparsers) -> None:
     parser.add_argument("--role", default="primary")
     parser.add_argument("--no-package", action="store_true")
     add_review_arguments(parser)
+    add_motion_argument(parser)
     parser.add_argument("--prepared-only", action="store_true",
                         help="use only already reconstructed sources (the batch launcher owns the GPU)")
     parser.add_argument("--defer-review", action="store_true",
@@ -447,6 +458,9 @@ def _entry_base(a) -> dict:
         base["accessory_kinds"] = dict(item.split("=", 1) for item in a.accessory_kind)
     if a.acting_side:
         base["acting_side"] = a.acting_side
+    for name in ("load_kg", "bar_kg"):
+        if value := getattr(a, name, None):
+            base[name] = value
     return base
 
 
@@ -751,7 +765,7 @@ def _run_stages(a, clips: list[dict], *extra: str) -> int:
     manifest.write_text(json.dumps(clips, indent=2), encoding="utf-8")
     from .__main__ import main
     return main(["run", "--clips-json", str(manifest), "--cache-dir", str(a.out_dir / "cache"),
-                 "--out-dir", str(a.out_dir / "output"), "--cycles", str(a.cycles), *extra])
+                 "--out-dir", str(a.out_dir / "output"), "--cycles", str(a.cycles), "--motion", a.motion, *extra])
 
 
 def _fit(a, contract: dict, clips: list[dict], unused: list[str] = ()) -> tuple[int, str]:

@@ -13,6 +13,19 @@ Current status for every session. Details and cutover conditions are in [replace
 - Claim zero replaced legacy lines until differential evidence proves otherwise.
 - CPU replays: `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 CUDA_VISIBLE_DEVICES=''`. Serialize timed and GPU runs.
 
+## Physics motion generator (2026-12-25)
+
+- `exercise_motion_v2/dynamics/` is the generator of the live path: `orchestrate generate/run` uses it by default
+  (`--motion kinematic` restores the previous path). A failed physics check leaves no winner.
+- Smooth fit: the jerk penalty widens stepwise (x2, 4, 10) only while a moving elbow or knee loses observed bend
+  that a wider penalty gives back (the project's 85 % rule).
+- Strap anchors are solved from the movement and drawn where simulated. Fixed bar, sled and restraint are supported
+  by the generator, but the pipeline does not emit those equipment kinds yet.
+- Verified: 16/16 cached movements stay up (replay through the generator); `tests/motion_v2` 408 passed, 1 known
+  incline source-parity failure.
+- Open: single-arm row elbow reaches 93 deg at the top against 84 in the source; incline hips gap, skull-crusher
+  head gap and shin lean; fast movements (momentum work not applied; flight unsupported).
+
 ## Current state
 
 - Last full run (16 exercises, 818 s, fresh output folder): 9 passed. Failing then: skull crusher, dead bug, side plank, split squat, floor press, ring row, Pallof press.

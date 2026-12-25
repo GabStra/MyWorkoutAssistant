@@ -1,0 +1,460 @@
+"""Build the simulated scene for one smooth motion, run the controller on it, measure and resample the result."""
+import time
+
+import mujoco
+import numpy as np
+from scipy.spatial.transform import Rotation as Rot
+
+from ..contracts import SMPL_NAMES
+from ..physics.clearance import drawn_body
+from ..physics.drawn_body import _surface_samples
+from .control import simulate
+from .humanoid import DRAWN_DEPTH, FIXTURES, Model, Skeleton, vec
+from .reference import build_reference, fk
+
+DT = .0005  # s, simulation step
+CYCLES = 4  # loops simulated; the last one is the result
+NAMES = list(SMPL_NAMES)
+TRACK = ['pelvis', 'neck', 'head', 'left_wrist', 'right_wrist', 'left_elbow', 'right_elbow', 'left_knee', 'right_knee',
+         'left_ankle', 'right_ankle']
+
+
+def fit_pads(M, spec, J, ix):
+    """drawn pads go where this input rests on them: top face at the pad's support depth below its joints, and wide
+    enough to carry them (both recorded in M.moved_cm)."""
+    pads = [o for o in spec['objects'] if o['kind'] == 'BENCH']
+    M.pad_fit = []
+    held = [g for g in M.supports if not g.get('name').startswith('restraint')]
+    if len(pads) != len(held):
+        M.assumed.append(f'ASSUMED pads left as drawn: {len(M.supports)} geoms for {len(pads)} pad objects')
+        return
+    for o, g in zip(pads, [g for g in M.supports if not g.get('name').startswith('restraint')]):
+        js = [J[:, ix[j]] for j in o.get('supportJoints') or () if j in ix]
+        if not js:
+            continue
+        c = np.fromstring(g.get('pos'), sep=' ')
+        half = np.fromstring(g.get('size'), sep=' ')
+        q = np.fromstring(g.get('quat'), sep=' ')
+        R = Rot.from_quat(q[[1, 2, 3, 0]]).as_matrix()
+        thin = int(np.argmin(half))
+        n = R[:, thin] * (1 if R[1, thin] >= 0 else -1)
+        # the top face goes where the drawn body's surface is under each carried joint
+        # (a foot resting on its instep keeps the given depth). The joint needing the lowest top sets it: nothing is
+        # pushed up into the others, they come down onto it
+        depth = [o.get('supportDepthMeters', 0) if j.endswith(('ankle', 'foot')) else DRAWN_DEPTH.get(j.split('_')[-1], o.get('supportDepthMeters', 0))
+                 for j in o.get('supportJoints') or () if j in ix]
+        lift = float(min(np.median((x - c) @ n) - d for x, d in zip(js, depth))) - half[thin]
+        c = c + lift * n
+        local = np.array([np.median((x - c) @ R, axis=0) for x in js])
+        lo, hi = np.minimum(-half, local.min(0) - .06), np.maximum(half, local.max(0) + .06)  # grow only that side
+        lo[thin], hi[thin] = -half[thin], half[thin]
+        c = c + R @ ((lo + hi) / 2)
+        wide = (hi - lo) / 2
+        # a pad must not cut through a limb it does not carry: trim the edge nearest to that limb
+        held = set(o.get('supportJoints') or ())
+        free = [(a, b) for a, b in (('hip', 'knee'), ('knee', 'ankle')) ]
+        for side in ('left', 'right'):
+            for a, b in free:
+                a, b = f'{side}_{a}', f'{side}_{b}'
+                if a in held or b in held:
+                    continue
+                for f in (.5, .75, 1.):
+                    local = (J[:, ix[a]] * (1 - f) + J[:, ix[b]] * f - c) @ R
+                    inside = (np.abs(local) < wide + .07).all(1)
+                    if inside.mean() < .2:
+                        continue
+                    p = np.median(local[inside], axis=0)
+                    cut = {(k, s): wide[k] - (s * p[k] - .07) for k in range(3) if k != thin for s in (-1, 1)}
+                    carried = np.array([np.median((x - c) @ R, axis=0) for x in js])
+                    ok = {(k, s): v for (k, s), v in cut.items() if (s * carried[:, k] + .04 <= wide[k] - v).all()}
+                    if not ok:
+                        M.assumed.append(f'UNSUPPORTED pad {o.get("surfaceId")}: overlaps the free {a}-{b} and cannot be trimmed')
+                        continue
+                    (k, s), v = min(ok.items(), key=lambda kv: kv[1])
+                    if v > 0:
+                        wide[k] -= v / 2
+                        c = c - s * R[:, k] * v / 2
+        g.set('pos', vec(c))
+        g.set('size', vec(wide))
+        k = mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_GEOM, g.get('name'))
+        M.m.geom_pos[k], M.m.geom_size[k] = c, wide
+        M.pad_fit.append(dict(pad=o.get('surfaceId'), lifted_cm=round(100 * lift, 1), widened_cm=np.round(200 * (wide - half)).tolist()))
+
+
+def fixtures(spec, J, ix):
+    """geometry of equipment fixed to the room, from where the body that uses it is."""
+    at = lambda limb: J[:, ix[limb.split('_')[0] + '_wrist']] * .4 + J[:, ix[limb.split('_')[0] + '_hand']] * .6 \
+        if limb.endswith('hand') else (J[:, ix[limb.split('_')[0] + '_ankle']] + J[:, ix[limb]]) / 2 - [0, .05, 0]
+    for o in spec['objects']:
+        if o['kind'] == 'BAR':  # straight and level: one height and one depth for every hand on it
+            p = {limb: np.median(at(limb), axis=0) for limb in o['contacts']}
+            mid = np.mean(list(p.values()), axis=0)
+            axis = list(p.values())[0] - list(p.values())[-1]
+            axis = axis * [1, 0, 1] / np.linalg.norm(axis[[0, 2]])
+            o['points'] = {limb: (mid + axis * ((x - mid) @ axis)).tolist() for limb, x in p.items()}
+        elif o['kind'] == 'GUIDE':  # a straight rail along the way the limbs move
+            path = np.mean([at(limb) for limb in o['contacts']], axis=0)
+            axis = np.linalg.svd(path - path.mean(0))[2][0]
+            away = path.mean(0) - J[:, ix['pelvis']].mean(0)
+            o['axis'] = (axis * np.sign(axis @ away)).tolist()  # positive = pushing away from the trunk
+            p = {limb: np.median(at(limb), axis=0) for limb in o['contacts']}
+            mid = np.mean(list(p.values()), axis=0)
+            # one flat carriage: every limb on the same face (no offset along the rail) and the face not rolled
+            a = np.array(o['axis'])
+            across = (list(p.values())[0] - list(p.values())[-1]) * [1, 0, 1]
+            across -= a * (across @ a)
+            if np.linalg.norm(across) > 1e-3:
+                across /= np.linalg.norm(across)
+                p = {limb: mid + across * ((x - mid) @ across) for limb, x in p.items()}
+            o['points'] = {limb: x.tolist() for limb, x in p.items()}
+            if abs(o['axis'][1]) < .34:  # a flat rail has no gravity to resist with: a weight stack pulls back
+                o['resist_N'] = 9.81 * o.get('load_kg', 40.)
+        elif o['kind'] == 'RESTRAINT':  # a padded bar lying across the listed joints, on top
+            p = np.array([np.median(J[:, ix[j]], axis=0) for j in o['joints']])
+            mid = p.mean(0)
+            span = np.abs(p - mid).max(0) + .08
+            top = float(max(x[1] for x in p)) + .055 + .03 + .012  # the retargeted knees sit a little higher
+            o['pos'] = [mid[0], top, mid[2]]
+            o['half'] = [max(span[0], .06), .03, max(span[2], .06)]
+def drawn_samples(M, Q):
+    """{part: points of the DRAWN mesh} of the body in poses spread over the reference."""
+    J = np.array([joints(M, q, collars(M))[0] for q in Q[::max(len(Q) // 8, 1)]])
+    body = drawn_body(J, NAMES, loop=False)
+    out = {}
+    for t in range(len(J)):
+        for name, (v, faces) in body.frame(t).items():
+            out.setdefault(name, []).append(_surface_samples(v[faces]))
+    return out
+
+
+def settle_pads(M, spec, Q, limit=None):
+    """body and supports are decided together: each pad is laid against the drawn surface of what it carries, so it
+    touches and does not cut in. A pad that carries the back also takes the back's angle: trunk and head both rest."""
+    parts = drawn_samples(M, Q)
+    pads = [o for o in spec['objects'] if o['kind'] == 'BENCH']
+    M.pad_settle = []
+    for o, g in zip(pads, [g for g in M.supports if not g.get('name').startswith('restraint')]):
+        held = o.get('supportJoints') or ()
+        c, half, quat = (np.fromstring(g.get(k), sep=' ') for k in ('pos', 'size', 'quat'))
+        R = Rot.from_quat(quat[[1, 2, 3, 0]]).as_matrix()
+        thin = int(np.argmin(half))
+        n = R[:, thin] * (1 if R[1, thin] >= 0 else -1)
+        long, lat = sorted((k for k in range(3) if k != thin), key=lambda k: -half[k])
+        top = c + n * half[thin]
+        side = lambda j: j.split('_')[0] + '_' if j.split('_')[0] in ('left', 'right') else ''
+        names = []
+        for j in held:  # what rests: trunk, pelvis and thighs, or knee and shin, or the foot; a hand only if nothing else
+            part = j.split('_')[-1]
+            names += dict(spine3=['torso'], hip=['hips', side(j) + 'thigh'], knee=[side(j) + 'knee', side(j) + 'shin'],
+                          ankle=[side(j) + 'foot'], wrist=[side(j) + 'wrist', side(j) + 'hand']).get(part, [])
+        if any(j.endswith(('knee', 'ankle', 'hip', 'spine3')) for j in held):
+            names = [x for x in names if not x.endswith(('wrist', 'hand'))]
+        groups = [np.concatenate([x for name in names for x in parts.get(name, ())] or [np.zeros((0, 3))])]
+        if 'spine3' in held:  # the back lies along the pad: its two ends, low and high on the trunk, both rest
+            trunk = np.concatenate([x for name in ('torso', 'hips') for x in parts.get(name, ())])
+            d = trunk - top
+            trunk = trunk[(np.abs(d @ R[:, lat]) < half[lat] + .02) & (np.abs(d @ n) < .2) & (np.abs(d @ R[:, long]) < half[long] + .02)]
+            at = (trunk - top) @ R[:, long]
+            lo, hi = np.quantile(at, [.02, .98])
+            groups = [trunk[at < lo + (hi - lo) / 3], trunk[at > hi - (hi - lo) / 3]]
+
+        def lowest(angle):
+            turn = Rot.from_rotvec(R[:, lat] * angle).as_matrix()
+            m, u, v = turn @ n, turn @ R[:, long], R[:, lat]
+            out = []
+            for pts in groups:
+                d = pts - top
+                over = (np.abs(d @ u) < half[long] + .02) & (np.abs(d @ v) < half[lat] + .02) & (np.abs(d @ m) < .2)
+                out.append(float((d[over] @ m).min()) if over.any() else None)
+            return out, turn
+        angle = 0.
+        if len(groups) == 2 and all(x is not None for x in lowest(0.)[0]):
+            tries = np.radians(np.arange(-25, 25.01, .25))
+            miss = [abs(a[0] - a[1]) if None not in a else np.inf for a in (lowest(t)[0] for t in tries)]
+            angle = float(tries[int(np.argmin(miss))])
+        low, turn = lowest(angle)
+        low = [x for x in low if x is not None]
+        if not low:
+            continue
+        m = turn @ n
+        if limit is not None and abs(min(low)) > limit:  # the solved body would be left hanging or buried: keep the pad
+            M.pad_settle.append(dict(pad=o.get('surfaceId'), kept=True, off_cm=round(float(min(low)) * 100, 1)))
+            continue
+        c2 = top + m * (min(low) - half[thin])
+        q = Rot.from_matrix(turn @ R).as_quat()[[3, 0, 1, 2]]
+        g.set('pos', vec(c2))
+        g.set('quat', vec(q))
+        k = mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_GEOM, g.get('name'))
+        M.m.geom_pos[k], M.m.geom_quat[k] = c2, q
+        M.pad_settle.append(dict(pad=o.get('surfaceId'), turned_deg=round(float(np.degrees(angle)), 1), moved_cm=round(float(min(low)) * 100, 1)))
+
+
+def build(target, fit, names, times, spec, contacts, world_rotation, floor_y):
+    """(model, targets, fps, declared contacts) for one smooth motion.
+
+    ``target``: the smooth motion (T,24,3); ``fit``: the kinematic fit the supports and anchors were placed from;
+    both with ``names``. ``world_rotation`` is the yaw that turned the pipeline frame into ``target``'s frame.
+    ``spec``: ``scene.spec_from_payload``. ``contacts``: the pipeline's (joint, surface, start, end) rows."""
+    J, R, names = np.asarray(target), np.asarray(world_rotation), list(names)
+    assert len(J) == len(times), (len(J), len(times))
+    fps = (len(J) - 1) / float(times[-1] - times[0])
+    spec = dict(spec)
+    # supports and pulley anchors were placed from the kinematic fit: carry them over to where this input has the body
+    fit = np.asarray(fit) @ R.T
+    ix = {n: i for i, n in enumerate(names)}
+    def moved(js):
+        k = [ix[j] for j in js if j in ix]
+        return (J[:, k].mean((0, 1)) - fit[:, k].mean((0, 1))) if k else np.zeros(3)
+    bench = [j for o in spec['objects'] for j in o.get('supportJoints') or ()]
+    spec['bench_shift'] = moved(bench).tolist()
+    spec['anchor_shift'] = [moved([k.split('_')[0] + '_wrist' for k in o['contacts']]).tolist() if o.get('tetherAnchor') else None
+                            for o in spec['objects'] if o['kind'] not in ('BENCH', 'RACK') + FIXTURES]
+    fixtures(spec, J, ix)
+    sk = Skeleton(J, names)
+    M = Model(sk, floor_y, spec, R, dt=DT)
+    fit_pads(M, spec, J, ix)
+    targets = {n: J[:, i] for i, n in enumerate(names) if n in sk.p and 'collar' not in n}
+    declared = [tuple(row) for row in contacts]
+    for o in spec['objects']:  # what each drawn pad carries
+        declared += [(j, o.get('surfaceId', 'pad'), 0, len(J) - 1) for j in o.get('supportJoints') or ()]
+    M.axes = {}
+    held = [o for o in spec['objects'] if o['kind'] not in ('BENCH', 'RACK') + FIXTURES]
+    for o, (name, *_), kind in zip(held, M.implement_draw, M.implement_kind):
+        if kind == 'DUMBBELL' and len(o['contacts']) == 1:
+            q = np.array([p[3:] for p in o['poses']])
+            M.axes[name] = Rot.from_quat(q).apply([1, 0, 0]) @ R.T
+    M.world_rotation = R
+    M.moved_cm = dict(bench=np.round(100 * np.array(spec['bench_shift'])).tolist(),
+                      anchors=[None if a is None else np.round(100 * np.array(a)).tolist() for a in spec['anchor_shift']], pads=M.pad_fit)
+    if M.padded:  # body first, then the pads against it, and once more for what the new pads ask of the body
+        for _ in range(2):
+            settle_pads(M, spec, build_reference(M, targets, fps, declared, axes=M.axes)['Q'])
+    M.spec = spec
+    return M, targets, fps, declared
+
+
+def jerk(x, fps):
+    j = np.diff(x, 3, axis=0) * fps ** 3
+    return float(np.sqrt((j ** 2).sum(-1).mean()))
+
+
+def spine_deg(J):
+    """sagittal bend between pelvis-spine2 and spine2-neck, + = flexion (mean, worst 95 %)."""
+    u, v = J['spine2'] - J['pelvis'], J['neck'] - J['spine2']
+    lr = J['right_hip'] - J['left_hip']
+    lr = lr / np.linalg.norm(lr, axis=1)[:, None]
+    a = np.degrees(np.arctan2((np.cross(u, v) * lr).sum(1), (u * v).sum(1)))
+    return [round(float(np.median(a)), 1), round(float(np.percentile(np.abs(a), 95)), 1)]
+
+
+def implement_axis_error(M, Q, phase, T):
+    out = {}
+    for name, local, *_ in M.implement_draw:
+        if name not in getattr(M, 'axes', {}):
+            continue
+        k = mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_BODY, name)
+        err = []
+        for q, p in zip(Q, phase):
+            M.d.qpos[:] = q
+            mujoco.mj_kinematics(M.m, M.d)
+            c = abs(M.d.xmat[k].reshape(3, 3) @ local @ M.axes[name][int(p) % T])
+            err.append(np.degrees(np.arccos(min(c, 1))))
+        out[name] = round(float(np.mean(err)), 1)
+    return out
+
+
+def metrics(M, ref, sim, targets, fps):
+    F = sim['frames']
+    Q = np.array(F['q'])
+    t = np.array(F['t'])
+    period = sim['period']
+    # score the last simulated cycle
+    start = max(t[-1] - period, 0)
+    sel = t >= start - 1e-6
+    P, J, com = fk(M, Q[sel])
+    T = len(ref['Q'])
+    phase = (t[sel] % period) * fps
+    at = lambda x: np.stack([np.interp(phase, np.arange(T), x[:, k], period=T) for k in range(3)], 1)
+    err_ref = {j: np.linalg.norm(J[j] - at(ref['J'][j]), axis=1) for j in TRACK}
+    err_src = {j: np.linalg.norm(J[j] - at(targets[j]), axis=1) for j in TRACK}
+    util = sim['util'][-int(len(sim['util']) * min(1, period / max(sim['sim_s'], 1e-6))):]
+    names = [d[0] for d in M.dofs] + ['left_shoulder', 'right_shoulder']
+    peak = util.max(0)
+    sat = (util > .98).mean(0)
+    on = ref['on']
+    stance = np.flatnonzero(on.mean(0) > .95)
+    drift = {M.points[i][0]: float(np.linalg.norm(np.ptp(P[:, i][:, [0, 2]], axis=0))) for i in stance}
+    gaps = M.surface(P, M.pt_r)[0]
+    lift = {M.points[i][0]: float(np.percentile(gaps[:, i], 95)) for i in stance}
+    margin = np.array(F['margin'])[sel]
+    margin = margin[np.isfinite(margin)]
+    hv = M.hv
+    q = Q[sel][:, M.hq]
+    viol = float(np.degrees(np.maximum(M.lo - q, q - M.hi).max()))
+    keys = ('left_wrist', 'right_wrist', 'left_ankle', 'right_ankle', 'pelvis')
+    stack = lambda d: np.stack([d[j] for j in keys], 1)
+    res = dict(
+        spine_deg_input=spine_deg(targets), spine_deg_balanced_ref=spine_deg(ref['J']), spine_deg_sim=spine_deg(J),
+        implement_axis_error_deg=implement_axis_error(M, Q[sel], phase, T),
+        fell=sim['fell'], simulated_s=round(sim['sim_s'], 2), period_s=round(period, 2),
+        scored='last cycle' if not sim['fell'] else 'up to the fall',
+        err_to_balanced_ref_cm=round(float(np.mean([e.mean() for e in err_ref.values()])) * 100, 2),
+        err_to_balanced_ref_p95_cm=round(float(np.percentile(np.stack(list(err_ref.values())), 95)) * 100, 2),
+        err_to_source_cm=round(float(np.mean([e.mean() for e in err_src.values()])) * 100, 2),
+        err_per_joint_to_ref_cm={j: round(float(e.mean()) * 100, 1) for j, e in err_ref.items()},
+        jerk_sim=round(jerk(stack(J), 30), 1), jerk_ref=round(jerk(np.stack([at(ref['J'][j]) for j in keys], 1), 30), 1),
+        friction_slip_per_cycle_mm_max=max((v['net_mm'] for v in sim['slip'].values()), default=0),
+        friction_slip_speed_mm_s_max=max((v['mean_mm_s'] for v in sim['slip'].values()), default=0),
+        friction_slip_points=sim['slip'],
+        planted_point_drift_cm=round(max(drift.values(), default=0) * 100, 1),
+        planted_point_lift_cm_p95=round(max(lift.values(), default=0) * 100, 1),
+        worst_penetration_cm=round(float(-gaps.min()) * 100, 1),
+        cop_margin_cm=dict(min=round(float(margin.min()) * 100, 1), median=round(float(np.median(margin)) * 100, 1)) if len(margin) else None,
+        torque_peak_fraction_max=round(float(peak.max()), 2),
+        torque_peak_fraction={n: round(float(p), 2) for n, p in zip(names, peak) if p > .5},
+        torque_saturated_time_fraction={n: round(float(s), 3) for n, s in zip(names, sat) if s > .005},
+        joint_range_violation_deg=round(max(viol, 0), 1),
+        root_external_force='zero (asserted every control step)',
+        qp_infeasible_steps=sim['qp_fail'],
+        loop_seam_cm=None, runtime_s=round(sim['seconds'], 1), realtime_factor=round(sim['seconds'] / max(sim['sim_s'], 1e-6), 1))
+    if not sim['fell'] and t[-1] > period * 1.9:
+        first = (t >= t[-1] - 2 * period) & (t < t[-1] - period + 1e-6)
+        _, J0, _ = fk(M, Q[first])
+        n = min(len(J0['pelvis']), len(J['pelvis']))
+        res['loop_seam_cm'] = round(float(max(np.linalg.norm(J0[j][-n:] - J[j][-n:], axis=1).max() for j in keys)) * 100, 1)
+    return res
+
+
+def effort(M, sim):
+    """trunk counter-torque (side bend + twist) and total effort over the scored period; per-joint peak in Nm."""
+    u = sim['util'][-int(len(sim['util']) * min(1, sim['period'] / max(sim['sim_s'], 1e-6))):]
+    nm = np.abs(sim['taus'][-len(u):])
+    trunk = [k for k, (n, *_) in enumerate(M.dofs) if ('lumbar' in n or 'thoracic' in n) and n.split('_')[-1] in ('side', 'rot')]
+    peak = {n: round(float(nm[:, k].max())) for k, (n, *_) in enumerate(M.dofs)}
+    return dict(trunk_side_twist_torque_rms_Nm=round(float(np.sqrt((nm[:, trunk] ** 2).mean(0)).sum()), 2),
+                effort_sum_sq_fraction=round(float((u ** 2).sum(1).mean()), 3), torque_peak_Nm=peak,
+                warning_at_strength_limit=sorted(n for n, f in zip([d[0] for d in M.dofs] + ['left_shoulder', 'right_shoulder'], (u > .98).mean(0)) if f > .005))
+
+
+def joints(M, q, collar):
+    d = M.d; d.qpos[:] = q; mujoco.mj_kinematics(M.m, d)
+    b = M.bid['thorax']
+    J = np.array([M.joint_world(d, n) if n in M.sk.p else d.xpos[b] + d.xmat[b].reshape(3, 3) @ collar[n] for n in NAMES])
+    imps = []
+    for (name, axis, half, rad), kind in zip(M.implement_draw, M.implement_kind):
+        if kind not in ('DUMBBELL', 'BARBELL'):
+            continue
+        k = mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_BODY, name)
+        imps.append(np.r_[d.xpos[k], d.xmat[k].reshape(3, 3) @ axis])
+    return J, np.array(imps).reshape(-1, 6)
+def foot_sides(M, Q):
+    """(T,2,3) left/right drawn shoe side axis (toward the body's right) from the simulated foot bodies."""
+    out = []
+    for q in Q:
+        M.d.qpos[:] = q
+        mujoco.mj_kinematics(M.m, M.d)
+        out.append([-M.d.xmat[M.bid[s + '_foot']].reshape(3, 3)[:, 0] for s in ('left', 'right')])
+    return np.array(out)
+def collars(M):
+    p = M.sk.p
+    return {s + '_collar': (p['spine3'] + (p[s + '_shoulder'] - p['spine3']) * [.45, .7, .5]) - p['spine2'] for s in ('left', 'right')}
+def resample(M, sim, T, fps):
+    """the last simulated period (or all of it for stand), T samples, pose-interpolated so bones stay rigid."""
+    F = sim['frames']; t = np.array(F['t']); Q = np.array(F['q'])
+    at = np.maximum(t[-1] - sim['period'], t[0]) + np.arange(T) / fps
+    out = np.zeros((len(at), M.m.nq))
+    for n, a_t in enumerate(at):
+        k = int(np.clip(np.searchsorted(t, a_t) - 1, 0, max(len(t) - 2, 0)))
+        k1 = min(k + 1, len(t) - 1)
+        x = float(np.clip((a_t - t[k]) / max(t[k1] - t[k], 1e-9), 0, 1))
+        dq = np.zeros(M.m.nv); mujoco.mj_differentiatePos(M.m, dq, 1.0, Q[k], Q[k1])
+        q = Q[k].copy(); mujoco.mj_integratePos(M.m, q, dq, x); out[n] = q
+    return np.array([joints(M, q, collars(M))[0] for q in out]), out, at - at[0]
+
+
+def drawn_equipment(M, Q):
+    """what the renderer must draw so that it matches the physics, in the simulation's world frame: strap and
+    pulley anchors by side, pads, fixed bars, and each carriage where the simulation had it."""
+    from scipy.spatial.transform import Rotation
+    anchors = {}
+    for host, _, anchor, _ in M.cables:
+        anchors[host.split('_')[0]] = np.asarray(anchor).tolist()
+    for s in M.straps:
+        anchors[s['body'].split('_')[0]] = np.asarray(s['anchor']).tolist()
+    still = lambda pos, quat=(0, 0, 0, 1): [dict(translation=list(map(float, pos)), quaternionXYZW=list(map(float, quat)))]
+    box = lambda h, role: dict(shape='box', role=role, start=[-float(v) for v in h], end=[float(v) for v in h], radius=0)
+    rod = lambda a, b, r, role='frame': dict(shape='cylinder', role=role, start=list(map(float, a)), end=list(map(float, b)), radius=r)
+    pads, fixed = [], []
+    for g in M.supports:
+        c, h, q = (np.fromstring(g.get(k), sep=' ') for k in ('pos', 'size', 'quat'))
+        quat = q[[1, 2, 3, 0]]
+        if g.get('name').startswith('restraint'):  # drawn as the roller it is
+            axis = int(np.argmax(h))
+            e = np.eye(3)[axis] * h[axis]
+            pads.append(dict(kind='RACK', contacts={}, parts=[rod(-e, e, .05, 'pad')], poses=still(c)))
+        else:
+            pads.append(dict(kind='BENCH', contacts={}, parts=[box(h, 'pad')], poses=still(c, quat)))
+    for f in M.guide_draw:
+        pts = np.array(list(f['points'].values()))
+        mid = pts.mean(0)
+        if f['kind'] == 'BAR':
+            u = pts[0] - pts[-1]
+            u = u / np.linalg.norm(u)
+            half = np.linalg.norm(pts[0] - pts[-1]) / 2 + .2
+            parts = [rod(-u * half, u * half, .016, 'grip')]
+            parts += [rod(u * half * s, u * half * s + [0, .25, 0], .025) for s in (-1, 1)]
+            fixed.append(dict(kind='RACK', contacts={}, parts=parts, poses=still(mid)))
+            continue
+        axis = f['axis']
+        across = pts[0] - pts[-1]
+        across = across - axis * (across @ axis)
+        across /= np.linalg.norm(across)
+        R = np.column_stack([across, axis, np.cross(across, axis)])
+        quat = Rotation.from_matrix(R).as_quat()
+        g = next(g for g in M.guides if g['name'] == f['name'])
+        travel = Q[:, g['qadr']]
+        half = [np.linalg.norm(pts[0] - pts[-1]) / 2 + .15, .02, .18]
+        face = mid + axis * .025
+        fixed.append(dict(kind='RACK', contacts={}, parts=[box(half, 'weight')],
+                          poses=[still(face + axis * t, quat)[0] for t in travel]))
+        under = np.cross(axis, across)
+        under = under * -np.sign(under[1] + 1e-9)
+        rails = [rod(mid + across * s * half[0] + under * .2 - axis * .5, mid + across * s * half[0] + under * .2 + axis * .6, .025)
+                 for s in (-1, 1)]
+        fixed.append(dict(kind='RACK', contacts={}, parts=rails, poses=still((0, 0, 0))))
+    return dict(anchors=anchors, pads=pads, fixed=fixed)
+def pads_of(M):
+    """the supports the body really rested on: (centre of the top face, quaternion xyzw, half sizes) each."""
+    out = []
+    for g in M.supports:
+        c, half, q = (np.fromstring(g.get(k), sep=' ') for k in ('pos', 'size', 'quat'))
+        R = Rot.from_quat(q[[1, 2, 3, 0]]).as_matrix()
+        out.append(np.r_[c + R[:, 1] * half[1], q[[1, 2, 3, 0]], half])
+    return np.array(out).reshape(-1, 10)
+
+
+
+
+def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor_y, cycles=CYCLES) -> dict:
+    """Simulate the whole body under the controller. Everything returned is in ``target``'s frame."""
+    started = time.time()
+    M, targets, fps, declared = build(target, fit, names, times, spec, contacts, world_rotation, floor_y)
+    ref = build_reference(M, targets, fps, declared, axes=M.axes)
+    if M.padded:  # last word: the pads lie against the body that is actually simulated
+        settle_pads(M, M.spec, ref['Q'], limit=.01)
+    sim = simulate(M, ref, fps, cycles=cycles)
+    if not len(sim['frames']['q']):
+        raise ValueError('the simulation ended before its first frame')
+    res = metrics(M, ref, sim, targets, fps)
+    res.update(effort(M, sim))
+    res.update(cycles=cycles, reference=ref['info'], retarget_to_source_cm=round(ref['source_fit_cm'], 2),
+               contacts=ref['contacts'], loads=M.loads, assumed=M.assumed, cables_N=[round(c[3]) for c in M.cables],
+               strap_length_m=[round(s['length'], 3) for s in M.straps], two_hand_links=[link[4] for link in M.loops],
+               unsupported_equipment=M.unsupported, runtime_total_s=round(time.time() - started, 1))
+    _, Q, at = resample(M, sim, len(ref['Q']), fps)
+    frames = [joints(M, q, collars(M)) for q in Q]
+    held = np.array([f[1] for f in frames])
+    if not held.size:
+        held = np.zeros((len(at), 0, 6))
+    return dict(joints=np.array([f[0] for f in frames]), implements=held, foot_sides=foot_sides(M, Q),
+                pads=pads_of(M), equipment=drawn_equipment(M, Q), metrics=res)

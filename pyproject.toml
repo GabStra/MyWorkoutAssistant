@@ -43,6 +43,8 @@ motion = [
     "scenedetect>=0.7.1,<0.8",
     "ultralytics>=8.0",
     "yt-dlp>=2026.7.4",
+    "mujoco==4.2.0",
+    "proxsuite==0.8.4",
 ]
 
 [project.scripts]

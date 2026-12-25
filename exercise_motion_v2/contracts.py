@@ -99,6 +99,10 @@ class SourceClip:
     cable_handle: str | None = None  # declared 'single' handle held in both hands, else a bar or one each
     contacts: tuple = ()             # declared (part, count, on, onBodyPart, role, when) rows; see contacts.py
     ground_contact: str | None = None  # contract groundContactMode; the apps draw no floor for 'none'
+    moving_regions: tuple[str, ...] = ()  # contract primaryMovingRegions
+    motion_pattern: str | None = None     # contract observableMotionSpec.motionPattern
+    load_kg: float | None = None          # planned weight held; None: an assumed default, reported
+    bar_kg: float | None = None           # planned empty bar weight
 
 
 @dataclass(frozen=True)

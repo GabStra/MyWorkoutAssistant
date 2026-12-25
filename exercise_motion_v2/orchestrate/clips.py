@@ -137,6 +137,8 @@ def _bind_contract(entry: dict) -> None:
         entry["equipment"] = kinds
         entry["contract_sha"] = sha(contract)
         entry["ground_contact"] = contract.get("groundContactMode")
+        entry["moving_regions"] = tuple(contract.get("primaryMovingRegions") or ())
+        entry["motion_pattern"] = (contract.get("observableMotionSpec") or {}).get("motionPattern")
         for key, stated, field in (("anchorSide", "cableFrom", "anchor_side"),
                                    ("anchorLevel", "cableHeight", "anchor_level"),
                                    ("grip", "grip", "grip"), ("cableHandle", "cableHandle", "cable_handle")):

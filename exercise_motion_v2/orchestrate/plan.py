@@ -394,12 +394,37 @@ def _beside_model() -> tuple[int, ...]:
     return cards or (1,)
 
 
+def planned_loads(plan: dict) -> dict[str, list[str]]:
+    """``generate`` load arguments per definition id, from its first weighted set and that equipment's bar."""
+    bars = {e.get("id"): e.get("barWeight") for e in plan.get("equipments") or ()}
+    loads: dict[str, list[str]] = {}
+
+    def walk(node):
+        if isinstance(node, list):
+            for item in node:
+                walk(item)
+        elif isinstance(node, dict):
+            key, sets = node.get("exerciseDefinitionId"), node.get("sets")
+            if key and key not in loads and isinstance(sets, list):
+                weight = next((s["weight"] for s in sets if isinstance(s, dict) and s.get("weight")), None)
+                if weight:
+                    bar = bars.get(node.get("equipmentId"))
+                    loads[key] = [f"--load-kg={weight}", *([f"--bar-kg={bar}"] if bar else [])]
+            for value in node.values():
+                walk(value)
+
+    walk(plan)
+    return loads
+
+
 def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a, phased: bool = False) -> None:
     queue = []
     for definition in definitions:
         key = definition["id"]
         data, contract = contracts.get(definition["name"], (b"", None))
         status, reason, arguments = preflight(definition, contract, a, maps)
+        if status == "ready":
+            arguments += maps.get("load", {}).get(key, [])
         identity = _sha(data + json.dumps(arguments).encode())
         previous = rows.get(key, {})
         if status == "ready" and _still_complete(previous, identity, a.accept_no_visual_review):
@@ -601,7 +626,8 @@ def command(a: argparse.Namespace) -> int:
         if unknown:
             raise ValueError(f"not in the plan: {', '.join(sorted(unknown))}")
         contracts = load_contracts(a.contracts_dir)
-        maps = {"video": _read(a.video_map), "accessory": _read(a.accessory_map), "side": _read(a.acting_side_map)}
+        maps = {"video": _read(a.video_map), "accessory": _read(a.accessory_map), "side": _read(a.acting_side_map),
+                "load": planned_loads(plan)}
         rows = _read(a.out_dir / STATUS) if (a.out_dir / STATUS).exists() else {}
         lock = (a.out_dir / "plan.lock").open("w")
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

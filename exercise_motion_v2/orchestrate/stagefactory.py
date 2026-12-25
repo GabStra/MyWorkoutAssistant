@@ -8,13 +8,18 @@ owner package's sources, so editing any v2 stage module invalidates exactly that
 from __future__ import annotations
 
 import hashlib
+import json
 from dataclasses import asdict, replace
+from importlib import metadata as package_metadata
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
 import numpy as np
 
+from .. import dynamics
 from .. import physics as physics_pkg
+from ..dynamics.evidence import fit_input
+from ..dynamics.quality import gap_notes, pad_gaps, posture
 from ..alternation import alternation_check
 from ..hold import forearm_contacts, still_loop
 from ..source.support_tilt import level_on_supports
@@ -181,6 +186,8 @@ def payload_of(clip: SourceClip, pose: PoseTrack, fit, report, meta: dict, cycli
     if clip.equipment:
         handles = report.grip.handles if report.grip else {}
         pads = drawn_supports(pose, cyclic) if "BENCH" in clip.equipment else []
+        if motion := meta.get("motion"):  # draw the supports the body was simulated on
+            pads = dynamics.drawn_pads(pads, motion)
         # A bench nothing rests on has nothing to draw; validation records that it is missing.
         drawn = tuple(k for k in clip.equipment if k != "BENCH" or pads)
         if drawn:
@@ -196,10 +203,18 @@ def payload_of(clip: SourceClip, pose: PoseTrack, fit, report, meta: dict, cycli
     problems = validate_payload(payload)
     if problems:
         raise ValueError(f"render payload invalid: {problems[:3]}")
+    if motion := meta.get("motion"):
+        dynamics.draw(payload, motion, center_xz(points)[0, 0] - points[0, 0])
     payload["trunkSurfaceHeightM"] = trunk_surface_heights(
         [[frame["joints"][n] for n in payload["jointNames"]] for frame in payload["frames"]],
         payload["jointNames"], payload["renderFloorY"])
     return payload
+
+
+def plain(value):
+    """``value`` as plain JSON types, non-finite numbers as null (receipts are canonical JSON)."""
+    text = json.dumps(value, default=lambda v: v.tolist() if isinstance(v, (np.ndarray, np.generic)) else repr(v))
+    return json.loads(text, parse_constant=lambda _: None)
 
 
 def gate_measures(report, extra: tuple[Measure, ...]) -> tuple[Measure, ...]:
@@ -259,8 +274,11 @@ def divergence_deg(points, names, seconds, raw) -> dict[str, float]:
 
 
 def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidence: EvidenceFn | None = None,
-                 cyclic: bool = True, cache: StageRunner | None = None) -> StageSet:
-    """``inputs`` maps SourceClip.video_sha (sha256 of the raw reconstruction bytes) -> its path."""
+                 cyclic: bool = True, cache: StageRunner | None = None, motion: str = "physics") -> StageSet:
+    """``inputs`` maps SourceClip.video_sha (sha256 of the raw reconstruction bytes) -> its path.
+
+    ``motion``: "physics" delivers the simulated movement of the winning candidate (``dynamics``), "kinematic" the
+    fitted one. A replayed ``fit`` is always delivered as fitted."""
     sources: dict[tuple, Any] = {}
 
     def result_of(clip: SourceClip):
@@ -610,6 +628,35 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         technique += intent_checks(fit_result.joints, names, fps_of(pose), bearing)
         return Verdict(v.checks + technique, v.known_gaps + tuple(source_gaps), review)
 
+    def generated(cand: Candidate) -> Candidate:
+        """The winner's movement as simulated. The fitted motion it came from already passed the kinematic gates;
+        they are run again on the simulated one and reported, while the simulation's own checks decide."""
+        clip, pose = cand.clip, cand.pose
+        paths = source_paths(clip, inputs)
+        evidence = load_evidence(paths[1], paths[2], raw=clock_of(clip),
+                                 clock_path=paths[3] if len(paths) > 3 else None) if clip.registration_sha else None
+        if evidence is None or evidence.pose is None or evidence.camera is None:
+            raise ValueError("physics motion needs the detector pose and camera of the source (registration)")
+        made = dynamics.generate(fit_input(cand, window_of(clip), labelled(clip, evidence), evidence.pose,
+                                           evidence.camera, cand.meta["physics"]))
+        fit_result = replace(cand.fit, joints=made.joints)
+        report = replace(physics(pose, fit_result), floor_y=made.floor_y)
+        meta = {**cand.meta, "physics": report, "motion": made}
+        payload = payload_of(clip, pose, fit_result, report, meta, cyclic)
+        names = list(pose.joint_names)
+        measures = {"output": posture(made.joints), "smooth": posture(made.smooth)}
+        gaps = pad_gaps(payload)
+        kinematic = validate(pose, fit_result, report, clip=clip, meta=cand.meta)
+        refused = [c.name for c in kinematic.checks if not c.passed]
+        notes = (*dynamics.notes(made), *gap_notes(gaps, measures["output"], measures["smooth"]),
+                 *(f"kinematic_gate_on_physics_motion:{name}" for name in refused))
+        diagnostics = {**cand.verdict.diagnostics, "motionGenerator": "physics", "physicsMotion": plain(
+            {"metrics": made.metrics, "smooth": made.smooth_info, "posture": measures, "supportGapsCm": gaps,
+             "kinematicGatesFailed": refused, "jointNames": names})}
+        verdict = Verdict(cand.verdict.checks + dynamics.checks(made),
+                          tuple(dict.fromkeys((*cand.verdict.known_gaps, *report.known_gaps, *notes))), diagnostics)
+        return Candidate(clip, pose, fit_result, verdict, cand.score, {**meta, "render": payload})
+
     def render(cand: Candidate) -> dict:
         return payload_of(cand.clip, cand.pose, cand.fit, cand.meta["physics"], cand.meta, cyclic)
 
@@ -634,6 +681,9 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         versions[name] += "-loop" if cyclic else "-open"
     versions["fit"] += "-loop" if cyclic else "-open"  # final smoothing crosses the seam
     versions.update(select=versions["validate"], support=versions["physics"])
+    versions["generate"] = (package_version("dynamics", "physics", "render", "fit", "source", "validate")
+                            + "".join(f"-{name}{package_metadata.version(name)}" for name in ("mujoco", "proxsuite"))
+                            if motion == "physics" and fit is None else "")
 
     def smoothed(pose: PoseTrack, result):
         """Final low-pass for both the support seed and the fit; supported joints keep their positions."""
@@ -706,4 +756,5 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
 
     return StageSet(source, fit or stable_fit, physics, validate, render, select_mod.select, score=score, gpu=frozenset(), versions=versions,
                     target=target if fit is None else None, initialize=stable_seed if fit is None else None,
-                    support=support, restart=restarted if fit is None else None, meta=lambda clip: source_meta(clock_of(clip), clip))
+                    support=support, restart=restarted if fit is None else None,
+                    generate=generated if motion == "physics" and fit is None else None, meta=lambda clip: source_meta(clock_of(clip), clip))

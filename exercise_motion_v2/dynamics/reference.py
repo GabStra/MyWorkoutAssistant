@@ -1,0 +1,529 @@
+"""Reference: retarget to the anatomical model, derive the contact schedule, filter the centre of mass."""
+import numpy as np
+import mujoco
+import proxsuite
+from scipy.ndimage import gaussian_filter1d, binary_opening, binary_closing
+from scipy.spatial import ConvexHull
+from scipy.spatial.transform import Rotation as Rot
+
+from .humanoid import FOOT_PITCH, GROUP_OF_JOINT, TWIST_LIMIT, frame, mquat
+from . import statics
+
+# the input's spine follows the observed spine: it is tracked; the pull to neutral only fills what positions leave open
+IKW = dict(pelvis=1., spine1=2., spine2=2., spine3=2., neck=.7, head=.35)
+# pull of each vertebral angle toward neutral; only large hip-to-neck geometry overrides it
+SPINE_PRIOR = dict(lumbar_flex=.08, lumbar_side=.08, lumbar_rot=.1, thoracic_flex=.08, thoracic_side=.08, thoracic_rot=.1,
+                   neck_flex=.08, neck_side=.08, neck_rot=.08)
+for _s in ('left', 'right'):
+    IKW.update({f'{_s}_{j}': w for j, w in dict(hip=1., knee=1., ankle=1., foot=.6, shoulder=.5, elbow=.8, wrist=1., hand=.4).items()})
+
+
+def ik(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=None, com_w=6.):
+    """periodic clip: solve past the end and cross-fade, so the loop seam is continuous."""
+    T = len(next(iter(targets.values())))
+    k = max(T // 3, 2)
+    wrap = lambda v: np.concatenate([v, v[:k]])
+    Q = ik_line(M, {j: wrap(v) for j, v in targets.items()}, None if pins is None else pins + pins[:k],
+                None if com is None else wrap(com), q0, iters,
+                None if axes is None else {n: wrap(v) for n, v in axes.items()},
+                None if posture is None else (wrap(posture[0]), posture[1], posture[2]), com_w)
+    out = Q[:T].copy()
+    for t in range(k):
+        x = t / k
+        a, b = Q[T + t], Q[t].copy()
+        dq = np.zeros(M.m.nv)
+        mujoco.mj_differentiatePos(M.m, dq, 1.0, a, b)
+        q = a.copy()
+        mujoco.mj_integratePos(M.m, q, dq, x * x * (3 - 2 * x))
+        out[t] = q
+    return out
+
+
+def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=None, com_w=6.):
+    """targets: (T, joint names) dict of arrays; pins: per frame list of (point index, position, weight)."""
+    m, d = M.m, M.d
+    T = len(next(iter(targets.values())))
+    nv = m.nv
+    Q = np.zeros((T, m.nq))
+    q = m.qpos0.copy() if q0 is None else q0.copy()
+    if q0 is None:  # root from the first frame's hip and trunk axes
+        t = {k: v[0] for k, v in targets.items()}
+        R = frame(t['left_hip'] - t['right_hip'], t['spine2'] - t['pelvis'])
+        q[:3] = t['pelvis']
+        q[3:7] = mquat(R)
+        q[M.hq] = np.clip(0, M.lo, M.hi)
+    jac = np.zeros((3, nv))
+    for f in range(T):
+        n = iters or (60 if f == 0 else 14)
+        qprev = q.copy()
+        for it in range(n):
+            d.qpos[:] = q
+            mujoco.mj_kinematics(m, d)
+            mujoco.mj_comPos(m, d)
+            A, b = [], []
+            for j, x in targets.items():
+                body = M.joint_site[j][0]
+                pos = M.joint_world(d, j)
+                mujoco.mj_jac(m, d, jac, None, pos, body)
+                if j.endswith('_foot') and j.split('_')[0] in M.free_legs:
+                    continue  # an unsupported foot keeps a neutral ankle: depth and roll of the toe are not evidence
+                w = IKW.get(j, .5)
+                want = x[f]
+                if j in M.free_joints:  # a free limb keeps its sideways offset from its own girdle, wherever that settles
+                    side, part = j.split('_', 1)
+                    girdle = 'hip' if part in ('knee', 'ankle', 'foot') else 'shoulder'
+                    now = M.joint_world(d, 'left_' + girdle) - M.joint_world(d, 'right_' + girdle)
+                    then = targets['left_' + girdle][f] - targets['right_' + girdle][f]
+                    now, then = now / np.linalg.norm(now), then / np.linalg.norm(then)
+                    want = want + now * ((x[f] - targets[f'{side}_{girdle}'][f]) @ then - (x[f] - M.joint_world(d, f'{side}_{girdle}')) @ now)
+                A.append(w * jac)
+                b.append(w * (want - pos))
+            if pins is not None:
+                P = M.points_world(d)
+                for i, x, w, axis in pins[f]:
+                    mujoco.mj_jac(m, d, jac, None, P[i], M.pt_body[i])
+                    if axis is None:
+                        A.append(w * jac)
+                        b.append(w * (x - P[i]))
+                        if M.padded:  # resting ON it matters more than where on it
+                            up_ = M.surface(P[i:i + 1], M.pt_r[i:i + 1])[1][0]
+                            A.append(3 * w * (up_ @ jac)[None])
+                            b.append(np.atleast_1d(3 * w * (up_ @ (x - P[i]))))
+                    else:  # only along the support normal
+                        A.append(w * (axis @ jac)[None])
+                        b.append(np.atleast_1d(w * (axis @ (x - P[i]))))
+            if it >= 0:  # nothing may be inside a support
+                P = M.points_world(d)
+                gap, nrm = M.surface(P, M.pt_r)
+                for i in np.flatnonzero(gap < -.002):
+                    mujoco.mj_jac(m, d, jac, None, P[i], M.pt_body[i])
+                    A.append(3 * (nrm[i] @ jac)[None])
+                    b.append(np.array([-3 * (gap[i] + .001)]))
+            for strap in M.straps:  # taut strap of fixed length
+                if strap['length'] is None:
+                    continue
+                k_ = M.bid[strap['body']]
+                p1 = d.xpos[k_] + d.xmat[k_].reshape(3, 3) @ strap['local']
+                u = p1 - strap['anchor']
+                L = np.linalg.norm(u)
+                mujoco.mj_jac(m, d, jac, None, p1, k_)
+                A.append(3 * (u / L @ jac)[None])
+                b.append(np.atleast_1d(3 * (strap['length'] - L)))
+            for host, other, anchor, anchor2, _ in M.loops:  # both hands on one implement
+                b1, b2 = M.bid[host], M.bid[other]
+                p1 = d.xpos[b1] + d.xmat[b1].reshape(3, 3) @ anchor
+                p2 = d.xpos[b2] + d.xmat[b2].reshape(3, 3) @ anchor2
+                J2 = np.zeros((3, nv))
+                mujoco.mj_jac(m, d, jac, None, p1, b1)
+                mujoco.mj_jac(m, d, J2, None, p2, b2)
+                A.append(3 * (jac - J2))
+                b.append(3 * (p2 - p1))
+            if com is not None:
+                mujoco.mj_jacSubtreeCom(m, d, jac, M.bid['pelvis'])
+                w = com_w
+                A.append(w * jac[[0, 2]])
+                b.append(w * (com[f] - d.subtree_com[M.bid['pelvis']])[[0, 2]])
+            # posture regularisation toward neutral (small) and previous frame
+            diff = np.zeros(nv)
+            mujoco.mj_differentiatePos(m, diff, 1.0, q, qprev)
+            reg = np.full(nv, .06)
+            reg[:6] = .01
+            A.append(np.diag(reg))
+            b.append(reg * diff)
+            neu = np.zeros((len(M.hv), nv))
+            wn = np.array([SPINE_PRIOR.get('_'.join(n.split('_')[-2:]), .03) for n, *_ in M.dofs])
+            for k_, (n_, *_) in enumerate(M.dofs):  # free leg: no ankle roll or point, no turn-out
+                side = n_.split('_')[0]
+                if side in M.free_legs:
+                    if '_foot_ankle_' in n_:
+                        wn[k_] = .3
+                    elif n_.endswith('hip_rot'):
+                        wn[k_] = .2
+            aim = 0
+            if posture is not None:  # the gist: each joint's intended angle, held firmly where it has no part in the movement
+                angles, weight, _ = posture
+                wn = np.maximum(wn, weight[:len(M.hv)])
+                aim = angles[f][M.hq]
+            neu[np.arange(len(M.hv)), M.hv] = wn
+            A.append(neu)
+            b.append(wn * (aim - q[M.hq]))
+            for side in M.flat_legs:  # sole level across: no rolling onto an edge
+                k_ = M.bid[side + '_foot']
+                across = d.xmat[k_].reshape(3, 3)[:, 0]
+                Jr = np.zeros((3, nv))
+                mujoco.mj_jac(m, d, None, Jr, d.xpos[k_], k_)
+                A.append(.5 * np.cross(Jr.T, across)[:, 1][None])
+                b.append(np.atleast_1d(.5 * -across[1]))
+            if axes is not None:  # implements keep the orientation they have in the source (forearm rotation)
+                for name, local, *_ in M.implement_draw:
+                    if name not in axes:
+                        continue
+                    k_ = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, name)
+                    now = d.xmat[k_].reshape(3, 3) @ local
+                    want = axes[name][f] * np.sign(axes[name][f] @ now + 1e-9)
+                    Jr = np.zeros((3, nv))
+                    mujoco.mj_jac(m, d, None, Jr, d.xpos[k_], k_)
+                    only = np.zeros(nv)  # orientation is tracked by forearm rotation and wrist, never by moving the arm
+                    only[[a for a, (n_, *_) in zip(M.hv, M.dofs) if n_.endswith('forearm_pron')]] = 1
+                    Jr = Jr * only
+                    skew = np.array([[0, -now[2], now[1]], [now[2], 0, -now[0]], [-now[1], now[0], 0]])
+                    A.append(-.25 * skew @ Jr)
+                    b.append(.25 * (want - now))
+            for side in ('left', 'right'):  # shoulder limits
+                qa, va = M.ball[side]
+                r = Rot.from_quat(q[qa:qa + 4][[1, 2, 3, 0]])
+                u = r.apply([0, -1, 0])
+                twist = 2 * np.arctan2(q[qa + 2], q[qa])
+                twist = (twist + np.pi) % (2 * np.pi) - np.pi
+                over = np.sign(twist) * max(abs(twist) - TWIST_LIMIT, 0)
+                row = np.zeros((1, nv))
+                row[0, va + 1] = .4
+                A.append(row)
+                b.append(np.array([-.4 * over]))
+                row = np.zeros((3, nv))
+                if posture is None:
+                    row[:, va:va + 3] = .03 * np.eye(3)
+                    A.append(row)
+                    b.append(-.03 * r.as_rotvec() * .3)
+                else:
+                    w_ = posture[2][side]
+                    row[:, va:va + 3] = w_ * np.eye(3)
+                    A.append(row)
+                    b.append(w_ * (r.inv() * Rot.from_quat(posture[0][f][qa:qa + 4][[1, 2, 3, 0]])).as_rotvec())
+            A, b = np.vstack(A), np.concatenate(b)
+            H = A.T @ A + np.eye(nv) * 1e-3
+            g = A.T @ b
+            step = np.linalg.solve(H, g)
+            # active-set for joint limits: freeze hinges pushed outward at a bound
+            h = q[M.hq]
+            stuck = M.hv[((h <= M.lo + 1e-4) & (step[M.hv] < 0)) | ((h >= M.hi - 1e-4) & (step[M.hv] > 0))]
+            if len(stuck):
+                H[stuck] = 0
+                H[:, stuck] = 0
+                H[stuck, stuck] = 1
+                g[stuck] = 0
+                step = np.linalg.solve(H, g)
+            step = np.clip(step, -.3, .3)
+            mujoco.mj_integratePos(m, q, step, 1.0)
+            q[M.hq] = np.clip(q[M.hq], M.lo, M.hi)
+        Q[f] = q
+    return Q
+
+
+def quat_adr(M):
+    return [3] + [M.ball[s][0] for s in ('left', 'right')]
+
+
+def fix_signs(M, Q):
+    for a in quat_adr(M):
+        for t in range(1, len(Q)):
+            if Q[t, a:a + 4] @ Q[t - 1, a:a + 4] < 0:
+                Q[t, a:a + 4] *= -1
+    return Q
+
+
+def smooth_q(M, Q, sigma):
+    Q = gaussian_filter1d(fix_signs(M, Q.copy()), sigma, axis=0, mode='wrap')
+    for a in quat_adr(M):
+        Q[:, a:a + 4] /= np.linalg.norm(Q[:, a:a + 4], axis=1)[:, None]
+    return Q
+
+
+# the gist of a movement, one rule for every joint coordinate: it takes part if its slow swing is a real share of the
+# largest swing in the body; then only that slow path is kept. Otherwise it holds still, and at its natural angle
+# if it was nearly there. Contacts and balance may move it again, by as little as they need.
+GIST_HZ, GIST_MIN, GIST_SHARE, GIST_NATURAL = 1.0, np.radians(15), .2, np.radians(10)
+
+
+def gist(M, Q, fps):
+    T = len(Q)
+    keep = max(int(T / fps * GIST_HZ), 1)
+
+    def slow(x):
+        F = np.fft.rfft(x, axis=0)
+        F[keep + 1:] = 0
+        return np.fft.irfft(F, T, axis=0)
+    Q = fix_signs(M, Q.copy())
+    hinge = slow(Q[:, M.hq])
+    balls = {}
+    for side in ('left', 'right'):
+        a = M.ball[side][0]
+        R = Rot.from_quat(Q[:, a:a + 4][:, [1, 2, 3, 0]])
+        mean = R.mean()
+        balls[side] = mean, slow((mean.inv() * R).as_rotvec())
+    swing = np.ptp(hinge, axis=0)
+    ball_swing = {s: 2 * np.linalg.norm(v - v.mean(0), axis=1).max() for s, (_, v) in balls.items()}
+    bar = max(GIST_MIN, GIST_SHARE * max(swing.max(), *ball_swing.values()))
+    moves = swing >= bar
+    out = Q.copy()
+    still = np.median(hinge, axis=0)
+    carries = np.array([n.startswith(('abdomen', 'thorax')) for n, *_ in M.dofs])  # the chest's bend is posture, not noise
+    still[(np.abs(still) < GIST_NATURAL) & ~carries] = 0
+    out[:, M.hq] = np.clip(np.where(moves, hinge, still), M.lo, M.hi)
+    weight = np.where(moves, .1, .35)
+    ball_weight = {}
+    for side, (mean, v) in balls.items():
+        a = M.ball[side][0]
+        takes = ball_swing[side] >= bar
+        R = mean * Rot.from_rotvec(v if takes else np.zeros((T, 3)))
+        out[:, a:a + 4] = R.as_quat()[:, [3, 0, 1, 2]]
+        ball_weight[side] = .1 if takes else .35
+    # the trunk as a whole: same rule for where the pelvis is and how it is turned
+    R = Rot.from_quat(Q[:, 3:7][:, [1, 2, 3, 0]])
+    mean = R.mean()
+    turn = slow((mean.inv() * R).as_rotvec())
+    if 2 * np.linalg.norm(turn - turn.mean(0), axis=1).max() < GIST_MIN:
+        turn = np.zeros((T, 3))
+    out[:, 3:7] = (mean * Rot.from_rotvec(turn)).as_quat()[:, [3, 0, 1, 2]]
+    at = slow(Q[:, :3])
+    out[:, :3] = np.where(np.ptp(at, axis=0) < .04, np.median(at, axis=0), at)
+    names = [n for n, *_ in M.dofs]
+    moving = [n for n, f in zip(names, moves) if f] + [f'{s}_shoulder' for s in balls if ball_swing[s] >= bar]
+    return out, weight, ball_weight, moving
+
+
+def fk(M, Q):
+    m, d = M.m, M.d
+    P = np.zeros((len(Q), len(M.points), 3))
+    J = {j: np.zeros((len(Q), 3)) for j in M.sk.p}
+    C = np.zeros((len(Q), 3))
+    for t, q in enumerate(Q):
+        d.qpos[:] = q
+        mujoco.mj_kinematics(m, d)
+        mujoco.mj_comPos(m, d)
+        P[t] = M.points_world(d)
+        C[t] = d.subtree_com[M.bid['pelvis']]
+        for j in J:
+            J[j][t] = M.joint_world(d, j)
+    return P, J, C
+
+
+def schedule(M, P, fps, declared):
+    """per (frame, point): scheduled support. Declared pipeline contacts plus points resting near a support."""
+    gap, nrm = M.surface(P, M.pt_r)
+    speed = np.linalg.norm(np.gradient(P, axis=0) * fps, axis=-1)
+    speed = gaussian_filter1d(speed, 2, axis=0, mode='wrap')
+    on = (gap < .045) & (speed < .25)
+    k = max(int(round(fps * .2)), 1)
+    pad = np.pad(on, ((3 * k, 3 * k), (0, 0)), mode='wrap')  # the clip is a loop
+    pad = binary_closing(pad, np.ones((k, 1)))
+    pad = binary_opening(pad, np.ones((k, 1)))
+    on = pad[3 * k:-3 * k].copy()
+    on[:, on.mean(0) > .75] = True  # a support held almost throughout is held throughout
+    groups = [g for _, g, *_ in M.points]
+    for joint, surf, start, end in declared:
+        g = GROUP_OF_JOINT.get(joint)
+        ids = [i for i, x in enumerate(groups) if x == g]
+        if not ids:
+            continue
+        h = np.median(gap[start:end + 1][:, ids], axis=0)
+        for i, hi in zip(ids, h):
+            if hi < h.min() + .03:
+                on[start:end + 1, i] = True
+    # a segment rests on one face: a point well above the lowest one of the same segment is not in contact
+    typical = np.median(gap, axis=0)
+    for body in set(M.pt_body):
+        ids = np.flatnonzero(M.pt_body == body)
+        on[:, ids[typical[ids] > typical[ids].min() + .015]] = False
+    return on, gap, nrm
+
+
+def pins_from(M, P, on, nrm):
+    """targets for scheduled points: touching its support (1 mm in), horizontal position fixed per contact episode."""
+    T = len(P)
+    pos = P.copy()
+    gap, _ = M.surface(P, M.pt_r)
+    pos = P - nrm * (gap + .001)[..., None]
+    near = np.abs(gap) < .08  # a point that has drifted off a pad's edge must not be pulled down to the floor
+    on = on.copy()
+    for i in range(P.shape[1]):
+        t = 0
+        while t < T:
+            if not on[t, i]:
+                t += 1
+                continue
+            e = t
+            while e < T and on[e, i]:
+                e += 1
+            r = near[t:e, i]
+            # a planted point does not travel: resting there for most of the episode, it stays there for all of it, however
+            # far the input lets it wander (also over the pad's edge). Otherwise only the frames that rest are pinned
+            if r.mean() <= .5:
+                on[t:e, i] = r
+            if r.any():
+                pos[t:e, i] = np.median(pos[t:e, i][r], axis=0)
+            t = e
+    return [[(i, pos[t, i], 4.0, None) for i in np.flatnonzero(on[t])] for t in range(T)]
+
+
+def support_polygon(pts):
+    """pts (n,2) -> half planes A p <= b (unit normals). Degenerate sets are padded by 2 cm."""
+    off = np.array([[.005, 0], [-.005, 0], [0, .005], [0, -.005]])
+    pts = (pts[:, None] + off[None]).reshape(-1, 2)
+    H = ConvexHull(pts).equations
+    return H[:, :2], -H[:, 2]
+
+
+def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
+    """min |c - c_ref|^2 + w |c''|^2  s.t. c - h/(g + y'') c'' inside the support polygon (periodic, LIPM)."""
+    T = len(com)
+    step = max(int(round(fps / 20)), 1)
+    idx = np.arange(0, T, step)
+    n = len(idx)
+    dt = T / fps / n
+    c = np.stack([np.interp(np.arange(n) * dt, np.arange(T) / fps, com[:, k], period=T / fps) for k in range(3)], 1)
+    D = (np.roll(np.eye(n), -1, 0) - 2 * np.eye(n) + np.roll(np.eye(n), 1, 0)) / dt ** 2
+    ydd = D @ c[:, 1]
+    mass = M.m.body_subtreemass[M.bid['pelvis']]
+    pulls = [] if J is None else [(F[idx], rr[idx]) for F, rr in cable_forces(M, J)]
+    rows, ub = [], []
+    for k, t in enumerate(idx):
+        ids = np.flatnonzero(on[t])
+        if not len(ids):
+            continue
+        level = P[t, ids, 1].mean() - M.pt_r[ids].mean()
+        h = max(c[k, 1] - level, .05)
+        pts = P[t, ids][:, [0, 2]]
+        A, b = support_polygon(pts)
+        inner = np.min(b - A @ pts.mean(0))
+        mg = min(margin, .5 * inner)
+        z = np.zeros(n)
+        z[k] = 1
+        zmp = z - h / (9.81 + ydd[k]) * D[k]
+        vert = mass * (9.81 + ydd[k])
+        moment, down = np.zeros(2), 0.
+        for F, rr in pulls:
+            moment += -F[k, 1] * rr[k, [0, 2]] + F[k, [0, 2]] * (rr[k, 1] - level)
+            down += F[k, 1]
+        net = max(vert - down, .3 * vert)  # p = vert/net * (c - h c''/g) + moment/net
+        for a, bb in zip(A, b):
+            rows.append(vert / net * np.concatenate([a[0] * zmp, a[1] * zmp]))
+            ub.append(bb - mg - a @ moment / net)
+    if not rows:
+        return com.copy(), dict(moved_mean_cm=0, moved_max_cm=0, violated=False)
+    w = .01 if w is None else w
+    H1 = np.eye(n) + w * D.T @ D
+    H = np.block([[H1, np.zeros((n, n))], [np.zeros((n, n)), H1]])
+    g = -np.concatenate([c[:, 0], c[:, 2]])
+    C = np.array(rows)
+    qp = proxsuite.proxqp.dense.QP(2 * n, 0, len(C))
+    qp.settings.eps_abs = 1e-7
+    qp.settings.max_iter = 2000
+    qp.init(H, g, None, None, C, np.full(len(C), -1e20), np.array(ub))
+    qp.solve()
+    x = qp.results.x
+    viol = float(np.max(C @ x - np.array(ub)))
+    out = com.copy()
+    tt = np.arange(T) / fps
+    for k, col in ((0, x[:n]), (2, x[n:])):
+        out[:, k] = com[:, k] + np.interp(tt, np.arange(n) * dt, col - c[:, k], period=T / fps)
+    moved = np.linalg.norm((out - com)[:, [0, 2]], axis=1)
+    return out, dict(moved_mean_cm=round(float(moved.mean()) * 100, 2), moved_max_cm=round(float(moved.max()) * 100, 2),
+                     violated=bool(viol > 1e-3))
+
+
+def cable_forces(M, J):
+    """per cable: (force vector per frame, point of application per frame) from the reference hand."""
+    out = []
+    for host, local, anchor, newtons in M.cables:
+        side = host.split('_')[0]
+        r = J[side + '_wrist'] + (J[side + '_hand'] - J[side + '_wrist']) * .6
+        u = anchor - r
+        out.append((newtons * u / np.linalg.norm(u, axis=1)[:, None], r))
+    return out
+
+
+def build_reference(M, targets, fps, declared, axes=None):
+    M.free_joints, M.free_legs, M.flat_legs = set(), set(), set()
+    Q = ik(M, targets, axes=axes)
+    Q = smooth_q(M, Q, max(.05 * fps, .5))
+    Qg, weight, ball_weight, moving = gist(M, Q, fps)
+    P, J, C = fk(M, Q)
+    on, gap, nrm = schedule(M, P, fps, declared)  # supports: what the observation shows
+    M.anchor_report = None
+    if M.straps:  # the anchors are not in the picture: they are where the observed movement is possible from
+        anchors, M.anchor_report = statics.solve_anchors(M, P, nrm, on, J, C, fps)
+        for strap, a in zip(M.straps, anchors):
+            strap['anchor'] = a
+            M.m.site_pos[mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_SITE, strap['name'].replace('_strap', '_anchor'))] = a
+    for strap in M.straps:
+        side = strap['body'].split('_')[0]
+        hand = J[side + '_wrist'] + (J[side + '_hand'] - J[side + '_wrist']) * .6
+        strap['length'] = float(np.linalg.norm(hand[0] - strap['anchor']))  # as long as the reference starts with
+        M.m.tendon_range[mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_TENDON, strap['name'])] = 0, strap['length']
+    M.pt_leaves = (on.any(0) & ~on.all(0))  # points that the reference both plants and lifts
+    for side in ('left', 'right'):  # limbs that never touch a support
+        for parts, joints in ((('foot', 'ankle', 'shank', 'thigh', 'knee', 'heel', 'toe', 'instep', 'malleolus'), ('knee', 'ankle', 'foot')),
+                              (('hand', 'forearm', 'palm', 'elbow'), ('elbow', 'wrist'))):
+            ids = [k for k, pt in enumerate(M.points) if pt[0].startswith(side) and any(x in f'{pt[0]} {pt[1]}' for x in parts)]
+            if not on[:, ids].any():
+                M.free_joints |= {f'{side}_{j}' for j in joints if f'{side}_{j}' in targets}
+                if 'foot' in parts:
+                    M.free_legs.add(side)
+    # a foot that bears weight rests flat: heel and toe on the support, unless the input clearly lifts the heel
+    for side in ('left', 'right'):
+        ids = [k for k, pt in enumerate(M.points) if pt[0].startswith(side + '_heel') or pt[0].startswith(side + '_toe')]
+        planted = on[:, ids].any(1)
+        # ...only when it stands on its sole. On its edge or side (sole turned more than 45 deg from the support)
+        # the points that actually touch stay as scheduled, and nothing turns the foot flat.
+        at = {M.points[k][0].split('_', 1)[1]: k for k in ids}
+        sole = lambda X: np.cross(X[..., at['toe_i'], :] - X[..., at['heel_i'], :], X[..., at['heel_o'], :] - X[..., at['heel_i'], :])
+        rest = sole(np.array([p[3] for p in M.points]))
+        up = sole(P) * np.sign(rest[1])
+        up /= np.linalg.norm(up, axis=-1, keepdims=True)
+        planted &= (up * nrm[:, at['heel_i']]).sum(-1) > np.cos(np.radians(45))
+        if not planted.any():
+            continue
+        a, f = targets[side + '_ankle'], targets[side + '_foot']
+        bone = f - a
+        pitch = -np.arctan2(bone[:, 1], np.linalg.norm(bone[:, [0, 2]], axis=1)) - FOOT_PITCH  # >0: heel above toe
+        raised = pitch > np.radians(15)
+        for k in ids:
+            on[:, k] = np.where(planted, ~raised | ('_toe' in M.points[k][0]), on[:, k])
+        if not raised[planted].any():
+            M.flat_legs.add(side)
+    forced = np.zeros(on.shape, bool)
+    if M.padded:
+        # like a weight-bearing foot, a lying trunk rests on its whole back (a bearing hand is NOT forced flat: the arm of
+        # the input cannot lay it down and the simulation then bounces it)
+        back = [k for k, pt in enumerate(M.points) if pt[0].startswith(('back_', 'midback_', 'pelvis_b', 'pelvis_u')) or pt[0] == 'head_b']
+        trunk = [k for k in back if not M.points[k][0].startswith(('pelvis', 'head'))]
+        lying = on[:, trunk].any(1)
+        on[:, back] = np.where(lying[:, None], True, on[:, back])
+        forced[:, back] = lying[:, None]
+    M.pt_leaves = (on.any(0) & ~on.all(0))
+    pins = pins_from(M, P, on, nrm)
+    _, Jg, _ = fk(M, Qg)
+    targets = {j: Jg[j] for j in targets}
+    posture = (Qg, weight, ball_weight)
+    Qc = ik(M, targets, pins=pins, axes=axes, q0=Qg[0], posture=posture)
+    Qc = smooth_q(M, Qc, max(.05 * fps, .5))
+    P, J, C = fk(M, Qc)
+    pins = pins_from(M, P, on, M.surface(P, M.pt_r)[1])
+    held_down = (M.surface(P, M.pt_r)[1][..., 1][on] < 0).any()  # a pad that holds from above
+    if M.straps or M.grips or held_down:  # held from elsewhere than under the feet
+        com, info = statics.filter_com(M, C, P, M.surface(P, M.pt_r)[1], on, J, fps)
+    elif M.guides:
+        com, info = C.copy(), dict(moved_mean_cm=0, moved_max_cm=0)
+    else:
+        com, info = filter_com(M, C, P, on, fps, J=J)
+    if M.anchor_report:
+        info['anchors'] = M.anchor_report
+    Qf = ik(M, targets, pins=pins, com=com, q0=Qc[0], axes=axes, posture=posture)
+    Qf = smooth_q(M, Qf, max(.05 * fps, .5))
+    Pf, Jf, Cf = fk(M, Qf)
+    if np.linalg.norm((Cf - com)[:, [0, 2]], axis=1).max() > .01:  # tracking gives way to balance
+        Qf = ik(M, targets, pins=pins, com=com, q0=Qc[0], axes=axes, posture=posture, com_w=20.)
+        Qf = smooth_q(M, Qf, max(.05 * fps, .5))
+        Pf, Jf, Cf = fk(M, Qf)
+    info['moving_joints'] = moving
+    info['com_target_left_cm'] = round(float(np.linalg.norm((Cf - com)[:, [0, 2]], axis=1).max()) * 100, 2)
+    g2, _ = M.surface(Pf, M.pt_r)
+    # the plan is what the solved pose really does: a point it keeps above its support is not a support, and must
+    # never be pulled down to it (that rolls the segment)
+    on = on & (g2 < np.where(forced, .05, .01))  # a whole surface the pose cannot quite lay down is still meant to
+    M.pt_leaves = (on.any(0) & ~on.all(0))
+    info['ref_contact_gap_cm_p95'] = round(float(np.percentile(np.abs(g2[on]), 95)) * 100, 2) if on.any() else None
+    info['ref_worst_penetration_cm'] = round(float(-g2.min()) * 100, 1)
+    return dict(Q=Qf, P=Pf, J=Jf, com=Cf, on=on, info=info, contacts=sorted({M.points[i][0] for i in np.flatnonzero(on.any(0))}),
+                source_fit_cm=float(np.mean([np.linalg.norm(Jf[j] - targets[j], axis=1).mean() for j in targets]) * 100))
