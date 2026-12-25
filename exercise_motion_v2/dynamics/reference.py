@@ -509,7 +509,6 @@ def build_reference(M, targets, fps, declared, axes=None):
             on[:, k] = np.where(planted, ~raised | ('_toe' in M.points[k][0]), on[:, k])
         if not raised[planted].any():
             M.flat_legs.add(side)
-    forced = np.zeros(on.shape, bool)
     if M.padded:
         # like a weight-bearing foot, a lying trunk rests on its whole back (a bearing hand is NOT forced flat: the arm of
         # the input cannot lay it down and the simulation then bounces it)
@@ -517,7 +516,6 @@ def build_reference(M, targets, fps, declared, axes=None):
         trunk = [k for k in back if not M.points[k][0].startswith(('pelvis', 'head'))]
         lying = on[:, trunk].any(1)
         on[:, back] = np.where(lying[:, None], True, on[:, back])
-        forced[:, back] = lying[:, None]
         if lying.all():
             # the legs of a lying body carry nothing, so their plane is held firmer than the bend within it: supports
             # that do not agree exactly with the gisted angles are taken up by flexion, never by tilting a leg sideways
@@ -552,7 +550,10 @@ def build_reference(M, targets, fps, declared, axes=None):
     g2, _ = M.surface(Pf, M.pt_r)
     # the plan is what the solved pose really does: a point it keeps above its support is not a support, and must
     # never be pulled down to it (that rolls the segment)
-    on = on & (g2 < np.where(forced, .05, .01))  # a whole surface the pose cannot quite lay down is still meant to
+    touch = np.full(len(M.points), .01)
+    if M.padded:  # a pad under the trunk is laid against the body: what is still above it there does not rest on it
+        touch[back] = .002
+    on &= g2 < touch
     info['ref_contact_gap_cm_p95'] = round(float(np.percentile(np.abs(g2[on]), 95)) * 100, 2) if on.any() else None
     info['ref_worst_penetration_cm'] = round(float(-g2.min()) * 100, 1)
     return dict(Q=Qf, P=Pf, J=Jf, com=Cf, on=on, info=info, contacts=sorted({M.points[i][0] for i in np.flatnonzero(on.any(0))}),

@@ -151,7 +151,7 @@ def settle_pads(M, spec, Q, limit=None):
             names = [x for x in names if not x.endswith(('wrist', 'hand'))]
         groups = [np.concatenate([x for name in names for x in parts.get(name, ())] or [np.zeros((0, 3))])]
         if 'spine3' in held:  # the back lies along the pad: its two ends, low and high on the trunk, both rest
-            trunk = np.concatenate([x for name in ('torso', 'hips') for x in parts.get(name, ())])
+            trunk = np.concatenate([x for name in ('torso', 'hips', 'head') for x in parts.get(name, ())])
             d = trunk - top
             trunk = trunk[(np.abs(d @ R[:, lat]) < half[lat] + .02) & (np.abs(d @ n) < .2) & (np.abs(d @ R[:, long]) < half[long] + .02)]
             at = (trunk - top) @ R[:, long]
