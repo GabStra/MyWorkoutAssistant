@@ -39,6 +39,7 @@ from ..stages import StageRunner
 from ..physics.ground import runs
 from ..fit.gates import fit_gate_measures, hold_weights
 from ..render.gates import measure_playback
+from ..validate.terminal import seam_checks
 from ..render.camera import side_on_yaw
 from ..render.payload import build_payload, center_xz, validate_payload
 from ..render.equipment import equipment_constraints
@@ -612,25 +613,31 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             source_gaps = (*source_gaps, *dict.fromkeys(
                 f"source_step_worse:{r.target}" if r.kind == "step_worse" else f"source_defect_kept:{r.kind}:{r.target}"
                 for r in pose.source_repairs if r.kind == "step_worse" or not r.applied))
-        if clip.completion_mode == "alternating_pair":
-            technique += (alternation_check(fit_result.joints, names),)
         if "BENCH" in pose.equipment and not pads_for(pose):
             # A bench that only carries a hand or knee has no trunk pose to place it from.
             source_gaps = [*source_gaps, "bench_contact_not_gated:drawn_under_resting_parts"
                            if physics_pkg.resting_block(pose.joints, names) else
                            "bench_not_modelled:nothing_rests_on_it"]
-        if "BENCH" in pose.equipment:  # the supports as drawn: the trunk's bench, or a block under limbs
-            depth = physics_pkg.limb_penetration(fit_result.joints, names, drawn_supports(pose, cyclic))
-            limit = physics_pkg.LIMB_PENETRATION_LIMIT_M
-            technique += (Check("limb_support_penetration_m", depth <= limit, depth, limit, "physics.support"),)
-        technique += physics_pkg.drawn_checks(payload)
-        bearing = bearing_joints(names, clip.contacts, pose.observed_contact, pose.joints)
-        technique += intent_checks(fit_result.joints, names, fps_of(pose), bearing)
+        technique += output_checks(clip, pose, fit_result.joints, payload)
         return Verdict(v.checks + technique, v.known_gaps + tuple(source_gaps), review)
 
+    def output_checks(clip: SourceClip, pose: PoseTrack, joints, payload: dict, motion=None) -> tuple[Check, ...]:
+        """What is judged on the movement itself, not by comparison with the kinematic reference."""
+        names = pose.joint_names
+        checks = (alternation_check(joints, names),) if clip.completion_mode == "alternating_pair" else ()
+        if "BENCH" in pose.equipment:  # the supports as drawn: the trunk's bench, or a block under limbs
+            pads = drawn_supports(pose, cyclic)
+            if motion:  # the supports where the body was simulated on them, as the payload draws them
+                pads = dynamics.drawn_pads(pads, motion)
+            depth = physics_pkg.limb_penetration(joints, names, pads)
+            limit = physics_pkg.LIMB_PENETRATION_LIMIT_M
+            checks += (Check("limb_support_penetration_m", depth <= limit, depth, limit, "physics.support"),)
+        bearing = bearing_joints(names, clip.contacts, pose.observed_contact, pose.joints)
+        return checks + physics_pkg.drawn_checks(payload) + intent_checks(joints, names, fps_of(pose), bearing)
+
     def generated(cand: Candidate) -> Candidate:
-        """The winner's movement as simulated. The fitted motion it came from already passed the kinematic gates;
-        they are run again on the simulated one and reported, while the simulation's own checks decide."""
+        """The chosen candidate's movement as simulated, accepted or rejected on the simulation's own checks and the
+        checks of the output itself. The kinematic gates, which compare with the reference, are only reported."""
         clip, pose = cand.clip, cand.pose
         paths = source_paths(clip, inputs)
         evidence = load_evidence(paths[1], paths[2], raw=clock_of(clip),
@@ -646,18 +653,25 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         names = list(pose.joint_names)
         measures = {"output": posture(made.joints), "smooth": posture(made.smooth)}
         gaps = pad_gaps(payload)
-        try:  # for information only: the simulation's own checks decide
-            refused = [c.name for c in validate(pose, fit_result, report, clip=clip, meta=cand.meta).checks if not c.passed]
+        _, playback = measure_playback(payload, PLAYBACK_METHOD)
+        own = output_checks(clip, pose, made.joints, payload, made) + tuple(seam_checks(
+            to_artifact(pose, fit_result, cyclic, made.floor_y), playback["endpoints"]))
+        decided = {c.name for c in own}
+        try:  # for information only
+            refused = [c.name for c in validate(pose, fit_result, report, clip=clip, meta=cand.meta).checks
+                       if not c.passed and c.name not in decided]
         except ValueError as exc:  # the gates re-infer supports from the joints and cannot always
             refused = [f"not_evaluated: {exc}"]
         notes = (*dynamics.notes(made), *gap_notes(gaps, measures["output"], measures["smooth"]),
-                 *(f"kinematic_gate_on_physics_motion:{name}" for name in refused))
+                 *(f"kinematic_gate_on_physics_motion:{name}" for name in refused),
+                 *(f"kinematic_seed_rejected:{c.name}" for c in cand.verdict.checks if not c.passed))
         diagnostics = {**cand.verdict.diagnostics, "motionGenerator": "physics", "physicsMotion": plain(
             {"metrics": made.metrics, "smooth": made.smooth_info, "posture": measures, "supportGapsCm": gaps,
              "kinematicGatesFailed": refused, "jointNames": names})}
-        verdict = Verdict(cand.verdict.checks + dynamics.checks(made),
+        verdict = Verdict(dynamics.checks(made) + own,
                           tuple(dict.fromkeys((*cand.verdict.known_gaps, *report.known_gaps, *notes))), diagnostics)
-        return Candidate(clip, pose, fit_result, verdict, cand.score, {**meta, "render": payload})
+        ranked = cand.score if cand.verdict.accepted or not verdict.accepted else score(verdict)
+        return Candidate(clip, pose, fit_result, verdict, ranked, {**meta, "render": payload})
 
     def render(cand: Candidate) -> dict:
         return payload_of(cand.clip, cand.pose, cand.fit, cand.meta["physics"], cand.meta, cyclic)

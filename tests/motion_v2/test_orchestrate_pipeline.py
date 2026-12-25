@@ -2,11 +2,12 @@ import importlib
 import json
 import sys
 import threading
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from exercise_motion_v2.contracts import Check, FitResult, PoseTrack, SourceClip, Verdict
+from exercise_motion_v2.contracts import Candidate, Check, FitResult, PoseTrack, SourceClip, Verdict
 from exercise_motion_v2.orchestrate import Pipeline, Policy, RetryableError, StageSet
 from exercise_motion_v2.orchestrate import __main__ as cli
 from exercise_motion_v2.orchestrate.policy import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
@@ -260,3 +261,47 @@ def test_rejected_initialization_preserves_every_solver_attempt(tmp_path):
     assert [r.attempt for r in result.records if r.stage == "validate"] == [-1, 0, 1]
     assert BUDGETS == [360., 360.]
     assert CALLS["render"] == 1
+
+
+def test_rejected_candidates_seed_the_generator_and_its_motion_is_judged(tmp_path):
+    ACCEPT_ATTEMPT[0] = 99  # the kinematic gates reject every attempt
+    seeds = []
+
+    def generate(candidate):
+        seeds.append(candidate)
+        return replace(candidate, verdict=Verdict((Check("physics_stays_up", passed, 0.0, 0.0, "dynamics"),)))
+
+    for passed in (True, False):
+        result = Pipeline(make(generate=generate, score=lambda v: 1.0), tmp_path / str(passed)).run([CLIP])
+        assert (result.winner is not None) is passed
+        assert [f.stage for f in result.failures] == ([] if passed else ["generate"])
+        assert seeds[-1].meta["render"] and not seeds[-1].verdict.accepted
+    assert Pipeline(make(), tmp_path / "kinematic").run([CLIP]).winner is None
+
+
+def test_candidates_are_tried_in_order_until_a_generated_motion_passes(tmp_path):
+    def rejected(failed, score):
+        checks = tuple(Check(str(i), False, 1.0, 0.0, "validate") for i in range(failed))
+        return Candidate(CLIP, None, None, Verdict(checks, (str(score),)))
+
+    def accepted(score):
+        return Candidate(CLIP, None, None, Verdict((), (str(score),)), score)
+
+    pipeline = type("P", (), {"stages": make(score=lambda v: float(v.known_gaps[0]))})()
+    fewest, better, worse = rejected(1, .2), rejected(1, .9), rejected(3, 1.0)
+    assert Pipeline._seeds(pipeline, None, [worse, fewest, better]) == [better, fewest, worse]
+    winner, other = accepted(.5), accepted(.7)
+    assert Pipeline._seeds(pipeline, winner, [other, worse, winner]) == [winner, other]
+    assert Pipeline._seeds(pipeline, None, [winner]) == []
+
+    tried = []
+
+    def generate(candidate):
+        tried.append(candidate.clip.exercise_key)
+        passed = len(tried) == 2
+        return replace(candidate, verdict=Verdict((Check("alternation", passed, 0.0, 0.0, "alternation"),)))
+
+    clips = [CLIP, replace(CLIP, start_s=0.1)]
+    result = Pipeline(make(generate=generate), tmp_path, workers=1).run(clips)
+    assert len(tried) == 2 and result.winner.verdict.accepted
+    assert [f.stage for f in result.failures] == ["generate"]

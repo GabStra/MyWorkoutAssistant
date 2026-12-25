@@ -33,6 +33,20 @@ Current status for every session. Details and cutover conditions are in [replace
   replayed one; same before the row change). Dead bug: no candidate passes the kinematic gates, also with
   `--motion kinematic`. Split squat delivers but is poor live (ankle gap 12 cm, shin lean, 1.7x strength).
   Videos: `build/exercise_motion/integrated/`.
+- Judging the physics motion (user-approved): it is accepted or rejected on the simulation's checks and on the
+  output itself (drawn floor and pads, limb/support penetration, support drift, limb stalls, alternation, loop
+  seam). Gates that compare with the kinematic reference are reported only. When the kinematic gates reject every
+  candidate, the best one still seeds the generator; a generated motion that fails leaves the next candidate to
+  try. No threshold changed; `--motion kinematic` is unchanged.
+- Fixed with it: the limb-penetration check of physics motion used the inferred bench, not the one the body was
+  simulated on and that is drawn (refused the single-arm row).
+- Live `orchestrate run`, 16 cached movements: 15 delivered, dead bug included
+  (`build/exercise_motion/integrated/single-dumbbell-dead-bug.mp4`). Side plank is refused:
+  `drawn_floor_penetration_m` 0.034, the supporting forearm and hand under the floor. The simulator's hand and
+  forearm contact points (`dynamics/humanoid.py` `contact_points`) are thinner than the drawn mesh; thicker ones in
+  a scratch copy (radius 6 cm, plus a mid-forearm point) passed. Needs radii measured from the drawn body.
+- Dead bug: the video takes the dumbbell overhead with each leg and the motion follows it; the approved definition
+  says it stays above the chest. Not resolved. Its second leg is the first one mirrored (inferred).
 - Open: incline hips gap, skull-crusher
   head gap and shin lean; fast movements (momentum work not applied; flight unsupported).
 

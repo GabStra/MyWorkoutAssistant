@@ -240,11 +240,25 @@ class Pipeline:
             self.records.extend(row[3])
         return sorted(rows, key=lambda row: row[0])
 
+    def _seeds(self, winner: Candidate | None, cands: list[Candidate]) -> list[Candidate]:
+        """The order a generator tries candidates in: the selected winner and the other accepted ones, or, when the
+        kinematic gates reject them all, every candidate with the fewest failed checks first. The generated motion
+        is judged on its own, so one that fails leaves the next to try."""
+        accepted = [c for c in cands if c.verdict.accepted]
+        if accepted and winner is None:  # selection itself failed
+            return []
+        score = self.stages.score or (lambda verdict: 0.0)
+        return sorted(accepted or cands, key=lambda c: (
+            c is not winner, sum(not k.passed for k in c.verdict.checks), -score(c.verdict)))
+
     def _generate(self, winner: Candidate, cands: list[Candidate], failures: list[StageError]) -> Candidate | None:
-        """Replace the winner with its generated motion. A generator that fails or whose motion fails its checks
-        leaves no winner: the kinematic motion is never delivered in its place."""
+        """Replace one candidate with its generated motion. A generator that fails or whose motion fails its checks
+        yields None: the kinematic motion is never delivered in its place."""
         label = winner.meta["label"]
         try:
+            if "render" not in winner.meta:  # a rejected seed has not been rendered yet
+                art = self._call("render", label, int(winner.meta["attempt"]), winner)
+                winner = dataclasses.replace(winner, meta={**winner.meta, "render": art})
             made = self._call("generate", label, 0, winner)
         except StageError as exc:
             failures.append(exc)
@@ -276,6 +290,9 @@ class Pipeline:
                 winner = self._call("select", "all", 0, accepted)
             except StageError as exc:
                 failures.append(exc)
-        if winner and self.stages.generate:
-            winner = self._generate(winner, cands, failures)
+        if self.stages.generate:
+            seeds, winner = self._seeds(winner, cands), None
+            for seed in seeds:
+                if winner := self._generate(seed, cands, failures):
+                    break
         return RunResult(winner, cands, failures, self.records, notes)
