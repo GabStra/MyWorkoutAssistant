@@ -4,6 +4,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from exercise_motion_v2.contracts import SMPL_NAMES
+from exercise_motion_v2.dynamics import align
 from exercise_motion_v2.dynamics import implement_in_body, squared
 from exercise_motion_v2.dynamics.scene import _levelled
 from exercise_motion_v2.dynamics.simulate import _rebound
@@ -71,3 +72,15 @@ def test_a_pad_grown_after_compiling_is_still_touched():
     d = mujoco.MjData(m)
     mujoco.mj_forward(m, d)
     assert d.ncon > 0
+
+
+def test_a_straight_path_through_a_plumb_point_keeps_its_lean():
+    joints = np.zeros((40, len(SMPL_NAMES), 3))
+    height = .2 + .15 * np.sin(np.linspace(0, 2 * np.pi, 40, endpoint=False))
+    for side, x in (("left", -.3), ("right", .3)):
+        joints[:, SMPL_NAMES.index(f"{side}_wrist")] = np.stack([np.full(40, x), height, .2 * height], 1)
+    grips = [("left_wrist", "right_wrist", .6)]
+    camera = np.array([[0., 0., 1.], [0., -1., 0.]]), 1., np.array([1., 0., 0.]), 0
+    pulled, _ = align.plan(joints, grips, *camera)
+    kept, why = align.plan(joints, grips, *camera, plumbed={"left_wrist", "right_wrist"})
+    assert pulled and not kept and "plumb" in why["implement"]

@@ -288,13 +288,17 @@ class Fit:
         ref=gaussian_filter1d(s.A0[:,cols],3,axis=0,mode='wrap'); ref[:]=np.where(np.isin(cols,np.r_[np.arange(ND)[SL['left_collar']],np.arange(ND)[SL['right_collar']]]),np.median(ref,0),ref)
         for k in (1,2,3): ref[:,cols==SL[f'spine{k}'].start]=neutral[k]
         share=float(np.median(unseen(s.target,NAMES,s.M[2])))
+        # a limb the images show straight is straight: believed in full once the camera is 45 deg round from a view along
+        # its bending plane's edge (a real bend shows at .7 of its size or more); nearer that view a folded limb can look
+        # straight, and the belief stays as small as the share seen
+        visible=min(1.,max(share,4*share-1))
         for joint,a_,c_,part in (('_elbow','_shoulder','_wrist','arms'),('_knee','_hip','_ankle','legs')):
             seen={}
             for n in ('left','right'):
                 u_=s.u[:,I(n+a_)]-s.u[:,I(n+joint)]; v_=s.u[:,I(n+c_)]-s.u[:,I(n+joint)]
                 deg=np.degrees(np.arccos(np.clip((u_*v_).sum(1)/np.maximum(np.linalg.norm(u_,axis=1)*np.linalg.norm(v_,axis=1),1e-9),-1,1)))
                 trust=np.min([s.w[:,I(n+x)] for x in (a_,joint,c_)],axis=0)
-                seen[n]=np.clip((deg-150)/20,0,1)*trust*share
+                seen[n]=np.clip((deg-150)/20,0,1)*trust*visible
             if getattr(s.sel.pose.execution,part)=='mirrored': seen={n:np.maximum(seen['left'],seen['right']) for n in seen}
             for n in ('left','right'):
                 rows_=np.nonzero(seen[n]>0)[0]
@@ -329,6 +333,7 @@ class Fit:
         held={NAMES[j] for j,m_ in s.spans.items() if m_.all()}
         grip={(a,b):d for a,b,d in s.dist}.get(('left_wrist','right_wrist'))
         if s.level or grip is not None: held|={'left_wrist','right_wrist'}        # an implement holds the hands
+        s.plumbed=set()     # wrists whose free weight is held plumb over the shoulder somewhere in the loop
         s.depth=depth_priors(s.target,NAMES,s.M[2],held,None if s.level else grip,
                              {end for part,end in (('arms','wrist'),('legs','ankle')) if getattr(s.sel.pose.execution,part)=='mirrored'})
         # a sagittal trunk is level and faces along the world, when its left-right is horizontal at all
@@ -491,6 +496,7 @@ class Fit:
                 w_=np.clip((14-lean)/6,0,1)*np.clip((np.abs(v[:,1])-.15)/.1,0,1)
                 t_=np.nonzero(w_>0)[0]
                 if not len(t_): continue
+                s.plumbed.add(NAMES[b])
                 g=np.sqrt(w_[t_])/.015
                 add((P[t_,b]-P[t_,a])@h*g,np.repeat(np.arange(len(t_)),6),np.concatenate([ix[t_,b],ix[t_,a]],1).ravel(),
                     (np.concatenate([h,-h])[None]*g[:,None]).ravel())
@@ -653,7 +659,7 @@ def _fit(inp: FitInput, jerk: float) -> dict:
         return {k:float((d[:,[I(n) for n in v]]*f.w[:,[I(n) for n in v]]).sum()/max(f.w[:,[I(n) for n in v]].sum(),1e-9)) for k,v in LIMB.items()}
     before=miss(P1); skip=set(); z1=z
     for attempt in range(5):
-        f.pull,why=align.plan(P1,f.dist,f.Pim,f.scale,f.M[2],lateral,skip)
+        f.pull,why=align.plan(P1,f.dist,f.Pim,f.scale,f.M[2],lateral,skip,f.plumbed)
         z,i2,c=f.solve(z1,40); it+=i2
         Pz=f.rig.fk(f.angles(z)); worse=[k for k,v in miss(Pz).items() if v-before[k]>.01]
         # alignment must not buy straightness with range of motion (the project's 85 % rule, against the unaligned fit)

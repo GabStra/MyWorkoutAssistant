@@ -191,7 +191,11 @@ def resting_block(points: np.ndarray, names) -> list[Pad]:
     spans = flat[:, None] - flat[None]
     a, b = np.unravel_index(np.argmax(np.linalg.norm(spans, axis=2)), spans.shape[:2])
     across = np.median(points[:, ix["right_hip"]] - points[:, ix["left_hip"]], axis=0) * [1., 0., 1.]
-    long = unit_strict(spans[a, b] if a != b else across)
+    # a bench stands square to the body on it: along it where the supports lie mostly one behind the other (a knee and
+    # the hand of that side, which is never straight ahead of the knee), across it otherwise
+    across = unit_strict(across)
+    ahead = np.cross(across, UP)
+    long = ahead if abs(spans[a, b] @ ahead) > abs(spans[a, b] @ across) else across
     centre = (flat[a] + flat[b]) / 2 + UP * top
     axes = np.column_stack((long, UP, np.cross(long, UP)))
     joints = tuple(joint for joint, _ in resting)

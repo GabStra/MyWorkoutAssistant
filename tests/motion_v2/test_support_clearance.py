@@ -45,3 +45,19 @@ def test_a_planted_hand_that_drifts_a_little_still_rests_while_the_other_one_wor
         points[:, NAMES.index(f"{side}_wrist"), 1] = .56 + np.linspace(0., travel, 4)
     joints = resting_block(points, NAMES)[0].support_joints
     assert "left_wrist" in joints and "right_wrist" not in joints
+
+
+def test_a_bench_under_a_knee_and_a_hand_lies_square_to_the_body():
+    joints = {"pelvis": (0., .9, 0.), "left_hip": (-.09, .9, 0.), "right_hip": (.09, .9, 0.),
+              "left_knee": (-.1, .5, .05), "left_ankle": (-.1, .5, -.35), "left_foot": (-.1, .45, -.45),
+              "right_knee": (.25, .5, 0.), "right_ankle": (.25, .08, 0.), "right_foot": (.25, .02, .12),
+              "left_shoulder": (-.18, 1., .5), "right_shoulder": (.18, 1., .5),
+              "left_wrist": (-.3, .52, .55), "right_wrist": (.25, .7, .5)}
+    points = np.repeat(np.array([joints[name] for name in NAMES])[None], 4, axis=0)
+    points[:, NAMES.index("right_wrist"), 1] += np.linspace(0., .4, 4)  # the working hand
+    pad = resting_block(points, NAMES)[0]
+    assert set(pad.support_joints) == {"left_knee", "left_wrist"}
+    np.testing.assert_allclose(np.abs(pad.axes[:, 0]), [0., 0., 1.], atol=1e-6)
+    for name in ("left_knee", "left_wrist"):
+        local = (points[0, NAMES.index(name)] - pad.center) @ pad.axes
+        assert abs(local[0]) < pad.half_x and abs(local[2]) < pad.half_z
