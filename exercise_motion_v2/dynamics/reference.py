@@ -233,6 +233,7 @@ def smooth_q(M, Q, sigma):
 # largest swing in the body; then only that slow path is kept. Otherwise it holds still, and at its natural angle
 # if it was nearly there. Contacts and balance may move it again, by as little as they need.
 GIST_HZ, GIST_MIN, GIST_SHARE, GIST_NATURAL = 1.0, np.radians(15), .2, np.radians(10)
+LEG_PLANE, LEG_PLANE_WEIGHT = ('hip_abd', 'hip_rot', 'ankle_inv'), 3.
 
 
 def gist(M, Q, fps):
@@ -499,6 +500,11 @@ def build_reference(M, targets, fps, declared, axes=None):
         lying = on[:, trunk].any(1)
         on[:, back] = np.where(lying[:, None], True, on[:, back])
         forced[:, back] = lying[:, None]
+        if lying.all():
+            # the legs of a lying body carry nothing, so their plane is held firmer than the bend within it: supports
+            # that do not agree exactly with the gisted angles are taken up by flexion, never by tilting a leg sideways
+            still = [n.endswith(LEG_PLANE) and n not in moving for n, *_ in M.dofs]
+            weight[still] = LEG_PLANE_WEIGHT
     M.pt_leaves = (on.any(0) & ~on.all(0))
     pins = pins_from(M, P, on, nrm)
     _, Jg, _ = fk(M, Qg)
