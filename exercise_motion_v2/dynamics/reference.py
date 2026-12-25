@@ -99,6 +99,22 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
                     mujoco.mj_jac(m, d, jac, None, P[i], M.pt_body[i])
                     A.append(3 * (nrm[i] @ jac)[None])
                     b.append(np.array([-3 * (gap[i] + .001)]))
+            if M.padded:  # nor may a weight: the arm that holds it gives way
+                for (name, axis, half, rad), kind in zip(M.implement_draw, M.implement_kind):
+                    if kind not in ('DUMBBELL', 'BARBELL'):
+                        continue
+                    k_ = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, name)
+                    along = d.xmat[k_].reshape(3, 3) @ axis
+                    u = np.cross(along, [.3, .9, .3])
+                    u /= np.linalg.norm(u)
+                    turn = np.linspace(0, 2 * np.pi, 8, endpoint=False)[:, None]
+                    ring = rad * (np.cos(turn) * u + np.sin(turn) * np.cross(along, u))
+                    P = np.concatenate([d.xpos[k_] + end * half * along + ring for end in (-1., -.6, .6, 1.)])
+                    gap, nrm = M.surface(P, np.zeros(len(P)))
+                    for i in np.flatnonzero(gap < -.002):
+                        mujoco.mj_jac(m, d, jac, None, P[i], k_)
+                        A.append(3 * (nrm[i] @ jac)[None])
+                        b.append(np.array([-3 * (gap[i] + .001)]))
             for strap in M.straps:  # taut strap of fixed length
                 if strap['length'] is None:
                     continue
