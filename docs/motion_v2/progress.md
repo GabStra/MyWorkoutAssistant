@@ -28,6 +28,11 @@ Current status for every session. Details and cutover conditions are in [replace
   balance step's inverse kinematics trades elbow bend for the planted hand and the centre of mass.
 - Tried and rejected from the second tool's edits: its depth rule (split squat error 0.9 -> 8.7 cm) and its global
   path-filter constants (skull crusher or split squat regressed, depending on the combination).
+- Live `orchestrate run` on the 16 cached movements (2026-12-25; image evidence and loads added to the old
+  registrations): 14 delivered. Skull crusher: physics falls, correctly refused (its live candidate differs from the
+  replayed one; same before the row change). Dead bug: no candidate passes the kinematic gates, also with
+  `--motion kinematic`. Split squat delivers but is poor live (ankle gap 12 cm, shin lean, 1.7x strength).
+  Videos: `build/exercise_motion/integrated/`.
 - Open: incline hips gap, skull-crusher
   head gap and shin lean; fast movements (momentum work not applied; flight unsupported).
 

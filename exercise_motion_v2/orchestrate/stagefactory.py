@@ -646,8 +646,10 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         names = list(pose.joint_names)
         measures = {"output": posture(made.joints), "smooth": posture(made.smooth)}
         gaps = pad_gaps(payload)
-        kinematic = validate(pose, fit_result, report, clip=clip, meta=cand.meta)
-        refused = [c.name for c in kinematic.checks if not c.passed]
+        try:  # for information only: the simulation's own checks decide
+            refused = [c.name for c in validate(pose, fit_result, report, clip=clip, meta=cand.meta).checks if not c.passed]
+        except ValueError as exc:  # the gates re-infer supports from the joints and cannot always
+            refused = [f"not_evaluated: {exc}"]
         notes = (*dynamics.notes(made), *gap_notes(gaps, measures["output"], measures["smooth"]),
                  *(f"kinematic_gate_on_physics_motion:{name}" for name in refused))
         diagnostics = {**cand.verdict.diagnostics, "motionGenerator": "physics", "physicsMotion": plain(
