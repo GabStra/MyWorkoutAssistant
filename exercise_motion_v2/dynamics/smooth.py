@@ -205,12 +205,9 @@ class Fit:
         s.dist=[]   # (joint a, joint b, length): rigid grips
         med=lambda a,b: float(np.median(np.linalg.norm(s.current[:,I(a)]-s.current[:,I(b)],axis=1)))
         if 'BARBELL' in s.eq or ('DUMBBELL' in s.eq and 'both' in [str(h) for h in inp.handles]):
-            apart=float(np.median(np.linalg.norm(s.target[:,I('left_wrist')]-s.target[:,I('right_wrist')],axis=1)))
-            if 'BARBELL' not in s.eq and s.sel.pose.acting_side=='both':
-                a_,b_=I('left_wrist'),I('right_wrist'); seen=np.minimum(s.w[:,a_],s.w[:,b_])>.5
-                if seen.sum()>10:                       # along the ray only the image separation counts
-                    image=max(.08,float(np.median(np.linalg.norm(s.u[seen,a_]-s.u[seen,b_],axis=1)))/s.scale)
-                    if np.median(unseen(s.target,NAMES,s.M[2]))>.5: apart=min(apart,image)
+            # one weight in both hands holds them as far apart as the kinematic fit held it; a bar, as the input has them
+            held=s.current if 'BARBELL' not in s.eq else s.target
+            apart=float(np.median(np.linalg.norm(held[:,I('left_wrist')]-held[:,I('right_wrist')],axis=1)))
             s.dist.append(('left_wrist','right_wrist',apart))
         s.level=False; s.on_back=False
         if 'BARBELL' in s.eq:
