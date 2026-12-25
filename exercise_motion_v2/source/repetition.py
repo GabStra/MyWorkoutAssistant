@@ -20,6 +20,9 @@ SHOT_JUMP = 0.12    # mean joint displacement between frames (image heights) tha
 MAX_GAP_S = 0.5     # longest dropout inside one shot
 SEEN_RATIO = 0.8    # share of a window in which the moving joints must be detected
 MAX_UNMEASURED_S = 12.0  # longest clip reviewed as one repetition when none could be measured
+END_BAND = 0.15     # share of the travel counted as being at one end of the motion
+LEFT_END = 0.3      # beyond this share of the travel the motion has left that end
+AT_REST = 0.05      # this close to the nearest it gets to its end, the motion has not started
 PARTS = {"arms": ("shoulder", "elbow", "wrist"), "legs": ("knee", "ankle")}
 # joints whose travel shows each of a definition's moving regions ("pelvis": the body's path in the image)
 REGION_JOINTS = {"upper_limb": ("elbow", "wrist"), "hands": ("wrist",), "elbows": ("elbow",),
@@ -149,6 +152,47 @@ def _trim(points: np.ndarray, moving: np.ndarray, reach: float) -> tuple[int, in
     return ends[0], len(points) - ends[1]
 
 
+def _at_rest(points: np.ndarray, moving: np.ndarray, times: np.ndarray,
+             start: int, stop: int) -> tuple[int, int, int, int] | None:
+    """(first, stop, padded first, padded stop) of the repetition from rest to rest around the loop [start, stop).
+
+    A loop closes from any point of the motion, so one can start and end part way down and never reach the end
+    position. The repetition instead runs from the far point of the loop to where the motion turns round on each
+    side, at the end the loop was cut nearest, or for a cut in mid-motion the one the track holds longest. The margin only takes frames still at rest. None when a side never
+    gets back to that end or the two turnarounds differ.
+    """
+    features = np.concatenate([points[:, :1], points[:, 1:] - points[:, :1]], axis=1)[:, moving]
+    flat = features.reshape(len(points), -1)
+    centred = flat - flat[start:stop].mean(axis=0)
+    phase = centred @ np.linalg.svd(centred[start:stop], full_matrices=False)[2][0]
+    low, high = np.percentile(phase[start:stop], (2, 98))
+    span = max(float(high - low), 1e-9)
+    cut = float(phase[start] + phase[stop - 1]) / 2  # a loop already cut near one end keeps that end
+    rest = min((low, high), key=lambda end: abs(cut - end))
+    if abs(cut - rest) > LEFT_END * span:
+        rest = max((low, high), key=lambda end: int((np.abs(phase - end) <= END_BAND * span).sum()))
+    away = np.abs(phase - rest) / span
+    peak = start + int(np.argmax(away[start:stop]))
+    ends, padded = [], []
+    for step in (-1, 1):
+        side = np.arange(peak, -1 if step < 0 else len(points), step)
+        rested = np.flatnonzero(away[side] < LEFT_END)
+        if not len(rested):
+            return None
+        run = side[rested[0]:]
+        run = run[:np.argmax(np.r_[away[run] >= LEFT_END, True])]
+        level = away[run].min() + AT_REST
+        end = edge = int(run[np.argmax(away[run] <= level)])
+        while (0 <= edge + step < len(points) and away[edge + step] <= level
+               and abs(times[edge + step] - times[end]) <= MARGIN_S):
+            edge += step
+        ends.append(end)
+        padded.append(edge)
+    if abs(away[ends[0]] - away[ends[1]]) > END_BAND:  # two different poses: the loop would not close
+        return None
+    return ends[0], ends[1] + 1, padded[0], padded[1] + 1
+
+
 def _complete(points, seen, moving, travel, cycles) -> list:
     """(cycle, excursion of the moving joints) for cycles that travel fully and were actually seen."""
     kept = []
@@ -229,9 +273,15 @@ def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
                 closest = closest_repetition(points, names, fps, defining=defining)
                 complete = _complete(points, seen, moving, travel, [closest] if closest else [])
             for cycle, reach in complete:
-                first, stop = _trim(points[cycle.start:cycle.stop], moving, reach)
-                found.append((best_effort, cycle.score, times[low + cycle.start + first], times[low + cycle.start + stop - 1],
-                              reach, times[begin], times[end - 1]))
+                rested = _at_rest(points, moving, times[low:high], cycle.start, cycle.stop)
+                if rested:
+                    first, stop, before, after = (low + i for i in rested)
+                else:
+                    first, stop = (low + cycle.start + i
+                                   for i in _trim(points[cycle.start:cycle.stop], moving, reach))
+                    before, after = begin, end
+                found.append((best_effort, cycle.score, times[first], times[stop - 1], reach,
+                              times[before], times[after - 1]))
     if not found:
         return []
     # best-effort spans are guesses: they do not set the typical range a measured repetition must reach
@@ -243,7 +293,7 @@ def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
         if reach >= RANGE_RETENTION * typical and all(end <= a or start >= b for a, b in chosen):
             chosen.append((float(start), float(end)))
             groups.append(best_effort)
-            # the margin stays inside the repetition's own shot
+            # the margin stays inside the repetition's own shot, and at rest when a rest was found
             padded.append((float(max(first, start - MARGIN_S)), float(min(last, end + MARGIN_S))))
     order = _by_agreement(frames, aspect, [(group, *span) for group, span in zip(groups, chosen)], mirrored)
     return [padded[i] for i in order][:limit]
