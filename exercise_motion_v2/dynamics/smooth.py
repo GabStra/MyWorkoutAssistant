@@ -120,8 +120,8 @@ def ties(J,fps,K,hold):
         lab[:,cols]=root[:,None]; report[name]=held/T
     return lab,report
 class Fit:
-    def __init__(s,inp,turn=0.,stiff=False,jerk=SJERK):
-        s.jerk=jerk; s.inp=inp; s.stiff=stiff      # elbows keep one bend: the arms move from the shoulder
+    def __init__(s,inp,turn=0.,jerk=SJERK):
+        s.jerk=jerk; s.inp=inp
         s.turn=turn
         s.target=inp.target; s.current=inp.current; s.floor=float(inp.floor); T=s.T=len(s.target)
         s.fps=(T-1)/(inp.times[-1]-inp.times[0]); period=T/s.fps; s.hold=bool(inp.hold)
@@ -143,8 +143,6 @@ class Fit:
         legs=['_hip','_knee','_ankle'] if s.idle else []
         if s.idle:
             for n in ('left','right'): lab[:,np.concatenate([np.arange(ND)[SL[n+p]] for p in legs])]=0
-        if s.stiff:
-            for n in ('left','right'): lab[:,SL[n+'_elbow']]=0
         dof_of=np.tile(np.arange(ND),(s.K,1)); sign=np.ones((s.K,ND))
         for part in mirrors(ex)+[p for p in legs if p not in mirrors(ex)]:
             L,R_=SL['left'+part],SL['right'+part]
@@ -320,10 +318,7 @@ class Fit:
             i_,j_=keys.index(a_),keys.index(b_)
             if not (s.spans[a_].all() and s.spans[b_].all()): continue
             half=(p0[i_]@x_-p0[j_]@x_)/2
-            if part=='legs' and s.idle:     # how wide idle feet stand is taken only as far as the camera sees it; else under the hips
-                hips=np.median(np.linalg.norm(s.target[:,I('left_hip')]-s.target[:,I('right_hip')],axis=1))/2
-                u_=min(1.,2*float(np.median(unseen(s.target,NAMES,s.M[2]))))
-                half=(1-u_)*half+u_*np.sign(half)*hips
+            if part=='legs': half=stance(s,half*2)/2
             rest=(p0[i_]-(p0[i_]@x_)*x_+p0[j_]-(p0[j_]@x_)*x_)/2
             p0[i_]=rest+(mid_+half)*x_; p0[j_]=rest+(mid_-half)*x_
         feet=[I('left_foot'),I('right_foot')]
@@ -438,7 +433,6 @@ class Fit:
         # a declared mirrored pair keeps the reconstruction's spread: sideways is mostly what one camera cannot see
         for part,end in (('arms','wrist'),('legs','ankle')):
             if getattr(s.sel.pose.execution,part)!='mirrored': continue
-            if s.stiff and end=='wrist': continue
             a,b=I('left_'+end),I('right_'+end)
             x=s.target[:,I('left_hip')]-s.target[:,I('right_hip')]+s.target[:,I('left_shoulder')]-s.target[:,I('right_shoulder')]
             x=x/np.linalg.norm(x,axis=1)[:,None]
@@ -449,7 +443,6 @@ class Fit:
         x,weight,terms,_=s.depth; amp=np.sqrt(weight)    # |lateral . camera ray|
         rows=np.arange(T)
         for k,(j,parent,target) in enumerate(terms):
-            if s.stiff and NAMES[j].endswith('wrist'): continue
             dev=((P[:,j]-P[:,parent])*x).sum(1)
             cols=np.concatenate([ix[:,j],ix[:,parent]],1).ravel(); rr=np.repeat(rows,6)
             # motion along the ray needs evidence; the steady part is held loosely to the simplest value
@@ -473,11 +466,9 @@ class Fit:
                     np.tile(np.concatenate([(u-1)*v,v,-u*v])/.01,T))
                 add((P[:,a]-P[:,k])@v/.02,np.repeat(np.arange(T),6),np.concatenate([ix[:,k],ix[:,a]],1).ravel(),
                     np.tile(np.concatenate([-v,v])/.02,T))
-        if s.idle:          # feet as wide as the camera shows; along the ray, under the hips
+        if s.idle:          # feet as wide apart as the reconstruction has them
             v=body_lateral(s.target,NAMES).mean(0); v/=np.linalg.norm(v)
-            u_=min(1.,2*float(np.median(unseen(s.target,NAMES,s.M[2]))))
-            wide=lambda n: float(np.median((s.target[:,I('left_'+n)]-s.target[:,I('right_'+n)])@v))
-            W=(1-u_)*wide('ankle')+u_*wide('hip')
+            W=stance(s,float(np.median((s.target[:,I('left_ankle')]-s.target[:,I('right_ankle')])@v)))
             a,b=I('left_ankle'),I('right_ankle')
             add(((P[:,a]-P[:,b])@v-W)/.01,np.repeat(np.arange(T),6),np.concatenate([ix[:,a],ix[:,b]],1).ravel(),
                 np.tile(np.concatenate([v,-v])/.01,T))
@@ -555,6 +546,13 @@ def spine_evidence(s):
     chord=np.linalg.norm(xy[:,2]-xy[:,0],axis=1)/s.scale
     trunk=np.median(np.linalg.norm(s.current[:,I('neck')]-s.current[:,I('pelvis')],axis=1))
     return s.inp.spine_w*np.clip((chord/trunk-.5)/.3,0,1),seen
+def stance(s,seen):
+    """feet as wide apart as the reconstruction has them. Only a stance narrower than the hips needs the camera to see it
+    sideways: along the ray it is no evidence, and feet cannot be squeezed together on it."""
+    hips=float(np.median(np.linalg.norm(s.target[:,I('left_hip')]-s.target[:,I('right_hip')],axis=1)))
+    if abs(seen)>=hips: return seen
+    u=min(1.,2*float(np.median(unseen(s.target,NAMES,s.M[2]))))
+    return (1-u)*seen+u*float(np.copysign(hips,seen))
 def standing(s):
     """on its feet and on nothing else, from the supports and the reconstruction only"""
     if len(s.soles)!=2 or any(NAMES[j].split('_')[-1] not in ('foot','ankle') for j in s.spans): return False
@@ -619,22 +617,12 @@ def fit_motion(inp: FitInput) -> dict:
 
 
 def _fit(inp: FitInput, jerk: float) -> dict:
-    f=Fit(inp,0.,False,jerk); z=f.build(); z,it,c=f.solve(z); rounds=[]
+    f=Fit(inp,0.,jerk); z=f.build(); z,it,c=f.solve(z); rounds=[]
     if f.yaw_from.startswith('upright'):      # square the fitted body to the world, not the reconstruction's twisted hips
         P_=f.rig.fk(f.angles(z))
         v=np.median(sum(P_[:,I('left_'+n)]-P_[:,I('right_'+n)] for n in ('hip','shoulder','foot')),0)
         a=np.degrees(np.arctan2(v[0],v[2])); turn=round(a/90)*90-a
-        if 1<abs(turn)<20: f=Fit(inp,turn,False,jerk); z=f.build(); z,it,c=f.solve(z)
-    # the definition says the limbs travel away from the body, the sides agree on a sideways opening and one camera
-    # cannot tell elbow bend from that opening: the least-moving explanation (one elbow bend) wins if it fits as well
-    pattern=inp.candidate.clip.motion_pattern
-    if pattern=='limb_away_from_body' and f.depth[3]['wrist']>.5:
-        def arms(f_,z_):
-            d=np.linalg.norm(f_.rig.fk(f_.angles(z_))@f_.Pim.T+f_.off-f_.u,axis=-1)/f_.scale
-            j=[I(s_+'_'+n_) for s_ in ('left','right') for n_ in ('elbow','wrist')]
-            return float((d[:,j]*f_.w[:,j]).sum()/max(f_.w[:,j].sum(),1e-9))
-        g_=Fit(inp,f.turn,True,jerk); z_=g_.build(); z_,i_,c_=g_.solve(z_); it+=i_
-        if arms(g_,z_)-arms(f,z)<.01: f,z,c=g_,z_,c_
+        if 1<abs(turn)<20: f=Fit(inp,turn,jerk); z=f.build(); z,it,c=f.solve(z)
     # second pass: align the main paths, then give back any end whose limb left the detections
     P1=f.rig.fk(f.angles(z)); lateral=int(np.argmax(np.abs(np.median(P1[:,I('left_hip')]-P1[:,I('right_hip')],0))))
     def miss(P):

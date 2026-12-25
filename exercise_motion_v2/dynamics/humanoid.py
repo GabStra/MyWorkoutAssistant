@@ -13,11 +13,11 @@ from ..physics.native_foot import load_native_feet
 from .scene import build_scene, mquat  # supports and implement shapes
 
 BODY_KG = 73.0
+GRIP_INSET = .02  # m: the grip point lies this far inward of the wrist-hand line
 # Contact time constant of the body points, in time steps. MuJoCo's floor is two; at it the contacts of a lying body
 # ring and throw it off the bench (the skull crusher fell or stood by a centimetre of pad or five frames of source).
 CONTACT_STEPS = 4
 FIXTURES = ('BAR', 'GUIDE', 'RESTRAINT')
-SHARED_HANDLE, CLASP = .35, .04  # m: longest single handle (25 cm palm span + overhang); clasped hand centres
 # the drawn foot (heel and toe markers in the ankle->foot bone frame: forward, lateral, up). Physics uses the same one.
 _NATIVE = load_native_feet()
 FOOT = {side: dict(heelFromAnkleLocalMeters=f.heel_local_m, toeFromAnkleLocalMeters=f.toe_local_m,
@@ -327,7 +327,7 @@ class Model:
     def grip_local(self, side):
         """grip point of a hand, in the hand body frame."""
         p = self.sk.p
-        return (p[side + '_hand'] - p[side + '_wrist']) * .6 + [(-1 if side == 'left' else 1) * .02, 0, 0]
+        return (p[side + '_hand'] - p[side + '_wrist']) * .6 + [(-1 if side == 'left' else 1) * GRIP_INSET, 0, 0]
 
     def _loop(self, eq, name, host, other, anchor, anchor2):
         eq.append(ET.Element('connect', name=name, body1=host, body2=other, anchor=vec(anchor), solref='.01 1'))
@@ -377,10 +377,11 @@ class Model:
                 axis = np.array([0, 0, 1.])
                 if len(hands) > 1:  # two-handed: the axis joins the hands, centre between them
                     d = float(np.linalg.norm(hands[0][1] - hands[1][1]))
-                    if kind == 'CABLE' and d <= SHARED_HANDLE:
-                        # one short handle in two hands: one hand wraps the other. The scene's grip points are the drawn
-                        # shaft ends, which overhang the palms by 5 cm each, so they are not where the hands are
-                        d = CLASP
+                    if kind == 'CABLE':
+                        # the scene's grip points are the drawn shaft ends, which overhang the palms: the hands are as far
+                        # apart on the handle as the input has them
+                        palm = [J0[ix[s + '_wrist']] * .4 + J0[ix[s + '_hand']] * .6 for s in ('left', 'right')]
+                        d = min(d, max(float(np.linalg.norm(palm[0] - palm[1])) - 2 * GRIP_INSET, 2 * GRIP_INSET))
                     axis = np.array([-1. if side == 'left' else 1., 0, 0])
                     grip = pos.copy()
                     pos = grip + axis * d / 2
