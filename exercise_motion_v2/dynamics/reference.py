@@ -255,6 +255,14 @@ def gist(M, Q, fps):
     ball_swing = {s: 2 * np.linalg.norm(v - v.mean(0), axis=1).max() for s, (_, v) in balls.items()}
     bar = max(GIST_MIN, GIST_SHARE * max(swing.max(), *ball_swing.values()))
     moves = swing >= bar
+    # the two trunk segments share one motion (the retargeting splits it): judge their sum, not each half
+    trunk = {}
+    for k, (name, *_) in enumerate(M.dofs):
+        if name.startswith(('abdomen', 'thorax')):
+            trunk.setdefault(name.rsplit('_', 1)[1], []).append(k)
+    for ks in trunk.values():
+        if np.ptp(hinge[:, ks].sum(1)) >= bar:
+            moves[ks] = True
     out = Q.copy()
     still = np.median(hinge, axis=0)
     carries = np.array([n.startswith(('abdomen', 'thorax')) for n, *_ in M.dofs])  # the chest's bend is posture, not noise

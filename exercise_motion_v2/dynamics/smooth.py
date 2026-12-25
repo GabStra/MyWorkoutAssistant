@@ -46,7 +46,7 @@ class FitInput:
 KNOT_S=.25; STILL_MPS=.05; STILL_S=.5; STILL_M=.04
 S2D, S3D_SEEN, S3D_UNSEEN, SJERK = .03, (.10,.10,.25), (.05,.05,.15), 4.0
 # the jerk penalty's sigma (SJERK) is widened stepwise while it flattens observed elbow/knee bend
-JERK_WIDENING, BEND_MOVING = (1, 2, 4, 10), np.radians(25)
+JERK_WIDENING, BEND_MOVING, RANGE_SLACK = (1, 2, 4, 10), np.radians(25), .05
 SHINGE=np.radians(10.)     # elbow and knee bend of the reconstruction: depth-independent evidence of range of motion
 def basis(T,K):
     B=np.zeros((T,K))
@@ -595,8 +595,8 @@ def fit_motion(inp: FitInput) -> dict:
     """The smooth motion for one candidate, in a world frame turned about gravity (``world_rotation``).
 
     A moving elbow or knee that keeps less than the project's share of its observed bend range, and gets it back with
-    the widest jerk penalty, lost it to the penalty: the narrowest penalty that keeps those limbs wins. Other losses
-    are not the penalty's and only reported (``bend_range_kept``)."""
+    the widest jerk penalty, lost it to the penalty: the narrowest penalty that gives (nearly) all of it back wins.
+    Other losses are not the penalty's and only reported (``bend_range_kept``)."""
     def fit(factor):
         made = _fit(inp, SJERK * factor)
         kept = bend_kept(made['joints'] @ made['world_rotation'], inp.target)
@@ -608,12 +608,12 @@ def fit_motion(inp: FitInput) -> dict:
     if not short:
         return made
     widest, kept = fit(JERK_WIDENING[-1])
-    recoverable = {k for k in short if kept[k] >= RANGE_PRESERVED_RATIO}
-    if not recoverable:
+    wanted = {k: min(kept[k], 1.0) - RANGE_SLACK for k in short if kept[k] >= RANGE_PRESERVED_RATIO}
+    if not wanted:
         return made
     for factor in JERK_WIDENING[1:-1]:
         trial, kept = fit(factor)
-        if all(kept[k] >= RANGE_PRESERVED_RATIO for k in recoverable):
+        if all(kept[k] >= v for k, v in wanted.items()):
             return trial
     return widest
 

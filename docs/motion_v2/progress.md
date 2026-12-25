@@ -23,7 +23,12 @@ Current status for every session. Details and cutover conditions are in [replace
   by the generator, but the pipeline does not emit those equipment kinds yet.
 - Verified: 16/16 cached movements stay up (replay through the generator); `tests/motion_v2` 408 passed, 1 known
   incline source-parity failure.
-- Open: single-arm row elbow reaches 93 deg at the top against 84 in the source; incline hips gap, skull-crusher
+- Single-arm row: the two trunk segments are judged as one motion and the jerk ladder recovers what it can, so
+  wrist travel is 0.53 m (source 0.52; was 0.43). The elbow still only reaches 92 deg at the top (source 84): the
+  balance step's inverse kinematics trades elbow bend for the planted hand and the centre of mass.
+- Tried and rejected from the second tool's edits: its depth rule (split squat error 0.9 -> 8.7 cm) and its global
+  path-filter constants (skull crusher or split squat regressed, depending on the combination).
+- Open: incline hips gap, skull-crusher
   head gap and shin lean; fast movements (momentum work not applied; flight unsupported).
 
 ## Current state
