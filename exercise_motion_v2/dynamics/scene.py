@@ -283,18 +283,37 @@ def build_scene(spec, **kw) -> Scene:
     return Scene(spec, **kw)
 
 
-HANG_CLEARANCE_M = .15  # floor under a hanging body: clear of its lowest joint at any time
+HANG_CLEARANCE_M = .20  # between the floor and the feet of this body hanging straight-armed with straight legs
+ANKLE_HEIGHT_M = .09
+BIKE_CLEARANCE_M = .20  # and under a rider: clear of the pedals at the bottom of their circle
 
 
-def room_fixtures(equipment, joints, floor):
+def hanging_floor(joints, names) -> float:
+    """The floor of a bar this body can hang from at full reach: its own segment lengths below the grips, so the
+    station never depends on how the legs happened to be held in the source."""
+    at = lambda name: joints[:, names.index(name)]
+    length = lambda a, b: float(np.median(np.linalg.norm(at(a) - at(b), axis=1)))
+    side = lambda a, b: (length('left_' + a, 'left_' + b) + length('right_' + a, 'right_' + b)) / 2
+    reach = (ANKLE_HEIGHT_M + side('ankle', 'knee') + side('knee', 'hip') + side('hip', 'shoulder')
+             + side('shoulder', 'elbow') + side('elbow', 'wrist') + .6 * side('wrist', 'hand'))
+    grip = np.median([.4 * at(s + '_wrist')[:, 1] + .6 * at(s + '_hand')[:, 1] for s in ('left', 'right')])
+    return float(grip) - reach - HANG_CLEARANCE_M
+
+
+def room_fixtures(equipment, joints, names, floor):
     """Supports the room provides for this equipment, placed later from the body that uses them (``simulate.fixtures``).
     A body hanging from a bar stands on nothing: its floor lies under everything it reaches."""
     fixed = []
     if 'PULLUP_BAR' in equipment:
         fixed.append(dict(kind='BAR', contacts=dict(left_hand=[], right_hand=[]), parts=[], poses=[]))
-        floor = float(joints[..., 1].min()) - HANG_CLEARANCE_M
+        floor = hanging_floor(joints, names)
     if 'ANKLE_ANCHOR' in equipment:
         fixed.append(dict(kind='RESTRAINT', joints=['left_ankle', 'right_ankle'], contacts={}, parts=[], poses=[]))
+    if 'BIKE' in equipment:  # a saddle under the pelvis, a handlebar in the hands, a crank under the feet
+        fixed.append(dict(kind='SEAT', contacts={}, parts=[], poses=[]))
+        fixed.append(dict(kind='BAR', contacts=dict(left_hand=[], right_hand=[]), parts=[], poses=[]))
+        fixed.append(dict(kind='CRANK', contacts=dict(left_foot=[], right_foot=[]), parts=[], poses=[]))
+        floor = float(joints[..., 1].min()) - BIKE_CLEARANCE_M
     return fixed, floor
 
 
@@ -314,7 +333,7 @@ def spec_from_payload(payload: dict, names, joints, *, equipment, bar_position, 
             o['tetherAnchor'] = list(np.asarray(o['tetherAnchor']) - shift)
         objects.append(o)
     floor = float(payload['renderFloorY']) if stands or (ground_contact or payload.get('groundContactMode')) != 'none' else None
-    fixed, floor = room_fixtures(equipment, joints, floor)
+    fixed, floor = room_fixtures(equipment, joints, list(names), floor)
     objects += fixed
     # groundContactMode 'none' only tells the apps not to DRAW a floor; feet declared on it still need one.
     return dict(floor_y=floor, names=list(names),

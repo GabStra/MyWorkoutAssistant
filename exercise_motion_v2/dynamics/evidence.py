@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from .scene import hanging_floor
 from .smooth import FitInput
 
 _CORE = ("pelvis", "neck", "left_hip", "right_hip", "left_shoulder", "right_shoulder", "left_knee", "right_knee",
@@ -47,11 +48,16 @@ def fit_input(candidate, window, seen, detector_pose, camera, report) -> FitInpu
 
     spine_uv, spine_w = _spine(detector_pose, seconds, observed)
     grip = report.grip
+    floor = float(report.floor_y)
+    contacts = tuple((c.joint, c.surface, c.start, c.end) for c in candidate.fit.contacts)
+    if "PULLUP_BAR" in pose.equipment:  # hanging: nothing stands, and the floor is the station's, not the feet's
+        floor = hanging_floor(np.asarray(candidate.fit.joints, float), names)
+        contacts = tuple(c for c in contacts if c[1] != "floor")
     return FitInput(candidate=candidate, target=target, current=np.asarray(candidate.fit.joints, float),
-                    floor=float(report.floor_y), times=np.asarray(pose.times_s, float), u=uv, w=weight,
+                    floor=floor, times=np.asarray(pose.times_s, float), u=uv, w=weight,
                     camera=camera.matrix @ turn.T, image_transform=tuple(camera.transform),
                     spine_uv=spine_uv, spine_w=spine_w,
-                    contacts=tuple((c.joint, c.surface, c.start, c.end) for c in candidate.fit.contacts),
+                    contacts=contacts,
                     handles=tuple(grip.handles) if grip else (), equipment=tuple(pose.equipment), hold=bool(pose.hold))
 
 

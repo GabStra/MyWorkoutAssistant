@@ -35,7 +35,7 @@ from pathlib import Path
 from ..discovery.llama_server import PEER_ENV, drained, healthy, movable, peer_url, serving
 from ..discovery.model import ClientError
 from .. import resources
-from ..implements import accessory_kind, equipment_kinds
+from ..implements import accessory_kind, equipment_kinds, primary_kind
 from .emit import slugify
 from . import generate, offload
 from .generate import add_review_arguments, current_review
@@ -124,7 +124,7 @@ def preflight(definition: dict, contract: dict | None, a, maps: dict) -> tuple[s
     if missing:
         return "needs_input", "accessory geometry: " + ", ".join(missing), []
     primary = contract["motionContext"].get("primaryEquipment")
-    kinds = ([primary["type"]] if primary else []) + [
+    kinds = ([primary_kind(primary)] if primary else []) + [
         accessories.get(x["id"], x["type"]) for x in contract["motionContext"].get("requiredAccessories", [])]
     try:
         equipment_kinds(kinds)

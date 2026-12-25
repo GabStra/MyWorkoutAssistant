@@ -9,7 +9,7 @@ from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation as Rot
 
 from .humanoid import SHOULDER
-from .reference import fix_signs, quat_adr
+from .reference import fix_signs, quat_adr, turning
 
 # Global gains and weights: identical for every movement.
 G = dict(f_post=2.5, f_com=1.5, f_task=2.5, w_com=(60., 20., 60.), w_L=.02, w_post=1.0, w_trunk=8., w_hand=6., w_head=2.,
@@ -23,13 +23,15 @@ def spline_ref(M, ref, fps, h):
     period = T / fps
     n = int(round(period / h))
     hh = period / n
+    Q = Q - turning(M, T)
     spl = CubicSpline(np.arange(T + 1) / fps, np.vstack([Q, Q[:1]]), bc_type='periodic')
-    S = spl(np.arange(n) * hh)
+    S = spl(np.arange(n) * hh) + turning(M, n)
     for a in quat_adr(M):
         S[:, a:a + 4] /= np.linalg.norm(S[:, a:a + 4], axis=1)[:, None]
     V = np.zeros((n, m.nv))
     for i in range(n):
-        mujoco.mj_differentiatePos(m, V[i], 2 * hh, S[(i - 1) % n], S[(i + 1) % n])
+        lap = turning(M, n + 1)[n]  # across the seam a crank is a whole turn on, not back
+        mujoco.mj_differentiatePos(m, V[i], 2 * hh, S[(i - 1) % n] - lap * (i == 0), S[(i + 1) % n] + lap * (i == n - 1))
     A = (np.roll(V, -1, 0) - np.roll(V, 1, 0)) / (2 * hh)
     d = mujoco.MjData(m)
     com = np.zeros((n, 3))

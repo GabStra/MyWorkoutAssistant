@@ -15,7 +15,7 @@ HELD_KINDS = {"BARBELL": "BARBELL", "PLATELOADEDCABLE": "CABLE", "CABLE": "CABLE
 FREE_WEIGHTS = ("DUMBBELLS", "DUMBBELL")
 # Worn mass and supports fixed to the room. They take no hand-held geometry; physics builds them from the body.
 WORN = ("WEIGHTVEST",)
-FIXED = ("PULLUP_BAR", "ANKLE_ANCHOR")
+FIXED = ("PULLUP_BAR", "ANKLE_ANCHOR", "BIKE")
 # Words naming a generic accessory's geometry. An accessory matching none stays unmapped.
 ACCESSORY_WORDS = (("bench", "BENCH"), ("rack", "RACK"), ("ring", "RINGS"), ("pull-up", "PULLUP_BAR"),
                    ("pull up", "PULLUP_BAR"), ("chin", "PULLUP_BAR"), ("nordic", "ANKLE_ANCHOR"),
@@ -25,6 +25,13 @@ ACCESSORY_WORDS = (("bench", "BENCH"), ("rack", "RACK"), ("ring", "RINGS"), ("pu
 def accessory_kind(name) -> str | None:
     label = str(name or "").lower()
     return next((kind for word, kind in ACCESSORY_WORDS if word in label), None)
+
+
+def primary_kind(primary) -> str:
+    """The primary equipment's geometry kind. A cardio machine is named by what it is: only a bike is known."""
+    kind = primary["type"]
+    name = str(primary.get("name") or "").lower()
+    return "BIKE" if kind == "CARDIO_MACHINE" and ("bike" in name or "cycle" in name) else kind
 
 
 def equipment_kinds(equipment):

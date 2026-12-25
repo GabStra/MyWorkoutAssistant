@@ -18,6 +18,16 @@ for _s in ('left', 'right'):
     IKW.update({f'{_s}_{j}': w for j, w in dict(hip=1., knee=1., ankle=1., foot=.6, shoulder=.5, elbow=.8, wrist=1., hand=.4).items()})
 
 
+def turning(M, n):
+    """what the cranks add over one loop, (n, nq): they keep going round, so their angle is not periodic. Everything
+    periodic is done with this taken out."""
+    out = np.zeros((n, M.m.nq))
+    for g in M.guides:
+        if g.get('turns'):
+            out[:, g['qadr']] = 2 * np.pi * g['turns'] * np.arange(n) / n
+    return out
+
+
 def ik(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=None, com_w=6.):
     """periodic clip: solve past the end and cross-fade, so the loop seam is continuous."""
     T = len(next(iter(targets.values())))
@@ -28,6 +38,7 @@ def ik(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=
                 None if axes is None else {n: wrap(v) for n, v in axes.items()},
                 None if posture is None else (wrap(posture[0]), posture[1], posture[2]), com_w)
     out = Q[:T].copy()
+    Q[T:] -= turning(M, T + 1)[T]  # past the end a crank is whole turns further on
     for t in range(k):
         x = t / k
         a, b = Q[T + t], Q[t].copy()
@@ -239,7 +250,8 @@ def fix_signs(M, Q):
 
 
 def smooth_q(M, Q, sigma):
-    Q = gaussian_filter1d(fix_signs(M, Q.copy()), sigma, axis=0, mode='wrap')
+    ramp = turning(M, len(Q))
+    Q = gaussian_filter1d(fix_signs(M, Q.copy()) - ramp, sigma, axis=0, mode='wrap') + ramp
     for a in quat_adr(M):
         Q[:, a:a + 4] /= np.linalg.norm(Q[:, a:a + 4], axis=1)[:, None]
     return Q

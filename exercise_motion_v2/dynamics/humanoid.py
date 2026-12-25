@@ -17,7 +17,8 @@ GRIP_INSET = .02  # m: the grip point lies this far inward of the wrist-hand lin
 # Contact time constant of the body points, in time steps. MuJoCo's floor is two; at it the contacts of a lying body
 # ring and throw it off the bench (the skull crusher fell or stood by a centimetre of pad or five frames of source).
 CONTACT_STEPS = 4
-FIXTURES = ('BAR', 'GUIDE', 'RESTRAINT')
+FIXTURES = ('BAR', 'GUIDE', 'RESTRAINT', 'CRANK', 'SEAT')
+CRANK_KG, CRANK_INERTIA = 3.0, .8  # cranks with the flywheel's inertia as it is felt through the gearing (assumed)
 ANCHORED, ANCHOR_AT, ANCHOR_RADIUS = '_anchor', (.04, -.03), .035  # (up, back) of the ankle joint at rest
 VEST_KG = 10.0  # weight vest without a planned load: half the plan's 0-20 kg range
 # the drawn foot (heel and toe markers in the ankle->foot bone frame: forward, lateral, up). Physics uses the same one.
@@ -450,11 +451,23 @@ class Model:
         RESTRAINT: a pad that holds from above (loaded on its downward face only)."""
         for k, o in enumerate(objects):
             name = f"{o['kind'].lower()}{k}"
-            if o['kind'] == 'RESTRAINT':
+            if o['kind'] in ('RESTRAINT', 'SEAT'):
                 g = ET.Element('geom', name=name, type='box', pos=vec(o['pos']), size=vec(o['half']), quat='1 0 0 0',
-                               contype='2', conaffinity='0')
+                               contype='2' if o['kind'] == 'RESTRAINT' else '1', conaffinity='0')
                 self.supports.append(g)
                 world.append(g)
+                continue
+            if o['kind'] == 'CRANK':  # a wheel on a fixed axle: the feet turn it against friction
+                centre, axle = np.array(o['center'], float), np.array(o['axle'], float)
+                b = ET.SubElement(world, 'body', name=name, pos=vec(centre))
+                ET.SubElement(b, 'joint', name=name, type='hinge', axis=vec(axle), damping='0.5')
+                ET.SubElement(b, 'inertial', pos='0 0 0', mass=f'{CRANK_KG}', diaginertia=vec([CRANK_INERTIA] * 3))
+                for limb, pedal in o['pedals'].items():
+                    body = f"{limb.split('_')[0]}_foot"
+                    self._loop(eq, f'{name}_{limb}', body, name, self.limb_point(limb), np.array(pedal, float))
+                self.guides.append(dict(name=name, resist=float(o['resist_Nm']), turns=o['turns']))
+                self.guide_draw.append(dict(kind='CRANK', name=name, center=centre, axle=axle,
+                                            pedals={k: np.array(v, float) for k, v in o['pedals'].items()}))
                 continue
             points = {limb: np.array(x, float) for limb, x in o['points'].items()}
             if o['kind'] == 'BAR':
