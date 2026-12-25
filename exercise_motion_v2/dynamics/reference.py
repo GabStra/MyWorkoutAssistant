@@ -233,7 +233,7 @@ def smooth_q(M, Q, sigma):
 # if its swing is a real share of the largest swing in the body; otherwise it is held to that path more firmly, so its
 # small natural variation and its own angle (a soft knee, a bent wrist) stay. Contacts and balance may move it, by as
 # little as they need.
-GIST_HZ, GIST_MIN, GIST_SHARE = 1.0, np.radians(15), .2
+GIST_HZ, GIST_MIN, GIST_SHARE = 1.5, np.radians(15), .2
 LEG_PLANE, LEG_PLANE_WEIGHT = ('hip_abd', 'hip_rot', 'ankle_inv'), 3.
 
 
