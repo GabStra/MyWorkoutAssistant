@@ -189,14 +189,15 @@ def settle_pads(M, spec, Q, limit=None):
         M.pad_settle.append(dict(pad=o.get('surfaceId'), turned_deg=round(float(np.degrees(angle)), 1), moved_cm=round(float(min(low)) * 100, 1)))
 
 
-# the drawn parts that can rest at each limb contact point, by the end of the point's name
+# the drawn parts that can rest at each arm contact point, by the end of the point's name (the knee sphere already
+# covers the drawn knee, and the feet and trunk are placed on the drawn surface where they are defined)
 LIMB_SURFACE = dict(palm_heel=('hand', 'wrist'), palm_i=('hand',), palm_o=('hand',),
-                    elbow=('elbow', 'forearm', 'upper_arm'), knee=('knee', 'shin', 'thigh'))
+                    elbow=('elbow', 'forearm', 'upper_arm'))
 NEAR = .05  # m: how far to the side of a contact point the drawn surface still rests with it
 
 
 def drawn_radii(M, ref):
-    """radius of each resting limb point = how far the DRAWN part reaches under it, in the pose it rests in. The
+    """radius of the resting arm points the DRAWN part reaches further under than their sphere, in the pose it rests in. The
     drawn cross-sections are flat and do not turn with the forearm, so one number per part cannot be right."""
     step = max(len(ref['Q']) // 8, 1)
     parts = drawn_samples(M, ref['Q'])
@@ -216,7 +217,9 @@ def drawn_radii(M, ref):
             if under.any():
                 depth.append(float(-(d[under] @ n).min()))
         if depth:
-            out[name] = max(float(np.median(depth)), .01)
+            # only ever thicker: nothing sinks where the drawn part is thinner than the sphere already is
+            if np.median(depth) > M.pt_r[i]:
+                out[name] = float(np.median(depth))
     return out
 
 
