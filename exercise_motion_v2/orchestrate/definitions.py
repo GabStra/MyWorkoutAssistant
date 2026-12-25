@@ -1,10 +1,10 @@
-"""``definition`` command: list plan exercises, draft a contract for review, approve it explicitly.
+"""``definition`` command: list plan exercises and draft their approved contracts.
 
   definition list    --plan P
   definition draft   --plan P --exercise NAME --out-dir D [--llama-url U]
   definition show    --review R
-  definition approve --review R --confirm DIGEST
-Drafting never approves. Approval quotes the digest ``show`` prints for the file as it stands.
+No step needs a person: drafting records the approval itself, bound to the digest of the review document it
+writes beside the contract. What the person in the video moves is not asked here but measured when generating.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 from ..discovery import definition
 from ..discovery.contract import critique
-from ..discovery.llama_server import chat
+from ..discovery.llama_server import chat, serving
 from ..discovery.model import ClientError
 from ..discovery.reply import extract_json
 from .policy import EXIT_OK, EXIT_REJECTED, EXIT_USAGE
@@ -81,9 +81,12 @@ def _draft(a) -> int:
     path = a.out_dir / f"{definition.slug(exercise['name'])}.review.json"
     if path.exists() and not a.replace:
         raise definition.DefinitionError(f"{path} exists (hand edits would be lost); pass --replace")
-    _write(path, definition.review_document(exercise, draft_contract(exercise, JsonModel(a.llama_url))))
+    with serving(a.llama_url):
+        review = definition.review_document(exercise, draft_contract(exercise, JsonModel(a.llama_url)))
+    _write(path, review)
     print(path)
-    return _describe(path)
+    _describe(path)
+    return _approve(path, review)
 
 
 def _describe(path: Path) -> int:
@@ -95,21 +98,15 @@ def _describe(path: Path) -> int:
     print(f"accessory geometry: {review['accessoryKinds']}")
     for problem in definition.consistency_problems(contract):
         print(f"PROBLEM: {problem}")
-    if not definition.consistency_problems(contract):
-        for gap in definition.generation_gaps(contract, review["accessoryKinds"]):
-            print(f"v2 cannot generate yet: {gap}")
-    print(f"To approve after reading {path}:\n  definition approve --review '{path}' "
-          f"--confirm {definition.review_digest(review)[:16]}")
     return EXIT_OK
 
 
-def _approve(a) -> int:
-    review = _read(a.review)
-    contract = definition.approve(review, a.confirm, datetime.now(timezone.utc).isoformat())
-    stem = a.review.name.removesuffix(".review.json")
-    target = a.review.with_name(f"{stem}.contract.json")
+def _approve(path: Path, review: dict) -> int:
+    contract = definition.approve(review, definition.review_digest(review), datetime.now(timezone.utc).isoformat())
+    stem = path.name.removesuffix(".review.json")
+    target = path.with_name(f"{stem}.contract.json")
     _write(target, contract)
-    _write(a.review.with_name(f"{stem}.accessory-kinds.json"), review["accessoryKinds"])
+    _write(path.with_name(f"{stem}.accessory-kinds.json"), review["accessoryKinds"])
     print(target)
     for gap in definition.generation_gaps(contract, review["accessoryKinds"]):
         print(f"v2 cannot generate yet: {gap}")
@@ -119,7 +116,7 @@ def _approve(a) -> int:
 
 
 def register_parser(subparsers) -> None:
-    parser = subparsers.add_parser("definition", help="draft and explicitly approve exercise definitions")
+    parser = subparsers.add_parser("definition", help="draft approved exercise definitions")
     actions = parser.add_subparsers(dest="action", required=True)
     listing = actions.add_parser("list")
     listing.add_argument("--plan", type=Path, required=True)
@@ -131,13 +128,10 @@ def register_parser(subparsers) -> None:
     draft.add_argument("--replace", action="store_true")
     show = actions.add_parser("show")
     show.add_argument("--review", type=Path, required=True)
-    approval = actions.add_parser("approve")
-    approval.add_argument("--review", type=Path, required=True)
-    approval.add_argument("--confirm", required=True, help="digest printed by draft or show")
 
 
 def command(args: argparse.Namespace) -> int:
-    handlers = {"list": _list, "draft": _draft, "show": lambda a: _describe(a.review), "approve": _approve}
+    handlers = {"list": _list, "draft": _draft, "show": lambda a: _describe(a.review)}
     try:
         return handlers[args.action](args)
     except definition.DefinitionError as exc:

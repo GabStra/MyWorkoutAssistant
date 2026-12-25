@@ -1,0 +1,81 @@
+"""Moving regions measured from the selected cut, and what generation does with them."""
+import numpy as np
+
+from exercise_motion_v2.discovery import definition, movement
+from exercise_motion_v2.orchestrate import definitions, intent
+
+
+def _turn(origin, degrees, length):
+    radians = np.radians(degrees)  # from straight down the picture
+    return origin + length * np.array([np.sin(radians), np.cos(radians)])
+
+
+def _frames(arm, leg):
+    """A lying person seen from the side; ``arm`` and ``leg`` are each limb's swing in degrees per frame."""
+    frames = []
+    for a, b in zip(arm, leg):
+        joints = {}
+        for side, shift in (("left", 0.0), ("right", .01)):
+            shoulder, hip = np.array([.6, .5 + shift]), np.array([.4, .5 + shift])
+            elbow, knee = _turn(shoulder, 180 + a, .1), _turn(hip, 180 + b, .12)
+            joints.update({f"{side}_shoulder": shoulder, f"{side}_hip": hip, f"{side}_elbow": elbow,
+                           f"{side}_wrist": _turn(elbow, 180 + a, .1), f"{side}_knee": knee,
+                           f"{side}_ankle": _turn(knee, 180 + b, .12)})
+        frames.append({"sourceTimeSec": len(frames) / 10, "joints": {n: p.tolist() for n, p in joints.items()}})
+    return frames
+
+
+SWING = 45 * (1 - np.cos(np.linspace(0, 4 * np.pi, 60)))
+
+
+def test_the_limbs_that_swing_are_measured_as_moving():
+    assert movement.moving_regions(movement.measure(_frames(SWING * 0, SWING), 1.0)) == ["lower_limb", "hips"]
+    assert movement.moving_regions(movement.measure(_frames(SWING, SWING), 1.0)) == ["upper_limb", "lower_limb", "hips"]
+    assert movement.moving_regions(movement.measure(_frames(SWING * 0, SWING * 0), 1.0)) == []
+
+
+def test_the_measurement_replaces_the_declared_regions_and_keeps_an_unseen_torso():
+    contract = {"primaryMovingRegions": ["lower_limb", "torso"], "referenceRegions": ["upper_limb"]}
+    out = movement.apply(contract, movement.measure(_frames(SWING, SWING), 1.0))
+    assert out["primaryMovingRegions"] == ["upper_limb", "lower_limb", "hips", "torso"]
+    assert out["referenceRegions"] == []
+    assert out["measuredMovement"]["declaredMovingRegions"] == ["lower_limb", "torso"]
+    assert movement.apply(contract, {"torso": 1.0}) is contract  # nothing measured to move: a hold
+
+
+def test_a_mirrored_limb_is_not_asked_to_alternate():
+    class Figure:
+        signals = {("elbow", s): SWING for s in ("left", "right")}
+
+        def __init__(self):
+            self.signals = {**Figure.signals, ("arm", "left"): SWING * 2, ("arm", "right"): SWING * 2,
+                            ("knee", "left"): SWING, ("knee", "right"): SWING[::-1] * 0 + 90 - SWING,
+                            ("leg", "left"): SWING, ("leg", "right"): 90 - SWING}
+
+        excursion = intent._Figure.excursion
+        region = intent._Figure.region
+
+    contract = {"completionMode": "alternating_pair", "primaryMovingRegions": ["upper_limb", "lower_limb"],
+                "bilateralExecution": {"arms": "mirrored", "legs": "unconstrained"}}
+    assert intent._movement(Figure(), contract, []) == []
+
+
+def test_drafting_approves_the_definition_without_a_person(tmp_path, monkeypatch):
+    reply = {"startPosition": "standing", "endPosition": "standing", "movementType": "repetition",
+             "completionMode": "return_to_start", "groundContactMode": "continuous",
+             "implementSupportMode": "none", "handRelationship": "none", "primaryAxis": "vertical",
+             "motionPattern": "joint_travel", "arms": "mirrored", "legs": "mirrored", "torso": "sagittal",
+             "stance": "stationary_bilateral", "definingAction": "Bend the knees and stand up again.",
+             "validStartState": "Standing tall with straight legs.", "validEndState": "Standing tall again.",
+             "requiredPhases": ["Lower the hips, then stand."], "contacts": [],
+             **{f"{when}PoseConstraints": {"handHeight": "any", "kneeState": "any", "stance": "any"}
+                for when in ("start", "end")}}
+    exercise = {"id": "1", "name": "Squat", "exerciseType": "BODY_WEIGHT", "equipmentId": None,
+                "primaryEquipment": None, "requiredAccessories": [], "muscleGroups": [], "secondaryMuscleGroups": []}
+    assert "primaryMovingRegions" not in definition.draft_schema(exercise)["required"]
+    path = tmp_path / "squat.review.json"
+    definitions._write(path, definition.review_document(exercise, definition.build_contract(exercise, reply)))
+    assert definitions._approve(path, definitions._read(path)) == 0
+    contract = definitions._read(tmp_path / "squat.contract.json")
+    assert contract["status"] == "approved"
+    assert contract["motionContext"]["exerciseDefinition"]["review"]["status"] == "approved"

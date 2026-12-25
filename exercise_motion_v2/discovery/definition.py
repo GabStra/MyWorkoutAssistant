@@ -118,9 +118,6 @@ def draft_schema(exercise: Mapping) -> dict:
     def enum(values):
         return {"type": "string", "enum": list(values)}
 
-    def regions(minimum):
-        return {"type": "array", "items": enum(REGIONS), "minItems": minimum, "maxItems": len(REGIONS)}
-
     pose = {"type": "object", "properties": {k: enum(POSE_ENUMS[k]) for k in CHOSEN_POSE},
             "required": list(CHOSEN_POSE)}
     # Positions come first: a grammar-constrained reply is written in this order.
@@ -130,7 +127,6 @@ def draft_schema(exercise: Mapping) -> dict:
                   "contacts": {"type": "array", "maxItems": MAX_CONTACTS, "items": {
                       "type": "object", "additionalProperties": False, "required": list(CONTACT_FIELDS),
                       "properties": {k: enum(v) for k, v in CONTACT_FIELDS.items()}}},
-                  "primaryMovingRegions": regions(0), "referenceRegions": regions(1),
                   "startPoseConstraints": pose, "endPoseConstraints": pose}
     if _uses_barbell(exercise["primaryEquipment"]):
         properties["barPosition"] = enum(BAR_POSITIONS)
@@ -198,7 +194,7 @@ def _checked(reply: Mapping, barbell: bool, cable: bool = False) -> dict:
         raise DefinitionError(f"contacts must be a list of at most {MAX_CONTACTS} rows of {tuple(CONTACT_FIELDS)}")
     out["contacts"] = [dict(row) for row in rows]
     for key in ("primaryMovingRegions", "referenceRegions"):
-        values = reply.get(key)
+        values = reply.get(key, [])  # not asked: measured from the selected cut (movement.py)
         if not isinstance(values, list) or any(v not in REGIONS for v in values):
             raise DefinitionError(f"{key} must only contain {REGIONS}")
         out[key] = list(dict.fromkeys(values))

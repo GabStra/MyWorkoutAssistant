@@ -45,8 +45,10 @@ Current status for every session. Details and cutover conditions are in [replace
   `drawn_floor_penetration_m` 0.034, the supporting forearm and hand under the floor. The simulator's hand and
   forearm contact points (`dynamics/humanoid.py` `contact_points`) are thinner than the drawn mesh; thicker ones in
   a scratch copy (radius 6 cm, plus a mid-forearm point) passed. Needs radii measured from the drawn body.
-- Dead bug: the video takes the dumbbell overhead with each leg and the motion follows it; the approved definition
-  says it stays above the chest. Not resolved. Its second leg is the first one mirrored (inferred).
+- Moving regions are measured from the selected cut's 2D track (`discovery/movement.py`) and replace the
+  definition's at generation (`contract.measured.json`); no definition step needs approval. Dead bug now measures
+  the arms moving. Its definition sentence still says the dumbbell stays above the chest: completion mode, left/right
+  coordination and the sentence are not measured. Torso rotation under 35 degrees (ring row) is not seen.
 - Open: incline hips gap, skull-crusher
   head gap and shin lean; fast movements (momentum work not applied; flight unsupported).
 

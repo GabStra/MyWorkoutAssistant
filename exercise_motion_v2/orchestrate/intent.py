@@ -109,7 +109,10 @@ def _movement(figure: _Figure, contract: Mapping, held: list[str]) -> list[str]:
             if apart > SAME_SIDE_DEG:
                 problems.append(f"{limbs} should match each other but differ by {apart:.0f} degrees")
     if mode == "alternating_pair" and primary:
-        kind = max((k for r in primary for k in REGIONS[r] if k != "trunk"),
+        # a limb declared mirrored moves both sides together by definition: it cannot be the one that alternates
+        together = {k for limbs, kinds in MIRRORED.items()
+                    if (contract.get("bilateralExecution") or {}).get(limbs) == "mirrored" for k in kinds}
+        kind = max((k for r in primary for k in REGIONS[r] if k != "trunk" and k not in together),
                    key=lambda k: figure.excursion(k), default=None)
         if kind:
             left, right = (figure.signals[(kind, side)] for side in SIDES)

@@ -191,7 +191,8 @@ def _outcome(folder: Path, key: str, code: int, contract: dict, skip_review: boo
         return {"status": "failed", "reason": "no accepted skeleton"}
     if not skip_review:
         videos = sorted((folder / "candidates-input").glob("*/*.mp4"))
-        if not current_review(folder / "output", videos, contract):
+        measured = folder / generate.MEASURED_CONTRACT  # what the review judged
+        if not current_review(folder / "output", videos, _read(measured) if measured.is_file() else contract):
             return {"status": "failed", "reason": "no current passing output review"}
     manifest = _read(folder / "output" / "v2_manifest.json")
     winner = manifest.get("winner") or {}

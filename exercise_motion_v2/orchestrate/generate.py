@@ -25,6 +25,7 @@ from pathlib import Path
 
 from .. import resources
 from . import offload
+from ..discovery import movement
 from ..discovery.llama_server import LlamaCppClient, serving, slot as llama_slot
 from ..discovery.reply import reply_schema
 from ..discovery.model import Budget, ClientError, Window
@@ -768,9 +769,26 @@ def _run_stages(a, clips: list[dict], *extra: str) -> int:
                  "--out-dir", str(a.out_dir / "output"), "--cycles", str(a.cycles), "--motion", a.motion, *extra])
 
 
+MEASURED_CONTRACT = "contract.measured.json"
+
+
+def _measured(a, contract: dict, clips: list[dict]) -> tuple[Path, dict, list[dict]]:
+    """The contract with the regions the selected cut moves, its file, and ``clips`` pointing at it."""
+    pose = json.loads(Path(clips[0]["registration_path"]).read_text())["pose"]
+    updated = contract if contract.get("completionMode") == "stable_hold" else \
+        movement.apply(contract, movement.measure(pose["frames"], pose["imageWidth"] / pose["imageHeight"]))
+    path = a.out_dir / MEASURED_CONTRACT
+    path.write_text(json.dumps(updated, indent=2), encoding="utf-8")
+    declared, moving = contract.get("primaryMovingRegions"), updated.get("primaryMovingRegions")
+    if moving != declared:
+        print(f"moving regions measured from the cut: {moving} (definition said {declared})", file=sys.stderr)
+    return path, updated, [{**clip, "contract_path": str(path.resolve())} for clip in clips]
+
+
 def _fit(a, contract: dict, clips: list[dict], unused: list[str] = ()) -> tuple[int, str]:
     """Fit ``clips``, then review and package the winner; ``unused`` windows do not speak for this verdict."""
-    package = [] if a.no_package else ["--package", str(a.contract), "--role", a.role]
+    path, contract, clips = _measured(a, contract, clips)
+    package = [] if a.no_package else ["--package", str(path), "--role", a.role]
     output = a.out_dir / "output"
     if a.accept_no_visual_review:
         code = _run_stages(a, clips, *package, *(["--accept-no-visual-review"] if package else []))
