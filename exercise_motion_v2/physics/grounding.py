@@ -181,8 +181,9 @@ def ground_legs(points: np.ndarray, names, plan: SupportPlan, *, fps: float = 30
         shin = np.linalg.norm(ankle - knee, axis=1)
         horizontal = np.linalg.norm((ankle - hip)[:, [0, 2]], axis=1)
         reach = thigh + shin - REACH_MARGIN_M
-        if np.any(horizontal > reach):
-            raise ValueError("horizontal ankle placement exceeds two-bone reach")
+        # The margin keeps grounding from locking a knee. A leg that already reaches flatter than it, as a
+        # free straight leg of a lying body does, keeps its own span there instead.
+        reach = np.where(horizontal > reach, np.linalg.norm(ankle - hip, axis=1), reach)
         vertical = np.sqrt(reach**2 - horizontal**2)
         required = hip[:, 1] - ankle[:, 1] - vertical
         if np.any(shift < required):

@@ -67,6 +67,23 @@ def test_extended_leg_reaches_with_foot_pitch_without_moving_hip_or_knee():
     assert not np.allclose(points[:, 6], result[:, 6])
 
 
+def test_leg_reaching_flatter_than_the_knee_margin_is_lifted_not_refused():
+    """A free straight leg of a lying body is flatter than the margin kept against locking the knee."""
+    keys = _stance(.0)[0]
+    for x, leg in ((-.1, (4, 5, 6)), (.1, (7, 8, 9))):
+        keys[list(leg)] = [[x, .111, .4], [x, .1, .8], [x, .23, .84]]
+    keys[:2, 1] = .12
+    points = np.repeat(keys[None], 24, axis=0)
+    mask = np.zeros(len(points), bool)
+    mask[8:16] = True
+    plan = _plan(points, mask)
+    plan = replace(plan, floor_y=_sole(points)[0] + .01)
+    result = ground_legs(points, NAMES, plan)
+    np.testing.assert_allclose(_lengths(result), _lengths(points), atol=1e-12, rtol=0)
+    np.testing.assert_allclose(_sole(result), plan.floor_y, atol=1e-9)
+    np.testing.assert_array_equal(result[:, :4], points[:, :4])
+
+
 def test_support_mask_must_match_pose_clock():
     points = _stance(.1)
     plan = _plan(points, np.ones(len(points), bool))
