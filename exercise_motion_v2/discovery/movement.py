@@ -7,6 +7,7 @@ from typing import Sequence
 
 import numpy as np
 
+from exercise_motion_v2.discovery.equipment import TRUNK_BAR
 from exercise_motion_v2.track2d import clean, torso_segment
 
 LIMBS = {"upper_limb": ("shoulder", "elbow", "wrist"), "lower_limb": ("hip", "knee", "ankle")}
@@ -19,8 +20,6 @@ SEEN_SHARE = 0.5      # share of frames a joint chain must be seen in to be meas
 # Torso lengths a wrist travels against the trunk. Hands holding a bar on the trunk read up to 0.44 (front view,
 # foreshortened); hands that carry it read 0.73 and more (bench press, row, overhead press).
 HAND_TRAVEL_TORSOS = 0.6
-# Definition bar positions where the trunk carries the bar.
-TRUNK_BAR = ("upper_back", "front_rack")
 
 
 def _sweep(degrees: np.ndarray) -> float:
