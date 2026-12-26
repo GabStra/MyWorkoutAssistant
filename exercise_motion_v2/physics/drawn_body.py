@@ -15,32 +15,16 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from .geometry import joint_index, require_finite
+from ..mannequin import (ANKLE_CAP, CAPS, FINGER_M, FIST_HALF_M, FIST_REACH_M, HEAD_RINGS, LIMB_PART, LIMBS,
+                        NEUTRAL_HEAD_PITCH, SHOE_SECTION, SHOE_STATIONS, SHOULDER_WIDENING, SIDES)
+from .shoe import sole_pairs
 from .torso import _skeleton, body_dimensions, torso_shell
 
 UP = np.array([0., 1., 0.])
-SIDES = ("left", "right")
-NEUTRAL_HEAD_PITCH = np.pi / 6
-# (start, end, start width, end width, depth, bulge, bulge position), widths as fractions of the bone.
-LIMBS = tuple(
-    (f"{s}_{a}", f"{s}_{b}", *profile)
-    for a, b, profile in (("hip", "knee", (.27, .215, .46, 1.38, .34)), ("knee", "ankle", (.225, .135, .44, 1.18, .46)),
-                          ("shoulder", "elbow", (.30, .225, .44, 1.42, .30)),
-                          ("elbow", "wrist", (.235, .175, .42, 1.16, .40)))
-    for s in SIDES)
-LIMB_PART = {"hip": "thigh", "knee": "shin", "shoulder": "upper_arm", "elbow": "forearm"}
-# Cap radius as a fraction of one bone, or of the larger of two.
-CAPS = {"hip": ("thigh", (("hip", "knee", .27 * .46 * .90),)),
-        "shoulder": ("upper_arm", (("shoulder", "elbow", .30 * .44 * .90),)),
-        "elbow": ("elbow", (("shoulder", "elbow", .225 * .40), ("elbow", "wrist", .235 * .40))),
-        "wrist": ("wrist", (("elbow", "wrist", .17 * .30),)),
-        "knee": ("knee", (("hip", "knee", .215 * .40), ("knee", "ankle", .225 * .40)))}
-ANKLE_CAP = .165 * .36
-FIST_HALF_M, FINGER_M, FIST_REACH_M = .038, .015, .04
+# Surface samples are this close together when a pad is tested, so a face crossing a pad with no vertex in it counts.
 SAMPLE_SPACING_M = .0075
 # Ranges of rings in the 14-ring torso shell that make up each named part.
 SHELL_PARTS = (("hips", 0, 3), ("torso", 3, 10), ("neck", 10, 13))
-SHOE_SECTION = np.array([(-.22, 1.), (-.55, .94), (-.82, .78), (-1., .50), (-.94, .20), (-.45, 0.),
-                         (.45, 0.), (.94, .20), (1., .50), (.82, .78), (.55, .94), (.22, 1.)])
 
 
 # --- vector and mesh primitives -----------------------------------------------------------------
@@ -264,16 +248,9 @@ def _shoe(mesh, ankle, toe_joint, side_axis, fallback_side, foot, foot_scale, an
     heel = np.asarray(foot["heelFromAnkleLocalMeters"], float) * factor
     toe = np.asarray(foot["toeFromAnkleLocalMeters"], float) * factor
     half = factor * .5 * foot["footProfile"]["widthMeters"]
-    height = max(bone_length * .28, foot_scale * .15)
-    left, right, centers = [], [], []
-    for at, lift, width_scale, height_scale in ((0., -.05, .68, .55), (.60, .12, 1., .72), (1., -.25, .80, .35)):
-        local = heel + (toe - heel) * at
-        center = ankle + forward * local[0] + lateral * local[1] + up * (local[2] + height * (lift + .60))
-        base = center - up * height * height_scale
-        # Corners 5 and 6 of the bevelled cage ring: the measured sole pair.
-        left.append(base - lateral * half * width_scale * .4)
-        right.append(base + lateral * half * width_scale * .4)
-        centers.append((left[-1] + right[-1]) * .5)
+    left, right = sole_pairs(ankle, forward, lateral, up, bone_length, heel, toe, half,
+                             max(bone_length * .28, foot_scale * .15))
+    centers = [(l + r) * .5 for l, r in zip(left, right)]
     sole_forward = _unit(centers[2] - centers[0], forward)
     sole_side = _unit(lateral - sole_forward * (sole_forward @ lateral), lateral)
     sole_up = _unit(_cross(sole_side, sole_forward), up)
@@ -286,7 +263,7 @@ def _shoe(mesh, ankle, toe_joint, side_axis, fallback_side, foot, foot_scale, an
     ankle_at = (ankle - centers[0]) @ sole_forward / sole_length
     crown = lambda f: max(.08, 1 - .75 * ((f - .60) / (.95 if f < .60 else .64)) ** 2)
     crown_height = min(max(sole_length * .30, half * 1.65), (ankle_height + radius * .15) / crown(ankle_at))
-    stations = [(0., .85), (.10, .94), (.28, .97), (.48, .99), (.66, 1.), (.82, .96), (.94, .80), (1., .55)]
+    stations = list(SHOE_STATIONS)
     for sample in (ankle_at, .60):
         if 0 < sample < 1 and all(abs(f - sample) > 1e-6 for f, _ in stations):
             stations = sorted(stations + [(sample, float(np.interp(sample, *zip(*stations))))])
@@ -396,7 +373,7 @@ class DrawnBody:
 
         # The display rig widens the shoulders and carries the arms with them.
         source_span = row[ix["left_shoulder"]] - row[ix["right_shoulder"]]
-        offset = _unit(source_span, -axes[0]) * shoulder_w * .075
+        offset = _unit(source_span, -axes[0]) * shoulder_w * SHOULDER_WIDENING
         joints = {name: row[i] for name, i in ix.items()}
         for side, sign in (("left", 1.), ("right", -1.)):
             for name in ("shoulder", "elbow", "wrist", "hand"):
@@ -417,7 +394,7 @@ class DrawnBody:
         base = neck + head_up * head_height * .02
         mesh = part("head")
         rings = [mesh.ring(shell[13 * 8:14 * 8])]
-        for at, half_width, half_depth in ((.20, .40, .42), (.52, .52, .52), (.82, .44, .44), (1., .22, .22)):
+        for at, half_width, half_depth in HEAD_RINGS:
             rings.append(mesh.ring(_box_ring(base + head_up * head_height * at, head_side, head_forward,
                                              width * half_width, width * .82 * half_depth)))
         mesh.tube(rings, caps=False)

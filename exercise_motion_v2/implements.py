@@ -7,9 +7,6 @@ HANDLE_RADIUS_M = .015
 DUMBBELL_HEAD_M = HANDLE_HALF_M + .012 + .034   # along the handle, centre of each drawn head
 DUMBBELL_HEAD_RADIUS_M = .078
 BAR_RADIUS_M = .020
-# Joint centre height above the floor when a knee or hand carries weight.
-BODY_CONTACT_HEIGHT_M = {"left_knee": .06, "right_knee": .06, "left_wrist": .035, "right_wrist": .035,
-                         "left_elbow": .045, "right_elbow": .045}
 # Declared equipment kind -> held implement family solved by physics and drawn by render.
 HELD_KINDS = {"BARBELL": "BARBELL", "PLATELOADEDCABLE": "CABLE", "CABLE": "CABLE", "RINGS": "RINGS"}
 FREE_WEIGHTS = ("DUMBBELLS", "DUMBBELL")

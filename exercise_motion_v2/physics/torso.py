@@ -9,6 +9,7 @@ from __future__ import annotations
 import numpy as np
 
 from .geometry import dot, joint_index, require_finite, unit
+from ..mannequin import CAPS, PROFILES, SHOULDER_WIDENING
 
 ROUND = np.array([[.94, .34], [.15, .99], [-.15, .99], [-.94, .34],
                   [-.94, -.34], [-.15, -.99], [.15, -.99], [.94, -.34]])
@@ -77,7 +78,7 @@ def _skeleton(points, names, dims, axes):
     at = lambda n: points[:, ix[n]]
     side, up, fwd = np.moveaxis(axes, 1, 0)
     sw = dims["sw"]
-    off = unit(at("left_shoulder") - at("right_shoulder"), -side) * sw * .075
+    off = unit(at("left_shoulder") - at("right_shoulder"), -side) * sw * SHOULDER_WIDENING
     left, right = at("left_shoulder") + off, at("right_shoulder") - off
     hip = (at("left_hip") + at("right_hip")) * .5
     neck = at("neck")
@@ -89,7 +90,7 @@ def _skeleton(points, names, dims, axes):
     sh_side = unit(left - right, -side)
     sh_up = unit(neck - src_u - sh_side * dot(neck - src_u, sh_side), torso_up)
     sh_fwd = unit(np.cross(sh_side, sh_up), -fwd)
-    upper_chest = (left + right) * .5 + sh_up * float(np.mean(dims["arm"])) * .30 * .44 * .35
+    upper_chest = (left + right) * .5 + sh_up * float(np.mean(dims["arm"])) * PROFILES["shoulder"][1] * PROFILES["shoulder"][3] * .35
     neck_len = np.minimum(sw * .10, np.maximum(dot(neck - upper_chest, sh_up) * .55, sw * .05))
     pelvis_up = unit(waist - hip, torso_up)
     hs = at("left_hip") - at("right_hip")
@@ -113,7 +114,7 @@ def _upper_rings(s, dims):
     br = _ring(s["upper"], s["upper_ax"], sw * 1.15 * .44, sw * .26, sw * .255)
     sa, uc, up = s["sh_axes"], s["upper_chest"], s["sh_up"]
     center = uc + sa[2] * (dot(s["neck"] - uc, sa[2]) - (sw * .24 - sw * .255 * .86) * .495)
-    cap = arm * .30 * .44 * .90
+    cap = arm * CAPS["shoulder"][1][0][2]
     hw = np.maximum(np.linalg.norm(s["left"] - s["right"], axis=1, keepdims=True) * .5 - cap.sum() * .30, .001)
     sr = _ring(center, sa, hw[:, 0], sw * .24, sw * .255 * .86)
     collar = (br + sr) * .5
@@ -136,7 +137,7 @@ def _lower_rings(s, dims, pts_at):
     disp_hip = max(hipw * 1.25, sw * 1.15 * .56)
     pelvis_w = max(disp_hip * 1.08, sw * .64)
     depth = max(hipw * .36, sw * .18)
-    cap_r = max(thigh) * .27 * .46 * .90
+    cap_r = max(thigh) * CAPS["hip"][1][0][2]
     sep = np.linalg.norm(pts_at("left_hip") - pts_at("right_hip"), axis=1, keepdims=True)
     socket = np.maximum(disp_hip * .50, sep * .50 + cap_r * .95)
     mid = hip + (waist - hip) * .38

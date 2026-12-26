@@ -4,7 +4,7 @@ from exercise_motion_v2.fit.canonical import plant_feet
 from exercise_motion_v2.physics import LIMB_PENETRATION_LIMIT_M, Pad, limb_penetration, resting_block
 
 NAMES = ("pelvis",) + tuple(f"{side}_{part}" for side in ("left", "right")
-                            for part in ("hip", "knee", "ankle", "foot", "shoulder", "wrist"))
+                            for part in ("hip", "knee", "ankle", "foot", "shoulder", "elbow", "wrist"))
 
 
 def _split_stance(rear_aside=0.):
@@ -13,7 +13,8 @@ def _split_stance(rear_aside=0.):
               "left_knee": (-.08, .42, .34), "left_ankle": (-.08, .05, .2), "left_foot": (-.08, .01, .33),
               "right_knee": (.07 + rear_aside, .12, .02), "right_ankle": (.07 + rear_aside, .32, -.36),
               "right_foot": (.07 + rear_aside, .23, -.46), "left_shoulder": (-.18, 1., 0.),
-              "right_shoulder": (.18, 1., 0.), "left_wrist": (-.25, .5, 0.), "right_wrist": (.25, .5, 0.)}
+              "right_shoulder": (.18, 1., 0.), "left_wrist": (-.25, .5, 0.), "right_wrist": (.25, .5, 0.),
+              "left_elbow": (-.22, .75, 0.), "right_elbow": (.22, .75, 0.)}
     points = np.repeat(np.array([joints[name] for name in NAMES])[None], 4, axis=0)
     for side in ("left", "right"):  # the hands swing, so they rest on nothing
         points[:, NAMES.index(f"{side}_wrist"), 1] += np.linspace(0., .4, 4)
@@ -52,7 +53,8 @@ def test_a_bench_under_a_knee_and_a_hand_lies_square_to_the_body():
               "left_knee": (-.1, .5, .05), "left_ankle": (-.1, .5, -.35), "left_foot": (-.1, .45, -.45),
               "right_knee": (.25, .5, 0.), "right_ankle": (.25, .08, 0.), "right_foot": (.25, .02, .12),
               "left_shoulder": (-.18, 1., .5), "right_shoulder": (.18, 1., .5),
-              "left_wrist": (-.3, .52, .55), "right_wrist": (.25, .7, .5)}
+              "left_wrist": (-.3, .52, .55), "right_wrist": (.25, .7, .5),
+              "left_elbow": (-.24, .76, .53), "right_elbow": (.22, .85, .5)}
     points = np.repeat(np.array([joints[name] for name in NAMES])[None], 4, axis=0)
     points[:, NAMES.index("right_wrist"), 1] += np.linspace(0., .4, 4)  # the working hand
     pad = resting_block(points, NAMES)[0]

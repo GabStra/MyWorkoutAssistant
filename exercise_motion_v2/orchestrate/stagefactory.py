@@ -24,7 +24,7 @@ from ..alternation import alternation_check
 from ..hold import forearm_contacts, still_loop
 from ..source.support_tilt import level_on_supports
 from ..contacts import hold_trunk, resolve_contacts
-from ..implements import BODY_CONTACT_HEIGHT_M, held_implement
+from ..implements import held_implement
 from ..source.clean import rigidify_bones
 from ..contracts import (Artifact, Candidate, Check, DenseSamples, Evidence, Measure, PoseTrack, SourceClip,
                          SourceTargets, SupportPlan, Verdict)
@@ -48,6 +48,7 @@ from ..fit.canonical import feet_stay_down, plant_feet, plant_mirrored, planted_
 from ..fit.stabilize import close_loop, close_seam
 from ..physics.placement import place_on_pads, rest_on_pads
 from ..physics.native_foot import native_foot_payload
+from ..mannequin import CONTACT_JOINTS
 from ..physics.torso import torso_shell
 from ..rig_playback import fixed_rig
 from ..render.rig_extras import frame_extras
@@ -515,7 +516,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         from ..fit.solver import evaluate_seed
         names, fps = pose.joint_names, fps_of(pose)
         if not (any(chain.active.any() for chain in plan.chains)
-                or any(c.joint in BODY_CONTACT_HEIGHT_M for c in plan.contacts)):
+                or any(c.joint in CONTACT_JOINTS for c in plan.contacts)):
             # Nothing to stand on: the reference itself (a lying trunk rested on the floor) is a candidate too,
             # judged by the same gates. Only the optimiser's outputs were, and it trims the root's travel.
             return evaluate_seed(pose, physics_pkg.ground_legs(pose.joints, names, plan, fps=fps), support_from(plan))

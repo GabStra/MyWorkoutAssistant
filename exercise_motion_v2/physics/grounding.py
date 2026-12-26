@@ -7,13 +7,13 @@ from scipy.spatial.transform import Rotation
 
 from ..contacts import two_bone
 from ..contracts import SupportPlan
-from ..implements import BODY_CONTACT_HEIGHT_M
 from .body import joint_floor, lying, trunk_underside
 from .clearance import lift_off_floor
 from .hold import _turn, solve_arm
 from .chain import EPS, REACH_MARGIN_M
 from .gates import FLOOR_LIMIT_M, PITCH_TOLERANCE_DEG
 from .geometry import joint_index, require_finite
+from ..mannequin import CONTACT_JOINTS, contact_height
 from .native_foot import load_native_feet
 from .shoe import foot_scale, heel_pitch, shoe_vertices, sole_height
 
@@ -61,7 +61,8 @@ def _lean_on_elbows(points, ix, plan, masks, fps):
     if np.any(span <= np.linalg.norm(points[:, columns] - points[:, shoulders], axis=-1)):
         return
     height = np.stack([points[:, ix[name], 1] for name in elbows], axis=1)
-    target = np.stack([y + _vertical_shift(y - plan.floor_y - BODY_CONTACT_HEIGHT_M[name], masks[name], fps)
+    rest = {name: contact_height(points, list(ix), name) for name in elbows}
+    target = np.stack([y + _vertical_shift(y - plan.floor_y - rest[name], masks[name], fps)
                        for name, y in zip(elbows, height.T)], axis=1)
     for _ in range(4):  # the linear solve for a few degrees converges quadratically
         arm = points[:, columns] - pivot[:, None]
@@ -81,7 +82,8 @@ def _rest_forearm(points, ix, side, floor_y, masks, fps):
     s, e, w = (points[:, joint].copy() for joint in (shoulder, elbow, wrist))
 
     def target(name, joint):
-        return joint[:, 1] + _vertical_shift(joint[:, 1] - floor_y - BODY_CONTACT_HEIGHT_M[name], masks[name], fps)
+        rest = contact_height(points, list(ix), name)
+        return joint[:, 1] + _vertical_shift(joint[:, 1] - floor_y - rest, masks[name], fps)
 
     new_elbow = s + _tipped(e - s, target(f"{side}_elbow", e) - s[:, 1])
     fore = w - e
@@ -157,7 +159,7 @@ def ground_legs(points: np.ndarray, names, plan: SupportPlan, *, fps: float = 30
     native = load_native_feet()
     legs = []
     drop = 0.0
-    masks = {name: np.zeros(len(out), bool) for name in BODY_CONTACT_HEIGHT_M}
+    masks = {name: np.zeros(len(out), bool) for name in CONTACT_JOINTS}
     for contact in plan.contacts:
         if contact.joint in masks and contact.surface == "floor":
             masks[contact.joint][contact.start:contact.end + 1] = True
@@ -209,7 +211,7 @@ def ground_legs(points: np.ndarray, names, plan: SupportPlan, *, fps: float = 30
         if not name.endswith("_wrist") or name.replace("_wrist", "_elbow") in masks:
             continue
         wrist = out[:, ix[name]].copy()
-        wrist[:, 1] += _vertical_shift(wrist[:, 1] - plan.floor_y - BODY_CONTACT_HEIGHT_M[name], mask, fps)
+        wrist[:, 1] += _vertical_shift(wrist[:, 1] - plan.floor_y - contact_height(out, names, name), mask, fps)
         solve_arm(out, names, name.removesuffix("_wrist"), wrist)
     return out
 

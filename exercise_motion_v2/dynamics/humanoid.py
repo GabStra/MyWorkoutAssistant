@@ -7,12 +7,14 @@ import xml.etree.ElementTree as ET
 
 import mujoco
 import numpy as np
+from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation as Rot
 
-from ..physics.native_foot import load_native_feet
+from ..physics.drawn_body import DrawnBody, _surface_samples
+from ..mannequin import BODY_KG, MASS_PERCENT, SHOULDER_WIDENING
+from ..physics.native_foot import load_native_feet, native_foot_payload
 from .scene import build_scene, mquat  # supports and implement shapes
 
-BODY_KG = 73.0
 GRIP_INSET = .02  # m: the grip point lies this far inward of the wrist-hand line
 # Contact time constant of the body points, in time steps. MuJoCo's floor is two; at it the contacts of a lying body
 # ring and throw it off the bench (the skull crusher fell or stood by a centimetre of pad or five frames of source).
@@ -23,7 +25,7 @@ _NATIVE = load_native_feet()
 FOOT = {side: dict(heelFromAnkleLocalMeters=f.heel_local_m, toeFromAnkleLocalMeters=f.toe_local_m,
                    ankleToFootJointLengthMeters=f.reference_length_m) for side, f in _NATIVE.items()}
 _h, _t = (np.array(FOOT['left'][k + 'FromAnkleLocalMeters']) for k in ('heel', 'toe'))
-FOOT_PITCH = float(np.arctan2(_t[2] - _h[2], _t[0] - _h[0]))  # bone pitches this much below horizontal on a flat sole  # de Leva 1996 male mean
+FOOT_PITCH = float(np.arctan2(_t[2] - _h[2], _t[0] - _h[0]))  # bone pitches this much below horizontal on a flat sole
 
 # Peak isometric torques (Nm) of a strong, trained adult = untrained young-male value x trained factor.
 # Trained factor 1.6 for the knee extensors (long-term strength-trained vs untrained men +60..66%: Balshaw /
@@ -52,13 +54,6 @@ MIRROR = {'abd', 'inv', 'pron', 'turn'}  # sign flips on the right side (and hip
 SHOULDER = dict(flex=115, ext=130, abd=90, add=116, rot=68)
 TWIST_LIMIT = np.radians(100)  # (a)
 EXT_LIMIT = np.radians(60)  # humerus behind the trunk
-
-# mass %, then radii of gyration (sagittal = about AP z, transverse = about ML x, longitudinal) as fraction of length
-INERTIA = dict(pelvis=(11.17, .615, .551, .587), abdomen=(16.33, .482, .383, .468), thorax=(15.96, .716, .454, .659),
-               head=(6.94, .362, .376, .312), upper_arm=(2.71, .285, .269, .158), forearm=(1.62, .276, .265, .121),
-               hand=(.61, .628, .513, .401), thigh=(14.16, .329, .329, .149), shank=(4.33, .251, .246, .102),
-               foot=(1.37, .257, .245, .124))
-
 
 def unit(v):
     return v / np.linalg.norm(v)
@@ -129,74 +124,142 @@ for _s in ('left', 'right'):
         JOINT_BODY[f'{_s}_{_j}'] = f'{_s}_{_b}'
 
 
-# depth of the DRAWN body under a joint, measured on the renderer's mesh (physics.drawn_body) at the rest pose:
-# trunk and head toward their back, knee and shin toward their front, the hand on either side of its own axis
-DRAWN_DEPTH = dict(hip=.064, spine1=.068, spine2=.072, spine3=.080, neck=.08, head=.090, knee=.044, ankle=.034,
-                   wrist=.016, hand=.016, elbow=.022)
+class RestMesh:
+    """The drawn mannequin standing in the rest pose: what collision spheres and segment inertia are measured on."""
+
+    def __init__(self, sk):
+        p, names = sk.p, tuple(sk.p)
+        body = DrawnBody(np.array([[p[n] for n in names]]), names, native_foot_payload()['sides'], loop=False)
+        self.parts = body.frame(0)
+        self.samples = {name: _surface_samples(v[f]) for name, (v, f) in self.parts.items()}
+        # the mannequin draws its arms this far outward of their joints
+        span = p['left_shoulder'] - p['right_shoulder']
+        self.widening = {side: k * span * SHOULDER_WIDENING for side, k in (('left', 1), ('right', -1))}
+
+    def reach(self, parts, anchor, direction, near=.02):
+        """How far the drawn surface of ``parts`` extends from ``anchor`` along ``direction``."""
+        direction = np.asarray(direction, float)
+        d = np.concatenate([self.samples[n] for n in parts]) - anchor
+        along = d @ direction
+        hit = np.linalg.norm(d - along[:, None] * direction, axis=1) < near
+        if not hit.any():
+            raise ValueError(f'the drawn {"+".join(parts)} has no surface along {direction} from {anchor}')
+        return float(along[hit].max())
+
+    def half_thickness(self, side, sk):
+        """mean distance of the drawn hand's surface from its own axis."""
+        mid = (sk.p[side + '_wrist'] + sk.p[side + '_hand']) / 2 + self.widening[side]
+        return float(np.mean([self.reach([side + '_hand'], mid, d) for d in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1))]))
 
 
-def drawn_surface(p, out, kneels):
-    """move the points that rest on a pad so that their surface IS the drawn one. A side that kneels on a pad gets the
-    drawn knee and shin (elsewhere those points would only snag the pad's edges)."""
-    moved = []
-    for n, group, body, pos, r in out:
-        pos = pos.copy()
-        if n.startswith(('pelvis_b', 'pelvis_u', 'back_', 'midback_')) or n == 'head_b':
-            joint, key = (('pelvis', 'hip') if n.startswith('pelvis') else ('spine3', 'spine3') if n.startswith('back_')
-                          else ('spine2', 'spine2') if n.startswith('midback') else ('head', 'head'))
-            pos[2] = p[joint][2] - DRAWN_DEPTH[key] + r
-        elif n.endswith('_knee') and n.split('_')[0] in kneels:
-            pos, r = p[n].copy(), DRAWN_DEPTH['knee']
-        elif '_palm_' in n:
-            side = n.split('_')[0]
-            pos[0], r = p[side + '_wrist'][0], DRAWN_DEPTH['wrist']
-        moved.append((n, group, body, pos, r))
-    for side in kneels:
-        k, a = p[side + '_knee'], p[side + '_ankle']
-        for f, r in ((.35, .046), (.7, .036)):
-            moved.append((f'{side}_shin{int(f * 100)}', side + '_knee', side + '_shank', k + (a - k) * f, r))
-    return moved
+def drawn_depths(sk, mesh):
+    """depth of the drawn body under a joint of the rest pose: trunk and head toward their back, knee and shin toward
+    their front, elbow behind, the hand on either side of its own axis."""
+    p, back, front = sk.p, (0, 0, -1), (0, 0, 1)
+    out = dict(hip=mesh.reach(['hips'], p['left_hip'] * [0, 1, 1], back), head=mesh.reach(['head'], p['head'], back),
+               neck=mesh.reach(['torso', 'neck', 'head'], p['neck'], back))
+    for j in ('spine1', 'spine2', 'spine3'):
+        out[j] = mesh.reach(['hips', 'torso'], p[j], back)
+    out['knee'] = mesh.reach(['left_thigh', 'left_shin', 'left_knee'], p['left_knee'], front)
+    out['ankle'] = mesh.reach(['left_shin', 'left_ankle'], p['left_ankle'], front)
+    out['elbow'] = mesh.reach(['left_upper_arm', 'left_forearm', 'left_elbow'],
+                              p['left_elbow'] + mesh.widening['left'], back)
+    out['wrist'] = out['hand'] = mesh.half_thickness('left', sk)
+    return out
 
 
-def contact_points(sk, drawn=False, kneels=()):
-    """Generic body-surface points: (name, limb group, body, position in rest frame, radius)."""
+def contact_points(sk, mesh, kneels=()):
+    """Body-surface spheres (name, limb group, body, position in rest frame, radius) lying on the drawn mesh.
+
+    Each is placed along its outward direction so that its surface there IS the drawn one. A side that kneels on a
+    pad gets shin spheres too (elsewhere those points would only snag the pad's edges)."""
     p = sk.p
+    depth = drawn_depths(sk, mesh)
     out = []
-    add = lambda n, g, b, joint, off, r: out.append((n, g, b, p[joint] + np.array(off, float), r))
-    # posterior depths follow the drawn mannequin / the project's bench fit: measured on the mannequin mesh: about 8 cm at the hips, 9.5 cm at trunk and head
-    add('pelvis_bl', 'pelvis', 'pelvis', 'pelvis', (.08, -.07, -.045), .035)
-    add('pelvis_br', 'pelvis', 'pelvis', 'pelvis', (-.08, -.07, -.045), .035)
-    add('pelvis_ul', 'pelvis', 'pelvis', 'pelvis', (.08, .07, -.04), .035)
-    add('pelvis_ur', 'pelvis', 'pelvis', 'pelvis', (-.08, .07, -.04), .035)
-    add('pelvis_l', 'pelvis', 'pelvis', 'pelvis', (.13, -.04, 0), .05)
-    add('pelvis_r', 'pelvis', 'pelvis', 'pelvis', (-.13, -.04, 0), .05)
-    add('pelvis_f', 'pelvis', 'pelvis', 'pelvis', (0, -.03, .08), .045)
+
+    def add(n, g, b, anchor, parts, direction, r, shift=(0, 0, 0)):
+        """``shift`` moves the sphere along the surface; its depth is still the one measured at ``anchor``."""
+        direction = np.asarray(direction, float)
+        pos = anchor + direction * (mesh.reach(parts, anchor, direction) - r)
+        out.append((n, g, b, pos + shift, r))
+
+    at = lambda joint, *off: p[joint] + np.array(off, float)
+    back, front = (0, 0, -1), (0, 0, 1)
     for s, k in (('l', 1), ('r', -1)):
-        add('back_' + s, 'back', 'thorax', 'spine3', (k * .09, .03, -.05), .045)
-        add('midback_' + s, 'back', 'thorax', 'spine2', (k * .08, .0, -.048), .045)
-        add('flank_' + s, 'back', 'thorax', 'spine2', (k * .13, .05, 0), .045)
-        add('chest_' + s, 'chest', 'thorax', 'spine3', (k * .08, .02, .09), .045)
-    add('head_b', 'head', 'head', 'head', (0, .03, -.045), .045)
-    add('head_l', 'head', 'head', 'head', (.06, .02, 0), .045)
-    add('head_r', 'head', 'head', 'head', (-.06, .02, 0), .045)
+        # the trunk's back and front are deepest on the midline: that is what a pad or the floor meets
+        add('pelvis_b' + s, 'pelvis', 'pelvis', at('pelvis', 0, -.07, 0), ['hips'], back, .035, (k * .08, 0, 0))
+        add('pelvis_u' + s, 'pelvis', 'pelvis', at('pelvis', 0, .07, 0), ['hips', 'torso'], back, .035, (k * .08, 0, 0))
+        add('pelvis_' + s, 'pelvis', 'pelvis', at('pelvis', 0, -.04, 0),
+            ['hips', ('left' if k > 0 else 'right') + '_thigh'], (k, 0, 0), .05)
+        add('back_' + s, 'back', 'thorax', at('spine3', 0, .03, 0), ['torso'], back, .045, (k * .09, 0, 0))
+        add('midback_' + s, 'back', 'thorax', at('spine2', 0, 0, 0), ['torso'], back, .045, (k * .08, 0, 0))
+        add('flank_' + s, 'back', 'thorax', at('spine2', 0, .05, 0), ['torso'], (k, 0, 0), .045)
+        add('chest_' + s, 'chest', 'thorax', at('spine3', 0, .02, 0), ['torso'], front, .045, (k * .08, 0, 0))
+        add('head_' + s, 'head', 'head', at('head', 0, .02, 0), ['head'], (k, 0, 0), .045)
+    add('pelvis_f', 'pelvis', 'pelvis', at('pelvis', 0, -.03, 0), ['hips'], front, .045)
+    add('head_b', 'head', 'head', at('head', 0, .03, 0), ['head'], back, .045)
     for side, k in (('left', 1), ('right', -1)):
         a, f = p[side + '_ankle'], p[side + '_foot']
         fw = (f - a) / np.linalg.norm(f - a)
         up = np.array([0, fw[2], -fw[1]])
         size = np.linalg.norm(f - a) / FOOT[side]['ankleToFootJointLengthMeters']
-        for n, at, x in (('heel_i', 'heel', -.035), ('heel_o', 'heel', .045), ('toe_i', 'toe', -.045), ('toe_o', 'toe', .045)):
-            m = np.array(FOOT[side][at + 'FromAnkleLocalMeters']) * size
-            out.append((f'{side}_{n}', side + '_foot', side + '_foot',
-                        a + fw * m[0] + up * m[2] + [k * x, .02, 0], .02))  # sphere bottom on the drawn sole
-        out.append((f'{side}_instep', side + '_foot', side + '_foot', (a + f) / 2 + [0, .035, 0], .035))
-        add(side + '_malleolus', side + '_foot', side + '_shank', side + '_ankle', (k * .03, .03, 0), .03)
-        add(side + '_knee', side + '_knee', side + '_shank', side + '_knee', (0, -.01, .01), .055)
-        add(side + '_elbow', side + '_elbow', side + '_forearm', side + '_elbow', (0, -.01, 0), .04)
-        add(side + '_shoulder', side + '_shoulder', side + '_upper_arm', side + '_shoulder', (k * .02, -.02, -.01), .05)
+        foot = [side + '_foot']
+        half = _NATIVE[side].width_m * size / 2 - .02  # the spheres' sides are flush with the drawn shoe's
+        for n, end, x in (('heel_i', 'heel', -half), ('heel_o', 'heel', half), ('toe_i', 'toe', -half), ('toe_o', 'toe', half)):
+            m = np.array(FOOT[side][end + 'FromAnkleLocalMeters']) * size
+            # the rest sole is level; measured a centimetre in from the marker, the very tip of the drawn shoe
+            inward = np.array([0, 0, .01 if end == 'heel' else -.01])
+            add(f'{side}_{n}', side + '_foot', side + '_foot', a + fw * m[0] + up * m[2] + inward, foot, (0, -1, 0), .02,
+                [k * x, 0, 0] - inward)
+        # on top of the foot, its underside clear of the sole: a point within 1.5 cm of the sole would count as standing on it
+        mid = (a + f) / 2
+        thick = mesh.reach(foot, mid, (0, 1, 0)) + mesh.reach(foot, mid, (0, -1, 0))
+        add(f'{side}_instep', side + '_foot', side + '_foot', mid, foot, (0, 1, 0), min(.035, thick / 2 - .01))
+        add(side + '_malleolus', side + '_foot', side + '_shank', at(side + '_ankle', 0, .03, 0),
+            [side + '_ankle', side + '_shin', side + '_foot'], (k, 0, 0), .03)
+        out.append((side + '_knee', side + '_knee', side + '_shank', p[side + '_knee'].copy(), depth['knee']))
+        out.append((side + '_elbow', side + '_elbow', side + '_forearm', p[side + '_elbow'].copy(), depth['elbow']))
+        add(side + '_shoulder', side + '_shoulder', side + '_upper_arm', at(side + '_shoulder', 0, -.02, -.01),
+            [side + '_upper_arm', 'torso'], (k, 0, 0), .05)
         w, h = p[side + '_wrist'], p[side + '_hand']
         for n, frac, z in (('palm_heel', .15, 0), ('palm_i', 1.0, .03), ('palm_o', 1.0, -.03)):
-            out.append((f'{side}_{n}', side + '_hand', side + '_hand', w + (h - w) * frac + [-k * .012, 0, z], .02))
-    return drawn_surface(p, out, kneels) if drawn else out
+            out.append((f'{side}_{n}', side + '_hand', side + '_hand', w + (h - w) * frac + [0, 0, z], depth['wrist']))
+    for side in kneels:
+        k, a = p[side + '_knee'], p[side + '_ankle']
+        for f in (.35, .7):
+            centre = k + (a - k) * f
+            out.append((f'{side}_shin{int(f * 100)}', side + '_knee', side + '_shank', centre,
+                        mesh.reach([side + '_shin'], centre, front)))
+    return out
+
+
+def solid_moments(vertices):
+    """(centroid, second-moment matrix about it per unit volume) of the convex solid round ``vertices``."""
+    hull = ConvexHull(vertices)
+    origin = vertices.mean(0)
+    t = vertices[hull.simplices] - origin
+    volume = np.abs(np.linalg.det(t)) / 6
+    total = t.sum(1)
+    centroid = volume @ total / 4 / volume.sum()
+    second = np.einsum('f,fij->ij', volume / 20, np.einsum('fvi,fvj->fij', t, t) + total[:, :, None] * total[:, None])
+    return origin + centroid, second / volume.sum() - np.outer(centroid, centroid)
+
+
+def segment_solids(sk, mesh):
+    """{body: vertices} of the drawn solid that carries each body's mass, in the rest frame."""
+    v = {name: vertices for name, (vertices, _) in mesh.parts.items()}
+    rings = v['torso'].reshape(-1, 8, 3)  # cut the trunk at the thorax joint
+    cut = np.array([[np.interp(sk.p['spine2'][1], rings[:, c, 1], rings[:, c, a]) for a in range(3)] for c in range(8)])
+    flat = rings.reshape(-1, 3)
+    out = dict(pelvis=v['hips'], abdomen=np.vstack([flat[flat[:, 1] < sk.p['spine2'][1]], cut]),
+               thorax=np.vstack([flat[flat[:, 1] > sk.p['spine2'][1]], cut]),
+               head=np.vstack([v['neck'], v['head']]))
+    for side in ('left', 'right'):
+        for body, part in (('thigh', 'thigh'), ('shank', 'shin'), ('foot', 'foot'), ('upper_arm', 'upper_arm'),
+                           ('forearm', 'forearm'), ('hand', 'hand')):
+            solid = v[f'{side}_{part}']
+            out[f'{side}_{body}'] = solid - mesh.widening[side] if body in ('upper_arm', 'forearm', 'hand') else solid
+    return out
 
 
 GROUP_OF_JOINT = {}
@@ -223,9 +286,10 @@ class Model:
         self.sk, self.floor_y, p = sk, floor_y, sk.p
         self.padded = spec is not None and any(o['kind'] == 'BENCH' for o in spec['objects'])  # something to lie or lean on
         carried = {j for o in (spec['objects'] if self.padded else ()) for j in o.get('supportJoints') or ()}
-        self.points = contact_points(sk, self.padded, [s for s in ('left', 'right') if s + '_knee' in carried])
+        mesh = RestMesh(sk)
+        self.depth, solids = drawn_depths(sk, mesh), segment_solids(sk, mesh)
+        self.points = contact_points(sk, mesh, [s for s in ('left', 'right') if s + '_knee' in carried])
         self.points = [(n, group, b, pos, (radii or {}).get(n, r)) for n, group, b, pos, r in self.points]
-        kg = lambda k: BODY_KG * INERTIA[k][0] / 100
         bodies = {}
         world = ET.Element('worldbody')
         ET.SubElement(world, 'geom', name='floor', type='plane', size='5 5 .1', pos=vec([0, floor_y, 0]), zaxis='0 1 0',
@@ -253,10 +317,11 @@ class Model:
                         ET.SubElement(elem, 'joint', name=jn, type='hinge', axis=vec(axis), range=f'{lo} {hi}',
                                       limited='true', armature='.02', solreflimit='.01 1')
                         self.dofs.append((jn, lo, hi, tn, tp))
-            com, L, long_axis = self._segment(body, base, side)
-            m, rs, rt, rl = kg(base), *INERTIA[base][1:]
-            diag = {1: [(rt * L) ** 2, (rl * L) ** 2, (rs * L) ** 2], 2: [(rt * L) ** 2, (rs * L) ** 2, (rl * L) ** 2]}[long_axis]
-            ET.SubElement(elem, 'inertial', pos=vec(com - o), mass=f'{m:.5f}', diaginertia=vec(m * np.array(diag)))
+            com, second = solid_moments(solids[body])
+            m = BODY_KG * MASS_PERCENT[base] / 100
+            I = m * (np.trace(second) * np.eye(3) - second)
+            ET.SubElement(elem, 'inertial', pos=vec(com - o), mass=f'{m:.5f}',
+                          fullinertia=' '.join(f'{x:.8f}' for x in I[(0, 1, 2, 0, 0, 1), (0, 1, 2, 1, 2, 2)]))
             for n, group, b, pos, r in self.points:
                 if b == body:
                     ET.SubElement(elem, 'geom', name='c_' + n, type='sphere', size=f'{r}', pos=vec(pos - o), mass='0',
@@ -308,26 +373,6 @@ class Model:
         for g in self.guides:
             g['qadr'], g['dof'] = adr(g['name'])
             self.bid[g['name']] = bid(g['name'])
-
-    def _segment(self, body, base, side):
-        p = self.sk.p
-        span = lambda a, b: np.linalg.norm(p[a] - p[b])
-        if base == 'pelvis':
-            return p['pelvis'] + [0, -.02, -.01], .1457, 1
-        if base == 'abdomen':
-            return (p['spine1'] + p['spine2']) / 2, .2155, 1
-        if base == 'thorax':
-            return p['spine2'] + (p['neck'] - p['spine2']) * .45 + [0, 0, -.01], .1707, 1
-        if base == 'head':
-            return p['neck'] + (p['head'] - p['neck']) + [0, .05, .01], .2033, 1
-        if base == 'foot':
-            a, f = p[side + '_ankle'], p[side + '_foot']
-            return a + [0, -.04, (f[2] - a[2]) * .5], .25, 2
-        a, b, frac = dict(thigh=('hip', 'knee', .41), shank=('knee', 'ankle', .44), upper_arm=('shoulder', 'elbow', .577),
-                          forearm=('elbow', 'wrist', .457), hand=('wrist', 'hand', .79))[base]
-        a, b = p[f'{side}_{a}'], p[f'{side}_{b}']
-        L = np.linalg.norm(b - a) * (2 if base == 'hand' else 1)
-        return a + (b - a) * frac, L, 1
 
     def grip_local(self, side):
         """grip point of a hand, in the hand body frame."""

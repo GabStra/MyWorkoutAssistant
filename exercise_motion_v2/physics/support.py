@@ -11,8 +11,8 @@ from dataclasses import dataclass, replace
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..implements import BODY_CONTACT_HEIGHT_M
 from .geometry import joint_index, unit_strict
+from ..mannequin import contact_height, limb_radius
 from .torso import torso_shell
 
 UP = np.array([0., 1., 0.])
@@ -67,8 +67,8 @@ def pad_from_pose(surface, translation, quaternion_xyzw, half_x, half_z, support
     return Pad(surface, np.asarray(translation, float), axes, float(half_x), float(half_z), tuple(support_joints))
 
 
-# Limb segments as capsules, named by their far joint: (near joint, flesh radius).
-LIMB_FLESH = {"knee": ("hip", .065), "ankle": ("knee", .045), "elbow": ("shoulder", .045), "wrist": ("elbow", .033)}
+# Limb segments as capsules of the drawn thickness, named by their far joint: the near joint.
+LIMB_FLESH = {"knee": "hip", "ankle": "knee", "elbow": "shoulder", "wrist": "elbow"}
 LIMB_PENETRATION_LIMIT_M = .025   # flesh and cushion give more than a bone contact does
 LYING_ON_M = .12                  # a limb meets its support this close to the joint that rests
 EDGE_M = .03                      # a support still reaches this far past what it carries
@@ -80,10 +80,11 @@ def _limb_samples(points: np.ndarray, names) -> list[tuple[str, np.ndarray, floa
     ix, t = {name: i for i, name in enumerate(names)}, np.linspace(0., 1., 25)[:, None]
     out = []
     for side in ("left", "right"):
-        for far, (near, radius) in LIMB_FLESH.items():
+        for far, near in LIMB_FLESH.items():
             joints = (f"{side}_{near}", f"{side}_{far}")
             if all(joint in ix for joint in joints):
                 a, b = (points[:, ix[joint], None] for joint in joints)
+                radius = limb_radius(near, float(np.median(np.linalg.norm(b - a, axis=-1))))
                 out.append((joints[0], a + (b - a) * t, radius))
     return out
 
@@ -171,11 +172,11 @@ def resting_block(points: np.ndarray, names) -> list[Pad]:
     for side in ("left", "right"):
         foot_down = float(np.median(points[:, ix[f"{side}_foot"], 1])) - floor <= .2
         if raised(f"{side}_knee") and not foot_down:
-            resting.append((f"{side}_knee", BODY_CONTACT_HEIGHT_M[f"{side}_knee"]))
+            resting.append((f"{side}_knee", contact_height(points, names, f"{side}_knee")))
         elif raised(f"{side}_ankle"):
             resting.append((f"{side}_ankle", .07))
         if raised(f"{side}_wrist"):
-            resting.append((f"{side}_wrist", BODY_CONTACT_HEIGHT_M[f"{side}_wrist"]))
+            resting.append((f"{side}_wrist", contact_height(points, names, f"{side}_wrist")))
     if not resting:
         return []
     at = np.array([np.median(points[:, ix[joint]], axis=0) for joint, _ in resting])

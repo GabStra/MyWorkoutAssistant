@@ -76,3 +76,15 @@ Unported: display shell (`native_foot_shell_vertices`, v3/v4 upper shaping, tips
 The active path uses a single set of stationary bench planes inferred from the declared target. Constrain compression when placing the planes, then allow bounded vertical body correction only on planned near-contact intervals. The initializer closes the legs while preserving measured shoe pitch where feasible. Near extension it can adjust pitch within the original physical bound. Mirrored legs use a shared projection mask, while validation continues to read the distinct observed contacts. A geometric contact hypothesis never changes those observations.
 
 The paired or single dumbbell selector evaluates a constant grip convention over the clip, using both the measured forearm directions and collision probes. Dense measurements follow the exported translations and quaternion rotations through wrap. The independent rigid-pair gate remains separate. These checks cover probes along the body, handles against the torso shell, and conservative pair clearance. Full implement contact with the floor, equipment frame and detailed hand geometry remains open. The generic sole geometry is uncalibrated.
+
+## Body definition
+
+`exercise_motion_v2/mannequin.py` (with the trunk rings in `physics/torso.py`) is the one body. `physics/drawn_body.py`
+builds the mesh the player draws from it. Collision spheres (`dynamics/humanoid.contact_points`) lie on that mesh,
+segment centres of mass and inertia are those of its solids (mass shares: de Leva), resting heights of knees, elbows
+and wrists are its limb depths, and limb capsules for pads and implements are its limb widths. To change the body,
+change the numbers or the mesh builder; everything else measures them. The apps' player (`SkeletonMotionPreview.kt`,
+`wear_exact_mesh.js`) still carries its own copy of the same literals and must be changed together.
+
+Not yet derived from it: the trunk and head capsules in `grip_selection._body_probes`, and the drawn arms standing
+`SHOULDER_WIDENING` outside their joints, which implements and pad limbs do not follow.

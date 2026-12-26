@@ -10,7 +10,7 @@ from ..physics.clearance import drawn_body
 from ..physics.drawn_body import _surface_samples
 from .control import simulate
 from .scene import is_level
-from .humanoid import DRAWN_DEPTH, FIXTURES, GROUP_OF_JOINT, Model, Skeleton, vec
+from .humanoid import FIXTURES, GROUP_OF_JOINT, Model, Skeleton, vec
 from .reference import build_reference, fk
 
 DT = .0005  # s, simulation step
@@ -42,7 +42,7 @@ def fit_pads(M, spec, J, ix):
         # the top face goes where the drawn body's surface is under each carried joint
         # (a foot resting on its instep keeps the given depth). The joint needing the lowest top sets it: nothing is
         # pushed up into the others, they come down onto it
-        depth = [o.get('supportDepthMeters', 0) if j.endswith(('ankle', 'foot')) else DRAWN_DEPTH.get(j.split('_')[-1], o.get('supportDepthMeters', 0))
+        depth = [o.get('supportDepthMeters', 0) if j.endswith(('ankle', 'foot')) else M.depth.get(j.split('_')[-1], o.get('supportDepthMeters', 0))
                  for j in o.get('supportJoints') or () if j in ix]
         lift = float(min(np.median((x - c) @ n) - d for x, d in zip(js, depth))) - half[thin]
         c = c + lift * n

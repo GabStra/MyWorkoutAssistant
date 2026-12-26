@@ -10,7 +10,8 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
 from ..contacts import sole_pitch
-from ..physics.body import BODY_CONTACT_HEIGHT_M, body_masks
+from ..physics.body import body_masks
+from ..mannequin import contact_height
 from ..physics.clearance import drawn_body, floor_heights
 from ..physics.grip_selection import select_grip
 from ..render.rig_extras import frame_extras
@@ -198,7 +199,7 @@ class Fit:
             at=np.isin(s.dof,np.arange(ND)[SL[n+'_ankle']]); s.lo[at]=0; s.hi[at]=0
             s.w[:,I(n+'_foot')]=0
         s.rest_on=body_masks(c.pose.observed_contact,T)
-        s.heights=BODY_CONTACT_HEIGHT_M
+        s.heights={n:contact_height(s.target,NAMES,n) for n in s.rest_on}
         s.soles=[(n,sole_pitch(n)) for n in ('left','right') if I(n+'_foot') in s.spans and s.spans[I(n+'_foot')].all()
                  ]
         # floor clearance per joint and frame, raised from the drawn body after each solve

@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
+from exercise_motion_v2.mannequin import contact_height
 from exercise_motion_v2.contacts import resolve_contacts
 from exercise_motion_v2.contracts import SMPL_NAMES
 from exercise_motion_v2.fit.stabilize import stabilize
@@ -122,7 +123,9 @@ def test_depth_mirrored_foot_is_restored_only_along_the_view_axis():
 
 def quadruped():
     points = standing(12)
-    place = {"pelvis": (0, .5, 0), "spine3": (.4, .55, 0), "neck": (.55, .58, 0), "head": (.66, .62, 0)}
+    place = {"pelvis": (0, .5, 0), "spine3": (.4, .55, 0), "neck": (.55, .58, 0), "head": (.66, .62, 0),
+             "left_hip": (0, .48, -.1), "right_hip": (0, .48, .1), "left_shoulder": (.45, .55, -.17),
+             "right_shoulder": (.45, .55, .17)}
     for side, z in (("left", -.15), ("right", .15)):
         place.update({side + "_knee": (0, .06, z), side + "_ankle": (-.4, .07, z), side + "_foot": (-.52, .025, z),
                       side + "_wrist": (.5, .035, z), side + "_elbow": (.48, .3, z)})
@@ -168,6 +171,9 @@ def test_supports_level_the_floor_from_two_points_and_drop_a_stacked_one_with_si
     for name, value in (("right_wrist", (0., .035, 1.2)), ("left_wrist", (0., .8, .5)),
                         ("right_foot", (0., .025, 0.)), ("left_foot", (0., .2, .05))):
         points[:, at(name)] = value
+    points[:, at("right_elbow")] = (0., .035, .95)
+    wrist = contact_height(points, SMPL_NAMES, "right_wrist")
+    points[:, at("right_wrist"), 1] = points[:, at("right_elbow"), 1] = wrist
     tilted = Rotation.from_euler("x", -25, degrees=True).apply(points.reshape(-1, 3)).reshape(points.shape)
     rows = (("hand", "one", "floor", "none", "bears", "throughout"),
             ("foot", "one", "bench_or_box", "none", "bears", "throughout"),
@@ -180,6 +186,6 @@ def test_supports_level_the_floor_from_two_points_and_drop_a_stacked_one_with_si
     claims = {name: np.ones(4, bool) for name in ("right_wrist", "right_foot", "left_foot")}
     levelled, kept, records = level_on_supports(tilted, SMPL_NAMES, claims)
     heights = levelled[0, [at("right_wrist"), at("right_foot")], 1]
-    assert np.isclose(heights[0] - heights[1], .01, atol=2e-3)
+    assert np.isclose(heights[0] - heights[1], wrist - .025, atol=2e-3)
     assert [n for n, m in kept.items() if m.any()] == ["right_wrist", "right_foot"]
     assert all(r.applied for r in records)
