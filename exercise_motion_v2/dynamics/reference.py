@@ -64,6 +64,7 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
         q[:3] = t['pelvis']
         q[3:7] = mquat(R)
         q[M.hq] = np.clip(0, M.lo, M.hi)
+        hands.seed(M, q, t, R)
     jac = np.zeros((3, nv))
     for f in range(T):
         n = iters or (60 if f == 0 else 14)

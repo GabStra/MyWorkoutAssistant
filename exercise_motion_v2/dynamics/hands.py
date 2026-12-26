@@ -36,6 +36,33 @@ def resting_hands(M, spec, bearing, targets):
     return tuple(out)
 
 
+def seed(M, q, targets, trunk):
+    """turn each flat hand's arm in ``q`` to where the solver has to start: straight arm, wrist extended, palm down,
+    fingers as the targets point them. From a hanging arm it settles on the hand turned the other way round and bends
+    the elbow to make up for it. ``targets``: one frame; ``trunk``: the chest's rotation matrix."""
+    pron = np.radians(np.linspace(-80, 75, 63))  # inside the forearm's range on either side
+    for side in M.flat_hands:
+        along = targets[side + '_hand'] - targets[side + '_wrist']
+        along = along * [1, 0, 1] / np.linalg.norm(along[[0, 2]])
+        k = 1 if side == 'left' else -1
+        x = np.array([0, k, 0.])  # the palm faces the hand body's -k x
+        hand = np.column_stack([x, -along, np.cross(x, -along)])
+        forearm = hand @ Rot.from_euler('z', -k * EXTENSION_DEG, degrees=True).as_matrix()  # undo the wrist
+        # what is left is shared between forearm and upper arm: take the least twist of the shoulder
+        upper = (Rot.from_matrix(trunk.T @ forearm) * Rot.from_rotvec(np.outer(pron * k, [0, 1, 0]))).as_quat()
+        twist = np.abs((2 * np.arctan2(upper[:, 1], upper[:, 3]) + np.pi) % (2 * np.pi) - np.pi)
+        best = int(np.argmin(twist))
+        at = M.ball[side][0]
+        q[at:at + 4] = upper[best, [3, 0, 1, 2]]
+        for i, (name, *_) in enumerate(M.dofs):
+            if name.startswith(side + '_'):
+                value = dict(elbow_flex=0, forearm_pron=pron[best], wrist_flex=-np.radians(EXTENSION_DEG), wrist_dev=0)
+                for key, v in value.items():
+                    if name.endswith(key):
+                        q[M.hq[i]] = v
+    return q
+
+
 def palm_depth(M, side):
     """m from the wrist-hand line to the face of the palm (the hand body's inward side)."""
     k = 1 if side == 'left' else -1
