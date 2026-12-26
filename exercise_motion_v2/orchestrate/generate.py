@@ -172,6 +172,23 @@ def record_gap(output: Path, gap: str) -> None:
         temporary.replace(path)
 
 
+def record_path_report(folder: Path) -> None:
+    """Put ``path_check``'s findings on the winner in the run manifest. Report only: nothing here may fail a run."""
+    try:
+        from ..path_check import check_output
+        try:
+            report = check_output(folder)
+        except Exception as exc:
+            report = {"error": f"{type(exc).__name__}: {exc}"}
+        path = folder / "output" / "v2_manifest.json"
+        document = {**json.loads(path.read_text()), "path_report": report}
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(document, indent=2), encoding="utf-8")
+        temporary.replace(path)
+    except Exception as exc:
+        print(f"path report not recorded: {type(exc).__name__}: {exc}", file=sys.stderr)
+
+
 def register_parser(subparsers) -> None:
     parser = subparsers.add_parser("generate", help="discover or take a video, then reconstruct, fit and package")
     parser.add_argument("--exercise-key", required=True)
@@ -711,6 +728,8 @@ def _generate(a: argparse.Namespace) -> int:
             return code  # no further window: the last rejection stands
         code = outcome
         if not rejected:
+            if code == EXIT_OK:
+                record_path_report(a.out_dir)
             return code
         _reject_windows(a, rejected)
         if a.prepared_only:

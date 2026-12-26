@@ -37,8 +37,11 @@ def candidate_key(c: Candidate) -> str:
 
 
 def _write(path: Path, doc: Any) -> dict:
+    return _write_bytes(path, (json.dumps(doc, indent=2, default=_plain) + "\n").encode())
+
+
+def _write_bytes(path: Path, data: bytes) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = (json.dumps(doc, indent=2, default=_plain) + "\n").encode()
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_bytes(data)
     tmp.replace(path)
@@ -98,7 +101,11 @@ def emit_candidate(c: Candidate, directory: Path, raw_path: str) -> dict:
     paths = {"manifest": d / "manifest.json", "cleaned": d / "cleaned/motion.cleaned.json",
              "ground": d / "cleaned/ground.metadata.json", "wear": d / "wear/skeleton.preview.json",
              "cache": d / "raw/cache_manifest.json", "checkpoint": d / "generation_checkpoint.json"}
-    if is_complete(d, key, set(paths.values()) - {paths["checkpoint"]}):
+    expected = set(paths.values()) - {paths["checkpoint"]}
+    if (motion := c.meta.get("motion")) and motion.replay:
+        paths["simulation"] = d / "simulation_input.pkl"
+        expected.add(paths["simulation"])
+    if is_complete(d, key, expected):
         return {"key": key, "resumed": True, "paths": {k: str(v) for k, v in paths.items()}}
     if "render" not in c.meta:
         raise ValueError("only rendered (accepted) candidates can be exported to the wear skeleton")
@@ -106,6 +113,8 @@ def emit_candidate(c: Candidate, directory: Path, raw_path: str) -> dict:
             _write(paths["ground"], ground_metadata(c)),
             _write(paths["cache"], {"schemaVersion": SCHEMA, "cacheKey": c.clip.video_sha,
                                     "sourceInputVideo": None, "rawMotionJsonPath": raw_path, "resultsPkl": None})]
+    if "simulation" in paths:
+        outs.append(_write_bytes(paths["simulation"], c.meta["motion"].replay))
     stats = {"input_frames": len(c.pose.times_s), "output_frames": len(c.pose.times_s),
              "trimmed_start_frames": 0, "trimmed_end_frames": 0,
              "average_root_height_before": _root_height(c.pose.joints, c.pose.joint_names),
