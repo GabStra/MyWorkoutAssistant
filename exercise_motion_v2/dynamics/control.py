@@ -195,10 +195,15 @@ class Controller:
         # posture
         e = np.zeros(nv)
         mujoco.mj_differentiatePos(m, e, 1.0, d.qpos, R['S'][i])
+        turning_dofs = [g_['dof'] for g_ in M.guides if g_.get('turns')]
+        e[turning_dofs] = (e[turning_dofs] + np.pi) % (2 * np.pi) - np.pi  # a crank is where it is, however often it went round
         des = R['A'][i] + wp ** 2 * e + 2 * wp * (R['V'][i] - v)
         w = np.full(nv, G['w_post'])
         w[:3] = 0
         w[[g_['dof'] for g_ in M.guides]] = 0
+        # a crank has a direction to keep, which the legs' angles alone do not tell at their turning points: the feet
+        # still do all the pushing, since no muscle moves its axle
+        w[turning_dofs] = CRANK_W
         w[3:6] = 0 if hanging else G['w_trunk']  # how it swings is not for the muscles to say
         w[[a for a, (n, *_) in zip(M.hv, M.dofs) if 'lumbar' in n or 'thoracic' in n]] = G['w_spine']  # balance with ankles and hips
         task(np.eye(nv), des, w)
@@ -312,6 +317,8 @@ class Controller:
         return tau, nc
 
 
+CRANK_W = 4.  # how much the legs care where the crank is
+CRANK_SLIP = .5  # rad/s: below this a crank's friction fades out instead of flipping
 GRIP_DRAG_NMS, GRIP_DRAG_MAX_NM = 200., 20.  # closed hands on a bar (assumed): bounded friction, only removes energy
 
 
@@ -374,7 +381,8 @@ def cable_force(M, d):
         mujoco.mj_jac(M.m, d, J, None, p, k)
         Q += J.T @ (newtons * u / np.linalg.norm(u))
     for g in M.guides:  # weight stack or spring on the rail
-        Q[g['dof']] -= g['resist']
+        # a weight or spring pulls one way; a crank's friction only ever opposes its turning, and drives nothing
+        Q[g['dof']] -= g['resist'] * (np.tanh(d.qvel[g['dof']] / CRANK_SLIP) if g.get('turns') else 1.)
     return Q
 
 
