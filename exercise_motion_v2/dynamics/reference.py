@@ -7,7 +7,7 @@ from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation as Rot
 
 from .humanoid import FOOT_PITCH, GROUP_OF_JOINT, TWIST_LIMIT, frame, mquat
-from . import statics
+from . import hands, statics
 
 # the input's spine follows the observed spine: it is tracked; the pull to neutral only fills what positions leave open
 IKW = dict(pelvis=1., spine1=2., spine2=2., spine3=2., neck=.7, head=.35)
@@ -85,6 +85,8 @@ def folded_start(M, targets, axes=None):
         bent = True
     if not bent:
         return None
+    for start in (hanging, folded):  # a flat hand's arm starts where it has to end up, whatever the other does
+        hands.seed(M, start, t, root)
     first = {j: v[:1] for j, v in targets.items()}
     first_axes = None if axes is None else {n: v[:1] for n, v in axes.items()}
 
@@ -113,6 +115,7 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
         q[:3] = t['pelvis']
         q[3:7] = mquat(R)
         q[M.hq] = np.clip(0, M.lo, M.hi)
+        hands.seed(M, q, t, R)
     jac = np.zeros((3, nv))
     for f in range(T):
         n = iters or (60 if f == 0 else 14)
@@ -231,6 +234,17 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
                 mujoco.mj_jac(m, d, None, Jr, d.xpos[k_], k_)
                 A.append(.5 * np.cross(Jr.T, across)[:, 1][None])
                 b.append(np.atleast_1d(.5 * -across[1]))
+            for side in M.flat_hands:  # palm down (the hand's inward side), fingers as the targets point them
+                k_ = M.bid[side + '_hand']
+                R_ = d.xmat[k_].reshape(3, 3)
+                along = targets[side + '_hand'][f] - targets[side + '_wrist'][f]
+                Jr = np.zeros((3, nv))
+                mujoco.mj_jac(m, d, None, Jr, d.xpos[k_], k_)
+                for now, want in ((R_[:, 0] * (1 if side == 'left' else -1), np.array([0, 1., 0])),
+                                  (-R_[:, 1], along / np.linalg.norm(along))):
+                    skew = np.array([[0, -now[2], now[1]], [now[2], 0, -now[0]], [-now[1], now[0], 0]])
+                    A.append(-.5 * skew @ Jr)
+                    b.append(.5 * (want - now))
             if axes is not None:  # implements keep the orientation they have in the source (forearm rotation)
                 for name, local, *_ in M.implement_draw:
                     if name not in axes:
@@ -530,6 +544,8 @@ def build_reference(M, targets, fps, declared, axes=None):
     Qg, weight, ball_weight, moving = gist(M, Q, fps)
     P, J, C = fk(M, Q)
     on, gap, nrm = schedule(M, P, fps, declared)  # supports: what the observation shows
+    for side in M.flat_hands:
+        on[:, hands.palm_points(M, side)] = True
     M.anchor_report = None
     if M.straps:  # the anchors are not in the picture: they are where the observed movement is possible from
         anchors, M.anchor_report = statics.solve_anchors(M, P, nrm, on, J, C, fps)
