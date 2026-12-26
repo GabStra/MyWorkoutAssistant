@@ -2,8 +2,9 @@
 by name: a support is a set of force directions at a point (friction cone of a surface, pull along a strap, any
 direction at a closed grip), a known force (cable tension) or gravity and the inertia of the centre of mass."""
 import numpy as np
-import proxsuite
 from scipy.optimize import nnls
+
+from .solver import proxsuite
 
 MU = .9 * .8 / np.sqrt(2)  # the controller's friction pyramid, with a little margin
 G = np.array([0, -9.81, 0.])
