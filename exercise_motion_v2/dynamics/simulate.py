@@ -84,11 +84,12 @@ def fit_pads(M, spec, J, ix):
 
 
 SEAT_REACH_M = .10
+BIKE_TUBE_M, PEDAL_CLEAR_M = .035, .015  # the thickest frame tube's radius; air between it and a shoe
 SADDLE_M = (.018, .055, .012, .06)  # drawn saddle: half width, half length, half depth, and how far back it sits
 CRANK_RESIST_NM = 20.  # about 125 W at 60 turns a minute (assumed: no planned resistance)
 
 
-def crank(o, J, ix, at):
+def crank(o, J, ix, at, half):
     """the crank that fits the circles the two soles went round: axle, radius, pedal angles and turns per loop."""
     soles = {limb: at(limb) for limb in o['contacts']}
     centre = np.mean(list(soles.values()), axis=(0, 1))
@@ -99,7 +100,6 @@ def crank(o, J, ix, at):
     # reconstruction put the feet sideways
     middle = np.median(J[:, ix['pelvis']], axis=0)
     centre = centre + across * float((middle - centre) @ across)
-    wide = float(np.median((soles['left_foot'] - soles['right_foot']) @ across)) / 2
     # each foot's own circle: a reconstruction can float one leg above the other, which must not shrink the radius
     spans = {limb: np.array([(x @ d).min() for d in (ahead, up)] + [(x @ d).max() for d in (ahead, up)])
              for limb, x in soles.items()}
@@ -120,7 +120,37 @@ def crank(o, J, ix, at):
     for limb, x in soles.items():
         a = start if limb == 'left_foot' else start + np.pi
         o['pedals'][limb] = (radius * (np.cos(a) * ahead + np.sin(a) * up)
-                             + across * (wide if limb == 'left_foot' else -wide)).tolist()
+                             + across * (half if limb == 'left_foot' else -half)).tolist()
+
+
+def centre_rider(spec, J, ix, world):
+    """a cyclist sits square on one upright plane, the bike's: left and right mirror each other across it. A
+    camera beside the bike cannot see the sideways offsets a reconstruction puts in. The plane runs along the nearest
+    axis of the pipeline's frame (``world`` turns that frame into J's), so the front view looks straight down it."""
+    if any(o['kind'] == 'CRANK' for o in spec['objects']):
+        facing = world.T @ heading(J, ix)
+        yaw = np.arctan2(facing[0], facing[2])
+        turn = world @ Rot.from_euler('y', np.round(yaw / (np.pi / 2)) * np.pi / 2 - yaw).as_matrix() @ world.T
+        hips = np.median(J[:, ix['pelvis']], axis=0) * [1, 0, 1]
+        J[:] = (J - hips) @ turn.T + hips
+        across = np.cross([0, 1, 0], heading(J, ix))
+        side = J @ across
+        out = side - np.median(side[:, ix['pelvis']])
+        want = np.zeros_like(side)
+        for name, i in ix.items():
+            if name.startswith(('left_', 'right_')):
+                other = ix[('right_' + name[5:]) if name.startswith('left_') else ('left_' + name[6:])]
+                want[:, i] = (side[:, i] - side[:, other]) / 2
+        J += (want - out)[..., None] * across
+
+
+def pedal_half_spacing(M, J, ix):
+    """half the distance between the two feet: no narrower than the hips, and clear of the frame by the drawn
+    shoe's own width."""
+    hips = J[:, ix['left_hip']] - J[:, ix['right_hip']]
+    shoe = max(float(np.abs(p[:, 0] - p[:, 0].mean()).max())  # body frame at rest: x to the side
+               for name, frames in drawn_samples(M, M.m.qpos0[None]).items() if name.endswith('_foot') for p in frames)
+    return max(float(np.median(np.linalg.norm(hips[:, [0, 2]], axis=1))) / 2, BIKE_TUBE_M + shoe + PEDAL_CLEAR_M)
 
 
 def level_pedalling_feet(spec, J, ix):
@@ -149,7 +179,7 @@ def refit_crank(M, spec, J, ix):
             def sole(limb):
                 _, up, forward = M.limb_point(limb)  # body frame: x to the side, y up, z forward
                 return J[:, ix[limb.split('_')[0] + '_ankle']] + forward * ahead + up * np.array([0, 1., 0])
-            crank(o, J, ix, sole)
+            crank(o, J, ix, sole, pedal_half_spacing(M, J, ix))
             # from here the feet are where the pedals go: the flywheel keeps the cadence even, and the sole stays level
             centre, axle = np.array(o['center']), np.array(o['axle'])
             turned = Rot.from_rotvec(np.outer(2 * np.pi * o['turns'] * np.arange(len(J)) / len(J), axle))
@@ -158,14 +188,12 @@ def refit_crank(M, spec, J, ix):
                 _, up, forward = M.limb_point(limb)
                 a, f = ix[side + '_ankle'], ix[side + '_foot']
                 foot = J[:, f] - J[:, a]
-                leg = [bone(J, ix, f'{side}_{x}', f'{side}_{y}') for x, y in (('hip', 'knee'), ('knee', 'ankle'))]
+                # the model's own leg, not the reconstruction's: its two legs need not be the same length
+                leg = [float(np.linalg.norm(M.sk.p[f'{side}_{y}'] - M.sk.p[f'{side}_{x}']))
+                       for x, y in (('hip', 'knee'), ('knee', 'ankle'))]
                 J[:, a] = centre + turned.apply(pedal) - forward * ahead - up * np.array([0, 1., 0])
                 J[:, f] = J[:, a] + foot
                 bend_to(J, ix, side, ahead, *leg)
-
-
-def bone(J, ix, a, b):
-    return float(np.median(np.linalg.norm(J[:, ix[a]] - J[:, ix[b]], axis=1)))
 
 
 def bend_to(J, ix, side, ahead, thigh, shank):
@@ -211,7 +239,8 @@ def fixtures(spec, J, ix):
             if abs(o['axis'][1]) < .34:  # a flat rail has no gravity to resist with: a weight stack pulls back
                 o['resist_N'] = 9.81 * o.get('load_kg', 40.)
         elif o['kind'] == 'CRANK':
-            crank(o, J, ix, at)
+            # the hips' own width until the model can say how wide its shoes are (refit_crank)
+            crank(o, J, ix, at, float(np.median(np.linalg.norm(J[:, ix['left_hip']] - J[:, ix['right_hip']], axis=1))) / 2)
         elif o['kind'] == 'SEAT':  # under the middle of where the pelvis was
             p = np.median(J[:, ix['pelvis']], axis=0)
             o['pos'], o['half'] = [float(p[0]), float(p[1]) - .135, float(p[2])], [.09, .02, .045]
@@ -369,6 +398,7 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
     spec['bench_shift'] = moved(bench).tolist()
     spec['anchor_shift'] = [moved([k.split('_')[0] + '_wrist' for k in o['contacts']]).tolist() if o.get('tetherAnchor') else None
                             for o in spec['objects'] if o['kind'] not in ('BENCH', 'RACK') + FIXTURES]
+    centre_rider(spec, J, ix, R)
     level_pedalling_feet(spec, J, ix)
     fixtures(spec, J, ix)
     sk = Skeleton(J, names)
@@ -642,7 +672,7 @@ def drawn_bike(M, f, rod, still):
     tube = lambda a, b, r=.028: rod(a, b, r)
     parts = [rod(hub - across * .025, hub + across * .025, wheel, 'weight'), rod(hub - across * .05, hub + across * .05, .035),
              rod(centre - across * .02, centre + across * .02, .09, 'weight'),
-             tube(centre, seat - ahead * .02), tube(centre, hub, .035), tube(hub, stem), tube(stem, bar),
+             tube(centre, seat - ahead * .02), tube(centre, hub, BIKE_TUBE_M), tube(hub, stem), tube(stem, bar),
              tube(rear, front), tube(rear, centre), tube(front, hub)]
     parts += [tube(x - across * .25, x + across * .25, .03) for x in (rear, front)]  # the feet it stands on
     half = float(np.linalg.norm(hands[0] - hands[-1])) / 2 + .03
