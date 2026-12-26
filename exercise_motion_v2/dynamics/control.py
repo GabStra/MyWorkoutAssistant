@@ -299,7 +299,8 @@ class Controller:
         qp.solve()
         x = qp.results.x
         self.last = x
-        if np.abs(Aeq @ x - beq).max() > 5:
+        solved = qp.results.info.status == proxsuite.proxqp.QPSolverOutput.PROXQP_SOLVED
+        if not solved or np.abs(Aeq @ x - beq).max() > 5:
             self.fail += 1
         tau = dyn @ x + h
         tau[free] = 0
@@ -416,8 +417,14 @@ def support_margin(points, cop):
     return float(-np.max(H[:, :2] @ cop + H[:, 2]))
 
 
-def simulate(M, ref, fps, cycles=2, every=None, push=None, verbose=False):
-    """push = (start s, duration s, force vector N): an external disturbance on the thorax, for the push test only."""
+WATCHED = ('pelvis', 'neck', 'head', 'left_wrist', 'right_wrist', 'left_elbow', 'right_elbow', 'left_knee', 'right_knee',
+           'left_ankle', 'right_ankle')  # joints compared between one cycle and the next
+
+
+def simulate(M, ref, fps, cycles=2, every=None, push=None, verbose=False, until=None):
+    """until = (fewest cycles, m): stop, at or before ``cycles``, once no watched joint is that far from where it was at
+    the same moment one cycle before.
+    push = (start s, duration s, force vector N): an external disturbance on the thorax, for the push test only."""
     every = every or max(int(round(.004 / M.m.opt.timestep)), 1)  # control at 250 Hz
     m, d = M.m, M.d
     dt = m.opt.timestep
@@ -441,11 +448,13 @@ def simulate(M, ref, fps, cycles=2, every=None, push=None, verbose=False):
     t0 = time.time()
     total = int(cycles * n)
     next_frame = 0.0
+    now_at, before, changes = np.zeros((n, len(WATCHED), 3)), None, []
     slip_net = {}
     hinge_taumax = lambda t: np.where(t >= 0, t / M.taup, -t / M.taun)
     for k in range(total):
         i = k % n
         mujoco.mj_forward(m, d)
+        now_at[i] = [M.joint_world(d, name) for name in WATCHED]
         tau, nc = ctl.solve(d, i)
         taus.append(tau[M.hv].copy())
         util.append(np.concatenate([hinge_taumax(tau[M.hv]), [shoulder_use(M, d, tau, s) for s in ('left', 'right')]]))
@@ -510,6 +519,12 @@ def simulate(M, ref, fps, cycles=2, every=None, push=None, verbose=False):
             fell = dict(t=round(float(d.time), 2), why='com' if np.linalg.norm(com - R['com'][i]) > .25 else 'pelvis tilt',
                         com_err_cm=[round(float(x) * 100) for x in (com - R['com'][i])])
             break
+        if i == n - 1:  # a cycle is complete
+            if before is not None:
+                changes.append(float(np.linalg.norm(now_at - before, axis=-1).max()))
+                if until and len(changes) + 1 >= until[0] and changes[-1] < until[1]:
+                    break
+            before = now_at.copy()
     d.xfrc_applied[:] = 0
     last = max(d.time - n * R['h'], 0)
     slip = {}
@@ -522,4 +537,4 @@ def simulate(M, ref, fps, cycles=2, every=None, push=None, verbose=False):
                                          mean_mm_s=round(float(np.linalg.norm(step, axis=1).sum() / (len(rows) * dt * every)) * 1000, 2),
                                          mean_normal_N=round(float(np.mean([r[2] for r in rows]))))
     return dict(slip=slip, frames=frames, util=np.array(util), taus=np.array(taus), fell=fell, seconds=time.time() - t0, R=R, sim_s=float(d.time),
-                qp_fail=ctl.fail, period=n * R['h'])
+                qp_fail=ctl.fail, period=n * R['h'], cycle_change_m=changes)
