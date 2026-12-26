@@ -14,6 +14,8 @@ IKW = dict(pelvis=1., spine1=2., spine2=2., spine3=2., neck=.7, head=.35)
 # pull of each vertebral angle toward neutral; only large hip-to-neck geometry overrides it
 SPINE_PRIOR = dict(lumbar_flex=.08, lumbar_side=.08, lumbar_rot=.1, thoracic_flex=.08, thoracic_side=.08, thoracic_rot=.1,
                    neck_flex=.08, neck_side=.08, neck_rot=.08)
+STRAIGHT_ARM = .25   # sine of the elbow bend under which an arm shows no plane to fold it in
+SEED_GAIN_M = .03    # how much closer a folded start has to settle before it replaces the hanging one
 for _s in ('left', 'right'):
     IKW.update({f'{_s}_{j}': w for j, w in dict(hip=1., knee=1., ankle=1., foot=.6, shoulder=.5, elbow=.8, wrist=1., hand=.4).items()})
 
@@ -34,6 +36,8 @@ def ik(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=
     T = len(next(iter(targets.values())))
     k = max(T // 3, 2)
     wrap = lambda v: np.concatenate([v, v[:k]])
+    if q0 is None:
+        q0 = folded_start(M, targets, axes)
     Q = ik_line(M, {j: wrap(v) for j, v in targets.items()}, None if pins is None else pins + pins[:k],
                 None if com is None else wrap(com), q0, iters,
                 None if axes is None else {n: wrap(v) for n, v in axes.items()},
@@ -49,6 +53,50 @@ def ik(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=
         mujoco.mj_integratePos(M.m, q, dq, x * x * (3 - 2 * x))
         out[t] = q
     return out
+
+
+def folded_start(M, targets, axes=None):
+    """The settled first frame from arms folded the way their elbows and hands are seen, where that fits clearly
+    better than from arms hanging straight down; else None. From hanging arms the solver can stop short of an arm
+    folded back or behind the shoulder: the elbow locks at its stop, or the trunk turns after the hand."""
+    t = {k: v[0] for k, v in targets.items()}
+    root = frame(t['left_hip'] - t['right_hip'], t['spine2'] - t['pelvis'])
+    hanging = M.m.qpos0.copy()
+    hanging[:3], hanging[3:7] = t['pelvis'], mquat(root)
+    hanging[M.hq] = np.clip(0, M.lo, M.hi)
+    folded = hanging.copy()
+    names = [d[0] for d in M.dofs]
+    unit = lambda v: v / max(np.linalg.norm(v), 1e-9)
+    bent = False
+    for side in M.ball:
+        if not all(f'{side}_{p}' in t for p in ('shoulder', 'elbow', 'wrist')):
+            continue
+        upper = unit(t[side + '_elbow'] - t[side + '_shoulder'])
+        lower = unit(t[side + '_wrist'] - t[side + '_elbow'])
+        across = lower - (lower @ upper) * upper
+        if np.linalg.norm(across) < STRAIGHT_ARM:
+            continue
+        across = unit(across)
+        a = M.ball[side][0]
+        folded[a:a + 4] = mquat(root.T @ np.column_stack([np.cross(-upper, across), -upper, across]))
+        k = names.index(side + '_forearm_elbow_flex')
+        folded[M.hq[k]] = np.clip(np.arccos(np.clip(upper @ lower, -1, 1)), M.lo[k], M.hi[k])
+        bent = True
+    if not bent:
+        return None
+    first = {j: v[:1] for j, v in targets.items()}
+    first_axes = None if axes is None else {n: v[:1] for n, v in axes.items()}
+
+    def settle(start):
+        q = ik_line(M, first, q0=start, axes=first_axes)[0]
+        M.d.qpos[:] = q
+        mujoco.mj_kinematics(M.m, M.d)
+        miss = [np.linalg.norm(M.joint_world(M.d, j) - x) for j, x in t.items()
+                if j.endswith(('shoulder', 'elbow', 'wrist', 'neck'))]
+        return q, float(np.mean(miss))
+
+    (q, miss), (_, plain) = settle(folded), settle(hanging)
+    return q if miss < plain - SEED_GAIN_M else None
 
 
 def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=None, com_w=6.):
