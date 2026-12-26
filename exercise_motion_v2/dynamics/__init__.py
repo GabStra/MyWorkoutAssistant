@@ -31,6 +31,10 @@ OWNER = "dynamics"
 RANGE_LIMIT_DEG = 1.0  # the controller keeps joints inside their range; more than this is a solver failure
 SNAG = 3.  # a hand or ankle accelerating this many times harder than any of them does in the input was caught on something
 ENDS_STILL = .001   # m per frame squared: below this nothing has been caught, however still the input was
+# a simulated elbow or knee may give way to a support or balance, not leave the movement it was asked to make
+BEND_DEPARTURE_DEG = 45.
+BENDS = tuple(tuple(SMPL_NAMES.index(f'{side}_{n}') for n in limb) for side in ('left', 'right')
+              for limb in (('shoulder', 'elbow', 'wrist'), ('hip', 'knee', 'ankle')))
 ENDS = tuple(SMPL_NAMES.index(n) for n in ('left_wrist', 'right_wrist', 'left_ankle', 'right_ankle'))
 WRAPPED = ('BARBELL', 'CABLE', 'BAR')  # implements whose handle both closed hands go round
 WRIST_DEVIATION = np.radians(30)  # sideways wrist range, the humanoid's own
@@ -231,6 +235,19 @@ def bearing_limbs(candidate) -> set[str]:
             if row[4] == "bears" for joint in joints}
 
 
+def bend_departure(motion: Motion) -> float:
+    """Degrees the worst elbow or knee bends differently from the controller's input, sustained over a tenth of the loop."""
+    if motion.joints is None:
+        return 0.
+    def bends(J):
+        def one(a, b, c):
+            u, v = J[:, a] - J[:, b], J[:, c] - J[:, b]
+            cos = (u * v).sum(1) / np.maximum(np.linalg.norm(u, axis=1) * np.linalg.norm(v, axis=1), 1e-9)
+            return np.degrees(np.arccos(np.clip(cos, -1, 1)))
+        return np.array([one(*limb) for limb in BENDS])
+    return float(np.percentile(np.abs(bends(motion.joints) - bends(motion.smooth)), 90, axis=1).max())
+
+
 def checks(motion: Motion) -> tuple[Check, ...]:
     m = motion.metrics
     fell = m["fell"]
@@ -247,6 +264,8 @@ def checks(motion: Motion) -> tuple[Check, ...]:
               m.get("palms_off_bar_cm", 0.) / 100, ON_BAR_M, OWNER),
         Check("physics_stays_up", fell is None, 0. if fell is None else float(fell["t"]), 0., OWNER),
         Check("physics_solver", m["qp_infeasible_steps"] == 0, float(m["qp_infeasible_steps"]), 0., OWNER),
+        Check("physics_follows_input_deg", (departed := bend_departure(motion)) <= BEND_DEPARTURE_DEG, departed,
+              BEND_DEPARTURE_DEG, OWNER),
         Check("physics_penetration_m", penetration <= PENETRATION_LIMIT_M, penetration, PENETRATION_LIMIT_M, OWNER),
         Check("physics_joint_range_deg", violation <= RANGE_LIMIT_DEG, violation, RANGE_LIMIT_DEG, OWNER),
     )

@@ -49,11 +49,15 @@ HINGES = {
     'elbow': [('flex', (-1, 0, 0), -3, 146, 70, 80)],  # ext Hk, flex Hi
     'forearm': [('pron', (0, -1, 0), -85, 80, 15, 15)],  # a
     'wrist': [('flex', (0, 0, -1), -70, 75, 17, 38), ('dev', (1, 0, 0), -30, 30, 30, 30)],  # ext Hk, flex Hi, dev a
+    # collar bone and shoulder blade as one girdle turning about the upper chest: shrug / depress and protract (forward)
+    # / retract. Ranges are textbook clavicle motion, torques assumed (about 1 kN of shrug at 15 cm)
+    'girdle': [('elev', (0, 0, 1), -10, 40, 150, 150), ('prot', (0, -1, 0), -25, 25, 120, 120)],
 }
+GIRDLE_PERCENT = 1.3  # of body mass, per side, taken out of the trunk's share (assumed)
 # A bent knee also turns the shank under the thigh, so the toes need not follow the knee. Only legs that take no part
 # get it (``spec['idle_legs']``): a working leg is held by ligaments far stiffer than any muscle (range, torque assumed)
 TURN = ('turn', (0, 1, 0), -30, 40, 40, 40)
-MIRROR = {'abd', 'inv', 'pron', 'turn'}  # sign flips on the right side (and hip rot, wrist flex)
+MIRROR = {'abd', 'inv', 'pron', 'turn', 'elev', 'prot'}  # sign flips on the right side (and hip rot, wrist flex)
 # shoulder ball: abd Hi 60, add Hk 77 (x1.5); flexion, extension and twist bases 77, 87, 45 are assumed (x1.5)
 SHOULDER = dict(flex=115, ext=130, abd=90, add=116, rot=68)
 TWIST_LIMIT = np.radians(100)  # (a)
@@ -116,7 +120,7 @@ def tree():
     for s in ('left', 'right'):
         t += [(s + '_thigh', 'pelvis', 'hip', s + '_hip'), (s + '_shank', s + '_thigh', 'knee', s + '_knee'),
               (s + '_foot', s + '_shank', 'ankle', s + '_ankle'),
-              (s + '_upper_arm', 'thorax', 'shoulder', s + '_shoulder'), (s + '_forearm', s + '_upper_arm', 'elbow', s + '_elbow'),
+              (s + '_girdle', 'thorax', 'girdle', 'spine3'), (s + '_upper_arm', s + '_girdle', 'shoulder', s + '_shoulder'), (s + '_forearm', s + '_upper_arm', 'elbow', s + '_elbow'),
               (s + '_hand', s + '_forearm', 'wrist', s + '_wrist')]
     return t
 
@@ -345,8 +349,13 @@ class Model:
                         ET.SubElement(elem, 'joint', name=jn, type='hinge', axis=vec(axis), range=f'{lo} {hi}',
                                       limited='true', armature='.02', solreflimit='.01 1')
                         self.dofs.append((jn, lo, hi, tn, tp))
-            com, second = solid_moments(solids[body])
-            m = BODY_KG * MASS_PERCENT[base] / 100
+            if base == 'girdle':  # nothing drawn of its own: a small ball halfway out to the shoulder
+                a, b = p['spine3'], p[side + '_shoulder']
+                com, second = (a + b) / 2, np.eye(3) * (.3 * np.linalg.norm(b - a)) ** 2 / 2
+                m = BODY_KG * GIRDLE_PERCENT / 100
+            else:
+                com, second = solid_moments(solids[body])
+                m = BODY_KG * (MASS_PERCENT[base] - (2 * GIRDLE_PERCENT if base == 'thorax' else 0)) / 100
             if base == 'thorax':  # worn mass moves with the chest and counts in every support force
                 m += vest_kg
             I = m * (np.trace(second) * np.eye(3) - second)
