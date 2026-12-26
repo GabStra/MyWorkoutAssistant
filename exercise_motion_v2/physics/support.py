@@ -183,6 +183,9 @@ def resting_block(points: np.ndarray, names) -> list[Pad]:
     carried, tops = list(at), [point[1] - radius for point, (_, radius) in zip(at, resting)]
     for k, (joint, _) in enumerate(resting):
         side, part = joint.split("_", 1)
+        if part == "knee" and f"{side}_ankle" in ix:  # the shin lies on it too: its upper contact point stays on the block
+            shin = np.median(points[:, ix[f"{side}_ankle"]], axis=0) - at[k]
+            carried.append(at[k] + .35 * shin)
         if part == "ankle":  # a laced foot reaches down to its toes; the block meets whichever is lower
             toes = np.median(points[:, ix[f"{side}_foot"]], axis=0)
             tops[k] = min(tops[k], float(toes[1]) - TOE_CAP_M)

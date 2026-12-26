@@ -185,13 +185,19 @@ def contact_points(sk, mesh, kneels=()):
 
     at = lambda joint, *off: p[joint] + np.array(off, float)
     back, front = (0, 0, -1), (0, 0, 1)
+
+    def ridge(part, joint):
+        """``joint`` moved to the height where the drawn back of ``part`` stands out furthest: what a pad or the floor meets first."""
+        v = mesh.parts[part][0]
+        return np.array([p[joint][0], v[v[:, 2].argmin(), 1], p[joint][2]])
+
     for s, k in (('l', 1), ('r', -1)):
         # the trunk's back and front are deepest on the midline: that is what a pad or the floor meets
         add('pelvis_b' + s, 'pelvis', 'pelvis', at('pelvis', 0, -.07, 0), ['hips'], back, .035, (k * .08, 0, 0))
-        add('pelvis_u' + s, 'pelvis', 'pelvis', at('pelvis', 0, .07, 0), ['hips', 'torso'], back, .035, (k * .08, 0, 0))
+        add('pelvis_u' + s, 'pelvis', 'pelvis', ridge('hips', 'pelvis'), ['hips', 'torso'], back, .035, (k * .08, 0, 0))
         add('pelvis_' + s, 'pelvis', 'pelvis', at('pelvis', 0, -.04, 0),
             ['hips', ('left' if k > 0 else 'right') + '_thigh'], (k, 0, 0), .05)
-        add('back_' + s, 'back', 'thorax', at('spine3', 0, .03, 0), ['torso'], back, .045, (k * .09, 0, 0))
+        add('back_' + s, 'back', 'thorax', ridge('torso', 'spine3'), ['torso'], back, .045, (k * .09, 0, 0))
         add('midback_' + s, 'back', 'thorax', at('spine2', 0, 0, 0), ['torso'], back, .045, (k * .08, 0, 0))
         add('flank_' + s, 'back', 'thorax', at('spine2', 0, .05, 0), ['torso'], (k, 0, 0), .045)
         add('chest_' + s, 'chest', 'thorax', at('spine3', 0, .02, 0), ['torso'], front, .045, (k * .08, 0, 0))
