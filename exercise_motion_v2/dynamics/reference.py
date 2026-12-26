@@ -14,7 +14,7 @@ IKW = dict(pelvis=1., spine1=2., spine2=2., spine3=2., neck=.7, head=.35)
 # pull of each vertebral angle toward neutral; only large hip-to-neck geometry overrides it
 SPINE_PRIOR = dict(lumbar_flex=.08, lumbar_side=.08, lumbar_rot=.1, thoracic_flex=.08, thoracic_side=.08, thoracic_rot=.1,
                    neck_flex=.08, neck_side=.08, neck_rot=.08,
-                   girdle_elev=.5, girdle_prot=.5)  # the shoulder leaves its place only for what the arm and trunk cannot give
+                   girdle_elev=.5, girdle_prot=.5)  # the shoulder leaves its seen place only for what the arm cannot give
 STRAIGHT_ARM = .25   # sine of the elbow bend under which an arm shows no plane to fold it in
 SEED_GAIN_M = .03    # how much closer a folded start has to settle before it replaces the hanging one
 for _s in ('left', 'right'):
@@ -102,6 +102,26 @@ def folded_start(M, targets, axes=None):
     return q if miss < plain - SEED_GAIN_M else None
 
 
+def girdle_seen(M, targets):
+    """{dof: (T,) angle} of each collar bone as the targets hold the shoulder against the upper chest."""
+    unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True)
+    y = unit(targets['neck'] - targets['spine2'])  # up the trunk, which no shrug moves
+    x = targets['left_shoulder'] - targets['right_shoulder']
+    x = unit(x - y * (x * y).sum(-1, keepdims=True))
+    z = np.cross(x, y)
+    out = {}
+    names = [n for n, *_ in M.dofs]
+    for side, k in (('left', 1), ('right', -1)):
+        rest = M.sk.p[side + '_shoulder'] - M.sk.p['spine3']
+        now = targets[side + '_shoulder'] - targets['spine3']
+        across, up, ahead = (k * (now * x).sum(-1), (now * y).sum(-1), (now * z).sum(-1))
+        for name, seen, at_rest in (('elev', up, rest[1]), ('prot', ahead, rest[2])):
+            i = names.index(f'{side}_girdle_girdle_{name}')
+            angle = np.arctan2(seen, across) - np.arctan2(at_rest, k * rest[0])
+            out[i] = np.clip(angle, M.lo[i], M.hi[i])
+    return out
+
+
 def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=None, com_w=6.):
     """targets: (T, joint names) dict of arrays; pins: per frame list of (point index, position, weight)."""
     m, d = M.m, M.d
@@ -116,6 +136,7 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
         q[3:7] = mquat(R)
         q[M.hq] = np.clip(0, M.lo, M.hi)
         hands.seed(M, q, t, R)
+    collar = girdle_seen(M, targets) if posture is None else {}
     jac = np.zeros((3, nv))
     for f in range(T):
         n = iters or (60 if f == 0 else 14)
@@ -219,7 +240,9 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
                         wn[k_] = .3
                     elif n_.endswith('hip_rot'):
                         wn[k_] = .2
-            aim = 0
+            aim = np.zeros(len(M.hv))  # neutral, except a collar bone: it goes where the shoulder is seen
+            for i, angle in collar.items():
+                aim[i] = angle[f]
             if posture is not None:  # the gist: each joint's intended angle, held firmly where it has no part in the movement
                 angles, weight, _ = posture
                 wn = np.maximum(wn, weight[:len(M.hv)])
