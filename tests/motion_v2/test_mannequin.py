@@ -52,6 +52,13 @@ def test_an_anchor_pad_bears_on_the_drawn_back_of_the_leg(body):
                                                     - anchor[2]), abs=1e-9)
 
 
+def test_a_rider_sits_on_the_drawn_underside_of_the_pelvis(body):
+    sk, mesh = body
+    pos, r = {n: (pos, r) for n, _, _, pos, r in humanoid.contact_points(sk, mesh, seated=True)}["pelvis_s"]
+    anchor = sk.p["pelvis"]
+    assert pos[1] - r == pytest.approx(anchor[1] - (mesh.reach(["hips"], anchor, (0, -1, 0)) - 0), abs=1e-9)
+
+
 def test_a_resting_joint_stands_as_high_as_its_drawn_limb_is_deep(body):
     sk, mesh = body
     joints = np.array([list(sk.p.values())])

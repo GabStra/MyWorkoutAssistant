@@ -342,6 +342,10 @@ def settle_seat(M, spec, ref, J, ix):
     """lay the saddle's top under the lowest points of the pelvis, as they are in the solved pose. The saddle that is
     drawn is the narrow one a rider has, behind the thighs, up against the drawn body's underside."""
     seat = [i for i, (_, group, *_) in enumerate(M.points) if group == 'pelvis']
+    saddle = next(o for o in spec['objects'] if o['kind'] == 'SEAT')
+    # only what is over the saddle can sit on it: the drawn buttocks hang either side of a narrow one
+    over = np.abs(np.median(ref['P'][:, seat], axis=0) - saddle['pos'])[:, [0, 2]] <= np.array(saddle['half'])[[0, 2]]
+    seat = [i for i, inside in zip(seat, over.all(1)) if inside] or seat
     top = float(np.median((ref['P'][:, seat, 1] - M.pt_r[seat]).min(1)))
     parts = drawn_samples(M, ref['Q'])
     ahead = np.mean([J[:, ix[s + '_wrist']] - J[:, ix[s + '_hip']] for s in ('left', 'right')], axis=(0, 1)) * [1, 0, 1]

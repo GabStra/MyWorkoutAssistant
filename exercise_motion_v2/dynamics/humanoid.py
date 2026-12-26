@@ -171,12 +171,13 @@ def drawn_depths(sk, mesh):
     return out
 
 
-def contact_points(sk, mesh, kneels=(), anchored=()):
+def contact_points(sk, mesh, kneels=(), anchored=(), seated=False):
     """Body-surface spheres (name, limb group, body, position in rest frame, radius) lying on the drawn mesh.
 
     Each is placed along its outward direction so that its surface there IS the drawn one. A side that kneels on a
     pad gets shin spheres too (elsewhere those points would only snag the pad's edges).
-    An ``anchored`` ankle gets a sphere on the drawn back of the leg: an anchor pad bears there, not on the sole."""
+    An ``anchored`` ankle gets a sphere on the drawn back of the leg: an anchor pad bears there, not on the sole.
+    A ``seated`` rider gets one on the drawn underside of the pelvis, what a saddle meets between the thighs."""
     p = sk.p
     depth = drawn_depths(sk, mesh)
     out = []
@@ -242,6 +243,8 @@ def contact_points(sk, mesh, kneels=(), anchored=()):
             centre = k + (a - k) * f
             out.append((f'{side}_shin{int(f * 100)}', side + '_knee', side + '_shank', centre,
                         mesh.reach([side + '_shin'], centre, front)))
+    if seated:
+        add('pelvis_s', 'pelvis', 'pelvis', p['pelvis'], ['hips'], (0, -1, 0), .045)
     for j in anchored:
         side = j.split('_')[0]
         add(j + ANCHORED, side + '_foot', side + '_shank', p[j] + [0, ANCHOR_UP, 0],
@@ -305,7 +308,8 @@ class Model:
         mesh = RestMesh(sk)
         self.depth, solids = drawn_depths(sk, mesh), segment_solids(sk, mesh)
         anchored = [j for o in (spec['objects'] if spec else ()) if o['kind'] == 'RESTRAINT' for j in o['joints']]
-        self.points = contact_points(sk, mesh, [s for s in ('left', 'right') if s + '_knee' in carried], anchored)
+        seated = any(o['kind'] == 'SEAT' for o in (spec['objects'] if spec else ()))
+        self.points = contact_points(sk, mesh, [s for s in ('left', 'right') if s + '_knee' in carried], anchored, seated)
         self.anchored = np.array([point[0].endswith(ANCHORED) for point in self.points])
         self.points = [(n, group, b, pos, (radii or {}).get(n, r)) for n, group, b, pos, r in self.points]
         bodies = {}
