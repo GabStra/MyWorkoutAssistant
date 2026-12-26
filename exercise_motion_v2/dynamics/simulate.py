@@ -14,7 +14,9 @@ from .humanoid import ANCHOR_RADIUS, ANCHOR_UP, FIXTURES, FOOT_PITCH, GROUP_OF_J
 from .reference import build_reference, fk
 
 DT = .0005  # s, simulation step
-CYCLES = 4  # loops simulated; the last one is the result
+CYCLES = 4  # loops always simulated; the last one is the result
+MAX_CYCLES = 16  # loops after which a motion that still changes from one to the next has not settled
+STEADY_M = .005  # the largest change between the same moment of two successive loops of a settled motion
 NAMES = list(SMPL_NAMES)
 TRACK = ['pelvis', 'neck', 'head', 'left_wrist', 'right_wrist', 'left_elbow', 'right_elbow', 'left_knee', 'right_knee',
          'left_ankle', 'right_ankle']
@@ -779,19 +781,20 @@ def pads_of(M):
 
 
 
-def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing, cycles=CYCLES) -> dict:
+def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing, cycles=MAX_CYCLES) -> dict:
     """Simulate the whole body under the controller. Everything returned is in ``target``'s frame."""
     started = time.time()
     M, targets, fps, declared = build(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing)
     ref = build_reference(M, targets, fps, declared, axes=M.axes)
     if M.padded:  # last word: the pads lie against the body that is actually simulated
         settle_pads(M, M.spec, ref['Q'], limit=.01)
-    sim = simulate(M, ref, fps, cycles=cycles)
+    sim = simulate(M, ref, fps, cycles=cycles, until=(CYCLES, STEADY_M))
     if not len(sim['frames']['q']):
         raise ValueError('the simulation ended before its first frame')
     res = metrics(M, ref, sim, targets, fps)
     res.update(effort(M, sim))
-    res.update(cycles=cycles, reference=ref['info'], retarget_to_source_cm=round(ref['source_fit_cm'], 2),
+    res.update(cycles=len(sim['cycle_change_m']) + 1,
+               cycle_change_cm=[round(100 * c, 2) for c in sim['cycle_change_m']], reference=ref['info'], retarget_to_source_cm=round(ref['source_fit_cm'], 2),
                contacts=ref['contacts'], loads=M.loads, assumed=M.assumed, cables_N=[round(c[3]) for c in M.cables],
                strap_length_m=[round(s['length'], 3) for s in M.straps], two_hand_links=[link[4] for link in M.loops],
                unsupported_equipment=M.unsupported, runtime_total_s=round(time.time() - started, 1))

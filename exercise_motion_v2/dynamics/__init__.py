@@ -21,8 +21,9 @@ from ..physics.hold import hold_bar
 from ..physics.support import LIMB_PENETRATION_LIMIT_M, PENETRATION_LIMIT_M
 from .humanoid import GROUP_OF_JOINT
 from .quality import posture
+from .replay import record
 from .scene import spec_from_payload
-from .simulate import CYCLES, run_balance
+from .simulate import MAX_CYCLES, STEADY_M, run_balance
 from .smooth import FitInput, fit_motion
 
 OWNER = "dynamics"
@@ -50,9 +51,10 @@ class Motion:
     anchors: dict = field(default_factory=dict)   # where each side's strap or cable is fixed, as simulated
     fixtures: tuple = ()                          # drawn equipment fixed to the room (bar, sled and rails)
     wraps: bool = False                           # both hands go round one handle, along the line between the wrists
+    replay: bytes = b""                           # the simulation's exact input and code revision (``replay``)
 
 
-def generate(inp: FitInput, *, cycles: int = CYCLES) -> Motion:
+def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     candidate = inp.candidate
     pose, clip = candidate.pose, candidate.clip
     smooth = fit_motion(inp)
@@ -71,8 +73,10 @@ def generate(inp: FitInput, *, cycles: int = CYCLES) -> Motion:
     if "BARBELL" in pose.equipment:
         left, right = (palm_center(smooth["joints"], tuple(pose.joint_names), side) for side in ("left", "right"))
         spec["bar_grip_m"] = float(np.median(np.linalg.norm(right - left, axis=1)))
-    out = run_balance(smooth["joints"], candidate.fit.joints, list(pose.joint_names), inp.times, spec, inp.contacts,
-                      turn, inp.floor, bearing_limbs(candidate), cycles=cycles)
+    args = (smooth["joints"], candidate.fit.joints, list(pose.joint_names), inp.times, spec, inp.contacts,
+            turn, inp.floor, bearing_limbs(candidate))
+    recorded = record(args, cycles)
+    out = run_balance(*args, cycles=cycles)
     # back from the turned frame the generator works in: p_turned = p @ turn.T; a symmetric body then faces the way the candidate does
     if pose.execution.legs == "mirrored":  # a split or one-legged stance has no left-right line to square by
         turn = turn @ squared(out["joints"] @ turn, candidate.fit.joints, tuple(pose.joint_names))
@@ -91,7 +95,7 @@ def generate(inp: FitInput, *, cycles: int = CYCLES) -> Motion:
     out["metrics"]["implement_in_body_cm"] = round(100 * implement_in_body(
         out["joints"] @ turn, tuple(pose.joint_names), held, spec["objects"]), 1)
     return Motion(joints, held, out["foot_sides"] @ turn, pads, smooth["joints"] @ turn, inp.floor,
-                  out["metrics"], smooth["info"], anchors, _turned(out["equipment"]["fixed"], turn), wraps)
+                  out["metrics"], smooth["info"], anchors, _turned(out["equipment"]["fixed"], turn), wraps, recorded)
 
 
 def _wrist_line(joints: np.ndarray, names) -> np.ndarray:
@@ -196,7 +200,11 @@ def checks(motion: Motion) -> tuple[Check, ...]:
     penetration = m["worst_penetration_cm"] / 100
     violation = m["joint_range_violation_deg"]
     inside = m.get("implement_in_body_cm", 0.) / 100
+    changes = m["cycle_change_cm"]  # empty when no second cycle was completed
+    change = changes[-1] / 100 if changes else 0.
+    steady = not fell and bool(changes) and change < STEADY_M
     return (
+        Check("physics_steady_state", steady, change, STEADY_M, OWNER),
         Check("physics_implement_in_body_m", inside <= LIMB_PENETRATION_LIMIT_M, inside, LIMB_PENETRATION_LIMIT_M, OWNER),
         Check("physics_stays_up", fell is None, 0. if fell is None else float(fell["t"]), 0., OWNER),
         Check("physics_solver", m["qp_infeasible_steps"] == 0, float(m["qp_infeasible_steps"]), 0., OWNER),
