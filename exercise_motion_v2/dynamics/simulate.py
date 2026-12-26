@@ -400,8 +400,14 @@ def effort(M, sim):
 
 def joints(M, q, collar):
     d = M.d; d.qpos[:] = q; mujoco.mj_kinematics(M.m, d)
-    b = M.bid['thorax']
-    J = np.array([M.joint_world(d, n) if n in M.sk.p else d.xpos[b] + d.xmat[b].reshape(3, 3) @ collar[n] for n in NAMES])
+    def point(n):
+        if n == 'spine3':  # read where the girdles turn, so every bone around them keeps its length exactly
+            return d.xpos[M.bid['left_girdle']]
+        if n in M.sk.p:
+            return M.joint_world(d, n)
+        b = M.bid[n.split('_')[0] + '_girdle']  # the collar turns with its girdle
+        return d.xpos[b] + d.xmat[b].reshape(3, 3) @ collar[n]
+    J = np.array([point(n) for n in NAMES])
     imps = []
     for (name, axis, half, rad), kind in zip(M.implement_draw, M.implement_kind):
         if kind not in ('DUMBBELL', 'BARBELL'):
@@ -437,7 +443,7 @@ def foot_sides(M, Q):
     return np.array(out)
 def collars(M):
     p = M.sk.p
-    return {s + '_collar': (p['spine3'] + (p[s + '_shoulder'] - p['spine3']) * [.45, .7, .5]) - p['spine2'] for s in ('left', 'right')}
+    return {s + '_collar': (p['spine3'] + (p[s + '_shoulder'] - p['spine3']) * [.45, .7, .5]) - p['spine3'] for s in ('left', 'right')}
 def resample(M, sim, T, fps):
     """the last simulated period (or all of it for stand), T samples, pose-interpolated so bones stay rigid."""
     F = sim['frames']; t = np.array(F['t']); Q = np.array(F['q'])

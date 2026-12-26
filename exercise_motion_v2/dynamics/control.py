@@ -353,7 +353,7 @@ def cable_force(M, d):
 
 
 def shoulder_axes(M, d, side):
-    """(rotation child->thorax, three strength axes in the thorax frame, (toward negative, toward positive) limits)."""
+    """(rotation child->girdle, three strength axes in the girdle frame, (toward negative, toward positive) limits)."""
     qa, _ = M.ball[side]
     Rb = Rot.from_quat(d.qpos[qa:qa + 4][[1, 2, 3, 0]]).as_matrix()
     u = Rb @ [0, -1, 0]

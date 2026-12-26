@@ -43,18 +43,22 @@ HINGES = {
     'elbow': [('flex', (-1, 0, 0), -3, 146, 70, 80)],  # ext Hk, flex Hi
     'forearm': [('pron', (0, -1, 0), -85, 80, 15, 15)],  # a
     'wrist': [('flex', (0, 0, -1), -70, 75, 17, 38), ('dev', (1, 0, 0), -30, 30, 30, 30)],  # ext Hk, flex Hi, dev a
+    # collar bone and shoulder blade as one girdle turning about the upper chest: shrug / depress and protract (forward)
+    # / retract. Ranges are textbook clavicle motion, torques assumed (about 1 kN of shrug at 15 cm)
+    'girdle': [('elev', (0, 0, 1), -10, 40, 150, 150), ('prot', (0, -1, 0), -25, 25, 120, 120)],
 }
 # A bent knee also turns the shank under the thigh, so the toes need not follow the knee. Only legs that take no part
 # get it (``spec['idle_legs']``): a working leg is held by ligaments far stiffer than any muscle (range, torque assumed)
 TURN = ('turn', (0, 1, 0), -30, 40, 40, 40)
-MIRROR = {'abd', 'inv', 'pron', 'turn'}  # sign flips on the right side (and hip rot, wrist flex)
+MIRROR = {'abd', 'inv', 'pron', 'turn', 'elev', 'prot'}  # sign flips on the right side (and hip rot, wrist flex)
 # shoulder ball: abd Hi 60, add Hk 77 (x1.5); flexion, extension and twist bases 77, 87, 45 are assumed (x1.5)
 SHOULDER = dict(flex=115, ext=130, abd=90, add=116, rot=68)
 TWIST_LIMIT = np.radians(100)  # (a)
 EXT_LIMIT = np.radians(60)  # humerus behind the trunk
 
 # mass %, then radii of gyration (sagittal = about AP z, transverse = about ML x, longitudinal) as fraction of length
-INERTIA = dict(pelvis=(11.17, .615, .551, .587), abdomen=(16.33, .482, .383, .468), thorax=(15.96, .716, .454, .659),
+INERTIA = dict(pelvis=(11.17, .615, .551, .587), abdomen=(16.33, .482, .383, .468), thorax=(13.36, .716, .454, .659), girdle=(1.3, .3, .3, .3),  # girdle: taken out of the trunk (a)
+               
                head=(6.94, .362, .376, .312), upper_arm=(2.71, .285, .269, .158), forearm=(1.62, .276, .265, .121),
                hand=(.61, .628, .513, .401), thigh=(14.16, .329, .329, .149), shank=(4.33, .251, .246, .102),
                foot=(1.37, .257, .245, .124))
@@ -117,7 +121,7 @@ def tree():
     for s in ('left', 'right'):
         t += [(s + '_thigh', 'pelvis', 'hip', s + '_hip'), (s + '_shank', s + '_thigh', 'knee', s + '_knee'),
               (s + '_foot', s + '_shank', 'ankle', s + '_ankle'),
-              (s + '_upper_arm', 'thorax', 'shoulder', s + '_shoulder'), (s + '_forearm', s + '_upper_arm', 'elbow', s + '_elbow'),
+              (s + '_girdle', 'thorax', 'girdle', 'spine3'), (s + '_upper_arm', s + '_girdle', 'shoulder', s + '_shoulder'), (s + '_forearm', s + '_upper_arm', 'elbow', s + '_elbow'),
               (s + '_hand', s + '_forearm', 'wrist', s + '_wrist')]
     return t
 
@@ -318,6 +322,9 @@ class Model:
             return (p['spine1'] + p['spine2']) / 2, .2155, 1
         if base == 'thorax':
             return p['spine2'] + (p['neck'] - p['spine2']) * .45 + [0, 0, -.01], .1707, 1
+        if base == 'girdle':
+            a, b = p['spine3'], p[side + '_shoulder']
+            return (a + b) / 2, np.linalg.norm(b - a), 1
         if base == 'head':
             return p['neck'] + (p['head'] - p['neck']) + [0, .05, .01], .2033, 1
         if base == 'foot':

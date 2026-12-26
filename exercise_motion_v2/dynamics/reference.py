@@ -13,7 +13,8 @@ from . import statics
 IKW = dict(pelvis=1., spine1=2., spine2=2., spine3=2., neck=.7, head=.35)
 # pull of each vertebral angle toward neutral; only large hip-to-neck geometry overrides it
 SPINE_PRIOR = dict(lumbar_flex=.08, lumbar_side=.08, lumbar_rot=.1, thoracic_flex=.08, thoracic_side=.08, thoracic_rot=.1,
-                   neck_flex=.08, neck_side=.08, neck_rot=.08)
+                   neck_flex=.08, neck_side=.08, neck_rot=.08,
+                   girdle_elev=.1, girdle_prot=.1)  # the shoulder leaves its place only for what the arm and trunk cannot give
 for _s in ('left', 'right'):
     IKW.update({f'{_s}_{j}': w for j, w in dict(hip=1., knee=1., ankle=1., foot=.6, shoulder=.5, elbow=.8, wrist=1., hand=.4).items()})
 
