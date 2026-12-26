@@ -16,9 +16,12 @@ from .skeleton import index_of
 
 # Joint centre height above the floor when that part carries weight, beyond the knees, elbows and wrists.
 RADIUS_M = {"hand": 0.025, "ankle": 0.07, "foot": 0.025}
-MIN_SPREAD_M = 0.15                  # supports closer than this say nothing independent about the floor's slope
 MIN_TILT_DEG, MAX_TILT_DEG = 8.0, 100.0
 MAX_RESIDUAL_M = 0.05
+# Supports closer than this say nothing independent about the floor's slope: resting heights are known to
+# MAX_RESIDUAL_M, which over a shorter baseline is more than the smallest slope worth correcting. A foot stacked
+# on the other (side plank) sits about 0.15-0.2 m from it in a tilted reconstruction.
+MIN_SPREAD_M = MAX_RESIDUAL_M / float(np.tan(np.radians(MIN_TILT_DEG)))
 
 
 def body_contacts(observation: dict, pose: Pose2D) -> tuple[ContactSpan, ...]:

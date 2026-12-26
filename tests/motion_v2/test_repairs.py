@@ -155,6 +155,18 @@ def test_support_tilt_levels_a_pitched_floor_rigidly_and_ignores_level_or_feet_o
     assert kept is pitched and not records  # two level supports say nothing about pitch
 
 
+def test_a_foot_stacked_a_hand_width_off_the_other_says_nothing_about_the_floors_slope():
+    """Side plank: the top foot, 0.17 m along the floor from the lower one, must not tilt the body."""
+    points = np.zeros((4, len(SMPL_NAMES), 3))
+    for name, value in (("right_wrist", (0., .025, 1.2)), ("right_foot", (0., .025, 0.)), ("left_foot", (0., .2, .17))):
+        points[:, at(name)] = value
+    claims = {name: np.ones(4, bool) for name in ("right_wrist", "right_foot", "left_foot")}
+    points[:, at("right_elbow")] = (0., .025, .95)
+    levelled, kept, _ = level_on_supports(points, SMPL_NAMES, claims)
+    assert np.allclose(levelled, points, atol=.03)
+    assert not kept["left_foot"].any()
+
+
 def test_body_contacts_need_a_continuous_claim_the_track_supports():
     names = ("nose", "left_knee", "right_knee")
     joints = np.tile(np.array([[.5, .1], [.4, .8], [.6, .8]]), (10, 1, 1))
