@@ -19,7 +19,10 @@ GRIP_INSET = .02  # m: the grip point lies this far inward of the wrist-hand lin
 # Contact time constant of the body points, in time steps. MuJoCo's floor is two; at it the contacts of a lying body
 # ring and throw it off the bench (the skull crusher fell or stood by a centimetre of pad or five frames of source).
 CONTACT_STEPS = 4
-FIXTURES = ('BAR', 'GUIDE', 'RESTRAINT')
+FIXTURES = ('BAR', 'GUIDE', 'RESTRAINT', 'CRANK', 'SEAT')
+CRANK_KG, CRANK_INERTIA = 3.0, .8  # cranks with the flywheel's inertia as it is felt through the gearing (assumed)
+ANCHORED, ANCHOR_UP, ANCHOR_RADIUS = '_anchor', .04, .035  # an anchor pad bears this far above the ankle joint
+VEST_KG = 10.0  # weight vest without a planned load: half the plan's 0-20 kg range
 # the drawn foot (heel and toe markers in the ankle->foot bone frame: forward, lateral, up). Physics uses the same one.
 _NATIVE = load_native_feet()
 FOOT = {side: dict(heelFromAnkleLocalMeters=f.heel_local_m, toeFromAnkleLocalMeters=f.toe_local_m,
@@ -168,11 +171,12 @@ def drawn_depths(sk, mesh):
     return out
 
 
-def contact_points(sk, mesh, kneels=()):
+def contact_points(sk, mesh, kneels=(), anchored=()):
     """Body-surface spheres (name, limb group, body, position in rest frame, radius) lying on the drawn mesh.
 
     Each is placed along its outward direction so that its surface there IS the drawn one. A side that kneels on a
-    pad gets shin spheres too (elsewhere those points would only snag the pad's edges)."""
+    pad gets shin spheres too (elsewhere those points would only snag the pad's edges).
+    An ``anchored`` ankle gets a sphere on the drawn back of the leg: an anchor pad bears there, not on the sole."""
     p = sk.p
     depth = drawn_depths(sk, mesh)
     out = []
@@ -238,6 +242,10 @@ def contact_points(sk, mesh, kneels=()):
             centre = k + (a - k) * f
             out.append((f'{side}_shin{int(f * 100)}', side + '_knee', side + '_shank', centre,
                         mesh.reach([side + '_shin'], centre, front)))
+    for j in anchored:
+        side = j.split('_')[0]
+        add(j + ANCHORED, side + '_foot', side + '_shank', p[j] + [0, ANCHOR_UP, 0],
+            [side + '_ankle', side + '_shin'], back, ANCHOR_RADIUS)
     return out
 
 
@@ -296,12 +304,15 @@ class Model:
         carried = {j for o in (spec['objects'] if self.padded else ()) for j in o.get('supportJoints') or ()}
         mesh = RestMesh(sk)
         self.depth, solids = drawn_depths(sk, mesh), segment_solids(sk, mesh)
-        self.points = contact_points(sk, mesh, [s for s in ('left', 'right') if s + '_knee' in carried])
+        anchored = [j for o in (spec['objects'] if spec else ()) if o['kind'] == 'RESTRAINT' for j in o['joints']]
+        self.points = contact_points(sk, mesh, [s for s in ('left', 'right') if s + '_knee' in carried], anchored)
+        self.anchored = np.array([point[0].endswith(ANCHORED) for point in self.points])
         self.points = [(n, group, b, pos, (radii or {}).get(n, r)) for n, group, b, pos, r in self.points]
         bodies = {}
         world = ET.Element('worldbody')
         ET.SubElement(world, 'geom', name='floor', type='plane', size='5 5 .1', pos=vec([0, floor_y, 0]), zaxis='0 1 0',
                       contype='1', conaffinity='0')
+        vest_kg = (spec.get('load_kg') or VEST_KG) if spec and 'WEIGHTVEST' in spec.get('equipment', ()) else 0.
         self.dofs = []  # (body, name, lo, hi, tau_neg, tau_pos) for hinges; ball handled separately
         for body, parent, kind, origin in tree():
             side = body.split('_')[0] if body.split('_')[0] in ('left', 'right') else None
@@ -327,13 +338,15 @@ class Model:
                         self.dofs.append((jn, lo, hi, tn, tp))
             com, second = solid_moments(solids[body])
             m = BODY_KG * MASS_PERCENT[base] / 100
+            if base == 'thorax':  # worn mass moves with the chest and counts in every support force
+                m += vest_kg
             I = m * (np.trace(second) * np.eye(3) - second)
             ET.SubElement(elem, 'inertial', pos=vec(com - o), mass=f'{m:.5f}',
                           fullinertia=' '.join(f'{x:.8f}' for x in I[(0, 1, 2, 0, 0, 1), (0, 1, 2, 1, 2, 2)]))
             for n, group, b, pos, r in self.points:
                 if b == body:
                     ET.SubElement(elem, 'geom', name='c_' + n, type='sphere', size=f'{r}', pos=vec(pos - o), mass='0',
-                                  contype='0', conaffinity='1', condim='3', friction='1.0 .005 .0001',
+                                  contype='0', conaffinity='3' if n.endswith(ANCHORED) else '1', condim='3', friction='1.0 .005 .0001',
                                   solref=f'{CONTACT_STEPS * dt} 1', solimp='.95 .99 .001', priority='1')
             bodies[body] = (elem, origin)
             (bodies[parent][0] if parent else world).append(elem)
@@ -395,6 +408,8 @@ class Model:
         p = self.sk.p
         scene = build_scene(dict(spec, objects=[o for o in spec['objects'] if o['kind'] not in FIXTURES]), load_kg=spec.get('load_kg'))
         self.assumed += [r for r in scene.report if 'ASSUMED' in r]
+        if 'WEIGHTVEST' in spec.get('equipment', ()):
+            self.assumed.append(f"ASSUMED vest {spec.get('load_kg') or VEST_KG} kg on the chest" + ('' if spec.get('load_kg') else ': no plan load given'))
         for e in scene.world:
             if e.get('name', '').startswith('bench'):
                 for g in e:
@@ -495,18 +510,32 @@ class Model:
         RESTRAINT: a pad that holds from above (loaded on its downward face only)."""
         for k, o in enumerate(objects):
             name = f"{o['kind'].lower()}{k}"
-            if o['kind'] == 'RESTRAINT':
+            if o['kind'] in ('RESTRAINT', 'SEAT'):
                 g = ET.Element('geom', name=name, type='box', pos=vec(o['pos']), size=vec(o['half']), quat='1 0 0 0',
-                               contype='1', conaffinity='0')
+                               contype='2' if o['kind'] == 'RESTRAINT' else '1', conaffinity='0')
                 self.supports.append(g)
                 world.append(g)
                 continue
+            if o['kind'] == 'CRANK':  # a wheel on a fixed axle: the feet turn it against friction
+                centre, axle = np.array(o['center'], float), np.array(o['axle'], float)
+                b = ET.SubElement(world, 'body', name=name, pos=vec(centre))
+                ET.SubElement(b, 'joint', name=name, type='hinge', axis=vec(axle), damping='0.5')
+                ET.SubElement(b, 'inertial', pos='0 0 0', mass=f'{CRANK_KG}', diaginertia=vec([CRANK_INERTIA] * 3))
+                for limb, pedal in o['pedals'].items():
+                    body = f"{limb.split('_')[0]}_foot"
+                    self._loop(eq, f'{name}_{limb}', body, name, self.limb_point(limb), np.array(pedal, float))
+                self.guides.append(dict(name=name, resist=float(o['resist_Nm']), turns=o['turns']))
+                self.guide_draw.append(dict(kind='CRANK', name=name, center=centre, axle=axle,
+                                            pedals={k: np.array(v, float) for k, v in o['pedals'].items()}))
+                continue
             points = {limb: np.array(x, float) for limb, x in o['points'].items()}
             if o['kind'] == 'BAR':
+                ends = list(points.values())
+                along = unit(ends[0] - ends[-1])
                 for limb, x in points.items():
                     body = f"{limb.split('_')[0]}_{'hand' if limb.endswith('hand') else 'foot'}"
                     self._loop(eq, f'{name}_{limb}', body, 'world', self.limb_point(limb), x)
-                    self.grips.append(dict(name=name, body=body, local=self.limb_point(limb), point=x))
+                    self.grips.append(dict(name=name, body=body, local=self.limb_point(limb), point=x, axis=along))
                 self.guide_draw.append(dict(kind='BAR', name=name, points=points))
                 continue
             mid, axis = np.mean(list(points.values()), axis=0), unit(np.array(o['axis'], float))
@@ -529,7 +558,7 @@ class Model:
         b, off = self.joint_site[j]
         return d.xpos[b] + d.xmat[b].reshape(3, 3) @ off
 
-    def surface(self, pos, r):
+    def surface(self, pos, r, ids=None):
         """signed gap of spheres to the nearest support and that support's outward normal (floor or bench box)."""
         gap = pos[..., 1] - r - self.floor_y
         nrm = np.zeros(pos.shape)
@@ -540,6 +569,8 @@ class Model:
             height = (pos - c) @ n - half[thin]
             lateral = np.delete(np.abs(local) - half, thin, axis=-1).max(-1)
             sd = height - r
+            if g.get('name').startswith('restraint'):  # only the anchored points are under it
+                lateral = np.where(self.anchored if ids is None else self.anchored[ids], lateral, 1.)
             better = (lateral <= 0) & (height > -.2) & (np.abs(sd) < np.abs(gap))
             gap = np.where(better, sd, gap)
             nrm = np.where(better[..., None], n, nrm)

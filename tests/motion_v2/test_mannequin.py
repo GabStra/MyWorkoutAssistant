@@ -43,6 +43,15 @@ def test_the_furthest_drawn_point_of_the_back_has_a_sphere(body, name, part):
     assert pos[2] - r == pytest.approx(v[:, 2].min(), abs=.002)
 
 
+def test_an_anchor_pad_bears_on_the_drawn_back_of_the_leg(body):
+    sk, mesh = body
+    points = {n: (pos, r) for n, _, _, pos, r in humanoid.contact_points(sk, mesh, anchored=["left_ankle"])}
+    pos, r = points["left_ankle" + humanoid.ANCHORED]
+    anchor = sk.p["left_ankle"] + [0, humanoid.ANCHOR_UP, 0]
+    assert pos[2] - r == pytest.approx(anchor[2] - (mesh.reach(["left_ankle", "left_shin"], anchor, (0, 0, -1))
+                                                    - anchor[2]), abs=1e-9)
+
+
 def test_a_resting_joint_stands_as_high_as_its_drawn_limb_is_deep(body):
     sk, mesh = body
     joints = np.array([list(sk.p.values())])

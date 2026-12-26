@@ -10,7 +10,7 @@ from ..physics.clearance import drawn_body
 from ..physics.drawn_body import _surface_samples
 from .control import simulate
 from .scene import is_level
-from .humanoid import FIXTURES, GROUP_OF_JOINT, Model, Skeleton, vec
+from .humanoid import ANCHOR_RADIUS, ANCHOR_UP, FIXTURES, GROUP_OF_JOINT, Model, Skeleton, vec
 from .reference import build_reference, fk
 
 DT = .0005  # s, simulation step
@@ -25,11 +25,11 @@ def fit_pads(M, spec, J, ix):
     enough to carry them (both recorded in M.moved_cm)."""
     pads = [o for o in spec['objects'] if o['kind'] == 'BENCH']
     M.pad_fit = []
-    held = [g for g in M.supports if not g.get('name').startswith('restraint')]
+    held = [g for g in M.supports if not g.get('name').startswith(('restraint', 'seat'))]
     if len(pads) != len(held):
         M.assumed.append(f'ASSUMED pads left as drawn: {len(M.supports)} geoms for {len(pads)} pad objects')
         return
-    for o, g in zip(pads, [g for g in M.supports if not g.get('name').startswith('restraint')]):
+    for o, g in zip(pads, [g for g in M.supports if not g.get('name').startswith(('restraint', 'seat'))]):
         js = [J[:, ix[j]] for j in o.get('supportJoints') or () if j in ix]
         if not js:
             continue
@@ -83,6 +83,35 @@ def fit_pads(M, spec, J, ix):
         M.pad_fit.append(dict(pad=o.get('surfaceId'), lifted_cm=round(100 * lift, 1), widened_cm=np.round(200 * (wide - half)).tolist()))
 
 
+SEAT_REACH_M = .10
+SADDLE_M = (.018, .055, .012, .06)  # drawn saddle: half width, half length, half depth, and how far back it sits
+CRANK_RESIST_NM = 20.  # about 125 W at 60 turns a minute (assumed: no planned resistance)
+
+
+def crank(o, J, ix, at):
+    """the crank that fits the circles the two soles went round: axle, radius, pedal angles and turns per loop."""
+    soles = {limb: at(limb) for limb in o['contacts']}
+    centre = np.mean(list(soles.values()), axis=(0, 1))
+    across = np.median(J[:, ix['left_hip']] - J[:, ix['right_hip']], axis=0) * [1, 0, 1]
+    across /= np.linalg.norm(across)
+    ahead, up = np.cross(across, [0, 1, 0]), np.array([0, 1., 0])
+    plane = {limb: np.stack(((x - centre) @ ahead, (x - centre) @ up), 1) for limb, x in soles.items()}
+    radius = float(np.median(np.linalg.norm(np.concatenate(list(plane.values())), axis=1)))
+    angle = np.unwrap(np.arctan2(plane['left_foot'][:, 1], plane['left_foot'][:, 0]))
+    turns = (angle[-1] - angle[0]) * len(angle) / max(len(angle) - 1, 1) / (2 * np.pi)
+    if round(abs(turns)) < 1:
+        raise ValueError(f'the feet do not go round a crank in this loop ({turns:.2f} turns)')
+    way, turns = np.sign(turns), int(round(abs(turns)))
+    drift = angle - way * 2 * np.pi * turns * np.arange(len(angle)) / len(angle)
+    start = float(np.angle(np.mean(np.exp(1j * drift))))
+    o.update(center=centre.tolist(), radius=radius, turns=turns, resist_Nm=CRANK_RESIST_NM,
+             axle=(-way * across).tolist(), pedals={})
+    for limb, x in soles.items():
+        a = start if limb == 'left_foot' else start + np.pi
+        o['pedals'][limb] = (radius * (np.cos(a) * ahead + np.sin(a) * up)
+                             + across * float(np.median((x - centre) @ across))).tolist()
+
+
 def fixtures(spec, J, ix):
     """geometry of equipment fixed to the room, from where the body that uses it is."""
     at = lambda limb: J[:, ix[limb.split('_')[0] + '_wrist']] * .4 + J[:, ix[limb.split('_')[0] + '_hand']] * .6 \
@@ -111,11 +140,16 @@ def fixtures(spec, J, ix):
             o['points'] = {limb: x.tolist() for limb, x in p.items()}
             if abs(o['axis'][1]) < .34:  # a flat rail has no gravity to resist with: a weight stack pulls back
                 o['resist_N'] = 9.81 * o.get('load_kg', 40.)
+        elif o['kind'] == 'CRANK':
+            crank(o, J, ix, at)
+        elif o['kind'] == 'SEAT':  # under the middle of where the pelvis was
+            p = np.median(J[:, ix['pelvis']], axis=0)
+            o['pos'], o['half'] = [float(p[0]), float(p[1]) - .135, float(p[2])], [.09, .02, .045]
         elif o['kind'] == 'RESTRAINT':  # a padded bar lying across the listed joints, on top
             p = np.array([np.median(J[:, ix[j]], axis=0) for j in o['joints']])
             mid = p.mean(0)
             span = np.abs(p - mid).max(0) + .08
-            top = float(max(x[1] for x in p)) + .055 + .03 + .012  # the retargeted knees sit a little higher
+            top = float(max(x[1] for x in p)) + ANCHOR_UP + ANCHOR_RADIUS + .03 + .012  # the retargeted knees sit a little higher
             o['pos'] = [mid[0], top, mid[2]]
             o['half'] = [max(span[0], .06), .03, max(span[2], .06)]
 def drawn_samples(M, Q):
@@ -144,7 +178,7 @@ def settle_pads(M, spec, Q, limit=None):
     parts = drawn_samples(M, Q)
     pads = [o for o in spec['objects'] if o['kind'] == 'BENCH']
     M.pad_settle = []
-    for o, g in zip(pads, [g for g in M.supports if not g.get('name').startswith('restraint')]):
+    for o, g in zip(pads, [g for g in M.supports if not g.get('name').startswith(('restraint', 'seat'))]):
         held = o.get('supportJoints') or ()
         c, half, quat = (np.fromstring(g.get(k), sep=' ') for k in ('pos', 'size', 'quat'))
         R = Rot.from_quat(quat[[1, 2, 3, 0]]).as_matrix()
@@ -285,6 +319,12 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
     radii = drawn_radii(M, build_reference(M, targets, fps, declared, axes=M.axes))
     if radii:
         M = model(radii)
+    if M.anchored.any():
+        settle_anchor(M, spec, build_reference(M, targets, fps, declared, axes=M.axes)['P'])
+        M = model(radii)
+    if any(o['kind'] == 'SEAT' for o in spec['objects']):
+        settle_seat(M, spec, build_reference(M, targets, fps, declared, axes=M.axes), J, ix)
+        M = model(radii)
     M.world_rotation = R
     M.moved_cm = dict(bench=np.round(100 * np.array(spec['bench_shift'])).tolist(),
                       anchors=[None if a is None else np.round(100 * np.array(a)).tolist() for a in spec['anchor_shift']], pads=M.pad_fit)
@@ -293,6 +333,38 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
             settle_pads(M, spec, build_reference(M, targets, fps, declared, axes=M.axes)['Q'])
     M.spec = spec
     return M, targets, fps, declared
+
+
+ANCHOR_PRESS_M = .003  # a strapped-down ankle sits against its pad, not just short of it
+
+
+def settle_seat(M, spec, ref, J, ix):
+    """lay the saddle's top under the lowest points of the pelvis, as they are in the solved pose. The saddle that is
+    drawn is the narrow one a rider has, behind the thighs, up against the drawn body's underside."""
+    seat = [i for i, (_, group, *_) in enumerate(M.points) if group == 'pelvis']
+    top = float(np.median((ref['P'][:, seat, 1] - M.pt_r[seat]).min(1)))
+    parts = drawn_samples(M, ref['Q'])
+    ahead = np.mean([J[:, ix[s + '_wrist']] - J[:, ix[s + '_hip']] for s in ('left', 'right')], axis=(0, 1)) * [1, 0, 1]
+    axis = int(np.argmax(np.abs(ahead)))
+    for o in spec['objects']:
+        if o['kind'] != 'SEAT':
+            continue
+        o['pos'] = [o['pos'][0], top - o['half'][1] + ANCHOR_PRESS_M, o['pos'][2]]
+        half, centre = np.full(3, SADDLE_M[0]), np.array(o['pos'])
+        half[axis], half[1] = SADDLE_M[1], SADDLE_M[2]
+        centre[axis] -= np.sign(ahead[axis]) * SADDLE_M[3]
+        inside = lambda p: p[(np.abs(p - centre)[:, [0, 2]] < half[[0, 2]]).all(1) & (p[:, 1] > top - SEAT_REACH_M), 1]
+        low = [float(y.min()) for frames in parts.values() for p in frames if len(y := inside(p))]
+        o['drawn'] = dict(centre=[centre[0], min(low + [top]) - .004 - half[1], centre[2]], half=half.tolist())
+
+
+def settle_anchor(M, spec, P):
+    """lay the anchor pad on the backs of the ankles, as they are in the solved pose. The model is rebuilt from the
+    spec afterwards: a static geom moved in place would keep its old collision bounds."""
+    top = float(np.median(P[:, M.anchored, 1] + M.pt_r[M.anchored]))
+    for o in spec['objects']:
+        if o['kind'] == 'RESTRAINT':
+            o['pos'] = [o['pos'][0], top + o['half'][1] - ANCHOR_PRESS_M, o['pos'][2]]
 
 
 def jerk(x, fps):
@@ -452,6 +524,23 @@ def resample(M, sim, T, fps):
     return np.array([joints(M, q, collars(M))[0] for q in out]), out, at - at[0]
 
 
+def drawn_crank(M, f, Q, rod, still):
+    """the flywheel and its stand, and the two crank arms with their pedals turned as simulated."""
+    g = next(g for g in M.guides if g['name'] == f['name'])
+    centre, axle = f['center'], f['axle']
+    floor = centre[1] - .4 if M.floor_y is None else M.floor_y
+    stand = [rod(-axle * .03, axle * .03, .1, 'weight'), rod((0, 0, 0), (0, floor - centre[1], 0), .03)]
+    out = [dict(kind='RACK', contacts={}, parts=stand, poses=still(centre))]
+    for pedal in f['pedals'].values():
+        side = axle * (pedal @ axle)
+        arm = pedal - side
+        turned = Rot.from_rotvec(np.outer(Q[:, g['qadr']], axle))
+        parts = [rod(side * .7, side * .7 + arm, .014), rod(arm + side * .7, arm + side * 1.2, .022, 'grip')]
+        out.append(dict(kind='RACK', contacts={}, parts=parts,
+                        poses=[dict(translation=centre.tolist(), quaternionXYZW=q.tolist()) for q in turned.as_quat()]))
+    return out
+
+
 def drawn_equipment(M, Q):
     """what the renderer must draw so that it matches the physics, in the simulation's world frame: strap and
     pulley anchors by side, pads, fixed bars, and each carriage where the simulation had it."""
@@ -464,17 +553,44 @@ def drawn_equipment(M, Q):
     still = lambda pos, quat=(0, 0, 0, 1): [dict(translation=list(map(float, pos)), quaternionXYZW=list(map(float, quat)))]
     box = lambda h, role: dict(shape='box', role=role, start=[-float(v) for v in h], end=[float(v) for v in h], radius=0)
     rod = lambda a, b, r, role='frame': dict(shape='cylinder', role=role, start=list(map(float, a)), end=list(map(float, b)), radius=r)
-    pads, fixed = [], []
+    pads, fixed, anchored = [], [], []
     for g in M.supports:
         c, h, q = (np.fromstring(g.get(k), sep=' ') for k in ('pos', 'size', 'quat'))
+        if g.get('name').startswith('seat'):  # saddle and its post
+            saddle = next(o['drawn'] for o in M.spec['objects'] if o['kind'] == 'SEAT')
+            c, h = np.array(saddle['centre']), np.array(saddle['half'])
+            parts = [box(h, 'pad')] + ([rod((0, 0, 0), (0, M.floor_y - c[1], 0), .025)] if M.floor_y is not None else [])
+            anchored.append(dict(kind='RACK', contacts={}, parts=parts, poses=still(c)))
+            continue
         quat = q[[1, 2, 3, 0]]
         if g.get('name').startswith('restraint'):  # drawn as the roller it is
             axis = int(np.argmax(h))
             e = np.eye(3)[axis] * h[axis]
-            pads.append(dict(kind='RACK', contacts={}, parts=[rod(-e, e, .05, 'pad')], poses=still(c)))
+            parts = [rod(-e, e, float(h[1]), 'pad')]  # no thicker than it was simulated
+            if M.floor_y is not None:  # uprights beside the body, from the floor to the roller
+                parts += [rod(s * e, s * e + [0, M.floor_y - c[1], 0], .02) for s in (-1, 1)]
+            anchored.append(dict(kind='RACK', contacts={}, parts=parts, poses=still(c)))
+            if M.floor_y is not None:  # a mat under the knees: drawn only, the floor is what holds them
+                d = mujoco.MjData(M.m)
+                d.qpos[:] = Q[0]
+                mujoco.mj_kinematics(M.m, d)
+                knees = np.mean([M.joint_world(d, s + '_knee') for s in ('left', 'right')], axis=0)
+                mat = np.where(np.arange(3) == axis, h[axis], .11)
+                top = max(knees[1] - M.depth['knee'], M.floor_y)  # the mat meets the drawn knee
+                mat[1] = (top - M.floor_y + .02) / 2
+                anchored.append(dict(kind='RACK', contacts={}, parts=[box(mat, 'pad')],
+                                     poses=still(np.array([knees[0], top - mat[1], knees[2]]))))
         else:
             pads.append(dict(kind='BENCH', contacts={}, parts=[box(h, 'pad')], poses=still(c, quat)))
     for f in M.guide_draw:
+        if f['kind'] == 'CRANK':
+            fixed += drawn_crank(M, f, Q, rod, still)
+            # the frame: from the axle to the saddle post and to the handlebar stem
+            joins = [np.array(o['pos'], float) - [0, o['half'][1] + .06, 0] for o in M.spec['objects'] if o['kind'] == 'SEAT']
+            joins += [np.mean(list(o['points'].values()), axis=0) - [0, .2, 0] for o in M.guide_draw if o['kind'] == 'BAR']
+            fixed.append(dict(kind='RACK', contacts={}, parts=[rod((0, 0, 0), x - f['center'], .025) for x in joins],
+                              poses=still(f['center'])))
+            continue
         pts = np.array(list(f['points'].values()))
         mid = pts.mean(0)
         if f['kind'] == 'BAR':
@@ -482,7 +598,11 @@ def drawn_equipment(M, Q):
             u = u / np.linalg.norm(u)
             half = np.linalg.norm(pts[0] - pts[-1]) / 2 + .2
             parts = [rod(-u * half, u * half, .016, 'grip')]
-            parts += [rod(u * half * s, u * half * s + [0, .25, 0], .025) for s in (-1, 1)]
+            post = [0, M.floor_y - mid[1], 0] if M.floor_y is not None else [0, .25, 0]  # a station stands on the floor
+            ridden = any(o['kind'] == 'CRANK' for o in M.guide_draw)
+            # a bike's handlebar is on one stem; a station has an upright at each end
+            parts = [rod(-u * half * .5, u * half * .5, .016, 'grip'), rod((0, 0, 0), post, .025)] if ridden else (
+                parts + [rod(u * half * s, u * half * s + post, .025) for s in (-1, 1)])
             fixed.append(dict(kind='RACK', contacts={}, parts=parts, poses=still(mid)))
             continue
         axis = f['axis']
@@ -502,7 +622,7 @@ def drawn_equipment(M, Q):
         rails = [rod(mid + across * s * half[0] + under * .2 - axis * .5, mid + across * s * half[0] + under * .2 + axis * .6, .025)
                  for s in (-1, 1)]
         fixed.append(dict(kind='RACK', contacts={}, parts=rails, poses=still((0, 0, 0))))
-    return dict(anchors=anchors, pads=pads, fixed=fixed)
+    return dict(anchors=anchors, pads=pads, fixed=fixed + anchored)
 def pads_of(M):
     """the supports the body really rested on: (centre of the top face, quaternion xyzw, half sizes) each."""
     out = []

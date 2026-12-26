@@ -18,6 +18,17 @@ for _s in ('left', 'right'):
     IKW.update({f'{_s}_{j}': w for j, w in dict(hip=1., knee=1., ankle=1., foot=.6, shoulder=.5, elbow=.8, wrist=1., hand=.4).items()})
 
 
+def turning(M, n, samples=None):
+    """what the cranks add over one loop, (n, nq): they keep going round, so their angle is not periodic. Everything
+    periodic is done with this taken out. ``samples`` beyond ``n`` carry on past the loop."""
+    at = np.arange(n if samples is None else samples)
+    out = np.zeros((len(at), M.m.nq))
+    for g in M.guides:
+        if g.get('turns'):
+            out[:, g['qadr']] = 2 * np.pi * g['turns'] * at / n
+    return out
+
+
 def ik(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=None, com_w=6.):
     """periodic clip: solve past the end and cross-fade, so the loop seam is continuous."""
     T = len(next(iter(targets.values())))
@@ -28,6 +39,7 @@ def ik(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=
                 None if axes is None else {n: wrap(v) for n, v in axes.items()},
                 None if posture is None else (wrap(posture[0]), posture[1], posture[2]), com_w)
     out = Q[:T].copy()
+    Q[T:] -= turning(M, T, T + 1)[T]  # past the end a crank is whole turns further on
     for t in range(k):
         x = t / k
         a, b = Q[T + t], Q[t].copy()
@@ -86,7 +98,7 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
                         A.append(w * jac)
                         b.append(w * (x - P[i]))
                         if M.padded:  # resting ON it matters more than where on it
-                            up_ = M.surface(P[i:i + 1], M.pt_r[i:i + 1])[1][0]
+                            up_ = M.surface(P[i:i + 1], M.pt_r[i:i + 1], [i])[1][0]
                             A.append(3 * w * (up_ @ jac)[None])
                             b.append(np.atleast_1d(3 * w * (up_ @ (x - P[i]))))
                     else:  # only along the support normal
@@ -239,7 +251,8 @@ def fix_signs(M, Q):
 
 
 def smooth_q(M, Q, sigma):
-    Q = gaussian_filter1d(fix_signs(M, Q.copy()), sigma, axis=0, mode='wrap')
+    ramp = turning(M, len(Q))
+    Q = gaussian_filter1d(fix_signs(M, Q.copy()) - ramp, sigma, axis=0, mode='wrap') + ramp
     for a in quat_adr(M):
         Q[:, a:a + 4] /= np.linalg.norm(Q[:, a:a + 4], axis=1)[:, None]
     return Q
@@ -530,7 +543,12 @@ def build_reference(M, targets, fps, declared, axes=None):
     P, J, C = fk(M, Qc)
     pins = pins_from(M, P, on, M.surface(P, M.pt_r)[1])
     held_down = (M.surface(P, M.pt_r)[1][..., 1][on] < 0).any()  # a pad that holds from above
-    if M.straps or M.grips or held_down:  # held from elsewhere than under the feet
+    if M.grips and not on.any():  # hanging: a body at rest under a pivot has its weight straight below it
+        com = C.copy()
+        com[:, [0, 2]] = np.mean([g['point'] for g in M.grips], 0)[[0, 2]]
+        moved = np.linalg.norm((com - C)[:, [0, 2]], axis=1) * 100
+        info = dict(moved_mean_cm=round(float(moved.mean()), 2), moved_max_cm=round(float(moved.max()), 2))
+    elif M.straps or M.grips or held_down:  # held from elsewhere than under the feet
         com, info = statics.filter_com(M, C, P, M.surface(P, M.pt_r)[1], on, J, fps)
     elif M.guides:
         com, info = C.copy(), dict(moved_mean_cm=0, moved_max_cm=0)
