@@ -18,7 +18,7 @@ from ..contacts import CONTACT_FIELDS
 from ..contracts import Execution, SourceClip
 from ..discovery.contract import is_trusted_definition
 from ..discovery.definition import BAR_POSITIONS, NO_BAR_POSITION
-from ..implements import equipment_kinds
+from ..implements import equipment_kinds, primary_kind
 from ..publish.library import sha
 from ..source import build_source, closest_repetition, covering_cycles, find_clean_side, matched_repetition, propose_alternating_cycles, propose_cycles
 from ..stages import StageRunner
@@ -122,7 +122,7 @@ def _bind_contract(entry: dict) -> None:
                                     "role": "bears", "when": "throughout"}]
         entry["contacts"] = tuple(tuple(row[key] for key in CONTACT_FIELDS) for row in declared)
         primary = context.get("primaryEquipment")
-        kinds = [primary["type"]] if primary else []
+        kinds = [primary_kind(primary)] if primary else []
         if primary and primary["id"] != context.get("equipmentId", primary["id"]):
             raise ValueError("primary equipment identity mismatch")
         accessories = context.get("requiredAccessories", [])

@@ -10,11 +10,11 @@ import numpy as np
 
 from exercise_motion_v2.contracts import Contact, SupportPlan
 
-from ..implements import BODY_CONTACT_HEIGHT_M
 
 from .chain import build_chain
 from .geometry import joint_index
 from .ground import FootClearance, floor_contacts, runs
+from ..mannequin import contact_height
 from .shoe import sole_height
 
 FOOT_JOINTS = ("ankle", "foot")
@@ -35,7 +35,7 @@ def build_support_plan(points: np.ndarray, names, floor_y: float, feet: list[Foo
                        body: dict[str, np.ndarray] | None = None) -> SupportPlan:
     """``contacts`` defaults to the floor contacts; callers may pass the full list including pads."""
     heights = sole_offsets(points, names, feet)
-    heights.update({name: np.full(len(points), BODY_CONTACT_HEIGHT_M[name]) for name in body or {}})
+    heights.update({name: np.full(len(points), contact_height(points, names, name)) for name in body or {}})
     return SupportPlan(
         floor_y=floor_y,
         contacts=floor_contacts(feet) if contacts is None else contacts,

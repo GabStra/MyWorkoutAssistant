@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from ..contracts import PoseTrack, digest
+from ..resources import is_out_of_memory
 from .backend import Backend, SMPL_JOINTS, SourceClock, reconstruction_key
 from . import depth
 from .convert import (camera_registration, clock_for_ids, clock_identity, raw_document, select_subject,
@@ -153,6 +154,8 @@ def reconstruct(video: Path, backend: Backend, work_dir: Path, *, body_model_roo
             track = fuse_spine(track, curves[ids])
             spine_curve = {"source": spine.name, "key": spine_key}
         except Exception as exc:  # optional evidence: keep the GVHMR spine and say so
+            if is_out_of_memory(exc):  # would cache a result without it
+                raise
             spine_key, spine_curve = None, {"unavailable": f"{type(exc).__name__}: {exc}"[:200]}
     # Reuse expensive inference across exports without overwriting another
     # subject, source clock, body model or ground estimate.

@@ -11,12 +11,28 @@ import numpy as np
 from typing import Mapping
 
 from .geometry import joint_index, unit
+from ..mannequin import SOLE_STATIONS
 from .native_foot import NativeFoot
 from .support import Pad
 
 MIN_REST_FRAMES = 3
-# (position heel->toe, centre lift, width scale, height scale) of the native cage stations.
-STATIONS = ((0., -.05, .68, .55), (.60, .12, 1., .72), (1., -.25, .80, .35))
+
+
+def sole_pairs(ankle, forward, lateral, up, length, heel, toe, half_width, height):
+    """(left, right) sole points of the heel, ball and toe stations: the native cage's vertices 5/6.
+
+    Station centres interpolate between the heel and toe markers, offset up by the station height; sole points
+    sit 0.4 half-widths either side of the centre, one station half-height below it. Vectors are (..,3).
+    """
+    left, right = [], []
+    for at, lift, w_scale, h_scale in SOLE_STATIONS:
+        local = heel + (toe - heel) * at
+        center = (ankle + forward * local[..., 0:1] + lateral * local[..., 1:2]
+                  + up * (local[..., 2:3] + height * (lift + .60)))
+        base = center - up * height * h_scale
+        left.append(base - lateral * half_width * w_scale * .4)
+        right.append(base + lateral * half_width * w_scale * .4)
+    return left, right
 
 
 def flat_pitch(native: NativeFoot) -> float:
@@ -60,9 +76,7 @@ def foot_frame(points: np.ndarray, names, side: str):
 def shoe_vertices(points: np.ndarray, names, side: str, feet: Mapping[str, NativeFoot], scale: float) -> np.ndarray:
     """(T,6,3) sole contact polyline: left/right sole points of the heel, ball and toe stations.
 
-    Heel and toe markers come from the native geometry scaled by the live bone length; station
-    centres interpolate between them, offset up by the station height; sole points sit 0.4 half-widths
-    either side of the station centre, one station half-height below it (the native cage's vertices 5/6).
+    Heel and toe markers come from the native geometry scaled by the live bone length.
     """
     native = feet[side]
     ankle, forward, lateral, up, length = foot_frame(points, names, side)
@@ -70,14 +84,8 @@ def shoe_vertices(points: np.ndarray, names, side: str, feet: Mapping[str, Nativ
     heel, toe = native.heel_local_m * factor, native.toe_local_m * factor
     width = factor * .5 * native.width_m if native.width_m else np.maximum(length * .26, scale * .15)
     height = np.maximum(length * .28, scale * .15)
-    sole = []
-    for at, lift, w_scale, h_scale in STATIONS:
-        local = heel + (toe - heel) * at
-        center = (ankle + forward * local[:, 0:1] + lateral * local[:, 1:2]
-                  + up * (local[:, 2:3] + height * (lift + .60)))
-        base = center - up * height * h_scale
-        sole += [base - lateral * width * w_scale * .4, base + lateral * width * w_scale * .4]
-    return np.stack(sole, axis=1)
+    left, right = sole_pairs(ankle, forward, lateral, up, length, heel, toe, width, height)
+    return np.stack([p for pair in zip(left, right) for p in pair], axis=1)
 
 
 def sole_height(vertices: np.ndarray) -> np.ndarray:

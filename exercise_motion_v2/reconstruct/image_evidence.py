@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ..resources import is_out_of_memory
 from .spinepose import SPINE_2D, SpinePose
 
 
@@ -30,5 +31,7 @@ def build(video: Path, pose_record: dict, work_dir: Path, *, spine: SpinePose | 
                             "jointConfidence": {n: float(min(s, 1.0)) for n, (_, _, s) in found.items()}}
         record["spine"] = {"available": True, "names": list(SPINE_2D)}  # hip to neck
     except Exception as exc:  # optional evidence: say so
+        if is_out_of_memory(exc):
+            raise
         record["spine"] = {"available": False, "reason": f"{type(exc).__name__}: {exc}"[:200]}
     return record

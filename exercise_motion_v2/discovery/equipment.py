@@ -69,6 +69,8 @@ def motion_view(contract: Mapping | None) -> str:
 # Accessory names, contact targets and postures that already give the body something besides the floor to rest on.
 SUPPORT_NAMES = ("bench", "box", "step", "platform", "chair", "seat", "ball")
 SUPPORT_TARGETS = ("bench_or_box", "ball")
+# Bar positions where the trunk carries the bar all set: a rack only holds it before and after.
+TRUNK_BAR = ("upper_back", "front_rack")
 
 
 def _requirements(contract: Mapping) -> tuple[str, list[str], bool, bool]:
@@ -125,6 +127,9 @@ def mismatch(contract: Mapping, seen: Mapping) -> list[str]:
         wrong.append("the movement goes sideways, which a side view cannot show")
     if view == "side" and seen["frontView"] and not seen["sideView"]:  # a diagonal view still shows it
         wrong.append("the movement goes forward and back, which a front view cannot show")
-    if any("rack" in name for name in names) and not seen["rackSeen"]:
+    # A bar the arms carry may rest on the rack between repetitions (a rack pull), so that rack stays required.
+    definition = contract["motionContext"].get("exerciseDefinition") or {}
+    unused_rack = kind == "BARBELL" and definition.get("barPosition") in TRUNK_BAR
+    if any("rack" in name for name in names) and not unused_rack and not seen["rackSeen"]:
         wrong.append("needs a squat rack; none is visible")
     return wrong
