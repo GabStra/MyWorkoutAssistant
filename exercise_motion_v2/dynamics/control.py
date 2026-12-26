@@ -537,4 +537,4 @@ def simulate(M, ref, fps, cycles=2, every=None, push=None, verbose=False, until=
                                          mean_mm_s=round(float(np.linalg.norm(step, axis=1).sum() / (len(rows) * dt * every)) * 1000, 2),
                                          mean_normal_N=round(float(np.mean([r[2] for r in rows]))))
     return dict(slip=slip, frames=frames, util=np.array(util), taus=np.array(taus), fell=fell, seconds=time.time() - t0, R=R, sim_s=float(d.time),
-                qp_fail=ctl.fail, period=n * R['h'], cycle_change_m=changes)
+                qp_fail=ctl.fail, period=n * R['h'], lap_s=n * every * dt, cycle_change_m=changes)

@@ -572,10 +572,12 @@ def metrics(M, ref, sim, targets, fps):
         qp_infeasible_steps=sim['qp_fail'],
         loop_seam_cm=None, runtime_s=round(sim['seconds'], 1), realtime_factor=round(sim['seconds'] / max(sim['sim_s'], 1e-6), 1))
     if not sim['fell'] and t[-1] > period * 1.9:
-        first = (t >= t[-1] - 2 * period) & (t < t[-1] - period + 1e-6)
+        # frames are not a whole number per cycle: read the previous cycle at the same moment, not the same frame count
+        earlier = t[sel] - sim['lap_s']
+        first = (t >= earlier[0] - .1) & (t <= earlier[-1] + .1)  # a few recorded frames either side
         _, J0, _ = fk(M, Q[first])
-        n = min(len(J0['pelvis']), len(J['pelvis']))
-        res['loop_seam_cm'] = round(float(max(np.linalg.norm(J0[j][-n:] - J[j][-n:], axis=1).max() for j in keys)) * 100, 1)
+        res['loop_seam_cm'] = round(float(max(np.linalg.norm(np.stack(
+            [np.interp(earlier, t[first], J0[j][:, k]) for k in range(3)], 1) - J[j], axis=1).max() for j in keys)) * 100, 1)
     return res
 
 
