@@ -4,7 +4,9 @@ L = verified against legacy (source named). P = policy choice, not found in lega
 """
 # --- budgets -----------------------------------------------------------------------------------
 REQUEST_TIMEOUT_S = 240.0     # L discovery_vision.YouTubeRankingSettings.llama_cpp_request_timeout_seconds
-EXERCISE_BUDGET_S = 180.0     # L discovery_vision.DEFAULT_DISCOVERY_TIME_BUDGET_SECONDS (1200 s was a request, not legacy)
+# P wall time, so it includes waiting for a shared GPU: legacy's 180 s ended a search after about ten videos, before
+# good ones further down the list were ever judged.
+EXERCISE_BUDGET_S = 900.0
 CANDIDATE_BUDGET = 48         # L discovery_vision.DEFAULT_DISCOVERY_CANDIDATE_BUDGET
 SEARCH_TIMEOUT_S = 60.0       # L discovery_vision.DEFAULT_YOUTUBE_SEARCH_TIMEOUT_SECONDS
 SEARCH_ATTEMPTS = 4           # L orchestration/youtube.YOUTUBE_SEARCH_MAX_ATTEMPTS (listing retries)
