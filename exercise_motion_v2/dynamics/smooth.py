@@ -10,7 +10,8 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
 from ..contacts import sole_pitch
-from ..physics.body import BODY_CONTACT_HEIGHT_M, body_masks
+from ..physics.body import body_masks
+from ..mannequin import contact_height
 from ..physics.clearance import drawn_body, floor_heights
 from ..physics.grip_selection import select_grip
 from ..render.rig_extras import frame_extras
@@ -198,7 +199,7 @@ class Fit:
             at=np.isin(s.dof,np.arange(ND)[SL[n+'_ankle']]); s.lo[at]=0; s.hi[at]=0
             s.w[:,I(n+'_foot')]=0
         s.rest_on=body_masks(c.pose.observed_contact,T)
-        s.heights=BODY_CONTACT_HEIGHT_M
+        s.heights={n:contact_height(s.target,NAMES,n) for n in s.rest_on}
         s.soles=[(n,sole_pitch(n)) for n in ('left','right') if I(n+'_foot') in s.spans and s.spans[I(n+'_foot')].all()
                  ]
         # floor clearance per joint and frame, raised from the drawn body after each solve
@@ -292,6 +293,7 @@ class Fit:
         # its bending plane's edge (a real bend shows at .7 of its size or more); nearer that view a folded limb can look
         # straight, and the belief stays as small as the share seen
         visible=min(1.,max(share,4*share-1))
+        s.straight={}       # (side, limb end) -> per frame, how far the images show that limb straight
         for joint,a_,c_,part in (('_elbow','_shoulder','_wrist','arms'),('_knee','_hip','_ankle','legs')):
             seen={}
             for n in ('left','right'):
@@ -301,6 +303,7 @@ class Fit:
                 seen[n]=np.clip((deg-150)/20,0,1)*trust*visible
             if getattr(s.sel.pose.execution,part)=='mirrored': seen={n:np.maximum(seen['left'],seen['right']) for n in seen}
             for n in ('left','right'):
+                s.straight[n,'wrist' if part=='arms' else 'ankle']=seen[n]
                 rows_=np.nonzero(seen[n]>0)[0]
                 if not len(rows_): continue
                 Sel_=sp.csr_matrix((seen[n][rows_]/np.radians(4),(np.arange(len(rows_)),rows_*ND+SL[n+joint].start)),(len(rows_),T*ND))
@@ -456,14 +459,17 @@ class Fit:
         rows=np.arange(T)
         for k,(j,parent,target) in enumerate(terms):
             if s.even and NAMES[j].endswith('wrist'): continue
+            # a straight limb points one way: its two bones cannot each hold a sideways offset of their own
+            side,joint=NAMES[j].split('_')
+            held_=amp*np.sqrt(1-s.straight[side,'wrist' if joint in ('elbow','wrist') else 'ankle'])
             dev=((P[:,j]-P[:,parent])*x).sum(1)
             cols=np.concatenate([ix[:,j],ix[:,parent]],1).ravel(); rr=np.repeat(rows,6)
             # motion along the ray needs evidence; the steady part is held loosely to the simplest value
-            v=x*(amp/DMOVE)[:,None]
-            add((dev-(target-np.mean(target))-offsets[k])*amp/DMOVE,rr,cols,np.concatenate([v,-v],1).ravel(),
-                rows,np.full(T,3*len(s.spans)+k),-amp/DMOVE)
-            v=x*(amp/DSIG)[:,None]
-            add((dev-target)*amp/DSIG,rr,cols,np.concatenate([v,-v],1).ravel())
+            v=x*(held_/DMOVE)[:,None]
+            add((dev-(target-np.mean(target))-offsets[k])*held_/DMOVE,rr,cols,np.concatenate([v,-v],1).ravel(),
+                rows,np.full(T,3*len(s.spans)+k),-held_/DMOVE)
+            v=x*(held_/DSIG)[:,None]
+            add((dev-target)*held_/DSIG,rr,cols,np.concatenate([v,-v],1).ravel())
         if s.square is not None:
             for n in ('shoulder','hip'):
                 a,b=I('left_'+n),I('right_'+n)

@@ -110,3 +110,19 @@ def test_peer_takes_overflow_and_covers_a_stopped_server(monkeypatch):
     up.discard("http://127.0.0.1:7")
     with llama_server.drained("http://127.0.0.1:7"), llama_server.slot("http://127.0.0.1:7") as url:
         assert url == "http://127.0.0.1:8"
+
+
+def test_an_exercise_whose_preparation_ran_out_of_memory_is_not_fitted_from_older_evidence(tmp_path, monkeypatch):
+    def fail(*args):
+        raise AssertionError("must not fit or review")
+
+    monkeypatch.setattr(plan, "prepare_exercise",
+                        lambda *args: "preparation failed: OutOfMemoryError: CUDA out of memory")
+    monkeypatch.setattr(plan, "preflight", lambda *args: ("ready", "", []))
+    monkeypatch.setattr(plan, "_arguments", lambda *args: ["generate"])
+    monkeypatch.setattr(plan, "run_exercise", fail)
+    rows = {}
+    options = argparse.Namespace(out_dir=tmp_path, jobs=1, prepare_jobs=1, retry_failed=False,
+                                 accept_no_visual_review=False, llama_url="http://127.0.0.1:1", timeout_s=1.0)
+    plan._run_all([{"id": "one", "name": "one"}], {}, {}, rows, options)
+    assert rows["one"]["status"] == "failed" and "out of memory" in rows["one"]["reason"]

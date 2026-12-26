@@ -24,7 +24,7 @@ from ..alternation import alternation_check
 from ..hold import forearm_contacts, still_loop
 from ..source.support_tilt import level_on_supports
 from ..contacts import hold_trunk, resolve_contacts
-from ..implements import BODY_CONTACT_HEIGHT_M, held_implement
+from ..implements import held_implement
 from ..source.clean import rigidify_bones
 from ..contracts import (Artifact, Candidate, Check, DenseSamples, Evidence, Measure, PoseTrack, SourceClip,
                          SourceTargets, SupportPlan, Verdict)
@@ -43,11 +43,13 @@ from ..validate.terminal import seam_checks
 from ..render.camera import side_on_yaw
 from ..render.payload import build_payload, center_xz, validate_payload
 from ..render.equipment import equipment_constraints
+from ..physics.vest import vest_objects
 from ..frontal import SIDE_ON_COSINE, frontal_arms, frontal_legs, propped_forearms
 from ..fit.canonical import feet_stay_down, plant_feet, plant_mirrored, planted_leg_checks, resting_feet, technique_target
 from ..fit.stabilize import close_loop, close_seam
 from ..physics.placement import place_on_pads, rest_on_pads
 from ..physics.native_foot import native_foot_payload
+from ..mannequin import CONTACT_JOINTS
 from ..physics.torso import torso_shell
 from ..rig_playback import fixed_rig
 from ..render.rig_extras import frame_extras
@@ -193,7 +195,8 @@ def payload_of(clip: SourceClip, pose: PoseTrack, fit, report, meta: dict, cycli
         drawn = tuple(k for k in clip.equipment if k != "BENCH" or pads)
         if drawn:
             extras["equipmentConstraints"] = equipment_constraints(
-                points, names, equipment=drawn, handles=handles, pads=pads, floor_y=report.floor_y)
+                points, names, equipment=drawn, handles=handles, pads=pads, floor_y=report.floor_y,
+                vest=vest_objects)
     if (yaw := side_on_yaw(points, names)) is not None:
         extras["wearDisplay"] = {"viewYawDegrees": yaw}
     if clip.ground_contact:
@@ -515,7 +518,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         from ..fit.solver import evaluate_seed
         names, fps = pose.joint_names, fps_of(pose)
         if not (any(chain.active.any() for chain in plan.chains)
-                or any(c.joint in BODY_CONTACT_HEIGHT_M for c in plan.contacts)):
+                or any(c.joint in CONTACT_JOINTS for c in plan.contacts)):
             # Nothing to stand on: the reference itself (a lying trunk rested on the floor) is a candidate too,
             # judged by the same gates. Only the optimiser's outputs were, and it trims the root's travel.
             return evaluate_seed(pose, physics_pkg.ground_legs(pose.joints, names, plan, fps=fps), support_from(plan))

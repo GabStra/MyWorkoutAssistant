@@ -2538,7 +2538,6 @@ private fun WearSkeleton.toStableRenderedSceneCameraFrame(
             bodyProportions = bodyProportions,
             footRestPitches = footRestPitchRadians,
             nativeFootGeometry = nativeFootGeometry,
-            inferredHandOrientation = sharedObject?.inferredHandOrientation == true,
         ) ?: GeneratedLowPolyMesh()
         appendSharedObject(mesh, frameIndex.toDouble())
         val meshVertices = mesh.vertices
@@ -2693,7 +2692,6 @@ private fun buildSingleLowPolyMesh(
     bodyProportions: StableBodyProportions,
     footRestPitches: Map<String, Float> = emptyMap(),
     nativeFootGeometry: WearNativeFootGeometry? = null,
-    inferredHandOrientation: Boolean = false,
     inspectRegion: ((String, List<WearSkeletonVec3>, List<List<Int>>) -> Unit)? = null,
 ): GeneratedLowPolyMesh? {
     val pelvis = joints["pelvis"] ?: return null
@@ -3117,7 +3115,7 @@ private fun buildSingleLowPolyMesh(
             depthScale = 0.36f,
             fill = palette.limbFill,
             startInset = jointCapClearance(wristName, wristWidth),
-            preferredSide = if (inferredHandOrientation) boneSides[LimbKey(wristName, handName)] else null,
+            preferredSide = boneSides[LimbKey(wristName, handName)],
             muscleBulgeScale = 1.12f,
             muscleBulgePosition = 0.58f,
             roundEnd = true,
@@ -4358,7 +4356,6 @@ private fun WearSkeleton.buildPose(
         bodyProportions = bodyProportions,
         footRestPitches = footRestPitchRadians,
         nativeFootGeometry = nativeFootGeometry,
-        inferredHandOrientation = sharedObject?.inferredHandOrientation == true,
     ) ?: GeneratedLowPolyMesh()
     appendSharedObject(generatedMesh, cursor)
     return generatedMesh.toShadedMesh(modelBounds = modelBounds)

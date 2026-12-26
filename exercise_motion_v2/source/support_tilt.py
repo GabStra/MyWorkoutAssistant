@@ -9,15 +9,13 @@ from __future__ import annotations
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..implements import BODY_CONTACT_HEIGHT_M
+from ..mannequin import CONTACT_ENDS, contact_height
 from .projection import ContactSpan, Pose2D
 from .repair_record import Repair
 from .skeleton import index_of
 
-# Joint centre height above the floor when that part carries weight.
-RADIUS_M = {"knee": BODY_CONTACT_HEIGHT_M["left_knee"], "wrist": BODY_CONTACT_HEIGHT_M["left_wrist"],
-            "hand": 0.025, "ankle": 0.07, "foot": 0.025,
-            "elbow": BODY_CONTACT_HEIGHT_M["left_elbow"]}
+# Joint centre height above the floor when that part carries weight, beyond the knees, elbows and wrists.
+RADIUS_M = {"hand": 0.025, "ankle": 0.07, "foot": 0.025}
 MIN_SPREAD_M = 0.15                  # supports closer than this say nothing independent about the floor's slope
 MIN_TILT_DEG, MAX_TILT_DEG = 8.0, 100.0
 MAX_RESIDUAL_M = 0.05
@@ -64,11 +62,13 @@ def level_on_supports(points: np.ndarray, names, contacts: dict) -> tuple[np.nda
     """
     idx = index_of(names)
     masks = {n: np.asarray(m, bool) for n, m in (contacts or {}).items()
-             if n in idx and n.split("_")[-1] in RADIUS_M and np.any(m)}
+             if n in idx and n.split("_")[-1] in {*RADIUS_M, *CONTACT_ENDS} and np.any(m)}
 
     def resting(clip, name):
         position = np.median(clip[masks[name], idx[name]], axis=0)
-        return position - [0.0, RADIUS_M[name.split("_")[-1]], 0.0]
+        part = name.split("_")[-1]
+        height = contact_height(clip, names, name) if part in CONTACT_ENDS else RADIUS_M[part]
+        return position - [0.0, height, 0.0]
 
     base: list[str] = []
     for name in sorted(masks, key=lambda n: resting(points, n)[1]):

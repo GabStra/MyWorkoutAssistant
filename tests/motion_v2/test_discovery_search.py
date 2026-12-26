@@ -46,7 +46,7 @@ def test_window_attempts_bounded_and_errors_consume_attempts():
 def test_time_budget_and_timeout_clamp():
     t = iter([0, 0, 0, 170, 170, 181]).__next__
     c = Script('{"decision":"next_window","reason":""}', '{"decision":"next_window","reason":""}')
-    out = run(c, S[:1], now=t)
+    out = run(c, S[:1], now=t, budget=Budget(exercise_budget_s=180))
     assert out.stop == "time_budget_exhausted" and c.calls == [180, 10]
 
 
@@ -67,5 +67,14 @@ def test_accept_does_not_prepare_another_window():
 
 def test_frame_preparation_can_exhaust_budget():
     client = Script()
-    out = run(client, S[:1], now=iter([0, 1, 181]).__next__)
+    out = run(client, S[:1], now=iter([0, 1, 181]).__next__, budget=Budget(exercise_budget_s=180))
     assert not client.calls and out.stop == "time_budget_exhausted"
+
+
+def test_review_prompt_asks_for_the_defined_movement():
+    client = Script('{"decision":"accept"}')
+    seen = []
+    ask = client.ask
+    client.ask = lambda prompt, images, timeout_s: seen.append(prompt) or ask(prompt, images, timeout_s)
+    run(client, S[:1], contract={"definingAction": "Step out to one side."})
+    assert "Step out to one side." in seen[0]

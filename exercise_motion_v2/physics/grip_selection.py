@@ -10,6 +10,7 @@ from ..implements import DUMBBELL_HEAD_RADIUS_M, grip_rotations
 from ..sampling import sample_many
 
 from .geometry import require_finite, unit
+from ..mannequin import limb_radius
 from .grip import HANDLE_HALF_M, HANDLE_RADIUS_M, Handle, neutral_axes, palm_center
 
 SIDES = ("left", "right")
@@ -51,11 +52,15 @@ class GripChoice:
 
 def _body_probes(points, names):
     """Legacy seven samples per limb and trunk segment. Hands hold the grip."""
-    segments = [(names.index(f"{side}_{a}"), names.index(f"{side}_{b}"), radius)
-                for side in SIDES for a, b, radius in (("shoulder", "elbow", .043), ("elbow", "wrist", .032))]
+    def limb(side, a, b):
+        bone = points[:, names.index(f"{side}_{b}")] - points[:, names.index(f"{side}_{a}")]
+        return f"{side}_{a}", f"{side}_{b}", limb_radius(a, float(np.median(np.linalg.norm(bone, axis=1))))
+
+    segments = [(names.index(a), names.index(b), radius) for a, b, radius in
+                [limb(side, a, b) for side in SIDES for a, b in (("shoulder", "elbow"), ("elbow", "wrist"))]]
     other = [("pelvis", "spine3", .105), ("neck", "head", .085)] + [
-        (f"{side}_{a}", f"{side}_{b}", radius) for side in SIDES
-        for a, b, radius in (("hip", "knee", .065), ("knee", "ankle", .043))]
+        limb(side, a, b) for side in SIDES for a, b in (("hip", "knee"), ("knee", "ankle"))
+        if f"{side}_{a}" in names and f"{side}_{b}" in names]
     segments.extend((names.index(a), names.index(b), r) for a, b, r in other if a in names and b in names)
     a, b, radii = zip(*segments)
     t = np.linspace(0, 1, 7)[None, None, :, None]

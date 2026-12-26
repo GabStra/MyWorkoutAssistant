@@ -162,7 +162,7 @@ def _bench(points, names, pads, floor_y, shift):
     return objects
 
 
-def equipment_constraints(points, names, *, equipment, handles, pads, floor_y):
+def equipment_constraints(points, names, *, equipment, handles, pads, floor_y, vest=None):
     """Build equipmentConstraints from explicit kinds and the corresponding physics geometry."""
     kinds = equipment_kinds(equipment)
     if not kinds:
@@ -185,6 +185,10 @@ def equipment_constraints(points, names, *, equipment, handles, pads, floor_y):
     objects = [build(side) for side in sorted(handles)]
     if "RACK" in kinds:
         objects.append(_rack(handles["bar"], points, names, floor_y, shift))
+    if "WEIGHTVEST" in kinds:
+        if vest is None:  # its shape follows the torso, which the caller owns
+            raise ValueError("a weight vest needs the torso's shape")
+        objects.extend(vest(points, list(names), shift))
     if pads:
         objects.extend(_bench(points, names, pads, floor_y, shift))
     scene = dict(version=1, provenance="inferred", objects=objects, measuredGrip=False,

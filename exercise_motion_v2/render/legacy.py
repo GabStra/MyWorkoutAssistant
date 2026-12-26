@@ -7,9 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
-# Drawn hand: half its width along the handle, the finger thickness round it, and how far a contact may sit
-# from a handle and still grip it.
-FIST_HALF_M, FINGER_M, FIST_REACH_M = .038, .015, .04
+from ..mannequin import FINGER_M, FIST_HALF_M, FIST_REACH_M
+
 # Theme colours (shared/Theme.kt), opaque. Orange is the figure's and its hands' alone; plates and bench pads
 # use MediumDarkGray, shafts, cables and supports MediumGray. The legacy player is read-only, so its generated page is recoloured here.
 ROLE_COLORS = ("{ grip: 0x5a5a5a, weight: 0x3c3c3c, frame: 0x5a5a5a, pad: 0x3c3c3c, cable: 0x5a5a5a, "

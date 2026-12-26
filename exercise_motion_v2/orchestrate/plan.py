@@ -35,7 +35,7 @@ from pathlib import Path
 from ..discovery.llama_server import PEER_ENV, drained, healthy, movable, peer_url, serving
 from ..discovery.model import ClientError
 from .. import resources
-from ..implements import equipment_kinds
+from ..implements import accessory_kind, equipment_kinds, primary_kind
 from .emit import slugify
 from . import generate, offload
 from .generate import add_review_arguments, current_review
@@ -96,14 +96,12 @@ def load_contracts(directory: Path) -> dict[str, tuple[bytes, dict]]:
 
 
 def _accessories(contract: dict, mapping: dict) -> tuple[dict[str, str], list[str]]:
-    """Geometry kind per generic accessory. Only an accessory named a bench is derived; the rest must be mapped."""
+    """Geometry kind per generic accessory. Known names are derived; the rest must be mapped."""
     kinds, missing = {}, []
     for item in contract["motionContext"].get("requiredAccessories", []):
         if item.get("type") != "ACCESSORY":
             continue
-        label = str(item.get("name", "")).lower()
-        kind = mapping.get(item["id"]) or next(
-            (kind for word, kind in (("bench", "BENCH"), ("rack", "RACK"), ("ring", "RINGS")) if word in label), None)
+        kind = mapping.get(item["id"]) or accessory_kind(item.get("name"))
         if kind:
             kinds[item["id"]] = kind
         else:
@@ -126,7 +124,7 @@ def preflight(definition: dict, contract: dict | None, a, maps: dict) -> tuple[s
     if missing:
         return "needs_input", "accessory geometry: " + ", ".join(missing), []
     primary = contract["motionContext"].get("primaryEquipment")
-    kinds = ([primary["type"]] if primary else []) + [
+    kinds = ([primary_kind(primary)] if primary else []) + [
         accessories.get(x["id"], x["type"]) for x in contract["motionContext"].get("requiredAccessories", [])]
     try:
         equipment_kinds(kinds)
@@ -358,7 +356,8 @@ def _preparation_groups(queue: list, jobs: int) -> list[tuple[int, list]]:
 def _model_server(a, backends: dict):
     """The server alone on the first card; where it does not fit there, its usual two-card placement."""
     generate.close_backends(backends)
-    resources.make_room("llama", 0, resources.LLAMA_MIB)
+    if not healthy(a.llama_url):  # a running server is reused wherever it is: no memory to wait for
+        resources.make_room("llama", 0, resources.LLAMA_MIB)
     with contextlib.ExitStack() as stack:
         try:
             stack.enter_context(serving(a.llama_url, card=0))
@@ -516,7 +515,11 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
             review(item)
         return not overlap
 
+    starved: set = set()  # exercises whose preparation ran out of GPU memory
+
     def submit_fit(item) -> None:
+        if item[0]["id"] in starved:
+            return
         fits[pool.submit(fit_item, item)] = item
 
     def prepare(item, phase) -> dict:
@@ -526,11 +529,18 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
         if _STOPPING.is_set():
             return flags
         times = resources.collect_times()
+        starved.discard(key)
         update(key, {"status": "running"})
         lines[key] = _arguments(definition, data, arguments, a)
         with resources.timed("prepare"), resources.working_on(key):
             problems[key] = prepare_exercise(lines[key], backends, flags)
         add_times(key, times)
+        if resources.is_out_of_memory(RuntimeError(problems[key])):
+            # fitting what an earlier run prepared could deliver a worse video
+            starved.add(key)
+            update(key, {"status": "failed", "reason": problems[key], "timings": spent.get(key, {})})
+            print(f"{definition['name']}: failed {problems[key]}", flush=True)
+            return {**flags, "waiting": False, "pending": False}
         if phase is None:
             pending.append(pool.submit(finish, definition, data))
         elif phase == "compute" and not flags.get("pending"):
@@ -640,8 +650,9 @@ def command(a: argparse.Namespace) -> int:
     with lock:
         try:
             # One server for the whole batch; a fully resumed plan starts none it does not need.
-            # A phased batch starts and stops the server itself.
-            phased = (not a.accept_no_visual_review and {0, 1} <= set(resources.visible_cards())
+            # A phased batch starts and stops the server itself, on the reconstruction card: only asked for, and
+            # only safe when no other run uses the machine.
+            phased = (os.environ.get("MWA_LLAMA_PHASED") == "1" and not a.accept_no_visual_review and {0, 1} <= set(resources.visible_cards())
                       and movable(a.llama_url))
             with offload.workers(), contextlib.nullcontext() if phased else serving(a.llama_url):
                 _run_all(definitions, contracts, maps, rows, a, phased)

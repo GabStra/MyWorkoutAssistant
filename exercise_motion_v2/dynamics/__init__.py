@@ -14,6 +14,7 @@ from scipy.spatial.transform import Rotation
 
 from ..contacts import chosen_contacts
 from ..contracts import SMPL_NAMES, Check
+from ..implements import grip_rotations
 from ..physics.grip import Handle, palm_center
 from ..physics.grip_held import obstacle_gaps, select_held
 from ..physics.hold import hold_bar
@@ -29,6 +30,10 @@ RANGE_LIMIT_DEG = 1.0  # the controller keeps joints inside their range; more th
 SNAG = 3.  # a hand or ankle accelerating this many times harder than any of them does in the input was caught on something
 ENDS_STILL = .001   # m per frame squared: below this nothing has been caught, however still the input was
 ENDS = tuple(SMPL_NAMES.index(n) for n in ('left_wrist', 'right_wrist', 'left_ankle', 'right_ankle'))
+WRAPPED = ('BARBELL', 'CABLE', 'BAR')  # implements whose handle both closed hands go round
+WRIST_DEVIATION = np.radians(30)  # sideways wrist range, the humanoid's own
+HAND_WIDTH_M = .076  # wrists closer than this are clasped: the line between them is not a handle
+ON_BAR_M = .08  # a palm farther than this from the simulated bar is not holding it
 
 
 @dataclass(frozen=True)
@@ -44,6 +49,7 @@ class Motion:
     smooth_info: dict
     anchors: dict = field(default_factory=dict)   # where each side's strap or cable is fixed, as simulated
     fixtures: tuple = ()                          # drawn equipment fixed to the room (bar, sled and rails)
+    wraps: bool = False                           # both hands go round one handle, along the line between the wrists
 
 
 def generate(inp: FitInput, *, cycles: int = CYCLES) -> Motion:
@@ -72,6 +78,11 @@ def generate(inp: FitInput, *, cycles: int = CYCLES) -> Motion:
         turn = turn @ squared(out["joints"] @ turn, candidate.fit.joints, tuple(pose.joint_names))
     held = out["implements"]
     held = np.concatenate([held[..., :3] @ turn, held[..., 3:] @ turn], axis=-1)
+    joints = out["joints"] @ turn
+    bar = held[:, 0] if "BARBELL" in pose.equipment else None
+    wraps = wraps_handle(joints, tuple(pose.joint_names), spec["objects"], bar)
+    if wraps:
+        joints = wrap_hands(joints, tuple(pose.joint_names))
     pads = out["pads"].copy()
     if len(pads):
         pads[:, :3] = pads[:, :3] @ turn
@@ -79,8 +90,56 @@ def generate(inp: FitInput, *, cycles: int = CYCLES) -> Motion:
     anchors = {side: np.asarray(a) @ turn for side, a in out["equipment"]["anchors"].items()}
     out["metrics"]["implement_in_body_cm"] = round(100 * implement_in_body(
         out["joints"] @ turn, tuple(pose.joint_names), held, spec["objects"]), 1)
-    return Motion(out["joints"] @ turn, held, out["foot_sides"] @ turn, pads, smooth["joints"] @ turn, inp.floor,
-                  out["metrics"], smooth["info"], anchors, _turned(out["equipment"]["fixed"], turn))
+    return Motion(joints, held, out["foot_sides"] @ turn, pads, smooth["joints"] @ turn, inp.floor,
+                  out["metrics"], smooth["info"], anchors, _turned(out["equipment"]["fixed"], turn), wraps)
+
+
+def _wrist_line(joints: np.ndarray, names) -> np.ndarray:
+    """(T,3) left wrist to right wrist."""
+    return joints[:, names.index("right_wrist")] - joints[:, names.index("left_wrist")]
+
+
+def wraps_handle(joints: np.ndarray, names, objects, bar: np.ndarray | None = None) -> bool:
+    """One handle declared in both hands, and the hands really there: apart, and on the ``bar`` (T,6: centre, axis)
+    where one was simulated (a bar carried on the back is not tied to them)."""
+    if not any(o["kind"] in WRAPPED and {"left_hand", "right_hand"} <= set(o["contacts"]) for o in objects):
+        return False
+    if bar is not None:
+        axis = bar[:, 3:] / np.linalg.norm(bar[:, 3:], axis=1, keepdims=True)
+        for side in ("left", "right"):
+            reach = palm_center(joints, names, side) - bar[:, :3]
+            if np.median(np.linalg.norm(reach - axis * np.sum(reach * axis, axis=1, keepdims=True), axis=1)) > ON_BAR_M:
+                return False
+    return float(np.linalg.norm(_wrist_line(joints, names), axis=1).min()) >= HAND_WIDTH_M
+
+
+def wrap_hands(joints: np.ndarray, names) -> np.ndarray:
+    """Each hand turned at the wrist to cross the handle squarely. A closed hand goes round a handle; left to itself it
+    only continues the forearm. The turn stops at the wrist's sideways range, and never bends the wrist past it."""
+    out = joints.copy()
+    axis = _wrist_line(joints, names)
+    axis = axis / np.linalg.norm(axis, axis=1, keepdims=True)
+    for side in ("left", "right"):
+        elbow, wrist, hand = (names.index(f"{side}_{n}") for n in ("elbow", "wrist", "hand"))
+        along = joints[:, hand] - joints[:, wrist]
+        forearm = joints[:, wrist] - joints[:, elbow]
+        square = along - axis * np.sum(along * axis, axis=1, keepdims=True)
+        normal = np.cross(along, square)
+        length = np.linalg.norm(normal, axis=1, keepdims=True)
+        angle = np.arctan2(length[:, 0], np.sum(along * square, axis=1))
+        turn = normal / np.maximum(length, 1e-12) * angle[:, None]
+        turned = lambda share: Rotation.from_rotvec(turn * share[:, None]).apply(along)
+        bend = lambda v: np.arccos(np.clip(np.sum(v * forearm, axis=1) / np.maximum(
+            np.linalg.norm(v, axis=1) * np.linalg.norm(forearm, axis=1), 1e-12), -1, 1))
+        limit = np.maximum(bend(along), WRIST_DEVIATION)
+        low, high = np.zeros(len(joints)), np.minimum(1, WRIST_DEVIATION / np.maximum(angle, 1e-12))
+        share = np.where(bend(turned(high)) <= limit, high, 0.)
+        for _ in range(20):  # the largest allowed turn where the whole one bends too far
+            middle = (low + high) / 2
+            allowed = bend(turned(middle)) <= limit
+            low, high = np.where(allowed, middle, low), np.where(allowed, high, middle)
+        out[:, hand] = joints[:, wrist] + turned(np.maximum(share, low))
+    return out
 
 
 def squared(made: np.ndarray, reference: np.ndarray, names) -> np.ndarray:
@@ -194,6 +253,32 @@ def drawn_pads(pads: list, motion: Motion) -> list:
     return out
 
 
+def _draw_grip(payload: dict, objects: list) -> None:
+    """Palms turned round the handle (``boneSides`` of the hands), and the handle where the delivered hands are."""
+    names = tuple(payload["jointNames"])
+    joints = np.array([[frame["joints"][n] for n in names] for frame in payload["frames"]])
+    axis = _wrist_line(joints, names)
+    axis /= np.linalg.norm(axis, axis=1, keepdims=True)
+    for side in ("left", "right"):
+        along = joints[:, names.index(f"{side}_hand")] - joints[:, names.index(f"{side}_wrist")]
+        along /= np.linalg.norm(along, axis=1, keepdims=True)
+        across = axis - along * np.sum(axis * along, axis=1, keepdims=True)
+        across /= np.linalg.norm(across, axis=1, keepdims=True)
+        for frame, row in zip(payload["frames"], across):
+            frame["boneSides"][f"{side}_wrist->{side}_hand"] = row.tolist()
+    palms = {side: palm_center(joints, names, side) for side in ("left", "right")}
+    for item in objects:
+        if item["kind"] not in WRAPPED or not {"left_hand", "right_hand"} <= set(item.get("contacts", {})):
+            continue
+        if item["kind"] == "CABLE":  # a bar is simulated; a cable handle goes where the hands are
+            item["poses"] = [dict(translation=p.tolist(), quaternionXYZW=q.tolist()) for p, q in
+                             zip((palms["left"] + palms["right"]) / 2, grip_rotations(axis), strict=True)]
+        for side, palm in palms.items():
+            x = [(p - np.array(pose["translation"])) @ Rotation.from_quat(pose["quaternionXYZW"]).apply([1., 0, 0])
+                 for p, pose in zip(palm, item["poses"])]
+            item["contacts"][f"{side}_hand"] = [float(np.median(x)), 0, 0]
+
+
 def draw(payload: dict, motion: Motion, shift: np.ndarray) -> None:
     """Make the payload show what was simulated: implements, anchors, fixtures and shoe sides. ``shift`` is the payload's centring of the
     motion. Supports are passed in before the scene is drawn (``drawn_pads``)."""
@@ -211,6 +296,8 @@ def draw(payload: dict, motion: Motion, shift: np.ndarray) -> None:
         sides = sorted({k.split("_")[0] for k in item.get("contacts", {})} & set(motion.anchors))
         if sides and item.get("tetherAnchor") is not None:
             item["tetherAnchor"] = (np.mean([motion.anchors[s] for s in sides], axis=0) + shift).tolist()
+    if motion.wraps:
+        _draw_grip(payload, objects)
     if motion.fixtures:
         count = len(payload["frames"])
         constraints = payload.get("equipmentConstraints") or {}

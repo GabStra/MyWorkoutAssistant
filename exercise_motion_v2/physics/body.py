@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..implements import BODY_CONTACT_HEIGHT_M
 from .geometry import joint_index
+from ..mannequin import CONTACT_JOINTS, contact_height
 from .torso import REQUIRED, torso_shell
 
 LYING_UP = .35              # |vertical part| of the trunk direction: within about 20 degrees of level
@@ -18,7 +18,7 @@ LYING_PELVIS_M = .30        # pelvis this close to the lowest foot; a bench or a
 def body_masks(observed, frames: int) -> dict[str, np.ndarray]:
     """Observed knee and wrist floor contacts with at least one planted frame."""
     out = {}
-    for name in BODY_CONTACT_HEIGHT_M:
+    for name in CONTACT_JOINTS:
         if observed and name in observed:
             mask = np.asarray(observed[name], dtype=bool)
             if mask.shape != (frames,):
@@ -47,10 +47,10 @@ def joint_floor(points: np.ndarray, names, masks: dict[str, np.ndarray]) -> floa
     """Floor level implied by the weight-bearing joints."""
     ix = joint_index(names)
     return float(np.median(np.concatenate(
-        [points[mask, ix[name], 1] - BODY_CONTACT_HEIGHT_M[name] for name, mask in masks.items()])))
+        [points[mask, ix[name], 1] - contact_height(points, names, name) for name, mask in masks.items()])))
 
 
 def contact_error(points: np.ndarray, names, floor_y: float, masks: dict[str, np.ndarray]) -> float:
     ix = joint_index(names)
-    return max((float(np.abs(points[mask, ix[name], 1] - floor_y - BODY_CONTACT_HEIGHT_M[name]).max())
+    return max((float(np.abs(points[mask, ix[name], 1] - floor_y - contact_height(points, names, name)).max())
                 for name, mask in masks.items()), default=0.0)

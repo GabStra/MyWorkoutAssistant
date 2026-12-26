@@ -101,3 +101,14 @@ def test_a_missing_motion_view_is_asked_once_and_kept_on_the_definition():
     hold = {**contract(definingAction="Hold the position."), "completionMode": "stable_hold"}
     assert definition.ensure_motion_view(hold, Client()) == "either" and len(asked) == 1
     assert definition.ensure_motion_view({}, Client()) == "either" and len(asked) == 1
+
+
+def test_a_rack_that_carries_nothing_during_the_repetitions_need_not_be_visible():
+    for position in ("upper_back", "front_rack"):
+        squat = contract("BARBELL", "Squat Rack", barPosition=position)
+        assert not equipment.mismatch(squat, seen("barbell", shared=True))
+        assert equipment.mismatch(squat, seen("dumbbell", 2))  # the load itself is still required
+    carried = contract("BARBELL", "Squat Rack", barPosition="in_hands")  # may rest on the rack between repetitions
+    assert equipment.mismatch(carried, seen("barbell", shared=True)) == ["needs a squat rack; none is visible"]
+    bench = contract("BARBELL", "Squat Rack", "Flat Bench", barPosition="upper_back")
+    assert equipment.mismatch(bench, seen("barbell", shared=True)) == ["needs a bench or box; none is used"]

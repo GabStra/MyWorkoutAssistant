@@ -2,7 +2,8 @@
 
 The values port legacy's ``llama_defaults``. ``--image-min-tokens`` is the one that changes judgement: without
 it Qwen-VL answers review questions from a few hundred tokens per image. On two GPUs the whole model, vision
-encoder included, runs on the second card: reviews overlap reconstruction, which needs all of the first.
+encoder included, runs on the second card: reviews overlap reconstruction, which needs all of the first. Every
+run on the machine shares that server; whoever started it stops it, after the others have finished with it.
 A batch may also keep a peer server (same model and settings) whole on the second card; ``slot`` picks between them.
 """
 from __future__ import annotations
@@ -14,6 +15,7 @@ import fcntl
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import time
@@ -38,6 +40,7 @@ SETTINGS = ["--jinja", "--parallel", str(PARALLEL), "--ctx-size", str(16384 * PA
 LOAD_TIMEOUT_S = 300.0
 PEER_ENV = "MWA_LLAMA_PEER"  # url of the batch's second server; children inherit it
 PEER_TAIL_SLOTS = 2  # the slower peer takes only overflow, and few at once, while the first server is up
+USERS_WAIT_S = 3600.0  # how long a server's owner waits for other runs before stopping it anyway
 
 
 def chat(url: str, prompt: str, images: Sequence[bytes], timeout_s: float, schema: dict | None = None,
@@ -212,10 +215,10 @@ def command(port: int, card: int | None = None) -> list[str]:
     binary = os.environ.get("EXERCISE_MOTION_LLAMA_CPP_SERVER_COMMAND") or str(
         newer if newer.is_file() else REPOSITORY / "tools/llama.cpp/llama-server")
     model, mmproj = _model_files()
-    # Two cards: the language model on the second, the image encoder (about 1.4 GB) on the faster first one.
-    # Encoding stalls every slot, and on the second card it took as long as reading the prompt.
+    # Two cards: all of it on the second, image encoder included, so the reconstruction card stays free. (Encoding
+    # is slower there, but the encoder's 1.4 GB on the first card made reconstruction run out of memory.)
     # One card: let llama.cpp fit around whatever else is loaded.
-    placement = ["-ngl", "99", "--device", "CUDA1", "--mmproj-device", "CUDA0"] if _gpus() > 1 else []
+    placement = ["-ngl", "99", "--device", "CUDA1", "--mmproj-device", "CUDA1"] if _gpus() > 1 else []
     if card is not None:  # nothing else runs on it meanwhile
         placement = ["-ngl", "99", "--device", f"CUDA{card}", "--mmproj-device", f"CUDA{card}"]
     return [binary, "-m", model, "--mmproj", mmproj, "--host", "127.0.0.1", "--port", str(port),
@@ -228,18 +231,30 @@ def serving(url: str, log: Path | None = None, card: int | None = None):
     parsed = urlparse(url)
     process = None
     lock = Path(tempfile.gettempdir()) / f"mwa-llama-start-{parsed.port}.lock"
-    with open(lock, "a") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)  # two launchers must not both start one
-        # A review process of a phased batch must not start its own server while the peer serves for it.
-        peer = os.environ.get(PEER_ENV)
-        covered = card is None and peer and healthy(peer)
-        if not healthy(url) and not covered and parsed.hostname in ("127.0.0.1", "localhost"):
-            process = _start(url, parsed.port, log or Path(tempfile.gettempdir()) / f"mwa-llama-{parsed.port}.log", card)
-    try:
-        yield
-    finally:
-        if process is not None:
-            _stop(process)
+    with open(Path(tempfile.gettempdir()) / f"mwa-llama-users-{parsed.port}.lock", "a") as users:
+        fcntl.flock(users, fcntl.LOCK_SH)  # before the health check: an owner stopping the server is waited for
+        with open(lock, "a") as handle:
+            fcntl.flock(handle, fcntl.LOCK_EX)  # two launchers must not both start one
+            # A review process of a phased batch must not start its own server while the peer serves for it.
+            peer = os.environ.get(PEER_ENV)
+            covered = card is None and peer and healthy(peer)
+            if not healthy(url) and not covered and parsed.hostname in ("127.0.0.1", "localhost"):
+                process = _start(url, parsed.port, log or Path(tempfile.gettempdir()) / f"mwa-llama-{parsed.port}.log",
+                                 card)
+        try:
+            yield
+        finally:
+            if process is not None:
+                _wait_for_other_users(users)
+                _stop(process)
+
+
+def _wait_for_other_users(users) -> None:
+    """Give up this run's share of the server and wait until it can be held alone."""
+    fcntl.flock(users, fcntl.LOCK_UN)
+    deadline = time.monotonic() + USERS_WAIT_S
+    while not _try_lock(users) and time.monotonic() < deadline:
+        time.sleep(0.5)
 
 
 def _start(url: str, port: int, log: Path, card: int | None = None) -> subprocess.Popen:
@@ -247,7 +262,9 @@ def _start(url: str, port: int, log: Path, card: int | None = None) -> subproces
     environment.pop("CUDA_VISIBLE_DEVICES", None)  # the callers pin themselves to one card; the server uses both
     log.parent.mkdir(parents=True, exist_ok=True)
     with open(log, "ab") as stream:
-        process = subprocess.Popen(command(port, card), cwd=REPOSITORY, stdout=stream, stderr=subprocess.STDOUT,
+        # An owner that is killed runs no cleanup: the kernel stops its server, which would keep the card full.
+        watched = [setpriv, "--pdeathsig", "TERM", "--"] if (setpriv := shutil.which("setpriv")) else []
+        process = subprocess.Popen(watched + command(port, card), cwd=REPOSITORY, stdout=stream, stderr=subprocess.STDOUT,
                                    env=environment, start_new_session=True)
     atexit.register(_stop, process)
     deadline = time.monotonic() + LOAD_TIMEOUT_S
