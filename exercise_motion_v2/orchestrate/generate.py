@@ -786,8 +786,9 @@ MEASURED_CONTRACT = "contract.measured.json"
 def _measured(a, contract: dict, clips: list[dict]) -> tuple[Path, dict, list[dict]]:
     """The contract with the regions the selected cut moves, its file, and ``clips`` pointing at it."""
     pose = json.loads(Path(clips[0]["registration_path"]).read_text())["pose"]
+    frames, aspect = pose["frames"], pose["imageWidth"] / pose["imageHeight"]
     updated = contract if contract.get("completionMode") == "stable_hold" else \
-        movement.apply(contract, movement.measure(pose["frames"], pose["imageWidth"] / pose["imageHeight"]))
+        movement.apply(contract, movement.measure(frames, aspect), movement.hand_travel(frames, aspect))
     path = a.out_dir / MEASURED_CONTRACT
     path.write_text(json.dumps(updated, indent=2), encoding="utf-8")
     declared, moving = contract.get("primaryMovingRegions"), updated.get("primaryMovingRegions")

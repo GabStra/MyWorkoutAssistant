@@ -79,3 +79,26 @@ def test_drafting_approves_the_definition_without_a_person(tmp_path, monkeypatch
     contract = definitions._read(tmp_path / "squat.contract.json")
     assert contract["status"] == "approved"
     assert contract["motionContext"]["exerciseDefinition"]["review"]["status"] == "approved"
+
+
+def test_hands_that_stay_on_the_trunk_hold_the_bar_there_and_hands_that_press_it_carry_it():
+    # A standing person from the front: the elbow reads as bending 90 degrees while the hands stay put.
+    def frames(rise):
+        out = []
+        for i, lift in enumerate(SWING / 90):
+            joints = {}
+            for side, x in (("left", .45), ("right", .55)):
+                joints.update({f"{side}_shoulder": [x, .3], f"{side}_hip": [x, .6], f"{side}_knee": [x, .75],
+                               f"{side}_ankle": [x, .9], f"{side}_wrist": [x + .1, .28 - rise * lift],
+                               f"{side}_elbow": [x + .1 * (1 - lift), .3 + .1 * (.3 + lift)]})
+            out.append({"sourceTimeSec": i / 10, "joints": joints})
+        return out
+
+    contract = {"primaryMovingRegions": [], "motionContext": {"exerciseDefinition": {"barPosition": "upper_back"}}}
+    measured = {"left upper_limb": 90.0, "left lower_limb": 90.0}
+    assert movement.hand_travel(frames(0.0), 1.0) < movement.HAND_TRAVEL_TORSOS
+    assert movement.apply(contract, measured, movement.hand_travel(frames(0.0), 1.0))["primaryMovingRegions"] == [
+        "lower_limb"]
+    assert movement.hand_travel(frames(.3), 1.0) > movement.HAND_TRAVEL_TORSOS
+    assert movement.apply(contract, measured, movement.hand_travel(frames(.3), 1.0))["primaryMovingRegions"] == [
+        "upper_limb", "lower_limb"]
