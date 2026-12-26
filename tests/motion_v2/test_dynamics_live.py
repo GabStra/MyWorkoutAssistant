@@ -39,10 +39,10 @@ def test_accepted_motion_is_the_delivered_candidate(tmp_path):
 
 
 def test_fall_and_strength_are_reported():
-    metrics = dict(fell={"t": 1.5, "why": "com"}, qp_infeasible_steps=0, worst_penetration_cm=0.0, joint_range_violation_deg=0.0,
+    metrics = dict(fell={"t": 1.5, "why": "com"}, cycle_change_cm=[0.1], qp_infeasible_steps=0, worst_penetration_cm=0.0, joint_range_violation_deg=0.0,
                    assumed=[], unsupported_equipment=[], torque_peak_fraction_max=1.2, torque_peak_fraction={"hip": 1.2})
     motion = dynamics.Motion(None, None, None, None, None, 0.0, metrics, {})
-    assert [c.name for c in dynamics.checks(motion) if not c.passed] == ["physics_stays_up"]
+    assert [c.name for c in dynamics.checks(motion) if not c.passed] == ["physics_steady_state", "physics_stays_up"]
     assert any(n.startswith("above_realistic_strength:1.20x:hip") for n in dynamics.notes(motion))
 
 

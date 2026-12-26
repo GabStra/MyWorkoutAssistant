@@ -41,3 +41,22 @@ def test_deferred_review_keeps_the_windows_it_may_still_need(tmp_path, monkeypat
 def test_given_videos_are_still_fitted_and_scored_together(tmp_path):
     path, clips = _state(tmp_path, ["a", "b"], searched=False)
     assert generate._trials(path, clips) == []
+
+
+def test_path_report_is_recorded_for_the_winner_and_cannot_fail_the_run(tmp_path, monkeypatch):
+    from exercise_motion_v2 import path_check
+
+    manifest = tmp_path / "output" / "v2_manifest.json"
+    manifest.parent.mkdir()
+    manifest.write_text(json.dumps({"winner": {"knownGaps": []}}))
+    monkeypatch.setattr(generate, "_attempt", lambda a: (EXIT_OK, ""))
+    args = SimpleNamespace(out_dir=tmp_path, prepared_only=True)
+
+    def broken(folder):
+        raise ZeroDivisionError("no torso")
+
+    for check, expected in ((lambda folder: {"flagged": ["hips"]}, {"flagged": ["hips"]}),
+                            (broken, {"error": "ZeroDivisionError: no torso"})):
+        monkeypatch.setattr(path_check, "check_output", check)
+        assert generate._generate(args) == EXIT_OK
+        assert json.loads(manifest.read_text()) == {"winner": {"knownGaps": []}, "path_report": expected}

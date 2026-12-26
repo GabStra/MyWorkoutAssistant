@@ -40,6 +40,7 @@ from ..physics.ground import runs
 from ..fit.gates import fit_gate_measures, hold_weights
 from ..render.gates import measure_playback
 from ..validate.terminal import seam_checks
+from ..validate.decision import known_gaps
 from ..render.camera import side_on_yaw
 from ..render.payload import build_payload, center_xz, validate_payload
 from ..render.equipment import equipment_constraints
@@ -64,6 +65,7 @@ from .clips import source_paths
 from .pipeline import StageSet
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+LOOP_GAPS = ("loop_restart_hitch:", "loop_bridge_step:", "loop_seam_step:")
 FitFn = Callable[..., Any]
 EvidenceFn = Callable[[Artifact], Evidence | None]  # optional legacy-parity override of native evidence
 
@@ -667,7 +669,9 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             refused = [f"not_evaluated: {exc}"]
         # The review reads how the movement matches the video: of the one published, not of the kinematic seed.
         agreement, mismatches = against_source(clip, payload, meta)
-        seed_gaps = tuple(g for g in cand.verdict.known_gaps if not g.startswith("video_mismatch:"))
+        # What is measured on the movement is measured again on the simulated one, not carried over from the seed.
+        seed_gaps = tuple(g for g in cand.verdict.known_gaps if not g.startswith(("video_mismatch:", *LOOP_GAPS)))
+        loop_gaps = known_gaps(to_artifact(pose, fit_result, cyclic, made.floor_y), playback["endpoints"])
         notes = (*mismatches, *dynamics.notes(made), *gap_notes(gaps, measures["output"], measures["smooth"]),
                  *(f"kinematic_gate_on_physics_motion:{name}" for name in refused),
                  *(f"kinematic_seed_rejected:{c.name}" for c in cand.verdict.checks if not c.passed))
@@ -676,7 +680,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             {"metrics": made.metrics, "smooth": made.smooth_info, "posture": measures, "supportGapsCm": gaps,
              "kinematicGatesFailed": refused, "jointNames": names})}
         verdict = Verdict(dynamics.checks(made) + own,
-                          tuple(dict.fromkeys((*seed_gaps, *report.known_gaps, *notes))), diagnostics)
+                          tuple(dict.fromkeys((*seed_gaps, *report.known_gaps, *loop_gaps, *notes))), diagnostics)
         ranked = cand.score if cand.verdict.accepted or not verdict.accepted else score(verdict)
         return Candidate(clip, pose, fit_result, verdict, ranked, {**meta, "render": payload})
 
