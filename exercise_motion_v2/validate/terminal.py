@@ -73,6 +73,14 @@ def terminal_kinematic_checks(art: Artifact) -> list[Check]:
     return [lineage_check(art), angle_step_check(art), bone_stretch_check(art), distal_step_check(art)]
 
 
+def source_loop_check(reference: np.ndarray) -> Check:
+    """A generator closes every loop, so only the source can show that the cut never came back to its start
+    (half a repetition): its last and first poses must be within the severe seam bound."""
+    ratio = float(np.linalg.norm(reference[0] - reference[-1], axis=-1).max()) / _body_height(reference)
+    limit = policy.SEAM_ENDPOINT_SEVERE_BODY_RATIO
+    return Check("source_loop_endpoint", ratio <= limit, ratio, limit, OWNER)
+
+
 def seam_checks(art: Artifact, seam: Mapping[str, Any] | None) -> list[Check]:
     """Wrap-seam severity from render.sampler.seam_metrics numbers; required for cyclic candidates only."""
     if not art.cyclic:

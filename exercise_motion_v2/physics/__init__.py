@@ -28,7 +28,7 @@ from .margins import physics_gates
 from .native_foot import NativeFoot, load_native_feet
 from .plan import body_contact_rows, build_support_plan
 from .shoe import heel_pitch, shoe_pad_penetration
-from .support import (LIMB_PENETRATION_LIMIT_M, PENETRATION_LIMIT_M, Pad, PadGaps, infer_bench, lifted_union,
+from .support import (LIMB_PENETRATION_LIMIT_M, PENETRATION_LIMIT_M, Pad, PadGaps, cross_bench, infer_bench, lifted_union,
                       limb_penetration, pad_gaps, resting_block)
 from .torso import torso_shell
 

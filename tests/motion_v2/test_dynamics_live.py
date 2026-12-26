@@ -9,6 +9,7 @@ from exercise_motion_v2.dynamics.rig import I, NAMES
 from exercise_motion_v2.dynamics.smooth import bend_kept
 from exercise_motion_v2.orchestrate import Pipeline
 from exercise_motion_v2.orchestrate.plan import planned_loads
+from exercise_motion_v2.validate.terminal import source_loop_check
 
 from test_orchestrate_pipeline import CLIP, make
 
@@ -76,3 +77,26 @@ def test_jerk_ladder_measures_only_moving_hinges():
     seen[:, I("left_shoulder")] = [0, 1, 0]
     kept = bend_kept(seen, seen)
     assert kept == {"left_elbow": 1.0}
+
+
+def test_a_bar_the_hands_left_fails():
+    metrics = dict(fell=None, qp_infeasible_steps=0, worst_penetration_cm=0.0, joint_range_violation_deg=0.0,
+                   cycle_change_cm=[0.0])
+    for off_cm, failed in ((2.0, []), (40.0, ["physics_hands_on_bar_m"])):
+        motion = dynamics.Motion(None, None, None, None, None, 0.0, {**metrics, "palms_off_bar_cm": off_cm}, {})
+        assert [c.name for c in dynamics.checks(motion) if not c.passed] == failed
+
+
+def test_palms_off_bar_measures_across_the_shaft():
+    joints = np.zeros((4, len(NAMES), 3))
+    for side, x in (("left", .4), ("right", -.4)):
+        joints[:, I(f"{side}_wrist")] = joints[:, I(f"{side}_hand")] = (x, 0.0, .3)
+    bar = np.tile((0.0, 0.0, 0.0, 1.0, 0.0, 0.0), (4, 1))
+    assert np.isclose(dynamics.palms_off_bar(joints, list(NAMES), bar), .3)
+
+
+def test_half_a_repetition_cannot_be_closed_by_the_generator():
+    stand = np.random.default_rng(0).uniform(0, 1.7, (len(NAMES), 3))
+    half = np.stack([stand + (.5 * t, 0, 0) for t in np.linspace(0, 1, 10)])
+    assert not source_loop_check(half).passed
+    assert source_loop_check(np.concatenate([half, half[::-1]])).passed

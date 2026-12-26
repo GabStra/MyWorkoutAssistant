@@ -10,8 +10,7 @@ from collections import Counter
 import numpy as np
 
 from ..alternation import LIMBS, MOVING_LIMB_RATIO, _episodes, _from_rest
-from ..contracts import PERSON_JUMP_TORSOS
-from ..track2d import clean, jump_cuts, torso_segment
+from ..track2d import clean, jump_cuts, median_step, torso_jumped, torso_segment
 from .cycle import DOMINANT, MIN_CYCLE_SECONDS, RANGE_RETENTION, closest_repetition, propose_cycles
 
 MARGIN_S = 0.25     # room for the 3D cut to settle the exact endpoints
@@ -36,23 +35,6 @@ def mirrored_parts(execution: dict | None) -> tuple[str, ...]:
                  for part in parts)
 
 
-def _step(before: dict, joints: dict, aspect: float) -> float | None:
-    """Median keypoint displacement in image heights; a left/right label swap is not movement."""
-    def moved(a, b):
-        return float(np.hypot((joints[b][0] - before[a][0]) * aspect, joints[b][1] - before[a][1]))
-
-    shared = before.keys() & joints.keys()
-    steps = []
-    for name in shared:
-        other = name.replace("left_", "right_") if name.startswith("left_") else name.replace("right_", "left_")
-        if other != name and other in shared:
-            direct, swapped = moved(name, name) + moved(other, other), moved(name, other) + moved(other, name)
-            steps.append(moved(name, name) if direct <= swapped else moved(name, other))
-        else:
-            steps.append(moved(name, name))
-    return float(np.median(steps)) if steps else None
-
-
 def shots(frames: list[dict], aspect: float) -> list[tuple[int, int]]:
     """[start, stop) runs showing one followed person continuously.
 
@@ -73,11 +55,9 @@ def _runs(frames: list[dict], aspect: float) -> list[tuple[int, int]]:
             continue
         here = torso_segment(joints, aspect)
         cut = last is None or i in cuts or frame["sourceTimeSec"] - frames[last]["sourceTimeSec"] > MAX_GAP_S
-        if not cut and here and torso:
-            cut = np.linalg.norm(here[0] - torso[0]) > PERSON_JUMP_TORSOS * torso[1]
         if not cut:
-            step = _step(frames[last]["joints"], joints, aspect)
-            cut = step is None or step > SHOT_JUMP
+            step = median_step(frames[last]["joints"], joints, aspect)
+            cut = step is None or step > SHOT_JUMP or bool(here and torso and torso_jumped(here, torso, step))
         if cut:
             runs.append([i, i + 1])
             torso = here

@@ -21,12 +21,11 @@ from typing import Sequence
 
 import numpy as np
 
-from ..contracts import PERSON_JUMP_TORSOS
 from ..discovery import edge, equipment
 from ..discovery.llama_server import LlamaCppClient
 from ..discovery.model import ClientError, ModelClient, Window
 from ..discovery.reply import extract_json
-from ..track2d import clean, torso_segment
+from ..track2d import clean, median_step, torso_jumped, torso_segment
 from . import intent
 
 PROMPT_VERSION = 2
@@ -244,10 +243,10 @@ def person_switches(pose_receipt: Path) -> int:
         seen = torso_segment(frame["joints"], aspect)
         if not seen:
             continue
-        centre, torso = seen
-        if previous is not None and np.linalg.norm(centre - previous[0]) > PERSON_JUMP_TORSOS * previous[1]:
+        if previous is not None and torso_jumped(seen, previous[0],
+                                                 median_step(previous[1], frame["joints"], aspect)):
             switches += 1
-        previous = (centre, torso)
+        previous = (seen, frame["joints"])
     return switches
 
 

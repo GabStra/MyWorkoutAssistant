@@ -52,11 +52,11 @@ TRUNK_TARGETS = ("floor", "wall", "bench_or_box")  # supports that cannot move
 SPREAD_M = .05               # resting places farther than this off one line fix the trunk's turn too
 
 
-def trunk_joints(rows) -> tuple[str, ...]:
-    """Joints the trunk rests on for the whole repetition."""
+def trunk_joints(rows, targets=TRUNK_TARGETS) -> tuple[str, ...]:
+    """Joints the trunk rests on (on one of ``targets``) for the whole repetition."""
     joints = []
     for part, _, on, _, role, when in rows:
-        if part in TRUNK_PARTS and on in TRUNK_TARGETS and role == "bears" and when == "throughout":
+        if part in TRUNK_PARTS and on in targets and role == "bears" and when == "throughout":
             base, sided = CONTACT_PARTS[part]
             joints += [f"left_{base}", f"right_{base}"] if sided else [base]
     return tuple(dict.fromkeys(joints))

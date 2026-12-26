@@ -47,3 +47,16 @@ def test_swapped_labels_are_not_a_cut():
 def test_a_joint_that_only_follows_does_not_define_the_range():
     travel = np.array([0.33, 0.31, 0.19])  # wrist, elbow, shoulder
     assert range_joints(travel, 0.4).tolist() == [True, True, False]
+
+
+def test_a_torso_seen_end_on_jittering_is_not_another_person():
+    """Lying towards the camera the torso is a few pixels long: its centre jumps while the limbs stay put."""
+    frames = []
+    for i in range(20):
+        joints = {f"{side}_{part}": [x, y] for side, x in (("left", .45), ("right", .55))
+                  for part, y in (("shoulder", .50), ("hip", .54), ("knee", .7), ("ankle", .85), ("wrist", .2))}
+        if i % 2:  # the hips land on the far side of the shoulders
+            for side in ("left", "right"):
+                joints[f"{side}_hip"] = [joints[f"{side}_hip"][0], .42]
+        frames.append({"sourceTimeSec": i / 10, "joints": joints})
+    assert shots(frames, 16 / 9) == [(0, 20)]

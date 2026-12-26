@@ -4,6 +4,8 @@ from __future__ import annotations
 import numpy as np
 from scipy.ndimage import median_filter
 
+from .contracts import PERSON_JUMP_TORSOS, PERSON_STEP_SHARE
+
 # A keypoint this many torso lengths off its running median is a detector jump, not movement:
 # clean tracks stay within it (under 0.1% of samples), jumps on noisy ones last 1-2 frames, rarely 5.
 SPIKE_TORSOS, SPIKE_WINDOW_S = 0.25, 0.5
@@ -22,6 +24,33 @@ def torso_segment(joints: dict, aspect: float):
         return None
     upper, lower = (np.mean(end, axis=0) for end in ends)
     return (upper + lower) / 2, float(np.linalg.norm(upper - lower))
+
+
+def median_step(before: dict, joints: dict, aspect: float) -> float | None:
+    """Median keypoint displacement in image heights; a left/right label swap is not movement."""
+    def moved(a, b):
+        return float(np.hypot((joints[b][0] - before[a][0]) * aspect, joints[b][1] - before[a][1]))
+
+    shared = before.keys() & joints.keys()
+    steps = []
+    for name in shared:
+        other = name.replace("left_", "right_") if name.startswith("left_") else name.replace("right_", "left_")
+        if other != name and other in shared:
+            direct, swapped = moved(name, name) + moved(other, other), moved(name, other) + moved(other, name)
+            steps.append(moved(name, name) if direct <= swapped else moved(name, other))
+        else:
+            steps.append(moved(name, name))
+    return float(np.median(steps)) if steps else None
+
+
+def torso_jumped(torso, before_torso, step: float | None) -> bool:
+    """True when another person is followed: the torso centre left its place and the keypoints went with it.
+
+    A torso seen end on (lying towards the camera) is a few pixels long and its centre jitters by more than that
+    while the rest of the body stays where it was; a replaced person leaves no majority of keypoints behind.
+    """
+    jump = float(np.linalg.norm(torso[0] - before_torso[0]))
+    return jump > PERSON_JUMP_TORSOS * before_torso[1] and (step is None or step > PERSON_STEP_SHARE * jump)
 
 
 def _window(frames: list[dict]) -> int:

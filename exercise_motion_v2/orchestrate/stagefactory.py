@@ -23,7 +23,7 @@ from ..dynamics.quality import gap_notes, pad_gaps, posture
 from ..alternation import alternation_check
 from ..hold import forearm_contacts, still_loop
 from ..source.support_tilt import level_on_supports
-from ..contacts import hold_trunk, resolve_contacts
+from ..contacts import hold_trunk, resolve_contacts, trunk_joints
 from ..implements import held_implement
 from ..source.clean import rigidify_bones
 from ..contracts import (Artifact, Candidate, Check, DenseSamples, Evidence, Measure, PoseTrack, SourceClip,
@@ -39,7 +39,7 @@ from ..stages import StageRunner
 from ..physics.ground import runs
 from ..fit.gates import fit_gate_measures, hold_weights
 from ..render.gates import measure_playback
-from ..validate.terminal import seam_checks
+from ..validate.terminal import seam_checks, source_loop_check
 from ..validate.decision import known_gaps
 from ..render.camera import side_on_yaw
 from ..render.payload import build_payload, center_xz, validate_payload
@@ -100,9 +100,12 @@ def fps_of(pose: PoseTrack) -> float:
 NO_BENCH = "posterior bench orientation not supported by pose"
 
 
-def bench_pads(points: np.ndarray, names) -> list:
+def bench_pads(points: np.ndarray, names, trunk: tuple = ()) -> list:
     """Infer the bench from the pose; a pose that is not lying on a bench (physics says so explicitly) has none.
+    A definition that rests only the upper back on it (``trunk``) lies across a flat one.
     Any other inference failure (unresolved footprint, shell miss) propagates: a bench exercise never loses its pads silently."""
+    if trunk == ("spine3",) and (across := physics_pkg.cross_bench(points, names)):
+        return across
     try:
         return physics_pkg.infer_bench(points, names)
     except ValueError as exc:
@@ -125,7 +128,7 @@ def cleared(pads: list, pose: PoseTrack, cyclic: bool = True) -> list:
 
 def drawn_supports(pose: PoseTrack, cyclic: bool = True) -> list:
     """The supports of a bench exercise as exported and judged: the trunk's bench, or a block under limbs."""
-    pads = bench_pads(pose.joints, pose.joint_names) or physics_pkg.resting_block(pose.joints, pose.joint_names)
+    pads = bench_pads(pose.joints, pose.joint_names, pose.bench_trunk) or physics_pkg.resting_block(pose.joints, pose.joint_names)
     return cleared(pads, pose, cyclic)
 
 
@@ -429,6 +432,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             joint: np.full(len(pose.times_s), bears) for joint, bears in floor.items()}}
         joints, claims, repairs = level_on_supports(pose.joints, names, claims)
         return replace(pose, joints=joints, observed_contact=claims or None, resting=tuple(soles.items()),
+                       bench_trunk=trunk_joints(clip.contacts, ("bench_or_box",)),
                        unenforced_contacts=unenforced), repairs
 
     def target(pose, clip):
@@ -449,7 +453,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if clip.execution.torso != "sagittal":
             return aimed
         points, names = aimed.joints, aimed.joint_names
-        rested = rest_on_pads(points, names, bench_pads(points, names), fps=fps_of(aimed))
+        rested = rest_on_pads(points, names, bench_pads(points, names, aimed.bench_trunk), fps=fps_of(aimed))
         rested = replace(aimed, joints=rested)
         return replace(rested, joints=plant_feet(rested.joints, names, standing(rested)))
 
@@ -508,7 +512,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
 
     def pads_for(pose):
         """The bench inferred from the reference and cleared of the reference's own body."""
-        pads = bench_pads(pose.joints, pose.joint_names) if "BENCH" in pose.equipment else []
+        pads = bench_pads(pose.joints, pose.joint_names, pose.bench_trunk) if "BENCH" in pose.equipment else []
         return cleared(pads, pose, cyclic)
 
     def support(pose: PoseTrack) -> SupportPlan:
@@ -661,6 +665,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         _, playback = measure_playback(payload, PLAYBACK_METHOD)
         own = output_checks(clip, pose, made.joints, payload, made) + tuple(seam_checks(
             to_artifact(pose, fit_result, cyclic, made.floor_y), playback["endpoints"]))
+        if cyclic:
+            own += (source_loop_check(pose.joints),)
         decided = {c.name for c in own}
         try:  # for information only
             refused = [c.name for c in validate(pose, fit_result, report, clip=clip, meta=cand.meta).checks
