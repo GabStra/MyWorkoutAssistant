@@ -52,6 +52,26 @@ def ik(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=
     return out
 
 
+def seed_arms(M, q, t, R):
+    """Start each arm already bent and turned as the first frame has it. From a straight arm hanging down, the solver
+    can settle with the elbow locked at its stop and the hand reached by the shoulder alone."""
+    unit = lambda v: v / max(np.linalg.norm(v), 1e-9)
+    hinges = {n: (k, a) for k, ((n, *_), a) in enumerate(zip(M.dofs, M.hq))}
+    for side in ('left', 'right'):
+        joints = [f'{side}_{j}' for j in ('shoulder', 'elbow', 'wrist')]
+        if not all(j in t for j in joints):
+            continue
+        u, f = unit(t[joints[1]] - t[joints[0]]), unit(t[joints[2]] - t[joints[1]])
+        across = f - u * (f @ u)
+        if np.linalg.norm(across) < .2:  # nearly straight: no bending plane to read
+            continue
+        z = unit(across)
+        turn = R.T @ np.column_stack([np.cross(-u, z), -u, z])
+        q[M.ball[side][0]:M.ball[side][0] + 4] = mquat(turn)
+        k, a = hinges[f'{side}_forearm_elbow_flex']
+        q[a] = np.clip(np.arccos(np.clip(u @ f, -1, 1)), M.lo[k], M.hi[k])
+
+
 def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=None, com_w=6.):
     """targets: (T, joint names) dict of arrays; pins: per frame list of (point index, position, weight)."""
     m, d = M.m, M.d
@@ -65,6 +85,7 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
         q[:3] = t['pelvis']
         q[3:7] = mquat(R)
         q[M.hq] = np.clip(0, M.lo, M.hi)
+        seed_arms(M, q, t, R)
     jac = np.zeros((3, nv))
     for f in range(T):
         n = iters or (60 if f == 0 else 14)
