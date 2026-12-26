@@ -1,8 +1,11 @@
+import subprocess
+import sys
 import threading
 
 import pytest
 
 from exercise_motion_v2 import resources
+from exercise_motion_v2.discovery import llama_server, run, screen
 
 
 def test_card_jobs_evict_idle_models_and_retry_once_after_out_of_memory(monkeypatch):
@@ -10,6 +13,7 @@ def test_card_jobs_evict_idle_models_and_retry_once_after_out_of_memory(monkeypa
     monkeypatch.setattr(resources, "_RELEASERS", {})
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
     monkeypatch.setattr(resources, "free_mib", lambda card: free[0])
+    monkeypatch.setattr(resources, "RETRY_WAITS_S", (0.0, 0.0))
     for owner in ("mine", "idle"):
         def unload(card, owner=owner):
             released.append(owner)
@@ -35,7 +39,7 @@ def test_card_jobs_evict_idle_models_and_retry_once_after_out_of_memory(monkeypa
     attempts.clear()
     with pytest.raises(RuntimeError):
         resources.run_on_card("mine", always, 0)
-    assert len(attempts) == 2 and not resources.busy(0)
+    assert len(attempts) == 3 and not resources.busy(0)
 
 
 def test_a_second_card_takes_a_job_only_while_the_first_is_busy(monkeypatch):
@@ -93,3 +97,82 @@ def test_a_job_with_every_card_hidden_does_not_wait_for_their_memory(monkeypatch
 
     monkeypatch.setattr(resources, "free_mib", never)
     assert resources.run_on_card("mine", lambda: "done", 4000) == "done"
+
+
+def test_a_card_locked_by_another_process_is_waited_for_and_our_idle_models_yield_to_it(monkeypatch):
+    released = []
+    monkeypatch.setattr(resources, "_RELEASERS", {})
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+    monkeypatch.setattr(resources, "free_mib", lambda card: 9000)
+    resources.on_release("mine", released.append)
+
+    other = subprocess.Popen(  # holds the card lock, as a second run would
+        [sys.executable, "-c", "import fcntl, sys\nh = open(sys.argv[1], 'a')\nfcntl.flock(h, fcntl.LOCK_EX)\n"
+         "print('held', flush=True)\nsys.stdin.read()", str(resources.LOCK_DIR / "mwa-gpu-card-0.lock")],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    assert other.stdout.readline() == "held\n"
+    ran = threading.Event()
+    waiting = threading.Thread(target=resources.run_on_card, args=("mine", ran.set, 0))
+    waiting.start()
+    assert not ran.wait(0.5)
+    other.communicate(timeout=10)
+    waiting.join(timeout=10)
+    assert ran.is_set()
+
+    resources.unload_if_wanted(0)
+    assert released == []
+    with resources._wanted(0):
+        resources.unload_if_wanted(0)
+    assert released == [0] and not resources.busy(0)
+
+
+@pytest.mark.parametrize("card_count, expected", [(2, ["CUDA1", "CUDA1"]), (1, [])])
+def test_the_model_server_stays_off_the_reconstruction_card(monkeypatch, card_count, expected):
+    monkeypatch.setattr(llama_server, "_gpus", lambda: card_count)
+    line = llama_server.command(8090)
+    assert [line[line.index(flag) + 1] for flag in ("--device", "--mmproj-device") if flag in line] == expected
+
+
+def test_a_server_is_stopped_only_by_its_starter_and_after_the_other_users_left(monkeypatch, tmp_path):
+    monkeypatch.setattr(llama_server.tempfile, "gettempdir", lambda: str(tmp_path))
+    monkeypatch.delenv(llama_server.PEER_ENV, raising=False)
+    up, stopped, entered, leave = [False], [], threading.Event(), threading.Event()
+
+    def start(*args):
+        up[0] = True
+        return "process"
+
+    monkeypatch.setattr(llama_server, "_start", start)
+    monkeypatch.setattr(llama_server, "_stop", stopped.append)
+    monkeypatch.setattr(llama_server, "healthy", lambda url: up[0])
+
+    def other_run():
+        with llama_server.serving("http://127.0.0.1:8090"):
+            entered.set()
+            leave.wait(10)
+
+    user = threading.Thread(target=other_run)
+
+    def owner_run():
+        with llama_server.serving("http://127.0.0.1:8090"):
+            user.start()
+            assert entered.wait(10)
+
+    owner = threading.Thread(target=owner_run)
+    owner.start()
+    assert entered.wait(10)
+    owner.join(timeout=1.0)
+    assert owner.is_alive() and stopped == []
+    leave.set()
+    owner.join(timeout=10)
+    user.join(timeout=10)
+    assert stopped == ["process"]
+
+
+def test_running_out_of_memory_while_screening_is_not_an_unscreened_video(monkeypatch, tmp_path):
+    def starve(*args):
+        raise RuntimeError("GVHMR job failed: RuntimeError: CUDA error: out of memory")
+
+    monkeypatch.setattr(screen, "screen_video", starve)
+    with pytest.raises(RuntimeError):
+        run.screener({"motionView": "side"})(tmp_path / "video.mp4")
