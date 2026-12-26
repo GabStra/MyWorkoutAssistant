@@ -13,7 +13,6 @@ from scipy.spatial.transform import Rotation as Rot
 from ..physics.drawn_body import DrawnBody, _surface_samples
 from ..mannequin import BODY_KG, MASS_PERCENT, SHOULDER_WIDENING
 from ..physics.native_foot import load_native_feet, native_foot_payload
-from .hands import EXTENSION_DEG
 from .scene import build_scene, mquat  # supports and implement shapes
 
 GRIP_INSET = .02  # m: the grip point lies this far inward of the wrist-hand line
@@ -300,12 +299,10 @@ def pad_box(pos, size, quat, down=False):
 
 
 class Model:
-    def __init__(self, sk, floor_y, spec=None, R=None, dt=0.002, radii=None, flat_hands=()):
+    def __init__(self, sk, floor_y, spec=None, R=None, dt=0.002, radii=None):
         """src: (source joints0 per name) frame the spec was built from, to mount trunk-carried loads.
-        radii: {contact point: radius} replacing the defaults (``simulate.drawn_radii``).
-        flat_hands: sides whose hand rests palm down and bears weight (``hands``)."""
+        radii: {contact point: radius} replacing the defaults (``simulate.drawn_radii``)."""
         self.sk, self.floor_y, p = sk, floor_y, sk.p
-        self.flat_hands = tuple(flat_hands)
         self.padded = spec is not None and any(o['kind'] == 'BENCH' for o in spec['objects'])  # something to lie or lean on
         carried = {j for o in (spec['objects'] if self.padded else ()) for j in o.get('supportJoints') or ()}
         mesh = RestMesh(sk)
@@ -339,8 +336,6 @@ class Model:
                         axis = np.array(axis, float)
                         if side == 'right' and (name in MIRROR or (gname == 'hip' and name == 'rot') or (gname == 'wrist' and name == 'flex')):
                             axis = -axis
-                        if gname == 'wrist' and name == 'flex' and side in self.flat_hands:
-                            lo = -EXTENSION_DEG
                         jn = f'{body}_{gname}_{name}'
                         ET.SubElement(elem, 'joint', name=jn, type='hinge', axis=vec(axis), range=f'{lo} {hi}',
                                       limited='true', armature='.02', solreflimit='.01 1')
