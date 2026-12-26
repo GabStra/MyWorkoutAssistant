@@ -415,3 +415,21 @@ def test_a_position_states_what_it_rests_on():
                                                  "contacts": [nonsense]})
     rows = built["motionContext"]["exerciseDefinition"]["contacts"]
     assert [(row["part"], row["on"], row["role"]) for row in rows] == [("knee", "floor", "bears")]
+
+
+def test_the_pulley_height_of_a_draft_comes_from_its_own_question():
+    from exercise_motion_v2.orchestrate import definitions
+
+    cable = {**EXERCISE, "primaryEquipment": {"id": "c", "name": "Cable", "type": "CABLE"}, "equipmentId": "c"}
+
+    class Asked:
+        def ask(self, prompt, images=(), timeout_s=0, schema=None):
+            if prompt.startswith("Set up the cable machine"):
+                return json.dumps({"cableFrom": "behind", "cableHeight": "high", "cableHandle": "bar"})
+            if schema is None:  # the critic
+                return json.dumps({})
+            return json.dumps({**reply(), "cableFrom": "front", "cableHeight": "middle", "cableHandle": "single"})
+
+    stated = definitions.draft_contract(cable, Asked())["motionContext"]["exerciseDefinition"]
+    assert (stated["cableFrom"], stated["cableHeight"], stated["cableHandle"]) == ("front", "high", "single")
+    assert definition.cable_setup(EXERCISE | {"primaryEquipment": None}) is None

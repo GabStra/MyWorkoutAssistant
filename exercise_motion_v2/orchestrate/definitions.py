@@ -42,7 +42,11 @@ def draft_contract(exercise: dict, client: JsonModel) -> dict:
         try:
             rejected = f"\nYour previous reply was rejected: {error}" if error else ""
             reply = client.ask(definition.draft_prompt(exercise) + rejected, schema=definition.draft_schema(exercise))
-            contract = definition.build_contract(exercise, extract_json(reply))
+            choices = extract_json(reply)
+            if setup := definition.cable_setup(exercise):  # its height only: the other two read better in the draft
+                height = extract_json(client.ask(setup[0], schema=setup[1])).get("cableHeight")
+                choices = {**choices, "cableHeight": height}
+            contract = definition.build_contract(exercise, choices)
             break
         except (ClientError, definition.DefinitionError) as exc:
             error = exc

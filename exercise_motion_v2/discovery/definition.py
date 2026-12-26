@@ -199,6 +199,22 @@ def draft_prompt(exercise: Mapping) -> str:
             + json.dumps(facts, sort_keys=True))
 
 
+def cable_setup(exercise: Mapping) -> tuple[str, dict] | None:
+    """``(prompt, schema)`` asking only where the pulley stands, for an exercise on a cable; else ``None``.
+
+    Asked among all the other choices, a small model puts a pulley above or below the person at 'middle'.
+    """
+    if not _uses_cable(exercise["primaryEquipment"]):
+        return None
+    facts = {k: exercise[k] for k in ("name", "primaryEquipment", "requiredAccessories", "muscleGroups")}
+    if exercise.get("planCues"):
+        facts["planCues"] = exercise["planCues"]
+    schema = {"type": "object", "additionalProperties": False, "required": list(CABLE_CHOICES),
+              "properties": {k: {"type": "string", "enum": list(v)} for k, v in CABLE_CHOICES.items()}}
+    return ("Set up the cable machine for this exercise. Reply with JSON matching the schema.\n" + CABLE_PROMPT
+            + json.dumps(facts, sort_keys=True)), schema
+
+
 def _checked(reply: Mapping, barbell: bool, cable: bool = False, pair: bool = False) -> dict:
     """The model's choices, each re-validated against the schema (the server's grammar is not trusted)."""
     if not isinstance(reply, Mapping):
