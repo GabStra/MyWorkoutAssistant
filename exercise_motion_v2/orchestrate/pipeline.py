@@ -74,6 +74,13 @@ class RunResult:
 
 
 SMOOTH_RESTART_SCORE_SLACK = 0.005  # source fidelity moves this much when the two ends are eased together
+# Seeds this close in kinematic score are not told apart by it: each is generated and the results are compared.
+NEAR_TIED_SCORE_MARGIN = 0.005
+NEAR_TIED_GENERATIONS = 2  # extra generations at most, 1-5 CPU-minutes each
+# Known gaps that name a fault of the generated motion. The kinematic gates compare with the seed, and assumptions
+# and source notes say nothing about which result is better.
+GENERATED_FAULTS = ("video_mismatch:", "end_snag:", "support_gap:", "support_part_off_pad:", "shin_lean_added:",
+                    "wrist_bent:", "implement_in_pad:", "above_realistic_strength:")
 MAX_WORKERS = 8  # each fit is one core; more mainly adds memory pressure
 _FORKED: tuple | None = None  # (pipeline, clips) inherited by forked workers; stage closures cannot be pickled
 
@@ -94,6 +101,10 @@ def _portable(cause: BaseException) -> BaseException:
 def _run_group(indices: list[int]) -> list[tuple]:
     pipeline, clips = _FORKED
     return [pipeline._run_one(i, clips[i]) for i in indices]
+
+
+def _faults(made: Candidate) -> int:
+    return sum(gap.startswith(GENERATED_FAULTS) for gap in made.verdict.known_gaps)
 
 
 class Pipeline:
@@ -272,6 +283,27 @@ class Pipeline:
             "motion failed " + ", ".join(f"{c.name}={c.value:g}" for c in failed))))
         return None
 
+    def _best_generated(self, winner: Candidate | None, cands: list[Candidate], failures: list[StageError],
+                        notes: list[str]) -> Candidate | None:
+        """The first seed whose generated motion passes, unless a near-tied accepted seed generates one with fewer
+        fault notes. Equal results keep the seed order; a result without faults cannot be bettered."""
+        seeds = self._seeds(winner, cands)
+        for i, seed in enumerate(seeds):
+            if first := self._generate(seed, cands, failures):
+                break
+        else:
+            return None
+        if not seed.verdict.accepted or not _faults(first):
+            return first
+        near = [s for s in seeds[i + 1:]
+                if s.verdict.accepted and s.score >= seed.score - NEAR_TIED_SCORE_MARGIN][:NEAR_TIED_GENERATIONS]
+        passed = [first, *filter(None, (self._generate(s, cands, failures) for s in near))]
+        best = min(passed, key=_faults)
+        if len(passed) > 1:
+            notes.append("generated fault notes " +
+                         ", ".join(f"{c.meta['label']}={_faults(c)}" for c in passed) + f": {best.meta['label']} ships")
+        return best
+
     def run(self, clips: list[SourceClip]) -> RunResult:
         cands: list[Candidate] = []
         failures: list[StageError] = []
@@ -291,8 +323,5 @@ class Pipeline:
             except StageError as exc:
                 failures.append(exc)
         if self.stages.generate:
-            seeds, winner = self._seeds(winner, cands), None
-            for seed in seeds:
-                if winner := self._generate(seed, cands, failures):
-                    break
+            winner = self._best_generated(winner, cands, failures, notes)
         return RunResult(winner, cands, failures, self.records, notes)

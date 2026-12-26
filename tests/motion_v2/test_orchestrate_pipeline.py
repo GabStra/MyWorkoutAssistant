@@ -305,3 +305,38 @@ def test_candidates_are_tried_in_order_until_a_generated_motion_passes(tmp_path)
     result = Pipeline(make(generate=generate), tmp_path, workers=1).run(clips)
     assert len(tried) == 2 and result.winner.verdict.accepted
     assert [f.stage for f in result.failures] == ["generate"]
+
+
+def test_near_tied_seeds_are_ranked_on_their_generated_motion(tmp_path):
+    # start_s -> seed score; fault notes of the generated motion (None: generation fails)
+    scores = {0.0: .9000, 0.1: .8999, 0.2: .8998, 0.3: .8997, 0.4: .8996, 0.5: .5}
+    clips = [replace(CLIP, start_s=s) for s in scores]
+
+    def run(faults, name):
+        tried = []
+
+        def generate(candidate):
+            tried.append(candidate.clip.start_s)
+            n = faults.get(candidate.clip.start_s, 0)
+            gaps = ("physics_assumed:load", "kinematic_gate_on_physics_motion:settling")
+            gaps += tuple(f"end_snag:{i}" for i in range(n or 0))
+            return replace(candidate, verdict=Verdict((Check("stays_up", n is not None, 0.0, 0.0, "dynamics"),), gaps))
+
+        stages = StageSet(source_at, fit, physics, validate, render, lambda c: c[0], generate=generate,
+                          meta=lambda clip: {"start": clip.start_s}, score=lambda v: v.diagnostics["score"])
+        result = Pipeline(replace(stages, validate=scored(scores)), tmp_path / name, workers=1).run(clips)
+        return result.winner.clip.start_s, tried
+
+    assert run({0.0: 2, 0.1: None, 0.2: 1}, "ranked") == (0.2, [0.0, 0.1, 0.2])  # bounded: two extra
+    assert run({0.0: 1, 0.1: 1, 0.2: 1}, "tied") == (0.0, [0.0, 0.1, 0.2])
+    assert run({0.0: 0}, "clean") == (0.0, [0.0])
+
+
+def source_at(clip):
+    return PoseTrack(np.arange(3.0), np.full((3, 1, 3), clip.start_s), ("j",), np.ones((3, 1)))
+
+
+def scored(scores):
+    def judge(pose, f, report=None, clip=None, meta=None):
+        return Verdict((), (), {"score": scores[meta["start"]]})
+    return judge
