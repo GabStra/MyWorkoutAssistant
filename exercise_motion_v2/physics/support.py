@@ -209,6 +209,32 @@ def resting_block(points: np.ndarray, names) -> list[Pad]:
                     support_joints=joints)]
 
 
+CROSS_HALF_WIDTHS = 1.6      # a flat bench is about this many shoulder widths to either side of its middle
+CROSS_TRUNK_DEG = 30.        # steeper than this the trunk leans on a backrest, it does not lie across a bench
+
+
+def cross_bench(points: np.ndarray, names) -> list[Pad]:
+    """A flat bench across a lying body, under the upper back only: hips and head stay off it.
+
+    Empty when the trunk is not lying near level.
+    """
+    ix = joint_index(names)
+    trunk = np.median(points[:, ix["neck"]] - points[:, ix["pelvis"]], axis=0)
+    if abs(trunk[1]) > np.sin(np.radians(CROSS_TRUNK_DEG)) * np.linalg.norm(trunk):
+        return []
+    shoulders = points[:, ix["right_shoulder"]] - points[:, ix["left_shoulder"]]
+    width = float(np.median(np.linalg.norm(shoulders, axis=1)))
+    across = unit_strict(np.cross(trunk * [1., 0., 1.], UP))  # square to the body, whichever way it lies
+    across = across if across @ np.median(shoulders, axis=0) >= 0 else -across
+    axes = np.column_stack((across, UP, np.cross(across, UP)))
+    pad = Pad("block", np.median(points[:, ix["spine3"]], axis=0), axes, width * CROSS_HALF_WIDTHS,
+              width * .85 / 2, ("spine3",))
+    shell = torso_shell(points, names)
+    # start below the whole back, then lift the cushion up to it
+    pad = replace(pad, center=pad.center * [1., 0., 1.] + UP * float(shell[..., 1].min()))
+    return [_seat_under_shell(shell, pad)]
+
+
 def _bench_frame(points: np.ndarray, names):
     """Median shoulder width, side, forward and the posterior (backrest) normal."""
     ix = joint_index(names)

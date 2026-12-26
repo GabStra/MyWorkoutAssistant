@@ -1,7 +1,9 @@
 import numpy as np
 
+from exercise_motion_v2.contracts import SMPL_NAMES
 from exercise_motion_v2.fit.canonical import plant_feet
-from exercise_motion_v2.physics import LIMB_PENETRATION_LIMIT_M, Pad, limb_penetration, resting_block
+from exercise_motion_v2.physics import LIMB_PENETRATION_LIMIT_M, Pad, cross_bench, limb_penetration, resting_block
+from motion_fixtures import at, standing
 
 NAMES = ("pelvis",) + tuple(f"{side}_{part}" for side in ("left", "right")
                             for part in ("hip", "knee", "ankle", "foot", "shoulder", "elbow", "wrist"))
@@ -63,3 +65,15 @@ def test_a_bench_under_a_knee_and_a_hand_lies_square_to_the_body():
     for name in ("left_knee", "left_wrist"):
         local = (points[0, NAMES.index(name)] - pad.center) @ pad.axes
         assert abs(local[0]) < pad.half_x and abs(local[2]) < pad.half_z
+
+
+def test_a_back_resting_on_the_upper_part_only_lies_across_a_flat_bench():
+    """Head and hips off the bench: it runs left to right under the shoulders, level, and only there."""
+    up = standing()
+    lying = np.stack([-up[..., 1], up[..., 0] + .6, up[..., 2]], -1)  # on the back, head towards -x
+    [pad] = cross_bench(lying, SMPL_NAMES)
+    assert pad.support_joints == ("spine3",) and np.allclose(pad.axes[:, 1], (0, 1, 0))
+    assert abs(pad.axes[2, 0]) > .99 and pad.half_x > 3 * pad.half_z  # long side across the body
+    assert abs(pad.center[0] - np.median(lying[:, at("spine3"), 0])) < 1e-6
+    assert abs(pad.center[0] - np.median(lying[:, at("pelvis"), 0])) > pad.half_z
+    assert cross_bench(up, SMPL_NAMES) == []  # an upright trunk leans on a backrest

@@ -274,12 +274,22 @@ def _rebound(m, geom):
     m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_MIDPHASE
 
 
+PAD_SETTLED_M = .01  # the most a pad may still be out for a solved body
+SETTLE_ROUNDS = 6
+
+
+def _lies_along(parts, axis):
+    """whether the trunk runs along this pad axis."""
+    head, hips = (np.concatenate(parts[name]).mean(0) for name in ('head', 'hips'))
+    return abs(np.dot(head - hips, axis)) > .5 * np.linalg.norm(head - hips)
+
+
 def settle_pads(M, spec, Q, limit=None):
     """body and supports are decided together: each pad is laid against the drawn surface of what it carries, so it
     touches and does not cut in. A pad that carries the back also takes the back's angle: trunk and head both rest."""
     parts = drawn_samples(M, Q)
     pads = [o for o in spec['objects'] if o['kind'] == 'BENCH']
-    M.pad_settle = []
+    M.pad_settle, M.pad_across = [], False
     for o, g in zip(pads, [g for g in M.supports if not g.get('name').startswith(('restraint', 'seat'))]):
         held = o.get('supportJoints') or ()
         c, half, quat = (np.fromstring(g.get(k), sep=' ') for k in ('pos', 'size', 'quat'))
@@ -297,7 +307,9 @@ def settle_pads(M, spec, Q, limit=None):
         if any(j.endswith(('knee', 'ankle', 'hip', 'spine3')) for j in held):
             names = [x for x in names if not x.endswith(('wrist', 'hand'))]
         groups = [np.concatenate([x for name in names for x in parts.get(name, ())] or [np.zeros((0, 3))])]
-        if 'spine3' in held:  # the back lies along the pad: its two ends, low and high on the trunk, both rest
+        across = tuple(held) == ('spine3',) and not _lies_along(parts, R[:, long])  # a flat bench across the body
+        M.pad_across |= across
+        if 'spine3' in held and not across:  # its two ends, low and high on the trunk, both rest
             trunk = np.concatenate([x for name in ('torso', 'hips', 'head') for x in parts.get(name, ())])
             d = trunk - top
             trunk = trunk[(np.abs(d @ R[:, lat]) < half[lat] + .02) & (np.abs(d @ n) < .2) & (np.abs(d @ R[:, long]) < half[long] + .02)]
@@ -443,8 +455,12 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
     M.moved_cm = dict(bench=np.round(100 * np.array(spec['bench_shift'])).tolist(),
                       anchors=[None if a is None else np.round(100 * np.array(a)).tolist() for a in spec['anchor_shift']], pads=M.pad_fit)
     if M.padded:  # body first, then the pads against it, and once more for what the new pads ask of the body
-        for _ in range(2):
+        for turn in range(SETTLE_ROUNDS):
             settle_pads(M, spec, build_reference(M, targets, fps, declared, axes=M.axes)['Q'])
+            # a body on one pad across it follows the pad down: go on until the last word below can still be taken
+            if turn and (not M.pad_across
+                         or all(abs(p.get('moved_cm', 0)) <= 100 * PAD_SETTLED_M for p in M.pad_settle)):
+                break
     M.spec = spec
     if flat:
         M.assumed.append(f"ASSUMED {' and '.join(flat)} hand: flat on its support; body turned {reach_deg:.0f} deg to reach it")
@@ -799,7 +815,7 @@ def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor
     M, targets, fps, declared = build(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing)
     ref = build_reference(M, targets, fps, declared, axes=M.axes)
     if M.padded:  # last word: the pads lie against the body that is actually simulated
-        settle_pads(M, M.spec, ref['Q'], limit=.01)
+        settle_pads(M, M.spec, ref['Q'], limit=PAD_SETTLED_M)
     sim = simulate(M, ref, fps, cycles=cycles, until=(CYCLES, STEADY_M))
     if not len(sim['frames']['q']):
         raise ValueError('the simulation ended before its first frame')

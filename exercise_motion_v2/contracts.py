@@ -23,6 +23,7 @@ SMPL_PARENTS = (-1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9, 12, 13, 14, 16, 17
 
 
 PERSON_JUMP_TORSOS = 0.75  # torso-centre step between adjacent frames that means another person or shot
+PERSON_STEP_SHARE = 0.5    # ... when the median keypoint moved at least this share of the torso step with it
 # physics/gates LOCAL_CONTACT_RANGE_RATIO: how far a planted part may slide, as a share of the pelvis-neck span.
 SUPPORT_SLIDE_BODY_RATIO = 0.055
 
@@ -126,6 +127,7 @@ class PoseTrack:
     grip: str | None = None          # declared palm direction on a dumbbell
     cable_handle: str | None = None  # declared 'single' handle held in both hands, else a bar or one each
     resting: tuple = ()              # declared soles to anchor: (joint, "floor" | "surface"), sides from the source
+    bench_trunk: tuple = ()          # trunk joints declared bearing on a bench for the whole repetition
     unenforced_contacts: tuple = ()  # declared contacts the movement does not hold; reported, never dropped
     visibility: tuple = ()           # (joint, median detector confidence over the clip): what the camera saw
     straight_legs: tuple = ()        # sides whose knee the camera saw side-on and straight for the whole clip

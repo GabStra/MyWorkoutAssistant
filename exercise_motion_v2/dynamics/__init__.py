@@ -107,6 +107,8 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
         pads[:, :3] = pads[:, :3] @ turn
         pads[:, 3:7] = (Rotation.from_matrix(turn.T) * Rotation.from_quat(pads[:, 3:7])).as_quat()
     anchors = {side: np.asarray(a) @ turn for side, a in out["equipment"]["anchors"].items()}
+    if bar is not None:  # a bar carried on the back is not tied to the hands, so nothing else keeps them on it
+        out["metrics"]["palms_off_bar_cm"] = round(100 * palms_off_bar(joints, tuple(pose.joint_names), bar), 1)
     return Motion(joints, held, out["foot_sides"] @ turn, pads, smooth["joints"] @ turn, inp.floor,
                   out["metrics"], smooth["info"], anchors, _turned(out["equipment"]["fixed"], turn), wraps, recorded)
 
@@ -132,17 +134,23 @@ def _wrist_line(joints: np.ndarray, names) -> np.ndarray:
     return joints[:, names.index("right_wrist")] - joints[:, names.index("left_wrist")]
 
 
+def palms_off_bar(joints: np.ndarray, names, bar: np.ndarray) -> float:
+    """Metres the farther palm typically is from the shaft of a ``bar`` (T,6: centre, axis)."""
+    axis = bar[:, 3:] / np.linalg.norm(bar[:, 3:], axis=1, keepdims=True)
+    off = []
+    for side in ("left", "right"):
+        reach = palm_center(joints, names, side) - bar[:, :3]
+        off.append(np.median(np.linalg.norm(reach - axis * np.sum(reach * axis, axis=1, keepdims=True), axis=1)))
+    return float(max(off))
+
+
 def wraps_handle(joints: np.ndarray, names, objects, bar: np.ndarray | None = None) -> bool:
     """One handle declared in both hands, and the hands really there: apart, and on the ``bar`` (T,6: centre, axis)
     where one was simulated (a bar carried on the back is not tied to them)."""
     if not any(o["kind"] in WRAPPED and {"left_hand", "right_hand"} <= set(o["contacts"]) for o in objects):
         return False
-    if bar is not None:
-        axis = bar[:, 3:] / np.linalg.norm(bar[:, 3:], axis=1, keepdims=True)
-        for side in ("left", "right"):
-            reach = palm_center(joints, names, side) - bar[:, :3]
-            if np.median(np.linalg.norm(reach - axis * np.sum(reach * axis, axis=1, keepdims=True), axis=1)) > ON_BAR_M:
-                return False
+    if bar is not None and palms_off_bar(joints, names, bar) > ON_BAR_M:
+        return False
     return float(np.linalg.norm(_wrist_line(joints, names), axis=1).min()) >= HAND_WIDTH_M
 
 
@@ -235,6 +243,8 @@ def checks(motion: Motion) -> tuple[Check, ...]:
     return (
         Check("physics_steady_state", steady, change, STEADY_M, OWNER),
         Check("physics_implement_in_body_m", inside <= LIMB_PENETRATION_LIMIT_M, inside, LIMB_PENETRATION_LIMIT_M, OWNER),
+        Check("physics_hands_on_bar_m", m.get("palms_off_bar_cm", 0.) / 100 <= ON_BAR_M,
+              m.get("palms_off_bar_cm", 0.) / 100, ON_BAR_M, OWNER),
         Check("physics_stays_up", fell is None, 0. if fell is None else float(fell["t"]), 0., OWNER),
         Check("physics_solver", m["qp_infeasible_steps"] == 0, float(m["qp_infeasible_steps"]), 0., OWNER),
         Check("physics_penetration_m", penetration <= PENETRATION_LIMIT_M, penetration, PENETRATION_LIMIT_M, OWNER),
