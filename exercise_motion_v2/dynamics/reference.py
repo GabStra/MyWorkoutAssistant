@@ -14,7 +14,7 @@ IKW = dict(pelvis=1., spine1=2., spine2=2., spine3=2., neck=.7, head=.35)
 # pull of each vertebral angle toward neutral; only large hip-to-neck geometry overrides it
 SPINE_PRIOR = dict(lumbar_flex=.08, lumbar_side=.08, lumbar_rot=.1, thoracic_flex=.08, thoracic_side=.08, thoracic_rot=.1,
                    neck_flex=.08, neck_side=.08, neck_rot=.08,
-                   girdle_elev=.1, girdle_prot=.1)  # the shoulder leaves its place only for what the arm and trunk cannot give
+                   girdle_elev=.5, girdle_prot=.5)  # the shoulder leaves its place only for what the arm and trunk cannot give
 STRAIGHT_ARM = .25   # sine of the elbow bend under which an arm shows no plane to fold it in
 SEED_GAIN_M = .03    # how much closer a folded start has to settle before it replaces the hanging one
 for _s in ('left', 'right'):

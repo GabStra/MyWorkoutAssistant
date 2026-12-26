@@ -286,7 +286,7 @@ class Fit:
         for sd in loose: sig[SL[sd+'_wrist']]=np.radians(5)
         cols=np.nonzero(np.isfinite(sig))[0]; rows=(np.arange(T)[:,None]*ND+cols).ravel(); wv=np.tile(1/sig[cols]/np.sqrt(4),T)
         Sel=sp.csr_matrix((wv,(np.arange(len(rows)),rows)),(len(rows),T*ND))
-        ref=gaussian_filter1d(s.A0[:,cols],3,axis=0,mode='wrap'); ref[:]=np.where(np.isin(cols,np.r_[np.arange(ND)[SL['left_collar']],np.arange(ND)[SL['right_collar']]]),np.median(ref,0),ref)
+        ref=gaussian_filter1d(s.A0[:,cols],3,axis=0,mode='wrap')       # the shoulders included: they shrug and retract
         for k in (1,2,3): ref[:,cols==SL[f'spine{k}'].start]=neutral[k]
         share=float(np.median(unseen(s.target,NAMES,s.M[2])))
         # a limb the images show straight is straight: believed in full once the camera is 45 deg round from a view along
