@@ -30,7 +30,7 @@ def spline_ref(M, ref, fps, h):
         S[:, a:a + 4] /= np.linalg.norm(S[:, a:a + 4], axis=1)[:, None]
     V = np.zeros((n, m.nv))
     for i in range(n):
-        lap = turning(M, n + 1)[n]  # across the seam a crank is a whole turn on, not back
+        lap = turning(M, n, n + 1)[n]  # across the seam a crank is a whole turn on, not back
         mujoco.mj_differentiatePos(m, V[i], 2 * hh, S[(i - 1) % n] - lap * (i == 0), S[(i + 1) % n] + lap * (i == n - 1))
     A = (np.roll(V, -1, 0) - np.roll(V, 1, 0)) / (2 * hh)
     d = mujoco.MjData(m)
