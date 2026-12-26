@@ -40,3 +40,13 @@ def test_resting_hand_lies_flat_and_the_trunk_hinges_to_keep_the_arm_length():
     assert np.allclose(made["pelvis"], given["pelvis"]) and np.allclose(made["left_ankle"], given["left_ankle"])
     hang = lambda J: J["left_wrist"] - J["left_shoulder"]
     assert np.allclose(hang(made), hang(given))  # the working arm hangs as observed
+
+
+def test_fingers_turn_after_an_arm_that_leans_across_them():
+    ahead = np.tile([0., 0, 1], (3, 1))
+    yaw = lambda arm: np.degrees(np.arctan2(*hands.heading(np.tile(arm, (3, 1)), ahead)[0][[0, 2]]))
+
+    assert np.allclose(yaw((0, .5, 0.)), 0) and np.allclose(yaw((0, .5, -.2)), 0)  # upright, or leaning ahead
+    assert np.allclose(yaw((.01, .5, 0)), 0)                                        # too slight to matter
+    across = yaw((.2, .5, 0))  # the shoulder off to +x leaves the wrist leaning to -x
+    assert -90 < across < 0 and np.isclose(across, -(90 - 25))

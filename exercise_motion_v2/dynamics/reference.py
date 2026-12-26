@@ -183,13 +183,17 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
                 mujoco.mj_jac(m, d, None, Jr, d.xpos[k_], k_)
                 A.append(.5 * np.cross(Jr.T, across)[:, 1][None])
                 b.append(np.atleast_1d(.5 * -across[1]))
-            for side in M.flat_hands:  # palm down: the hand's inward side faces its support
+            for side in M.flat_hands:  # palm down (the hand's inward side), fingers as the targets point them
                 k_ = M.bid[side + '_hand']
-                up_ = d.xmat[k_].reshape(3, 3)[:, 0] * (1 if side == 'left' else -1)
+                R_ = d.xmat[k_].reshape(3, 3)
+                along = targets[side + '_hand'][f] - targets[side + '_wrist'][f]
                 Jr = np.zeros((3, nv))
                 mujoco.mj_jac(m, d, None, Jr, d.xpos[k_], k_)
-                A.append(.5 * np.array([[0, -up_[2], up_[1]], [up_[2], 0, -up_[0]], [-up_[1], up_[0], 0]]).T @ Jr)
-                b.append(.5 * np.cross(up_, [0, 1., 0]))
+                for now, want in ((R_[:, 0] * (1 if side == 'left' else -1), np.array([0, 1., 0])),
+                                  (-R_[:, 1], along / np.linalg.norm(along))):
+                    skew = np.array([[0, -now[2], now[1]], [now[2], 0, -now[0]], [-now[1], now[0], 0]])
+                    A.append(-.5 * skew @ Jr)
+                    b.append(.5 * (want - now))
             if axes is not None:  # implements keep the orientation they have in the source (forearm rotation)
                 for name, local, *_ in M.implement_draw:
                     if name not in axes:

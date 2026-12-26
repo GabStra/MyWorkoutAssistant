@@ -13,6 +13,8 @@ NEAR = .12        # m: an observed wrist or hand this close to a surface rests o
 TRAVEL = .10      # m: and its wrist stays in one place
 STRAIGHT = 30     # deg: hips bent less than this, the body is one line from head to feet
 REACH = np.radians(30)  # the most the body turns to reach
+DEVIATION = np.radians(25)  # fingers this far off the arm's lean: the wrist's sideways range (30) less a margin
+LOOSE = np.radians(5)       # lean across the fingers that needs no turning of the hand
 
 
 def side_of(name):
@@ -92,7 +94,7 @@ def lay_flat(M, targets, sides):
         gap, _ = M.surface(under, np.zeros(len(under)))
         at = wrist.copy()
         at[:, 1] = np.median(under[:, 1] - gap) + palm_depth(M, side)
-        out[side + '_wrist'], out[side + '_hand'] = at, at + forward * length
+        out[side + '_wrist'] = at
 
     # a body hinged at the hips turns about them; one straight line turns about where it stands
     thigh = mid('knee') - targets['pelvis']
@@ -121,4 +123,25 @@ def lay_flat(M, targets, sides):
         else:  # a free arm hangs from its shoulder as observed: what it holds keeps its path and stays plumb
             for part in ('elbow', 'wrist', 'hand'):
                 out[f'{side}_{part}'] = targets[f'{side}_{part}'] + moved
+    for side in sides:
+        wrist = out[side + '_wrist']
+        way = heading(out[side + '_shoulder'] - wrist, forward)
+        length = np.linalg.norm(targets[side + '_hand'] - targets[side + '_wrist'], axis=1)[:, None]
+        out[side + '_hand'] = wrist + way * length
     return out, float(np.degrees(np.median(best)))
+
+
+def heading(arm, forward):
+    """(T,3) level direction of a flat hand's fingers: toward the head, as far as the arm over it allows.
+
+    A wrist bent back to 90 degrees under a palm on the floor only lets the arm lean toward the fingers; what it leans
+    sideways the fingers have to turn after. ``arm``: wrist to shoulder, (T,3); ``forward``: (T,3) toward the head.
+    """
+    lean = -np.median(arm, axis=0) * [1, 0, 1]
+    tilt = np.arctan2(np.linalg.norm(lean), np.median(arm[:, 1]))
+    ahead = np.median(forward, axis=0)
+    # signed angle about vertical from ahead to the lean
+    off = np.arctan2(ahead[2] * lean[0] - ahead[0] * lean[2], ahead[0] * lean[0] + ahead[2] * lean[2])
+    allowed = max(DEVIATION, np.arcsin(min(1., np.sin(LOOSE) / max(np.sin(tilt), 1e-9))) if tilt > LOOSE else np.pi)
+    turn = np.sign(off) * max(abs(off) - allowed, 0)
+    return np.tile(Rot.from_euler('y', turn).apply(ahead / np.linalg.norm(ahead)), (len(forward), 1))
