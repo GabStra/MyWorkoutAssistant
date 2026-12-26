@@ -498,7 +498,8 @@ def build_reference(M, targets, fps, declared, axes=None):
             ids = [k for k, pt in enumerate(M.points) if pt[0].startswith(side) and any(x in f'{pt[0]} {pt[1]}' for x in parts)]
             if not on[:, ids].any():
                 M.free_joints |= {f'{side}_{j}' for j in joints if f'{side}_{j}' in targets}
-                if 'foot' in parts:
+                # a foot on a pedal is held: its ankle follows the target instead of resting at neutral
+                if 'foot' in parts and not any(o['kind'] == 'CRANK' for o in getattr(M, 'guide_draw', ())):
                     M.free_legs.add(side)
     # a foot that bears weight rests flat: heel and toe on the support, unless the input clearly lifts the heel
     for side in ('left', 'right'):

@@ -10,7 +10,7 @@ from ..physics.clearance import drawn_body
 from ..physics.drawn_body import _surface_samples
 from .control import simulate
 from .scene import is_level
-from .humanoid import ANCHOR_RADIUS, ANCHOR_UP, FIXTURES, GROUP_OF_JOINT, Model, Skeleton, vec
+from .humanoid import ANCHOR_RADIUS, ANCHOR_UP, FIXTURES, FOOT_PITCH, GROUP_OF_JOINT, Model, Skeleton, vec
 from .reference import build_reference, fk
 
 DT = .0005  # s, simulation step
@@ -95,8 +95,19 @@ def crank(o, J, ix, at):
     across = np.median(J[:, ix['left_hip']] - J[:, ix['right_hip']], axis=0) * [1, 0, 1]
     across /= np.linalg.norm(across)
     ahead, up = np.cross(across, [0, 1, 0]), np.array([0, 1., 0])
-    plane = {limb: np.stack(((x - centre) @ ahead, (x - centre) @ up), 1) for limb, x in soles.items()}
-    radius = float(np.median(np.linalg.norm(np.concatenate(list(plane.values())), axis=1)))
+    # a bike is built about its rider: the pedals stand equally far either side of the hips, wherever the
+    # reconstruction put the feet sideways
+    middle = np.median(J[:, ix['pelvis']], axis=0)
+    centre = centre + across * float((middle - centre) @ across)
+    wide = float(np.median((soles['left_foot'] - soles['right_foot']) @ across)) / 2
+    # each foot's own circle: a reconstruction can float one leg above the other, which must not shrink the radius
+    spans = {limb: np.array([(x @ d).min() for d in (ahead, up)] + [(x @ d).max() for d in (ahead, up)])
+             for limb, x in soles.items()}
+    radius = float(np.mean([(v[2:] - v[:2]) / 2 for v in spans.values()]))
+    # one axle for both: as low as the foot that goes lower, so the leg seen reaching furthest can still reach it
+    centre = centre + up * (min((v[1] + v[3]) / 2 for v in spans.values()) - centre @ up)
+    plane = {limb: np.stack(((x - (v[0] + v[2]) / 2 * ahead) @ ahead, (x - (v[1] + v[3]) / 2 * up) @ up), 1)
+             for (limb, x), v in zip(soles.items(), spans.values())}
     angle = np.unwrap(np.arctan2(plane['left_foot'][:, 1], plane['left_foot'][:, 0]))
     turns = (angle[-1] - angle[0]) * len(angle) / max(len(angle) - 1, 1) / (2 * np.pi)
     if round(abs(turns)) < 1:
@@ -109,7 +120,66 @@ def crank(o, J, ix, at):
     for limb, x in soles.items():
         a = start if limb == 'left_foot' else start + np.pi
         o['pedals'][limb] = (radius * (np.cos(a) * ahead + np.sin(a) * up)
-                             + across * float(np.median((x - centre) @ across))).tolist()
+                             + across * (wide if limb == 'left_foot' else -wide)).tolist()
+
+
+def level_pedalling_feet(spec, J, ix):
+    """a foot that pedals rides a level platform. The fit leaves the ankle of a foot that stands on nothing at rest,
+    which tips the sole with the shank all the way round the circle."""
+    if any(o['kind'] == 'CRANK' for o in spec['objects']):
+        ahead = heading(J, ix)
+        for side in ('left', 'right'):
+            a, f = ix[side + '_ankle'], ix[side + '_foot']
+            length = float(np.median(np.linalg.norm(J[:, f] - J[:, a], axis=1)))
+            J[:, f] = J[:, a] + length * (np.cos(FOOT_PITCH) * ahead - np.sin(FOOT_PITCH) * np.array([0, 1., 0]))
+
+
+def heading(J, ix):
+    """the level direction the hips face."""
+    across = np.median(J[:, ix['left_hip']] - J[:, ix['right_hip']], axis=0) * [1, 0, 1]
+    return np.cross(across / np.linalg.norm(across), [0, 1, 0])
+
+
+def refit_crank(M, spec, J, ix):
+    """fit the crank again to where the model's own soles are, now that the model says where a sole is."""
+    for o in spec['objects']:
+        if o['kind'] == 'CRANK':
+            ahead = heading(J, ix)
+
+            def sole(limb):
+                _, up, forward = M.limb_point(limb)  # body frame: x to the side, y up, z forward
+                return J[:, ix[limb.split('_')[0] + '_ankle']] + forward * ahead + up * np.array([0, 1., 0])
+            crank(o, J, ix, sole)
+            # from here the feet are where the pedals go: the flywheel keeps the cadence even, and the sole stays level
+            centre, axle = np.array(o['center']), np.array(o['axle'])
+            turned = Rot.from_rotvec(np.outer(2 * np.pi * o['turns'] * np.arange(len(J)) / len(J), axle))
+            for limb, pedal in o['pedals'].items():
+                side = limb.split('_')[0]
+                _, up, forward = M.limb_point(limb)
+                a, f = ix[side + '_ankle'], ix[side + '_foot']
+                foot = J[:, f] - J[:, a]
+                leg = [bone(J, ix, f'{side}_{x}', f'{side}_{y}') for x, y in (('hip', 'knee'), ('knee', 'ankle'))]
+                J[:, a] = centre + turned.apply(pedal) - forward * ahead - up * np.array([0, 1., 0])
+                J[:, f] = J[:, a] + foot
+                bend_to(J, ix, side, ahead, *leg)
+
+
+def bone(J, ix, a, b):
+    return float(np.median(np.linalg.norm(J[:, ix[a]] - J[:, ix[b]], axis=1)))
+
+
+def bend_to(J, ix, side, ahead, thigh, shank):
+    """put the knee where this leg's own thigh and shank join hip and ankle, pointing the way the rider faces: a
+    pedalling knee tracks over its pedal."""
+    h, k, a = (ix[f'{side}_{x}'] for x in ('hip', 'knee', 'ankle'))
+    line = J[:, a] - J[:, h]
+    far = np.linalg.norm(line, axis=1, keepdims=True)
+    far_ = np.clip(far, abs(thigh - shank) + 1e-3, thigh + shank - 1e-3)
+    line /= far
+    pole = ahead - line * (line @ ahead)[:, None]
+    pole /= np.linalg.norm(pole, axis=1, keepdims=True)
+    along = (thigh ** 2 - shank ** 2 + far_ ** 2) / (2 * far_)
+    J[:, k] = J[:, h] + line * along + pole * np.sqrt(np.maximum(thigh ** 2 - along ** 2, 0))
 
 
 def fixtures(spec, J, ix):
@@ -285,7 +355,7 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
     ``target``: the smooth motion (T,24,3); ``fit``: the kinematic fit the supports and anchors were placed from;
     both with ``names``. ``world_rotation`` is the yaw that turned the pipeline frame into ``target``'s frame.
     ``spec``: ``scene.spec_from_payload``. ``contacts``: the pipeline's (joint, surface, start, end) rows."""
-    J, R, names = np.asarray(target), np.asarray(world_rotation), list(names)
+    J, R, names = np.array(target, float), np.asarray(world_rotation), list(names)  # a copy: it is adjusted below
     assert len(J) == len(times), (len(J), len(times))
     fps = (len(J) - 1) / float(times[-1] - times[0])
     spec = dict(spec)
@@ -299,6 +369,7 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
     spec['bench_shift'] = moved(bench).tolist()
     spec['anchor_shift'] = [moved([k.split('_')[0] + '_wrist' for k in o['contacts']]).tolist() if o.get('tetherAnchor') else None
                             for o in spec['objects'] if o['kind'] not in ('BENCH', 'RACK') + FIXTURES]
+    level_pedalling_feet(spec, J, ix)
     fixtures(spec, J, ix)
     sk = Skeleton(J, names)
     targets = {n: J[:, i] for i, n in enumerate(names) if n in sk.p and 'collar' not in n}
@@ -321,6 +392,9 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
         M = model(radii)
     if M.anchored.any():
         settle_anchor(M, spec, build_reference(M, targets, fps, declared, axes=M.axes)['P'])
+        M = model(radii)
+    if any(o['kind'] == 'CRANK' for o in spec['objects']):
+        refit_crank(M, spec, J, ix)
         M = model(radii)
     if any(o['kind'] == 'SEAT' for o in spec['objects']):
         settle_seat(M, spec, build_reference(M, targets, fps, declared, axes=M.axes), J, ix)
@@ -532,8 +606,7 @@ def drawn_crank(M, f, Q, rod, still):
     """the flywheel and its stand, and the two crank arms with their pedals turned as simulated."""
     g = next(g for g in M.guides if g['name'] == f['name'])
     centre, axle = f['center'], f['axle']
-    floor = centre[1] - .4 if M.floor_y is None else M.floor_y
-    stand = [rod(-axle * .03, axle * .03, .1, 'weight'), rod((0, 0, 0), (0, floor - centre[1], 0), .03)]
+    stand = [rod(-axle * .08, axle * .08, .02)]
     out = [dict(kind='RACK', contacts={}, parts=stand, poses=still(centre))]
     for pedal in f['pedals'].values():
         side = axle * (pedal @ axle)
@@ -543,6 +616,50 @@ def drawn_crank(M, f, Q, rod, still):
         out.append(dict(kind='RACK', contacts={}, parts=parts,
                         poses=[dict(translation=centre.tolist(), quaternionXYZW=q.tolist()) for q in turned.as_quat()]))
     return out
+
+
+def drawn_bike(M, f, rod, still):
+    """a stationary bike around the three places the rider touches it: saddle, handlebar and crank. Everything is
+    drawn with rods, which carry nothing; only the saddle's pad is a box."""
+    centre = f['center']
+    floor = centre[1] - .4 if M.floor_y is None else M.floor_y
+    saddle = next(o['drawn'] for o in M.spec['objects'] if o['kind'] == 'SEAT')
+    seat = np.array(saddle['centre']) - [0, saddle['half'][1], 0]
+    hands = np.array(list(next(g for g in M.guide_draw if g['kind'] == 'BAR')['points'].values()))
+    bar = hands.mean(0)
+    across = (hands[0] - hands[-1]) / np.linalg.norm(hands[0] - hands[-1])
+    up = np.array([0, 1., 0])
+    ahead = np.cross(across, up)
+    ahead *= np.sign(ahead @ (bar - seat))
+    reach = float(np.linalg.norm(f['pedals']['left_foot'] - across * (f['pedals']['left_foot'] @ across)))
+    wheel = .24  # flywheel radius, clear of the floor and of the toes
+    hub = centre + ahead * (reach + wheel + .10)
+    hub[1] = floor + wheel + .08
+    low = np.array([centre[0], floor + .03, centre[2]])
+    rear = low + ahead * float((seat - centre) @ ahead - .15)
+    front = low + ahead * float(max((hub - centre) @ ahead, (bar - centre) @ ahead) + .12)
+    stem = bar - ahead * .02 - up * .04
+    tube = lambda a, b, r=.028: rod(a, b, r)
+    parts = [rod(hub - across * .025, hub + across * .025, wheel, 'weight'), rod(hub - across * .05, hub + across * .05, .035),
+             rod(centre - across * .02, centre + across * .02, .09, 'weight'),
+             tube(centre, seat - ahead * .02), tube(centre, hub, .035), tube(hub, stem), tube(stem, bar),
+             tube(rear, front), tube(rear, centre), tube(front, hub)]
+    parts += [tube(x - across * .25, x + across * .25, .03) for x in (rear, front)]  # the feet it stands on
+    half = float(np.linalg.norm(hands[0] - hands[-1])) / 2 + .03
+    ends = [bar - across * half, bar + across * half]
+    parts.append(rod(ends[0], ends[1], .016, 'grip'))
+    parts += [rod(e, e + ahead * .14 + up * .02, .016, 'grip') for e in ends]
+    # the saddle around the pad that carries: broad and deep behind the hips, tapering forward between the thighs
+    pad = np.array(saddle['centre'])
+    nose = pad + ahead * .07
+    parts += [rod(pad - ahead * .085 + across * .047 * s, pad + ahead * .04 + across * .008 * s, .012, 'grip')
+              for s in (-1, 1)]
+    parts += [rod(pad - ahead * .085 - across * .06, pad - ahead * .085 + across * .06, .014, 'grip'),
+              rod(pad - ahead * .07 - up * .022, pad + ahead * .03 - up * .022, .016, 'grip'),
+              rod(pad, nose - up * .004, .008, 'grip')]
+    return dict(kind='RACK', contacts={}, parts=[dict(p, start=list(map(float, np.array(p['start']) - centre)),
+                                                      end=list(map(float, np.array(p['end']) - centre))) for p in parts],
+                poses=still(centre))
 
 
 def drawn_equipment(M, Q):
@@ -563,8 +680,7 @@ def drawn_equipment(M, Q):
         if g.get('name').startswith('seat'):  # saddle and its post
             saddle = next(o['drawn'] for o in M.spec['objects'] if o['kind'] == 'SEAT')
             c, h = np.array(saddle['centre']), np.array(saddle['half'])
-            parts = [box(h, 'pad')] + ([rod((0, 0, 0), (0, M.floor_y - c[1], 0), .025)] if M.floor_y is not None else [])
-            anchored.append(dict(kind='RACK', contacts={}, parts=parts, poses=still(c)))
+            anchored.append(dict(kind='RACK', contacts={}, parts=[box(h, 'pad')], poses=still(c)))
             continue
         quat = q[[1, 2, 3, 0]]
         if g.get('name').startswith('restraint'):  # drawn as the roller it is
@@ -588,13 +704,10 @@ def drawn_equipment(M, Q):
             pads.append(dict(kind='BENCH', contacts={}, parts=[box(h, 'pad')], poses=still(c, quat)))
     for f in M.guide_draw:
         if f['kind'] == 'CRANK':
-            fixed += drawn_crank(M, f, Q, rod, still)
-            # the frame: from the axle to the saddle post and to the handlebar stem
-            joins = [np.array(o['pos'], float) - [0, o['half'][1] + .06, 0] for o in M.spec['objects'] if o['kind'] == 'SEAT']
-            joins += [np.mean(list(o['points'].values()), axis=0) - [0, .2, 0] for o in M.guide_draw if o['kind'] == 'BAR']
-            fixed.append(dict(kind='RACK', contacts={}, parts=[rod((0, 0, 0), x - f['center'], .025) for x in joins],
-                              poses=still(f['center'])))
+            fixed += drawn_crank(M, f, Q, rod, still) + [drawn_bike(M, f, rod, still)]
             continue
+        if f['kind'] == 'BAR' and any(o['kind'] == 'CRANK' for o in M.guide_draw):
+            continue  # the bike's own handlebar
         pts = np.array(list(f['points'].values()))
         mid = pts.mean(0)
         if f['kind'] == 'BAR':
@@ -603,10 +716,7 @@ def drawn_equipment(M, Q):
             half = np.linalg.norm(pts[0] - pts[-1]) / 2 + .2
             parts = [rod(-u * half, u * half, .016, 'grip')]
             post = [0, M.floor_y - mid[1], 0] if M.floor_y is not None else [0, .25, 0]  # a station stands on the floor
-            ridden = any(o['kind'] == 'CRANK' for o in M.guide_draw)
-            # a bike's handlebar is on one stem; a station has an upright at each end
-            parts = [rod(-u * half * .5, u * half * .5, .016, 'grip'), rod((0, 0, 0), post, .025)] if ridden else (
-                parts + [rod(u * half * s, u * half * s + post, .025) for s in (-1, 1)])
+            parts += [rod(u * half * s, u * half * s + post, .025) for s in (-1, 1)]
             fixed.append(dict(kind='RACK', contacts={}, parts=parts, poses=still(mid)))
             continue
         axis = f['axis']
