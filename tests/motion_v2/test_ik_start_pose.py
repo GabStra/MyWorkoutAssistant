@@ -11,6 +11,13 @@ from exercise_motion_v2.dynamics.simulate import DT
 from motion_fixtures import standing
 
 
+def standing_model():
+    points = standing()
+    # The model places the pelvis at the origin. Express the fixture's floor in that frame.
+    floor = -points[0, SMPL_NAMES.index("pelvis"), 1]
+    return Model(Skeleton(points, list(SMPL_NAMES)), floor, dt=DT)
+
+
 def posed(model, shoulder_deg, elbow_deg):
     """targets of one frame: both upper arms turned by (about x, about z) ``shoulder_deg``, elbows bent."""
     q = model.m.qpos0.copy()
@@ -32,6 +39,7 @@ def miss(model, q, targets):
 
 
 def test_an_arm_that_hanging_arms_stop_short_of_is_started_folded():
+    # Keep the original difficult start with the floor at pelvis height.
     model = Model(Skeleton(standing(), list(SMPL_NAMES)), 0.0, dt=DT)
     targets = posed(model, (45, 100), 90)
     hanging = ik_line(model, {j: v[:1] for j, v in targets.items()})[0]  # solves with no start of its own
@@ -41,8 +49,17 @@ def test_an_arm_that_hanging_arms_stop_short_of_is_started_folded():
     assert max(miss(model, q, targets)) < .07 < max(miss(model, hanging, targets))
 
 
+def test_folded_arms_reach_the_target_on_a_standing_body():
+    model = standing_model()
+    targets = posed(model, (45, 100), 90)
+    q = folded_start(model, targets)
+    if q is None:
+        q = ik_line(model, {j: v[:1] for j, v in targets.items()})[0]
+    assert max(miss(model, q, targets)) < .07
+
+
 def test_hanging_arms_keep_the_plain_start():
-    model = Model(Skeleton(standing(), list(SMPL_NAMES)), 0.0, dt=DT)
+    model = standing_model()
 
     assert folded_start(model, posed(model, (0, 0), 0)) is None
     assert folded_start(model, posed(model, (0, 0), 30)) is None

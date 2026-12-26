@@ -52,6 +52,8 @@ def _alternating_windows(clip: SourceClip, inputs: Mapping[str, str], count: int
 def _cycles(clip: SourceClip, result, count: int):
     """Full repetition windows. With planted feet, reconstruction drift is removed first so one can close."""
     names, points, fps = tuple(result.track.joint_names), result.track.joints, result.raw.fps
+    if result.track.stepping:  # a shorter loop would leave the step out; the clip was cut from stance to stance
+        return []
     cycles = result.cycles
     if clip.execution.stance == "stationary_bilateral":
         ankles = points[:, [names.index("left_ankle"), names.index("right_ankle")]].mean(axis=1)

@@ -46,7 +46,7 @@ from ..render.payload import build_payload, center_xz, validate_payload
 from ..render.equipment import equipment_constraints
 from ..physics.vest import vest_objects
 from ..frontal import SIDE_ON_COSINE, frontal_arms, frontal_legs, propped_forearms
-from ..fit.canonical import feet_stay_down, plant_feet, plant_mirrored, planted_leg_checks, resting_feet, technique_target
+from ..fit.canonical import feet_stay_down, plant_feet, plant_mirrored, planted_leg_checks, resting_feet, stretches, technique_target
 from ..fit.stabilize import close_loop, close_seam
 from ..physics.placement import place_on_pads, rest_on_pads
 from ..physics.native_foot import native_foot_payload
@@ -324,6 +324,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         # a side view exchanges the legs for long stretches, which would be judged as the figure's movement
         seen = labelled(clip, evidence)
         yaw = heading_rotation(window_of(clip)) if fit is None else np.eye(3)
+        if motion := meta.get("motion"):  # the simulated figure was turned square to the world after the source was
+            yaw = motion.turn @ yaw
         observation = Observation(seen.times_s, seen.joints, seen.confidence, tuple(seen.names),
                                   camera.matrix @ yaw.T, tuple(camera.transform[:2]), camera.swap_bilateral)
         names = payload["jointNames"]
@@ -429,7 +431,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         pose = replace(pose, joints=still)
         floor, soles, unenforced = resolve_contacts(clip.contacts, pose.joints, names)
         claims = {**(pose.observed_contact or {}), **{
-            joint: np.full(len(pose.times_s), bears) for joint, bears in floor.items()}}
+            joint: np.full(len(pose.times_s), bears) for joint, bears in floor.items() if joint not in pose.stepping}}
         joints, claims, repairs = level_on_supports(pose.joints, names, claims)
         return replace(pose, joints=joints, observed_contact=claims or None, resting=tuple(soles.items()),
                        bench_trunk=trunk_joints(clip.contacts, ("bench_or_box",)),
@@ -481,7 +483,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         if pose.execution.legs == "mirrored" and list(feet.values()) == ["floor", "floor"]:
             return plant_mirrored(joints, names, pose.execution, rigid=rigidify_bones)
         raised = tuple(side for side, where in feet.items() if where == "surface")
-        return rigidify_bones(plant_feet(joints, names, tuple(feet), raised), names)
+        return rigidify_bones(plant_feet(joints, names, tuple(feet), raised, stretches=stretches(pose)), names)
 
     def holding(pose, joints):
         """Hands where a rigid bar, cable attachment or hanging rings allow them."""
@@ -641,8 +643,10 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             depth = physics_pkg.limb_penetration(joints, names, pads)
             limit = physics_pkg.LIMB_PENETRATION_LIMIT_M
             checks += (Check("limb_support_penetration_m", depth <= limit, depth, limit, "physics.support"),)
-        bearing = bearing_joints(names, clip.contacts, pose.observed_contact, pose.joints)
-        return checks + physics_pkg.drawn_checks(payload) + intent_checks(joints, names, fps_of(pose), bearing)
+        bearing = bearing_joints(names, clip.contacts, pose.observed_contact, pose.joints, pose.stepping)
+        planted = {joint: pose.observed_contact[joint] for joint in pose.stepping}
+        return checks + physics_pkg.drawn_checks(payload) + intent_checks(
+            joints, names, fps_of(pose), bearing, planted=planted, cyclic=cyclic)
 
     def generated(cand: Candidate) -> Candidate:
         """The chosen candidate's movement as simulated, accepted or rejected on the simulation's own checks and the
@@ -656,7 +660,11 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         made = dynamics.generate(fit_input(cand, window_of(clip), labelled(clip, evidence), evidence.pose,
                                            evidence.camera, cand.meta["physics"]))
         fit_result = replace(cand.fit, joints=made.joints)
-        report = replace(physics(pose, fit_result), floor_y=made.floor_y)
+        # Compare in one frame. Keep the candidate's original pose intact for the source export and replay.
+        observed = pose.observed_joints
+        reference = replace(pose, joints=pose.joints @ made.turn.T,
+                            observed_joints=None if observed is None else observed @ made.turn.T)
+        report = replace(physics(reference, fit_result), floor_y=made.floor_y)
         meta = {**cand.meta, "physics": report, "motion": made}
         payload = payload_of(clip, pose, fit_result, report, meta, cyclic)
         names = list(pose.joint_names)
@@ -669,7 +677,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
             own += (source_loop_check(pose.joints),)
         decided = {c.name for c in own}
         try:  # for information only
-            refused = [c.name for c in validate(pose, fit_result, report, clip=clip, meta=cand.meta).checks
+            refused = [c.name for c in validate(reference, fit_result, report, clip=clip, meta=meta).checks
                        if not c.passed and c.name not in decided]
         except ValueError as exc:  # the gates re-infer supports from the joints and cannot always
             refused = [f"not_evaluated: {exc}"]

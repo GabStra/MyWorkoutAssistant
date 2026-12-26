@@ -132,6 +132,7 @@ class PoseTrack:
     visibility: tuple = ()           # (joint, median detector confidence over the clip): what the camera saw
     straight_legs: tuple = ()        # sides whose knee the camera saw side-on and straight for the whole clip
     unseen_lateral: bool = False     # the camera stood beside the body: left-right is a depth guess
+    stepping: tuple[str, ...] = ()   # feet the source shows stepping, with a mask for their planted frames
 
     def __post_init__(self):
         t, j, _ = self.joints.shape

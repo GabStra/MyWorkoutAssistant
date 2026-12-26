@@ -17,14 +17,9 @@ def side_camera():
     return Rotation.from_euler("y", 15, degrees=True).as_matrix()
 
 
-def test_a_limb_seen_straight_is_not_held_to_a_sideways_offset_per_bone():
-    """Standing seen from the side: the left arm hangs straight, the right one is bent at the elbow."""
-    joints = standing()
-    for name in ("right_wrist", "right_hand"):
-        joints[:, I(name), 0] += .2
-        joints[:, I(name), 1] += .12
+def side_fit(joints, execution):
     frames, camera, scale = len(joints), side_camera(), 400.
-    pose = SimpleNamespace(execution=Execution(), observed_contact={}, bar_position=None, equipment=(),
+    pose = SimpleNamespace(execution=execution, observed_contact={}, bar_position=None, equipment=(), stepping=(),
                            acting_side="both", grip=None)
     clip = SimpleNamespace(held_limbs=(), moving_regions=(), motion_pattern=None, contacts=())
     u = joints @ (VIEW @ camera).T * scale + 500
@@ -32,6 +27,32 @@ def test_a_limb_seen_straight_is_not_held_to_a_sideways_offset_per_bone():
                        times=np.arange(frames) / 30, u=u, w=np.ones((frames, 24)), camera=camera,
                        image_transform=(scale, 0, 0, 0, 500, 500), spine_uv=np.zeros((frames, 3, 2)),
                        spine_w=np.zeros(frames), contacts=(), handles=(), equipment=(), hold=False))
+    return fit
+
+
+def test_a_foreshortened_forearm_cannot_straighten_the_other_arm():
+    joints = standing()
+    fit = side_fit(joints, Execution(arms="mirrored"))
+    # One forearm is fully visible and bent. The other projects to a short line
+    # directly below its elbow, then comes back into view at full extension.
+    elbow, wrist = I("left_elbow"), I("left_wrist")
+    fit.u[:, wrist] = fit.u[:, elbow] + [100., 0.]
+    elbow, wrist = I("right_elbow"), I("right_wrist")
+    fit.u[0, wrist] = fit.u[0, elbow] + [0., 10.]
+    fit.build()
+
+    for side in ("left", "right"):
+        assert fit.straight[side, "wrist"][0] == 0.
+        assert fit.straight[side, "wrist"][1] > .9
+
+
+def test_a_limb_seen_straight_is_not_held_to_a_sideways_offset_per_bone():
+    """Standing seen from the side: the left arm hangs straight, the right one is bent at the elbow."""
+    joints = standing()
+    for name in ("right_wrist", "right_hand"):
+        joints[:, I(name), 0] += .2
+        joints[:, I(name), 1] += .12
+    fit = side_fit(joints, Execution())
     z = fit.build()
     before = fit.residual(z)
     x, weight, terms, agreed = fit.depth

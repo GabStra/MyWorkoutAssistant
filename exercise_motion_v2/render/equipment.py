@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..implements import (equipment_kinds, grip_rotations, held_implement,
+from ..implements import (equipment_kinds, grip_rotations, held_implement, square_to_axis,
                           HANDLE_HALF_M as GRIP_HALF, HANDLE_RADIUS_M as GRIP_RADIUS,
                           DUMBBELL_HEAD_M)
 from .payload import center_xz
@@ -110,7 +110,7 @@ def _rack(bar, points, names, floor_y, shift):
     """Two uprights beside where the bar is set down. Scenery only; physics never loads it."""
     center, axis = bar.center[0], bar.end[0] - bar.start[0]
     across = axis * [1., 0., 1.]
-    across /= np.linalg.norm(across)
+    across = square_to_axis(across) @ across / np.linalg.norm(across)
     behind, top_y = np.cross([0., 1., 0.], across) * .25, center[1] + .1
     trunk = np.median(points[:, names.index("neck")] - points[:, names.index("pelvis")], axis=0)
     if abs(trunk[1]) < .5 * np.linalg.norm(trunk):

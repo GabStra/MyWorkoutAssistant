@@ -14,6 +14,7 @@ from ..physics.drawn_body import DrawnBody, _surface_samples
 from ..mannequin import BODY_KG, MASS_PERCENT, SHOULDER_WIDENING
 from ..physics.native_foot import load_native_feet, native_foot_payload
 from .hands import EXTENSION_DEG
+from .rig import frame_of
 from .scene import build_scene, mquat  # supports and implement shapes
 
 GRIP_INSET = .02  # m: the grip point lies this far inward of the wrist-hand line
@@ -93,8 +94,13 @@ class Skeleton:
         Ft = [frame(a - b, c - d) for a, b, c, d in zip(J('left_shoulder'), J('right_shoulder'), J('neck'), J('spine2'))]
         hip = offset('pelvis', 'left_hip', Fp), offset('pelvis', 'right_hip', Fp)
         hw, hy = (hip[0][0] - hip[1][0]) / 2, (hip[0][1] + hip[1][1]) / 2
-        sh = offset('spine2', 'left_shoulder', Ft), offset('spine2', 'right_shoulder', Ft)
-        sw, sy, sz = (sh[0][0] - sh[1][0]) / 2, (sh[0][1] + sh[1][1]) / 2, (sh[0][2] + sh[1][2]) / 2
+        # The collar pivots with the upper chest. Average mirrored directions, not lengths:
+        # the median of a turning bone's components need not have the length of the bone.
+        chest = frame_of(J('left_collar') - J('right_collar'), J('neck') - J('spine3'))
+        mirror = np.array([-1, 1, 1])
+        collar = (offset('spine3', 'left_collar', chest) + mirror * offset('spine3', 'right_collar', chest)) / 2
+        shoulder = unit(offset('left_collar', 'left_shoulder', chest)
+                        + mirror * offset('right_collar', 'right_shoulder', chest)) * both('collar', 'shoulder')
         flen = both('ankle', 'foot')
         p = dict(pelvis=np.zeros(3), spine1=np.array([0, L('pelvis', 'spine1'), 0]))
         p['spine2'] = p['spine1'] + [0, L('spine1', 'spine2'), 0]
@@ -106,7 +112,8 @@ class Skeleton:
             p[side + '_knee'] = p[side + '_hip'] - [0, both('hip', 'knee'), 0]
             p[side + '_ankle'] = p[side + '_knee'] - [0, both('knee', 'ankle'), 0]
             p[side + '_foot'] = p[side + '_ankle'] + flen * np.array([0, -np.sin(FOOT_PITCH), np.cos(FOOT_PITCH)])
-            p[side + '_shoulder'] = p['spine2'] + [s * sw, sy, sz]
+            p[side + '_collar'] = p['spine3'] + collar * [s, 1, 1]
+            p[side + '_shoulder'] = p[side + '_collar'] + shoulder * [s, 1, 1]
             p[side + '_elbow'] = p[side + '_shoulder'] - [0, both('shoulder', 'elbow'), 0]
             p[side + '_wrist'] = p[side + '_elbow'] - [0, both('elbow', 'wrist'), 0]
             p[side + '_hand'] = p[side + '_wrist'] - [0, both('wrist', 'hand'), 0]
@@ -120,7 +127,8 @@ def tree():
     for s in ('left', 'right'):
         t += [(s + '_thigh', 'pelvis', 'hip', s + '_hip'), (s + '_shank', s + '_thigh', 'knee', s + '_knee'),
               (s + '_foot', s + '_shank', 'ankle', s + '_ankle'),
-              (s + '_girdle', 'thorax', 'girdle', 'spine3'), (s + '_upper_arm', s + '_girdle', 'shoulder', s + '_shoulder'), (s + '_forearm', s + '_upper_arm', 'elbow', s + '_elbow'),
+              (s + '_girdle', 'thorax', 'girdle', s + '_collar'),
+              (s + '_upper_arm', s + '_girdle', 'shoulder', s + '_shoulder'), (s + '_forearm', s + '_upper_arm', 'elbow', s + '_elbow'),
               (s + '_hand', s + '_forearm', 'wrist', s + '_wrist')]
     return t
 
@@ -130,6 +138,7 @@ for _s in ('left', 'right'):
     for _j, _b in (('hip', 'thigh'), ('knee', 'shank'), ('ankle', 'foot'), ('foot', 'foot'), ('shoulder', 'upper_arm'),
                    ('elbow', 'forearm'), ('wrist', 'hand'), ('hand', 'hand')):
         JOINT_BODY[f'{_s}_{_j}'] = f'{_s}_{_b}'
+    JOINT_BODY[f'{_s}_collar'] = 'thorax'  # where the girdle turns: it moves with the upper chest only
 
 
 class RestMesh:
@@ -350,7 +359,7 @@ class Model:
                                       limited='true', armature='.02', solreflimit='.01 1')
                         self.dofs.append((jn, lo, hi, tn, tp))
             if base == 'girdle':  # nothing drawn of its own: a small ball halfway out to the shoulder
-                a, b = p['spine3'], p[side + '_shoulder']
+                a, b = p[side + '_collar'], p[side + '_shoulder']
                 com, second = (a + b) / 2, np.eye(3) * (.3 * np.linalg.norm(b - a)) ** 2 / 2
                 m = BODY_KG * GIRDLE_PERCENT / 100
             else:
@@ -369,6 +378,7 @@ class Model:
             bodies[body] = (elem, origin)
             (bodies[parent][0] if parent else world).append(elem)
         self.loads, self.loops, self.supports, self.implement_draw, self.unsupported = [], [], [], [], []
+        self.on_back = False  # a bar carried on the trunk
         self.cables, self.straps, self.assumed, self.implement_kind = [], [], [], []
         self.grips, self.guides, self.guide_draw = [], [], []
         self.free_joints, self.free_legs, self.flat_legs = set(), set(), set()
@@ -454,6 +464,7 @@ class Model:
             rad = max(pt['radius'] for pt in obj['parts'])
             carried = kind == 'BARBELL' and spec.get('bar_position') == 'upper_back'
             if carried:
+                self.on_back = True
                 host = 'thorax'
                 R0 = frame(J0[ix['left_shoulder']] - J0[ix['right_shoulder']], J0[ix['neck']] - J0[ix['spine2']])
                 off = R0.T @ (R @ imp['t0'] - J0[ix['spine3']])

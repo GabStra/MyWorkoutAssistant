@@ -260,7 +260,37 @@ def planted_leg_checks(points, names, sides) -> tuple[Check, ...]:
             Check("plantedKneeOverToes", aside <= KNEE_ASIDE_M, aside, KNEE_ASIDE_M, "fit.canonical"))
 
 
-def plant_feet(points, names, sides=("left", "right"), raised=(), straight=()):
+def stretches(pose) -> dict[str, np.ndarray]:
+    """Per side of a stepping foot, the frames it stands."""
+    return {joint.removesuffix("_foot"): pose.observed_contact[joint] for joint in pose.stepping}
+
+
+STEP_CLEAR_M = .06   # a stepping foot passes this far over the floor: one camera's height of it is no evidence
+
+
+def swing_arc(standing):
+    """Per frame, 0 while standing and up to 1 midway through each stretch off the floor between two."""
+    edges = np.flatnonzero(np.diff(np.r_[False, standing, False].astype(int)))
+    arc = np.zeros(len(standing))
+    for a, b in zip(edges[1:-1:2], edges[2::2]):
+        arc[a:b] = np.sin(np.pi * (np.arange(a, b) - a + 1) / (b - a + 1))
+    return arc
+
+
+def _per_stretch(values, standing):
+    """``values`` (T, 3) held at their median over each standing stretch; between two, the change from one to
+    the next is carried by the track itself, so a step keeps its lift and its path."""
+    edges = np.flatnonzero(np.diff(np.r_[False, standing, False].astype(int)))
+    out, offset, frames = values.copy(), np.zeros_like(values), np.arange(len(values))
+    for a, b in zip(edges[::2], edges[1::2]):
+        offset[a:b] = np.median(values[a:b], axis=0) - values[a:b]
+    held = np.flatnonzero(standing)
+    for k in range(3):
+        out[:, k] += np.where(standing, offset[:, k], np.interp(frames, held, offset[held, k]))
+    return out
+
+
+def plant_feet(points, names, sides=("left", "right"), raised=(), straight=(), stretches=None):
     """Keep each planted sole still and flat; knees take up the difference with unchanged bone lengths.
 
     Monocular feet tend to pitch with the shin, so their pitch is not evidence. A sole on the floor is flat,
@@ -269,7 +299,8 @@ def plant_feet(points, names, sides=("left", "right"), raised=(), straight=()):
     own heading through the hip, unless it rests farther aside than a depth guess would put it. A frame
     whose hip is then farther than the leg is long lowers the whole body by the shortfall. A ``straight``
     leg was seen straight, so the body moves along it until the leg is: the foot is fixed, and the
-    reconstruction's hip position is less certain than what the camera saw of the knee.
+    reconstruction's hip position is less certain than what the camera saw of the knee. A side in
+    ``stretches`` (side -> (T,) bool, standing) steps: each stretch it stands has its own place and heading.
     """
     legs = []
     for side in sides:
@@ -292,6 +323,15 @@ def plant_feet(points, names, sides=("left", "right"), raised=(), straight=()):
             if abs(aside) < DEPTH_GUESS_M:
                 planted, across = planted - aside * side_on, side_on
         vector = length * (np.cos(pitch) * heading + np.sin(pitch) * np.array([0., 1., 0.]))
+        standing = (stretches or {}).get(side)
+        if standing is not None and np.any(standing) and side not in raised:
+            planted = _per_stretch(points[:, ankle], standing)
+            held = np.flatnonzero(standing)
+            floor_line = np.interp(np.arange(len(standing)), held, planted[held, 1])
+            planted[:, 1] = np.where(standing, planted[:, 1],
+                                     np.maximum(planted[:, 1], floor_line + STEP_CLEAR_M * swing_arc(standing)))
+            flat = _unit(_per_stretch(_unit(sole * [1., 0., 1.]), standing) * [1., 0., 1.])
+            vector = length * (np.cos(pitch) * flat + np.sin(pitch) * np.array([0., 1., 0.]))
         upper = np.median(np.linalg.norm(points[:, knee] - points[:, hip], axis=1))
         lower = np.median(np.linalg.norm(points[:, ankle] - points[:, knee], axis=1))
         legs.append((hip, knee, ankle, foot, planted, vector, upper, lower, side in raised, across))
@@ -310,7 +350,7 @@ def plant_feet(points, names, sides=("left", "right"), raised=(), straight=()):
             reach = np.linalg.norm(offset, axis=1, keepdims=True)
             away.append(offset / np.maximum(reach, 1e-9) * (STRAIGHT_REACH * (upper + lower) - reach))
         out += np.mean(away, axis=0)[:, None]
-    standing = [leg[4][1] + leg[5][1] for leg in legs if not leg[8]]  # sole height of the feet on the floor
+    standing = [np.median(leg[4][..., 1] + leg[5][..., 1]) for leg in legs if not leg[8]]  # sole height of the feet on the floor
     floor = min(standing) if standing and len(standing) < len(legs) else None
     for _ in range(KNEE_LIFT_PASSES):
         solved = _solve_legs(points, out, legs)
@@ -335,7 +375,7 @@ def _solve_legs(points, body, legs):
         out[:, ankle] = root + distance * u
         hint = points[:, knee] - points[:, hip]
         if not free:
-            hint = _over_toes(root, out[:, ankle], hint, _unit(vector[None] * [1., 0., 1.]))  # as the check reads it
+            hint = _over_toes(root, out[:, ankle], hint, _unit(np.atleast_2d(vector) * [1., 0., 1.]))  # as the check reads it
         elif across is not None:
             hint = hint - np.sum(hint * across, axis=1, keepdims=True) * across
         out[:, knee] = two_bone(root, out[:, ankle], hint, upper, lower)
@@ -347,6 +387,10 @@ def technique_target(pose, execution):
     """Build the fit reference before optimization. Preserve original observations and contact masks."""
     from . import rig
     from ..contracts import Execution
+    if pose.stepping and execution.stance == "stationary_bilateral":
+        raise ValueError("source shows a foot leaving the ground in a stationary stance")
+    if pose.stepping and execution.legs == "mirrored":
+        raise ValueError("source shows independent steps in a mirrored stance")
     if execution == Execution():
         return pose
     names = pose.joint_names

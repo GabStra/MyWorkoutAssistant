@@ -6,6 +6,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 
 from ..contracts import SMPL_NAMES
+from ..implements import square_to_axis
 from ..physics.clearance import drawn_body
 from ..physics.drawn_body import _surface_samples
 from .control import simulate
@@ -223,6 +224,7 @@ def fixtures(spec, J, ix):
             mid = np.mean(list(p.values()), axis=0)
             axis = list(p.values())[0] - list(p.values())[-1]
             axis = axis * [1, 0, 1] / np.linalg.norm(axis[[0, 2]])
+            axis = square_to_axis(axis) @ axis
             o['points'] = {limb: (mid + axis * ((x - mid) @ axis)).tolist() for limb, x in p.items()}
         elif o['kind'] == 'GUIDE':  # a straight rail along the way the limbs move
             path = np.mean([at(limb) for limb in o['contacts']], axis=0)
@@ -256,7 +258,7 @@ def fixtures(spec, J, ix):
             o['half'] = [max(span[0], .06), .03, max(span[2], .06)]
 def drawn_samples(M, Q):
     """{part: points of the DRAWN mesh} of the body in poses spread over the reference."""
-    J = np.array([joints(M, q, collars(M))[0] for q in Q[::max(len(Q) // 8, 1)]])
+    J = np.array([joints(M, q)[0] for q in Q[::max(len(Q) // 8, 1)]])
     body = drawn_body(J, NAMES, loop=False)
     out = {}
     for t in range(len(J)):
@@ -393,6 +395,37 @@ def implement_axes(M, spec, R):
             M.axes[name] = Rot.from_quat(q).apply([1, 0, 0]) @ R.T
 
 
+ANCHOR_ASIDE_M = .10  # an anchor nearer than this to straight above or below the hands has no heading
+
+
+def square_room(spec, fit, ix, R):
+    """Square supports about the resting body and pulleys about the hands, leaving held weights alone.
+    The scene is in the fit frame. ``fit`` and the anchor shifts have already been turned into the simulation by R."""
+    pads = [o for o in spec['objects'] if o['kind'] == 'BENCH']
+    rests = [ix[j] for o in pads for j in o.get('supportJoints') or () if j in ix]
+    if rests:  # the pad's own z axis is level: across the bench
+        turn = square_to_axis(R @ Rot.from_quat(pads[0]['poses'][0][3:]).apply([0., 0., 1.]))
+        pivot = fit[:, rests].mean((0, 1)) @ R
+        for o in pads:
+            o['poses'] = [list(pivot + turn @ (np.array(p[:3]) - pivot))
+                          + list((Rot.from_matrix(turn) * Rot.from_quat(p[3:])).as_quat()) for p in o['poses']]
+    held = [o for o in spec['objects'] if o['kind'] not in ('BENCH', 'RACK') + FIXTURES]
+    # Square the line between paired suspension points after carrying each to its own hand.
+    rings = [i for i, o in enumerate(held) if o['kind'] == 'RINGS']
+    if len(rings) == 2:
+        anchors = np.array([R @ held[i]['tetherAnchor'] + spec['anchor_shift'][i] for i in rings])
+        turn = square_to_axis(anchors[1] - anchors[0])
+        for i, offset in zip(rings, anchors - anchors.mean(0)):
+            spec['anchor_shift'][i] = (spec['anchor_shift'][i] + (turn @ offset - offset)).tolist()
+    tethered = [o for o in held if o.get('tetherAnchor') is not None and o['kind'] != 'RINGS']
+    if tethered:
+        pivot = np.mean([p[:3] for o in tethered for p in o['poses']], axis=0)
+        out = R @ (np.mean([o['tetherAnchor'] for o in tethered], axis=0) - pivot)
+        if np.hypot(out[0], out[2]) > ANCHOR_ASIDE_M:
+            for o in tethered:
+                o['tetherAnchor'] = list(pivot + square_to_axis(out) @ (np.array(o['tetherAnchor']) - pivot))
+
+
 def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing):
     """(model, targets, fps, declared contacts) for one smooth motion.
 
@@ -413,11 +446,12 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
     spec['bench_shift'] = moved(bench).tolist()
     spec['anchor_shift'] = [moved([k.split('_')[0] + '_wrist' for k in o['contacts']]).tolist() if o.get('tetherAnchor') else None
                             for o in spec['objects'] if o['kind'] not in ('BENCH', 'RACK') + FIXTURES]
+    square_room(spec, fit, ix, R)
     centre_rider(spec, J, ix, R)
     level_pedalling_feet(spec, J, ix)
     fixtures(spec, J, ix)
     sk = Skeleton(J, names)
-    targets = {n: J[:, i] for i, n in enumerate(names) if n in sk.p and 'collar' not in n}
+    targets = {n: J[:, i] for i, n in enumerate(names) if n in sk.p}
     declared = [tuple(row) for row in contacts]
     for o in spec['objects']:  # what each drawn pad carries
         declared += [(j, o.get('surfaceId', 'pad'), 0, len(J) - 1) for j in o.get('supportJoints') or ()]
@@ -429,6 +463,7 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
         fit_pads(M, spec, J, ix)
         implement_axes(M, spec, R)
         M.bearing = bearing
+        M.stepping = {GROUP_OF_JOINT[joint] for joint in spec.get('stepping', ())}
         M.weighted = {GROUP_OF_JOINT[limb] for o in spec['objects'] if o['kind'] in ('DUMBBELL', 'BARBELL')
                       for limb in o['contacts']}
         return M
@@ -608,15 +643,12 @@ def effort(M, sim):
                 warning_at_strength_limit=sorted(n for n, f in zip([d[0] for d in M.dofs] + ['left_shoulder', 'right_shoulder'], (u > .98).mean(0)) if f > .005))
 
 
-def joints(M, q, collar):
+def joints(M, q):
     d = M.d; d.qpos[:] = q; mujoco.mj_kinematics(M.m, d)
     def point(n):
-        if n == 'spine3':  # read where the girdles turn, so every bone around them keeps its length exactly
-            return d.xpos[M.bid['left_girdle']]
-        if n in M.sk.p:
-            return M.joint_world(d, n)
-        b = M.bid[n.split('_')[0] + '_girdle']  # the collar turns with its girdle
-        return d.xpos[b] + d.xmat[b].reshape(3, 3) @ collar[n]
+        if n.endswith('_collar'):  # read where its girdle turns, so the collar bone keeps its length exactly
+            return d.xpos[M.bid[n.split('_')[0] + '_girdle']]
+        return M.joint_world(d, n)
     J = np.array([point(n) for n in NAMES])
     imps = []
     for (name, axis, half, rad), kind in zip(M.implement_draw, M.implement_kind):
@@ -651,9 +683,6 @@ def foot_sides(M, Q):
         mujoco.mj_kinematics(M.m, M.d)
         out.append([-M.d.xmat[M.bid[s + '_foot']].reshape(3, 3)[:, 0] for s in ('left', 'right')])
     return np.array(out)
-def collars(M):
-    p = M.sk.p
-    return {s + '_collar': (p['spine3'] + (p[s + '_shoulder'] - p['spine3']) * [.45, .7, .5]) - p['spine3'] for s in ('left', 'right')}
 def resample(M, sim, T, fps):
     """the last simulated period (or all of it for stand), T samples, pose-interpolated so bones stay rigid."""
     F = sim['frames']; t = np.array(F['t']); Q = np.array(F['q'])
@@ -665,7 +694,7 @@ def resample(M, sim, T, fps):
         x = float(np.clip((a_t - t[k]) / max(t[k1] - t[k], 1e-9), 0, 1))
         dq = np.zeros(M.m.nv); mujoco.mj_differentiatePos(M.m, dq, 1.0, Q[k], Q[k1])
         q = Q[k].copy(); mujoco.mj_integratePos(M.m, q, dq, x); out[n] = q
-    return np.array([joints(M, q, collars(M))[0] for q in out]), out, at - at[0]
+    return np.array([joints(M, q)[0] for q in out]), out, at - at[0]
 
 
 def drawn_crank(M, f, Q, rod, still):
@@ -833,7 +862,7 @@ def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor
                strap_length_m=[round(s['length'], 3) for s in M.straps], two_hand_links=[link[4] for link in M.loops],
                unsupported_equipment=M.unsupported, runtime_total_s=round(time.time() - started, 1))
     _, Q, at = resample(M, sim, len(ref['Q']), fps)
-    frames = [joints(M, q, collars(M)) for q in Q]
+    frames = [joints(M, q) for q in Q]
     held = np.array([f[1] for f in frames])
     if not held.size:
         held = np.zeros((len(at), 0, 6))

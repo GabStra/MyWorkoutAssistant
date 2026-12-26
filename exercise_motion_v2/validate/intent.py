@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..contacts import TRUNK_TARGETS, chosen_contacts
+from ..contacts import TRUNK_TARGETS, chosen_contacts, runs_cyclic
 from ..contracts import Check
 from .policy import SUPPORT_SLIDE_BODY_RATIO
 
@@ -49,7 +49,7 @@ def support_drift(joints: np.ndarray, names, bearing) -> dict[str, float]:
         joints[:, index(name)], (2, 98), axis=0), axis=0))), 3) for name in bearing if name in names}
 
 
-def bearing_joints(names, rows, observed, reference: np.ndarray) -> tuple[str, ...]:
+def bearing_joints(names, rows, observed, reference: np.ndarray, stepping=()) -> tuple[str, ...]:
     """Joints that carry the body throughout: declared to bear on a fixed support, or seen planted all along.
 
     Sides of a one-sided declaration are chosen on ``reference``, never on the candidate being judged.
@@ -58,16 +58,26 @@ def bearing_joints(names, rows, observed, reference: np.ndarray) -> tuple[str, .
     for row, joints in chosen_contacts(rows, reference, names):
         if row[2] in TRUNK_TARGETS and row[4] == "bears" and row[5] == "throughout":
             bearing.update(joints)
-    return tuple(sorted(bearing))
+    # a foot seen stepping does not stay in one place, whatever the definition declared
+    moved = {f"{joint.removesuffix('_foot')}_{part}" for joint in stepping for part in ("foot", "ankle")}
+    return tuple(sorted(bearing - moved))
 
 
-def intent_checks(joints: np.ndarray, names, fps: float, bearing) -> tuple[Check, ...]:
+def intent_checks(joints: np.ndarray, names, fps: float, bearing, *, planted=None, cyclic=True) -> tuple[Check, ...]:
     """A stroke is never broken by a stall, and a support stays within the published slide of a planted foot."""
     names = list(names)
     halts = sum(len(at) for at in stalls(joints, names, fps).values())
     checks = (Check("limb_stalls", halts == 0, float(halts), 0.0, OWNER),)
     # Sliding is travel across the ground plane; travel toward the support is penetration or gap, judged elsewhere.
-    drift = support_drift(joints * [1., 0., 1.], names, bearing)
+    horizontal = joints * [1., 0., 1.]
+    drift = support_drift(horizontal, names, bearing)
+    for name, mask in (planted or {}).items():
+        # A step can change places only in flight. Use the source clock, never the output's own movement.
+        if len(mask) != len(joints):
+            raise ValueError(f"contact clock differs from joint clock for {name}")
+        for frames in runs_cyclic(mask if cyclic else np.r_[mask, False]):
+            travel = support_drift(horizontal[frames], names, (name,))
+            drift[name] = max(drift.get(name, 0.), travel[name])
     if drift:
         trunk = np.linalg.norm(joints[:, names.index("neck")] - joints[:, names.index("pelvis")], axis=1)
         limit = SUPPORT_SLIDE_BODY_RATIO * float(np.median(trunk))

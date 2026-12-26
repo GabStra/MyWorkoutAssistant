@@ -2,6 +2,7 @@
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+MAX_AXIS_DEG = 25.  # farther from every axis is a real diagonal
 HANDLE_HALF_M = .075
 HANDLE_RADIUS_M = .015
 DUMBBELL_HEAD_M = HANDLE_HALF_M + .012 + .034   # along the handle, centre of each drawn head
@@ -17,6 +18,16 @@ FIXED = ("PULLUP_BAR", "ANKLE_ANCHOR", "BIKE")
 ACCESSORY_WORDS = (("bench", "BENCH"), ("rack", "RACK"), ("ring", "RINGS"), ("pull-up", "PULLUP_BAR"),
                    ("pull up", "PULLUP_BAR"), ("chin", "PULLUP_BAR"), ("nordic", "ANKLE_ANCHOR"),
                    ("ankle anchor", "ANKLE_ANCHOR"))
+
+
+def square_to_axis(direction) -> np.ndarray:
+    """Yaw that squares a near-axis direction to the room, preserving tilt and real diagonals."""
+    x, _, z = direction
+    yaw = np.degrees(np.arctan2(x, z))
+    turn = round(yaw / 90) * 90 - yaw
+    if abs(turn) > MAX_AXIS_DEG or np.hypot(x, z) <= 1e-6:
+        return np.eye(3)
+    return Rotation.from_euler("y", turn, degrees=True).as_matrix()
 
 
 def accessory_kind(name) -> str | None:

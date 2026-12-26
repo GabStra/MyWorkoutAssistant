@@ -19,11 +19,12 @@ from ..leg_symmetry import mirror_legs_seen_alike
 from .head import keep_head_plausible
 from .load import RawClip
 from .phase import source_phase_signal
-from .projection import SourceEvidence
+from .projection import SourceEvidence, mirrored_name
 from .refine import match_visible_extension, refine_with_source_pose, unseen_bend
 from .registration import assign_sides
 from .repair_record import Repair
 from .spine_fold import repair_spine_fold
+from .stepping import steps_of
 
 REPAIRED_CONFIDENCE = 0.5
 
@@ -125,13 +126,25 @@ def with_contacts(result: SourceResult, evidence: SourceEvidence) -> SourceResul
         if joint not in track.joint_names:
             raise ValueError(f"missing observed joint {joint}")
         masks.setdefault(joint, np.zeros(len(track.times_s), dtype=bool))
-    return replace(result, track=replace(track, observed_contact=masks or None))
+    stepping = []
+    pose, camera = evidence.pose, evidence.camera
+    steps = None if pose is None or camera is None else steps_of(pose.times_s, pose.joints, pose.names)
+    if steps is not None:  # a foot seen stepping is down exactly while it stands, whatever else was concluded
+        for k, side in enumerate(("left", "right")):
+            joint = mirrored_name(f"{side}_foot", camera.swap_bilateral)
+            if steps.planted[:, k].all() or joint not in track.joint_names:
+                continue
+            masks[joint] = np.interp(result.raw.source_time_s, pose.times_s, steps.planted[:, k]) > .5
+            stepping.append(joint)
+    return replace(result, track=replace(track, observed_contact=masks or None, stepping=tuple(sorted(stepping))))
 
 
 def slice_track(track: PoseTrack, cycle: Cycle) -> PoseTrack:
     """The cycle's frames, re-zeroed in time, with contact masks cut to the same frames."""
     s = slice(cycle.start, cycle.stop)
     contact = slice_masks(track.observed_contact, cycle.start, cycle.stop) if track.observed_contact else None
+    stepping = tuple(joint for joint in track.stepping if contact and not contact[joint].all())
     return replace(track, times_s=track.times_s[s] - track.times_s[cycle.start], joints=track.joints[s],
+                   stepping=stepping,
                    confidence=track.confidence[s], observed_contact=contact,
                    observed_joints=None if track.observed_joints is None else track.observed_joints[s])

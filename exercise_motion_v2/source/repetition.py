@@ -8,10 +8,13 @@ from __future__ import annotations
 from collections import Counter
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 
 from ..alternation import LIMBS, MOVING_LIMB_RATIO, _episodes, _from_rest
 from ..track2d import clean, jump_cuts, median_step, torso_jumped, torso_segment
-from .cycle import DOMINANT, MIN_CYCLE_SECONDS, RANGE_RETENTION, closest_repetition, propose_cycles
+from .cycle import (DOMINANT, MIN_CYCLE_SECONDS, RANGE_RETENTION, closest_repetition, phase_bands,
+                    propose_cycles)
+from .stepping import Steps, _runs as _stretches, steps_of
 
 MARGIN_S = 0.25     # room for the 3D cut to settle the exact endpoints
 CHUNK_S = 16.0      # longest stretch searched at once; chunks overlap by half
@@ -218,6 +221,52 @@ def _by_agreement(frames: list[dict], aspect: float, windows: list[tuple], mirro
     return sorted(range(len(windows)), key=lambda i: (windows[i][0], i + int(rank[i]), i))
 
 
+def _steps(frames: list[dict], aspect: float, times: np.ndarray) -> Steps | None:
+    """The steps of one shot, or None when its feet stay where they are."""
+    tracked = _track(frames, aspect)
+    if tracked is None:
+        return None
+    points, seen, names = tracked
+    return steps_of(times, np.where(seen[..., None], points[..., :2] * (1.0, -1.0), np.nan), names)
+
+
+def _height(points: np.ndarray, names: tuple[str, ...], joint: int) -> np.ndarray:
+    return points[:, joint, 1] - points[:, [names.index("left_ankle"), names.index("right_ankle")], 1].mean(axis=1)
+
+
+def _out_and_back(points: np.ndarray, names: tuple[str, ...], steps: Steps, times: np.ndarray,
+                  moving: np.ndarray) -> list[tuple[int, int]]:
+    """[start, stop) of each single repetition that leaves the upright stance by a step and returns to it.
+
+    It runs from standing still to standing still, so it never starts or ends mid-step. A stretch holding
+    several repetitions (stepping into a split stance for a set and out again) is not one.
+    """
+    height = _height(points, names, 0)
+    stances: list[list[tuple[int, int]]] = []
+    for a, b in _stretches(steps.planted.all(axis=1)):
+        same = next((stance for stance in stances if steps.same_stance(stance[0][0], a)), None)
+        if same is None:
+            stances.append([(a, b)])
+        else:
+            same.append((a, b))
+    if not stances:
+        return []
+    home = max(stances, key=lambda visits: np.median(np.concatenate([height[a:b] for a, b in visits])))
+    joints = [0, *(j for j, name in enumerate(names) if moving[j] and not name.endswith("_ankle"))]
+    signal = max((_height(points, names, j) for j in joints), key=np.ptp)
+    signal = gaussian_filter1d(signal, 2.0)
+
+    def rested(a, b):  # frames at rest taken from a stance, at most half of it
+        return int(min(np.searchsorted(times, times[a] + MARGIN_S) - a, (b - a) // 2))
+
+    spans = []
+    for (a, b), (c, d) in zip(home, home[1:]):
+        first, stop = b - 1 - rested(a, b), c + rested(c, d) + 1
+        if len(phase_bands(signal[first:stop])) == 3:
+            spans.append((first, stop))
+    return spans
+
+
 def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
                      mirrored: tuple[str, ...] = (), closing_only: bool = False,
                      regions: tuple[str, ...] = ()) -> list[tuple[float, float]]:
@@ -238,6 +287,20 @@ def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
     for begin, end in _runs(frames, aspect):
         if end - begin < 6:
             continue
+        steps, away = _steps(frames[begin:end], aspect, times[begin:end]), []
+        if steps is not None:
+            points, seen, names = _track(frames[begin:end], aspect)  # both ankles define the stance
+            travel = _excursion(points)
+            moving = _moving(travel, _defining(names, regions))
+            for first, stop in _out_and_back(points, names, steps, times[begin:end], moving):
+                window = points[first:stop]
+                reach = float(_excursion(window)[moving].max())
+                if seen[first:stop][:, moving].mean() < SEEN_RATIO:
+                    continue
+                score = float(np.linalg.norm(window[0] - window[-1], axis=-1).max()) / max(reach, 1e-9)
+                span = times[begin + first], times[begin + stop - 1]
+                away.append(span)
+                found.append((False, score, *span, reach, *span))
         for low in range(begin, max(begin + 1, end - size // 2), size // 2):
             high = min(end, low + size)
             tracked = _track(frames[low:high], aspect, mirrored)
@@ -260,6 +323,11 @@ def repetition_spans(frames: list[dict], aspect: float, limit: int = 5,
                     first, stop = (low + cycle.start + i
                                    for i in _trim(points[cycle.start:cycle.stop], moving, reach))
                     before, after = begin, end
+                if steps is not None:  # only whole steps count; other windows must keep both feet down
+                    a, b = first - begin, stop - 1 - begin
+                    if (not steps.planted[a:b + 1].all() or not steps.same_stance(a, b)
+                            or any(times[first] < high and times[stop - 1] > low_ for low_, high in away)):
+                        continue
                 found.append((best_effort, cycle.score, times[first], times[stop - 1], reach,
                               times[before], times[after - 1]))
     if not found:

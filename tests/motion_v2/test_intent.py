@@ -42,3 +42,22 @@ def test_a_declared_support_that_slides_fails_and_a_still_one_passes():
     slid[:, 0, 2] = np.linspace(0, .1, 30)
     drift = intent_checks(slid, names, FPS, bearing_joints(names, rows, {"neck": np.ones(30)}, joints))[1]
     assert drift.name == "support_drift_m" and not drift.passed
+
+
+def test_step_allows_relocation_only_between_stances_and_checks_across_the_seam():
+    names = ("neck", "pelvis", "left_foot")
+    joints = np.zeros((50, 3, 3))
+    joints[:, 0, 1] = .5
+    joints[20:30, 2, 0] = .4
+    planted = {"left_foot": np.repeat([True, False, True, False, True], 10)}
+
+    def drift(cyclic=True):
+        return intent_checks(joints, names, FPS, (), planted=planted, cyclic=cyclic)[1]
+
+    assert drift().passed
+    joints[25:30, 2, 0] += .1
+    assert not drift().passed
+    joints[25:30, 2, 0] -= .1
+    joints[40:, 2, 0] = .08
+    assert drift(cyclic=False).passed
+    assert not drift().passed

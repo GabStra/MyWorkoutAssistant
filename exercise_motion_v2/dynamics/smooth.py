@@ -9,12 +9,14 @@ import scipy.sparse as sp
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation as Rot
 
-from ..contacts import sole_pitch
+from ..contacts import runs_cyclic, sole_pitch
+from ..fit.canonical import STEP_CLEAR_M, swing_arc
 from ..physics.body import body_masks
 from ..mannequin import contact_height
 from ..physics.clearance import drawn_body, floor_heights
 from ..physics.grip_selection import select_grip
 from ..render.rig_extras import frame_extras
+from ..source.refine import bend_visibility
 from ..validate.policy import RANGE_PRESERVED_RATIO
 from ..validate.intent import bearing_joints
 from . import align
@@ -56,14 +58,6 @@ def basis(T,K):
         u=t*K/T; j=int(u); f=u-j
         for k,w in enumerate(((1-f)**3/6,(3*f**3-6*f*f+4)/6,(-3*f**3+3*f*f+3*f+1)/6,f**3/6)): B[t,(j+k-1)%K]+=w
     return B
-def runs_cyclic(m):
-    if m.all(): return [np.arange(len(m))]
-    s=int(np.argmin(m)); idx=np.roll(np.arange(len(m)),-s); out=[]; cur=[]
-    for i in idx:
-        if m[i]: cur.append(i)
-        elif cur: out.append(np.array(cur)); cur=[]
-    if cur: out.append(np.array(cur))
-    return out
 GROUPS=[('trunk',['root_pos','root_rot','spine1','spine2','spine3','neck'],None,['pelvis','spine3','head'])]
 for n in ('left','right'):
     GROUPS.append((n+'_arm',[n+x for x in ('_collar','_shoulder','_shoulder_twist','_elbow','_wrist')],n+'_shoulder',[n+x for x in ('_elbow','_wrist','_hand')]))
@@ -141,7 +135,7 @@ class Fit:
         ex=s.sel.pose.execution
         down={}
         for j,_,a,b in inp.contacts: down[j]=down.get(j,0)+b+1-a
-        s.idle=legs_idle(s.sel.clip.moving_regions,ex,s.target,all(max(down.get(n+'_foot',0),down.get(n+'_ankle',0))>=.9*T for n in ('left','right')))
+        s.idle=not s.sel.pose.stepping and legs_idle(s.sel.clip.moving_regions,ex,s.target,all(max(down.get(n+'_foot',0),down.get(n+'_ankle',0))>=.9*T for n in ('left','right')))
         legs=['_hip','_knee','_ankle'] if s.idle else []
         if s.idle:
             for n in ('left','right'): lab[:,np.concatenate([np.arange(ND)[SL[n+p]] for p in legs])]=0
@@ -187,11 +181,14 @@ class Fit:
         s.off=off; s.u=u; s.w=np.where(w>.2,w,0); s.M=M
         # supports: bearing and declared contacts stay put
         c=s.sel
-        bear=bearing_joints(NAMES,c.clip.contacts,c.pose.observed_contact,s.target)
+        bear=bearing_joints(NAMES,c.clip.contacts,c.pose.observed_contact,s.target,c.pose.stepping)
         spans={}
         for j,surface,a,b in inp.contacts: spans.setdefault(j,np.zeros(T,bool))[a:b+1]=True
         for j in bear: spans.setdefault(j,np.zeros(T,bool))[:]=True
         s.spans={I(j):m_ for j,m_ in spans.items() if j in NAMES}
+        # one place per support; a stepping foot has one per stretch it stands
+        moved={I(f"{j.removesuffix('_foot')}_{p}") for j in c.pose.stepping for p in ('foot','ankle')}
+        s.anchors=[(j,part) for j,m_ in s.spans.items() for part in (stands(m_) if j in moved else (m_,))]
         s.bear=bear
         # a foot that stands on nothing: its keypoint is too coarse to turn or point it, so the ankle stays at rest
         s.free_feet=[n for n in ('left','right') if not {I(n+'_foot'),I(n+'_ankle')}&set(s.spans)]
@@ -200,10 +197,13 @@ class Fit:
             s.w[:,I(n+'_foot')]=0
         s.rest_on=body_masks(c.pose.observed_contact,T)
         s.heights={n:contact_height(s.target,NAMES,n) for n in s.rest_on}
-        s.soles=[(n,sole_pitch(n)) for n in ('left','right') if I(n+'_foot') in s.spans and s.spans[I(n+'_foot')].all()
-                 ]
+        s.soles=[(n,sole_pitch(n)) for n in ('left','right') if I(n+'_foot') in s.spans
+                 and (s.spans[I(n+'_foot')].all() or I(n+'_foot') in moved)]
         # floor clearance per joint and frame, raised from the drawn body after each solve
         s.radius=np.full((T,24),.01); s.keep_clear=None
+        for n in ('left','right'):     # a foot between two places it stands passes over the floor, never drags
+            foot=I(n+'_foot')
+            if foot in moved and foot in s.spans: s.radius[:,foot]+=STEP_CLEAR_M*swing_arc(s.spans[foot])
         s.dist=[]   # (joint a, joint b, length): rigid grips
         med=lambda a,b: float(np.median(np.linalg.norm(s.current[:,I(a)]-s.current[:,I(b)],axis=1)))
         if 'BARBELL' in s.eq or ('DUMBBELL' in s.eq and 'both' in [str(h) for h in inp.handles]):
@@ -295,13 +295,24 @@ class Fit:
         visible=min(1.,max(share,4*share-1))
         s.straight={}       # (side, limb end) -> per frame, how far the images show that limb straight
         for joint,a_,c_,part in (('_elbow','_shoulder','_wrist','arms'),('_knee','_hip','_ankle','legs')):
-            seen={}
+            mirrored=getattr(s.sel.pose.execution,part)=='mirrored'
+            seen={}; in_view={}; bent={}
             for n in ('left','right'):
                 u_=s.u[:,I(n+a_)]-s.u[:,I(n+joint)]; v_=s.u[:,I(n+c_)]-s.u[:,I(n+joint)]
                 deg=np.degrees(np.arccos(np.clip((u_*v_).sum(1)/np.maximum(np.linalg.norm(u_,axis=1)*np.linalg.norm(v_,axis=1),1e-9),-1,1)))
                 trust=np.min([s.w[:,I(n+x)] for x in (a_,joint,c_)],axis=0)
                 seen[n]=np.clip((deg-150)/20,0,1)*trust*visible
-            if getattr(s.sel.pose.execution,part)=='mirrored': seen={n:np.maximum(seen['left'],seen['right']) for n in seen}
+                if mirrored:
+                    lengths=(s.rig.len[I(n+joint)],s.rig.len[I(n+c_)])
+                    in_view[n]=bend_visibility(u_,v_,lengths,s.scale,trust)
+                    bent[n]=deg<150
+            if mirrored:
+                # A forearm or shin pointing into the camera can look straight at full bend.
+                # A better view of the opposite limb can contradict that reading.
+                for side,other in (('left','right'),('right','left')):
+                    conflict=bent[other] & (in_view[other]>0) & (in_view[side]==0)
+                    seen[side]=np.where(conflict,0.,seen[side])
+                seen={n:np.maximum(seen['left'],seen['right']) for n in seen}
             for n in ('left','right'):
                 s.straight[n,'wrist' if part=='arms' else 'ankle']=seen[n]
                 rows_=np.nonzero(seen[n]>0)[0]
@@ -314,18 +325,18 @@ class Fit:
         Sel=sp.diags(hold_)@Sel; wv=wv*hold_
         s.Az=sp.vstack([s.Az,Sel@s.BI]).tocsr(); s.bz=np.concatenate([s.bz,ref.ravel()*wv])
         z=np.linalg.lstsq((s.Mt.T@s.Mt).toarray(),s.Mt.T@C0.ravel(),rcond=None)[0]
-        s.place0=np.array([np.median(s.target[m_,j],0) for j,m_ in s.spans.items()]).reshape(-1)
+        s.place0=np.array([np.median(s.target[m_,j],0) for j,m_ in s.anchors]).reshape(-1)
         p0=s.place0.reshape(-1,3); s.py=np.full(len(p0),.05)
-        for i,(j,m_) in enumerate(s.spans.items()):
+        for i,(j,m_) in enumerate(s.anchors):
             # height of a support is the grounding stage's (native shoe and body geometry), not the raw target's
             p0[i,1]=np.median(s.current[m_,j,1]); s.py[i]=.002 if NAMES[j].split('_')[-1] in ('foot','ankle') else .01
         x_=np.median(body_lateral(s.target,NAMES),0)*[1,0,1]; x_/=np.linalg.norm(x_); mid_=np.median(s.target[:,I('pelvis')]@x_)
-        keys=list(s.spans)
+        keys=[j if m_.all() else None for j,m_ in s.anchors]
         for part,end in (('legs','foot'),('legs','ankle'),('arms','wrist'),('arms','hand')):
             a_,b_=I('left_'+end),I('right_'+end)
             if (getattr(s.sel.pose.execution,part)!='mirrored' and not (part=='legs' and s.idle)) or a_ not in s.spans or b_ not in s.spans: continue
-            i_,j_=keys.index(a_),keys.index(b_)
             if not (s.spans[a_].all() and s.spans[b_].all()): continue
+            i_,j_=keys.index(a_),keys.index(b_)
             half=(p0[i_]@x_-p0[j_]@x_)/2
             if part=='legs': half=stance(s,half*2)/2
             rest=(p0[i_]-(p0[i_]@x_)*x_+p0[j_]-(p0[j_]@x_)*x_)/2
@@ -353,7 +364,7 @@ class Fit:
             z[a]=v*f[:,None]
         return z
     def residual(s,z,jac=False):
-        A=s.angles(z); P=s.rig.fk(A); p=P.reshape(-1); T=s.T; places=z[s.nz:s.nz+3*len(s.spans)].reshape(-1,3)
+        A=s.angles(z); P=s.rig.fk(A); p=P.reshape(-1); T=s.T; places=z[s.nz:s.nz+3*len(s.anchors)].reshape(-1,3)
         r=[s.L@p-s.b, s.Az@z[:s.nz]-s.bz]
         npl=len(z)-s.nz; offsets=z[s.nz+places.size:]       # one steady sideways offset per limb bone
         if jac:
@@ -366,7 +377,7 @@ class Fit:
                 H=sp.csr_matrix((pv,(pr,pc)),(len(res),npl)) if pr is not None else sp.csr_matrix((len(res),npl))
                 J.append(sp.hstack([G@Jp,H]))
         ix=np.arange(T*72).reshape(T,24,3)
-        for i,(j,m_) in enumerate(s.spans.items()):
+        for i,(j,m_) in enumerate(s.anchors):
             k=int(m_.sum()); rows=np.arange(3*k); w=1/.004
             add(((P[m_,j]-places[i])*w).ravel(),rows,ix[m_,j].ravel(),np.full(3*k,w),rows,np.tile(np.arange(3)+3*i,k),np.full(3*k,-w))
             w3=np.sqrt(k)/np.array([.05*np.sqrt(k),s.py[i],.05*np.sqrt(k)])   # height counts as much as all the frames that hold it
@@ -391,7 +402,9 @@ class Fit:
             add((P[mask,j,1]-s.floor-s.heights[n])/.005,np.arange(k),ix[mask,j,1],np.full(k,200.))
         for n,pitch in s.soles:
             a,fo=I(n+'_ankle'),I(n+'_foot'); L=s.rig.len[fo]
-            add((P[:,fo,1]-P[:,a,1]-L*np.sin(pitch))/.004,np.repeat(np.arange(T),2),np.stack([ix[:,fo,1],ix[:,a,1]],1).ravel(),np.tile([250.,-250.],T))
+            down=s.spans[fo]
+            add((P[down,fo,1]-P[down,a,1]-L*np.sin(pitch))/.004,np.repeat(np.arange(down.sum()),2),
+                np.stack([ix[down,fo,1],ix[down,a,1]],1).ravel(),np.tile([250.,-250.],down.sum()))
             # knee stays over the toes of a planted sole (same rule as fit.canonical)
             idx=[I(n+'_hip'),I(n+'_knee'),a,fo]
             def aside(Q):
@@ -420,7 +433,17 @@ class Fit:
             at={j:i for i,j in enumerate(use)}
             load=1. if s.on_back else 0.                    # a bar on the back counts towards the balance
             def mid(Q,a,b): return (Q[:,at[I(a)]]+Q[:,at[I(b)]])/2
-            def base(Q): return (mid(Q,'left_ankle','left_foot')+mid(Q,'right_ankle','right_foot'))/2
+            # over the feet it stands on: a foot in the air is no support
+            down=np.stack([s.spans[I(n+'_foot')] for n in ('left','right')],1).astype(float)
+            down[down.sum(1)==0]=1
+            if s.sel.pose.stepping:    # a wide stance: the foot the weight is over carries it
+                v=body_lateral(s.target,NAMES).mean(0); v/=np.linalg.norm(v)
+                left,right=((s.target[:,I(n+'_ankle')]+s.target[:,I(n+'_foot')])@v/2 for n in ('left','right'))
+                weight_at=sum(w_*(s.target[:,I(a)]+s.target[:,I(b)])@v/2 for a,b,w_ in MASS)/sum(w_ for _,_,w_ in MASS)
+                over=np.clip((weight_at-left)/np.where(np.abs(right-left)>.05,right-left,np.inf)+np.where(np.abs(right-left)>.05,0,.5),0,1)
+                down*=np.stack([1-over,over],1)+1e-3
+            down/=down.sum(1,keepdims=True)
+            def base(Q): return down[:,:1]*mid(Q,'left_ankle','left_foot')+down[:,1:]*mid(Q,'right_ankle','right_foot')
             def com(Q):
                 c=sum(w_*mid(Q,a,b) for a,b,w_ in MASS)/sum(w_ for _,_,w_ in MASS)
                 return (c+load*mid(Q,'left_wrist','right_wrist'))/(1+load)
@@ -429,10 +452,13 @@ class Fit:
                 ang=np.degrees(np.arccos(np.clip((u*v).sum(1)/np.linalg.norm(u,axis=1)/np.linalg.norm(v,axis=1),-1,1)))
                 return np.clip((ang-140)/20,0,1)
             upright=np.minimum(straight('left_hip','left_knee','left_ankle'),straight('left_shoulder','left_hip','left_knee'))
-            for c in (0,2):
-                numeric(P[:,use],ix[:,use],lambda Q,c=c: (com(Q)-base(Q))[:,c]/(.03/(1+2*load)))
+            axes=np.eye(3)[[0,2]]
+            if s.sel.pose.stepping:   # a step carries the weight sideways, where the camera saw it: only fore-aft is balanced
+                v=np.cross([0,1.,0],body_lateral(s.target,NAMES).mean(0)); axes=(v/np.linalg.norm(v))[None]
+            for e in axes:
+                numeric(P[:,use],ix[:,use],lambda Q,e=e: (com(Q)-base(Q))@e/(.03/(1+2*load)))
                 for a,b in (('left_shoulder','right_shoulder'),('left_hip','right_hip')):
-                    numeric(P[:,use],ix[:,use],lambda Q,c=c,a=a,b=b: upright*(mid(Q,a,b)-base(Q))[:,c]/.04)
+                    numeric(P[:,use],ix[:,use],lambda Q,e=e,a=a,b=b: upright*((mid(Q,a,b)-base(Q))@e)/.04)
         if s.on_back:
             def chest(Q):   # Q: left collar, right collar, neck, spine3, wrist
                 F=frame_of(Q[:,1]-Q[:,0],Q[:,2]-Q[:,3]); return np.einsum('tji,tj->ti',F,Q[:,4]-Q[:,3])
@@ -467,7 +493,7 @@ class Fit:
             # motion along the ray needs evidence; the steady part is held loosely to the simplest value
             v=x*(held_/DMOVE)[:,None]
             add((dev-(target-np.mean(target))-offsets[k])*held_/DMOVE,rr,cols,np.concatenate([v,-v],1).ravel(),
-                rows,np.full(T,3*len(s.spans)+k),-held_/DMOVE)
+                rows,np.full(T,3*len(s.anchors)+k),-held_/DMOVE)
             v=x*(held_/DSIG)[:,None]
             add((dev-target)*held_/DSIG,rr,cols,np.concatenate([v,-v],1).ravel())
         if s.square is not None:
@@ -579,6 +605,13 @@ def knee_place(hip,knee,ankle,straight):
     spread=ankle-hip
     if abs(spread)<.02: return straight
     return float(np.clip((knee-hip)/spread,straight,1.))
+def stands(mask):
+    """one mask per unbroken stretch of ``mask``"""
+    edges=np.flatnonzero(np.diff(np.r_[False,mask,False].astype(int)))
+    out=[]
+    for a,b in zip(edges[::2],edges[1::2]):
+        out.append(np.zeros(len(mask),bool)); out[-1][a:b]=True
+    return out
 def standing(s):
     """on its feet and on nothing else, from the supports and the reconstruction only"""
     if len(s.soles)!=2 or any(NAMES[j].split('_')[-1] not in ('foot','ankle') for j in s.spans): return False

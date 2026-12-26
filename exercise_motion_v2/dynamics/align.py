@@ -2,10 +2,10 @@
 Rotations about the path's own centre keep its shape and range; nothing is flattened."""
 import numpy as np
 from scipy.spatial.transform import Rotation as Rot
+from ..implements import MAX_AXIS_DEG as MAX_DEG
 from .rig import I
 AXNAME=['x','y(vertical)','z']
 MOVES_M=dict(wrist=.10,ankle=.10,pelvis=.08,head=.08,implement=.10)
-MAX_DEG=25.          # further from every axis than this is a real diagonal
 IMG_RMS_M, IMG_MAX_M, DEPTH_RMS_M = .035, .08, .12   # detector and depth uncertainty
 def unit(v): return v/np.linalg.norm(v)
 def yaw_to_axis(J):

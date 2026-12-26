@@ -130,6 +130,14 @@ def _unit(v):
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
 
+def bend_visibility(upper, lower, lengths, scale, confidence):
+    """Trust an image angle only as far as both bones are visible at the camera scale."""
+    ratio = np.minimum(*(np.linalg.norm(v, axis=-1) / max(scale * length, 1e-12)
+                         for v, length in zip((upper, lower), lengths)))
+    low, high = FULL_VIEW_RATIO
+    return np.nan_to_num(np.clip((ratio - low) / (high - low), 0.0, 1.0) * confidence)
+
+
 def _visible_bend(pose: Pose2D, camera: Camera, times_s, chain, lengths):
     """Image-plane flexion (T,) of a limb chain and how far to trust it, from the detector alone."""
     xy, seen = [], np.ones(len(times_s))
@@ -139,9 +147,7 @@ def _visible_bend(pose: Pose2D, camera: Camera, times_s, chain, lengths):
         seen = np.minimum(seen, np.interp(times_s, pose.times_s, pose.confidence[:, k]))
     upper, lower = xy[1] - xy[0], xy[2] - xy[1]
     scale = np.hypot(*camera.transform[:2])
-    ratio = np.minimum(*(np.linalg.norm(v, axis=-1) / (scale * length) for v, length in zip((upper, lower), lengths)))
-    low, high = FULL_VIEW_RATIO
-    trust = np.nan_to_num(np.clip((ratio - low) / (high - low), 0.0, 1.0) * seen)
+    trust = bend_visibility(upper, lower, lengths, scale, seen)
     bend = np.arccos(np.clip(np.sum(_unit(upper) * _unit(lower), axis=-1), -1.0, 1.0))
     return np.nan_to_num(bend), trust
 

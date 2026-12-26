@@ -12,6 +12,7 @@ from .reference import fix_signs, quat_adr, turning
 from .solver import proxsuite
 
 # Global gains and weights: identical for every movement.
+STEP_W_COM = 30.  # balance weight of a movement with steps, over that of one on planted feet
 G = dict(f_post=2.5, f_com=1.5, f_task=2.5, w_com=(60., 20., 60.), w_L=.02, w_post=1.0, w_trunk=8., w_hand=6., w_head=2.,
          w_contact=2000., kd_contact=40., w_f=2e-5, w_tau=.3, kd_L=8., mu=.8, loop_w=2000., w_internal=5e-3, w_spine=25.)
 
@@ -184,7 +185,9 @@ class Controller:
         a = R['acom'][i] + wc ** 2 * (R['com'][i] - com) + 2 * wc * (R['vcom'][i] - vcom)
         # Hanging, the hands are a pivot: chasing the horizontal COM with the body's shape pumps the swing it means
         # to stop. Posture and grip friction settle it, as a hanging body does.
-        task(Jc, a - dJv, np.multiply(G['w_com'], (0, 1, 0) if hanging else 1))
+        # on one foot the weight has only that foot to steer it: it is tracked ahead of the posture
+        one_foot = STEP_W_COM if getattr(M, 'stepping', ()) else 1
+        task(Jc, a - dJv, np.multiply(G['w_com'], (0, 1, 0) if hanging else one_foot))
         # angular momentum about the COM
         Am, Am2 = np.zeros((3, nv)), np.zeros((3, nv))
         mujoco.mj_angmomMat(m, d, Am, root)

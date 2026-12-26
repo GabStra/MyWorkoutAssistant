@@ -7,6 +7,7 @@ from scipy.spatial.transform import Rotation as Rot
 
 from .humanoid import FOOT_PITCH, GROUP_OF_JOINT, TWIST_LIMIT, frame, mquat
 from . import hands, statics
+from .rig import frame_of, norm
 from .solver import proxsuite
 
 # the input's spine follows the observed spine: it is tracked; the pull to neutral only fills what positions leave open
@@ -14,7 +15,7 @@ IKW = dict(pelvis=1., spine1=2., spine2=2., spine3=2., neck=.7, head=.35)
 # pull of each vertebral angle toward neutral; only large hip-to-neck geometry overrides it
 SPINE_PRIOR = dict(lumbar_flex=.08, lumbar_side=.08, lumbar_rot=.1, thoracic_flex=.08, thoracic_side=.08, thoracic_rot=.1,
                    neck_flex=.08, neck_side=.08, neck_rot=.08,
-                   girdle_elev=.5, girdle_prot=.5)  # the shoulder leaves its place only for what the arm and trunk cannot give
+                   girdle_elev=.5, girdle_prot=.5)  # keep each collar near its observed angle
 STRAIGHT_ARM = .25   # sine of the elbow bend under which an arm shows no plane to fold it in
 SEED_GAIN_M = .03    # how much closer a folded start has to settle before it replaces the hanging one
 for _s in ('left', 'right'):
@@ -102,6 +103,27 @@ def folded_start(M, targets, axes=None):
     return q if miss < plain - SEED_GAIN_M else None
 
 
+def girdle_seen(M, targets):
+    """{dof: (T,) angle} of each collar bone as the targets turn it on the upper chest."""
+    chest = frame_of(targets['left_collar'] - targets['right_collar'], targets['neck'] - targets['spine3'])
+    out, names = {}, [n for n, *_ in M.dofs]
+    for side, sign in (('left', 1), ('right', -1)):
+        raised, forward = (names.index(f'{side}_girdle_girdle_{n}') for n in ('elev', 'prot'))
+        b = norm(M.sk.p[side + '_shoulder'] - M.sk.p[side + '_collar'])
+        v = norm(np.einsum('tji,tj->ti', chest, targets[side + '_shoulder'] - targets[side + '_collar']))
+        # the bone turns by the protraction first (about the chest's up), then by the elevation (about its forward)
+        reach = np.hypot(b[0], b[2])
+        z = np.clip(v[:, 2], -reach, reach)
+        turned = np.arctan2(z, np.copysign(np.sqrt(reach**2 - z**2), b[0]))  # on the side the bone is already on
+        swing = np.angle(np.exp(1j * (np.arctan2(b[2], b[0]) - turned)))
+        u = np.stack([reach * np.cos(turned), np.full(len(v), b[1])], axis=-1)
+        lift = np.arctan2(v[:, 1], v[:, 0]) - np.arctan2(u[:, 1], u[:, 0])
+        lift = np.angle(np.exp(1j * lift))
+        for i, angle in ((raised, sign * lift), (forward, -sign * swing)):
+            out[i] = np.clip(angle, M.lo[i], M.hi[i])
+    return out
+
+
 def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=None, com_w=6.):
     """targets: (T, joint names) dict of arrays; pins: per frame list of (point index, position, weight)."""
     m, d = M.m, M.d
@@ -116,6 +138,7 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
         q[3:7] = mquat(R)
         q[M.hq] = np.clip(0, M.lo, M.hi)
         hands.seed(M, q, t, R)
+    collar = girdle_seen(M, targets) if posture is None else {}
     jac = np.zeros((3, nv))
     for f in range(T):
         n = iters or (60 if f == 0 else 14)
@@ -126,6 +149,8 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
             mujoco.mj_comPos(m, d)
             A, b = [], []
             for j, x in targets.items():
+                if j.endswith('_collar'):
+                    continue  # it only says how the chest and collar bone lie: see girdle_seen
                 body = M.joint_site[j][0]
                 pos = M.joint_world(d, j)
                 mujoco.mj_jac(m, d, jac, None, pos, body)
@@ -219,7 +244,9 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
                         wn[k_] = .3
                     elif n_.endswith('hip_rot'):
                         wn[k_] = .2
-            aim = 0
+            aim = np.zeros(len(M.hv))  # neutral, except a collar bone: it lies as the input has it
+            for i, angle in collar.items():
+                aim[i] = angle[f]
             if posture is not None:  # the gist: each joint's intended angle, held firmly where it has no part in the movement
                 angles, weight, _ = posture
                 wn = np.maximum(wn, weight[:len(M.hv)])
@@ -326,12 +353,13 @@ def smooth_q(M, Q, sigma):
 # small natural variation and its own angle (a soft knee, a bent wrist) stay. Contacts and balance may move it, by as
 # little as they need.
 GIST_HZ, GIST_MIN, GIST_SHARE = 1.5, np.radians(15), .2
+STEP_GIST_HZ = 3.  # a step takes half a second: a slower path would drag the planted feet into it
 LEG_PLANE, LEG_PLANE_WEIGHT = ('hip_abd', 'hip_rot', 'ankle_inv'), 3.
 
 
 def gist(M, Q, fps):
     T = len(Q)
-    keep = max(int(T / fps * GIST_HZ), 1)
+    keep = max(int(T / fps * (STEP_GIST_HZ if getattr(M, 'stepping', ()) else GIST_HZ)), 1)
 
     def slow(x):
         F = np.fft.rfft(x, axis=0)
@@ -411,7 +439,9 @@ def schedule(M, P, fps, declared):
     pad = binary_closing(pad, np.ones((k, 1)))
     pad = binary_opening(pad, np.ones((k, 1)))
     on = pad[3 * k:-3 * k].copy()
-    on[:, on.mean(0) > .75] = True  # a support held almost throughout is held throughout
+    # a support held almost throughout is held throughout; a foot that steps is off it while it moves
+    stepping = np.array([g in getattr(M, 'stepping', ()) for _, g, *_ in M.points])
+    on[:, (on.mean(0) > .75) & ~stepping] = True
     groups = [g for _, g, *_ in M.points]
     for joint, surf, start, end in declared:
         g = GROUP_OF_JOINT.get(joint)
@@ -468,6 +498,9 @@ def support_polygon(pts):
     return H[:, :2], -H[:, 2]
 
 
+STEP_KEEP = .5
+
+
 def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
     """min |c - c_ref|^2 + w |c''|^2  s.t. c - h/(g + y'') c'' inside the support polygon (periodic, LIPM)."""
     T = len(com)
@@ -481,6 +514,24 @@ def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
     mass = M.m.body_subtreemass[M.bid['pelvis']]
     pulls = [] if J is None else [(F[idx], rr[idx]) for F, rr in cable_forces(M, J)]
     rows, ub = [], []
+    feet = {side: [i for i, pt in enumerate(M.points) if pt[0].startswith((side + '_heel', side + '_toe'))]
+            for side in ('left', 'right')} if getattr(M, 'stepping', ()) else {}
+    for side, other in (('left', 'right'), ('right', 'left')) if feet else ():
+        down, gone = on[idx][:, feet[side]].any(1), on[idx][:, feet[other]].any(1)
+        # as the other foot lifts, the weight's own momentum must carry it onto this one (its capture point): one
+        # foot can only brake, so a plan that arrives on the foot's edge never gets there
+        for k in np.flatnonzero(gone & down & ~np.roll(gone, -1) & np.roll(down, -1)):
+            stance = [i for i in feet[side] if on[idx[(k + 1) % n], i]]
+            pts = P[idx[(k + 1) % n], stance][:, [0, 2]]
+            A, b = support_polygon(pts)
+            z = np.zeros(n)
+            z[k] = 1
+            h = max(c[k, 1] - (P[idx[k], stance, 1].mean() - M.pt_r[stance].mean()), .05)
+            z += (np.eye(n)[(k + 1) % n] - np.eye(n)[k - 1]) / (2 * dt) * np.sqrt(h / 9.81)
+            mg = STEP_KEEP * (b - A @ pts.mean(0))
+            for a, bb, m_ in zip(A, b, mg):
+                rows.append(np.concatenate([a[0] * z, a[1] * z]))
+                ub.append(bb - m_)
     for k, t in enumerate(idx):
         ids = np.flatnonzero(on[t])
         if not len(ids):
@@ -490,7 +541,9 @@ def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
         pts = P[t, ids][:, [0, 2]]
         A, b = support_polygon(pts)
         inner = np.min(b - A @ pts.mean(0))
-        mg = min(margin, .5 * inner)
+        mg = np.full(len(b), min(margin, .5 * inner))
+        if getattr(M, 'stepping', ()):  # nothing but the stance foot catches it: the weight stays near its middle
+            mg = STEP_KEEP * (b - A @ pts.mean(0))
         z = np.zeros(n)
         z[k] = 1
         zmp = z - h / (9.81 + ydd[k]) * D[k]
@@ -500,9 +553,9 @@ def filter_com(M, com, P, on, fps, margin=.045, w=None, J=None):
             moment += -F[k, 1] * rr[k, [0, 2]] + F[k, [0, 2]] * (rr[k, 1] - level)
             down += F[k, 1]
         net = max(vert - down, .3 * vert)  # p = vert/net * (c - h c''/g) + moment/net
-        for a, bb in zip(A, b):
+        for a, bb, m_ in zip(A, b, mg):
             rows.append(vert / net * np.concatenate([a[0] * zmp, a[1] * zmp]))
-            ub.append(bb - mg - a @ moment / net)
+            ub.append(bb - m_ - a @ moment / net)
     if not rows:
         return com.copy(), dict(moved_mean_cm=0, moved_max_cm=0, violated=False)
     w = .01 if w is None else w
@@ -629,6 +682,14 @@ def build_reference(M, targets, fps, declared, axes=None):
         Qf = ik(M, targets, pins=pins, com=com, q0=Qc[0], axes=axes, posture=posture, com_w=20.)
         Qf = smooth_q(M, Qf, max(.05 * fps, .5))
         Pf, Jf, Cf = fk(M, Qf)
+    if M.on_back and getattr(M, 'stepping', ()):
+        # the hands hold a bar lying on the trunk: the arms keep their own angles, wherever balance takes the trunk
+        for side in ('left', 'right'):
+            a = M.ball[side][0]
+            arm = [*range(a, a + 4), *(q for q, (n, *_) in zip(M.hq, M.dofs) if n.startswith(side) and
+                                       any(x in n for x in ('elbow', 'forearm', 'wrist')))]
+            Qf[:, arm] = Qg[:, arm]
+        Pf, Jf, Cf = fk(M, Qf)
     info['moving_joints'] = moving
     info['com_target_left_cm'] = round(float(np.linalg.norm((Cf - com)[:, [0, 2]], axis=1).max()) * 100, 2)
     g2, _ = M.surface(Pf, M.pt_r)
@@ -641,4 +702,5 @@ def build_reference(M, targets, fps, declared, axes=None):
     info['ref_contact_gap_cm_p95'] = round(float(np.percentile(np.abs(g2[on]), 95)) * 100, 2) if on.any() else None
     info['ref_worst_penetration_cm'] = round(float(-g2.min()) * 100, 1)
     return dict(Q=Qf, P=Pf, J=Jf, com=Cf, on=on, info=info, contacts=sorted({M.points[i][0] for i in np.flatnonzero(on.any(0))}),
-                source_fit_cm=float(np.mean([np.linalg.norm(Jf[j] - targets[j], axis=1).mean() for j in targets]) * 100))
+                source_fit_cm=float(np.mean([np.linalg.norm(Jf[j] - targets[j], axis=1).mean() for j in targets
+                                             if not j.endswith('_collar')]) * 100))

@@ -9,6 +9,15 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 
+def runs_cyclic(mask: np.ndarray) -> list[np.ndarray]:
+    """Contiguous true frame indices, treating contact across the loop seam as one stance."""
+    if mask.all():
+        return [np.arange(len(mask))]
+    order = np.roll(np.arange(len(mask)), -int(np.argmin(mask)))
+    edges = np.flatnonzero(np.diff(np.r_[False, mask[order], False]))
+    return [order[a:b] for a, b in zip(edges[::2], edges[1::2])]
+
+
 def sole_pitch(side: str) -> float:
     """Ankle->toe pitch (radians) of a flat sole, from the native foot's heel and toe."""
     from .physics.native_foot import load_native_feet

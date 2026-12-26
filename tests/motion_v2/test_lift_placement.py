@@ -4,11 +4,12 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from exercise_motion_v2.contracts import SMPL_NAMES
-from exercise_motion_v2.dynamics import align
-from exercise_motion_v2.dynamics import clear_of_body, implement_in_body, squared
+from exercise_motion_v2.dynamics import align, body_heading, clear_of_body, implement_in_body
 from exercise_motion_v2.dynamics.scene import _levelled
-from exercise_motion_v2.dynamics.simulate import _rebound
-from exercise_motion_v2.physics.grip import palm_center
+from exercise_motion_v2.dynamics.simulate import _rebound, square_room
+from exercise_motion_v2.implements import square_to_axis
+from exercise_motion_v2.physics.grip import Handle, palm_center
+from exercise_motion_v2.render.equipment import equipment_constraints
 from exercise_motion_v2.physics.grip_held import select_held
 from exercise_motion_v2.physics.hold import hold_bar
 
@@ -76,10 +77,59 @@ def test_a_shaft_through_the_head_is_measured():
     assert implement_in_body(points, SMPL_NAMES, ahead, [bar]) == 0.
 
 
-def test_the_body_is_turned_back_to_the_heading_it_was_squared_to():
-    reference = standing(4)
-    made = reference @ Rotation.from_euler("y", 9, degrees=True).as_matrix().T
-    np.testing.assert_allclose(made @ squared(made, reference, SMPL_NAMES), reference, atol=1e-6)
+def test_an_askew_body_is_squared_by_its_left_right_line():
+    made = standing(4) @ Rotation.from_euler("y", 9, degrees=True).as_matrix().T
+    squared = made @ square_to_axis(body_heading(made, NAMES, True)).T
+    np.testing.assert_allclose(squared, standing(4), atol=1e-6)
+
+
+def test_fixed_equipment_stands_square_to_the_room_and_a_real_diagonal_stays():
+    fit = standing(4)
+    ix = {name: i for i, name in enumerate(NAMES)}
+    hands = fit[:, ix["right_wrist"]].mean(0)
+
+    def room(degrees):
+        turn = Rotation.from_euler("y", degrees, degrees=True)
+        pose = list(turn.apply([.3, .4, 0.])) + list(turn.as_quat())
+        spec = {"objects": [
+            {"kind": "BENCH", "supportJoints": ["spine3"], "poses": [pose]},
+            {"kind": "CABLE", "poses": [list(hands) + [0, 0, 0, 1]],
+             "tetherAnchor": list(hands + turn.apply([0., .5, 1.2]))}]}
+        square_room(spec, fit, ix, np.eye(3))
+        bench, cable = spec["objects"]
+        across = Rotation.from_quat(bench["poses"][0][3:]).apply([0., 0., 1.])
+        out = np.array(cable["tetherAnchor"]) - hands
+        return np.degrees([np.arctan2(across[0], across[2]), np.arctan2(out[0], out[2])])
+
+    np.testing.assert_allclose(room(9.), [0., 0.], atol=1e-6)
+    np.testing.assert_allclose(room(35.), [35., 35.], atol=1e-6)
+
+
+def test_rack_posts_are_square_even_when_the_held_bar_is_askew():
+    points = standing(4)
+    center = points[:, at("spine3")]
+    half = Rotation.from_euler("y", 9., degrees=True).apply([0., 0., .3])
+    bar = Handle(center - half, center + half, center)
+    result = equipment_constraints(points, NAMES, equipment=("BARBELL", "RACK"), handles={"bar": bar},
+                                   pads=[], floor_y=0.)
+    held, rack = result["scene"]["objects"]
+    posts = [p["start"] for p in rack["parts"]]
+    np.testing.assert_allclose(np.subtract(*posts), [0., 0., -1.1], atol=1e-9)
+    axis = Rotation.from_quat(held["poses"][0]["quaternionXYZW"]).apply([1., 0., 0.])
+    np.testing.assert_allclose(axis, half / .3, atol=1e-9)
+
+
+def test_paired_anchors_are_squared_after_following_the_hands_into_the_simulation():
+    anchors = np.array([[0., 3., -.2], [0., 3., .2]])
+    shifts = np.array([[.01, 0., 0.], [.04, 0., 0.]])
+    scene = {"objects": [{"kind": "RINGS", "tetherAnchor": a.tolist()} for a in anchors],
+             "anchor_shift": shifts.tolist()}
+    turn = Rotation.from_euler("y", 8., degrees=True).as_matrix()
+    moved = anchors @ turn.T + shifts
+    square_room(scene, standing(4), {}, turn)
+    made = anchors @ turn.T + scene["anchor_shift"]
+    np.testing.assert_allclose(made.mean(0), moved.mean(0))
+    np.testing.assert_allclose(made[1] - made[0], [0., 0., np.linalg.norm(moved[1] - moved[0])], atol=1e-9)
 
 
 def test_only_a_nearly_level_back_pad_is_made_flat():
