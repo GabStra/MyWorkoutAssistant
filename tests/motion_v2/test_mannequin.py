@@ -34,6 +34,15 @@ def test_trunk_spheres_end_where_the_drawn_trunk_does(body):
         assert r - pos[2] == pytest.approx(mesh.reach(parts, anchor, (0, 0, -1)) - anchor[2], abs=1e-9)
 
 
+@pytest.mark.parametrize("name,part", (("pelvis_ml", "hips"), ("ridge_l", "torso")))
+def test_the_furthest_drawn_point_of_the_back_has_a_sphere(body, name, part):
+    sk, mesh = body
+    pos, r = {n: (pos, r) for n, _, _, pos, r in humanoid.contact_points(sk, mesh)}[name]
+    v = mesh.parts[part][0]
+    assert pos[1] == pytest.approx(v[v[:, 2].argmin(), 1])
+    assert pos[2] - r == pytest.approx(v[:, 2].min(), abs=.002)
+
+
 def test_a_resting_joint_stands_as_high_as_its_drawn_limb_is_deep(body):
     sk, mesh = body
     joints = np.array([list(sk.p.values())])
