@@ -40,12 +40,16 @@ def table(P,grips):
 def cost(Q,P,Pim,scale,depth):
     d=np.linalg.norm((Q-P)@Pim.T,axis=-1)/scale
     return float(np.sqrt((d**2).mean())),float(d.max()),float(np.sqrt((((Q-P)@depth)**2).mean()))
-def plan(P,grips,Pim,scale,depth,lateral,skip=()):
+def plan(P,grips,Pim,scale,depth,lateral,skip=(),plumbed=()):
+    """``plumbed``: joints held plumb somewhere on their path. A straight path through such a place has its lean from
+    where its two ends are seen: turning it about its middle moves both, the plumb one is held back, and the path bends
+    into a hook."""
     E=ends(P,grips); info={n:path(x) for n,(_,x) in E.items()}; mirror=np.ones(3); mirror[lateral]=-1
     want={}; why={}; goal={}
     for n,(kind,v,ext) in info.items():
         if not moving(n,ext): continue
         if kind=='free': why[n]='left: path is neither a line nor a plane'; continue
+        if kind=='line' and set(E[n][0])&set(plumbed): why[n]='left: a free weight seen plumb on it, so its lean is as seen'; continue
         want[n]=v
     pairs=set()
     # mirrored limbs share one direction, so their paths come out mirrored/parallel

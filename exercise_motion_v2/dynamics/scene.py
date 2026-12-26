@@ -8,6 +8,7 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 G = 9.81
 # Collision bits, same convention as the physics prototype: body 2 (arms 8, conaffinity 1),
@@ -48,6 +49,8 @@ def mquat(R):
 def _geom(tag, **kw):
     return ET.Element(tag, {k: str(v) for k, v in kw.items()})
 
+
+FLAT_DEG = 10.  # a back pad no further than this from level is flat
 
 class Scene:
     """``merge(xml)`` injects the scene into a humanoid MJCF; ``place(model, data)`` seats implements."""
@@ -317,6 +320,22 @@ def room_fixtures(equipment, joints, names, floor):
     return fixed, floor
 
 
+def is_level(normal) -> bool:
+    return float(normal[1]) >= np.cos(np.radians(.5))
+
+
+def _levelled(quaternion) -> np.ndarray:
+    """A back pad within ``FLAT_DEG`` of level is a flat bench: the tilt is the camera's gravity error, no inclined
+    bench starts that low. Turned about its own top centre."""
+    turn = Rotation.from_quat(quaternion)
+    normal = turn.apply([0., 1., 0.])
+    tilt = np.arccos(np.clip(normal[1], -1., 1.))
+    axis = np.cross(normal, [0., 1., 0.])
+    if not 0 < tilt <= np.radians(FLAT_DEG):
+        return np.asarray(quaternion, float)
+    return (Rotation.from_rotvec(axis / np.linalg.norm(axis) * tilt) * turn).as_quat()
+
+
 def spec_from_payload(payload: dict, names, joints, *, equipment, bar_position, ground_contact, stands: bool,
                       load_kg: float | None = None, bar_kg: float | None = None) -> dict:
     """The plain spec of a candidate, from its render payload: geometry is exactly what the player draws, moved back
@@ -329,6 +348,8 @@ def spec_from_payload(payload: dict, names, joints, *, equipment, bar_position, 
     for o in scene.get('objects', ()):
         o = dict(o)
         o['poses'] = [list(np.asarray(p['translation']) - shift) + list(p['quaternionXYZW']) for p in o['poses']]
+        if o['kind'] == 'BENCH' and 'spine3' in (o.get('supportJoints') or ()):
+            o['poses'] = [p[:3] + list(_levelled(p[3:])) for p in o['poses']]
         if o.get('tetherAnchor') is not None:
             o['tetherAnchor'] = list(np.asarray(o['tetherAnchor']) - shift)
         objects.append(o)

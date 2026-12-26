@@ -399,7 +399,9 @@ def _prepare(a, row: dict, entry_base: dict, backends: dict) -> dict | None:
         if not review.passed:
             row["sourceReview"] = review.status
             failed = ", ".join(key for key, value in review.criteria.items() if not value)
-            raise ValueError(f"source review {review.status}: {failed} {review.reason}".strip())
+            # a review that could not run is a processing error, not a verdict on the video
+            error = RuntimeError if review.status == "unavailable" else ValueError
+            raise error(f"source review {review.status}: {failed} {review.reason}".strip())
         row["sourceReview"] = "passed"
     if phase == "ask":
         row["asked"] = {"run": a.run, "support": _support_answer(a, registration, video, clock)}
@@ -668,6 +670,9 @@ def prepare(a: argparse.Namespace, backends: dict) -> tuple[dict, list[dict]]:
                 save()
                 break
         except (ClientError, OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
+            if resources.is_out_of_memory(exc):  # says nothing about this video: stop, do not try a worse one
+                save()
+                raise
             # One bad source must not end the batch; it is retried on the next invocation.
             state["failures"][key] = f"{type(exc).__name__}: {exc}"
             state["clips"].pop(key, None)
@@ -687,6 +692,11 @@ def command(a: argparse.Namespace) -> int:
             return _generate(a)
     except ClientError as exc:
         print(f"vision model unavailable: {exc}", file=sys.stderr)
+        return EXIT_REJECTED
+    except RuntimeError as exc:
+        if not resources.is_out_of_memory(exc):
+            raise
+        print(f"out of GPU memory, no video was judged; run again: {exc}", file=sys.stderr)
         return EXIT_REJECTED
 
 
@@ -776,8 +786,9 @@ MEASURED_CONTRACT = "contract.measured.json"
 def _measured(a, contract: dict, clips: list[dict]) -> tuple[Path, dict, list[dict]]:
     """The contract with the regions the selected cut moves, its file, and ``clips`` pointing at it."""
     pose = json.loads(Path(clips[0]["registration_path"]).read_text())["pose"]
+    frames, aspect = pose["frames"], pose["imageWidth"] / pose["imageHeight"]
     updated = contract if contract.get("completionMode") == "stable_hold" else \
-        movement.apply(contract, movement.measure(pose["frames"], pose["imageWidth"] / pose["imageHeight"]))
+        movement.apply(contract, movement.measure(frames, aspect), movement.hand_travel(frames, aspect))
     path = a.out_dir / MEASURED_CONTRACT
     path.write_text(json.dumps(updated, indent=2), encoding="utf-8")
     declared, moving = contract.get("primaryMovingRegions"), updated.get("primaryMovingRegions")

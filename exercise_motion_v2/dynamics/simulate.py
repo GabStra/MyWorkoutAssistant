@@ -9,6 +9,7 @@ from ..contracts import SMPL_NAMES
 from ..physics.clearance import drawn_body
 from ..physics.drawn_body import _surface_samples
 from .control import simulate
+from .scene import is_level
 from .humanoid import ANCHOR_AT, ANCHOR_RADIUS, DRAWN_DEPTH, FIXTURES, GROUP_OF_JOINT, Model, Skeleton, vec
 from .reference import build_reference, fk
 
@@ -78,6 +79,7 @@ def fit_pads(M, spec, J, ix):
         g.set('size', vec(wide))
         k = mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_GEOM, g.get('name'))
         M.m.geom_pos[k], M.m.geom_size[k] = c, wide
+        _rebound(M.m, k)
         M.pad_fit.append(dict(pad=o.get('surfaceId'), lifted_cm=round(100 * lift, 1), widened_cm=np.round(200 * (wide - half)).tolist()))
 
 
@@ -162,6 +164,15 @@ def drawn_samples(M, Q):
     return out
 
 
+def _rebound(m, geom):
+    """Tell collision detection where a pad moved or grown after compiling now is. Its bounds, and the tree built over
+    them, date from compiling: contacts beyond them were only found once a limb was centimetres deep, and threw it."""
+    half = m.geom_size[geom]
+    m.geom_rbound[geom] = np.linalg.norm(half)
+    m.geom_aabb[geom] = [0, 0, 0, *half]
+    m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_MIDPHASE
+
+
 def settle_pads(M, spec, Q, limit=None):
     """body and supports are decided together: each pad is laid against the drawn surface of what it carries, so it
     touches and does not cut in. A pad that carries the back also takes the back's angle: trunk and head both rest."""
@@ -203,7 +214,7 @@ def settle_pads(M, spec, Q, limit=None):
                 out.append(float((d[over] @ m).min()) if over.any() else None)
             return out, turn
         angle = 0.
-        if len(groups) == 2 and all(x is not None for x in lowest(0.)[0]):
+        if len(groups) == 2 and all(x is not None for x in lowest(0.)[0]) and not is_level(n):  # a flat bench stays flat
             tries = np.radians(np.arange(-25, 25.01, .25))
             miss = [abs(a[0] - a[1]) if None not in a else np.inf for a in (lowest(t)[0] for t in tries)]
             angle = float(tries[int(np.argmin(miss))])
@@ -221,6 +232,7 @@ def settle_pads(M, spec, Q, limit=None):
         g.set('quat', vec(q))
         k = mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_GEOM, g.get('name'))
         M.m.geom_pos[k], M.m.geom_quat[k] = c2, q
+        _rebound(M.m, k)
         M.pad_settle.append(dict(pad=o.get('surfaceId'), turned_deg=round(float(np.degrees(angle)), 1), moved_cm=round(float(min(low)) * 100, 1)))
 
 

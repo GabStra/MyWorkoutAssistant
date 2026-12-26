@@ -130,11 +130,16 @@ def separating_direction(points, names, choice, centre, fps: float, *, loop: boo
     """
     gaps = obstacle_gaps(points, names, choice.handles, choice.kind == "BARBELL")
     normals = body_normals(points, names)
-    chest = points[:, names.index("spine3")]
-    up = chest - points[:, names.index("pelvis")]
+    shoulders = .5 * (points[:, names.index("left_shoulder")] + points[:, names.index("right_shoulder")])
+    up = points[:, names.index("neck")] - points[:, names.index("pelvis")]
     up /= np.maximum(np.linalg.norm(up, axis=1, keepdims=True), 1e-9)
-    offset = centre - chest
-    if np.median(np.sum(offset * normals[:, 0], axis=1)) < 0 and np.median(np.sum(offset * up, axis=1)) > -.05:
+    ahead = np.cross(up, points[:, names.index("right_hip")] - points[:, names.index("left_hip")])
+    ahead /= np.maximum(np.linalg.norm(ahead, axis=1, keepdims=True), 1e-9)
+    offset = centre - shoulders
+    # Which side the bar is on is told by the frames where it is closest to the body; far from it (pressed overhead,
+    # it is often a little behind the shoulders) says nothing about the side it passes the head on.
+    near = gaps.min(axis=1) <= np.percentile(gaps.min(axis=1), 25)
+    if np.median(np.sum(offset * ahead, axis=1)[near]) < 0 and np.median(np.sum(offset * up, axis=1)[near]) > -.2:
         normals = -normals
     deepest = gaps.argmin(axis=1)
     direction = normals[np.arange(len(points)), deepest]

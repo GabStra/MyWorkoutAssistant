@@ -106,18 +106,24 @@ def _held(family, key, handle, count, shift):
     return item
 
 
-def _rack(bar, floor_y, shift):
-    """Two uprights just behind the bar's first position. Scenery only; physics never loads it."""
+def _rack(bar, points, names, floor_y, shift):
+    """Two uprights beside where the bar is set down. Scenery only; physics never loads it."""
     center, axis = bar.center[0], bar.end[0] - bar.start[0]
     across = axis * [1., 0., 1.]
     across /= np.linalg.norm(across)
-    behind = np.cross([0., 1., 0.], across) * .25
+    behind, top_y = np.cross([0., 1., 0.], across) * .25, center[1] + .1
+    trunk = np.median(points[:, names.index("neck")] - points[:, names.index("pelvis")], axis=0)
+    if abs(trunk[1]) < .5 * np.linalg.norm(trunk):
+        # lying: the bar is set down where the arms are straight, on hooks a little toward the head; uprights beside
+        # the first position would stand next to the chest and hold nothing
+        center = bar.center[np.argmax(bar.center[:, 1])]
+        behind, top_y = trunk * [1., 0., 1.] / np.linalg.norm(trunk * [1., 0., 1.]) * .12, center[1] - .03
     parts = []
     for sign in (-1, 1):
         foot = center + across * .55 * sign + behind
         foot[1] = floor_y + POST_RADIUS
         top = foot.copy()
-        top[1] = center[1] + .1
+        top[1] = top_y
         parts.append(_cylinder(foot + shift, top + shift, POST_RADIUS))
     still = dict(translation=[0., 0., 0.], quaternionXYZW=[0., 0., 0., 1.])
     return dict(kind="RACK", contacts={}, parts=parts, poses=[still])
@@ -178,7 +184,7 @@ def equipment_constraints(points, names, *, equipment, handles, pads, floor_y, v
         lambda side: _dumbbell(side, handles[side], len(points), shift))
     objects = [build(side) for side in sorted(handles)]
     if "RACK" in kinds:
-        objects.append(_rack(handles["bar"], floor_y, shift))
+        objects.append(_rack(handles["bar"], points, names, floor_y, shift))
     if "WEIGHTVEST" in kinds:
         if vest is None:  # its shape follows the torso, which the caller owns
             raise ValueError("a weight vest needs the torso's shape")

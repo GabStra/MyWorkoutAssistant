@@ -17,6 +17,7 @@ from exercise_motion_v2.discovery.prefilter import score_window
 from exercise_motion_v2.discovery.queries import build_queries
 from exercise_motion_v2.discovery.review import search_sources
 from exercise_motion_v2.discovery.segments import candidate_windows, motion_intervals
+from exercise_motion_v2.resources import is_out_of_memory
 
 
 def list_sources(name: str, contract: dict | None = None) -> list[Source]:
@@ -55,6 +56,8 @@ def screener(contract: dict | None, seen: dict | None = None) -> Callable[[Path]
             try:
                 seen[str(video)] = screen_video(video, view)
             except (ClientError, OSError, ValueError, RuntimeError) as exc:
+                if is_out_of_memory(exc):  # ranking it as unscreened could deliver a worse video
+                    raise
                 print(f"warning: {Path(video).name}: not screened: {exc}", file=sys.stderr)
                 return None
         return seen[str(video)]
