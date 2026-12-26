@@ -11,6 +11,7 @@ from ..physics.drawn_body import _surface_samples
 from .control import simulate
 from .scene import is_level
 from .humanoid import DRAWN_DEPTH, FIXTURES, GROUP_OF_JOINT, Model, Skeleton, vec
+from . import hands
 from .reference import build_reference, fk
 
 DT = .0005  # s, simulation step
@@ -272,8 +273,10 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
     for o in spec['objects']:  # what each drawn pad carries
         declared += [(j, o.get('surfaceId', 'pad'), 0, len(J) - 1) for j in o.get('supportJoints') or ()]
 
+    flat = ()
+
     def model(radii=None):
-        M = Model(sk, floor_y, spec, R, dt=DT, radii=radii)
+        M = Model(sk, floor_y, spec, R, dt=DT, radii=radii, flat_hands=flat)
         fit_pads(M, spec, J, ix)
         implement_axes(M, spec, R)
         M.bearing = bearing
@@ -281,6 +284,11 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
                       for limb in o['contacts']}
         return M
     M = model()
+    reach_deg = None
+    flat = hands.resting_hands(M, spec, bearing, targets)
+    if flat:  # before anything is solved: these are part of what the body is asked to do
+        targets, reach_deg = hands.lay_flat(M, targets, flat)
+        M = model()
     # the body is as thick where it rests as it is drawn
     radii = drawn_radii(M, build_reference(M, targets, fps, declared, axes=M.axes))
     if radii:
@@ -292,6 +300,8 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
         for _ in range(2):
             settle_pads(M, spec, build_reference(M, targets, fps, declared, axes=M.axes)['Q'])
     M.spec = spec
+    if flat:
+        M.assumed.append(f"ASSUMED {' and '.join(flat)} hand: flat on its support; body turned {reach_deg:.0f} deg to reach it")
     return M, targets, fps, declared
 
 

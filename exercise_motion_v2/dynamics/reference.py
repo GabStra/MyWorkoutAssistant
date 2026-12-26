@@ -7,7 +7,7 @@ from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation as Rot
 
 from .humanoid import FOOT_PITCH, GROUP_OF_JOINT, TWIST_LIMIT, frame, mquat
-from . import statics
+from . import hands, statics
 
 # the input's spine follows the observed spine: it is tracked; the pull to neutral only fills what positions leave open
 IKW = dict(pelvis=1., spine1=2., spine2=2., spine3=2., neck=.7, head=.35)
@@ -170,6 +170,13 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
                 mujoco.mj_jac(m, d, None, Jr, d.xpos[k_], k_)
                 A.append(.5 * np.cross(Jr.T, across)[:, 1][None])
                 b.append(np.atleast_1d(.5 * -across[1]))
+            for side in M.flat_hands:  # palm down: the hand's inward side faces its support
+                k_ = M.bid[side + '_hand']
+                up_ = d.xmat[k_].reshape(3, 3)[:, 0] * (1 if side == 'left' else -1)
+                Jr = np.zeros((3, nv))
+                mujoco.mj_jac(m, d, None, Jr, d.xpos[k_], k_)
+                A.append(.5 * np.array([[0, -up_[2], up_[1]], [up_[2], 0, -up_[0]], [-up_[1], up_[0], 0]]).T @ Jr)
+                b.append(.5 * np.cross(up_, [0, 1., 0]))
             if axes is not None:  # implements keep the orientation they have in the source (forearm rotation)
                 for name, local, *_ in M.implement_draw:
                     if name not in axes:
@@ -468,6 +475,8 @@ def build_reference(M, targets, fps, declared, axes=None):
     Qg, weight, ball_weight, moving = gist(M, Q, fps)
     P, J, C = fk(M, Q)
     on, gap, nrm = schedule(M, P, fps, declared)  # supports: what the observation shows
+    for side in M.flat_hands:
+        on[:, hands.palm_points(M, side)] = True
     M.anchor_report = None
     if M.straps:  # the anchors are not in the picture: they are where the observed movement is possible from
         anchors, M.anchor_report = statics.solve_anchors(M, P, nrm, on, J, C, fps)

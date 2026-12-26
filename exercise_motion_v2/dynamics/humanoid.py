@@ -10,6 +10,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation as Rot
 
 from ..physics.native_foot import load_native_feet
+from .hands import EXTENSION_DEG
 from .scene import build_scene, mquat  # supports and implement shapes
 
 BODY_KG = 73.0
@@ -217,10 +218,12 @@ def pad_box(pos, size, quat, down=False):
 
 
 class Model:
-    def __init__(self, sk, floor_y, spec=None, R=None, dt=0.002, radii=None):
+    def __init__(self, sk, floor_y, spec=None, R=None, dt=0.002, radii=None, flat_hands=()):
         """src: (source joints0 per name) frame the spec was built from, to mount trunk-carried loads.
-        radii: {contact point: radius} replacing the defaults (``simulate.drawn_radii``)."""
+        radii: {contact point: radius} replacing the defaults (``simulate.drawn_radii``).
+        flat_hands: sides whose hand rests palm down and bears weight (``hands``)."""
         self.sk, self.floor_y, p = sk, floor_y, sk.p
+        self.flat_hands = tuple(flat_hands)
         self.padded = spec is not None and any(o['kind'] == 'BENCH' for o in spec['objects'])  # something to lie or lean on
         carried = {j for o in (spec['objects'] if self.padded else ()) for j in o.get('supportJoints') or ()}
         self.points = contact_points(sk, self.padded, [s for s in ('left', 'right') if s + '_knee' in carried])
@@ -249,6 +252,8 @@ class Model:
                         axis = np.array(axis, float)
                         if side == 'right' and (name in MIRROR or (gname == 'hip' and name == 'rot') or (gname == 'wrist' and name == 'flex')):
                             axis = -axis
+                        if gname == 'wrist' and name == 'flex' and side in self.flat_hands:
+                            lo = -EXTENSION_DEG
                         jn = f'{body}_{gname}_{name}'
                         ET.SubElement(elem, 'joint', name=jn, type='hinge', axis=vec(axis), range=f'{lo} {hi}',
                                       limited='true', armature='.02', solreflimit='.01 1')
