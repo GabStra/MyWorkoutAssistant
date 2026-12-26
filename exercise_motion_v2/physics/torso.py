@@ -184,3 +184,36 @@ def torso_shell(points, names, *, dims=None, axes=None) -> np.ndarray:
             smooth.append(hi)
     smooth.append(rings[-1])
     return np.concatenate([*smooth, apex[:, None]], axis=1)
+
+
+def upper_back_mount(points, names, radius):
+    """Shaft centre tangent to the ridge where the upper chest meets the traps."""
+    shell = torso_shell(points, names)
+    # Posterior corners on the rings immediately below, at and above the shoulder line.
+    ridge = shell[:, 7 * 8:10 * 8].reshape(len(points), 3, 8, 3)[:, :, 5:7].mean(axis=2)
+    below, contact, above = ridge.transpose(1, 0, 2)
+    ix = joint_index(names)
+    across = points[:, ix["left_shoulder"]] - points[:, ix["right_shoulder"]]
+    rear = np.cross(points[:, ix["neck"]] - points[:, ix["pelvis"]], across)
+    lower = unit(np.cross(contact - below, across), rear)
+    upper = unit(np.cross(above - contact, across), rear)
+    return contact + radius * unit(lower + upper, lower)
+
+
+def upper_back_correction(points, names, bar, radius):
+    """Shortest translation from a rigid shaft to the deforming posterior shoulder surface."""
+    shell = torso_shell(points, names)
+    back = shell[:, 6 * 8:10 * 8].reshape(len(points), 4, 8, 3)[:, :, 5:7]
+    # Project both posterior edges into the plane perpendicular to the shaft.
+    axis = bar[:, None, None, 3:]
+    delta = back - bar[:, None, None, :3]
+    projected = delta - axis * dot(delta, axis)
+    start, edge = projected[:, :-1], np.diff(projected, axis=1)
+    t = np.clip(-dot(start, edge) / np.maximum(dot(edge, edge), 1e-12), 0., 1.)
+    offsets = (start + t * edge).reshape(len(points), -1, 3)
+    distances = np.linalg.norm(offsets, axis=-1)
+    nearest = np.arange(len(points)), distances.argmin(axis=1)
+    # A shaft centre on the surface is buried by its full radius.
+    if np.any(distances[nearest] < 1e-12):
+        raise ValueError("bar axis intersects the upper back")
+    return offsets[nearest] * (1. - radius / distances[nearest])[:, None]

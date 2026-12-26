@@ -153,6 +153,7 @@ def test_numpy_gate_outcomes_serialize_as_true_booleans_and_strings_are_refused(
 def test_approved_contract_drives_execution_and_accessories_before_reconstruction(tmp_path):
     row = json.loads(PAIR.read_text())[0]
     contract = json.loads(Path(row["contact_path"]).read_text())["exerciseMotionContract"]
+    contract["requiredPhases"] = ["step_lateral", "push_return_to_start"]
     contract_path = tmp_path / "contract.json"
     contract_path.write_text(json.dumps(contract))
     bench = contract["motionContext"]["requiredAccessories"][0]["id"]
@@ -161,6 +162,8 @@ def test_approved_contract_drives_execution_and_accessories_before_reconstructio
     manifest = tmp_path / "input.json"
     manifest.write_text(json.dumps([entry]))
     (clip,), _ = load_clips(manifest)
+    assert clip.lateral_step and clip.required_phases == tuple(contract["requiredPhases"])
+    assert not replace(clip, required_phases=("step_forward",)).lateral_step
     assert clip.execution == Execution(**row["execution"])
     assert clip.equipment == tuple(row["equipment"]) and clip.contract_sha
     del entry["raw_motion_path"]

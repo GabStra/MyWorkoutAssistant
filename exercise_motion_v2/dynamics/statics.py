@@ -6,6 +6,7 @@ from scipy.optimize import nnls
 
 from .solver import proxsuite
 
+STRAP_HEADROOM_M = .50  # inferred rig, including ring diameter and free strap above the highest grip
 MU = .9 * .8 / np.sqrt(2)  # the controller's friction pyramid, with a little margin
 G = np.array([0, -9.81, 0.])
 
@@ -96,11 +97,13 @@ def solve_anchors(M, P, nrm, on, J, C, fps):
     acc = accel(C, fps)
     hands = [hand(J, s['body']) for s in M.straps]
     base = np.array([s['anchor'] for s in M.straps])
-    y = float(np.mean([h[:, 1].mean() for h in hands]))
+    # Fit the unseen rig horizontally. Letting height compete on force residual alone
+    # sends the inferred suspension points arbitrarily far above the hands.
+    height = max(h[:, 1].max() for h in hands) + STRAP_HEADROOM_M
 
-    def place(dx, dz, H):
+    def place(dx, dz):
         a = base + [dx, 0, dz]
-        a[:, 1] = y + H
+        a[:, 1] = height
         return a
 
     def cost(x):
@@ -108,11 +111,10 @@ def solve_anchors(M, P, nrm, on, J, C, fps):
         length = float(np.mean([np.std(np.linalg.norm(h - ai, axis=1)) for h, ai in zip(hands, a)]))
         res = residual(M, P, nrm, on, J, C, acc, frames, a)
         # balance first, then the strap keeping its observed length, then staying near the drawn guess
-        return float(np.sqrt((res ** 2).mean()) * 4 + length * 2 + .005 * (abs(x[0]) + abs(x[1])) + .002 * abs(x[2] - 1.5))
+        return float(np.sqrt((res ** 2).mean()) * 4 + length * 2 + .005 * (abs(x[0]) + abs(x[1])))
 
-    best = min(((x, z, H) for H in (1.2, 1.8, 2.4) for x in np.arange(-1.6, 1.61, .2) for z in np.arange(-.6, .61, .2)), key=cost)
-    best = min(((best[0] + i, best[1] + j, best[2] + k) for i in np.arange(-.15, .16, .05) for j in np.arange(-.1, .11, .1)
-                for k in (-.3, 0, .3) if 1.2 <= best[2] + k <= 2.6), key=cost)
+    best = min(((x, z) for x in np.arange(-1.6, 1.61, .2) for z in np.arange(-.6, .61, .2)), key=cost)
+    best = min(((best[0] + i, best[1] + j) for i in np.arange(-.15, .16, .05) for j in np.arange(-.1, .11, .1)), key=cost)
     anchors = place(*best)
     before, after = residual(M, P, nrm, on, J, C, acc, frames, base), residual(M, P, nrm, on, J, C, acc, frames, anchors)
     return anchors, dict(moved_cm=np.round(100 * (anchors - base)).tolist(), unbalanced_before=round(float(before.max()), 3),

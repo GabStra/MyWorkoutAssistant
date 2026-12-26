@@ -9,6 +9,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .cycle import Cycle, ENDPOINT_GAP_BODY_RATIO, body_scale, phase_bands, smoothed_velocity, whole_clip_cycle
+
 STILL_TORSOS = 0.1      # an ankle ranging less than this over STILL_WINDOW_S is standing
 STILL_WINDOW_S = 0.34
 PLACE_S = 0.3           # a standing stretch shorter than this is a turn of the motion, not a place
@@ -115,3 +117,29 @@ def steps_of(times, joints, names) -> Steps | None:
     spans = np.linalg.norm(hips.mean(axis=1) - shoulders.mean(axis=1), axis=-1)
     spans = spans[np.isfinite(spans)]
     return find_steps(times, ankles, hips, float(np.median(spans))) if len(spans) else None
+
+
+def settled_step(track, fps: float) -> Cycle | None:
+    """A full step out and back, cut at the slowest pose in each surrounding home stance.
+
+    A retained reconstruction can have partial neighbouring steps at its ends. Never cut a
+    moving foot or offer a shorter cycle contained entirely in the wide stance.
+    """
+    if len(track.stepping) != 1 or not track.observed_contact:
+        return None
+    planted = track.observed_contact.get(track.stepping[0])
+    if planted is None or len(stances := _runs(planted)) != 3:
+        return None
+    points, names = track.joints, track.joint_names
+    speed = np.linalg.norm(smoothed_velocity(points, fps), axis=-1).mean(axis=1)
+    first, away, last = (a + int(np.argmin(speed[a:b])) for a, b in stances)
+    width = points[:, names.index("left_foot")] - points[:, names.index("right_foot")]
+    tolerance = ENDPOINT_GAP_BODY_RATIO * body_scale(points, names)
+    if (np.linalg.norm(width[first] - width[last]) > tolerance
+            or np.linalg.norm(width[first] - width[away]) <= tolerance):
+        return None
+    window = points[first:last + 1]
+    if len(window) == len(points) or phase_bands(window[:, names.index("pelvis"), 1]) != ["high", "low", "high"]:
+        return None
+    cycle = whole_clip_cycle(window, names, fps)
+    return Cycle(first, last + 1, cycle.score, cycle.endpoint_gap_m)

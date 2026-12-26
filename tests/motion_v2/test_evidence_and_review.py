@@ -388,6 +388,19 @@ def test_stationary_stance_needs_feet_that_can_stand():
         assert built["bilateralExecution"]["stance"] == stance
 
 
+def test_seated_forward_lean_is_distinct_from_an_upright_seat():
+    foot = dict(part="foot", count="both", on="floor", onBodyPart="none", role="bears", when="throughout")
+    built = definition.build_contract(EXERCISE, {**reply(), "startPosition": "seated_hinged",
+                                                 "endPosition": "seated", "stance": "stationary_bilateral",
+                                                 "completionMode": "return_to_start", "contacts": [foot]})
+    assert built["startPoseConstraints"]["torsoOrientation"] == "hinged"
+    assert built["endPoseConstraints"]["torsoOrientation"] == "upright"
+    assert built["bilateralExecution"]["stance"] == "stationary_bilateral"
+    for pose in ("startPoseConstraints", "endPoseConstraints"):
+        assert built[pose]["supportMode"] == "seated"
+        assert built[pose]["kneeState"] == "flexed"
+
+
 def test_plan_cues_reach_the_draft():
     plan = {"equipments": [], "exerciseDefinitions": [{"id": "e1", "name": "Crunch", "exerciseType": "WEIGHT",
             "planningProfile": {"inferred": {"setupCue": "Kneel below the pulley."}, "sourced": {}}}]}

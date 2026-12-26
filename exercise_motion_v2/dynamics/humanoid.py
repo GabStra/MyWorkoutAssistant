@@ -11,8 +11,9 @@ from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation as Rot
 
 from ..physics.drawn_body import DrawnBody, _surface_samples
-from ..mannequin import BODY_KG, MASS_PERCENT, SHOULDER_WIDENING
+from ..mannequin import BODY_KG, MASS_PERCENT, PROFILES, SHOULDER_WIDENING
 from ..physics.native_foot import load_native_feet, native_foot_payload
+from ..physics.torso import upper_back_mount
 from .hands import EXTENSION_DEG
 from .rig import frame_of
 from .scene import build_scene, mquat  # supports and implement shapes
@@ -185,7 +186,7 @@ def drawn_depths(sk, mesh):
     return out
 
 
-def contact_points(sk, mesh, kneels=(), anchored=(), seated=False):
+def contact_points(sk, mesh, kneels=(), anchored=(), seated=False, supported_hips=()):
     """Body-surface spheres (name, limb group, body, position in rest frame, radius) lying on the drawn mesh.
 
     Each is placed along its outward direction so that its surface there IS the drawn one. A side that kneels on a
@@ -259,6 +260,13 @@ def contact_points(sk, mesh, kneels=(), anchored=(), seated=False):
                         mesh.reach([side + '_shin'], centre, front)))
     if seated:
         add('pelvis_s', 'pelvis', 'pelvis', p['pelvis'], ['hips'], (0, -1, 0), .045)
+    # A bench seat under the hips also meets the backs of the thighs. Pelvis contacts
+    # alone leave the legs free to sink through its front edge as the body settles.
+    for side in supported_hips:
+        hip, knee = p[side + '_hip'], p[side + '_knee']
+        centre = hip + (knee - hip) * PROFILES['hip'][-1]
+        thigh = side + '_thigh'
+        out.append((side + '_seat', 'pelvis', thigh, centre, mesh.reach([thigh], centre, back)))
     for j in anchored:
         side = j.split('_')[0]
         add(j + ANCHORED, side + '_foot', side + '_shank', p[j] + [0, ANCHOR_UP, 0],
@@ -325,7 +333,9 @@ class Model:
         self.depth, solids = drawn_depths(sk, mesh), segment_solids(sk, mesh)
         anchored = [j for o in (spec['objects'] if spec else ()) if o['kind'] == 'RESTRAINT' for j in o['joints']]
         seated = any(o['kind'] == 'SEAT' for o in (spec['objects'] if spec else ()))
-        self.points = contact_points(sk, mesh, [s for s in ('left', 'right') if s + '_knee' in carried], anchored, seated)
+        supported_hips = [s for s in ('left', 'right') if s + '_hip' in carried]
+        self.points = contact_points(sk, mesh, [s for s in ('left', 'right') if s + '_knee' in carried],
+                                     anchored, seated, supported_hips)
         self.anchored = np.array([point[0].endswith(ANCHORED) for point in self.points])
         self.points = [(n, group, b, pos, (radii or {}).get(n, r)) for n, group, b, pos, r in self.points]
         bodies = {}
@@ -355,8 +365,10 @@ class Model:
                         if gname == 'wrist' and name == 'flex' and side in self.flat_hands:
                             lo = -EXTENSION_DEG
                         jn = f'{body}_{gname}_{name}'
+                        # At foot strike, resolve inversion limits within one controller interval.
+                        landing = gname == 'ankle' and name == 'inv' and spec and spec.get('stepping')
                         ET.SubElement(elem, 'joint', name=jn, type='hinge', axis=vec(axis), range=f'{lo} {hi}',
-                                      limited='true', armature='.02', solreflimit='.01 1')
+                                      limited='true', armature='.02', solreflimit='.004 1' if landing else '.01 1')
                         self.dofs.append((jn, lo, hi, tn, tp))
             if base == 'girdle':  # nothing drawn of its own: a small ball halfway out to the shoulder
                 a, b = p[side + '_collar'], p[side + '_shoulder']
@@ -401,6 +413,8 @@ class Model:
         self.d = mujoco.MjData(m)
         bid = lambda n: mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, n)
         self.bid = {b: bid(b) for b in bodies}
+        self.arm_plane = (spec or {}).get("arm_plane")
+        self.bar_constraints = [(self.bid['thorax'], 1)] if self.on_back else []
         for host, other, anchor, anchor2, name in self.loops:  # both real grip points, not rest-pose geometry
             k = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_EQUALITY, name)
             m.eq_data[k, 0:3], m.eq_data[k, 3:6] = anchor, anchor2
@@ -466,9 +480,10 @@ class Model:
             if carried:
                 self.on_back = True
                 host = 'thorax'
-                R0 = frame(J0[ix['left_shoulder']] - J0[ix['right_shoulder']], J0[ix['neck']] - J0[ix['spine2']])
-                off = R0.T @ (R @ imp['t0'] - J0[ix['spine3']])
-                pos = p['spine3'] + [0, off[1], off[2]]
+                # Seat the shaft on the drawn upper back before computing the loaded inertia.
+                radius = next(pt['radius'] for pt in obj['parts'] if pt['role'] == 'grip')
+                pos = upper_back_mount(np.array([list(p.values())]), tuple(p), radius)[0]
+                self.shaft_radius = radius
                 axis = np.array([1., 0, 0])
                 # the bar rests on the trunk, so the hands carry none of it and are not tied to it (they follow the motion)
                 self.assumed.append(f'ASSUMED {name}: rests on the upper back, rigid to the thorax; hands not constrained to the bar')

@@ -9,6 +9,8 @@ from ..contracts import SMPL_NAMES
 from ..implements import square_to_axis
 from ..physics.clearance import drawn_body
 from ..physics.drawn_body import _surface_samples
+from ..physics.torso import upper_back_correction
+from .quality import PAD_GAP_M
 from .control import simulate
 from .scene import is_level
 from .humanoid import ANCHOR_RADIUS, ANCHOR_UP, FIXTURES, FOOT_PITCH, GROUP_OF_JOINT, Model, Skeleton, vec
@@ -22,6 +24,25 @@ STEADY_M = .005  # the largest change between the same moment of two successive 
 NAMES = list(SMPL_NAMES)
 TRACK = ['pelvis', 'neck', 'head', 'left_wrist', 'right_wrist', 'left_elbow', 'right_elbow', 'left_knee', 'right_knee',
          'left_ankle', 'right_ankle']
+
+
+def align_flat_bench(M, pads):
+    """Flat seat and backrest form one support. The lowest non-penetrating height wins."""
+    if sorted(o.get('surfaceId', '') for o in pads) != ['backrest', 'seat']:
+        return
+    geoms = [g for g in M.supports if not g.get('name').startswith(('restraint', 'seat'))]
+    if len(geoms) != 2:
+        return
+    indices = [M.m.geom(g.get('name')).id for g in geoms]
+    for k in indices:
+        normal = Rot.from_quat(M.m.geom_quat[k, [1, 2, 3, 0]]).apply([0., 1., 0.])
+        if not is_level(normal):
+            return
+    height = min(M.m.geom_pos[k, 1] + M.m.geom_size[k, 1] for k in indices)
+    for k, geom in zip(indices, geoms):
+        M.m.geom_pos[k, 1] = height - M.m.geom_size[k, 1]
+        geom.set('pos', vec(M.m.geom_pos[k]))
+        _rebound(M.m, k)
 
 
 def fit_pads(M, spec, J, ix):
@@ -85,6 +106,7 @@ def fit_pads(M, spec, J, ix):
         M.m.geom_pos[k], M.m.geom_size[k] = c, wide
         _rebound(M.m, k)
         M.pad_fit.append(dict(pad=o.get('surfaceId'), lifted_cm=round(100 * lift, 1), widened_cm=np.round(200 * (wide - half)).tolist()))
+    align_flat_bench(M, pads)
 
 
 SEAT_REACH_M = .10
@@ -349,6 +371,7 @@ def settle_pads(M, spec, Q, limit=None):
         M.m.geom_pos[k], M.m.geom_quat[k] = c2, q
         _rebound(M.m, k)
         M.pad_settle.append(dict(pad=o.get('surfaceId'), turned_deg=round(float(np.degrees(angle)), 1), moved_cm=round(float(min(low)) * 100, 1)))
+    align_flat_bench(M, pads)
 
 
 # the drawn parts that can rest at each arm contact point, by the end of the point's name (the knee sphere already
@@ -386,10 +409,13 @@ def drawn_radii(M, ref):
 
 
 def implement_axes(M, spec, R):
-    """the direction each one-handed dumbbell keeps in the source, per frame."""
+    """Source axes for dumbbells and fixed transverse alignment for symmetric two-handed lifts."""
     M.axes = {}
     held = [o for o in spec['objects'] if o['kind'] not in ('BENCH', 'RACK') + FIXTURES]
     for o, (name, *_), kind in zip(held, M.implement_draw, M.implement_kind):
+        if kind in ('DUMBBELL', 'BARBELL', 'CABLE') and len(o['contacts']) == 2 and 'bar_axis' in spec:
+            body = M.m.body(name).id
+            M.bar_constraints = [(body, 1), (body, np.cross(spec['bar_axis'], [0., 1., 0.]))]
         if kind == 'DUMBBELL' and len(o['contacts']) == 1:
             q = np.array([p[3:] for p in o['poses']])
             M.axes[name] = Rot.from_quat(q).apply([1, 0, 0]) @ R.T
@@ -463,6 +489,7 @@ def build(target, fit, names, times, spec, contacts, world_rotation, floor_y, be
         fit_pads(M, spec, J, ix)
         implement_axes(M, spec, R)
         M.bearing = bearing
+        M.step_depth_axis = spec.get("step_depth_axis")
         M.stepping = {GROUP_OF_JOINT[joint] for joint in spec.get('stepping', ())}
         M.weighted = {GROUP_OF_JOINT[limb] for o in spec['objects'] if o['kind'] in ('DUMBBELL', 'BARBELL')
                       for limb in o['contacts']}
@@ -643,6 +670,11 @@ def effort(M, sim):
                 warning_at_strength_limit=sorted(n for n, f in zip([d[0] for d in M.dofs] + ['left_shoulder', 'right_shoulder'], (u > .98).mean(0)) if f > .005))
 
 
+def simulated_shaft(kind, cable_bar):
+    """Only a shared, aligned cable attachment is delivered as a rigid shaft."""
+    return kind in ('DUMBBELL', 'BARBELL') or (kind == 'CABLE' and cable_bar)
+
+
 def joints(M, q):
     d = M.d; d.qpos[:] = q; mujoco.mj_kinematics(M.m, d)
     def point(n):
@@ -652,7 +684,7 @@ def joints(M, q):
     J = np.array([point(n) for n in NAMES])
     imps = []
     for (name, axis, half, rad), kind in zip(M.implement_draw, M.implement_kind):
-        if kind not in ('DUMBBELL', 'BARBELL'):
+        if not simulated_shaft(kind, M.bar_constraints):
             continue
         k = mujoco.mj_name2id(M.m, mujoco.mjtObj.mjOBJ_BODY, name)
         imps.append(np.r_[d.xpos[k], d.xmat[k].reshape(3, 3) @ axis])
@@ -844,6 +876,29 @@ def pads_of(M):
 
 
 
+BAR_END_TOLERANCE_M = .005  # maximum solver residual at either end of a constrained shaft
+
+
+def level_back_bar(bar, half_length):
+    """Measure the worst end-height error before removing only sub-tolerance roll. Keep the centre and yaw."""
+    axis = bar[:, 3:]
+    error = float(np.max(np.abs(axis[:, 1])) * half_length)
+    if error <= BAR_END_TOLERANCE_M:
+        axis[:, 1] = 0.
+        axis /= np.linalg.norm(axis, axis=1, keepdims=True)
+    return error
+
+
+def align_held_bar(bar, half_length, target):
+    """Measure endpoint displacement before removing small residual yaw and roll."""
+    axis = bar[:, 3:]
+    aligned = np.where((axis @ target)[:, None] < 0, -target, target)
+    error = float(np.linalg.norm(axis - aligned, axis=1).max() * half_length)
+    if error <= BAR_END_TOLERANCE_M:
+        axis[:] = aligned
+    return error
+
+
 def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor_y, bearing, cycles=MAX_CYCLES) -> dict:
     """Simulate the whole body under the controller. Everything returned is in ``target``'s frame."""
     started = time.time()
@@ -866,7 +921,17 @@ def run_balance(target, fit, names, times, spec, contacts, world_rotation, floor
     held = np.array([f[1] for f in frames])
     if not held.size:
         held = np.zeros((len(at), 0, 6))
-    sizes = [(half, rad) for (_, _, half, rad), kind in zip(M.implement_draw, M.implement_kind) if kind in ('DUMBBELL', 'BARBELL')]
+    sizes = [(half, rad) for (_, _, half, rad), kind in zip(M.implement_draw, M.implement_kind)
+             if simulated_shaft(kind, M.bar_constraints)]
+    body = np.array([f[0] for f in frames])
+    if M.on_back:
+        res['back_bar_end_error_m'] = level_back_bar(held[:, 0], sizes[0][0])
+        correction = upper_back_correction(body, NAMES, held[:, 0], M.shaft_radius)
+        res['back_bar_contact_error_m'] = float(np.linalg.norm(correction, axis=1).max())
+        if res['back_bar_contact_error_m'] <= PAD_GAP_M:
+            held[:, 0, :3] += correction
+    elif M.bar_constraints:
+        res['held_bar_end_error_m'] = align_held_bar(held[:, 0], sizes[0][0], np.asarray(spec['bar_axis']))
     res['implement_in_pad_cm'] = round(100 * implement_depth(held, sizes, pads_of(M)), 1)
-    return dict(joints=np.array([f[0] for f in frames]), implements=held, foot_sides=foot_sides(M, Q),
+    return dict(joints=body, implements=held, foot_sides=foot_sides(M, Q), bench_loads=sim["bench_loads"],
                 pads=pads_of(M), equipment=drawn_equipment(M, Q), metrics=res)

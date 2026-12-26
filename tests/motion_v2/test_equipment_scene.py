@@ -53,9 +53,9 @@ def test_equipment_centres_and_native_axes_follow_the_same_exported_skeleton():
         axes = Rotation.from_quat(pose["quaternionXYZW"]).as_matrix()
         np.testing.assert_allclose(axes, pad.axes, atol=1e-12)
         np.testing.assert_allclose(pose["translation"], pad.center + centred[0, 0] - points[0, 0], atol=1e-12)
-        box, post, foot = obj["parts"][:3]
+        box, post, other, foot = obj["parts"][:4]
         assert box["end"] == [pad.half_x, 0., pad.half_z]
-        assert box["start"][1] == post["start"][1] == -pad.thickness
+        assert box["start"][1] == post["start"][1] == other["start"][1] == -pad.thickness
         assert (axes @ post["end"] + pose["translation"])[1] - foot["radius"] == pytest.approx(.1)
     np.testing.assert_array_equal(points, original)
 
@@ -69,3 +69,30 @@ def test_declared_equipment_requires_matching_physics_inputs():
     bad = replace(handles["left"], end=handles["left"].start)
     with pytest.raises(ValueError, match="template"):
         equipment_constraints(points, NAMES, equipment=("DUMBBELL",), handles={"left": bad}, pads=[], floor_y=.1)
+
+
+@pytest.mark.parametrize("single", [True, False])
+def test_bench_stands_on_four_spread_legs_joined_at_floor_level(single):
+    points, pads, _ = geometry()
+    if single:
+        pads = [replace(pads[0], surface="block", axes=Rotation.from_euler("y", 1.2).as_matrix())]
+    objects = equipment_constraints(points, NAMES, equipment=("BENCH",), handles={}, pads=pads,
+                                    floor_y=.1)["scene"]["objects"]
+    legs, rails = [], []
+    for obj in objects:
+        pose = obj["poses"][0]
+        rotation = Rotation.from_quat(pose["quaternionXYZW"])
+        for part in obj["parts"][1:]:
+            a, b = rotation.apply([part["start"], part["end"]]) + pose["translation"]
+            assert b[1] - part["radius"] == pytest.approx(.1)
+            if np.isclose(a[1], b[1]):
+                rails.append((a, b))
+            else:
+                assert part["start"][1] == obj["parts"][0]["start"][1]
+                legs.append(b)
+    assert len(legs) == 4 and len(rails) == 3
+    # The legs land on two different crossbars and span a footprint in both directions.
+    assert np.linalg.svd(np.array(legs) - np.mean(legs, axis=0), compute_uv=False)[1] > .25
+    for leg in legs:
+        assert any(np.isclose(np.linalg.norm(a - leg) + np.linalg.norm(b - leg), np.linalg.norm(a - b))
+                   for a, b in rails)

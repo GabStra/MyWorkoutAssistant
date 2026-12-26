@@ -161,11 +161,61 @@ def clear_pads(pads: list[Pad], body: DrawnBody) -> list[Pad]:
     return [_clear_pad(pad, parts) for pad, parts in zip(pads, _near(body, pads))]
 
 
+RACK_CLEARANCE_M = .05  # free space beyond the entire moving envelope
+
+
+def rack_gaps(rack, bar, body):
+    """Signed clearances along rack depth. A separating plane covers every post, foot and cup."""
+    pose, = rack["poses"]
+    direction = Rotation.from_quat(pose["quaternionXYZW"]).apply([0., 0., 1.])
+    front = np.dot(pose["translation"], direction) + min(
+        min(p["start"][2], p["end"][2]) - (0. if p["shape"] == "box" else p["radius"])
+        for p in rack["parts"])
+    if isinstance(body, DrawnBody):
+        reach = max(float((vertices @ direction).max()) for t in range(len(body))
+                    for vertices, _ in body.frame(t).values())
+    else:  # provisional joint track before playback has generated shoe and grip frames
+        reach = float((body @ direction).max())
+    centers = np.array([p["translation"] for p in bar["poses"]])
+    axis = Rotation.from_quat([p["quaternionXYZW"] for p in bar["poses"]]).apply([1., 0., 0.])
+    projection = axis @ direction
+    radial = np.sqrt(np.maximum(0., 1. - projection ** 2))
+    extent = np.maximum.reduce([projection * p[end][0] + radial * p["radius"]
+                                for p in bar["parts"] for end in ("start", "end")])
+    return direction, float(front - reach), float(front - np.max(centers @ direction + extent))
+
+
+def place_rack(rack, bar, body):
+    """Move only the fixed frame, using the worst clearance over the whole repetition."""
+    direction, athlete, implement = rack_gaps(rack, bar, body)
+    pose, = rack["poses"]
+    pose["translation"] = (pose["translation"] + direction * (RACK_CLEARANCE_M - min(athlete, implement))).tolist()
+
+
+def rack_pair(payload):
+    objects = ((payload.get("equipmentConstraints") or {}).get("scene") or {}).get("objects", ())
+    # Other fixed props (e.g. bike frames and restraints) also serialize as RACK.
+    rack = next((o for o in objects if o.get("barbellRack")), None)
+    if rack is not None:
+        return rack, next(o for o in objects if o["kind"] == "BARBELL")
+
+
+def fit_drawn_rack(payload):
+    # The simulation replaces provisional bar poses and shoe orientations after serialization.
+    if pair := rack_pair(payload):
+        place_rack(*pair, load_movement(payload)[0])
+
+
 def drawn_checks(payload: Mapping) -> tuple[Check, ...]:
-    """The exported movement, as the watch draws it, against its own floor and pads."""
+    """The exported movement against its own floor, pads and rack."""
     body, floor_y, pads = load_movement(payload)
     floor = 0. if floor_y is None else max(float(-v.min()) for v in floor_heights(body, floor_y).values())
     _, overlap = box_penetration(body, pads) if pads else ({}, {})
     pad = max((float(v.max()) for v in overlap.values()), default=0.)
-    return tuple(Check(name, value <= PENETRATION_LIMIT_M, max(value, 0.), PENETRATION_LIMIT_M, OWNER)
+    checks = tuple(Check(name, value <= PENETRATION_LIMIT_M, max(value, 0.), PENETRATION_LIMIT_M, OWNER)
                  for name, value in (("drawn_floor_penetration_m", floor), ("drawn_pad_penetration_m", pad)))
+    if pair := rack_pair(payload):
+        _, athlete, implement = rack_gaps(*pair, body)
+        checks += tuple(Check(name, gap >= 0., gap, 0., OWNER) for name, gap in
+                        (("rack_body_clearance_m", athlete), ("rack_bar_clearance_m", implement)))
+    return checks

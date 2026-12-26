@@ -63,7 +63,7 @@ def bearing_joints(names, rows, observed, reference: np.ndarray, stepping=()) ->
     return tuple(sorted(bearing - moved))
 
 
-def intent_checks(joints: np.ndarray, names, fps: float, bearing, *, planted=None, cyclic=True) -> tuple[Check, ...]:
+def intent_checks(joints: np.ndarray, names, fps: float, bearing, *, planted=None, cyclic=True, lateral_step=False) -> tuple[Check, ...]:
     """A stroke is never broken by a stall, and a support stays within the published slide of a planted foot."""
     names = list(names)
     halts = sum(len(at) for at in stalls(joints, names, fps).values())
@@ -78,6 +78,17 @@ def intent_checks(joints: np.ndarray, names, fps: float, bearing, *, planted=Non
         for frames in runs_cyclic(mask if cyclic else np.r_[mask, False]):
             travel = support_drift(horizontal[frames], names, (name,))
             drift[name] = max(drift.get(name, 0.), travel[name])
+    if lateral_step:
+        # Measure stagger relative to a single anatomical heading, never the rotating feet.
+        span = lambda part: horizontal[:, names.index("left_" + part)] - horizontal[:, names.index("right_" + part)]
+        forward = np.cross(np.median(span("hip"), axis=0), [0., 1., 0.])
+        length = np.linalg.norm(forward)
+        if length < 1e-6:
+            raise ValueError("lateral step has no horizontal hip axis")
+        stagger = float(np.max(np.abs(span("ankle") @ (forward / length))))
+        trunk = np.linalg.norm(joints[:, names.index("neck")] - joints[:, names.index("pelvis")], axis=1)
+        limit = SUPPORT_SLIDE_BODY_RATIO * float(np.median(trunk))
+        checks += (Check("lateral_step_depth_m", stagger <= limit, stagger, limit, OWNER),)
     if drift:
         trunk = np.linalg.norm(joints[:, names.index("neck")] - joints[:, names.index("pelvis")], axis=1)
         limit = SUPPORT_SLIDE_BODY_RATIO * float(np.median(trunk))

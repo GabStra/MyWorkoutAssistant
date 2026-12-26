@@ -49,6 +49,7 @@ def test_a_mirrored_limb_is_not_asked_to_alternate():
 
         def __init__(self):
             self.signals = {**Figure.signals, ("arm", "left"): SWING * 2, ("arm", "right"): SWING * 2,
+                            ("arm_outward", "left"): SWING, ("arm_outward", "right"): SWING,
                             ("knee", "left"): SWING, ("knee", "right"): SWING[::-1] * 0 + 90 - SWING,
                             ("leg", "left"): SWING, ("leg", "right"): 90 - SWING}
 
@@ -102,3 +103,29 @@ def test_hands_that_stay_on_the_trunk_hold_the_bar_there_and_hands_that_press_it
     assert movement.hand_travel(frames(.3), 1.0) > movement.HAND_TRAVEL_TORSOS
     assert movement.apply(contract, measured, movement.hand_travel(frames(.3), 1.0))["primaryMovingRegions"] == [
         "upper_limb", "lower_limb"]
+
+
+def test_horizontal_arm_sweep_is_measured_relative_to_the_shoulders():
+    def figure(swing, turn):
+        frames = []
+        for angle, yaw in zip(np.radians(swing), np.radians(turn)):
+            joints = {}
+            rotation = np.array([[np.cos(yaw), 0., -np.sin(yaw)], [0., 1., 0.],
+                                 [np.sin(yaw), 0., np.cos(yaw)]])
+            for side, sign in (("left", -1), ("right", 1)):
+                shoulder = np.array([sign * .2, 1., 0.])
+                arm = np.array([sign * np.sin(angle), 0., np.cos(angle)]) * .3
+                for part, position in (("shoulder", shoulder), ("elbow", shoulder + arm),
+                                       ("wrist", shoulder + 2 * arm), ("hip", shoulder - [0., .5, 0.]),
+                                       ("knee", shoulder - [0., .7, 0.]), ("ankle", shoulder - [0., 1., 0.])):
+                    joints[f"{side}_{part}"] = rotation @ position
+            frames.append({"joints": joints})
+        return intent._Figure(frames)
+
+    sweep = figure(SWING, SWING)
+    contract = {"primaryMovingRegions": ["upper_limb"], "bilateralExecution": {"arms": "mirrored"}}
+    assert sweep.excursion("arm") < 1e-6
+    assert sweep.region("upper_limb") > 80
+    assert intent._movement(sweep, contract, []) == []
+    assert intent._movement(sweep, {"completionMode": "stable_hold"}, [])
+    assert intent._movement(figure(SWING * 0, SWING), contract, [])

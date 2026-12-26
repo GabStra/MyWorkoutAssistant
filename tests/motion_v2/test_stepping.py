@@ -108,3 +108,29 @@ def test_camera_pan_does_not_create_two_steps():
 def test_steps_do_not_override_explicit_execution(execution):
     with pytest.raises(ValueError, match="source shows"):
         technique_target(SimpleNamespace(stepping=("right_foot",)), execution)
+
+
+def test_automatic_replant_window_preserves_the_step_and_respects_explicit_bounds():
+    from exercise_motion_v2.contracts import SMPL_NAMES
+    from exercise_motion_v2.orchestrate.clips import _cycles
+    from motion_fixtures import at, standing
+
+    step, drop = lunge()
+    points = standing(len(step))
+    points[:, at("left_foot"), 2] -= step
+    points[:, at("pelvis"), 1] -= drop
+    # Partial motions at both ends leave quieter poses inside the two home stances.
+    points[:6, at("head"), 0] += np.linspace(.1, 0, 6)
+    points[-6:, at("head"), 0] += np.linspace(0, .1, 6)
+    planted = np.abs(np.gradient(step)) < 1e-6
+    source = SimpleNamespace(stepping=("left_foot",), observed_contact={"left_foot": planted},
+                             joints=points, joint_names=SMPL_NAMES)
+    result = SimpleNamespace(track=source, raw=SimpleNamespace(fps=FPS))
+    clip = SimpleNamespace(start_s=0., end_s=0.)
+    cycle, = _cycles(clip, result, 2)
+    a, b = cycle.start, cycle.stop - 1
+    assert 0 < a < np.argmax(drop) < b < len(step) - 1
+    assert planted[a] and planted[b] and step[a] == step[b] == 0.
+    assert _cycles(SimpleNamespace(start_s=.2, end_s=5.), result, 2) == []
+    points[np.flatnonzero(~planted)[-1] + 1:, at("left_foot"), 2] -= .25
+    assert _cycles(clip, result, 2) == []  # never returned to the starting stance

@@ -8,7 +8,7 @@ from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation as Rot
 
 from .humanoid import SHOULDER
-from .reference import fix_signs, quat_adr, turning
+from .reference import ankle_depth_error, arm_symmetry_error, axis_error, fix_signs, quat_adr, turning
 from .solver import proxsuite
 
 # Global gains and weights: identical for every movement.
@@ -39,6 +39,8 @@ def spline_ref(M, ref, fps, h):
     L = np.zeros((n, 3))
     Am = np.zeros((3, m.nv))
     tasks = {k: np.zeros((n, 3)) for k in ('left_wrist', 'right_wrist', 'head')}
+    for foot in getattr(M, 'stepping', ()):
+        tasks[foot.removesuffix('_foot') + '_ankle'] = np.zeros((n, 3))
     Rt = np.zeros((n, 3, 3))
     for i in range(n):
         d.qpos[:] = S[i]
@@ -68,6 +70,11 @@ class Controller:
         self.scratch = mujoco.MjData(m)
         nv = m.nv
         self.fail = 0
+        self.step_contacts = {
+            name: [k for k, point in enumerate(M.points)
+                   if point[0].startswith((name.replace('_ankle', '_heel'), name.replace('_ankle', '_toe')))]
+            for name in R['tasks'] if name.endswith('_ankle')
+        }
 
     def solve(self, d, i):
         M, R, m = self.M, self.R, self.M.m
@@ -215,13 +222,35 @@ class Controller:
         Jr = jac(d, d.xpos[tb], tb, rot=True)
         err = Rot.from_matrix(R['Rt'][i] @ d.xmat[tb].reshape(3, 3).T).as_rotvec()
         task(Jr, wt ** 2 * err - 2 * wt * (Jr @ v), 0 if hanging else G['w_trunk'] / 2)
-        # hands and head in the world, relative to the centre of mass actually achieved horizontally
-        for name, wgt in (('left_wrist', G['w_hand']), ('right_wrist', G['w_hand']),
-                          ('head', 0 if hanging else G['w_head'])):
+        if M.arm_plane is not None:
+            error, rows = arm_symmetry_error(M, d)
+            _, ahead = arm_symmetry_error(M, s)
+            bias = (ahead - rows) @ v / eps
+            task(rows, -wt ** 2 * error - 2 * wt * (rows @ v) - bias, G['w_contact'])
+        constraints = list(M.bar_constraints)
+        depth = getattr(M, 'step_depth_axis', None)
+        if depth is not None:
+            constraints.extend([(tb, depth), (M.bid['pelvis'], depth)])
+        for body, component in constraints:
+            tilt, row = axis_error(d, body, Jr if body == tb else jac(d, d.xpos[body], body, rot=True), component)
+            _, ahead = axis_error(s, body, jac(s, s.xpos[body], body, rot=True), component)
+            bias = (ahead - row) @ v / eps
+            task(row[None], -wt ** 2 * tilt - 2 * wt * (row @ v) - bias, G['w_contact'])
+        # Track the swing ankle to its landing. Once planted, contact owns the foot.
+        for name, trajectory in R['tasks'].items():
+            if name in self.step_contacts and self.sched[i, self.step_contacts[name]].any():
+                continue
+            wgt = (0 if hanging else G['w_head']) if name == 'head' else G['w_hand']
+            if name in self.step_contacts and depth is not None:
+                # A lateral landing must keep its depth while the ankle is still free to move.
+                gap, row = ankle_depth_error(M, d, depth)
+                _, ahead = ankle_depth_error(M, s, depth)
+                bias = (ahead - row) @ v / eps
+                task(row[None], -wt ** 2 * gap - 2 * wt * (row @ v) - bias, G['w_contact'])
             body = M.joint_site[name][0]
             pos = M.joint_world(d, name)
             J = jac(d, pos, body)
-            x, dx, ddx = (t[i] for t in R['tasks'][name])
+            x, dx, ddx = (t[i] for t in trajectory)
             task(J, ddx + wt ** 2 * (x - pos) + 2 * wt * (dx - J @ v) - jac_dv(pos, body, J), wgt)
         # planted contacts do not accelerate
         for J, fr, dv, pt in contacts:
@@ -420,6 +449,24 @@ def support_margin(points, cop):
     return float(-np.max(H[:, :2] @ cop + H[:, 2]))
 
 
+def bench_reaction(m, d, pads, floor_y):
+    """Resultant from the bench onto the lifter, and its moment about the floor origin (world axes)."""
+    wrench = np.zeros(6)
+    local = np.zeros(6)
+    for i, contact in enumerate(d.contact):
+        if contact.geom1 not in pads and contact.geom2 not in pads:
+            continue
+        mujoco.mj_contactForce(m, d, i, local)
+        # MuJoCo reports the wrench on geom2, in contact coordinates.
+        world = local.reshape(2, 3) @ contact.frame.reshape(3, 3)
+        if contact.geom2 in pads:
+            world *= -1
+        force, torque = world
+        wrench[:3] += force
+        wrench[3:] += torque + np.cross(contact.pos - [0., floor_y, 0.], force)
+    return wrench
+
+
 WATCHED = ('pelvis', 'neck', 'head', 'left_wrist', 'right_wrist', 'left_elbow', 'right_elbow', 'left_knee', 'right_knee',
            'left_ankle', 'right_ankle')  # joints compared between one cycle and the next
 
@@ -445,6 +492,10 @@ def simulate(M, ref, fps, cycles=2, every=None, push=None, verbose=False, until=
     d.qpos[1] += -low - .002 if low < -.01 else 0  # only a real overlap moves the whole body
     root = M.bid['pelvis']
     frames = dict(q=[], com=[], cop=[], forces=[], contacts=[], margin=[], t=[], points=[])
+    pads = {m.geom(g.get('name')).id for g in M.supports if g.get('name').startswith('bench')}
+    # A ring buffer retains only the delivered cycle, including every physics substep across the seam.
+    bench_loads = np.zeros((n * every, 6)) if pads else None
+    first_measured_lap = min(until[0], cycles) if until else cycles
     tau = np.zeros(m.nv)
     util, taus = [], []
     fell = None
@@ -485,6 +536,8 @@ def simulate(M, ref, fps, cycles=2, every=None, push=None, verbose=False, until=
             if push and push[0] <= now < push[0] + push[1]:
                 d.xfrc_applied[M.bid['thorax'], :3] = push[2]
             mujoco.mj_step(m, d)
+            if pads and k // n + 1 >= first_measured_lap:
+                bench_loads[i * every + sub] = bench_reaction(m, d, pads, M.floor_y)
         if not np.isfinite(d.qpos).all() or np.abs(d.qvel).max() > 100:
             fell = dict(t=round(d.time, 2), why='numerical')
             break
@@ -539,5 +592,5 @@ def simulate(M, ref, fps, cycles=2, every=None, push=None, verbose=False, until=
                                          path_mm=round(float(np.linalg.norm(step, axis=1).sum()) * 1000, 2),
                                          mean_mm_s=round(float(np.linalg.norm(step, axis=1).sum() / (len(rows) * dt * every)) * 1000, 2),
                                          mean_normal_N=round(float(np.mean([r[2] for r in rows]))))
-    return dict(slip=slip, frames=frames, util=np.array(util), taus=np.array(taus), fell=fell, seconds=time.time() - t0, R=R, sim_s=float(d.time),
+    return dict(bench_loads=bench_loads, slip=slip, frames=frames, util=np.array(util), taus=np.array(taus), fell=fell, seconds=time.time() - t0, R=R, sim_s=float(d.time),
                 qp_fail=ctl.fail, period=n * R['h'], lap_s=n * every * dt, cycle_change_m=changes)

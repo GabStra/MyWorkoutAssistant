@@ -104,6 +104,11 @@ class SourceClip:
     motion_pattern: str | None = None     # contract observableMotionSpec.motionPattern
     load_kg: float | None = None          # planned weight held; None: an assumed default, reported
     bar_kg: float | None = None           # planned empty bar weight
+    required_phases: tuple[str, ...] = ()
+
+    @property
+    def lateral_step(self):
+        return "step_lateral" in self.required_phases
 
 
 @dataclass(frozen=True)

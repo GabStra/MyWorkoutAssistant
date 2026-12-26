@@ -5,6 +5,7 @@ from scipy.ndimage import gaussian_filter1d, binary_opening, binary_closing
 from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation as Rot
 
+from ..contacts import runs_cyclic
 from .humanoid import FOOT_PITCH, GROUP_OF_JOINT, TWIST_LIMIT, frame, mquat
 from . import hands, statics
 from .rig import frame_of, norm
@@ -122,6 +123,47 @@ def girdle_seen(M, targets):
         for i, angle in ((raised, sign * lift), (forward, -sign * swing)):
             out[i] = np.clip(angle, M.lo[i], M.hi[i])
     return out
+
+
+def axis_error(data, body, angular_jacobian, component=1):
+    """Component of a segment’s transverse axis and its angular Jacobian."""
+    axis = data.xmat[body].reshape(3, 3)[:, 0]
+    derivative = np.cross(angular_jacobian.T, axis)
+    if np.isscalar(component):
+        return axis[component], derivative[:, component]
+    return axis @ component, derivative @ component
+
+
+def arm_symmetry_error(M, data):
+    """Reflect paired joint positions across the fixed sagittal plane, leaving spread and reach free."""
+    lateral, centre = M.arm_plane
+    sign = np.ones(3)
+    sign[lateral] = -1
+    errors, rows = [], []
+    for part in ('shoulder', 'elbow', 'wrist', 'hand'):
+        left, right = 'left_' + part, 'right_' + part
+        a, b = M.joint_world(data, left), M.joint_world(data, right)
+        ja, jb = np.zeros((3, M.m.nv)), np.zeros((3, M.m.nv))
+        mujoco.mj_jac(M.m, data, ja, None, a, M.joint_site[left][0])
+        mujoco.mj_jac(M.m, data, jb, None, b, M.joint_site[right][0])
+        error = a - sign * b
+        error[lateral] -= 2 * centre
+        errors.append(error)
+        rows.append(ja - sign[:, None] * jb)
+    return np.concatenate(errors), np.vstack(rows)
+
+
+def ankle_depth_error(M, data, depth):
+    """Signed separation along the fore-aft axis, shared by pose planning and swing control."""
+    jac = np.zeros((3, M.m.nv))
+    row = np.zeros(M.m.nv)
+    gap = 0.
+    for joint, sign in (('left_ankle', 1), ('right_ankle', -1)):
+        point = M.joint_world(data, joint)
+        mujoco.mj_jac(M.m, data, jac, None, point, M.joint_site[joint][0])
+        gap += sign * point[depth]
+        row += sign * jac[depth]
+    return gap, row
 
 
 def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, posture=None, com_w=6.):
@@ -254,6 +296,28 @@ def ik_line(M, targets, pins=None, com=None, q0=None, iters=None, axes=None, pos
             neu[np.arange(len(M.hv)), M.hv] = wn
             A.append(neu)
             b.append(wn * (aim - q[M.hq]))
+            depth = getattr(M, 'step_depth_axis', None)
+            if depth is not None:
+                for segment in ('pelvis', 'thorax'):
+                    tb = M.bid[segment]
+                    Jr = np.zeros((3, nv))
+                    mujoco.mj_jac(m, d, None, Jr, d.xpos[tb], tb)
+                    yaw, row = axis_error(d, tb, Jr, depth)
+                    A.append(5 * row[None])
+                    b.append(np.atleast_1d(-5 * yaw))
+                gap, row = ankle_depth_error(M, d, depth)
+                A.append(5 * row[None])
+                b.append(np.atleast_1d(-5 * gap))
+            if M.arm_plane is not None:
+                error, rows = arm_symmetry_error(M, d)
+                A.append(5 * rows)
+                b.append(-5 * error)
+            for tb, component in M.bar_constraints:
+                Jr = np.zeros((3, nv))
+                mujoco.mj_jac(m, d, None, Jr, d.xpos[tb], tb)
+                tilt, row = axis_error(d, tb, Jr, component)
+                A.append(5 * row[None])
+                b.append(np.atleast_1d(-5 * tilt))
             for side in M.flat_legs:  # sole level across: no rolling onto an edge
                 k_ = M.bid[side + '_foot']
                 across = d.xmat[k_].reshape(3, 3)[:, 0]
@@ -454,10 +518,12 @@ def schedule(M, P, fps, declared):
                 on[start:end + 1, i] = True
     passing = on.mean(0) <= .75
     on[:, [i for i, x in enumerate(groups) if x not in M.bearing and (passing[i] or x in M.weighted)]] = False
-    # a segment rests on one face: a point well above the lowest one of the same segment is not in contact
+    # Only points resting on the same side of a support compete. A shank can press
+    # down on the floor at the knee while the restraint holds the ankle from above.
     typical = np.median(gap, axis=0)
-    for body in set(M.pt_body):
-        ids = np.flatnonzero(M.pt_body == body)
+    overhead = np.median(nrm[..., 1], axis=0) < 0
+    for body, above in set(zip(M.pt_body, overhead)):
+        ids = np.flatnonzero((M.pt_body == body) & (overhead == above))
         on[:, ids[typical[ids] > typical[ids].min() + .015]] = False
     return on, gap, nrm
 
@@ -471,22 +537,12 @@ def pins_from(M, P, on, nrm):
     near = np.abs(gap) < .08  # a point that has drifted off a pad's edge must not be pulled down to the floor
     on = on.copy()
     for i in range(P.shape[1]):
-        t = 0
-        while t < T:
-            if not on[t, i]:
-                t += 1
-                continue
-            e = t
-            while e < T and on[e, i]:
-                e += 1
-            r = near[t:e, i]
-            # a planted point does not travel: resting there for most of the episode, it stays there for all of it, however
-            # far the input lets it wander (also over the pad's edge). Otherwise only the frames that rest are pinned
+        for run in runs_cyclic(on[:, i]):
+            r = near[run, i]
             if r.mean() <= .5:
-                on[t:e, i] = r
+                on[run, i] = r
             if r.any():
-                pos[t:e, i] = np.median(pos[t:e, i][r], axis=0)
-            t = e
+                pos[run, i] = np.median(pos[run[r], i], axis=0)
     return [[(i, pos[t, i], 4.0, None) for i in np.flatnonzero(on[t])] for t in range(T)]
 
 

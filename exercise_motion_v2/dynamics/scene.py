@@ -220,7 +220,7 @@ class Scene:
         spatial.set('limited', 'true')
         spatial.set('range', f'0 {length.max():.5f}')     # unilateral: a strap pulls, never pushes
         spatial.set('solreflimit', '0.01 1')
-        self.report.append(f'{name}: anchor height is a code constant (RING_ANCHOR_RISE_M), strap length '
+        self.report.append(f'{name}: initial anchor uses RING_ANCHOR_RISE_M before rig fitting, initial strap length '
                            f'{length.max():.3f} m = longest in the source; source distance varies '
                            f'{np.ptp(length)*100:.1f} cm (shorter frames are slack)')
 

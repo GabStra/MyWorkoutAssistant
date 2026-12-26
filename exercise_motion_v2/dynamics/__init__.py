@@ -16,15 +16,17 @@ from scipy.spatial.transform import Rotation
 from ..contacts import chosen_contacts
 from ..contracts import SMPL_NAMES, Check
 from ..implements import grip_rotations, square_to_axis
+from ..physics.geometry import unit_strict
 from ..physics.grip import Handle, palm_center
 from ..physics.grip_held import obstacle_gaps, select_held
 from ..physics.hold import hold_bar
 from ..physics.support import LIMB_PENETRATION_LIMIT_M, PENETRATION_LIMIT_M
+from .bench import floor_contacts, spread_feet, stability
 from .humanoid import GROUP_OF_JOINT
-from .quality import posture
+from .quality import PAD_GAP_M, posture
 from .replay import record
 from .scene import spec_from_payload
-from .simulate import MAX_CYCLES, STEADY_M, run_balance
+from .simulate import BAR_END_TOLERANCE_M, MAX_CYCLES, STEADY_M, run_balance, simulated_shaft
 from .smooth import FitInput, fit_motion
 
 OWNER = "dynamics"
@@ -58,6 +60,8 @@ class Motion:
     wraps: bool = False                           # both hands go round one handle, along the line between the wrists
     replay: bytes = b""                           # the simulation's exact input and code revision (``replay``)
     turn: np.ndarray = field(default_factory=lambda: np.eye(3))  # fit frame into this one (column vectors)
+    cable_bar: bool = False  # a rigid cable attachment is part of implements
+    bench_loads: np.ndarray | None = None  # (substeps, 6), reaction force and moment about the floor origin
 
 
 def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
@@ -81,9 +85,23 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
         stands=any(c.surface == "floor" for c in candidate.fit.contacts), load_kg=clip.load_kg, bar_kg=clip.bar_kg)
     spec["idle_legs"] = smooth["info"]["idle_legs"]
     spec["stepping"] = pose.stepping
+    if pose.stepping and clip.lateral_step:
+        across = body_heading(smooth["joints"], names, False)
+        spec["step_depth_axis"] = 2 if abs(across[0]) > abs(across[2]) else 0
+    shared_kind = next((o["kind"] for o in spec["objects"] if simulated_shaft(o["kind"], True)
+                        and set(o["contacts"]) == {"left_hand", "right_hand"}), None)
+    if (shared_kind and pose.bar_position != "upper_back" and pose.execution.arms == "mirrored"
+            and pose.execution.torso == "sagittal"):
+        shoulders = smooth["joints"][:, [names.index(f"{side}_shoulder") for side in ("left", "right")]]
+        across = np.median(shoulders[:, 1] - shoulders[:, 0], axis=0) * [1., 0., 1.]
+        spec["bar_axis"] = (square_to_axis(across) @ unit_strict(across)).tolist()
+        lateral = int(np.argmax(np.abs(across)))
+        spec["arm_plane"] = (lateral, float(np.median(shoulders[:, :, lateral].mean(axis=1))))
     if "BARBELL" in pose.equipment:
-        left, right = (palm_center(smooth["joints"], tuple(pose.joint_names), side) for side in ("left", "right"))
+        left, right = (palm_center(smooth["joints"], names, side) for side in ("left", "right"))
         spec["bar_grip_m"] = float(np.median(np.linalg.norm(right - left, axis=1)))
+
+    cable_bar = shared_kind == "CABLE" and "bar_axis" in spec
 
     def simulate(reference):
         scene = copy.deepcopy(spec)  # the run writes into its scene, so each run starts from the same one
@@ -93,7 +111,7 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
         out = run_balance(*args, cycles=cycles)
         out["scene"], out["recorded"] = scene, recorded
         out["metrics"]["implement_in_body_cm"] = round(100 * implement_in_body(
-            out["joints"], names, out["implements"], scene["objects"]), 1)
+            out["joints"], names, out["implements"], scene["objects"], cable_bar), 1)
         return out
 
     if "BARBELL" in pose.equipment and pose.bar_position != "upper_back":
@@ -113,7 +131,7 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
         out["metrics"]["palms_off_bar_cm"] = round(100 * palms_off_bar(joints, tuple(pose.joint_names), bar), 1)
     anchors = {side: np.asarray(a) for side, a in out["equipment"]["anchors"].items()}
     return Motion(joints, held, out["foot_sides"], out["pads"], smooth["joints"], inp.floor, out["metrics"],
-                  smooth["info"], anchors, tuple(out["equipment"]["fixed"]), wraps, recorded, turn)
+                  smooth["info"], anchors, tuple(out["equipment"]["fixed"]), wraps, recorded, turn, cable_bar, out["bench_loads"])
 
 
 def clear_of_body(simulate, reference: np.ndarray, names, fps: float) -> tuple[np.ndarray, dict]:
@@ -197,9 +215,9 @@ def body_heading(joints: np.ndarray, names, feet: bool) -> np.ndarray:
     return np.median(sum(at(f"left_{n}") - at(f"right_{n}") for n in pairs), axis=0)
 
 
-def implement_in_body(joints: np.ndarray, names, held: np.ndarray, objects) -> float:
+def implement_in_body(joints: np.ndarray, names, held: np.ndarray, objects, cable_bar: bool = False) -> float:
     """Metres the shaft of a held bar or dumbbell reaches into the head, trunk or a leg (arms hold it, so not them)."""
-    shafts = [o for o in objects if o["kind"] in ("DUMBBELL", "BARBELL")]
+    shafts = [o for o in objects if simulated_shaft(o["kind"], cable_bar)]
     handles = {}
     for k, obj in enumerate(shafts):  # the simulated implements come first, in the scene's order
         shaft = min(obj["parts"], key=lambda p: p["radius"])  # not the plates: their rims rest against a body
@@ -231,6 +249,15 @@ def bend_departure(motion: Motion) -> float:
     return float(np.percentile(np.abs(bends(motion.joints) - bends(motion.smooth)), 90, axis=1).max())
 
 
+def bench_metrics(motion: Motion, payload: dict) -> dict:
+    """Compare the solved load to the actual frame exported to the player."""
+    objects = (payload.get("equipmentConstraints") or {}).get("scene", {}).get("objects", ())
+    if motion.bench_loads is None and not any(o["kind"] == "BENCH" for o in objects):
+        return {}
+    shift = np.asarray(payload["frames"][0]["joints"]["pelvis"]) - motion.joints[0, SMPL_NAMES.index("pelvis")]
+    return stability(floor_contacts(objects, motion.floor_y, shift), motion.bench_loads)
+
+
 def checks(motion: Motion) -> tuple[Check, ...]:
     m = motion.metrics
     fell = m["fell"]
@@ -240,7 +267,18 @@ def checks(motion: Motion) -> tuple[Check, ...]:
     changes = m["cycle_change_cm"]  # empty when no second cycle was completed
     change = changes[-1] / 100 if changes else 0.
     steady = not fell and bool(changes) and change < STEADY_M
-    return (
+    mount = tuple(
+        Check("physics_" + key, m[key] <= limit, m[key], limit, OWNER)
+        for key, limit in (("back_bar_end_error_m", BAR_END_TOLERANCE_M), ("back_bar_contact_error_m", PAD_GAP_M),
+                           ("held_bar_end_error_m", BAR_END_TOLERANCE_M))
+        if key in m
+    )
+    if "bench_tip_margin_m" in m:
+        mount += (
+            Check("physics_bench_tip_margin_m", m["bench_tip_margin_m"] > 0., m["bench_tip_margin_m"], 0., OWNER),
+            Check("physics_bench_wrench", m["bench_wrench_residual"] <= 1e-9, m["bench_wrench_residual"], 1e-9, OWNER),
+        )
+    return mount + (
         Check("physics_steady_state", steady, change, STEADY_M, OWNER),
         Check("physics_implement_in_body_m", inside <= LIMB_PENETRATION_LIMIT_M, inside, LIMB_PENETRATION_LIMIT_M, OWNER),
         Check("physics_hands_on_bar_m", m.get("palms_off_bar_cm", 0.) / 100 <= ON_BAR_M,
@@ -302,12 +340,13 @@ def drawn_pads(pads: list, motion: Motion) -> list:
     return out
 
 
-def _draw_grip(payload: dict, objects: list) -> None:
+def _draw_grip(payload: dict, objects: list, cable_axis: np.ndarray | None = None) -> None:
     """Palms turned round the handle (``boneSides`` of the hands), and the handle where the delivered hands are."""
     names = tuple(payload["jointNames"])
     joints = np.array([[frame["joints"][n] for n in names] for frame in payload["frames"]])
-    axis = _wrist_line(joints, names)
-    axis /= np.linalg.norm(axis, axis=1, keepdims=True)
+    # A simulated handle already has a measured axis. Wrist offsets must not tilt it again.
+    axis = _wrist_line(joints, names) if cable_axis is None else cable_axis
+    axis = axis / np.linalg.norm(axis, axis=1, keepdims=True)
     for side in ("left", "right"):
         along = joints[:, names.index(f"{side}_hand")] - joints[:, names.index(f"{side}_wrist")]
         along /= np.linalg.norm(along, axis=1, keepdims=True)
@@ -319,7 +358,7 @@ def _draw_grip(payload: dict, objects: list) -> None:
     for item in objects:
         if item["kind"] not in WRAPPED or not {"left_hand", "right_hand"} <= set(item.get("contacts", {})):
             continue
-        if item["kind"] == "CABLE":  # a bar is simulated; a cable handle goes where the hands are
+        if item["kind"] == "CABLE" and cable_axis is None:
             item["poses"] = [dict(translation=p.tolist(), quaternionXYZW=q.tolist()) for p, q in
                              zip((palms["left"] + palms["right"]) / 2, grip_rotations(axis), strict=True)]
         for side, palm in palms.items():
@@ -333,7 +372,9 @@ def draw(payload: dict, motion: Motion, shift: np.ndarray) -> None:
     motion. Supports are passed in before the scene is drawn (``drawn_pads``)."""
     scene = (payload.get("equipmentConstraints") or {}).get("scene") or {}
     objects = scene.get("objects", [])
-    held = sorted((o for o in objects if o["kind"] in ("DUMBBELL", "BARBELL")), key=lambda o: sorted(o["contacts"])[0])
+    spread_feet(objects, motion.floor_y, shift, motion.bench_loads)
+    held = sorted((o for o in objects if simulated_shaft(o["kind"], motion.cable_bar)),
+                  key=lambda o: sorted(o["contacts"])[0])
     if len(held) != motion.implements.shape[1]:
         raise ValueError(f"payload draws {len(held)} implements, the simulation had {motion.implements.shape[1]}")
     for k, item in enumerate(held):
@@ -346,7 +387,7 @@ def draw(payload: dict, motion: Motion, shift: np.ndarray) -> None:
         if sides and item.get("tetherAnchor") is not None:
             item["tetherAnchor"] = (np.mean([motion.anchors[s] for s in sides], axis=0) + shift).tolist()
     if motion.wraps:
-        _draw_grip(payload, objects)
+        _draw_grip(payload, objects, motion.implements[:, 0, 3:] if motion.cable_bar else None)
     if motion.fixtures:
         count = len(payload["frames"])
         constraints = payload.get("equipmentConstraints") or {}

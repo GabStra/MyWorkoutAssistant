@@ -100,3 +100,44 @@ def test_half_a_repetition_cannot_be_closed_by_the_generator():
     half = np.stack([stand + (.5 * t, 0, 0) for t in np.linspace(0, 1, 10)])
     assert not source_loop_check(half).passed
     assert source_loop_check(np.concatenate([half, half[::-1]])).passed
+
+
+def test_back_bar_is_level_throughout_and_a_single_large_roll_is_rejected():
+    from exercise_motion_v2.dynamics.simulate import level_back_bar
+
+    bar = np.array([[0., 1., 0., 1., .001, 0.],
+                    [.1, .7, .3, .6, -.002, .8],
+                    [0., 1., 0., 1., .001, 0.]])
+    original = bar.copy()
+    assert np.isclose(level_back_bar(bar, .85), .0017)
+    np.testing.assert_array_equal(bar[:, :3], original[:, :3])
+    np.testing.assert_allclose(bar[:, 3:], [[1., 0., 0.], [.6, 0., .8], [1., 0., 0.]])
+
+    bar[1, 3:] = [0., .6, .8]
+    error = level_back_bar(bar, .85)
+    assert bar[1, 4] == .6  # an invalid pose remains visible for diagnosis
+    metrics = dict(fell=None, qp_infeasible_steps=0, worst_penetration_cm=0., joint_range_violation_deg=0.,
+                   cycle_change_cm=[0.], back_bar_end_error_m=error)
+    motion = dynamics.Motion(None, None, None, None, None, 0., metrics, {})
+    assert [c.name for c in dynamics.checks(motion) if not c.passed] == ["physics_back_bar_end_error_m"]
+
+    floating = replace(motion, metrics={**metrics, "back_bar_end_error_m": 0., "back_bar_contact_error_m": .054})
+    assert [c.name for c in dynamics.checks(floating) if not c.passed] == ["physics_back_bar_contact_error_m"]
+
+
+def test_mirrored_bar_keeps_its_transverse_axis_without_hiding_a_bad_frame():
+    from exercise_motion_v2.dynamics.simulate import align_held_bar
+
+    target = np.array([.6, 0., .8])
+    bar = np.array([[0., 1., 0., .601, .001, .799], [.1, 1.8, .2, .6, 0., .8]])
+    centers = bar[:, :3].copy()
+    assert align_held_bar(bar, .85, target) < .002
+    np.testing.assert_array_equal(bar[:, :3], centers)
+    np.testing.assert_array_equal(bar[:, 3:], [target, target])
+    bar[1, 3:] = [0., 0., 1.]
+    error = align_held_bar(bar, .85, target)
+    np.testing.assert_array_equal(bar[1, 3:], [0., 0., 1.])
+    metrics = dict(fell=None, qp_infeasible_steps=0, worst_penetration_cm=0., joint_range_violation_deg=0.,
+                   cycle_change_cm=[0.], held_bar_end_error_m=error)
+    motion = dynamics.Motion(None, None, None, None, None, 0., metrics, {})
+    assert [c.name for c in dynamics.checks(motion) if not c.passed] == ["physics_held_bar_end_error_m"]

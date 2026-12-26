@@ -2150,10 +2150,9 @@ private data class CameraProjectionBounds(
 
 private fun createSkeletonPreviewEngine(context: Context): Engine {
     val packageManager = context.packageManager
-    // The Wear emulator's OpenGL translator can stall on shader-link uniform queries
-    // before submitting the first buffer. Vulkan bypasses that translator.
+    // Android emulator OpenGL translation can leave the phone preview blank or stall Wear
+    // during shader linking. Prefer Vulkan on emulators that support it.
     if (Build.HARDWARE == "ranchu" &&
-        packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH) &&
         packageManager.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, VulkanVersion1_1)
     ) {
         try {

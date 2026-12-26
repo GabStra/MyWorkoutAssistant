@@ -21,6 +21,7 @@ from ..discovery.definition import BAR_POSITIONS, NO_BAR_POSITION
 from ..implements import equipment_kinds, primary_kind
 from ..publish.library import sha
 from ..source import build_source, closest_repetition, covering_cycles, find_clean_side, matched_repetition, propose_alternating_cycles, propose_cycles
+from ..source.stepping import settled_step
 from ..stages import StageRunner
 
 
@@ -52,8 +53,9 @@ def _alternating_windows(clip: SourceClip, inputs: Mapping[str, str], count: int
 def _cycles(clip: SourceClip, result, count: int):
     """Full repetition windows. With planted feet, reconstruction drift is removed first so one can close."""
     names, points, fps = tuple(result.track.joint_names), result.track.joints, result.raw.fps
-    if result.track.stepping:  # a shorter loop would leave the step out; the clip was cut from stance to stance
-        return []
+    if result.track.stepping:  # only propose a complete replant, never a partial loop over stationary feet
+        step = settled_step(result.track, fps) if clip.end_s <= clip.start_s else None
+        return [step] if step else []
     cycles = result.cycles
     if clip.execution.stance == "stationary_bilateral":
         ankles = points[:, [names.index("left_ankle"), names.index("right_ankle")]].mean(axis=1)
@@ -140,6 +142,7 @@ def _bind_contract(entry: dict) -> None:
         entry["contract_sha"] = sha(contract)
         entry["ground_contact"] = contract.get("groundContactMode")
         entry["moving_regions"] = tuple(contract.get("primaryMovingRegions") or ())
+        entry["required_phases"] = tuple(contract.get("requiredPhases") or ())
         entry["motion_pattern"] = (contract.get("observableMotionSpec") or {}).get("motionPattern")
         for key, stated, field in (("anchorSide", "cableFrom", "anchor_side"),
                                    ("anchorLevel", "cableHeight", "anchor_level"),

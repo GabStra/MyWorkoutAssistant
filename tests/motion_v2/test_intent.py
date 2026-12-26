@@ -61,3 +61,22 @@ def test_step_allows_relocation_only_between_stances_and_checks_across_the_seam(
     joints[40:, 2, 0] = .08
     assert drift(cyclic=False).passed
     assert not drift().passed
+
+
+def test_lateral_step_rejects_stagger_through_swing_but_allows_hip_hinge_and_forward_steps():
+    from scipy.spatial.transform import Rotation
+    from exercise_motion_v2.contracts import SMPL_NAMES
+    from motion_fixtures import standing
+
+    joints = standing()
+    joints[:, SMPL_NAMES.index("right_ankle"), 2] += np.linspace(0, .5, len(joints))
+    joints[:, SMPL_NAMES.index("pelvis"), 0] -= np.linspace(0, .15, len(joints))
+    turn = Rotation.from_euler("y", 37, degrees=True).as_matrix()
+    def measure(lateral):
+        return [c for c in intent_checks(joints @ turn.T, SMPL_NAMES, FPS, (), lateral_step=lateral)
+                if c.name == "lateral_step_depth_m"]
+
+    assert measure(True)[0].passed
+    joints[10, SMPL_NAMES.index("right_ankle"), 0] += .12
+    assert not measure(True)[0].passed
+    assert not measure(False)

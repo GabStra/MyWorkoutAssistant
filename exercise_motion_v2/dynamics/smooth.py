@@ -71,13 +71,18 @@ def mirrors(execution):
     if execution.arms=='mirrored': parts+=['_shoulder','_shoulder_twist','_elbow','_wrist']
     if execution.legs=='mirrored': parts+=['_hip','_knee','_ankle']
     return parts
-def legs_idle(regions,execution,target,spans_feet):
-    """legs that take no part (the contract's moving regions), both feet down side by side: they are planted
-    symmetrically, knees between the straight leg and over the feet, unless the reconstruction clearly staggers them."""
+def legs_idle(regions, execution, target, spans_feet):
+    """Plant idle legs symmetrically unless the source shows a staggered stance or the legs take part."""
+    if not regions:
+        # Older clips lack a moving-region declaration. Require a still lower body
+        # as well as two planted feet before treating the uneven depth as camera error.
+        legs = [I(f'{side}_{joint}') for side in ('left', 'right') for joint in ('hip', 'knee', 'ankle')]
+        if np.ptp(target[:, legs], axis=0).max() > STILL_M:
+            return False
     ahead=target[:,I('left_ankle')]-target[:,I('right_ankle')]
     x=body_lateral(target,NAMES)
     ahead=ahead-(ahead*x).sum(1)[:,None]*x
-    return (bool(regions) and not set(regions)&{'lower_limb','hips','knees','ankles','feet'} and execution.legs!='alternating'
+    return (not set(regions)&{'lower_limb','hips','knees','ankles','feet'} and execution.legs!='alternating'
             and execution.stance in ('stationary_bilateral','unconstrained') and spans_feet
             and float(np.median(np.linalg.norm(ahead,axis=1)))<.25)
 def ties(J,fps,K,hold):
@@ -135,7 +140,8 @@ class Fit:
         ex=s.sel.pose.execution
         down={}
         for j,_,a,b in inp.contacts: down[j]=down.get(j,0)+b+1-a
-        s.idle=not s.sel.pose.stepping and legs_idle(s.sel.clip.moving_regions,ex,s.target,all(max(down.get(n+'_foot',0),down.get(n+'_ankle',0))>=.9*T for n in ('left','right')))
+        planted = all(max(down.get(n+'_foot', 0), down.get(n+'_ankle', 0)) >= .9*T for n in ('left', 'right'))
+        s.idle = not s.sel.pose.stepping and legs_idle(s.sel.clip.moving_regions, ex, s.target, planted)
         legs=['_hip','_knee','_ankle'] if s.idle else []
         if s.idle:
             for n in ('left','right'): lab[:,np.concatenate([np.arange(ND)[SL[n+p]] for p in legs])]=0
@@ -353,7 +359,8 @@ class Fit:
         # a sagittal trunk is level and faces along the world, when its left-right is horizontal at all
         a_=np.median(body_lateral(s.target,NAMES),0)
         s.square=None
-        if s.sel.pose.execution.torso=='sagittal' and abs(a_[1])<.5:
+        s.lateral_step = bool(s.sel.pose.stepping and s.sel.clip.lateral_step)
+        if (s.sel.pose.execution.torso=='sagittal' or s.lateral_step) and abs(a_[1])<.5:
             s.square=np.eye(3)[0 if abs(a_[0])>abs(a_[2]) else 2]
         return s.project(np.concatenate([z,s.place0,[float(np.mean(t_)) for _,_,t_ in s.depth[2]],[0.]]))
     def project(s,z):
@@ -497,6 +504,13 @@ class Fit:
             v=x*(held_/DSIG)[:,None]
             add((dev-target)*held_/DSIG,rr,cols,np.concatenate([v,-v],1).ravel())
         if s.square is not None:
+            if s.lateral_step:
+                # The two ankles share depth throughout the step, including the swing.
+                # Hip flexion and knee travel in the sagittal plane remain free.
+                v = np.cross(s.square, [0, 1., 0])
+                a, b = I('left_ankle'), I('right_ankle')
+                add((P[:,a]-P[:,b])@v/.002, np.repeat(np.arange(T),6), np.concatenate([ix[:,a],ix[:,b]],1).ravel(),
+                    np.tile(np.concatenate([v,-v])/.002,T))
             for n in ('shoulder','hip'):
                 a,b=I('left_'+n),I('right_'+n)
                 for v in (np.array([0,1.,0]),np.cross(s.square,[0,1.,0])):

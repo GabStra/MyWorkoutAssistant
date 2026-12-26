@@ -43,6 +43,7 @@ from ..validate.terminal import seam_checks, source_loop_check
 from ..validate.decision import known_gaps
 from ..render.camera import side_on_yaw
 from ..render.payload import build_payload, center_xz, validate_payload
+from ..physics.clearance import fit_drawn_rack
 from ..render.equipment import equipment_constraints
 from ..physics.vest import vest_objects
 from ..frontal import SIDE_ON_COSINE, frontal_arms, frontal_legs, propped_forearms
@@ -214,6 +215,7 @@ def payload_of(clip: SourceClip, pose: PoseTrack, fit, report, meta: dict, cycli
         raise ValueError(f"render payload invalid: {problems[:3]}")
     if motion := meta.get("motion"):
         dynamics.draw(payload, motion, center_xz(points)[0, 0] - points[0, 0])
+    fit_drawn_rack(payload)
     payload["trunkSurfaceHeightM"] = trunk_surface_heights(
         [[frame["joints"][n] for n in payload["jointNames"]] for frame in payload["frames"]],
         payload["jointNames"], payload["renderFloorY"])
@@ -646,7 +648,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         bearing = bearing_joints(names, clip.contacts, pose.observed_contact, pose.joints, pose.stepping)
         planted = {joint: pose.observed_contact[joint] for joint in pose.stepping}
         return checks + physics_pkg.drawn_checks(payload) + intent_checks(
-            joints, names, fps_of(pose), bearing, planted=planted, cyclic=cyclic)
+            joints, names, fps_of(pose), bearing, planted=planted, cyclic=cyclic,
+            lateral_step=clip.lateral_step and bool(pose.stepping))
 
     def generated(cand: Candidate) -> Candidate:
         """The chosen candidate's movement as simulated, accepted or rejected on the simulation's own checks and the
@@ -667,6 +670,7 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         report = replace(physics(reference, fit_result), floor_y=made.floor_y)
         meta = {**cand.meta, "physics": report, "motion": made}
         payload = payload_of(clip, pose, fit_result, report, meta, cyclic)
+        made.metrics.update(dynamics.bench_metrics(made, payload))
         names = list(pose.joint_names)
         measures = {"output": posture(made.joints), "smooth": posture(made.smooth)}
         gaps = pad_gaps(payload)

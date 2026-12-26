@@ -8,6 +8,9 @@ from __future__ import annotations
 import numpy as np
 from scipy.spatial.transform import Rotation
 
+from ..contacts import out_of_the_chest
+from ..physics.clearance import place_rack
+from ..physics.geometry import unit_strict
 from ..implements import (equipment_kinds, grip_rotations, held_implement, square_to_axis,
                           HANDLE_HALF_M as GRIP_HALF, HANDLE_RADIUS_M as GRIP_RADIUS,
                           DUMBBELL_HEAD_M)
@@ -106,34 +109,54 @@ def _held(family, key, handle, count, shift):
     return item
 
 
-def _rack(bar, points, names, floor_y, shift):
-    """Two uprights beside where the bar is set down. Scenery only; physics never loads it."""
-    center, axis = bar.center[0], bar.end[0] - bar.start[0]
-    across = axis * [1., 0., 1.]
-    across = square_to_axis(across) @ across / np.linalg.norm(across)
-    behind, top_y = np.cross([0., 1., 0.], across) * .25, center[1] + .1
-    trunk = np.median(points[:, names.index("neck")] - points[:, names.index("pelvis")], axis=0)
-    if abs(trunk[1]) < .5 * np.linalg.norm(trunk):
-        # lying: the bar is set down where the arms are straight, on hooks a little toward the head; uprights beside
-        # the first position would stand next to the chest and hold nothing
-        center = bar.center[np.argmax(bar.center[:, 1])]
-        behind, top_y = trunk * [1., 0., 1.] / np.linalg.norm(trunk * [1., 0., 1.]) * .12, center[1] - .03
+def _rack(bar, points, names, floor_y, shift, bench):
+    """Face standing lifters toward the posts. On a bench the posts go at the head."""
+    up = np.array([0., 1., 0.])
+    at = lambda name: points[:, names.index(name)]
+    trunk = np.median(at("neck") - at("pelvis"), axis=0)
+    span = np.median(sum(at("right_" + n) - at("left_" + n) for n in ("hip", "shoulder")), axis=0)
+    direction = trunk if bench else out_of_the_chest(span, up)
+    direction = direction * [1., 0., 1.]
+    if np.linalg.norm(direction) < 1e-6:
+        raise ValueError("cannot determine rack direction from the body")
+    rear = square_to_axis(direction) @ direction / np.linalg.norm(direction)
+    across = np.cross(up, rear)
+    centers = np.array([pose["translation"] for pose in bar["poses"]])
+    center = centers[np.argmax(centers[:, 1]) if bench else 0]
+    origin = center.copy()
+    lip_depth, base_depth = .155, .29
+    origin[1] = floor_y
+    cup = max(center[1] - floor_y - .08, .30)
+    top = cup + (.15 if bench else .30)
     parts = []
-    for sign in (-1, 1):
-        foot = center + across * .55 * sign + behind
-        foot[1] = floor_y + POST_RADIUS
-        top = foot.copy()
-        top[1] = top_y
-        parts.append(_cylinder(foot + shift, top + shift, POST_RADIUS))
-    still = dict(translation=[0., 0., 0.], quaternionXYZW=[0., 0., 0., 1.])
-    return dict(kind="RACK", contacts={}, parts=parts, poses=[still])
+
+    def beam(x, width, low, high, front, back, role="frame"):
+        parts.append(dict(shape="box", role=role, start=[x - width / 2, low, front],
+                          end=[x + width / 2, high, back], radius=0.))
+
+    for x in (-.55, .55):
+        beam(x, .065, .065, top, -.0325, .0325)
+        beam(x, .075, .012, .075, -base_depth, .38)
+        for z in (-.26, .35):
+            beam(x, .095, 0., .035, z - .04, z + .04, "pad")
+        parts.append(_cylinder((x, .06, .30), (x, .33, 0.), POST_RADIUS))
+        # Adjustable sleeve, rubber-lined J-cup and lip to retain the shaft.
+        beam(x, .085, cup - .09, cup + .10, -.045, .045, "pad")
+        beam(x, .08, cup - .035, cup, -lip_depth, -.04, "pad")
+        beam(x, .08, cup, cup + .05, -lip_depth, -.13, "pad")
+    beam(0., 1.10, .015, .075, .26, .32)
+    still = dict(translation=origin.tolist(),
+                 quaternionXYZW=Rotation.from_matrix(np.column_stack((across, up, rear))).as_quat().tolist())
+    rack = dict(kind="RACK", barbellRack=True, contacts={}, parts=parts, poses=[still])
+    place_rack(rack, bar, points + shift)
+    return rack
 
 
 def _bench(points, names, pads, floor_y, shift):
     # A trunk bench is a seat and a backrest; a bench under other body parts is one flat block.
     if sorted(p.surface for p in pads) not in (["backrest", "seat"], ["block"]):
         raise ValueError("incomplete posterior bench")
-    objects, posts = [], []
+    objects, bases = [], []
     for pad in pads:
         axes, center = pad.axes, pad.center
         if (not np.allclose(axes.T @ axes, np.eye(3), atol=1e-8, rtol=0) or np.linalg.det(axes) <= 0
@@ -146,19 +169,27 @@ def _bench(points, names, pads, floor_y, shift):
         pose = dict(translation=(center + shift).tolist(), quaternionXYZW=Rotation.from_matrix(axes).as_quat().tolist())
         box = dict(shape="box", role="pad", start=[-pad.half_x, -pad.thickness, -pad.half_z],
                    end=[pad.half_x, 0., pad.half_z], radius=pad.thickness / 2)
-        sign = -1 if pad.surface == "backrest" else 1
-        top = np.array([sign * pad.half_x * .45, -pad.thickness, 0.])
-        post = center + axes @ top
-        post[1] = floor_y + POST_RADIUS
-        posts.append(post)
-        bottom = axes.T @ (post - center)
-        foot = np.array([0., 0., pad.half_z * 1.3])
-        parts = [box, _cylinder(top, bottom, POST_RADIUS), _cylinder(bottom - foot, bottom + foot, POST_RADIUS)]
+        # Two trestles per bench, even when a single cushion spans the entire frame.
+        # Centre the seat legs under the load, leaving the front overhang clear for heels.
+        parts = [box]
+        for end in {"block": (-1, 1), "backrest": (-1,), "seat": (0,)}[pad.surface]:
+            top = np.array([end * pad.half_x * .72, -pad.thickness, 0.])
+            base = center + axes @ top
+            base[1] = floor_y + POST_RADIUS
+            bases.append(base)
+            bottom = axes.T @ (base - center)
+            # Project the crossbar onto the floor even if the fitted cushion rolls.
+            across = axes[:, 2] * [1., 0., 1.]
+            foot = axes.T @ unit_strict(across) * (pad.half_z * 1.45)
+            for side in (-1, 1):
+                mount = top + [0., 0., side * pad.half_z * .62]
+                parts.append(_cylinder(mount, bottom + side * .85 * foot, POST_RADIUS))
+            parts.append(_cylinder(bottom - foot, bottom + foot, POST_RADIUS))
         objects.append(dict(kind="BENCH", surfaceId=pad.surface, contacts={}, poses=[pose], parts=parts,
                             supportJoints=list(pad.support_joints), supportDepthMeters=depth))
-    ends = [(post + [0., .09, 0.] - pads[0].center) @ pads[0].axes for post in posts]
-    if len(ends) == 2:
-        objects[0]["parts"].append(_cylinder(*ends, POST_RADIUS))
+    # Connect the two floor bars in a single pad's local frame.
+    ends = [pads[0].axes.T @ (base - pads[0].center) for base in bases]
+    objects[0]["parts"].append(_cylinder(*ends, POST_RADIUS))
     return objects
 
 
@@ -184,7 +215,7 @@ def equipment_constraints(points, names, *, equipment, handles, pads, floor_y, v
         lambda side: _dumbbell(side, handles[side], len(points), shift))
     objects = [build(side) for side in sorted(handles)]
     if "RACK" in kinds:
-        objects.append(_rack(handles["bar"], points, names, floor_y, shift))
+        objects.append(_rack(objects[0], points, names, floor_y, shift, "BENCH" in kinds))
     if "WEIGHTVEST" in kinds:
         if vest is None:  # its shape follows the torso, which the caller owns
             raise ValueError("a weight vest needs the torso's shape")

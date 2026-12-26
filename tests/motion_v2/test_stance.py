@@ -3,10 +3,21 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from exercise_motion_v2.contracts import Execution
 from exercise_motion_v2.dynamics.rig import I
-from exercise_motion_v2.dynamics.smooth import knee_place, stance
+from exercise_motion_v2.dynamics.smooth import knee_place, legs_idle, stance
 
 from motion_fixtures import standing
+
+
+def test_missing_regions_need_evidence_for_a_quiet_stance():
+    joints = standing()
+    joints[:, I("left_knee"), 2] += .04
+    assert legs_idle((), Execution(), joints, True)
+    assert not legs_idle((), Execution(), joints, False)
+    assert not legs_idle(("lower_limb",), Execution(), joints, True)
+    joints[:, I("left_knee"), 1] += np.linspace(0., .14, len(joints))
+    assert not legs_idle((), Execution(), joints, True)
 
 
 def test_stance_is_the_reconstructed_width_unless_unseen_and_narrower_than_the_hips():

@@ -19,9 +19,10 @@ PLANTED_TRAVEL = 0.05       # fraction of leg length a planted foot may travel (
 STRAIGHT_KNEE_DEG, FLEXED_KNEE_DEG, DEEP_KNEE_DEG = 165.0, 150.0, 90.0
 BACKWARD_FRAMES = 0.1       # share of frames with a backward knee beyond which the anatomy is wrong
 # Which joint angles carry each region the definition can name; other names are not judged.
-REGIONS = {"upper_limb": ("elbow", "arm"), "hands": ("elbow", "arm"), "elbows": ("elbow",),
+ARM_SIGNALS = ("elbow", "arm", "arm_outward")
+REGIONS = {"upper_limb": ARM_SIGNALS, "hands": ARM_SIGNALS, "elbows": ("elbow",),
            "lower_limb": ("knee", "leg"), "knees": ("knee",), "hips": ("leg",), "torso": ("trunk",)}
-MIRRORED = {"arms": ("elbow", "arm"), "legs": ("knee", "leg")}
+MIRRORED = {"arms": ARM_SIGNALS, "legs": ("knee", "leg")}
 # Height over the floor of the trunk surface under a part resting on it, metres (payload trunkSurfaceHeightM).
 # Figures lying flat keep it within 0.016 (95th percentile 0.05); floating or bridged ones start at 0.11.
 RESTING_GAP_M, RESTING_PEAK_M = 0.05, 0.10
@@ -51,7 +52,10 @@ class _Figure:
         for side in SIDES:
             s, e, w, h, k, a = (at[f"{side}_{part}"] for part in
                                 ("shoulder", "elbow", "wrist", "hip", "knee", "ankle"))
-            self.signals.update({("elbow", side): _angle(s - e, w - e), ("arm", side): _angle(e - s, -self.up),
+            # A horizontal sweep can leave the angle to the spine unchanged. The outward
+            # shoulder axis captures that sweep in the torso frame, including on a hinge.
+            self.signals.update({("arm_outward", side): _angle(e - s, s - self.shoulders),
+                                 ("elbow", side): _angle(s - e, w - e), ("arm", side): _angle(e - s, -self.up),
                                  ("knee", side): _angle(h - k, a - k), ("leg", side): _angle(k - h, -self.up)})
 
     def excursion(self, kind: str, side: str | None = None) -> float:
@@ -82,7 +86,7 @@ def working_side(joints, names, declared: str) -> str:
     unless the other arm clearly moves more in the footage actually used.
     """
     figure = _Figure([{"joints": dict(zip(names, row))} for row in joints])
-    moved = {side: max(figure.excursion("elbow", side), figure.excursion("arm", side)) for side in SIDES}
+    moved = {side: figure.region("upper_limb", side) for side in SIDES}
     other = "left" if declared == "right" else "right"
     return other if moved[other] - moved[declared] > MOVES_DEG else declared
 

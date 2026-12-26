@@ -23,6 +23,21 @@ class EquipmentScenePlaybackTest {
     ).asJsonObject
 
     @Test
+    fun acceptsZeroRadiusOnlyForBoxesWithPositiveExtents() {
+        val value = fixture()
+        val part = value.getAsJsonObject("equipmentConstraints").getAsJsonObject("scene")
+            .getAsJsonArray("objects")[0].asJsonObject.getAsJsonArray("parts")[0].asJsonObject
+        part.addProperty("radius", 0)
+        assertThrows(IllegalArgumentException::class.java) { SharedObjectPlayback.parse(value) }
+        part.addProperty("shape", "box")
+        assertThrows(IllegalArgumentException::class.java) { SharedObjectPlayback.parse(value) }
+        part.add("end", JsonParser.parseString("[1,1,1]"))
+        checkNotNull(SharedObjectPlayback.parse(value))
+        part.addProperty("radius", -1)
+        assertThrows(IllegalArgumentException::class.java) { SharedObjectPlayback.parse(value) }
+    }
+
+    @Test
     fun samplesGeometryInLocalSpaceAndInterpolatesTranslationAndShortestArcAtLoopSeam() {
         val playback = checkNotNull(SharedObjectPlayback.parse(fixture()))
         assertEquals(1, playback.equipmentScene.size)

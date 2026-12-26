@@ -203,7 +203,8 @@ internal class SharedObjectPlayback private constructor(
                     if (shape == "box") require(start.indices.all { start[it] < end[it] })
                     if (shape == "sphere") require(start.contentEquals(end)) { "Sphere endpoints must match" }
                     val radius = number(part.get("radius")).toFloat()
-                    require(radius.isFinite() && radius > 0f)
+                    // Boxes use opposite corners for all dimensions. The generator emits zero for their unused radius.
+                    require(radius.isFinite() && (radius > 0f || (shape == "box" && radius == 0f)))
                     val role = part.getAsJsonPrimitive("role").asString
                     require(role in setOf("grip", "weight", "frame", "pad", "cable"))
                     val profile = part.get("profile")?.asJsonArray?.let { rings ->

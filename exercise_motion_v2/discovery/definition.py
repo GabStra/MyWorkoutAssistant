@@ -36,14 +36,15 @@ ENUMS: dict[str, tuple[str, ...]] = {
 # The one body position the model chooses; support and trunk orientation follow from it, so they cannot disagree.
 BODY_POSITIONS: dict[str, tuple[str, str]] = {
     "standing": ("standing", "upright"), "standing_hinged": ("standing", "hinged"),
-    "seated": ("seated", "upright"), "seated_reclined": ("seated", "any"),
+    "seated": ("seated", "upright"), "seated_hinged": ("seated", "hinged"), "seated_reclined": ("seated", "any"),
     "kneeling": ("kneeling", "upright"), "kneeling_on_hands": ("kneeling", "horizontal"),
     "lying_on_back": ("lying", "horizontal"), "lying_inclined": ("lying", "any"),
     "lying_face_down": ("lying", "horizontal"), "lying_on_side": ("lying", "horizontal"),
     "plank_on_hands_or_forearms": ("any", "horizontal"), "hanging": ("hanging", "upright"),
 }
 # Positions in which the feet can stand planted; elsewhere they trail, hang or rest on their toes.
-FEET_PLANTABLE = ("standing", "standing_hinged", "seated", "seated_reclined", "lying_on_back", "lying_inclined")
+SEATED_OR_SUPINE = ("seated", "seated_hinged", "seated_reclined", "lying_on_back", "lying_inclined")
+FEET_PLANTABLE = ("standing", "standing_hinged", *SEATED_OR_SUPINE)
 # What a position rests on when both its ends name it: (position prefix, contact part).
 POSITION_BEARS = (("standing", "foot"), ("kneeling", "knee"))
 # The plan counts these in repetitions, so they move; its holds are timed exercise types.
@@ -190,7 +191,8 @@ def draft_prompt(exercise: Mapping) -> str:
             "different targets of the same part separately. Never say left or right. completionMode 'return_to_start' when a repetition ends where it began, "
             "'stable_hold' for a static hold such as an isometric position.\n"
             "startPosition/endPosition are the body position at the start and end of the demonstration; for a "
-            "hold both are the held position, not how it is entered. definingAction is one or two short complete "
+            "hold both are the held position, not how it is entered. Use seated for an upright torso and seated_hinged "
+            "for a forward lean from the hips, even if the torso stays still. definingAction is one or two short complete "
             "sentences under 220 characters that never describe the same limb two ways. planCues, when given, are the "
             "plan's own instructions for this exercise: every choice must agree with them.\n"
             + (BAR_PROMPT if _uses_barbell(exercise["primaryEquipment"]) else "")
@@ -303,10 +305,9 @@ def _apply_position(choice: dict, start: str, end: str) -> None:
                                   {"part": part, "count": "both", "on": "floor", "onBodyPart": "none",
                                    "role": "bears", "when": "throughout"}]
     feet = [row for row in choice["contacts"] if row["part"] in ("foot", "toes")]
-    seated_or_supine = ("seated", "seated_reclined", "lying_on_back", "lying_inclined")
     if any(row["on"] == "floor" for row in feet):  # feet on the floor under a supported body: the knees bend
         for key, position in (("startPoseConstraints", start), ("endPoseConstraints", end)):
-            if position in seated_or_supine:
+            if position in SEATED_OR_SUPINE:
                 choice[key]["kneeState"] = "flexed"
     if not {start, end} <= set(FEET_PLANTABLE):
         choice["stance"] = "unconstrained"
