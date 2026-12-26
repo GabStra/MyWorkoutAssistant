@@ -84,6 +84,8 @@ def folded_start(M, targets, axes=None):
         bent = True
     if not bent:
         return None
+    for start in (hanging, folded):  # a flat hand's arm starts where it has to end up, whatever the other does
+        hands.seed(M, start, t, root)
     first = {j: v[:1] for j, v in targets.items()}
     first_axes = None if axes is None else {n: v[:1] for n, v in axes.items()}
 
