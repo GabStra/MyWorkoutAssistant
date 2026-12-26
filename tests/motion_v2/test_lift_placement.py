@@ -5,10 +5,11 @@ from scipy.spatial.transform import Rotation
 
 from exercise_motion_v2.contracts import SMPL_NAMES
 from exercise_motion_v2.dynamics import align
-from exercise_motion_v2.dynamics import implement_in_body, squared
+from exercise_motion_v2.dynamics import clear_of_body, implement_in_body, squared
 from exercise_motion_v2.dynamics.scene import _levelled
 from exercise_motion_v2.dynamics.simulate import _rebound
 from exercise_motion_v2.physics.grip import palm_center
+from exercise_motion_v2.physics.grip_held import select_held
 from exercise_motion_v2.physics.hold import hold_bar
 
 from motion_fixtures import at, standing
@@ -35,6 +36,33 @@ def test_a_bar_at_the_face_is_pushed_forward_not_back_through_the_head():
     held = hold_bar(points, SMPL_NAMES, 30., loop=False)
     bar = sum(palm_center(held, SMPL_NAMES, s) for s in ("left", "right")) / 2
     assert bar[0, 0] > held[0, at("head"), 0] + .05
+
+
+def test_a_bar_the_simulation_puts_in_the_head_is_cleared_by_what_was_lost():
+    reference = hold_bar(pressed(), SMPL_NAMES, 30., loop=True)
+
+    def simulate(joints):  # the simulated body carries its hands 5 cm behind the reference
+        made = joints.copy()
+        made[:, [at(f"{side}_{part}") for side in ("left", "right") for part in ("wrist", "hand")], 0] -= .05
+        inside = max(0., -select_held(made, SMPL_NAMES, "BARBELL").clearance_m)
+        return {"metrics": {"implement_in_body_cm": round(100 * inside, 1)}}
+
+    assert simulate(reference)["metrics"]["implement_in_body_cm"] > 2.5
+    cleared, out = clear_of_body(simulate, reference, SMPL_NAMES, 30.)
+    assert out["metrics"]["implement_in_body_cm"] <= 2.5
+    assert select_held(cleared, SMPL_NAMES, "BARBELL").clearance_m > select_held(
+        reference, SMPL_NAMES, "BARBELL").clearance_m + .02
+
+
+def test_a_bar_clear_of_the_body_is_simulated_once():
+    calls = []
+
+    def simulate(joints):
+        calls.append(joints)
+        return {"metrics": {"implement_in_body_cm": 2.0}}
+
+    reference = pressed()
+    assert clear_of_body(simulate, reference, SMPL_NAMES, 30.)[0] is reference and len(calls) == 1
 
 
 def test_a_shaft_through_the_head_is_measured():

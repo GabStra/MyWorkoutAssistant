@@ -7,6 +7,7 @@ body, ``reference.py`` the contact schedule, ``control.py`` the controller.
 """
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field, replace
 
 import numpy as np
@@ -73,10 +74,24 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
     if "BARBELL" in pose.equipment:
         left, right = (palm_center(smooth["joints"], tuple(pose.joint_names), side) for side in ("left", "right"))
         spec["bar_grip_m"] = float(np.median(np.linalg.norm(right - left, axis=1)))
-    args = (smooth["joints"], candidate.fit.joints, list(pose.joint_names), inp.times, spec, inp.contacts,
-            turn, inp.floor, bearing_limbs(candidate))
-    recorded = record(args, cycles)
-    out = run_balance(*args, cycles=cycles)
+
+    def simulate(reference):
+        scene = copy.deepcopy(spec)  # the run writes into its scene, so each run starts from the same one
+        args = (reference, candidate.fit.joints, list(pose.joint_names), inp.times, scene, inp.contacts,
+                turn, inp.floor, bearing_limbs(candidate))
+        recorded = record(args, cycles)
+        out = run_balance(*args, cycles=cycles)
+        out["scene"], out["recorded"] = scene, recorded
+        out["metrics"]["implement_in_body_cm"] = round(100 * implement_in_body(
+            out["joints"], names, out["implements"], scene["objects"]), 1)
+        return out
+
+    if "BARBELL" in pose.equipment and pose.bar_position != "upper_back":
+        smooth["joints"], out = clear_of_body(simulate, smooth["joints"], names,
+                                              1. / float(np.median(np.diff(inp.times))))
+    else:
+        out = simulate(smooth["joints"])
+    spec, recorded = out["scene"], out["recorded"]
     # back from the turned frame the generator works in: p_turned = p @ turn.T; a symmetric body then faces the way the candidate does
     if pose.execution.legs == "mirrored":  # a split or one-legged stance has no left-right line to square by
         turn = turn @ squared(out["joints"] @ turn, candidate.fit.joints, tuple(pose.joint_names))
@@ -92,10 +107,24 @@ def generate(inp: FitInput, *, cycles: int = MAX_CYCLES) -> Motion:
         pads[:, :3] = pads[:, :3] @ turn
         pads[:, 3:7] = (Rotation.from_matrix(turn.T) * Rotation.from_quat(pads[:, 3:7])).as_quat()
     anchors = {side: np.asarray(a) @ turn for side, a in out["equipment"]["anchors"].items()}
-    out["metrics"]["implement_in_body_cm"] = round(100 * implement_in_body(
-        out["joints"] @ turn, tuple(pose.joint_names), held, spec["objects"]), 1)
     return Motion(joints, held, out["foot_sides"] @ turn, pads, smooth["joints"] @ turn, inp.floor,
                   out["metrics"], smooth["info"], anchors, _turned(out["equipment"]["fixed"], turn), wraps, recorded)
+
+
+def clear_of_body(simulate, reference: np.ndarray, names, fps: float) -> tuple[np.ndarray, dict]:
+    """``(reference, outcome)`` of simulating a bar held in the hands. The body solves its arms a few centimetres from
+    the reference the bar was cleared on, so a bar passing close to the head can hit it after all: the reference is
+    then cleared by what was lost and simulated once more, and whichever leaves the bar less inside the body stays."""
+    out = simulate(reference)
+    inside = out["metrics"]["implement_in_body_cm"] / 100
+    if inside <= LIMB_PENETRATION_LIMIT_M:
+        return reference, out
+    cleared = hold_bar(reference, names, fps, loop=True,
+                       clearance=select_held(reference, names, "BARBELL").clearance_m + inside)
+    again = simulate(cleared)
+    if again["metrics"]["implement_in_body_cm"] < out["metrics"]["implement_in_body_cm"]:
+        return cleared, again
+    return reference, out
 
 
 def _wrist_line(joints: np.ndarray, names) -> np.ndarray:

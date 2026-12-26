@@ -156,7 +156,8 @@ CLASPED_HALF_M = .04               # half the distance between two fists stacked
 
 
 def hold_bar(points: np.ndarray, names, fps: float, *, loop: bool, kind: str = "BARBELL",
-                   anchor: tuple = (), rest: str | None = None, clasped: bool = False) -> np.ndarray:
+                   anchor: tuple = (), rest: str | None = None, clasped: bool = False,
+                   clearance: float = CLEARANCE_M) -> np.ndarray:
     """Joints whose palms keep the clip's median spacing with the implement pushed just clear of the body.
 
     A declared ``rest`` place overrides the observed hand path: depth error cannot put a racked bar elsewhere.
@@ -182,7 +183,7 @@ def hold_bar(points: np.ndarray, names, fps: float, *, loop: bool, kind: str = "
 
     push = np.full(len(points), np.nan)
     for step in np.arange(0., MAX_PUSH_M + PUSH_STEP_M, PUSH_STEP_M):
-        clear = select_held(place(np.full(len(points), step)), names, kind, *anchor).margins_m >= CLEARANCE_M
+        clear = select_held(place(np.full(len(points), step)), names, kind, *anchor).margins_m >= clearance
         push = np.where(np.isnan(push) & clear, step, push)
         if not np.isnan(push).any():
             break
