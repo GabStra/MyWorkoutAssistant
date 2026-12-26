@@ -3,13 +3,13 @@ import time
 
 import mujoco
 import numpy as np
-import proxsuite
 from scipy.interpolate import CubicSpline
 from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation as Rot
 
 from .humanoid import SHOULDER
 from .reference import fix_signs, quat_adr, turning
+from .solver import proxsuite
 
 # Global gains and weights: identical for every movement.
 G = dict(f_post=2.5, f_com=1.5, f_task=2.5, w_com=(60., 20., 60.), w_L=.02, w_post=1.0, w_trunk=8., w_hand=6., w_head=2.,

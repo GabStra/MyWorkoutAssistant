@@ -1,13 +1,13 @@
 """Reference: retarget to the anatomical model, derive the contact schedule, filter the centre of mass."""
 import numpy as np
 import mujoco
-import proxsuite
 from scipy.ndimage import gaussian_filter1d, binary_opening, binary_closing
 from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation as Rot
 
 from .humanoid import FOOT_PITCH, GROUP_OF_JOINT, TWIST_LIMIT, frame, mquat
 from . import statics
+from .solver import proxsuite
 
 # the input's spine follows the observed spine: it is tracked; the pull to neutral only fills what positions leave open
 IKW = dict(pelvis=1., spine1=2., spine2=2., spine3=2., neck=.7, head=.35)
