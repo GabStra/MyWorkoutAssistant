@@ -378,3 +378,58 @@ def test_a_cable_definition_states_where_the_pulley_is_and_it_reaches_the_clip()
         definition.build_contract(cable, reply())
     built = definition.build_contract(cable, {**reply(), "cableFrom": "side", "cableHeight": "middle"})
     assert built["motionContext"]["exerciseDefinition"]["cableFrom"] == "side"
+
+
+def test_stationary_stance_needs_feet_that_can_stand():
+    stationary = {**reply(), "stance": "stationary_bilateral"}
+    for position, stance in (("standing", "stationary_bilateral"), ("kneeling", "unconstrained"),
+                             ("hanging", "unconstrained")):
+        built = definition.build_contract(EXERCISE, {**stationary, "startPosition": position, "endPosition": position})
+        assert built["bilateralExecution"]["stance"] == stance
+
+
+def test_plan_cues_reach_the_draft():
+    plan = {"equipments": [], "exerciseDefinitions": [{"id": "e1", "name": "Crunch", "exerciseType": "WEIGHT",
+            "planningProfile": {"inferred": {"setupCue": "Kneel below the pulley."}, "sourced": {}}}]}
+    exercise = definition.find_exercise(plan, "crunch")
+    assert "Kneel below the pulley." in definition.draft_prompt(exercise)
+
+
+def test_plan_facts_settle_what_the_model_gets_wrong():
+    counted = {**EXERCISE, "exerciseType": "WEIGHT", "planCues": {"limbMode": "unilateral"}}
+    assert "stable_hold" not in definition.draft_schema(counted)["properties"]["completionMode"]["enum"]
+    built = definition.build_contract(counted, {**reply(), "arms": "mirrored", "legs": "mirrored"})
+    assert set(built["bilateralExecution"].values()) == {"unconstrained"}
+    one = {**EXERCISE, "primaryEquipment": {"id": "d", "type": "DUMBBELL", "name": "Dumbbell"}}
+    row = {"part": "foot", "count": "both", "on": "floor", "onBodyPart": "none", "role": "bears", "when": "throughout"}
+    lying = definition.build_contract(one, {**reply(), "arms": "mirrored", "startPosition": "lying_on_back",
+                                            "endPosition": "lying_on_back", "contacts": [row, row]})
+    assert lying["handRelationship"] == "rigid_pair" and lying["startPoseConstraints"]["kneeState"] == "flexed"
+    assert lying["motionContext"]["exerciseDefinition"]["contacts"] == [row]
+
+
+def test_a_position_states_what_it_rests_on():
+    nonsense = {"part": "knee", "count": "both", "on": "body", "onBodyPart": "knee", "role": "bears",
+                "when": "throughout"}
+    built = definition.build_contract(EXERCISE, {**reply(), "startPosition": "kneeling", "endPosition": "kneeling",
+                                                 "contacts": [nonsense]})
+    rows = built["motionContext"]["exerciseDefinition"]["contacts"]
+    assert [(row["part"], row["on"], row["role"]) for row in rows] == [("knee", "floor", "bears")]
+
+
+def test_the_pulley_height_of_a_draft_comes_from_its_own_question():
+    from exercise_motion_v2.orchestrate import definitions
+
+    cable = {**EXERCISE, "primaryEquipment": {"id": "c", "name": "Cable", "type": "CABLE"}, "equipmentId": "c"}
+
+    class Asked:
+        def ask(self, prompt, images=(), timeout_s=0, schema=None):
+            if prompt.startswith("Set up the cable machine"):
+                return json.dumps({"cableFrom": "behind", "cableHeight": "high", "cableHandle": "bar"})
+            if schema is None:  # the critic
+                return json.dumps({})
+            return json.dumps({**reply(), "cableFrom": "front", "cableHeight": "middle", "cableHandle": "single"})
+
+    stated = definitions.draft_contract(cable, Asked())["motionContext"]["exerciseDefinition"]
+    assert (stated["cableFrom"], stated["cableHeight"], stated["cableHandle"]) == ("front", "high", "single")
+    assert definition.cable_setup(EXERCISE | {"primaryEquipment": None}) is None
