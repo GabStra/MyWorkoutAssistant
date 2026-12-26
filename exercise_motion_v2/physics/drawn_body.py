@@ -431,7 +431,8 @@ class DrawnBody:
             wrist_width = max(length[f"{side}_elbow", f"{side}_wrist"] * .17 * .90, hand_length * .42)
             palm_width = max(wrist_width * 1.10, hand_length * .50)
             _segment(part(f"{side}_hand"), wrist, hand, axes, wrist_width, palm_width * .65, .36,
-                     wrist_width * .08, 0., None, 1.12, .58, round_end=True)
+                     wrist_width * .08, 0., self.bone_sides[t].get((f"{side}_wrist", f"{side}_hand"))
+                     if self.bone_sides else None, 1.12, .58, round_end=True)
 
             ankle, toe = joint(f"{side}_ankle"), joint(f"{side}_foot")
             if _norm(toe - ankle) > 1e-4:
