@@ -33,7 +33,7 @@ import com.gabstra.myworkoutassistant.data.FreeformHeartRateSource
 import com.gabstra.myworkoutassistant.data.FreeformHeartRateSourceCatalog
 import com.gabstra.myworkoutassistant.data.FreeformHeartRatePermissions
 import com.gabstra.myworkoutassistant.data.FreeformSensorPreferences
-import com.gabstra.myworkoutassistant.data.CyclingPowerPreferences
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerPreferences
 import com.gabstra.myworkoutassistant.shared.cycling.BleCyclingPowerSource
 import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDevice
 import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerReading

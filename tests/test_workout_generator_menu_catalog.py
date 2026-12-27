@@ -110,3 +110,33 @@ def test_distribution_search_changes_membership_and_rechecks_actual_placement():
     # The catalog witness is insufficient if scheduling loses its improvement.
     option['schedule'] = base['schedule']
     assert prefer_distribution(menus, frontier, pool, weekly) == 'old'
+
+
+def test_slow_baseline_keeps_comparisons_until_configured_timeout(monkeypatch):
+    from types import SimpleNamespace
+    from workout_generator_pkg import menu_catalog, menu_scheduling
+
+    state = selection()
+    state['libraryFingerprint'] = 'same'
+    monkeypatch.setattr(menu_scheduling, 'library_fingerprint', lambda equipment: 'same')
+    monkeypatch.setattr(menu_scheduling, 'library_definitions_by_reference', lambda equipment: {})
+    clock = SimpleNamespace(now=0)
+    monkeypatch.setattr(menu_scheduling, 'time', SimpleNamespace(monotonic=lambda: clock.now))
+
+    def schedule(menu, *args):
+        clock.now += 6
+        menu['schedule'] = dict(balanceStatus='optimal', placementStatus='optimal')
+
+    monkeypatch.setattr(menu_scheduling, '_schedule', schedule)
+    monkeypatch.setattr(menu_scheduling, '_compare_setup_variant', lambda *args, **kwargs: None)
+    monkeypatch.setattr(menu_catalog, 'compare_catalog',
+                        lambda *args, report, **kwargs: report['stages'].append('catalog'))
+    monkeypatch.setenv('MYWORKOUT_SOLVER_SEARCH_SECONDS', '20')
+    result = menu_scheduling.schedule_menus([dict(definition_ids=[])], state, {})
+    assert result['stages'] == ['baseline', 'setup', 'catalog']
+    assert not result['incomplete']
+
+    monkeypatch.setenv('MYWORKOUT_SOLVER_SEARCH_SECONDS', '5')
+    result = menu_scheduling.schedule_menus([dict(definition_ids=[])], state, {})
+    assert result['timedOut'] and result['incomplete']
+    assert 'catalog' not in result['stages']

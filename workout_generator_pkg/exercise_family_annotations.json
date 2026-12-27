@@ -9,6 +9,17 @@
       }
     },
     "336e1e9f-e6fd-5ec2-b9cf-afe06b7957b0": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular",
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4590897/",
+        "basis": "The documented dumbbell bench press follows a flat or inclined pressing path. Both pectoral regions and anterior deltoid were measured in these presses. The app assigns chest as primary and shoulders as assisting. A unilateral variation need not produce the same excitation."
+      },
       "exerciseFamilyId": "6984c8fd-d5b1-5dad-9761-b89620f36209",
       "source": "https://pubmed.ncbi.nlm.nih.gov/36026487/",
       "basis": "The study directly compares flat, incline and decline dumbbell and barbell bench presses. Grouped as bench-press variations at movement-family level only; setup, load, stimulus and personal suitability remain distinct.",
@@ -79,6 +90,15 @@
       }
     },
     "2692280b-4775-5d6e-abf9-fec2a637f023": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi",
+          "upper_back"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/32940548/",
+        "basis": "The supported unilateral row explicitly drives the elbow toward the hip with scapular retraction. Low-row measurements support lat and mid-trapezius roles for these actions, not equivalent activation with a bench and dumbbell."
+      },
       "exerciseFamilyId": "27e7555c-cfb4-5d80-9e66-5544abd12e36",
       "source": "https://pubmed.ncbi.nlm.nih.gov/26134664/",
       "basis": "The study compares unilateral and bilateral rows and directly includes unilateral free-weight rowing. Grouped as horizontal-row variation; it does not imply equal trunk demands.",
@@ -574,6 +594,15 @@
       }
     },
     "43876a73-3e7e-5455-babe-3067ae11ca86": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi",
+          "upper_back"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/19197209/",
+        "basis": "The Pendlay pull from a hinged trunk adds a dead stop but explicitly combines shoulder extension and scapular retraction. The bent-over-row study supports lat and upper-back roles by movement analogy, without estimating variant-specific recruitment."
+      },
       "exerciseFamilyId": "27e7555c-cfb4-5d80-9e66-5544abd12e36",
       "source": "https://pubmed.ncbi.nlm.nih.gov/19197209/",
       "basis": "The Pendlay row is grouped with horizontal rows. The cited study covers bent-over/inverted rows, not the Pendlay technique specifically; this is a movement-family inference only.",
@@ -707,6 +736,17 @@
       }
     },
     "2fe1ff29-a880-5095-9fa9-c8fa8785f482": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi",
+          "upper_back"
+        ],
+        "secondarySubregions": [
+          "deltoid_posterior"
+        ],
+        "source": "https://www.efsupit.ro/index.php/jpes/article/view/1953",
+        "basis": "The incline dumbbell row explicitly combines shoulder extension and scapular retraction. Bench-row measurements support lat and mid-trapezius involvement with posterior deltoid assisting. Elbow angle and activation magnitude are unspecified."
+      },
       "execution": {
         "setupConfiguration": [
           {
@@ -730,6 +770,14 @@
       }
     },
     "9366e34d-1d16-5a83-b5d9-5fb224cb8918": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_posterior"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/23302754/",
+        "basis": "The hinged unilateral reverse fly loads horizontal shoulder abduction. Machine reverse-fly measurements support the posterior deltoid role for that action. Grip, resistance profile and stimulus magnitude can differ."
+      },
       "exerciseFamilyId": "823806fd-7ce7-53d9-b0ee-896a33ba55f6",
       "source": "https://pubmed.ncbi.nlm.nih.gov/23302754/",
       "basis": "The single-arm version shares the reverse-fly shoulder-abduction pattern; the cited study measured a machine variant, so this is not equal-stimulus evidence.",
@@ -774,6 +822,17 @@
       }
     },
     "e748a3ed-02ae-5bd5-8a44-85f8be69f68c": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular",
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://www.rbpfex.com.br/index.php/rbpfex/en/article/view/725",
+        "basis": "The dumbbell fly loads shoulder horizontal adduction. Flat and inclined fly measurements support both pectoral portions and an assisting anterior deltoid. Bench angle, laterality and range may change their contributions."
+      },
       "exerciseFamilyId": "a880113e-58f2-5560-99b2-5c56a7e30464",
       "source": "https://pubmed.ncbi.nlm.nih.gov/33239937/",
       "basis": "The study directly evaluates dumbbell flyes as a single-joint horizontal-adduction exercise, distinct from pressing. Acute EMG is not long-term equivalence.",
@@ -807,6 +866,14 @@
       }
     },
     "aea27563-40b8-5946-a446-0f36f0a1886c": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/24462394/",
+        "basis": "The overhead dumbbell return loads glenohumeral extension against gravity. The existing chest role is not divided into regions. Lat involvement follows from the documented shoulder-extension action and existing primary back role. The isometric study supports function, not variant-specific activation."
+      },
       "exerciseFamilyId": "e962f13f-91b0-57c0-9222-81bcb2cf5715",
       "source": "https://repositorio.ufla.br/items/6617a7f9-0715-43c2-b46e-81ead7a40c6a",
       "basis": "A university research repository record reports a direct barbell-versus-dumbbell pullover comparison, supporting one pullover family across those loading implements. It does not claim equal long-term effect.",
@@ -840,6 +907,14 @@
       }
     },
     "5106ca59-7d48-5877-aad9-33d1b3724c3b": {
+      "anatomy": {
+        "primarySubregions": [],
+        "secondarySubregions": [
+          "latissimus_dorsi"
+        ],
+        "source": "https://www.scielo.br/j/medical/a/BK4tJ3s4p95tKh86MKPTy4P/?format=html",
+        "basis": "The latissimus assists resisted shoulder extension in the rollout. Isometric measurements support participation only. The existing secondary back role is retained."
+      },
       "exerciseFamilyId": "07fcecde-67c8-549a-9522-3eb46f62cfd8",
       "source": "https://www.nasm.org/resource-center/blog/training/best-abs-exercises",
       "basis": "The retained historical definition names a kneeling rollout and requires an Ab Wheel. NASM describes the ab-wheel rollout as an anti-extension exercise. Grouped with the existing rollout family only; kneeling support, range of motion, assistance and bodyweight accounting are not asserted equivalent to another rollout variant."
@@ -880,6 +955,14 @@
       "basis": "The retained historical Single Dumbbell Hammer Curl definition uses one dumbbell. Catalyst Athletics documents a dumbbell curl with the palms remaining inward. Grouped with the existing elbow-flexion curl family while preserving the neutral-grip hammer variation; grip, implement count, laterality, stimulus and loads are not asserted equivalent to supinated or bilateral curls."
     },
     "5e281e9e-3475-5b30-a288-4248cafa05bd": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_lateral"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/40692697/",
+        "basis": "The reviewed movement raises one arm against resistance in frontal-plane abduction. A within-person study found lateral deltoid growth with cable and dumbbell lateral raises."
+      },
       "exerciseFamilyId": "c086dec9-6095-55b5-a32e-2db47ccd10e0",
       "source": "https://www.acefitness.org/resources/everyone/exercise-library/26/lateral-raise/",
       "basis": "The retained historical Single-Arm Dumbbell Lateral Raise definition uses one dumbbell. ACE documents the lateral dumbbell-raise action, supporting the existing lateral-raise family at movement level. Single-arm support, stance, range of motion and loading remain distinct or unknown; the family link does not establish exact bilateral execution or transferable loads."
@@ -895,6 +978,15 @@
       "basis": "The retained historical definition names seated cycling on the same Spin Bike as the other historical seated-cycling identity. The manufacturer's guide distinguishes seated from standing cycling. Reviewed as the same seated indoor-cycling family only; the shared legacy identifier is not independent evidence, and neither exact session identity nor cadence, resistance, intensity or fitness equivalence is established."
     },
     "629287dc-15fb-3e58-b197-b6d4a73e58ff": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular",
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/25013294/",
+        "basis": "The reviewed push-up preserves a straight trunk and floor-level hand support or low handles. Both pectoral portions were active in standard push-ups. This is a movement-level attribution only, without assuming a vest or handles preserve excitation magnitude."
+      },
       "exerciseFamilyId": "bd42109b-cad5-5580-9791-488a1a52ac23",
       "source": "https://www.nasm.org/resource-center/exercise-library/push-up",
       "muscleRoleCorrection": {
@@ -913,6 +1005,15 @@
       "basis": "The recovered historical definition names Dead Hang and uses a count-up timer. ACE describes dead hangs as hanging from a bar. Classified as a static dead-hang family only; the historical apparatus, grip, shoulder position, assistance and external load are unrecorded. This is not a pull-up, an exact current timed configuration or proof of current grip capacity."
     },
     "bf15d39d-b0fd-57ea-833d-15e9d1760fee": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular",
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/25013294/",
+        "basis": "The reviewed push-up preserves a straight trunk and floor-level hand support or low handles. Both pectoral portions were active in standard push-ups. This is a movement-level attribution only, without assuming a vest or handles preserve excitation magnitude."
+      },
       "exerciseFamilyId": "bd42109b-cad5-5580-9791-488a1a52ac23",
       "source": "https://www.acefitness.org/continuing-education/certified/june-2025/8887/the-truth-behind-the-trends/",
       "basis": "ACE explicitly describes a weighted vest as additional load for push-ups. The current definition names Weighted Vest Push-Up and requires the vest, supporting the push-up family. This preserves vest, support, hand position, range of motion, assistance and bodyweight-accounting differences; no exact historical execution, transferable resistance or current capacity is established."
@@ -923,6 +1024,16 @@
       "basis": "ACE identifies dead hangs as hanging from a bar. The current Dead Hang definition explicitly requires a pull-up bar, supporting the static dead-hang family. The current COUNTDOWN configuration remains distinct from historical COUNTUP records, whose apparatus, grip, shoulder position, assistance and external load are unknown; family membership does not establish exact execution or present grip capacity."
     },
     "b62e3191-3414-5a99-a3c9-0c6a3b2a5392": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_anterior"
+        ],
+        "secondarySubregions": [
+          "deltoid_lateral"
+        ],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/23096062/",
+        "basis": "The definition presses from shoulder height overhead through shoulder flexion. Seated and standing barbell and dumbbell presses recruit anterior and medial deltoids. Roles follow the front-press convention, without assuming equal contributions across loading or arm counts."
+      },
       "exerciseFamilyId": "78b2924e-68d3-5655-a015-b01aeaf00b47",
       "source": "https://pubmed.ncbi.nlm.nih.gov/23096062/",
       "basis": "The study directly compares barbell and dumbbell shoulder presses, including seated configurations; grouped with the overhead-press family while preserving implement and posture differences.",
@@ -948,6 +1059,552 @@
             "basis": "The US Marine Corps Force Fitness Exercise Guidebook lateral-lunge preparation explicitly describes unracking the barbell (printed page 55). This records only the barbell preparation support category for the documented rack-based technique and the library-declared rack. Exact hook and safety settings, retained setup, personal load and changeover time remain unknown."
           }
         ]
+      }
+    },
+    "007c5e26-81f8-51cf-b780-797f6e3474a2": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/25419894/",
+        "basis": "Suspended push-ups recruited sternocostal pectoralis and anterior deltoid. These ring-supported presses retain the chest-primary and shoulder-assisting pattern. Neither the ring system nor vest loading is assumed to match the study quantitatively."
+      }
+    },
+    "0762af4b-5056-5db5-89ea-a5e40dde5a66": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/24462394/",
+        "basis": "The alternating plank row loads shoulder extension toward the hip while resisting trunk rotation. Lat involvement follows from the documented shoulder-extension action and existing primary back role. The isometric study supports function, not variant-specific activation."
+      }
+    },
+    "09ed4802-10fe-5d3c-b2b7-0448a5aac565": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/25419894/",
+        "basis": "The library records resisted horizontal shoulder adduction and elbow extension. Cable and bench press measurements support sternocostal pectoralis and anterior deltoid contributions. Body support can change their magnitude."
+      }
+    },
+    "11197b45-e8b9-5fbc-9ba0-b289d4e96e0b": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/24462394/",
+        "basis": "The unilateral plank row explicitly extends the shoulder against the dumbbell toward the hip. Lat involvement follows from the documented shoulder-extension action and existing primary back role. The isometric study supports function, not variant-specific activation."
+      }
+    },
+    "11b82203-8248-54ce-9886-75b504e4d642": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi",
+          "upper_back"
+        ],
+        "secondarySubregions": [
+          "deltoid_posterior"
+        ],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/28828073/",
+        "basis": "The vest adds load to a controlled overhand pull-up. The traditional pull-up study documents lats, middle trapezius and posterior deltoid. The first two support primary back roles, the last assists extension. No weighted activation magnitude is inferred."
+      }
+    },
+    "165f064b-61e7-587f-9286-e3127aae27b0": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/15228624/",
+        "basis": "Shoulder adduction and extension drive the cable pulldown toward the chest. Lat recruitment is documented in pulldowns, without assuming a particular grip or upper-back role."
+      }
+    },
+    "20198133-9208-5570-8e86-c827e35d00a2": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_lateral"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/22362088/",
+        "basis": "The upright row raises the elbows by shoulder abduction. Upright-row measurements support a lateral deltoid role and show sensitivity to grip. Only this movement-level role is transferred across grips and implements."
+      }
+    },
+    "2179c054-cabf-580e-90a3-c733b4f75d6a": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi"
+        ],
+        "secondarySubregions": [],
+        "source": "https://www.mdpi.com/2076-3417/12/21/11138",
+        "basis": "The described cable pullover is an overhead-to-thigh cable sweep with nearly fixed elbows, matching the shoulder extension of the studied straight-arm pulldown rather than a supine free-weight pullover."
+      }
+    },
+    "289e451b-a5aa-519e-a782-be502b2f5101": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi",
+          "upper_back"
+        ],
+        "secondarySubregions": [
+          "deltoid_posterior"
+        ],
+        "source": "https://bearworks.missouristate.edu/articles-chhs/1406/",
+        "basis": "Foot elevation changes resistance during this suspended inverted row. The chest-to-rings pull retains shoulder extension and scapular movement. Suspension-row EMG supports lat and middle-trapezius involvement with posterior deltoid assisting, not an estimate of the modified load response."
+      }
+    },
+    "2e99601c-e814-5802-8ca6-e158c01e55ca": {
+      "anatomy": {
+        "primarySubregions": [
+          "upper_back"
+        ],
+        "secondarySubregions": [],
+        "source": "https://www.efsupit.ro/index.php/jpes/article/view/1953",
+        "basis": "The prone barbell row explicitly loads scapular retraction, consistent with mid-trapezius recruitment in bench rows. Elbow path and lat emphasis remain unspecified."
+      }
+    },
+    "4047b7b1-e031-58f9-b9fb-5be7a9392585": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_lateral"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/22362088/",
+        "basis": "The upright row raises the elbows by shoulder abduction. Upright-row measurements support a lateral deltoid role and show sensitivity to grip. Only this movement-level role is transferred across grips and implements."
+      }
+    },
+    "4415d75f-eafd-5d21-ba7b-39a9566214c1": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_anterior"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/32824894/",
+        "basis": "The reviewed forward raise flexes the shoulder against a dumbbell. Frontal raise measurements support anterior deltoid involvement. No additional chest role is inferred."
+      }
+    },
+    "46992051-5f20-586f-a78c-095df7771f0a": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_lateral"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/22362088/",
+        "basis": "The upright row raises the elbows by shoulder abduction. Upright-row measurements support a lateral deltoid role and show sensitivity to grip. Only this movement-level role is transferred across grips and implements."
+      }
+    },
+    "531cbbfe-21fa-57c0-b971-c97e2b19b136": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_anterior"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/9356931/",
+        "basis": "The documented overhead press includes loaded shoulder flexion. Measured anterior-deltoid elevation leverage in anterior planes supports this action-level role only. Other regional contributions remain unspecified."
+      }
+    },
+    "54c3e839-bb5c-54b8-a151-3acec2dd1419": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_lateral"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/35936912/",
+        "basis": "The bar travels overhead from behind the neck. The behind-head barbell press elicited substantial medial deltoid excitation. This identifies a role without extrapolating its magnitude across grip widths or declaring other heads inactive."
+      }
+    },
+    "56869f24-01af-5958-8761-43a31946ac43": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi",
+          "upper_back"
+        ],
+        "secondarySubregions": [
+          "deltoid_posterior"
+        ],
+        "source": "https://bearworks.missouristate.edu/articles-chhs/1406/",
+        "basis": "A weighted vest changes resistance during this suspended inverted row. The chest-to-rings pull retains shoulder extension and scapular movement. Suspension-row EMG supports lat and middle-trapezius involvement with posterior deltoid assisting, not an estimate of the modified load response."
+      }
+    },
+    "57dacaf8-a2b4-59cf-98be-74044bf49ad4": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_anterior"
+        ],
+        "secondarySubregions": [
+          "pectoralis_clavicular"
+        ],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/32824894/",
+        "basis": "The library specifies resisted sagittal shoulder flexion with the chest assisting. In frontal raises, the anterior deltoid and clavicular pectoralis were active. The roles follow the recorded movement without assuming the same response across implements."
+      }
+    },
+    "5937ccd9-1942-59ad-96c2-fffe5ea36c51": {
+      "anatomy": {
+        "primarySubregions": [],
+        "secondarySubregions": [
+          "deltoid_anterior",
+          "pectoralis_clavicular"
+        ],
+        "source": "https://www.mdpi.com/1660-4601/19/20/13211",
+        "basis": "Bench dips use shoulder flexion on ascent. The study recorded anterior deltoid and clavicular pectoral involvement. Both retain the library’s secondary role, without equating activation to growth."
+      }
+    },
+    "60e4a589-55a5-5b07-8ffa-671a1d31a179": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_lateral"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/35936912/",
+        "basis": "The bar travels overhead from behind the neck. The behind-head barbell press elicited substantial medial deltoid excitation. This identifies a role without extrapolating its magnitude across grip widths or declaring other heads inactive."
+      }
+    },
+    "634a28b6-3dc4-597e-a106-53b13169ca11": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/24462394/",
+        "basis": "The ring chin-up uses shoulder extension to pull the torso toward the hands. Ring stability and grip effects are not inferred. Lat involvement follows from the documented shoulder-extension action and existing primary back role. The isometric study supports function, not variant-specific activation."
+      }
+    },
+    "637c4dbd-fab9-557c-a415-fc2b7e0d9c9e": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_anterior"
+        ],
+        "secondarySubregions": [
+          "pectoralis_clavicular"
+        ],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/32824894/",
+        "basis": "The library specifies resisted sagittal shoulder flexion with the chest assisting. In frontal raises, the anterior deltoid and clavicular pectoralis were active. The roles follow the recorded movement without assuming the same response across implements."
+      }
+    },
+    "7dda82af-7cd5-533c-902b-6e63de252165": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_lateral"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/40692697/",
+        "basis": "The reviewed movement raises one arm against resistance in frontal-plane abduction. A within-person study found lateral deltoid growth with cable and dumbbell lateral raises."
+      }
+    },
+    "814a0b34-8e91-5454-83f8-8e3bb241f38f": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/25419894/",
+        "basis": "The library records resisted horizontal shoulder adduction and elbow extension. Cable and bench press measurements support sternocostal pectoralis and anterior deltoid contributions. Body support can change their magnitude."
+      }
+    },
+    "88e3c35e-e5a8-58af-b472-27e35af3664e": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi",
+          "upper_back"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/15228624/",
+        "basis": "The seated cable row loads shoulder extension and scapular retraction. The seated-row study measured recruitment of the lats and middle trapezius/rhomboids."
+      }
+    },
+    "8a0387ab-0b46-568c-ab88-2a5c8552a828": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi",
+          "upper_back"
+        ],
+        "secondarySubregions": [
+          "deltoid_posterior"
+        ],
+        "source": "https://www.efsupit.ro/index.php/jpes/article/view/1953",
+        "basis": "This chest-supported dumbbell row explicitly combines shoulder extension and scapular retraction. Bench-row measurements support lat and mid-trapezius involvement with posterior deltoid assisting. Elbow angle and activation magnitude are unspecified."
+      }
+    },
+    "8bd033bf-f14e-5362-825b-aebe2d292361": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular",
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4590897/",
+        "basis": "The documented dumbbell bench press follows a flat or inclined pressing path. Both pectoral regions and anterior deltoid were measured in these presses. The app assigns chest as primary and shoulders as assisting. A unilateral variation need not produce the same excitation."
+      }
+    },
+    "8f873535-6d23-578a-9d30-48ac9a8c95ab": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi",
+          "upper_back"
+        ],
+        "secondarySubregions": [
+          "deltoid_posterior"
+        ],
+        "source": "https://bearworks.missouristate.edu/articles-chhs/1406/",
+        "basis": "The fixed-bar inverted row matches the unsupported-by-straps condition. Lats and scapular retractors drive the pull, with posterior deltoid assisting shoulder extension. All three were recorded during inverted rows."
+      }
+    },
+    "92066e74-7fdf-5029-8ac2-bc0ee3dc8fcd": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/16095407/",
+        "basis": "The definition uses a supinated grip on a flat bench. Isometric bench-press measurements support clavicular pectoralis involvement with supination. This provides no quantitative estimate for dynamic repetitions."
+      }
+    },
+    "a14a75ce-7d15-5b4c-82fb-9333e20b4c25": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/25419894/",
+        "basis": "Suspended push-ups recruited sternocostal pectoralis and anterior deltoid. These ring-supported presses retain the chest-primary and shoulder-assisting pattern. Neither the ring system nor vest loading is assumed to match the study quantitatively."
+      }
+    },
+    "a7936950-c4b6-59e8-8edd-6da52b48e428": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_anterior"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/32824894/",
+        "basis": "The reviewed forward raise flexes the shoulder against a dumbbell. Frontal raise measurements support anterior deltoid involvement. No additional chest role is inferred."
+      }
+    },
+    "b22c10c9-3f50-5383-b5d8-2b332a464629": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_anterior"
+        ],
+        "secondarySubregions": [
+          "deltoid_lateral"
+        ],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/23096062/",
+        "basis": "The definition presses from shoulder height overhead through shoulder flexion. Seated and standing barbell and dumbbell presses recruit anterior and medial deltoids. Roles follow the front-press convention, without assuming equal contributions across loading or arm counts."
+      }
+    },
+    "b234d100-b85d-5f27-b563-1d06649baaf2": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi"
+        ],
+        "secondarySubregions": [],
+        "source": "https://www.mdpi.com/2076-3417/12/21/11138",
+        "basis": "The straight-arm cable sweep loads shoulder extension. The study measured lat recruitment during straight-arm pulldowns at two grip widths."
+      }
+    },
+    "b274514e-57ce-5f60-a985-38676af68e42": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/24462394/",
+        "basis": "The braced alternating row drives the dumbbell toward the hip through shoulder extension. Lat involvement follows from the documented shoulder-extension action and existing primary back role. The isometric study supports function, not variant-specific activation."
+      }
+    },
+    "b33e4a08-7d98-5664-a1ce-1860cd034d55": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_lateral"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/22362088/",
+        "basis": "The upright row raises the elbows by shoulder abduction. Upright-row measurements support a lateral deltoid role and show sensitivity to grip. Only this movement-level role is transferred across grips and implements."
+      }
+    },
+    "b95b909b-21e6-5407-b9be-6f0ce8d5c306": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular",
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://www.rbpfex.com.br/index.php/rbpfex/en/article/view/725",
+        "basis": "The dumbbell fly loads shoulder horizontal adduction. Flat and inclined fly measurements support both pectoral portions and an assisting anterior deltoid. Bench angle, laterality and range may change their contributions."
+      }
+    },
+    "befde5a9-fd06-53f6-900d-d77df37df640": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular",
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://www.rbpfex.com.br/index.php/rbpfex/en/article/view/725",
+        "basis": "The dumbbell fly loads shoulder horizontal adduction. Flat and inclined fly measurements support both pectoral portions and an assisting anterior deltoid. Bench angle, laterality and range may change their contributions."
+      }
+    },
+    "bf51f89b-9609-5a8f-aeee-e06cec02dcb3": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi",
+          "upper_back"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/19197209/",
+        "basis": "The hinged cable pull specifies shoulder extension and a shoulder-blade squeeze despite the different resistance line. The bent-over-row study supports lat and upper-back roles by movement analogy, without estimating variant-specific recruitment."
+      }
+    },
+    "c7111b08-8cf4-5876-8030-abb30d98bf67": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_anterior"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/9356931/",
+        "basis": "The documented overhead press includes loaded shoulder flexion. Measured anterior-deltoid elevation leverage in anterior planes supports this action-level role only. Other regional contributions remain unspecified."
+      }
+    },
+    "d3157f53-4f3e-5de8-b6bf-dbccd94a7351": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_lateral"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/40692697/",
+        "basis": "The reviewed movement raises one arm against resistance in frontal-plane abduction. A within-person study found lateral deltoid growth with cable and dumbbell lateral raises."
+      }
+    },
+    "d32a65ef-fb6e-5c0b-b3af-43b476bdebc8": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular",
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4590897/",
+        "basis": "The documented dumbbell bench press follows a flat or inclined pressing path. Both pectoral regions and anterior deltoid were measured in these presses. The app assigns chest as primary and shoulders as assisting. A unilateral variation need not produce the same excitation."
+      }
+    },
+    "d6a74ef4-770a-5e71-a269-cbc22f5da357": {
+      "anatomy": {
+        "primarySubregions": [
+          "latissimus_dorsi",
+          "upper_back"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/19197209/",
+        "basis": "The Yates variant drives the elbows back and squeezes the shoulder blades, retaining loaded shoulder extension and scapular retraction. The bent-over-row study supports lat and upper-back roles by movement analogy, without estimating variant-specific recruitment."
+      }
+    },
+    "df1b766b-fe5a-5634-bd4b-1d0d53add35f": {
+      "anatomy": {
+        "primarySubregions": [
+          "upper_back",
+          "deltoid_posterior"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/32940548/",
+        "basis": "This face pull combines loaded horizontal abduction with scapular retraction. High and horizontal-abduction rows recruit posterior deltoid and middle trapezius. The cable and added rotation preclude transferring activation magnitudes."
+      }
+    },
+    "e86edda9-9d73-5d94-a654-90eb108a9dd5": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_anterior"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/9356931/",
+        "basis": "The documented overhead press includes loaded shoulder flexion. Measured anterior-deltoid elevation leverage in anterior planes supports this action-level role only. Other regional contributions remain unspecified."
+      }
+    },
+    "e931e6e8-0978-5789-a514-986091ef43c4": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular",
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/25013294/",
+        "basis": "The reviewed push-up preserves a straight trunk and floor-level hand support or low handles. Both pectoral portions were active in standard push-ups. This is a movement-level attribution only, without assuming a vest or handles preserve excitation magnitude."
+      }
+    },
+    "f14a8f8e-6c8b-5903-ae75-b865fa7801e1": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_anterior"
+        ],
+        "secondarySubregions": [
+          "deltoid_lateral"
+        ],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/23096062/",
+        "basis": "The definition presses from shoulder height overhead through shoulder flexion. Seated and standing barbell and dumbbell presses recruit anterior and medial deltoids. Roles follow the front-press convention, without assuming equal contributions across loading or arm counts."
+      }
+    },
+    "fd79e2cb-f802-504a-8bef-2bcf00220b80": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular",
+          "pectoralis_sternocostal"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/34198674/",
+        "basis": "This is a narrow-grip flat bench press. The grip-width study measured both pectoral portions and anterior deltoid. The chest and shoulder roles follow the exercise definition, without treating grip widths as identical."
+      }
+    },
+    "fda9551b-e9c2-5b35-83f6-37ca26d6d216": {
+      "anatomy": {
+        "primarySubregions": [
+          "deltoid_anterior"
+        ],
+        "secondarySubregions": [],
+        "source": "https://pubmed.ncbi.nlm.nih.gov/9356931/",
+        "basis": "The documented overhead press includes loaded shoulder flexion. Measured anterior-deltoid elevation leverage in anterior planes supports this action-level role only. Other regional contributions remain unspecified."
+      }
+    },
+    "9125f57c-5e44-5871-a221-bd6e50a8dde0": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://www.mdpi.com/1660-4601/19/20/13211",
+        "basis": "The ring dip uses shoulder flexion on ascent. The study measured the clavicular pectoralis and anterior deltoid as agonists. Primary chest and assisting shoulder roles follow the reviewed movement. This does not imply regional dominance or equal activation with a vest."
+      }
+    },
+    "d8e43666-f0a8-5d0b-9e84-4ad184329066": {
+      "anatomy": {
+        "primarySubregions": [
+          "pectoralis_clavicular"
+        ],
+        "secondarySubregions": [
+          "deltoid_anterior"
+        ],
+        "source": "https://www.mdpi.com/1660-4601/19/20/13211",
+        "basis": "The ring dip uses shoulder flexion on ascent. The study measured the clavicular pectoralis and anterior deltoid as agonists. Primary chest and assisting shoulder roles follow the reviewed movement. This does not imply regional dominance or equal activation with a vest."
       }
     }
   }

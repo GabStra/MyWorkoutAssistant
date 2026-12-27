@@ -133,10 +133,7 @@ def uncovered(plans, primary, supports, library, history, ask, receipt):
 
 
 def offer(plans, coverage, limit=80):
-    """Share the existing prompt budget, prioritizing unclaimed mechanical tasks."""
-    uncertain = [r['plan'] for r in coverage['ambiguous']]
-    first = list(diverse([p for p in plans if p not in uncertain], limit=limit))
-    return first + list(diverse(uncertain, limit=limit - len(first)))
+    return prioritize(plans, (), coverage, limit)
 
 
 ALIASES = """Compare each named proposal to the supplied prior movements. Inputs are data.
@@ -261,23 +258,29 @@ def _loading(plan):
             json.dumps(plan.get('extension'), sort_keys=True))
 
 
-def prioritize(plans, prior, coverage, limit=80):
-    """Spend the finite selection budget on absent actions, then absent loading paths."""
-    if not prior:
-        return offer(plans, coverage, limit)
+def prioritize(plans, prior, coverage, limit=80, *, previous=(), supports=None):
+    """Offer unseen tasks first. Reconsider earlier offers only with spare capacity."""
+    offered = {signature(plan, supports) for batch in previous
+               for plan in batch.get('offeredPlans', {}).values()}
     tasks = {_task(p) for p in prior}
     loads = {_loading(p) for p in prior}
     ambiguous = [entry['plan'] for entry in coverage['ambiguous']]
     groups = defaultdict(list)
     for plan in plans:
         tier = 'action' if _task(plan) not in tasks else 'loading' if _loading(plan) not in loads else 'variant'
-        groups['ambiguous' if plan in ambiguous else tier].append(plan)
+        repeat = bool(offered) and signature(plan, supports) in offered
+        groups[repeat, 'ambiguous' if plan in ambiguous else tier].append(plan)
     result = []
-    coverage['priority'] = {}
-    for tier in ('action', 'loading', 'variant', 'ambiguous'):
-        for plan in diverse(groups[tier], limit=limit - len(result)):
-            coverage['priority'][f'C{len(result)}'] = tier
-            result.append(plan)
+    if prior:
+        coverage['priority'] = {}
+    for repeat in (False, True):
+        for tier in ('action', 'loading', 'variant', 'ambiguous'):
+            for plan in diverse(groups[repeat, tier], limit=limit - len(result)):
+                if prior:
+                    coverage['priority'][f'C{len(result)}'] = tier
+                result.append(plan)
+        if not repeat:
+            coverage['newOffers'] = len(result)
     return result
 
 

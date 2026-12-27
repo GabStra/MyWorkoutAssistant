@@ -76,7 +76,7 @@ def collect(rows, items, results, call, workers):
     # or the first interpretation, which could bias the reconstruction.
     for row in rows:
         record = evidence.get(row['id'], {})
-        if not _phase_conflicts(record):
+        if not _phase_conflicts(record, _facts(row)):
             continue
         facts = _facts(row)
         request = dict(setup=facts.get('setupCue'), action=facts.get('executionCue'),
@@ -94,11 +94,30 @@ abduction to abduct and horizontal adduction to adduct. Use unknown if unclear."
     return evidence
 
 
-def _phase_conflicts(observation):
+def _phase_conflicts(observation, facts=None):
     motion, claim = observation.get('motion'), observation.get('claim')
     if not (_valid(motion, PHASES) and _valid(claim, PHASES)):
         return []
     opposite = {'flex': 'extend', 'extend': 'flex', 'abduct': 'adduct', 'adduct': 'abduct'}
+    # A cyclic summary may start on the opposite half of a repetition.
+    def order(text):
+        return re.findall(r'\b(lower|press|pull|raise)\b(?! (?:ribs|back|body|leg|arm|chest)\b)', (text or '').lower())
+    facts = facts or {}
+    cues, summary = (order(facts.get(k)) for k in ('executionCue', 'jointAction'))
+    if len(cues) == 2 and cues[0] != cues[1] and cues == summary[::-1]:
+        claim = dict(claim, **{f'{j}_{a}': claim[f'{j}_{b}'] for j in JOINTS
+                              for a, b in [('first', 'return'), ('return', 'first')]})
+    else:
+        # A joint mentioned only after the reversal belongs to the second phase.
+        parts = re.split(r'\b(?:then|followed by|on (?:the )?return)\b', (facts.get('jointAction') or '').lower())
+        if len(parts) == 2:
+            claim = claim.copy()
+            # A trailing aside may describe the whole repetition.
+            timed = re.split(r',\s+(?:along with|as well as|together with)\b', parts[1])[0]
+            for joint in JOINTS:
+                first, second = f'{joint}_first', f'{joint}_return'
+                if joint not in parts[0] and joint in timed and claim[second] == 'unknown':
+                    claim[second], claim[first] = claim[first], 'unknown'
     conflicts = []
     for key in DIRECTIONS:
         side = 'legSide' if key.startswith(('hip_', 'knee_')) else 'armSide'
@@ -223,7 +242,7 @@ def apply(rows, items, results, observations):
             contact = {}
         selected = prior.get('alternative') if prior.get('acceptedAlternative') else prior
         proposal = selected.get('proposal') or {}
-        findings = (_identity_conflicts(row, facts) + _phase_conflicts(obs)
+        findings = (_identity_conflicts(row, facts) + _phase_conflicts(obs, facts)
                     + _connections(gear, facts, proposal, contact))
         retired, resolution = ([], None)
         if prior['status'] == 'REVIEW' and contact:

@@ -328,6 +328,22 @@ def inferred_grip_demand(definition):
             and 'grip' in ((profile.get('inferred') or {}).get('demands') or ()))
 
 
+def _local_action_muscles(definition, primary, secondary):
+    """Reviewed movement hints can distinguish ties in broad support tags."""
+    profile = definition.get('planningProfile') or {}
+    if profile.get('review') != 'independent_pass':
+        return []
+    patterns = set((profile.get('inferred') or {}).get('patterns') or ())
+    matches = []
+    for muscle, compounds, isolation in (
+            ('biceps', {'row', 'vertical_pull'}, 'flexion'),
+            ('triceps', {'horizontal_press', 'vertical_press'}, 'extension')):
+        if ((muscle in secondary and patterns & compounds)
+                or (muscle in primary and isolation in patterns)):
+            matches.append(muscle)
+    return matches
+
+
 def execution_interference_profile(definitions, counts, roles, requirements):
     primary, supporting = Counter(), Counter()
     heavy_primary, heavy_supporting = set(), set()
@@ -357,7 +373,10 @@ def execution_interference_profile(definitions, counts, roles, requirements):
         if definition.get('exerciseCategory') == 'HEAVY_COMPOUND':
             heavy_primary.update(direct)
             heavy_supporting.update(secondary)
-    return {'primary': dict(primary), 'supporting': dict(supporting), 'primaryKnown': primary_known,
+    # A superset is a single interleaved block and cannot supply a straight-set buffer.
+    local = _local_action_muscles(definitions[0], primary, supporting) if len(definitions) == 1 else []
+    return {**({'localActionMuscles': local} if local else {}),
+            'primary': dict(primary), 'supporting': dict(supporting), 'primaryKnown': primary_known,
             'executionSupportEvidence': support_evidence,
             'gripHintSets': sum(n for d, n in zip(definitions, counts, strict=True) if inferred_grip_demand(d)),
             'movementFamilies': sorted(set(roles) & {'upper_push', 'upper_pull', 'posterior_chain', 'knee_dominant'}),

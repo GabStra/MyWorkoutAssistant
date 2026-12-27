@@ -232,6 +232,7 @@ EQUIPMENT_CAPABILITY_CATALOG = {
     "OVER_IMPLEMENT_TRANSITION_CLEARANCE", "WIDE_BAR_ATTACHMENT",
     "SECOND_CABLE_STATION", "DUAL_HANDLE_SUPPLY",
     "IMPACT_RATED_PLATFORM", "ROLLER_FOOT_STRAPS",
+    "STANDING_RATED_PLATFORM", "LANDMINE_ATTACHMENT", "UPPER_ARM_PAD",
 }
 PULLEY_POSITION_CAPABILITIES = {"HIGH_PULLEY", "LOW_PULLEY", "ADJUSTABLE_PULLEY"}
 CABLE_ATTACHMENT_CAPABILITIES = {
@@ -3289,6 +3290,8 @@ def generate_exercise_library(
     aliases: dict | None = None,
     resume_planning_from: dict | None = None,
     mechanics_call: Callable | None = None,
+    relation_call: Callable | None = None,
+    transition_port: int | None = None,
     structured_discovery: bool = False,
     discovery_history: tuple = (),
     discovery_references: tuple = (),
@@ -3967,11 +3970,12 @@ def generate_exercise_library(
     if structured_discovery:
         report["physicalPlans"] = physical_plans
     if planning_calls:
-        from .planning_profiles import enrich_library
+        from .movement_contract import equipment_checks
+        from .planning_profiles import INSTRUCTIONS, complete_instructions, enrich_library
 
         profile_paths = {}
         adjudications = report.setdefault("cueAdjudications", {}) if physical_plans else {}
-        cue_reviews = report.setdefault("cueReviews", {}) if physical_plans else {}
+        cue_reviews = report.setdefault("cueReviews", {})
         if inventory_cache is not None:
             for row in library["exerciseDefinitions"]:
                 cache_row = dict(row, physicalPlan=physical_plans[row["id"]]) if row["id"] in physical_plans else row
@@ -4002,6 +4006,8 @@ def generate_exercise_library(
                                 continue
                             profile = dict(profile=profile, cueReview=cue_reviews[row["id"]],
                                            adjudication=adjudications.get(row["id"]))
+                        elif any(k not in profile["inferred"] for k in INSTRUCTIONS):
+                            continue
                         inventory_cache.put_draft(profile_paths.pop(row["id"]), profile)
             save_review_state(dict(snapshot, reviewStatus="PENDING", contentAuthorityVersion=CONTENT_AUTHORITY_VERSION))
 
@@ -4015,11 +4021,20 @@ def generate_exercise_library(
         if physical_plans:
             from .structured_discovery import bind_profiles, missing_evidence
             bind_profiles(library, physical_plans)
+        unlinked = [row for row in library["exerciseDefinitions"] if row["id"] not in physical_plans]
+
+        def review_instructions(row):
+            return row["id"], complete_instructions(row, items, client, planning_calls)
+
+        with ThreadPoolExecutor(max_workers=max(1, max_workers)) as pool:
+            cue_reviews.update(pool.map(review_instructions, unlinked))
+        if profile_paths:
+            save_planning_progress(library)
         # Planning adds instructions after inventory validation, including on
         # cache hits and resumed reviews. Never publish contradictory cues.
         supported = []
         for row in library["exerciseDefinitions"]:
-            reasons = issues(row, equipment)
+            reasons = issues(row, equipment) + equipment_checks(row, items)
             if row["id"] in physical_plans:
                 missing = missing_evidence(row, physical_plans[row["id"]])
                 if missing:
@@ -4027,6 +4042,10 @@ def generate_exercise_library(
                     details = [f"{k} ({decisions[k]})" if k in decisions and decisions[k] != "ok" else k
                                for k in missing]
                     reasons.append("Physical plan not confirmed: " + ", ".join(details))
+            else:
+                for field, decision in cue_reviews[row["id"]].items():
+                    if decision != "ok":
+                        reasons.append(f"{field} not confirmed: {decision}")
             if not reasons:
                 supported.append(row)
                 continue
@@ -4051,6 +4070,26 @@ def generate_exercise_library(
         rows = library["exerciseDefinitions"]
         report["mechanics"] = screen(rows, items, profile_call, max_workers=max_workers, isolated_reviews=isolated_reviews)
         report["execution"] = audit(rows, items, report["mechanics"], profile_call, max_workers=max_workers, isolated_reviews=isolated_reviews)
+        from . import catalogue_review
+        report["catalogueReview"] = catalogue_review.audit(
+            rows, items, report["execution"], profile_call, max_workers, isolated=isolated_reviews,
+            sources=report["mechanics"],
+            existing=update.retained if update else existing_definitions)
+    if relation_call:
+        from . import relation_review
+
+        def read_relations(messages):
+            return relation_call(client, messages, "Reading physical relationships", show_loading=False)
+
+        report["relationReview"] = relation_review.audit(
+            library["exerciseDefinitions"], read_relations, max_workers, report.get("catalogueReview", ()))
+    if transition_port is not None:
+        from functools import partial
+        from . import transitions
+
+        report["transitionReview"] = transitions.audit(
+            library["exerciseDefinitions"], partial(transitions.request, transition_port),
+            max_workers, report.get("catalogueReview", ()))
     report["published"] = [row["name"] for row in library["exerciseDefinitions"]]
     published = set(report["published"])
     report["unresolved"] = sorted(set(report["selected"]) - published)
@@ -5507,6 +5546,9 @@ def main() -> None:
     parser.add_argument("--no-catalogue", action="store_true", help="Use model-only discovery")
     parser.add_argument("--structured-discovery", action="store_true",
                         help="Experimental: validate physical plans before naming new movements.")
+    parser.add_argument("--transition-port", type=int, help="Audit transitions with a local llama.cpp server on this port")
+    parser.add_argument("--audit-relations", action="store_true",
+                        help="Report structured physical conflicts with extra model calls, without changing selection")
     parser.add_argument("--audit-mechanics", action="store_true",
                         help="Profile new definitions with extra model calls and report physical conflicts without changing selection")
     parser.add_argument("--inventory-cache-dir", help="Reuse successful inventory scopes and validated drafts in this directory")
@@ -5711,6 +5753,8 @@ def main() -> None:
                 resolve_geometry=args.resolve_geometry, infer_legacy=args.infer_legacy, legacy_estimates=estimates_input,
                 discovery_archives=tuple((Path(path).name, load_optional(path)) for path in args.discovery_archive),
                 mechanics_call=json_call_chat_max_with_loading if args.audit_mechanics else None,
+                relation_call=json_call_chat_max_with_loading if args.audit_relations else None,
+                transition_port=args.transition_port,
                 base_library=base, aliases=aliases, resume_planning_from=resume,
                 inventory_cache=cache,
                 coverage_report=coverage,

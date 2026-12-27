@@ -19,7 +19,6 @@
     <string name="wear_reminder_dismissed">Reminder dismissed.</string>
     <string name="wear_open_phone_app_failed">Couldn\'t open the app on your phone.</string>
     <string name="wear_polar_disconnected">Polar device disconnected.</string>
-    <string name="wear_polar_connected_battery">Polar connected. Battery: %1$d%%</string>
 
     <string name="wear_hr_configure_source_first">Configure %1$s in Settings first.</string>
     <string name="wear_hr_connecting_polar">Connecting to your Polar device…</string>

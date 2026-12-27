@@ -30,15 +30,15 @@ PUSHDOWN = ('pushdown', 'ISOLATION', 'BACK_TRICEPS', [])
 POLICY = {'objectiveOrder': ['workload_economy', 'session_set_balance', 'session_exercise_balance']}
 
 
-def test_selected_order_defers_only_isolations_that_share_compound_work():
+def test_heavy_before_moderate_and_isolation_even_in_two_block_session():
     blocks, chosen = circuit([PRESS], [CURL], [ROW])
     before = copy.deepcopy(blocks)
     assert joint._execution_order(blocks, chosen, POLICY) == [0, 2, 1]
     assert blocks == before
     blocks, chosen = circuit([PUSHDOWN], [ROW], [PRESS])
-    assert joint._execution_order(blocks, chosen, POLICY) == [1, 2, 0]
+    assert joint._execution_order(blocks, chosen, POLICY) == [2, 1, 0]
     blocks, chosen = circuit([CURL], [PRESS])
-    assert joint._execution_order(blocks, chosen, POLICY) == [0, 1]
+    assert joint._execution_order(blocks, chosen, POLICY) == [1, 0]
 
 
 @pytest.mark.parametrize('change', [
@@ -55,11 +55,15 @@ def test_neutral_order_does_not_override_an_approved_sequence_or_setup_policy(ch
     assert joint._execution_order(blocks, chosen, {**POLICY, **change}) == [0, 1]
 
 
-def test_neutral_order_preserves_grouping_and_heavy_separation():
+def test_neutral_order_preserves_grouping_and_only_allows_noninterfering_buffers():
     blocks, chosen = circuit([CURL, PUSHDOWN], [ROW])
     assert joint._execution_order(blocks, chosen, POLICY) == [0, 1]
     heavy_row = (ROW[0], 'HEAVY_COMPOUND', *ROW[2:])
-    blocks, chosen = circuit([PRESS], [CURL], [heavy_row])
+    for accessory in (CURL, ('rear fly', 'ISOLATION', 'BACK_DELTOIDS', ['BACK_UPPER_BACK'])):
+        blocks, chosen = circuit([PRESS], [accessory], [heavy_row])
+        assert joint._execution_order(blocks, chosen, POLICY) == [0, 2, 1]
+    calf = ('calf', 'ISOLATION', 'BACK_CALVES', [])
+    blocks, chosen = circuit([PRESS], [calf], [heavy_row])
     assert joint._execution_order(blocks, chosen, POLICY) == [0, 1, 2]
 
 
@@ -78,7 +82,7 @@ def test_unrelated_opening_isolations_follow_first_compound_only_on_neutral_ties
     explicit = {**POLICY, 'objectiveOrder': ['execution_order']}
     assert joint._execution_order(blocks, chosen, explicit) == [0, 1, 2]
     blocks, chosen = circuit([raise_side], [CURL], [PRESS], [PRESS])
-    assert joint._execution_order(blocks, chosen, POLICY) == [2, 0, 1, 3]
+    assert joint._execution_order(blocks, chosen, POLICY) == [2, 0, 3, 1]
     blocks, chosen = circuit([raise_side], [CURL], [PUSHDOWN])
     assert joint._execution_order(blocks, chosen, POLICY) == [0, 1, 2]
 
@@ -108,3 +112,30 @@ def test_equipment_tie_avoids_return_trip_but_preserves_fatigue_priority():
         assert joint._execution_order(blocks, chosen, POLICY) == expected
         explicit = {**POLICY, 'objectiveOrder': ['setup_economy']}
         assert joint._execution_order(blocks, chosen, explicit) == [0, 1, 2]
+
+
+@pytest.mark.parametrize('movement,arm,action', [
+    ('row', 'FRONT_BICEPS', 'flexion'),
+    ('horizontal_press', 'BACK_TRICEPS', 'extension'),
+])
+def test_local_action_breaks_broad_support_tie_only_with_reviewed_evidence(movement, arm, action):
+    from workout_generator_pkg.menu_scheduling import _order
+    from workout_generator_pkg.direct_work import sequence_cost
+
+    def lift(key, muscle, pattern):
+        return dict(id=key, equipmentId=key, exerciseType='WEIGHT',
+                    exerciseCategory='HEAVY_COMPOUND' if key == 'main' else 'ISOLATION',
+                    muscleGroups=[muscle],
+                    planningProfile=dict(review='independent_pass', inferred=dict(patterns=[pattern])))
+
+    definitions = {
+        'main': lift('main', 'BACK_UPPER_BACK' if movement == 'row' else 'FRONT_CHEST', movement),
+        'arm': lift('arm', arm, action),
+        'raise': lift('raise', 'FRONT_DELTOIDS', 'isolation')}
+    definitions['main']['secondaryMuscleGroups'] = [arm, 'FRONT_DELTOIDS']
+    before = [('main', 4), ('arm', 2), ('raise', 3)]
+    after = [before[0], before[2], before[1]]
+    assert sequence_cost([before], definitions) == sequence_cost([after], definitions)
+    assert _order(before, definitions, POLICY) == _order(after, definitions, POLICY) == after
+    definitions['arm']['planningProfile']['review'] = 'pending'
+    assert _order(before, definitions, POLICY) == before

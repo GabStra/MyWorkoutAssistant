@@ -2,6 +2,8 @@
 import hashlib
 import json
 
+from .evidence_gaps import Gap
+
 FIELDS = {
     'position': 'standing seated kneeling supine prone side suspended inverted quadruped other unknown',
     'moving': 'legs arms torso pelvis whole static unknown',
@@ -64,13 +66,25 @@ def _unique(pairs):
     return obj
 
 
+def slot_answers(answer, slots):
+    """Preserve exact batch identities. Only a sole M0 can own a bare record."""
+    raw = json.loads(answer or '{}', object_pairs_hook=_unique)
+    if isinstance(raw, dict) and (raw.keys() == {'slots'} or
+                                  (raw.keys() == {'type', 'slots'} and raw['type'] == 'json_object')):
+        raw = raw['slots']
+    if isinstance(raw, dict) and raw.keys() == slots.keys():
+        return raw
+    if (slots.keys() == {'M0'} and isinstance(raw, dict) and raw
+            and not any(k == 'slots' or (k.startswith('M') and k[1:].isdigit()) for k in raw)):
+        return {'M0': raw}
+    raise ValueError('Missing or unexpected mechanics slots')
+
+
 def _request(batch, call, prompt):
     payload = dict(fields=FIELDS, slots={f'M{i}': v for i, v in enumerate(batch)})
     messages = [dict(role='system', content=prompt), dict(role='user', content=json.dumps(payload))]
 
-    raw = json.loads(call(messages) or '{}', object_pairs_hook=_unique)
-    if not isinstance(raw, dict) or raw.keys() != payload['slots'].keys():
-        raise ValueError('Missing or unexpected mechanics slots')
+    raw = slot_answers(call(messages), payload['slots'])
     return [raw[key] for key in payload['slots']]
 
 
@@ -119,6 +133,7 @@ def equipment_facts(row, items):
                 supports=[items[k].get('capabilities', []) for k in row.get('requiredAccessoryEquipmentIds', [])])
 
 
+MISSING_IMPACT_RATING = 'No linked impact-rated platform'
 SECOND_LINE = 'Independent paths require a second cable and separate handles'
 
 
@@ -131,40 +146,40 @@ def evaluate(p, gear):
     supports = gear['supports']
 
     if coupling == 'unknown':
-        review.append('No physical model for this implement')
+        review.append(Gap.MODEL.value)
     if coupling == 'free':
         required = {'one': 1, 'two': 2}.get(p['quantity'])
         if required is None:
-            review.append('Number of independently loaded implements unresolved')
+            review.append(Gap.COUNT.value)
         elif required != gear['count']:
             reject.append(f"Movement uses {required} implement(s), inventory tracks {gear['count']}")
     if coupling == 'rigid':
         if p['grip'] in ('spreading', 'converging', 'independent'):
             reject.append('Rigid connection prevents independent hand paths')
         if 'behind_seat' in features and p['grip'] != 'one':
-            review.append('Verify transverse implement clearance past the seat')
+            review.append(Gap.SEAT.value)
     if coupling in ('free', 'rigid') and p['retention'] in ('loose', 'trapped'):
-        review.append('Verify external load retention without a secure grip or mounting')
+        review.append(Gap.GRIP.value)
     if coupling == 'torso_mount':
         if p['effort'] == 'dynamic' and p['moving'] in ('legs', 'pelvis', 'arms'):
             if p['torso'] in ('supported', 'fixed', 'braced'):
-                review.append('Stationary torso load may add stabilization but little direct resistance to moving segments')
+                review.append(Gap.STATIONARY.value)
         if p['torso'] == 'unknown':
-            review.append('Torso load displacement or stabilization unresolved')
+            review.append(Gap.TORSO.value)
     if coupling == 'line' and 'independent_lines' in features:
         if not {'SECOND_CABLE_STATION', 'DUAL_HANDLE_SUPPLY'} <= caps:
             review.append(SECOND_LINE)
     if 'impact_on_support' in features and not any('IMPACT_RATED_PLATFORM' in s for s in supports):
-        review.append('No linked impact-rated platform')
+        review.append(MISSING_IMPACT_RATING)
     if 'rolling_feet' in features and not any({'CORE_ROLLER', 'ROLLER_FOOT_STRAPS'} <= set(s) for s in supports):
-        review.append('Foot retention on the rolling support is unconfirmed')
+        review.append(Gap.ROLLER.value)
     if coupling == 'constrained':
         for feature, capability in [('backward', 'REVERSE_DRIVE'), ('hands_free', 'HANDS_FREE_OPERATION'),
                                     ('fixed_hover', 'FIXED_HOVER_SUPPORT')]:
             if feature in features and capability not in caps:
                 review.append(f'Machine operation unconfirmed for {feature}')
     if 'unknown' in features or p['effort'] == 'unknown':
-        review.append('Movement or support requirements unresolved')
+        review.append(Gap.SUPPORT.value)
     status = 'REJECT' if reject else 'REVIEW' if review else 'PASS'
     return dict(status=status, reasons=reject + review)
 
@@ -176,7 +191,7 @@ def assess(rows, items, profiles):
     for row, profile in zip(rows, profiles, strict=True):
         if not profile:
             results.append(dict(id=row['id'], status='REVIEW', profile={},
-                                reasons=['No valid movement profile after retry']))
+                                reasons=[Gap.PROFILE.value]))
             continue
         facts = equipment_facts(row, items)
         # Only an explicitly flexible movement can adopt the selected variant.
@@ -325,9 +340,7 @@ def _observe(group, items, call, reverse):
                'to one allowed token per question. No explanation.')
     raw = call([dict(role='system', content=system),
                 dict(role='user', content=json.dumps(dict(vocabulary=vocabulary, slots=slots)))])
-    answers = json.loads(raw or '{}', object_pairs_hook=_unique)
-    if not isinstance(answers, dict) or answers.keys() != slots.keys():
-        raise ValueError('Invalid observation slots')
+    answers = slot_answers(raw, slots)
     result = []
     for key, data in slots.items():
         record = answers[key]

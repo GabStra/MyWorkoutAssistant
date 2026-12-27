@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.data
 
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerPreferences
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock

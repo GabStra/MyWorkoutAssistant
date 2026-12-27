@@ -2,6 +2,8 @@
 import re
 
 from .movement_contract import _facts, _read, _valid
+from .evidence_gaps import Gap
+from .physical_evidence import HANDS, SUPPORT, hand_conflict, target_conflict
 
 FIELDS = {
     'supportHands': 'none one both unknown',
@@ -44,16 +46,11 @@ def collect(rows, call, workers):
     return observations
 
 
-HANDS = {'none': 0, 'one': 1, 'both': 2}
 
 # In an isolated joint action these regions can brace the trunk but cannot
 # themselves drive the limb. Compound movements and holds are excluded.
 LIMB_JOINTS = {'shoulder', 'elbow', 'hip', 'knee', 'ankle'}
 TRUNK = {'FRONT_ABS', 'FRONT_OBLIQUES', 'BACK_LOWER_BACK'}
-
-
-def hand_conflict(support, other):
-    return f'The same phase requires {support} supporting and {other} additional gripping hands.'
 
 
 def conflicts(row, items, reading):
@@ -78,7 +75,7 @@ def conflicts(row, items, reading):
     if (reading['torso'] == 'supported' and resting and 'unsupported_trunk' in facts.get('demands', [])
             and not re.search(r'\b(?:trunk|spinal) (?:flexion|rotation)', text)
             and not re.search(r'\b(?:lift|raise|curl)\w* (?:the |your )?(?:torso|chest|shoulders|upper back)', text)):
-        concerns.append('External support under the torso conflicts with the unsupported-trunk demand.')
+        concerns.append(SUPPORT)
 
     if (reading['workingArm'] == 'one' and facts.get('laterality') == 'bilateral'
             and re.search(r'\b(?:one|single|far|near|left|right|working) (?:hand|arm)\b', text)
@@ -90,7 +87,7 @@ def conflicts(row, items, reading):
     if (driver in LIMB_JOINTS and targets and targets <= TRUNK
             and re.search(rf'\b{driver}\b', (facts.get('jointAction') or '').casefold())
             and not re.search(r'\b(?:anti[ -]|resist|stabiliz|brac|isometric|hold|lever)', text)):
-        concerns.append(f'Only trunk muscles are primary targets for a loaded {driver} action. Verify the prime mover.')
+        concerns.append(target_conflict(driver))
     return concerns
 
 
@@ -105,7 +102,7 @@ def apply(rows, items, results, observations):
             updated['contactConstraints'] = reading
             reasons = conflicts(row, items, reading)
         elif any(_facts(row).get(k) for k in ('setupCue', 'executionCue', 'jointAction')):
-            reasons = ['Contact assessment incomplete.']
+            reasons = [Gap.CONTACTS.value]
         else:
             reasons = []
         if reasons:

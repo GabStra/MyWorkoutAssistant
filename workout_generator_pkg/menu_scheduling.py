@@ -7,7 +7,7 @@ from .allocation import allocate_prepared_sets
 from .cp_solver import SolverSession
 from .generation_audit import setup_resource_profile
 from .joint_planning import (_direct_floor_tie, _protect_compounds_in_tied_order, _shared_primary_costs,
-                             _spread_direct_work)
+                             _shared_concentration_tie, _spread_direct_work)
 from .muscle_roles import muscle_credits_per_set
 from .planning_tools import library_fingerprint
 from .programming_guidelines import execution_block_priority, execution_interference_profile
@@ -51,12 +51,14 @@ def _schedule(menu, pool, policy, definitions, deadline, *, comparison=None):
     shared = _shared_primary_costs(options, sessions, definitions, weekly)
     costs = dict(shared)
     scale = _direct_floor_tie(variables, constraints, costs, options, sessions, definitions, weekly, total)
+    excess = _shared_concentration_tie(variables, constraints, costs, options, sessions, definitions,
+                                       weekly, total, scale, len(policy['objectiveOrder']) - 1)
     # The workload is fixed. Each subsequent count is bounded by that
     # workload, so a one-unit improvement always beats all lower priorities.
-    for power, metric in enumerate(reversed(policy['objectiveOrder'][1:]), 1):
+    for power, metric in enumerate(reversed(policy['objectiveOrder'][1:]), 1 + bool(excess)):
         spread = len(variables)
         variables.append({'lower': 0, 'upper': total})
-        costs[spread] = (total + 1) ** power * (scale + 1) * (total + 1 if scale else 1)
+        costs[spread] = (2 if excess else 1) * (total + 1) ** power * (scale + 1) * (total + 1 if scale else 1)
         for a, first in enumerate(days):
             for b, second in enumerate(days):
                 if a == b:
@@ -70,21 +72,26 @@ def _schedule(menu, pool, policy, definitions, deadline, *, comparison=None):
                             {**left, **{k: -n for k, n in right.items()}}))
     solver = SolverSession(stable_search=True)
     model = [{**v, 'objectiveCost': costs.get(i, 0)} for i, v in enumerate(variables)]
-    status, seed = solver.solve(model, constraints, timeout_seconds=max(0, deadline - time.monotonic()) * .7)
+    status, seed = solver.solve(model, constraints, timeout_seconds=max(0, deadline - time.monotonic()))
     if seed is None:
-        return
+        return status
     bound = sum(seed[i] * c for i, c in costs.items())
     constraints.append((('approved_and_shared',), -math.inf, bound, 0, costs))
 
+    placement_status = None
+
     def search(model, rows, *, diagnostics, incumbent, stage_limit):
-        return solver.solve(model, rows, diagnostics=diagnostics, incumbent=incumbent,
-                            timeout_seconds=min(stage_limit, max(0, deadline - time.monotonic())))
+        nonlocal placement_status
+        placement_status, candidate = solver.solve(
+            model, rows, diagnostics=diagnostics, incumbent=incumbent,
+            timeout_seconds=min(stage_limit, max(0, deadline - time.monotonic())))
+        return placement_status, candidate
 
     chosen, evidence = _spread_direct_work(seed, variables, constraints, options, sessions,
         definitions, weekly, search, max(0, deadline - time.monotonic()),
         compare_equivalent_doses=not policy.get('requiredCoverage'), comparison=comparison)
     if not evidence:
-        return
+        return placement_status
     selected = [[] for _ in sessions]
     doses = Counter()
     for i, day, _, option in options:
@@ -98,7 +105,7 @@ def _schedule(menu, pool, policy, definitions, deadline, *, comparison=None):
     counts = [sum(n for _, n in day) for day in ordered]
     sizes = list(map(len, ordered))
     summary = summarize_doses(pool, weekly, doses)
-    for key in ('sharedDirectSets', 'directDeltSets', 'indirectSets'):
+    for key in ('sharedDirectSets', 'directRegionalSets', 'directDeltSets', 'indirectSets'):
         menu.pop(key, None)
     menu.update(summary)
     menu['schedule'] = {key: evidence[key] for key in ('mainMovementDays', 'directMuscleDays',
@@ -140,14 +147,18 @@ def _changes(days, definitions):
     return changes
 
 
-def schedule_menus(menus, state, equipment):
+def schedule_menus(menus, state, equipment, *, peers=None):
     policy = state['requirements']
     if (policy.get('objectiveTiers') or policy.get('orderingPreferences')
             or set(policy['objectiveOrder']) - {'workload_economy', 'session_set_balance', 'session_exercise_balance'}
             or state.get('libraryFingerprint') != library_fingerprint(equipment)):
         return
     definitions = library_definitions_by_reference(equipment)
-    deadline = time.monotonic() + 5
+    from .menu_similarity import repeated_actions
+    from .joint_planning import solver_search_seconds
+    # Exhaust the screening stages under the same emergency limit as the planner.
+    deadline = time.monotonic() + solver_search_seconds()
+    report = dict(stages=[], unresolved=[], baselineCount=len(menus))
     for menu in menus:
         if time.monotonic() >= deadline:
             break
@@ -155,10 +166,31 @@ def schedule_menus(menus, state, equipment):
         if any(ref not in definitions or row['creditsPerWorkingSet'] != muscle_credits_per_set(definitions[ref])
                for ref, row in pool.items()):
             continue
-        _schedule(menu, pool, policy, definitions, min(deadline, time.monotonic() + 1))
-    _compare_setup_variant(menus, state, definitions, deadline)
-    from .menu_catalog import compare_catalog
-    compare_catalog(menus, state, definitions, deadline, equipment=equipment)
+        _schedule(menu, pool, policy, definitions, deadline)
+    report['scheduledCount'] = sum(bool(m.get('schedule')) for m in menus)
+    if report['scheduledCount'] != len(menus):
+        report['unresolved'].append('baseline')
+    if time.monotonic() < deadline:
+        report['stages'].append('baseline')
+        _compare_setup_variant(menus, state, definitions, deadline, report=report, peers=peers)
+    if time.monotonic() < deadline:
+        report['stages'].append('setup')
+        from .menu_catalog import compare_catalog
+        compare_catalog(menus, state, definitions, deadline, equipment=equipment, report=report)
+    for menu in menus:
+        week = menu.get('schedule')
+        if week and (week['balanceStatus'] != 'optimal' or week['placementStatus'] != 'optimal'):
+            report['unresolved'].append('placement')
+            break
+    if peers:
+        report['indexedCandidates'] = len(peers)
+        for menu in menus:
+            pairs = repeated_actions(menu['definition_ids'], state['exerciseCandidates'], peers)
+            if pairs:
+                menu['similarActions'] = pairs
+    report['timedOut'] = time.monotonic() >= deadline
+    report['incomplete'] = report['timedOut'] or bool(report['unresolved'])
+    return report
 
 
 def _comparable_action(old, new):
@@ -339,10 +371,10 @@ def _history_gain(before, after):
                                                         'minimumHigherLoadOptions', 'repProgressSets'))))
 
 
-def _menu_neighbors(base, rows, eligible, definitions, *, prioritize_setup=False):
+def _menu_neighbors(base, rows, eligible, definitions, *, prioritize_setup=False, deadline=math.inf, peers=None):
     """Rank complete one- and two-movement alternatives before bounded re-solving."""
     from itertools import combinations
-    from .menu_screening import _familiar, _hints
+    from .menu_screening import _hints
     selected = set(base['definition_ids'])
     before = base['schedule']
     swaps = []
@@ -371,17 +403,28 @@ def _menu_neighbors(base, rows, eligible, definitions, *, prioritize_setup=False
             return
         if switches == before['setupChanges'] and _progression_rank(progression) >= _progression_rank(before):
             return
-        return (_progression_rank(progression), progression['unknownMovementSets'], switches, len(changes), changes)
+        # Only break ties between substitutions that passed every structural and load check.
+        proximity = 0
+        for old, new in changes:
+            ranked = (peers or {}).get(old, ())
+            if new in ranked:
+                proximity += len(ranked) - ranked.index(new)
+        return (_progression_rank(progression), progression['unknownMovementSets'], switches, len(changes),
+                -proximity, changes)
 
-    # A pair may share a station even when neither individual change saves
-    # a visit. Limit pair exploration independently of the library size.
-    swaps.sort(key=lambda pair: (not _familiar(rows[pair[1]]), pair))
-    trials = [trial((swap,)) for swap in swaps]
-    trials.extend(trial(pair) for pair in combinations(swaps[:12], 2))
-    return sorted(t for t in trials if t is not None)
+    # Two substitutions may share a station even when neither saves a visit alone.
+    trials = []
+    for size in (1, 2):
+        for changes in combinations(swaps, size):
+            if time.monotonic() >= deadline:
+                return sorted(trials)
+            result = trial(changes)
+            if result is not None:
+                trials.append(result)
+    return sorted(trials)
 
 
-def _compare_setup_variant(menus, state, definitions, deadline):
+def _compare_setup_variant(menus, state, definitions, deadline, *, report=None, peers=None):
     from .menu_screening import _familiar, _hints, _probe
     from .muscle_roles import direct_coverage_rank
 
@@ -407,32 +450,30 @@ def _compare_setup_variant(menus, state, definitions, deadline):
             eligible.append(ref)
 
     seen = {frozenset(m['definition_ids']) for m in menus}
-    attempts = accepted = 0
+
     for base in sorted(scheduled, key=lambda m: (direct_coverage_rank(
             m['directSets'], m.get('sharedDirectSets', {}), weekly), m['workingSets'])):
         before = base['schedule']
         for *_, changes in _menu_neighbors(
-                base, rows, eligible, definitions, prioritize_setup='setup_economy' in policy['objectiveOrder']):
-            if time.monotonic() >= deadline or attempts >= 3 or accepted >= 2:
+                base, rows, eligible, definitions, prioritize_setup='setup_economy' in policy['objectiveOrder'], deadline=deadline, peers=peers):
+            if time.monotonic() >= deadline:
                 return
             replace = dict(changes)
             ids = frozenset(replace.get(ref, ref) for ref in base['definition_ids'])
             if ids in seen:
                 continue
             seen.add(ids)
-            attempts += 1
+            if report is not None:
+                report['setupProbes'] = report.get('setupProbes', 0) + 1
             pool = {r: rows[r] for r in sorted(ids)}
             option = _probe(pool, policy, require_members=True)
             if not option or option['workingSets'] != base['workingSets'] or time.monotonic() >= deadline:
                 continue
-            # Spend more of the existing five-second budget on a demonstrated
-            # bottleneck, before comparing minor station savings.
-            unlock = before['scarceHeadroomSets'] and any(
-                _progression_variant(rows[a], rows[b]) for a, b in changes)
-            _schedule(option, pool, policy, definitions, min(deadline, time.monotonic() + (2 if unlock else 1)),
-                      comparison=before)
+            status = _schedule(option, pool, policy, definitions, deadline, comparison=before)
             after = option.get('schedule')
             if not after:
+                if status != 'infeasible' and report is not None and 'setup' not in report['unresolved']:
+                    report['unresolved'].append('setup')
                 continue
             history = (_history_gain(before, after)
                        and all(_history_swap(rows[a], rows[b]) for a, b in changes))
@@ -444,7 +485,7 @@ def _compare_setup_variant(menus, state, definitions, deadline):
             if (after['setupChanges'] is None or after['setupChanges'] > before['setupChanges'] + 1
                     or (after['setupChanges'] > before['setupChanges']
                         and ('setup_economy' in policy['objectiveOrder'] or not (history or _worth_extra_transition(before, after))))
-                    or any(option.get(k) != base.get(k) for k in ('directSets', 'directDeltSets', 'indirectSets'))
+                    or any(option.get(k) != base.get(k) for k in ('directSets', 'directRegionalSets', 'directDeltSets', 'indirectSets'))
                     or any(after[k] < before[k] for k in ('mainMovementDays', 'directMuscleDays'))
                     or any(after[k] > before[k] for k in ('setSpread', 'exerciseSpread', 'sharedPrimarySets',
                         'peakIsolationSets', 'peakSupportingSetsOnIsolationDay', 'supportingSetsOnIsolationDays',
@@ -466,4 +507,3 @@ def _compare_setup_variant(menus, state, definitions, deadline):
             else:
                 option['setupAlternative'] = {'substitutions': replace, 'fewerChanges': saved}
             menus.append(option)
-            accepted += 1

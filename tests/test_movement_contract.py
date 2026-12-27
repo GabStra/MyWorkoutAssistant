@@ -78,3 +78,57 @@ def test_orientation_vs_joint_action(position, expected):
                     geometry={'sample': dict(overhead='no', arm=position, load='hand')})
     result, = apply_contracts([row], items, [dict(id='sample', status='PASS', reasons=[])], readings)
     assert result['status'] == expected
+
+
+def test_object_motion_distinguishes_a_load_from_a_separate_fixed_support():
+    from exercise_library_generator_pkg.movement_contract import equipment_checks
+
+    row, items = example()
+    items['line']['type'] = 'BARBELL'
+    facts = dict(preparation='rack', setupCue='Grip the bar.', executionCue='Lower the bar to your chest.')
+    row['planningProfile'] = dict(inferred=facts)
+    reading = request(supports=['bar'])
+    confirm = dict(necessary=['bar'])
+    assert not equipment_checks(row, items, reading, confirm)
+    facts['setupCue'] = 'Unrack the bar.'
+    assert 'RACKED_BAR_SUPPORT' in equipment_checks(row, items)[0]
+    facts['setupCue'] = 'Hang from a fixed bar.'
+    assert 'PULL_UP_BAR' in equipment_checks(row, items, reading, confirm)[0]
+    facts.update(setupCue='Grip the bar.', executionCue='Hold still.')
+    assert 'PULL_UP_BAR' in equipment_checks(row, items, reading, confirm)[0]
+
+
+@pytest.mark.parametrize('cue, missing', [
+    ('Grip the bar and pull it toward your torso.', 'STRAIGHT_BAR_ATTACHMENT'),
+    ('Stand between cable columns and take both handles.', 'SECOND_CABLE_STATION'),
+    ('Secure the ankle cuff to the pulley.', 'ANKLE_STRAP_ATTACHMENT'),
+    ('Hold one end of the rope in each hand.', None),
+    ('Use the straight bar or handle.', None),
+])
+def test_explicit_cable_interfaces_require_linked_supply_even_without_audit(cue, missing):
+    from exercise_library_generator_pkg.movement_contract import equipment_checks
+
+    row, items = example()
+    items['line']['capabilities'].append('ROPE_ATTACHMENT')
+    items['other']['capabilities'].extend(['STRAIGHT_BAR_ATTACHMENT', 'SECOND_CABLE_STATION', 'DUAL_HANDLE_SUPPLY'])
+    row.update(requiredAccessoryEquipmentIds=['other'], planningProfile=dict(inferred=dict(setupCue=cue)))
+    checks = equipment_checks(row, items)
+    if missing:
+        assert missing in checks[0]
+    else:
+        assert not checks
+    items['line']['capabilities'].extend(items['other']['capabilities'])
+    assert not equipment_checks(row, items)
+
+
+def test_handle_count_and_independent_paths_are_distinct():
+    from exercise_library_generator_pkg.movement_contract import equipment_checks
+
+    row, items = example()
+    facts = dict(setupCue='Hold both handles without using a straight bar.')
+    row['planningProfile'] = dict(inferred=facts)
+    assert equipment_checks(row, items) == ['Linked equipment does not establish DUAL_HANDLE_SUPPLY.']
+    items['line']['capabilities'].append('DUAL_HANDLE_SUPPLY')
+    assert not equipment_checks(row, items)
+    facts['setupCue'] = 'Hold both handles attached to separate cables.'
+    assert 'SECOND_CABLE_STATION' in equipment_checks(row, items)[0]

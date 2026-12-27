@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.composables.SensorsConnectedScreen
+import com.gabstra.myworkoutassistant.composables.SENSORS_CONNECTED_DISPLAY_MS
+import com.gabstra.myworkoutassistant.composables.ConnectedSensor
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.runtime.Composable
@@ -29,7 +32,8 @@ fun PreparingStandardScreen(
     hapticsViewModel: HapticsViewModel,
     hrViewModel: SensorDataViewModel,
     state: WorkoutState.Preparing,
-    onReady: () -> Unit = {}
+    onReady: () -> Unit = {},
+    otherSensors: List<ConnectedSensor> = emptyList(),
 ){
     BackHandler(true) {
         // Do nothing
@@ -45,6 +49,14 @@ fun PreparingStandardScreen(
     var hasTriggeredNextState by remember { mutableStateOf(false) }
     val watchHeartRateReady = isWatchHeartRateReady(watchHeartRateSamples, currentMillis)
 
+    var showConnected by remember { mutableStateOf(false) }
+    var connectedShown by remember { mutableStateOf(false) }
+    LaunchedEffect(showConnected) {
+        if (showConnected) {
+            delay(SENSORS_CONNECTED_DISPLAY_MS)
+            connectedShown = true
+        }
+    }
     LaunchedEffect(isSessionHydrationInFlight) {
         if (isSessionHydrationInFlight) {
             return@LaunchedEffect
@@ -63,6 +75,7 @@ fun PreparingStandardScreen(
         currentMillis,
         isSessionHydrationInFlight,
         watchHeartRateSamples,
+        connectedShown,
     ) {
         if (hasTriggeredNextState || isSessionHydrationInFlight) {
             return@LaunchedEffect
@@ -70,7 +83,9 @@ fun PreparingStandardScreen(
 
         val isReady = state.dataLoaded && watchHeartRateReady && currentMillis >= 3000
 
-        if (isReady) {
+        if (isReady && otherSensors.isNotEmpty() && !connectedShown) {
+            showConnected = true
+        } else if (isReady) {
             if (!viewModel.isCurrentPreparingState(state)) {
                 hasTriggeredNextState = true
                 return@LaunchedEffect
@@ -92,6 +107,10 @@ fun PreparingStandardScreen(
         }
     }
 
+    if (showConnected) {
+        SensorsConnectedScreen(otherSensors)
+        return
+    }
     FullScreenLoadingIndicator(
         text = stringResource(
             if (watchHeartRateReady) {

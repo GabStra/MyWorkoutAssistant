@@ -51,13 +51,35 @@ def render_volume_disclosure(report, muscle):
                     entry = entries.setdefault(contribution['exercise'], {'sets': 0, 'credit': 0})
                     entry['sets'] += contribution['workingSets'] * frequency
                     entry['credit'] += credit
-    text = (f"{MUSCLE_LABELS.get(muscle, muscle)}: {totals['effective']:g} effective sets weekly "
-            f"({totals['direct']:g} direct + {totals['indirect']:g} weighted indirect).")
+    if muscle in REGIONAL_MUSCLE_PARENT:
+        text = _regional_disclosure(report, muscle)
+    else:
+        text = (f"{MUSCLE_LABELS.get(muscle, muscle)}: {totals['effective']:g} effective sets weekly "
+                f"({totals['direct']:g} direct + {totals['indirect']:g} weighted indirect).")
+    bounds = report.get('targets', {}).get('weeklyEffectiveSets', {}).get(muscle, {})
+    if WEEKLY_ROLE_BOUNDS.intersection(bounds):
+        text += f" Hard weekly bounds: {volume_target_text(bounds)}."
     for role, entries in sources.items():
         details = '; '.join(f"{name}: {entry['sets']:g} working sets weekly "
                             f"({entry['credit']:g} credited sets)" for name, entry in entries.items())
         text += f" {role.capitalize()} credit sources: {details or 'none'}."
     return text
+
+
+def _regional_disclosure(report, region):
+    """Report only documented regional roles, even when no regional target was set."""
+    parent = REGIONAL_MUSCLE_PARENT[region]
+    label = REGIONAL_MUSCLE_LABELS[region]
+    totals = report['weeklyVolume'].get(region)
+    if not totals or not totals['effective']:
+        return f"{label}: no documented regional credit. Exposure is unknown."
+    missing = any(parent in item['credits'] and region not in item['credits']
+                  for day in report['workouts'] for item in day['contributions'])
+    incomplete = (missing or report.get('regionalTargetEvidence', {}).get(region, {}).get('status')
+                  == 'unknown_selected_aggregate_contributions')
+    qualifier = ' Partial coverage. Full weekly total unknown.' if incomplete else ''
+    return (f"{label}: {totals['direct']:g} direct + {totals['indirect']:g} weighted indirect "
+            f"weekly sets documented.{qualifier}")
 
 
 def render_plan_disclosures(report, muscles=None, source_draft=None, coverage_rules=()):
@@ -115,9 +137,17 @@ def render_plan_disclosures(report, muscles=None, source_draft=None, coverage_ru
                     f"{needed} more primary set{'s' if needed != 1 else ''}.{constraint}")
             dependencies = item.get('singleDefinitionDependencies', [])
             if dependencies:
-                sources = '; '.join(f"{dependency['exerciseName']} contributes {dependency['effectiveCredit']:g}; "
-                    f"omitting its assigned credits leaves {dependency['effectiveSetsWithoutDefinition']:g} "
-                    f"({dependency['shortfallBelowMinimum']:g} below minimum)" for dependency in dependencies)
+                details = []
+                for dependency in dependencies:
+                    deficits = []
+                    if 'shortfallBelowMinimum' in dependency:
+                        deficits.append(f"{dependency['shortfallBelowMinimum']:g} below minimum")
+                    if 'shortfallBelowDirectMinimum' in dependency:
+                        deficits.append(f"{dependency['shortfallBelowDirectMinimum']:g} below direct minimum")
+                    details.append(f"{dependency['exerciseName']} contributes {dependency['effectiveCredit']:g}; "
+                        f"omitting its assigned credits leaves {dependency['effectiveSetsWithoutDefinition']:g} "
+                        f"({', '.join(deficits)})")
+                sources = '; '.join(details)
                 lines.append(f"Weekly {MUSCLE_LABELS.get(item['muscle'], item['muscle'])} target "
                     f"{volume_target_text(item['approvedTarget'])} has {item['auditedEffectiveSets']:g} effective sets; "
                     f"each listed definition is individually decisive: {sources}.")
@@ -130,19 +160,22 @@ def render_plan_disclosures(report, muscles=None, source_draft=None, coverage_ru
                 lines.append(f"{item['session']} {MUSCLE_LABELS.get(item['muscle'], item['muscle'])} minimum "
                     f"{item['minimum']:g} has {item['auditedEffectiveSets']:g} effective sets; "
                     f"each listed definition is individually decisive: {sources}.")
-    lines.extend(['', 'Credits use the library\'s tracked regions. Finer anatomical sub-region totals are not '
-        'independently available; the exercise and movement distribution is reported below without inventing them.'])
-    if 'back' in muscles:
-        lines.append('Back detail — lats versus upper back: the library credits one combined region, '
-            'so separate exercise attribution and relative development of these subregions are unverified. '
-            'The horizontal-pull and vertical-pull rows below identify selected movement sources; '
-            'these roles do not establish a measured allocation between lats and upper back.')
-    if 'shoulders' in muscles:
-        lines.append('Shoulder detail — anterior, lateral and rear deltoids: aggregate primary/secondary '
-            'shoulder credits do not independently separate individual heads. The lateral-delt and rear-delt '
-            'rows below identify movements explicitly assigned those roles. Pressing sources are listed '
-            'in the shoulder credit sources and horizontal/vertical push rows; anterior-delt-specific '
-            'attribution and relative head development remain unverified. These descriptions add no credits or quotas.')
+    lines.extend(['', 'Regional credits overlap with their parent muscles and are never added to parent totals. '
+        'Missing regional assignments are unknown, not zero. These descriptions add no credits or quotas.'])
+    for parent in dict.fromkeys(REGIONAL_MUSCLE_PARENT.values()):
+        if parent not in muscles:
+            continue
+        regions = [key for key, group in REGIONAL_MUSCLE_PARENT.items() if group == parent]
+        if any(report['weeklyVolume'].get(region, {}).get('effective') for region in regions):
+            lines.extend(_regional_disclosure(report, region) for region in regions if region not in muscles)
+        elif parent == 'back':
+            lines.append('Back detail — lats versus upper back: only aggregate credits are available here. '
+                'Movement direction alone cannot establish separate exercise attribution or relative development.')
+        elif parent == 'shoulders':
+            lines.append('Shoulder detail — anterior, lateral and rear deltoids: only aggregate credits are available here. '
+                'Without reviewed regional roles, anterior-delt-specific attribution and relative head development remain unverified.')
+        elif parent == 'chest':
+            lines.append('Chest detail — clavicular and sternocostal contributions are unknown without reviewed regional roles.')
     descriptions = {rule['key']: rule['description'] for rule in coverage_rules}
     sources = {}
     if source_draft:
@@ -1407,6 +1440,9 @@ def audit_policy(muscle_targets=None):
         'volumeAccounting': 'Credits follow library primary/secondary roles. A working set may credit multiple muscles; summing muscle credits does not count distinct sets.'}
 
 
+WEEKLY_ROLE_BOUNDS = frozenset(('minimumDirect', 'maximumIndirect'))
+
+
 def validate_audit_targets(targets):
     if not isinstance(targets, dict):
         raise ContractValidationError("PlanIndex must include auditTargets with agreed numeric goals (empty volume maps when unspecified).")
@@ -1422,6 +1458,17 @@ def validate_audit_targets(targets):
                     or upper is not None and (type(upper) not in (int, float)
                         or not math.isfinite(upper) or upper < lower or upper > 100)):
                 raise ContractValidationError(f"Invalid {field} range for {muscle}: {bounds}.")
+            if WEEKLY_ROLE_BOUNDS.intersection(bounds):
+                if field != 'weeklyEffectiveSets':
+                    raise ContractValidationError(f"Direct and indirect bounds are weekly only for {muscle}.")
+                direct = bounds.get('minimumDirect', 0)
+                indirect = bounds.get('maximumIndirect', 100)
+                if (type(direct) is not int or not 0 <= direct <= 100
+                        or upper is not None and direct > upper):
+                    raise ContractValidationError(f"Invalid weekly minimumDirect for {muscle}: {direct}.")
+                if (type(indirect) not in (int, float) or not 0 <= indirect <= 100
+                        or indirect % ASSUMPTIONS['secondarySetCredit'] != 0):
+                    raise ContractValidationError(f"Invalid weekly maximumIndirect for {muscle}: {indirect}.")
             if {'preferredMinimum', 'preferredMaximum'} & bounds.keys():
                 preferred_lower = bounds.get('preferredMinimum')
                 preferred_upper = bounds.get('preferredMaximum')
@@ -1478,7 +1525,17 @@ def volume_preference_deviation(value, bounds):
 def volume_target_text(bounds):
     """Render an explicit volume range without inventing an upper limit."""
     minimum, maximum = volume_target_bounds(bounds)
-    return f"{minimum:g}–{maximum:g}" if math.isfinite(maximum) else f"≥ {minimum:g}"
+    text = f"{minimum:g}–{maximum:g}" if math.isfinite(maximum) else f"≥ {minimum:g}"
+    if 'minimumDirect' in bounds:
+        text += f", direct ≥ {bounds['minimumDirect']:g}"
+    if 'maximumIndirect' in bounds:
+        text += f", weighted indirect ≤ {bounds['maximumIndirect']:g}"
+    return text
+
+
+def weekly_volume_within_bounds(values, bounds):
+    """Check all agreed weekly limits on an audited, known muscle total."""
+    return _volume_target_status(values, bounds) == 'within_target'
 
 
 
@@ -2436,6 +2493,7 @@ def audit_workout_package(package, targets, *, coverage_by_exercise=None,
                 for field in ('weeklyEffectiveSets', 'perSessionEffectiveSets')
                 if region in targets.get(field, {})]
             hard_target_requested = any(bounds['minimum'] > 0 or bounds['maximum'] is not None
+                or WEEKLY_ROLE_BOUNDS.intersection(bounds)
                 or preferred_volume_target_bounds(bounds) is None for bounds in regional_bounds)
             if unknown and hard_target_requested:
                 add_audit_issue(report, 'regional_target_evidence_unknown',
@@ -2552,6 +2610,22 @@ def _check_volume(volume, targets, label, report, workout_index=None):
         if unknown:
             continue
         minimum, maximum = volume_target_bounds(bounds)
+        if workout_index is None and WEEKLY_ROLE_BOUNDS.intersection(bounds):
+            direct, indirect = volume[muscle]['direct'], volume[muscle]['indirect']
+            if 'minimumDirect' in bounds and direct < bounds['minimumDirect']:
+                floor = bounds['minimumDirect']
+                add_audit_issue(report, 'weekly_direct_below_minimum',
+                    f"Weekly {muscle}: {direct:g} direct sets, minimum {floor:g}.",
+                    "Add primary work for this muscle while preserving all other bounds. Secondary credit cannot satisfy a direct minimum.",
+                    scope='weekly', muscle=muscle, role='direct', actual=direct,
+                    minimum=floor, maximum=None, difference=floor - direct)
+            if 'maximumIndirect' in bounds and indirect > bounds['maximumIndirect']:
+                cap = bounds['maximumIndirect']
+                add_audit_issue(report, 'weekly_indirect_above_maximum',
+                    f"Weekly {muscle}: {indirect:g} weighted indirect sets, maximum {cap:g}.",
+                    "Reduce secondary exposure while preserving direct and combined volume requirements.",
+                    scope='weekly', muscle=muscle, role='indirect', actual=indirect,
+                    minimum=0, maximum=cap, difference=indirect - cap)
         if not minimum <= actual <= maximum:
             below = actual < minimum
             difference = minimum - actual if below else actual - maximum
@@ -2565,12 +2639,16 @@ def _check_volume(volume, targets, label, report, workout_index=None):
                             difference=difference)
 
 
-def _volume_target_status(value, bounds):
+def _volume_target_status(values, bounds):
     minimum, maximum = volume_target_bounds(bounds)
-    if value < minimum:
+    if values['effective'] < minimum:
         return 'below_minimum'
-    if value > maximum:
+    if values['effective'] > maximum:
         return 'above_maximum'
+    if 'minimumDirect' in bounds and values['direct'] < bounds['minimumDirect']:
+        return 'below_direct_minimum'
+    if 'maximumIndirect' in bounds and values['indirect'] > bounds['maximumIndirect']:
+        return 'above_indirect_maximum'
     return 'within_target'
 
 
@@ -2635,10 +2713,11 @@ def muscle_credit_reliance_sensitivity(package, report):
     for muscle, bounds in weekly.items():
         if muscle in REGIONAL_MUSCLE_LABELS:
             continue
-        if bounds['minimum'] == 0 and bounds['maximum'] is None:
+        if bounds['minimum'] == 0 and bounds['maximum'] is None and not WEEKLY_ROLE_BOUNDS.intersection(bounds):
             continue
-        actual = report['weeklyVolume'][muscle]['effective']
-        status = _volume_target_status(actual, bounds)
+        totals = report['weeklyVolume'][muscle]
+        actual = totals['effective']
+        status = _volume_target_status(totals, bounds)
         dependencies = []
         identity_complete = not any(muscle in item['muscles'] for item in unmapped)
         if status == 'within_target' and identity_complete:
@@ -2646,7 +2725,9 @@ def muscle_credit_reliance_sensitivity(package, report):
                 parts = entry['weeklyCredits'].get(muscle, {})
                 credit = parts.get('direct', 0) + parts.get('weightedIndirect', 0)
                 after = actual - credit
-                after_status = _volume_target_status(after, bounds)
+                remaining_direct = totals['direct'] - parts.get('direct', 0)
+                after_status = _volume_target_status({'effective': after, 'direct': remaining_direct,
+                    'indirect': totals['indirect'] - parts.get('weightedIndirect', 0)}, bounds)
                 if credit and after_status != 'within_target':
                     dependencies.append({**{key: entry[key] for key in (
                         'exerciseDefinitionId', 'exerciseName', 'libraryMuscleGroups',
@@ -2656,7 +2737,9 @@ def muscle_credit_reliance_sensitivity(package, report):
                         'effectiveCredit': credit, 'effectiveSetsWithoutDefinition': after,
                         'resultingStatus': after_status,
                         **({'shortfallBelowMinimum': bounds['minimum'] - after}
-                            if after_status == 'below_minimum' else {})})
+                            if after_status == 'below_minimum' else {}),
+                        **({'shortfallBelowDirectMinimum': bounds['minimumDirect'] - remaining_direct}
+                            if remaining_direct < bounds.get('minimumDirect', 0) else {})})
         weekly_targets.append({'muscle': muscle, 'approvedTarget': copy.deepcopy(bounds),
             'auditedEffectiveSets': actual, 'status': status,
             'identityComplete': identity_complete,

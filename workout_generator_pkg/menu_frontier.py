@@ -1,6 +1,7 @@
 """Advisory comparisons of screened schedules, before exercise selection."""
 
 from .muscle_roles import direct_coverage_rank
+from .training_anatomy import REGIONAL_MUSCLE_PARENT, regional_rank
 
 
 _APPROVED = {'workload_economy': 'workingSets', 'session_set_balance': 'setSpread',
@@ -23,7 +24,7 @@ def compare_schedules(menus, policy, *, stimulus=None):
     # Compare like evidence only. A missing transition count is not a free setup.
     known = all(m['schedule'].get('setupChanges') is not None for m in scheduled)
     metrics = (*_COUNTS, 'setupChanges') if known else _COUNTS
-    for metric in ('directPeakExcess', 'peakLowerBackCompoundSetsOnHeavyBracingDay', 'sharedAccessoryChangeDays', 'peakSupportingSetsOnIsolationDay',
+    for metric in ('sharedMajorityExcess', 'unmatchedBandSets', 'directPeakExcess', 'peakLowerBackCompoundSetsOnHeavyBracingDay', 'sharedAccessoryChangeDays', 'peakSupportingSetsOnIsolationDay',
                    'nearLimitSets', 'oversizedStepSets', 'loadConcernSets', 'untestedSets', 'unverifiedProgressionSets', 'unknownMovementSets'):
         if all(metric in m['schedule'] for m in scheduled):
             metrics += (metric,)
@@ -54,16 +55,18 @@ def compare_schedules(menus, policy, *, stimulus=None):
                           unfamiliar=len(set(menu['definition_ids']) - set(menu['familiar'])))
         missing[key] = frozenset(
             ({'row', 'vertical_pull'} - set(menu.get('directPullPatterns', [])) if 'back' in targets else set())
-            | ({region for region in ('deltoid_lateral', 'deltoid_posterior')
-                if not menu.get('directDeltSets', {}).get(region)} if 'shoulders' in targets else set()))
+            | {r for r, parent in REGIONAL_MUSCLE_PARENT.items() if targets.get(parent, {}).get('minimum')
+               and not menu.get('directRegionalSets', menu.get('directDeltSets', {})).get(r)})
         coverage[key] = direct_coverage_rank(menu['directSets'], menu.get('sharedDirectSets', {}), targets)
 
+    balance = {m['menuId']: regional_rank(m.get('directRegionalSets', m.get('directDeltSets', {})), targets)
+               for m in scheduled}
     approved = {key: tuple(row[_APPROVED[goal]] for goal in order) for key, row in facts.items()}
     best = min(approved.values())
     leaders = [key for key, value in approved.items() if value == best]
     # Keep equal alternatives. No exchange rate between an extra set, an
     # equipment switch and a lost muscle exposure is implied by these axes.
-    costs = {key: tuple(-v if k in maximize else v for k, v in row.items()) + (coverage[key], missing[key])
+    costs = {key: tuple(-v if k in maximize else v for k, v in row.items()) + (coverage[key], missing[key], balance[key])
              for key, row in facts.items()}
     frontier = [key for key, current in costs.items()
                 if not any(other != current and all(a <= b for a, b in zip(other, current, strict=True))

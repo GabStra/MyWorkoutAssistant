@@ -104,6 +104,38 @@ def test_priority_prefers_new_tasks_and_loading_before_minor_variants():
     assert prioritize([task, variant], [prior], coverage, limit=1) == [variant]
 
 
+def test_repeated_discovery_pages_unseen_signatures_before_reconsidering_prior_offers():
+    primary = gear('load', 'PLATELOADEDCABLE', 'SINGLE_HANDLE_ATTACHMENT',
+                   'ROPE_ATTACHMENT', 'ADJUSTABLE_PULLEY')
+    receipt = {'rejected': []}
+    seen = set()
+    for _ in range(2):
+        discover_scope(dict(equipments=[primary], accessoryEquipments=[]), {'load'}, '', '', [],
+                       lambda _: '{"selected":[]}', receipt)
+        batch = receipt['mechanicalCoverage'][-1]
+        offered = [signature(p, {}) for p in batch['offeredPlans'].values()]
+        assert len(set(offered)) == len(offered) == 80
+        assert batch['outcomes'] == dict.fromkeys(batch['offeredPlans'], 'not_selected')
+        new = min(80, batch['available'] - len(seen))
+        assert batch['newOffers'] == new
+        assert not seen.intersection(offered[:new])
+        assert seen.issuperset(offered[new:])
+        seen.update(offered)
+    assert len(seen) > 80
+
+
+def test_signature_equivalent_offer_does_not_displace_an_unseen_variant():
+    from exercise_library_generator_pkg.mechanical_novelty import prioritize
+
+    prior = enumerate_plans(gear('load', 'DUMBBELL'), {})[0]
+    action = dict(prior, motion='different')
+    previous = [dict(offeredPlans={'C0': dict(action, demand='LOW', target='other')})]
+    coverage = dict(ambiguous=[])
+    assert prioritize([action, prior], [prior], coverage, previous=previous, supports={}) == [prior, action]
+    assert coverage['priority'] == {'C0': 'variant', 'C1': 'action'}
+    assert coverage['newOffers'] == 1
+
+
 def test_novelty_screen_uses_cited_differences_and_holds_malformed_responses():
     from exercise_library_generator_pkg.mechanical_novelty import screen
 

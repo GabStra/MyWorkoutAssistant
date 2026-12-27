@@ -445,6 +445,19 @@ def _contradictions(plan, observed, *, phase_model=False):
     return facts
 
 
+def _worn_contact(entry, observed, second):
+    """Distinguish moving body mass from its load, using independent evidence only."""
+    if (PHYSICS.get(entry.get('primaryType'), (None, None))[1] != 'torso_mount'
+            or not isinstance(observed, dict) or observed.get('contact') != 'body'
+            or second.get('contact') != 'torso'):
+        return None
+    setup = entry['description']['setupCue'].casefold()
+    if (re.search(r'\bwear(?:ing)? (?:a |the |your )?weight(?:ed)? vest\b', setup)
+            and not re.search(r'\b(?:not|no|or|instead|without|avoid|optional|remove|off)\b', setup)
+            and not re.search(r'\b(?:remove|take off|doff)\b', entry['description']['executionCue'], re.I)):
+        return dict(observed, contact='torso')
+
+
 def assess_reconstructions(invoke, entries, observations, *, legacy_prompt=False, phase_model=False):
     """Recheck only flagged slots. PASS still requires the separate fidelity review."""
     results = {}
@@ -474,6 +487,10 @@ def assess_reconstructions(invoke, entries, observations, *, legacy_prompt=False
             result['status'] = 'REVIEW'
         elif common and errors:
             result['status'] = 'REJECT'
+        elif phase_model and not errors and (worn := _worn_contact(entries[key], result['observed'], reading)):
+            # Keep raw readings and require every remaining phase constraint.
+            if not reconstruction_errors(plan, worn, phase_model=phase_model):
+                result.update(status='PASS', resolvedContact=worn['contact'])
         elif not errors and not any(k in ('actions', 'contact', 'supports', *NUMERIC) for k, _ in first):
             result['status'] = 'PASS'
     return results
@@ -758,11 +775,14 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
     scoped_history = [item for item in history if item['equipmentId'] == (primary and primary['id'])]
     scoped_history.extend(item for item in coverage['covered'] if item['source'] != 'history')
     prior_plans = [item['plan'] for item in scoped_history]
-    options = {f'C{i}': plan for i, plan in enumerate(prioritize(plans, prior_plans, coverage))}
+    page = prioritize(plans, prior_plans, coverage, previous=receipt['mechanicalCoverage'][:-1],
+                      supports=supports)
+    options = {f'C{i}': plan for i, plan in enumerate(page)}
     if not options:
         receipt.setdefault('selections', []).append(dict(offered=0, selected=[]))
         return []
     coverage['offeredPlans'] = options
+    outcomes = coverage['outcomes'] = dict.fromkeys(options, 'not_selected')
     payload = dict(context, request=request, scope=scope, existing=[r['name'] for r in existing],
                    options=options)
     if coverage.get('priority'):
@@ -772,7 +792,7 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
     receipt.setdefault('selections', []).append(dict(offered=len(options), selected=raw))
     receipt.setdefault('proposedPlans', 0)
     receipt['proposedPlans'] += len(raw)
-    accepted, candidates = {}, []
+    accepted, candidates, origins = {}, [], {}
     seen = set()
     for key in raw:
         try:
@@ -780,8 +800,12 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
             _require(key not in seen, 'Duplicate physical plan')
             seen.add(key)
             plan = options[key]
+            outcomes[key] = 'invalid'
             fields = validate_plan(plan, primary, supports)
-            accepted['P' + str(len(accepted))] = plan, fields
+            slot = f'P{len(accepted)}'
+            origins[slot] = key
+            accepted[slot] = plan, fields
+            outcomes[key] = 'compilation'
         except ValueError as exc:
             receipt['rejected'].append(f'Physical plan: {exc}')
     receipt['validatedPlans'] = receipt.get('validatedPlans', 0) + len(accepted)
@@ -831,6 +855,7 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
             review = {}
             summaries = {}
             for key, entry in compiled.items():
+                outcomes[origins[key]] = 'rendering'
                 plan = entry['plan']
                 if orientation_model:
                     summaries[key] = dict(name=names[key], **entry['cues'])
@@ -846,6 +871,8 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
             if not review:
                 continue
             proposed = review
+            for key in proposed:
+                outcomes[origins[key]] = 'novelty'
             start = len(receipt.get('noveltyScreen', []))
             review = screen(review, prior_names, ask, receipt, evidence_review=evidence_review,
                             physical_history=scoped_history if physical_novelty else (), references=history, bearing=joint_model,
@@ -877,6 +904,7 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
             entry = review[key]
             receipt.setdefault('reconstructions', []).append(dict(**entries[key], **assessment))
             if assessment['status'] != 'PASS':
+                outcomes[origins[key]] = assessment['status'].lower()
                 bucket = 'rejected' if assessment['status'] == 'REJECT' else 'needsReview'
                 evidence = assessment.get('supportEvidence', assessment)
                 evidence = evidence.get('projection', evidence)
@@ -890,18 +918,21 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
             row = dict(accepted[key][1], name=text['name'], planningProfile={'inferred': text})
             questions = support_questions(row, items)
             if questions:
+                outcomes[origins[key]] = 'support'
                 receipt.setdefault('needsReview', []).append(text['name'] + ': ' + ' | '.join(questions))
                 del review[key]
         if not review:
             continue
         prior = [*retained, *existing, *references, *candidates]
         for key in aliases(review, primary, prior, ask, receipt, recovery=recovery, historical=historical, legacy=legacy):
+            outcomes[origins[key]] = 'alias'
             del review[key]
         if not review:
             continue
         checks = {k: dict(v, loadFacts=review_facts(v['plan'])) for k, v in review.items()}
         decisions = _ask(invoke, CHECK, dict(context, slots=checks), checks)
         for key, entry in review.items():
+            outcomes[origins[key]] = 'fidelity'
             try:
                 verdict = dict(name=entry['description']['name'], plan=entry['plan'], decision=decisions[key])
                 receipt.setdefault('fidelityReviews', []).append(verdict)
@@ -932,6 +963,7 @@ def discover_scope(equipment, allowed, request, scope, existing, invoke, receipt
                     if any(compiled_task(r['plan'], r['cues']) == task for r in records):
                         raise ValueError('Equivalent support and working actions already emitted')
                 candidates.append(candidate)
+                outcomes[origins[key]] = 'rendered'
                 if 'adjudication' not in verdict and 'confirmations' not in assessments[key]:
                     undisputed.append(candidate)
                 records.append(dict(candidate=candidate, plan=plan, cues=cues))

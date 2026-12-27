@@ -58,9 +58,9 @@ def _package_version():
         return "missing"
 
 
-def _fingerprint(texts):
+def _fingerprint(texts, model=MODEL_NAME, revision=MODEL_REVISION):
     package_version = _package_version()
-    payload = json.dumps({"model": MODEL_NAME, "revision": MODEL_REVISION,
+    payload = json.dumps({"model": model, "revision": revision,
                           "packageVersion": package_version, "texts": texts},
                          ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -76,17 +76,22 @@ def _encode(texts):
 
 
 def _entry_vectors(texts, progress=None):
-    fingerprint = _fingerprint(texts)
+    return cached_vectors(texts, MODEL_NAME, MODEL_REVISION, MODEL_DIMENSION, _encode, progress)
+
+
+def cached_vectors(texts, model, revision, dimension, encode, progress=None):
+    """Reuse the validated index format across local encoders without sharing model identities."""
+    fingerprint = _fingerprint(texts, model, revision)
     path = CACHE_DIRECTORY / f"exercise_embeddings_{fingerprint}.npz"
     with _cache_lock:
         try:
             with np.load(path, allow_pickle=False) as cached:
                 vectors = cached["vectors"]
                 if (cached["fingerprint"].item() == fingerprint
-                        and cached["model"].item() == MODEL_NAME
-                        and cached["revision"].item() == MODEL_REVISION
+                        and cached["model"].item() == model
+                        and cached["revision"].item() == revision
                         and cached["packageVersion"].item() == _package_version()
-                        and vectors.shape == (len(texts), MODEL_DIMENSION)
+                        and vectors.shape == (len(texts), dimension)
                         and vectors.dtype == np.float32
                         and np.isfinite(vectors).all()
                         and np.allclose(np.linalg.norm(vectors, axis=1), 1.0, atol=1e-3)):
@@ -94,18 +99,20 @@ def _entry_vectors(texts, progress=None):
         except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile):
             pass
 
+        if encode is None:  # Workout selection is cache-only, including on stale or corrupt indexes.
+            return None
         if progress:
             progress(0, 1)
-        vectors = _encode(texts)
-        if (vectors.shape != (len(texts), MODEL_DIMENSION) or not np.isfinite(vectors).all()
+        vectors = encode(texts)
+        if (vectors.shape != (len(texts), dimension) or not np.isfinite(vectors).all()
                 or not np.allclose(np.linalg.norm(vectors, axis=1), 1.0, atol=1e-3)):
             raise ValueError("Local semantic model returned an invalid exercise index")
         CACHE_DIRECTORY.mkdir(parents=True, exist_ok=True)
         temp_path = path.with_suffix(f".{os.getpid()}.tmp")
         try:
             with temp_path.open("wb") as output:
-                np.savez_compressed(output, fingerprint=np.asarray(fingerprint), model=np.asarray(MODEL_NAME),
-                                    revision=np.asarray(MODEL_REVISION), packageVersion=np.asarray(_package_version()),
+                np.savez_compressed(output, fingerprint=np.asarray(fingerprint), model=np.asarray(model),
+                                    revision=np.asarray(revision), packageVersion=np.asarray(_package_version()),
                                     vectors=vectors)
             os.replace(temp_path, path)
         finally:

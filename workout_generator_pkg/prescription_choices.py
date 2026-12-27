@@ -174,7 +174,7 @@ _REST_SECONDS = {'HEAVY_COMPOUND': 180, 'MODERATE_COMPOUND': 120, 'ISOLATION': 9
 
 
 def bind_straight_rests(wire, payload, ranges):
-    """Leave transitions to the worker. Validate each fixed rest against its narrowed field."""
+    """Bind interset rests before resolving transitions against their separate schema."""
     result = copy.deepcopy(wire)
     fixed = copy.deepcopy(ranges)
     for key, source in payload['recipes'].items():
@@ -188,6 +188,29 @@ def bind_straight_rests(wire, payload, ranges):
         schema['properties'].pop('restBetweenSetsSeconds')
         schema['required'].remove('restBetweenSetsSeconds')
     return result, fixed
+
+
+def bind_mixed_ranges(schema, payload, limits):
+    """Keep nonstandard exercises on the full wire without discarding other rows' evidence."""
+    if not limits or not payload.get('history'):
+        return schema, {}
+    wire = copy.deepcopy(schema)
+    fixed = {}
+    for key, source in payload['recipes'].items():
+        ref = source['definition_id']
+        if payload['candidates'][ref].get('exerciseType') != 'WEIGHT':
+            continue
+        single = dict(payload, recipes={key: source})
+        row = dict(schema, properties={key: schema['properties'][key]}, required=[key])
+        numeric = numeric_straight_choices(row, single, limits)
+        if not numeric:
+            continue
+        projected, ranges = bind_rep_ranges(numeric, single)
+        if ranges:
+            projected, ranges = bind_straight_rests(projected, single, ranges)
+            wire['properties'][key] = projected['properties'][key]
+            fixed.update(ranges)
+    return wire, fixed
 
 
 def straight_effort(candidate, effort, item=None):
@@ -264,10 +287,12 @@ def _include_nearby_top_set(row, history, schema):
 
 def restore_straight_choices(choices, schema, *, payload=None, ranges=None):
     """Restore canonical non-applicable fields before checkpointing or expansion."""
-    restored = {key: dict(row, durationSeconds=None, restAfterSupersetExerciseSeconds=0,
-                          targetCalories=None, targetDistanceMeters=None, targetWeight=None)
-                for key, row in choices.items()}
+    restored = copy.deepcopy(choices)
     for key, row in restored.items():
+        if ranges and key not in ranges:
+            continue  # Full-schema choice in a mixed batch.
+        row.update(durationSeconds=None, restAfterSupersetExerciseSeconds=0,
+                   targetCalories=None, targetDistanceMeters=None, targetWeight=None)
         if 'repCountingMode' in schema['properties'][key]['properties']:
             row['repCountingMode'] = 'TOTAL'
         if ranges:
@@ -277,3 +302,46 @@ def restore_straight_choices(choices, schema, *, payload=None, ranges=None):
             _include_nearby_top_set(row, payload['history'][ref], schema['properties'][key])
     validate(restored, schema)
     return restored
+
+
+def transition_choices(wire, payload, ranges):
+    """Complete an ordinary straight-set batch only when transitions are the sole decision."""
+    field = 'restAfterExerciseSeconds'
+    if not ranges or set(ranges) != set(payload['recipes']):
+        return None
+    choices = {}
+    for key, source in payload['recipes'].items():
+        if (source.get('superset') is not None or field in source
+                or 'restBetweenSetsSeconds' not in ranges[key]
+                or wire['properties'][key]['required'] != [field]):
+            return None
+        category = payload['candidates'][source['definition_id']]['exerciseCategory']
+        choices[key] = {field: max(_REST_SECONDS[category], ranges[key]['restBetweenSetsSeconds'])}
+    return choices if Draft7Validator(wire).is_valid(choices) else None
+
+
+def apply_transition_recovery(items, definitions, requirements):
+    """Increase generated breaks for overlapping straight blocks in their actual execution order."""
+    from .programming_guidelines import execution_interference_profile
+
+    if (len(items) < 2 or any(item.get('superset') is not None for item in items)
+            or any(rule.get('context') == 'exerciseTransition' for rule in requirements.get('executionRules', []))):
+        return
+    profiles = [execution_interference_profile([definitions[item['definition_id']]],
+                [item['numWorkSets']], [], requirements) for item in items]
+    heavy_exposure = set()
+    for item, before, after in zip(items[:-1], profiles[:-1], profiles[1:], strict=True):
+        heavy_exposure.update(before['heavy_primary'])
+        heavy_exposure.update(before['heavy_supporting'])
+        direct = before['primary'].keys() & after['primary'].keys()
+        supporting = (before['supporting'].keys() & after['primary'].keys()
+                      or before['primary'].keys() & after['supporting'].keys())
+        # Reuse the existing rest bands. A grip cue is advisory, never direct muscle credit.
+        if direct:
+            floor = _REST_SECONDS['HEAVY_COMPOUND']
+        elif (supporting or heavy_exposure.intersection(after['primary'])
+              or (before['gripHintSets'] and after['gripHintSets'])):
+            floor = _REST_SECONDS['MODERATE_COMPOUND']
+        else:
+            continue
+        item['restAfterExerciseSeconds'] = max(item['restAfterExerciseSeconds'], floor)

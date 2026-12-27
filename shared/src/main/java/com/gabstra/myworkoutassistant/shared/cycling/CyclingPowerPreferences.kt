@@ -1,10 +1,9 @@
-package com.gabstra.myworkoutassistant.data
+package com.gabstra.myworkoutassistant.shared.cycling
 
 import android.content.Context
 import androidx.core.content.edit
-import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDevice
 
-/** Watch-local selection; never overwrites profile HR devices or creates a Bluetooth bond. */
+/** Device-local selection; never overwrites profile HR devices or creates a Bluetooth bond. */
 object CyclingPowerPreferences {
     private fun prefs(context: Context) =
         context.getSharedPreferences("cycling_power_source", Context.MODE_PRIVATE)
@@ -19,7 +18,7 @@ object CyclingPowerPreferences {
 
     fun deviceForProfile(context: Context, profileName: String?): CyclingPowerDevice? {
         val saved = device(context) ?: return null
-        if (profileName == null) return saved // Existing watch-only selection before profile sync.
+        if (profileName == null) return saved // Existing local-only selection before profile sync.
         val name = profileName.trim()
         return saved.takeIf {
             if (name.isEmpty()) prefs(context).getString("selected_profile_name", null) == ""

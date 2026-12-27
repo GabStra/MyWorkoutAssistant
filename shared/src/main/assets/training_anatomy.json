@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "muscles": {
+    "chest": {
+      "label": "Chest",
+      "parent": null,
+      "displayTags": [
+        "FRONT_CHEST"
+      ]
+    },
+    "back": {
+      "label": "Back",
+      "parent": null,
+      "displayTags": [
+        "BACK_UPPER_BACK"
+      ]
+    },
+    "lowerBack": {
+      "label": "Lower back",
+      "parent": null,
+      "displayTags": [
+        "BACK_LOWER_BACK"
+      ]
+    },
+    "quads": {
+      "label": "Quadriceps",
+      "parent": null,
+      "displayTags": [
+        "FRONT_QUADRICEPS"
+      ]
+    },
+    "hamstrings": {
+      "label": "Hamstrings",
+      "parent": null,
+      "displayTags": [
+        "BACK_HAMSTRING"
+      ]
+    },
+    "glutes": {
+      "label": "Glutes",
+      "parent": null,
+      "displayTags": [
+        "BACK_GLUTEAL"
+      ]
+    },
+    "shoulders": {
+      "label": "Shoulders",
+      "parent": null,
+      "displayTags": [
+        "BACK_DELTOIDS",
+        "FRONT_DELTOIDS"
+      ]
+    },
+    "biceps": {
+      "label": "Biceps",
+      "parent": null,
+      "displayTags": [
+        "FRONT_BICEPS"
+      ]
+    },
+    "triceps": {
+      "label": "Triceps",
+      "parent": null,
+      "displayTags": [
+        "BACK_TRICEPS",
+        "FRONT_TRICEPS"
+      ]
+    },
+    "calves": {
+      "label": "Calves",
+      "parent": null,
+      "displayTags": [
+        "BACK_CALVES",
+        "FRONT_CALVES"
+      ]
+    },
+    "abs": {
+      "label": "Abdominals",
+      "parent": null,
+      "displayTags": [
+        "FRONT_ABS"
+      ]
+    },
+    "obliques": {
+      "label": "Obliques",
+      "parent": null,
+      "displayTags": [
+        "FRONT_OBLIQUES"
+      ]
+    },
+    "adductors": {
+      "label": "Hip adductors",
+      "parent": null,
+      "displayTags": [
+        "BACK_ADDUCTORS",
+        "FRONT_ADDUCTORS"
+      ]
+    },
+    "forearms": {
+      "label": "Forearms",
+      "parent": null,
+      "displayTags": [
+        "BACK_FOREARM",
+        "FRONT_FOREARM"
+      ]
+    },
+    "traps": {
+      "label": "Trapezius",
+      "parent": null,
+      "displayTags": [
+        "BACK_TRAPEZIUS",
+        "FRONT_TRAPEZIUS"
+      ]
+    },
+    "tibialis": {
+      "label": "Tibialis anterior",
+      "parent": null,
+      "displayTags": [
+        "FRONT_TIBIALIS"
+      ]
+    },
+    "neck": {
+      "label": "Neck",
+      "parent": null,
+      "displayTags": [
+        "BACK_NECK",
+        "FRONT_NECK"
+      ]
+    },
+    "latissimus_dorsi": {
+      "label": "Latissimus dorsi",
+      "parent": "back",
+      "displayTags": [
+        "BACK_UPPER_BACK"
+      ]
+    },
+    "upper_back": {
+      "label": "Upper back",
+      "parent": "back",
+      "displayTags": [
+        "BACK_UPPER_BACK"
+      ]
+    },
+    "deltoid_anterior": {
+      "label": "Anterior deltoid",
+      "parent": "shoulders",
+      "displayTags": [
+        "FRONT_DELTOIDS"
+      ]
+    },
+    "deltoid_lateral": {
+      "label": "Lateral deltoid",
+      "parent": "shoulders",
+      "displayTags": [
+        "BACK_DELTOIDS",
+        "FRONT_DELTOIDS"
+      ]
+    },
+    "deltoid_posterior": {
+      "label": "Posterior deltoid",
+      "parent": "shoulders",
+      "displayTags": [
+        "BACK_DELTOIDS"
+      ]
+    },
+    "pectoralis_clavicular": {
+      "label": "Clavicular pectoralis",
+      "parent": "chest",
+      "displayTags": [
+        "FRONT_CHEST"
+      ]
+    },
+    "pectoralis_sternocostal": {
+      "label": "Sternocostal pectoralis",
+      "parent": "chest",
+      "displayTags": [
+        "FRONT_CHEST"
+      ]
+    }
+  }
+}

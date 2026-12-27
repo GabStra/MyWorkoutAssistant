@@ -1698,7 +1698,7 @@ def _focus_repair(state, fresh_references, catalog=None, equipment=None, restric
     eligible = [i for i, error in enumerate(errors) if not blockers or error in blockers]
     if not eligible:
         return
-    numeric = {'volume_below_target', 'volume_above_target', 'superset_set_count_mismatch'}
+    numeric = {'volume_below_target', 'volume_above_target', 'weekly_direct_below_minimum', 'weekly_indirect_above_maximum', 'superset_set_count_mismatch'}
     effort_contract_errors = {'missing_effort_acceptance', 'invalid_effort_acceptance',
                               'effort_acceptance_conflicts_with_requirement'}
     local_note_errors = {'effort_acceptance_in_local_notes', 'progression_in_local_notes'}

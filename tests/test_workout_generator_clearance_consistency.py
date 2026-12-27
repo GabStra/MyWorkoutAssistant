@@ -142,3 +142,42 @@ def test_generic_layout_guard_cannot_clear_a_conflict_or_unknown_resource():
         setup[field] = prior
     context['draft']['libraryDefinitions']['LIBRARY_0']['requiredAccessoryEquipmentIds'] = ['rack', 'bench']
     assert not session_layout_only(context, refs, paths)
+
+
+@pytest.mark.parametrize('case', ['sequential', 'material', 'individual', 'accessory', 'source', 'station'])
+def test_changeover_pair_cannot_establish_or_erase_physical_clearance(monkeypatch, case):
+    messages, audit, context = layout_case()
+    context['equipment']['equipments'] = [
+        {'id': 'bar', 'name': 'First', 'type': 'DUMBBELL' if case != 'station' else 'PLATELOADEDCABLE'},
+        {'id': 'dumbbell', 'name': 'Second', 'type': 'DUMBBELLS' if case != 'station' else 'PLATELOADEDCABLE'}]
+    for block in context['finalArtifact']['workouts'][0]['components']:
+        if block['type'] == 'Exercise':
+            accessories = ['bench'] if case == 'accessory' else []
+            block['requiredAccessoryEquipmentIds'] = accessories
+            ref = 'LIBRARY_1' if block['id'] == 'row' else 'LIBRARY_0'
+            context['draft']['libraryDefinitions'][ref]['requiredAccessoryEquipmentIds'] = accessories
+
+    def respond(client, request, **options):
+        data = request_data(request)
+        evidence = ['SUMMARY_SESSION_A', 'FINAL_BLOCK_A_0', 'AVAILABLE_EQUIPMENT']
+        if case != 'individual':
+            evidence.append('FINAL_BLOCK_A_2')
+        if case == 'source':
+            evidence.append('SOURCE_0')
+        finding = {'message': 'equipment_setup', 'reason': 'setup_floor_clearance_uncertainty',
+            'subjectRefs': ['EXERCISE_0', 'EXERCISE_1'], 'evidenceRefs': evidence,
+            'basis': 'material_uncertainty' if case == 'material' else 'uncertainty',
+            'disposition': 'repair', 'repairDimensions': ['ordering', 'exercise_selection'],
+            'concernGroup': 'NEW', 'decisionId': 'none'}
+        return json.dumps(response_for(data, options['output_schema'], [finding])), None, None
+
+    monkeypatch.setattr(review, '_review_call', respond)
+    receipt = review._review_complete_draft(None, context, audit, messages, len(messages) - 1, None)
+    review.validate_review_subjects(receipt, context)
+    finding, = receipt['findings']
+    assert finding['action'] == ('advisory' if case == 'sequential' else 'clarify')
+    assert finding['severity'] == ('warning' if case == 'sequential' else 'blocking')
+    if case == 'sequential':
+        assert 'allow repositioning' in finding['qualitativeRationale']
+        assert 'remain unverified' in finding['qualitativeRationale']
+    assert not context.get('straightSetupBindings')

@@ -285,3 +285,43 @@ Run `family_coverage.py` for the [pattern coverage report](../../exercise_librar
 Run `family_coverage.py` to enumerate the [current movement patterns](../../exercise_libraries/incremental_20261226_vbf6j5/quality-audit/contracts/constraints/physics/reconciled/generalization/families/families.md) and write `families/plans-blind.json` with the additional plans and compiled cues before selection. This file is separate from the screened sample.
 
 Run `plan_generate.py --families` to generate or resume the [targeted cohort](../../exercise_libraries/incremental_20261226_vbf6j5/quality-audit/contracts/constraints/physics/reconciled/generalization/families/fresh/report.md) against the active library and history through all 13 prior solver cases. Run the blind review and scoring steps above with `--families` in place of `--solver`. The [coverage table](../../exercise_libraries/incremental_20261226_vbf6j5/quality-audit/contracts/constraints/physics/reconciled/generalization/families/coverage.md) counts the options offered, selected, screened, reconstructed and passed per pattern. If selection is empty, the run cannot assess downstream accuracy. Older cached controls omit the newly introduced proposals to preserve their original option sets.
+
+## Wording consistency
+
+The [frozen wording suite](../../exercise_libraries/consistency_20261227) uses 24 selected movements from the independently reviewed 73-row generation. It deliberately includes failures. It does not estimate library-wide prevalence. Run from the repository root with the project environment.
+
+```bash
+export PYTHONPATH=benchmarks/exercise_generalization:.
+suite=exercise_libraries/consistency_20261227
+python "$suite/before.py" source a b repeat c
+python benchmarks/exercise_generalization/consistency.py "$suite" replay source a b repeat c
+python benchmarks/exercise_generalization/score_consistency.py "$suite/baseline"
+python benchmarks/exercise_generalization/score_consistency.py "$suite/replay"
+HF_HUB_OFFLINE=1 python benchmarks/exercise_generalization/wording_similarity.py "$suite"
+```
+
+The runner replaces only setup, execution and joint text. It preserves nulls and all metadata. Separate single-row audits exclude neighbor and batching effects, so duplicate detection is outside this test. Each original and both independently authored rewrites share a reference verdict. The repeat uses separately sampled responses to identical requests. Wording C was written after the changes and is scored separately. Replays use saved model responses by default. Only `--live` can request missing responses. Use a new stage name when evaluating changes.
+
+The primary measure is correct verdicts across all three descriptions. Agreement alone includes consistently wrong decisions. Both REVIEW and REJECT count as flags. The output also preserves exact status, reasons, stage transitions and the identical-input control. A flag can still have an incorrect explanation. The four historical sets independently check diagnosis accuracy.
+
+The retrieval experiment uses cue text only. It compares token Jaccard similarity, cosine similarity from the existing pinned local model and their unweighted sum. Contrast pairs change one physical detail. A tie counts against the retriever. No similarity threshold authorizes a merge or overrides a physical rule.
+
+### December 27 run
+
+The [baseline](../../exercise_libraries/consistency_20261227/baseline/scores.json), [first revision](../../exercise_libraries/consistency_20261227/final/scores.json) and [current revision](../../exercise_libraries/consistency_20261227/resolved/scores.json) use the same response caches. The 24 movements comprise 13 independently labelled issues and 11 acceptable controls. Two wording reviews corrected grip width and standing posture in A, then shoulder motion and knee position in C. No verdicts were relabelled.
+
+| Measure | Baseline | First revision | Current revision |
+|---|---:|---:|---:|
+| Same verdict across original, A and B | 19/24 | 23/24 | 23/24 |
+| Correct across all three | 15/24 | 23/24 | 23/24 |
+| Descriptions classified correctly | 54/72 | 71/72 | 71/72 |
+| Changed on identical-input repeat | 2/24 | 1/24 | 1/24 |
+| Correct on C | 15/24 | 17/24 | 20/24 |
+| Changed on C compared with original | 4/24 | 7/24 | 4/24 |
+
+Only the first revision tested C blind. The current revision used C to diagnose the loss of corroborated support and load evidence. The 20/24 score is a regression result. C still misses two joint claims and raises two false alarms. The same-input repeat is one draw per movement, so it cannot isolate an exact causal effect of phrasing.
+
+- The original review discarded a positive support reading when confirmation was empty. C record 37 still had a fixed hand on a bench in the physical model and one assisting hand in the contact reading. Requiring corroboration restores the missing capability warning. In record 16 a lifted, freely moving bar was instead treated as a fixed hanging support. The resolver now distinguishes those roles while preserving a separate hanging contact.
+- For C record 32 one reader counted a pair while the linked gear, execution profile and active arm established a single non-shared load. The count from the linked inventory now participates directly in checking the bilateral demand.
+- [Retrieval](../../exercise_libraries/consistency_20261227/similarity.json) found 44/48 sources with either individual method and 47/48 with both. The combined score still tied or preferred a physically changed cue 9/48 times, including reversed shoulder motion. This experiment has no production authority.
+- [Batch replay](../../exercise_libraries/consistency_20261227/batch.json) compares the original 73 records at the catalogue boundary with unchanged upstream decisions. Detection improved from 8 to 14 of 17 issues with five false alarms in both runs. Eleven uncertain labels stay outside the rates. [Four historical sets](../../exercise_libraries/consistency_20261227/historical/scores.json) retained 112/119 detected, 16 false alarms and 97 matched explanations.

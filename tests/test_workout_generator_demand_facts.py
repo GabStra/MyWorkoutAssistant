@@ -97,7 +97,10 @@ def test_confirmed_demand_priority_round_trips_through_requirements_and_candidat
         equipment)
     assert result['requirements']['objectiveOrder'] == requirements['objectiveOrder']
     assert result['requirements']['auditTargets'] == original_targets
-    assert 'demand_distribution, distribution, source_balance' in result['requirementsPreview']
+    assert ('Approved optimization order. reduce known per-session demand peaks, then reduce the worst '
+            'session imbalance for each targeted muscle, then overall imbalance after weekly doses are settled, '
+            'then explicitly minimize source-backed numerical movement set-count differences'
+            in result['requirementsPreview'])
 
     definition = {**equipment['exerciseDefinitions'][0], 'programmingDemands': {
         'unsupported_trunk': {'present': False, 'source': 'Reviewed library execution setup'}}}

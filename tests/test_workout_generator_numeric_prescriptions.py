@@ -207,3 +207,55 @@ def test_replayable_effort_cues_preserve_approved_bounds_and_exclude_freeform_re
             text = exercise_coaching_notes(item, {}, policy['workingSetRIR'])
             assert text.count('1–2 RIR') == 1 and '2 RIR.' in text and cue in text
         assert item['effortAcceptance']['minimumRIR'] == 1 and item['effortAcceptance']['maximumRIR'] == 2
+
+
+def test_transition_only_batch_can_be_completed_without_model_and_still_validates():
+    from workout_generator_pkg.prescription_choices import bind_rep_ranges, bind_straight_rests, transition_choices
+
+    payload, sources, selections, full, wire, bindings, reusable = example()
+    numeric = numeric_straight_choices(wire, payload, drafting._structured_weight_rules(payload, sources))
+    schema, fixed = bind_rep_ranges(numeric, payload)
+    schema, fixed = bind_straight_rests(schema, payload, fixed)
+    automatic = transition_choices(schema, payload, fixed)
+    assert automatic == {'RECIPE_0': {'restAfterExerciseSeconds': 180}}
+    restored = restore_straight_choices(automatic, wire, ranges=fixed)
+    sessions = expand_recipe_choices(selections, bindings, reusable, restored, full)
+    assert sessions['0']['exercises'][0]['restBetweenSetsSeconds'] == 150
+    schema['properties']['RECIPE_0']['properties']['restAfterExerciseSeconds']['maximum'] = 75
+    assert transition_choices(schema, payload, fixed) is None
+
+
+def test_recovery_uses_ordered_overlap_and_preserves_explicit_rules():
+    from workout_generator_pkg.prescription_choices import apply_transition_recovery
+    from workout_generator_pkg.generation_audit import MUSCLES
+
+    def definition(primary, secondary=None):
+        return dict(exerciseCategory='ISOLATION', muscleGroups=[next(iter(MUSCLES[primary]))],
+                    secondaryMuscleGroups=[next(iter(MUSCLES[secondary]))] if secondary else [])
+
+    definitions = dict(a=definition('biceps'), b=definition('biceps', 'shoulders'),
+                       c=definition('shoulders'), d=definition('chest'))
+    items = [dict(definition_id=k, superset=None, numWorkSets=2, restAfterExerciseSeconds=90)
+             for k in definitions]
+    original = copy.deepcopy(items)
+    apply_transition_recovery(items, definitions, dict(executionRules=[dict(context='exerciseTransition')]))
+    assert items == original
+    apply_transition_recovery(items, definitions, {})
+    assert [item['restAfterExerciseSeconds'] for item in items] == [180, 120, 90, 90]
+    items[0]['restAfterExerciseSeconds'] = 210
+    apply_transition_recovery(items, definitions, {})
+    assert items[0]['restAfterExerciseSeconds'] == 210
+
+
+def test_heavy_support_exposure_survives_an_intervening_isolation():
+    from workout_generator_pkg.prescription_choices import apply_transition_recovery
+    from workout_generator_pkg.generation_audit import MUSCLES
+
+    definitions = {k: dict(exerciseCategory='ISOLATION', muscleGroups=[next(iter(MUSCLES[k]))])
+                   for k in ('back', 'shoulders', 'biceps')}
+    definitions['back'].update(exerciseCategory='HEAVY_COMPOUND',
+                               secondaryMuscleGroups=[next(iter(MUSCLES['biceps']))])
+    items = [dict(definition_id=k, numWorkSets=3, restAfterExerciseSeconds=90) for k in definitions]
+    items[0]['restAfterExerciseSeconds'] = 180
+    apply_transition_recovery(items, definitions, {})
+    assert items[1]['restAfterExerciseSeconds'] == 120

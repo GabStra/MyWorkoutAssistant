@@ -5,6 +5,7 @@ from fractions import Fraction
 from itertools import combinations, islice
 
 from .history_relevance import supported_dose
+from .training_anatomy import REGIONAL_MUSCLE_PARENT, regional_rank
 from .menu_scheduling import PROGRESSION_RISKS, _progression_counts
 from .muscle_roles import direct_weekly_targets, muscle_credits_per_set, split_direct_per_set
 from .programming_guidelines import approved_work_set_bounds
@@ -14,6 +15,8 @@ def _addition_choices(days, audit, requirements, definitions, load_pool):
     """Rank one-set primary gains on distinct muscles, preserving every existing visit."""
     weekly = requirements['auditTargets']['weeklyEffectiveSets']
     candidates = []
+    regional = Counter()
+    reviewed = {}
     weekly_sets = Counter()
     session_sets = Counter()
     direct_by_day = [Counter() for _ in days]
@@ -26,6 +29,9 @@ def _addition_choices(days, audit, requirements, definitions, load_pool):
             session_sets[index, ref] += item['numWorkSets']
             definition = definitions[ref]
             credits = muscle_credits_per_set(definition)
+            reviewed[ref] = [r for r in REGIONAL_MUSCLE_PARENT if credits.get(r, {}).get('direct')]
+            for region in reviewed[ref]:
+                regional[region] += item['numWorkSets']
             for muscle, share in split_direct_per_set(credits, weekly).items():
                 direct_by_day[index][muscle] += item['numWorkSets'] * share
             if (item.get('superset') or definition.get('exerciseCategory') != 'ISOLATION'
@@ -78,7 +84,11 @@ def _addition_choices(days, audit, requirements, definitions, load_pool):
                 coverage.append(-min(Fraction(total) / Fraction(bounds['minimum']), 1))
                 if total:
                     concentration.append(sum(Fraction(n, total) ** 2 for n in doses))
-            rank = (sorted(coverage, reverse=True), sorted(concentration, reverse=True))
+            proposed = regional.copy()
+            for _, ref, _ in choice:
+                proposed.update(reviewed[ref])
+            rank = (sorted(coverage, reverse=True), sorted(concentration, reverse=True),
+                    regional_rank(proposed, weekly))
             choices.append((-size, rank, imbalance, choice))
     yield from sorted(choices)
 

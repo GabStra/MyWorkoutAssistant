@@ -1,4 +1,4 @@
-"""Lossless request-local sharing for the full-catalog movement choice only."""
+"""Share identical evidence, then focus reviewed weekly choices on the model wire only."""
 import json
 from collections import Counter
 
@@ -15,7 +15,7 @@ def _share_repeats(roots):
         if not isinstance(value, (dict, list, str)):
             return value
         serialized = _encode(value)
-        if len(serialized) < 120:
+        if len(serialized) < 80:
             return value
         key = field, serialized
         if collect:
@@ -58,7 +58,15 @@ def compact_selection_context(state):
     # Keep exact top sets and limits next to their own movement. A related
     # record may point there only for an identical field, including provenance.
     roots = []
-    for row in candidates.values():
+    comparison = state['menuComparison']
+    # Preserve the selected movements inline. Intern exact repeated subtrees only,
+    # including those on variants that have different implements or load histories.
+    detailed = {ref for option in comparison.get('options', ()) for ref in option['definition_ids']}
+    detailed.update(comparison.get('cueNeighbors', {}).values())
+    for ref, row in candidates.items():
+        if ref not in detailed:
+            roots.extend((row, key) for key in ('planningProfile', 'reviewedExecution', 'creditsPerWorkingSet',
+                         'programmingDemandFacts', 'regionalMuscleFacts') if key in row)
         history = row.get('trainingEvidence')
         if not isinstance(history, dict):
             continue
@@ -104,3 +112,96 @@ def compact_selection_context(state):
                   'Shared facts never imply interchangeable lifts or transferable loads. '
                   'Unresolved configurations remain ineligible.',
         'candidateDefaults': defaults, 'sharedFacts': shared}
+
+
+def focus_weekly_choice(messages, review, choices):
+    """Narrow only the model's view after the complete menu and custom-choice checks are bound."""
+    if not review or not choices:
+        return messages
+    for index, message in enumerate(messages):
+        content = message.get('content') or ''
+        if message.get('role') != 'system' or not content.startswith('Current planning state'):
+            continue
+        heading, serialized = content.split('\n', 1)
+        state = json.loads(serialized)
+        comparison = state.get('menuComparison') or {}
+        candidates = state.get('exerciseCandidates') or {}
+        encoding = state.get('selectionEncoding') or {}
+        policy = state.get('requirements') or {}
+        search = comparison.get('search') or {}
+        if (not comparison.get('completeCatalog') or search.get('incomplete') is not False
+                or not encoding or policy.get('requiredCoverage') or policy.get('notes')
+                or policy.get('exerciseSelection') or policy.get('preferenceResolution')
+                or state.get('resolvedDecisions') or review['recommended'] != comparison.get('recommendedMenuId')
+                or choices != {m['menuId']: m['definition_ids'] for m in comparison['options']}
+                or set(state['preparationSelectionOptions']['admissibleDefinitionIds']) != candidates.keys()):
+            return messages
+        keep = {ref for refs in choices.values() for ref in refs}
+        keep.update(comparison.get('cueNeighbors', {}).values())
+        if not keep <= candidates.keys():
+            return messages
+        shared = encoding.pop('sharedFacts')
+        retained = {}
+        # A compact directory must not hide a recorded ceiling or unsafe historical setup.
+        warnings = {}
+        for ref, row in candidates.items():
+            if ref in keep:
+                continue
+            history = row.get('trainingEvidence') or {}
+            history = shared.get(history.get('sharedFact'), history)
+            headroom = history.get('loadHeadroom') or {}
+            flags = {key: history[key] for key in ('loadSuitabilityConcerns', 'relatedCeilingRisk')
+                     if history.get(key)}
+            flags.update({key: headroom[key] for key in ('observedAtCurrentEquipmentMaximum',
+                          'latestObservedLoadsNotSelectableNow') if headroom.get(key)})
+            if flags:
+                warnings[ref] = flags
+        if warnings:
+            state['directoryLoadWarnings'] = warnings
+        state['exerciseCandidates'] = {ref: candidates[ref] for ref in sorted(keep)}
+
+        # Follow actual evidence links, including links inside shared defaults and history.
+        # A name in the directory alone never satisfies a factsRef.
+        pending = [state]
+        while pending:
+            item = pending.pop()
+            if isinstance(item, list):
+                pending.extend(item)
+            elif isinstance(item, dict):
+                if item.get('allIdsFrom') == 'exerciseCandidates':
+                    # The shorthand originally covered the entire catalog in its original order.
+                    return messages
+                if 'sharedFact' in item:
+                    key = item['sharedFact']
+                    if key not in shared:
+                        return messages
+                    if key not in retained:
+                        retained[key] = shared[key]
+                        pending.append(shared[key])
+                if str(item.get('factsRef', '')).startswith('exerciseCandidates.'):
+                    ref = item['factsRef'].split('.')[1]
+                    if ref not in candidates:
+                        return messages
+                    if ref not in keep:
+                        keep.add(ref)
+                        state['exerciseCandidates'][ref] = candidates[ref]
+                        pending.append(candidates[ref])
+                pending.extend(item.values())
+        encoding['sharedFacts'] = retained
+        if keep == candidates.keys():
+            return messages
+        state['candidateDirectory'] = {ref: row.get('name') for ref, row in candidates.items() if ref not in keep}
+        if warnings:
+            state['directoryLoadWarnings'] = {k: v for k, v in warnings.items() if k not in keep}
+        state['candidateRetrieval'].update(
+            scope='Full admissible catalog screened. Detailed evidence covers the offered menus, cue neighbors '
+                  'and their evidence sources. candidateDirectory lists remaining IDs by name only.',
+            instruction='Compare complete menus using verified tradeoffs. Deltas are alternative minus recommended. '
+                        'Directory entries convey no clearance, load, or suitability evidence. Custom IDs require '
+                        'the same backend checks. Ask about material unknowns. Unresolved setups remain ineligible.')
+        comparison['verifiedTradeoffs'] = review['alternatives']
+        focused = _encode(state)
+        if len(focused) >= len(serialized):
+            return messages
+        return [*messages[:index], {**message, 'content': heading + '\n' + focused}, *messages[index+1:]]
+    return messages

@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.gabstra.myworkoutassistant.data.CyclingPowerPreferences
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerPreferences
 import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerDevice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

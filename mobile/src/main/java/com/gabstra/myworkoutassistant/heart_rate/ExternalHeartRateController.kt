@@ -49,6 +49,8 @@ interface ExternalHeartRateController {
     val source: HeartRateSource
     val connectionState: StateFlow<ExternalHeartRateConnectionState>
     val heartRate: StateFlow<Int?>
+    /** Strap battery, percent; null when the device doesn't report it. */
+    val batteryPercent: StateFlow<Int?>
     /** Every notification, including repeated values, with its beat-to-beat intervals. */
     val samples: SharedFlow<ExternalHeartRateSample>
 
@@ -79,6 +81,9 @@ abstract class StandardBleHeartRateViewModel(
 
     private val mutableHeartRate = MutableStateFlow<Int?>(null)
     override val heartRate = mutableHeartRate.asStateFlow()
+
+    private val mutableBattery = MutableStateFlow<Int?>(null)
+    override val batteryPercent = mutableBattery.asStateFlow()
 
     private val mutableSamples = MutableSharedFlow<ExternalHeartRateSample>(extraBufferCapacity = 16)
     override val samples = mutableSamples.asSharedFlow()
@@ -236,6 +241,29 @@ abstract class StandardBleHeartRateViewModel(
             mutableConnectionState.value = ExternalHeartRateConnectionState.Streaming(deviceLabel)
         }
 
+        override fun onDescriptorWrite(
+            gatt: BluetoothGatt,
+            descriptor: BluetoothGattDescriptor,
+            status: Int,
+        ) {
+            // One GATT operation at a time, so the battery is read after subscribing.
+            gatt.getService(BatteryServiceUuid)?.getCharacteristic(BatteryLevelUuid)
+                ?.let(gatt::readCharacteristic)
+        }
+
+        // The platform forwards the newer callback here, so this covers every API level.
+        @Deprecated("Legacy Android callback")
+        override fun onCharacteristicRead(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            status: Int,
+        ) {
+            if (status != BluetoothGatt.GATT_SUCCESS || characteristic.uuid != BatteryLevelUuid) return
+            @Suppress("DEPRECATION")
+            val level = characteristic.value?.firstOrNull()?.toInt() ?: return
+            if (bluetoothGatt === gatt) mutableBattery.value = level.takeIf { it in 0..100 }
+        }
+
         override fun onCharacteristicChanged(
             gatt: BluetoothGatt,
             characteristic: BluetoothGattCharacteristic,
@@ -262,6 +290,7 @@ abstract class StandardBleHeartRateViewModel(
         bluetoothGatt?.close()
         bluetoothGatt = null
         mutableHeartRate.value = null
+        mutableBattery.value = null
         mutableConnectionState.value = ExternalHeartRateConnectionState.Idle
     }
 
@@ -353,6 +382,8 @@ abstract class StandardBleHeartRateViewModel(
         const val ScanTimeoutMillis = 15_000L
         const val ConnectionTimeoutMillis = 15_000L
         val HeartRateServiceUuid: UUID = UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb")
+        val BatteryServiceUuid: UUID = UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb")
+        val BatteryLevelUuid: UUID = UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")
         val HeartRateMeasurementUuid: UUID = UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb")
         val ClientCharacteristicConfigurationUuid: UUID =
             UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")

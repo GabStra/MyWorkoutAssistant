@@ -12,6 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -21,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.gabstra.myworkoutassistant.R
 import com.gabstra.myworkoutassistant.shared.ProgressionMode
 import com.gabstra.myworkoutassistant.shared.ExerciseType
+import com.gabstra.myworkoutassistant.shared.muscleDisplay
 import com.gabstra.myworkoutassistant.shared.MuscleGroup
 import com.gabstra.myworkoutassistant.shared.MuscleHeatMapBackground
 import com.gabstra.myworkoutassistant.shared.PrimaryMuscleGroupColor
@@ -32,8 +36,13 @@ import java.util.UUID
 fun PageMuscles(
     exercise: Exercise
 ) {
-    val muscleGroups = exercise.muscleGroups ?: emptySet()
-    val secondaryMuscleGroups = exercise.secondaryMuscleGroups ?: emptySet()
+    val context = LocalContext.current
+    val display = remember(context, exercise.trainingMuscles, exercise.muscleGroups, exercise.secondaryMuscleGroups) {
+        exercise.muscleDisplay(context)
+    }
+    val muscleGroups = display.primary.groups
+    val secondaryMuscleGroups = display.secondary.groups
+    val description = display.describe(context)
     
     // Determine which view mode to use based on available muscles (including secondary)
     val allMuscleGroups = remember(muscleGroups, secondaryMuscleGroups) {
@@ -82,7 +91,8 @@ fun PageMuscles(
             MuscleHeatMap(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
+                    .weight(1f)
+                    .semantics { if (description.isNotEmpty()) contentDescription = description },
                 activeMuscles = muscleGroups,
                 secondaryMuscles = secondaryMuscleGroups,
                 viewMode = effectiveViewMode,

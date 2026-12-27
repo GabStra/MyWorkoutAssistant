@@ -59,3 +59,34 @@ def test_verify_pelvic_load_without_flagging_upright_motion():
         items = {'load': dict(type=kind)}
         assert questions(row, items, motion)
         assert not questions(row, items, dict(motion, position='standing'))
+
+
+def test_bench_bracing_requires_positive_evidence_and_steps_take_precedence():
+    items = {'seat': dict(capabilities=['FLAT_BENCH'])}
+
+    def check(setup, action='', profile=None):
+        row = dict(name='Movement', requiredAccessoryEquipmentIds=['seat'],
+                   planningProfile=dict(inferred=dict(setupCue=setup, executionCue=action)))
+        return questions(row, items, profile)
+
+    assert check('Place one foot on the bench.')
+    assert check('Rear foot on bench.')
+    assert not check('Rear foot on bench.', 'Drive through your front foot.')
+    assert not check('Feet on bench with hands on floor.')
+    assert not check('Feet on bench.', profile=dict(position='prone', contacts=['hands', 'feet']))
+    assert check('Feet on bench with hands on floor.', 'Step up onto it.')
+    assert check('Stand tall on the bench.')
+
+
+def test_inverted_label_needs_orientation_evidence():
+    items = {'vest': dict(type='WEIGHTVEST')}
+
+    def check(cue, position='unknown'):
+        row = dict(name='Inverted pull', equipmentId='vest', planningProfile=dict(inferred=dict(setupCue=cue)))
+        return questions(row, items, dict(position=position))
+
+    assert check('')
+    assert not check('Heels on the floor, brace the torso.')
+    assert not check('Hang beneath the support and pull the sternum toward it.', 'suspended')
+    assert check('Feet on floor, then rotate upside down.')
+    assert check('Heels on floor.', 'inverted')

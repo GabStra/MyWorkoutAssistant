@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wear_sensor_connected_one">%1$s connected</string>
+    <string name="wear_sensor_connected_many">Sensors connected</string>
+    <string name="wear_sensor_battery">Battery %1$d%%</string>
+    <string name="wear_sensor_name_battery">%1$s · %2$d%%</string>
+</resources>

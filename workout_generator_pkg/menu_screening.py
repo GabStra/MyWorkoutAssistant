@@ -3,7 +3,8 @@
 from collections import Counter
 
 from .allocation import allocate_prepared_sets
-from .muscle_roles import REGIONAL_MUSCLE_PARENT, direct_coverage_rank, shared_primary_contribution
+from .training_anatomy import regional_rank
+from .muscle_roles import REGIONAL_MUSCLE_PARENT, direct_coverage_rank, shared_majority_limit, shared_primary_contribution
 from .programming_guidelines import approved_work_set_bounds
 from .programming_policy import SESSION_BALANCE_METRICS
 
@@ -23,6 +24,8 @@ def _familiar(entry):
 def _distinct_movements(pool, muscles, *, by_primary=False):
     # Compare one representative of each reviewed action. The AI still sees
     # every variant and can choose a different setup or combine variants.
+    from .menu_scheduling import _headroom
+
     representatives = {}
     for ref, entry in pool.items():
         hints = _hints(entry)
@@ -32,8 +35,14 @@ def _distinct_movements(pool, muscles, *, by_primary=False):
         key = (patterns, primary) if patterns else ref
         if by_primary and primary:
             key = primary
+        # A pattern or parent alone cannot identify interchangeable anatomy.
+        regions = tuple(k for k, parent in REGIONAL_MUSCLE_PARENT.items()
+                        if parent in muscles and entry['creditsPerWorkingSet'].get(k, {}).get('direct'))
+        key = (key, regions)
         history = entry.get('trainingEvidence') or {}
-        rank = (not _familiar(entry), hints.get('support') == 'unsupported',
+        # Visit count alone can favor an incompatible rep unit. Require
+        # usable, setup-specific progression evidence for the tie-break.
+        rank = (not _familiar(entry), _headroom(entry) is None, hints.get('support') == 'unsupported',
                 -(history.get('totalSessions') or 0), ref)
         if key not in representatives or rank < representatives[key]:
             representatives[key] = rank
@@ -51,11 +60,11 @@ def _probe_sessions(pool, policy):
     return sessions
 
 
-def _probe(pool, policy, *, require_members=False):
+def _probe(pool, policy, *, require_members=False, groups=None, caps=None):
     sessions = _probe_sessions(pool, policy)
     result = allocate_prepared_sets(sessions, pool, policy, select_movements=True,
         menu_probe_familiar={ref for ref, entry in pool.items() if _familiar(entry)},
-        menu_probe_required=sorted(pool) if require_members else ())
+        menu_probe_required=sorted(pool) if require_members else (), menu_probe_groups=groups, menu_probe_caps=caps)
     if not result.get('feasible'):
         return None
     days = result['sessions']
@@ -92,10 +101,9 @@ def summarize_doses(pool, weekly, doses):
                 indirect[muscle] += sets * credit['indirect']
         if contribution:
             shared[ref] = contribution
-        if 'shoulders' in weekly:
-            for region, parent in REGIONAL_MUSCLE_PARENT.items():
-                if parent == 'shoulders' and credits.get(region, {}).get('direct'):
-                    regions[region] += sets * credits[region]['direct']
+        for region, parent in REGIONAL_MUSCLE_PARENT.items():
+            if (parent in weekly or region in weekly) and credits.get(region, {}).get('direct'):
+                regions[region] += sets * credits[region]['direct']
     option = {'definition_ids': refs, 'workingSets': sum(doses[ref] for ref in refs),
               'directSets': direct, 'familiar': [ref for ref in refs if _familiar(pool[ref])]}
     if indirect:
@@ -103,11 +111,14 @@ def summarize_doses(pool, weekly, doses):
     if shared:
         option['sharedDirectSets'] = shared
     if regions:
-        option['directDeltSets'] = dict(regions)
+        option['directRegionalSets'] = dict(regions)
+        delts = {r: n for r, n in regions.items() if REGIONAL_MUSCLE_PARENT[r] == 'shoulders'}
+        if delts:
+            option['directDeltSets'] = delts
     return option
 
 
-def screen_menus(state):
+def screen_menus(state, *, peers=None):
     """Compare optional pools only for a fresh, open, economy-first week."""
     policy = state.get('requirements') or {}
     targets = policy.get('auditTargets') or {}
@@ -167,7 +178,7 @@ def screen_menus(state):
             menus.append(menu)
     if not any(len(m['familiar']) == len(m['definition_ids']) for m in menus):
         _compare_compact_pools(menus, simple, familiar, muscles, policy)
-    _compare_substitutions(menus, simple, muscles, policy)
+    _compare_substitutions(menus, simple, muscles, policy, peers=peers)
     # A shorter screen can double up on a familiar action through an untried
     # compound. Keep the movement selectable, without promoting that shortcut.
     if any(len(m['familiar']) == len(m['definition_ids']) for m in menus):
@@ -186,7 +197,84 @@ def screen_menus(state):
         _compare_pull_patterns(menus, candidates, policy)
     if 'shoulders' in muscles and 'setup_economy' not in policy['objectiveOrder']:
         _compare_delt_coverage(menus, simple, muscles, policy)
+    if any(b.get('minimumDirect') for b in weekly.values()) and 'setup_economy' not in policy['objectiveOrder']:
+        _compare_documented_roles(menus, simple, weekly, policy)
     return menus
+
+
+def _compare_documented_roles(menus, candidates, weekly, policy):
+    """Compare one optional menu with sourced sibling work and dedicated carriers.
+
+    These are search groups only. Missing evidence cannot satisfy them, and
+    inability to find this alternative never blocks a valid approved week.
+    """
+    from .menu_scheduling import _headroom, _progression_counts, PROGRESSION_RISKS
+
+    targets = {m for m, b in weekly.items() if b.get('minimum') or b.get('minimumDirect')}
+    regions = {r for r, parent in REGIONAL_MUSCLE_PARENT.items()
+               if weekly.get(parent, {}).get('minimumDirect')}
+    if not regions:
+        return
+    groups = {}
+    pool = {}
+    for ref, row in sorted(candidates.items()):
+        history = row.get('trainingEvidence') or {}
+        if (row.get('exerciseType') != 'WEIGHT' or history.get('loadSuitabilityConcerns')
+                or history.get('relatedCeilingRisk') or not (_headroom(row)
+                or history.get('status') == 'no_comparable_records')):
+            continue
+        if row.get('exerciseCategory') == 'HEAVY_COMPOUND' and not _familiar(row):
+            continue
+        risk = _progression_counts([[(ref, 1)]], candidates)
+        if any(risk[k] for k in (*PROGRESSION_RISKS, 'scarceHeadroomSets')):
+            continue
+        direct = {m for m, credit in row['creditsPerWorkingSet'].items() if credit.get('direct')}
+        if not direct & targets:
+            continue
+        pool[ref] = row
+        for region in sorted(regions & direct):
+            groups.setdefault(region, set()).add(ref)
+        primary = targets & direct
+        if len(primary) == 1:
+            groups.setdefault(next(iter(primary)), set()).add(ref)
+    if not regions.intersection(groups):
+        return
+    # Compare against a week that can cover the requested floors with
+    # primary work alone. Use a private probe, never mutate the approved
+    # ranges or require this optional comparison to be feasible.
+    import copy
+    from math import ceil
+    probe = copy.deepcopy(policy)
+    for bounds in probe['auditTargets']['weeklyEffectiveSets'].values():
+        bounds['minimumDirect'] = max(bounds.get('minimumDirect', 0), ceil(bounds['minimum']))
+    option = _probe(pool, probe, groups=groups)
+    if option and all(option['definition_ids'] != m['definition_ids'] for m in menus):
+        menus.append(option)
+    # A shorter week can rely on one exercise for most of two targets.
+    # Compare one bounded alternative under the original user requirements.
+    caps = {ref: shared_majority_limit(shared['targets'], weekly)
+            for ref, row in pool.items()
+            if (shared := shared_primary_contribution(row['creditsPerWorkingSet'], weekly, 1))}
+    if caps:
+        preferred = {key: {ref for ref in refs if _compatible_band(pool[ref])} or refs
+                     for key, refs in groups.items()}
+        # Do not satisfy the comparison by adding a second untried
+        # variant of the same action under another equipment label.
+        witnesses = set().union(*preferred.values())
+        source = {ref: row for ref, row in pool.items() if ref in witnesses or ref in caps}
+        alternative = _probe(source, policy, groups=preferred, caps=caps)
+        if alternative and all(alternative['definition_ids'] != m['definition_ids'] for m in menus):
+            menus.append(alternative)
+        # Compare an alternative that can cover a region with a compound,
+        # retaining the familiar dedicated movers for each broad target.
+        flexible = {key: groups[key] if key in regions else refs for key, refs in preferred.items()}
+        if flexible != preferred:
+            lighter = {ref: int(min(weekly[m]['minimum'] for m in shared['targets']) // 2)
+                       for ref, row in source.items()
+                       if (shared := shared_primary_contribution(row['creditsPerWorkingSet'], weekly, 1))}
+            candidate = _probe(source, policy, groups=flexible, caps=lighter)
+            if candidate and all(candidate['definition_ids'] != m['definition_ids'] for m in menus):
+                menus.append(candidate)
 
 
 def _compare_delt_coverage(menus, candidates, muscles, policy):
@@ -199,6 +287,7 @@ def _compare_delt_coverage(menus, candidates, muscles, policy):
 
     if not menus or any(covers_both(m) for m in menus):
         return
+    from .menu_scheduling import _headroom
     region_refs = set()
     for region in ('deltoid_lateral', 'deltoid_posterior'):
         eligible = [ref for ref, row in candidates.items() if direct(ref, region) and _familiar(row)]
@@ -206,6 +295,7 @@ def _compare_delt_coverage(menus, candidates, muscles, policy):
             return
         region_refs.add(min(eligible, key=lambda ref: (
             candidates[ref].get('exerciseCategory') != 'ISOLATION',
+            _headroom(candidates[ref]) is None,
             -(candidates[ref]['trainingEvidence'].get('totalSessions') or 0), ref)))
 
     # Retain complementary pulls and familiar work for the other targets.
@@ -369,7 +459,7 @@ def _burden(facts):
                for n in facts[key].values())
 
 
-def _compare_substitutions(menus, candidates, muscles, policy):
+def _compare_substitutions(menus, candidates, muscles, policy, *, peers=None):
     """Check one-movement neighbors without expanding the model-call budget."""
     def direct(row):
         return frozenset(m for m in muscles if row['creditsPerWorkingSet'].get(m, {}).get('direct'))
@@ -402,8 +492,10 @@ def _compare_substitutions(menus, candidates, muscles, policy):
                 facts = _comparison_facts(candidates[r] for r in replacement)
                 benefit = baseline - _burden(facts)
                 if benefit > 0:
+                    nearby = (peers or {}).get(old, ())
                     rank = (not _familiar(candidates[new]), -benefit, _burden(facts),
-                            len(facts['repeatedProfileHints']))
+                            len(facts['repeatedProfileHints']),
+                            nearby.index(new) if new in nearby else 4)
                     neighbors[replacement] = min(rank, neighbors.get(replacement, rank))
     # Bound local solver work even on large catalogs. Reserve a comparison for
     # a promising untried variant instead of sorting it behind every familiar one.
@@ -414,6 +506,31 @@ def _compare_substitutions(menus, candidates, muscles, policy):
             if alternative and tuple(alternative['definition_ids']) == refs:
                 alternative['lowerOverlapAlternative'] = True
                 menus.append(alternative)
+
+
+def _compatible_band(row):
+    """Potential match only. The final prescription still needs its own check."""
+    from .plan_contract import generated_counting, _exercise_requires_unilateral_rest
+    from .prescription_choices import _REP_BANDS
+    from .progression_runway import prescription_history_match
+
+    if not _familiar(row) or row.get('exerciseType') != 'WEIGHT' or _exercise_requires_unilateral_rest(row):
+        return False
+    counting = generated_counting(row)
+    if counting.get('repCountingMode') != 'TOTAL':
+        return False
+    return any(prescription_history_match(row['trainingEvidence'],
+               dict(counting, minReps=low, maxReps=high))['status'] == 'matched'
+               for low, high in _REP_BANDS.get(row.get('exerciseCategory'), ()))
+
+
+def _shared_excess(menu, weekly):
+    """Count physical sets above half the floors of at least two direct targets."""
+    total = 0
+    for shared in menu.get('sharedDirectSets', {}).values():
+        if len(shared['targets']) >= 2:
+            total += max(0, shared['sets'] - shared_majority_limit(shared['targets'], weekly))
+    return total
 
 
 def _rank_direct_coverage(menus, candidates, weekly):
@@ -427,19 +544,40 @@ def _rank_direct_coverage(menus, candidates, weekly):
     floors = {m: bounds['minimum'] for m, bounds in weekly.items() if (bounds.get('minimum') or 0) > 0}
     cheapest = min(m['workingSets'] for m in menus)
 
+    compare_placement = any(b.get('minimumDirect') for b in weekly.values())
+    compatible = {ref for ref in {ref for menu in menus for ref in menu['definition_ids']}
+                  if _compatible_band(candidates[ref])}
+
     def rank(menu):
         gaps = {m: floor - menu['directSets'].get(m, 0) for m, floor in floors.items()
                 if menu['directSets'].get(m, 0) < floor}
         pulls = ({_pull_pattern(candidates[ref]) for ref in menu['definition_ids']} - {None}
                  if 'back' in floors else set())
-        regions = ({key for key in ('deltoid_lateral', 'deltoid_posterior')
-                    if menu.get('directDeltSets', {}).get(key, 0) > 0} if 'shoulders' in floors else set())
+        regions = menu.get('directRegionalSets', menu.get('directDeltSets', {}))
         menu['indirectCreditNeeded'] = gaps
         menu['extraWorkingSets'] = menu['workingSets'] - cheapest
         if pulls:
             menu['directPullPatterns'] = sorted(pulls)
         reliance = direct_coverage_rank(menu['directSets'], menu.get('sharedDirectSets', {}), weekly)
-        return reliance, -len(regions), -len(pulls)
+        # Keep observed progression limits ahead of advisory regional balance.
+        week = menu.get('schedule', {})
+        risks = tuple(week.get(k, 0) for k in ('loadConcernSets', 'nearLimitSets', 'oversizedStepSets',
+                                             'scarceHeadroomSets'))
+        if week.get('days'):
+            week['sharedMajorityExcess'] = _shared_excess(menu, weekly)
+            week['unmatchedBandSets'] = sum(n for day in week['days'] for ref, n in day if ref not in compatible)
+        missing = sum(not regions.get(region) for region, parent in REGIONAL_MUSCLE_PARENT.items()
+                      if weekly.get(parent, {}).get('minimumDirect'))
+        placement = ()
+        if compare_placement and week.get('sequenceCost') and week.get('days'):
+            # Compare the scheduled loads, not a bag of exercise names. Missing
+            # regional evidence and recorded progression concerns remain first.
+            placement = (week['sharedAccessoryChangeDays'], *week['sequenceCost'][:2],
+                         -week['mainMovementDays'], week['unmatchedBandSets'], menu['workingSets'])
+        # An unfinished screen has no evidence for a zero-risk week.
+        return (compare_placement and not placement, risks, missing, week.get('sharedMajorityExcess', 0),
+                placement, reliance, regional_rank(regions, weekly),
+                -len(pulls), week.get('unmatchedBandSets', 0))
 
     menus.sort(key=rank)
 
@@ -508,33 +646,17 @@ def _compare_direct_alternative(menus, candidates, policy):
             return
 
 
-def project_menu_comparison(state, equipment=None):
-    """Keep the whole eligible catalog addressable, with detail on comparison candidates."""
-    menus = screen_menus(state)
-    if not menus:
-        return
-    candidates = state['exerciseCandidates']
-    from .plan_contract import generated_counting
-    for row in candidates.values():
-        if counting := generated_counting(row):
-            row['plannedCounting'] = counting
-    if equipment:
-        from .menu_scheduling import schedule_menus
-        policy = state['requirements']
-        if not (policy.get('objectiveTiers') or policy.get('orderingPreferences')
-                or set(policy['objectiveOrder']) - {'workload_economy', 'session_set_balance', 'session_exercise_balance'}):
-            eligible = state['preparationSelectionOptions']['admissibleDefinitionIds']
-            _compare_direct_alternative(menus, {r: candidates[r] for r in eligible if r in candidates}, policy)
-        schedule_menus(menus, state, equipment)
-        menus = [m for m in menus if not m.get('directAlternative') or m.get('schedule')]
+def rank_weekly_menus(menus, candidates, policy):
+    """Use the same scheduled baseline for catalog challenges and the model recommendation."""
     for menu in menus:
         menu.update(_comparison_facts(candidates[ref] for ref in menu['definition_ids']))
     # A new movement needs more than a marginal saving to displace known progression.
-    setup = 'setup_economy' in state['requirements']['objectiveOrder']
+    setup = 'setup_economy' in policy['objectiveOrder']
     menus.sort(key=lambda option: (_burden(option) + 2 * (len(option['definition_ids']) - len(option['familiar']))
                                    + (option['distinctEquipmentSetups'] if setup else 0),
                                    len(option['definition_ids']) - len(option['familiar']),
-                                   option['workingSets'], len(option['repeatedProfileHints'])))
+                                   option['workingSets'], len(option['repeatedProfileHints']),
+                                   len(option.get('similarActions', ()))))
     if not setup:
         # Break direct-coverage ties on complete schedules. A shorter
         # station sequence alone cannot displace established progression.
@@ -543,14 +665,46 @@ def project_menu_comparison(state, equipment=None):
 
             def week_rank(menu):
                 week = menu['schedule']
-                return (week['sharedAccessoryChangeDays'], _progression_rank(week, include_overlap=True),
+                return (week['sharedAccessoryChangeDays'], _progression_rank(week),
+                        week['peakSupportingSetsOnIsolationDay'], week['repeatedMuscleInvolvements'],
                         week['untestedSets'], week['unknownMovementSets'], week['unsupportedTrunkSets'],
                         week['peakLowerBackCompoundSetsOnHeavyBracingDay'],
                         -len(week.get('projectedAdditions', ())), week['sequenceCost'],
                         week['setupChanges'] if week['setupChanges'] is not None else float('inf'))
 
             menus.sort(key=week_rank)
-        _rank_direct_coverage(menus, candidates, state['requirements']['auditTargets']['weeklyEffectiveSets'])
+        _rank_direct_coverage(menus, candidates, policy['auditTargets']['weeklyEffectiveSets'])
+
+
+def project_menu_comparison(state, equipment=None):
+    """Keep the whole eligible catalog addressable, with detail on comparison candidates."""
+    peers = {}
+    if equipment and state.get('candidateRetrieval') and state.get('libraryFingerprint'):
+        from .planning_tools import library_fingerprint
+        from .recipe_contracts import library_definitions_by_reference
+        from .menu_similarity import neighbors
+        if state['libraryFingerprint'] == library_fingerprint(equipment):
+            peers = neighbors(library_definitions_by_reference(equipment), state.get('exerciseCandidates', {}))
+    menus = screen_menus(state, peers=peers)
+    if not menus:
+        return
+    candidates = state['exerciseCandidates']
+    from .plan_contract import generated_counting
+    for row in candidates.values():
+        if counting := generated_counting(row):
+            row['plannedCounting'] = counting
+    search_report = None
+    if equipment:
+        from .menu_scheduling import schedule_menus
+        policy = state['requirements']
+        if not (policy.get('objectiveTiers') or policy.get('orderingPreferences')
+                or set(policy['objectiveOrder']) - {'workload_economy', 'session_set_balance', 'session_exercise_balance'}):
+            eligible = state['preparationSelectionOptions']['admissibleDefinitionIds']
+            _compare_direct_alternative(menus, {r: candidates[r] for r in eligible if r in candidates}, policy)
+        search_report = schedule_menus(menus, state, equipment, peers=peers)
+        menus = [m for m in menus if not m.get('directAlternative') or m.get('schedule')]
+    setup = 'setup_economy' in state['requirements']['objectiveOrder']
+    rank_weekly_menus(menus, candidates, state['requirements'])
     for index, menu in enumerate(menus):
         menu['menuId'] = f'MENU_{index}'
     state['menuComparison'] = {
@@ -560,8 +714,8 @@ def project_menu_comparison(state, equipment=None):
             'Compare history, loading room, direct stimulus, setup, overlap and recovery first. '
             'sharedDirectSets counts physical sets credited directly to multiple weekly targets, already in '
             'directSets. '
-            'indirectSets are weighted credits. directDeltSets shows documented regions only, included in '
-            'shoulder totals. Compare lateral and posterior work for broad development. '
+            'indirectSets are weighted credits. directRegionalSets shows sourced direct work already included '
+            'in parent totals. Missing evidence is unknown. Favor coverage and balance across sibling regions. '
             'Prefer regionalComparison when suitable for balanced coverage and movement variety. Its delta is '
             'relative to the screened baseline. Respect approved priorities and compare workload, load calibration '
             'and setup. Avoid relying on one press in every session when a suitable alternative exists. '
@@ -581,15 +735,25 @@ def project_menu_comparison(state, equipment=None):
             'Prefer fewer sets among suitable choices. Substitute or choose independently as needed. '
             'Familiar means comparable records without flagged load concerns or a recorded ceiling, not proof of ability. '
             'Profile hints are inferred, missing evidence is unknown. All choices still require preparation and review.'}
+    if search_report:
+        state['menuComparison']['search'] = search_report
+        if search_report.get('indexedCandidates'):
+            state['menuComparison']['instruction'] += (
+                ' similarActions flags possible redundancy only. Never infer equivalent execution, '
+                'fatigue, muscle credit or transferable loads from similarity.')
     if not setup:
         comparison = state['menuComparison']
         comparison['recommendedMenuId'] = menus[0]['menuId']
         comparison['instruction'] = (
             'Start with recommendedMenuId unless user priorities, suitability, history, safety or equipment favor '
             'another choice. For ranking only, split each shared set equally across its listed primary targets. '
-            'Audit credits stay unchanged. Rank by highest proportional direct coverage of the weakest weekly '
-            'floor first, then the next weakest, then documented lateral/posterior coverage and distinct direct '
-            'pull directions. indirectCreditNeeded is the gap between each weekly minimum and direct sets alone. '
+            'Audit credits stay unchanged. Avoid load risks and sharedMajorityExcess (sets beyond half of '
+            'two or more requested floors from one movement). For direct floors compare scheduled setup conflicts, '
+            'work before heavy lifts, days with main movements, history compatibility and workload. '
+            'Then rank by direct coverage of the weakest weekly '
+            'floor, then the next weakest, documented regional balance and distinct direct '
+            'pull directions. Prefer fewer unmatchedBandSets (no verified match to a standard rep band and '
+            'execution unit, not proof of capacity). indirectCreditNeeded is the gap between each weekly minimum and direct sets alone. '
             'Secondary work contributes partial audit credit only. Never treat it as equivalent direct stimulus. '
             'extraWorkingSets is the cost over the shortest screen. Compare workload among suitable menus. '
             + comparison['instruction'])
@@ -650,6 +814,15 @@ def project_menu_comparison(state, equipment=None):
                                     'unknown. Unresolved configurations remain ineligible.')
         state['menuComparison']['completeCatalog'] = True
     detailed = {ref for menu in menus for ref in menu['definition_ids']}
+    if peers and state['menuComparison'].get('completeCatalog'):
+        from .menu_similarity import alternatives
+        related = alternatives(detailed, candidates, peers)
+        if related:
+            detailed.update(related.values())
+            state['menuComparison']['cueNeighbors'] = related
+            state['menuComparison']['instruction'] += (
+                ' cueNeighbors maps screened movements to alternatives for comparison only. '
+                'Recheck each independently against history, clearance and requirements.')
     # Keep full evidence for every experienced exercise and any flagged setup.
     for ref, row in candidates.items():
         history = row.get('trainingEvidence') or {}
@@ -738,4 +911,8 @@ def expand_menu_choices(calls, choices, *, review=None, state=None, equipment=No
                     logger.log('Weekly menu comparison: ' + json.dumps(receipt, separators=(',', ':')))
             call.function.arguments = json.dumps(arguments)
         if isinstance(refs, list):
+            if logger and not review:
+                logger.log('Weekly menu comparison: ' + json.dumps({
+                    'chosenDefinitionIds': refs, 'reason': 'modelChoiceWithoutTradeoffReview',
+                }, separators=(',', ':')))
             call.function.arguments = json.dumps({**arguments, 'definition_ids': refs})

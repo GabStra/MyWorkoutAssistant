@@ -19,7 +19,6 @@
     <string name="wear_reminder_dismissed">Promemoria ignorato.</string>
     <string name="wear_open_phone_app_failed">Impossibile aprire l\'app sul telefono.</string>
     <string name="wear_polar_disconnected">Dispositivo Polar disconnesso.</string>
-    <string name="wear_polar_connected_battery">Polar connesso. Batteria: %1$d%%</string>
 
     <string name="wear_hr_configure_source_first">Configura %1$s nelle Impostazioni prima di continuare.</string>
     <string name="wear_hr_connecting_polar">Connessione al dispositivo Polar…</string>

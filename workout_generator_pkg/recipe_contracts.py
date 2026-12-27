@@ -228,14 +228,16 @@ def apply_reviewed_exercise_annotations(payload):
     for definition in definitions:
         correction = reviewed_muscle_correction(definition)
         project_training_muscles(definition)
-        if correction and 'planningProfile' in definition:
-            # The original binding was checked before applying reviewed evidence.
-            # Discard stale focus hints instead of certifying a new inference.
+        if 'planningProfile' in definition:
+            # The input binding was validated above. Reconcile only the derived
+            # view after reviewed roles, including changes within the same parent.
             from .library_profiles import binding, muscle_participation
             profile = definition['planningProfile']
             profile['binding'] = binding(definition, inventory)
-            profile.setdefault('derived', {})['muscles'] = muscle_participation(definition)
-            if profile['inferred'].pop('focus', None) is not None:
+            muscles = muscle_participation(definition)
+            profile.setdefault('derived', {})['muscles'] = muscles
+            if 'focus' in profile['inferred'] and (correction or not set(profile['inferred']['focus']) <= set(muscles['primary'])):
+                profile['inferred'].pop('focus')
                 profile['unresolved'] = sorted(set(profile['unresolved']) | {'focus'})
             validate_profile(profile, definition, inventory)
     return result

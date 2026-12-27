@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from exercise_library_generator_pkg.evidence_gaps import Gap
 from exercise_library_generator_pkg.execution import (
     audit, constraints, problems, resolve, validate_execution,
 )
@@ -94,8 +95,9 @@ def test_geometry_overrules_a_fixed_grip_proposal_for_wide_sweep():
     proposal = example(retention='grip')
     approval = dict(compatible=True, assessment='Can hold the bar.')
     args = (row, equipment_facts(row, items), prior, facts(), proposal, approval)
-    assert validate_execution(*args, {'path': 'lateral_sweep'})
-    assert validate_execution(*args, None)
+    assert validate_execution(*args, {'path': 'lateral_sweep'}) == ['The original action requires separate hand paths']
+    assert validate_execution(*args, None) == [Gap.HAND_PATH.value]
+    assert validate_execution(*args, {'path': 'unknown'}) == [Gap.HAND_PATH.value]
     assert not validate_execution(*args, {'path': 'rotation'})
 
 

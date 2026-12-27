@@ -3,6 +3,7 @@ import time
 
 from .muscle_roles import direct_coverage_rank, split_direct_totals
 from .progression_runway import scarce_headroom
+from .training_anatomy import retains_regions
 
 _LOWER = ('loadConcernSets', 'nearLimitSets', 'scarceHeadroomSets', 'oversizedStepSets',
           'sharedAccessoryChangeDays', 'peakSupportingSetsOnIsolationDay',
@@ -43,8 +44,7 @@ def assess(base, alternative, policy):
     if (loses_direct_work or changes.get('sharedAccessoryChangeDays', 0) > 0
             or changes.get('loadConcernSets', 0) > 0 or coverage(alternative) > coverage(base)
             or not set(base.get('directPullPatterns', [])) <= set(alternative.get('directPullPatterns', []))
-            or any(base.get('directDeltSets', {}).get(region) and not alternative.get('directDeltSets', {}).get(region)
-                   for region in ('deltoid_lateral', 'deltoid_posterior'))):
+            or not retains_regions(base, alternative, weekly)):
         gains = []
     return {'verifiedBenefits': gains, 'deltas': changes}
 
@@ -102,7 +102,9 @@ def resolve_choice(refs, benefit, review, state, equipment):
         evidence = (assess(base, alternative, state['requirements']) if alternative else
                     {'verifiedBenefits': [], 'deltas': {}, 'screenUnavailable': True})
     accepted = selected == preferred or benefit in evidence['verifiedBenefits']
-    receipt = {'proposed': selected or 'custom', 'benefit': benefit, **evidence,
+    reason = ('recommended' if selected == preferred else
+              'verifiedBenefit' if accepted else 'unverifiedDeparture')
+    receipt = {'proposed': selected or 'custom', 'benefit': benefit, 'reason': reason, **evidence,
                'chosen': (selected or 'custom') if accepted else preferred}
     chosen = refs if accepted else base['definition_ids']
     # Menu labels are local to a single solve. Keep the actual comparison out of the model context.

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sensor_connected_one">%1$s connesso</string>
+    <string name="sensor_connected_many">Sensori connessi</string>
+    <string name="sensor_battery">Batteria %1$d%%</string>
+    <string name="sensor_name_battery">%1$s · %2$d%%</string>
+</resources>

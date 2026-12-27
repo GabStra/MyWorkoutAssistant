@@ -1,0 +1,28 @@
+<resources>
+    <string name="anatomy_primary">Primari: %1$s</string>
+    <string name="anatomy_secondary">Secondari: %1$s</string>
+    <string name="anatomy_chest">Petto</string>
+    <string name="anatomy_back">Schiena</string>
+    <string name="anatomy_lowerback">Zona lombare</string>
+    <string name="anatomy_quads">Quadricipiti</string>
+    <string name="anatomy_hamstrings">Ischiocrurali</string>
+    <string name="anatomy_glutes">Glutei</string>
+    <string name="anatomy_shoulders">Spalle</string>
+    <string name="anatomy_biceps">Bicipiti</string>
+    <string name="anatomy_triceps">Tricipiti</string>
+    <string name="anatomy_calves">Polpacci</string>
+    <string name="anatomy_abs">Addominali</string>
+    <string name="anatomy_obliques">Obliqui</string>
+    <string name="anatomy_adductors">Adduttori</string>
+    <string name="anatomy_forearms">Avambracci</string>
+    <string name="anatomy_traps">Trapezio</string>
+    <string name="anatomy_tibialis">Tibiale anteriore</string>
+    <string name="anatomy_neck">Collo</string>
+    <string name="anatomy_latissimus_dorsi">Gran dorsale</string>
+    <string name="anatomy_upper_back">Parte superiore della schiena</string>
+    <string name="anatomy_deltoid_anterior">Deltoide anteriore</string>
+    <string name="anatomy_deltoid_lateral">Deltoide laterale</string>
+    <string name="anatomy_deltoid_posterior">Deltoide posteriore</string>
+    <string name="anatomy_pectoralis_clavicular">Pettorale clavicolare</string>
+    <string name="anatomy_pectoralis_sternocostal">Pettorale sternocostale</string>
+</resources>

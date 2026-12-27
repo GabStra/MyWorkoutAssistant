@@ -457,6 +457,7 @@ fun RestScreen(
                     }
                 }
                 PageType.EXERCISE_DETAIL -> {}
+                PageType.POWER -> {}
                 PageType.REST_TIMER -> {
                     RestTimerBlock(
                         set = set,

@@ -1,5 +1,38 @@
 """Questions about linked equipment. Missing ratings are not contraindications."""
 import re
+from typing import Literal
+
+
+def _bench_role(text, profile) -> Literal['platform', 'brace', 'uncertain', 'none']:
+    """The working foot can drive from the floor while the other foot rests on a bench."""
+    if re.search(r'\b(?:step(?:s|ping)? (?:back )?(?:up|down|onto)|stand(?:ing)? (?:tall )?on(?:to)? (?:the |a )?bench)\b', text):
+        return 'platform'
+    foot = r'(?:foot|feet) (?:fully )?on (?:the |a )?bench\b'
+    if not re.search(r'\b' + foot, text):
+        return 'none'
+    if (re.search(r'\b(?:rear|back|trailing) ' + foot, text)
+            and re.search(r'\b(?:front|lead) foot (?:planted|grounded)|\bthrough (?:the |your )?(?:front|lead) foot\b', text)):
+        return 'brace'
+    if (re.search(r'\b(?:hands|palms|forearms) on (?:the )?(?:floor|ground)\b', text)
+            or (profile.get('position') in ('prone', 'quadruped') and 'hands' in profile.get('contacts', []))):
+        return 'brace'
+    return 'uncertain'
+
+
+def _inversion(name, cues, profile) -> bool:
+    if profile.get('position') == 'inverted' or re.search(
+            r'\b(?:inversion|invert(?:ed|ing)?|upside down|head (?:down|below (?:the )?hips))\b', cues):
+        return True
+    if re.search(r'\b(?:inversion|upside down)\b', name):
+        return True
+    # A relative direction in the label need not describe the body's orientation.
+    if not re.search(r'\binverted\b', name):
+        return False
+    grounded = re.search(r'\b(?:feet|heels) (?:on (?:the )?(?:floor|ground)|grounded)\b', cues)
+    suspended = (profile.get('position') == 'suspended'
+                 and re.search(r'\b(?:beneath|underneath|under)\b', cues)
+                 and re.search(r'\b(?:chest|sternum|torso) (?:to|towards?)\b', cues))
+    return not (grounded or suspended)
 
 
 def questions(row, items, profile=None):
@@ -11,13 +44,14 @@ def questions(row, items, profile=None):
     supports = [set(items.get(key, {}).get('capabilities') or [])
                 for key in row.get('requiredAccessoryEquipmentIds', [])]
     inferred = (row.get('planningProfile') or {}).get('inferred') or {}
-    description = ' '.join([row.get('name') or ''] +
-                           [inferred.get(k) or '' for k in ('setupCue', 'executionCue', 'jointAction')])
-    text = re.sub(r'[^a-z0-9]+', ' ', description.casefold())
+    name = re.sub(r'[^a-z0-9]+', ' ', (row.get('name') or '').casefold())
+    cues = ' '.join(inferred.get(k) or '' for k in ('setupCue', 'executionCue', 'jointAction'))
+    cues = re.sub(r'[^a-z0-9]+', ' ', cues.casefold())
+    text = name + ' ' + cues
     results = []
 
     benches = [s for s in supports if any(cap.endswith('BENCH') for cap in s)]
-    if (benches and re.search(r'\b(?:step(?:s|ping)? (?:up|down|onto)|(?:foot|feet|stand) on (?:the |a )?bench)\b', text)
+    if (benches and _bench_role(text, profile) in ('platform', 'uncertain')
             and not any('STANDING_RATED_PLATFORM' in s for s in benches)):
         results.append('Verify bench height, traction and suitability for standing loads on one foot.')
 
@@ -43,7 +77,7 @@ def questions(row, items, profile=None):
             and re.search(r'\b(?:bike|pedal\w*|cycling)\b', text) and 'PEDAL_RETENTION' not in caps):
         results.append('Verify pedal retention and clearance for the free leg during one-foot cycling.')
     if (kind == 'WEIGHTVEST' and 'INVERSION_RETENTION' not in caps
-            and (profile.get('position') == 'inverted' or re.search(r'\b(?:inversion|inverted|upside down)\b', text))):
+            and _inversion(name, cues, profile)):
         results.append('Verify that the garment and all removable loads stay secured during inversion.')
 
     rollers = [s for s in supports if 'CORE_ROLLER' in s]

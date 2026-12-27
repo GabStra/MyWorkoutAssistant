@@ -1,10 +1,11 @@
 """Qualitative mechanics of the most constrained working phase, for audit only."""
-import json
 import re
 
-from .mechanics import _unique, equipment_facts
+from .mechanics import equipment_facts
 
 from .movement_contract import _facts, _read, _valid
+from .evidence_gaps import Gap
+from .physical_evidence import PAD
 
 FIELDS = {
     'segment': 'hand forearm upper_arm trunk thigh shin foot whole_body unknown',
@@ -44,24 +45,13 @@ def collect(rows, call, workers):
         if cues:
             requests.append((row['id'], dict(name=row['name'], **cues)))
 
-    def scoped_call(messages):
-        answer = call(messages)
-        if len(json.loads(messages[-1]['content'])['slots']) == 1:
-            try:
-                value = json.loads(answer or '{}', object_pairs_hook=_unique)
-            except ValueError:
-                return answer
-            if _valid(value, FIELDS):
-                return json.dumps({'M0': value})
-        return answer
-
     def valid(value):
         return _valid(value, FIELDS)
 
-    observed = _read(requests, scoped_call, PROMPT, FIELDS, workers, 6, valid)
+    observed = _read(requests, call, PROMPT, FIELDS, workers, 6, valid)
     missing = [entry for entry in requests if entry[0] not in observed]
     if missing:
-        observed.update(_read(missing, scoped_call, PROMPT + '\nUse unknown for uncertain fields.',
+        observed.update(_read(missing, call, PROMPT + '\nUse unknown for uncertain fields.',
                               FIELDS, workers, 1, valid))
     return observed
 
@@ -142,7 +132,7 @@ def conflicts(phase, required, facts, name):
         if (phase['torso'] in ('back_pad', 'chest_pad')
                 and 'unsupported_trunk' in facts.get('demands', [])
                 and re.search(r'(?:back|chest)[ -](?:is )?(?:supported|against|on)|supported (?:back|chest)', setup)):
-            reasons.append('A pad supports the trunk despite the unsupported-trunk demand.')
+            reasons.append(PAD)
     if ('straight_arm_pull' in facts.get('patterns', []) and 'elbow flexion' in joint
             and not re.search(r'(?:without|no|avoid|prevent|resist) (?:any )?elbow flexion', joint)
             and not re.search(r'\b(?:then|followed by)\b', joint)):
@@ -167,7 +157,7 @@ def apply(rows, items, results, observations):
             phase = _phase(reading, gear, original.get('profile') or {}, facts)
         reasons = conflicts(phase, required, facts, row['name'])
         if not phase and any(facts.get(k) for k in ('setupCue', 'executionCue', 'jointAction')):
-            reasons.append('Physical phase extraction incomplete.')
+            reasons.append(Gap.PHYSICAL.value)
         updated = dict(original, physicalModel=dict(observation=reading, phase=phase, requirements=required))
         if reasons:
             updated['physicalConflicts'] = reasons

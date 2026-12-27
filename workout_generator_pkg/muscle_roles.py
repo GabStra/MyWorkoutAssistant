@@ -2,41 +2,10 @@
 
 from fractions import Fraction
 
-
-MUSCLE_LABELS = {
-    'chest': 'Chest', 'back': 'Back', 'lowerBack': 'Lower back',
-    'quads': 'Quadriceps', 'hamstrings': 'Hamstrings', 'glutes': 'Glutes',
-    'shoulders': 'Shoulders', 'biceps': 'Biceps', 'triceps': 'Triceps', 'calves': 'Calves',
-    'abs': 'Abdominals', 'obliques': 'Obliques', 'adductors': 'Hip adductors',
-    'forearms': 'Forearms', 'traps': 'Trapezius', 'tibialis': 'Tibialis anterior', 'neck': 'Neck',
-}
-
-# An omitted reviewed region remains unknown.
-REGIONAL_MUSCLE_LABELS = {
-    'latissimus_dorsi': 'Latissimus dorsi',
-    'upper_back': 'Upper back',
-    'deltoid_anterior': 'Anterior deltoid',
-    'deltoid_lateral': 'Lateral deltoid',
-    'deltoid_posterior': 'Posterior deltoid',
-    'pectoralis_clavicular': 'Clavicular pectoralis',
-    'pectoralis_sternocostal': 'Sternocostal pectoralis',
-}
-
-AGGREGATE_MUSCLE_TAGS = {
-    'chest': {'FRONT_CHEST'}, 'back': {'BACK_UPPER_BACK'},
-    'quads': {'FRONT_QUADRICEPS'}, 'hamstrings': {'BACK_HAMSTRING'},
-    'glutes': {'BACK_GLUTEAL'}, 'shoulders': {'FRONT_DELTOIDS', 'BACK_DELTOIDS'},
-    'biceps': {'FRONT_BICEPS'}, 'triceps': {'FRONT_TRICEPS', 'BACK_TRICEPS'},
-    'calves': {'FRONT_CALVES', 'BACK_CALVES'}, 'abs': {'FRONT_ABS'},
-    'obliques': {'FRONT_OBLIQUES'}, 'adductors': {'FRONT_ADDUCTORS', 'BACK_ADDUCTORS'},
-    'forearms': {'FRONT_FOREARM', 'BACK_FOREARM'}, 'traps': {'FRONT_TRAPEZIUS', 'BACK_TRAPEZIUS'},
-    'lowerBack': {'BACK_LOWER_BACK'}, 'tibialis': {'FRONT_TIBIALIS'}, 'neck': {'FRONT_NECK', 'BACK_NECK'},
-}
-REGIONAL_MUSCLE_PARENT = {
-    'latissimus_dorsi': 'back', 'upper_back': 'back',
-    'deltoid_anterior': 'shoulders', 'deltoid_lateral': 'shoulders', 'deltoid_posterior': 'shoulders',
-    'pectoralis_clavicular': 'chest', 'pectoralis_sternocostal': 'chest',
-}
+from .training_anatomy import (
+    AGGREGATE_MUSCLE_TAGS, MUSCLE_LABELS, REGIONAL_MUSCLE_LABELS, REGIONAL_MUSCLE_PARENT,
+    legacy_targets, training_roles,
+)
 
 
 def direct_weekly_targets(credits, targets):
@@ -60,6 +29,11 @@ def shared_primary_contribution(credits, targets, sets):
     primary = direct_weekly_targets(credits, targets)
     if len(primary) > 1:
         return {'sets': sets, 'targets': primary}
+
+
+def shared_majority_limit(primary, targets):
+    """Above this many sets, one exercise supplies most of at least two floors."""
+    return int(sorted(targets[m]['minimum'] for m in primary)[1] // 2)
 
 
 def split_direct_totals(direct_sets, shared_direct_sets, targets):
@@ -89,25 +63,13 @@ def muscle_credits_per_set(exercise):
 
 def anatomical_muscle_roles(exercise):
     """Which muscles participate, independent of whether sets can be credited."""
-    from .recipe_contracts import reviewed_muscle_correction
+    from .recipe_contracts import regional_muscle_credit_roles, reviewed_muscle_correction
     correction = reviewed_muscle_correction(exercise)
-    primary = set(correction['primary'] if correction else exercise.get('muscleGroups') or ())
-    secondary = set(correction['secondary'] if correction else exercise.get('secondaryMuscleGroups') or ())
-    credits = {}
-    for muscle, tags in AGGREGATE_MUSCLE_TAGS.items():
-        if primary & tags:
-            credits[muscle] = {'direct': 1, 'indirect': 0}
-        elif secondary & tags:
-            credits[muscle] = {'direct': 0, 'indirect': 0.5}
-    from .recipe_contracts import regional_muscle_credit_roles
-    regional = regional_muscle_credit_roles(exercise)
-    for region, roles in regional.items():
-        parent = REGIONAL_MUSCLE_PARENT[region]
-        existing = credits.get(parent, {'direct': 0, 'indirect': 0})
-        if sum(roles.values()) > sum(existing.values()):
-            credits[parent] = dict(roles)
-    credits.update(regional)
-    return credits
+    primary = legacy_targets(correction['primary'] if correction else exercise.get('muscleGroups'))
+    secondary = legacy_targets(correction['secondary'] if correction else exercise.get('secondaryMuscleGroups'))
+    for region, roles in regional_muscle_credit_roles(exercise).items():
+        (primary if roles['direct'] else secondary).add(region)
+    return training_roles(primary, secondary)
 
 
 def project_training_muscles(definition):

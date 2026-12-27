@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cycling_power_page_label">POTENZA</string>
+    <string name="cycling_power_page_cadence">CADENZA (rpm)</string>
+    <string name="cycling_power_page_balance">BIL. S/D</string>
+    <string name="cycling_power_select">Seleziona misuratore</string>
+    <string name="cycling_power_searching">Ricerca misuratore…</string>
+    <string name="cycling_power_connecting">Connessione al misuratore…</string>
+    <string name="cycling_power_retrying">Riconnessione al misuratore…</string>
+    <string name="cycling_power_bluetooth">Il misuratore richiede il Bluetooth attivo</string>
+    <string name="cycling_power_unsupported">Il dispositivo non offre potenza ciclismo Bluetooth</string>
+    <string name="cycling_power_no_signal">Nessun dato di potenza. Attiva i pedali e disconnetti le altre app, oppure salta per ora.</string>
+</resources>

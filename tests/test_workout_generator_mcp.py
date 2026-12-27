@@ -192,7 +192,9 @@ def test_required_name_completion_reviews_only_missing_and_reuses_on_resume(tmp_
     def classify(client, messages, *args, **kwargs):
         payload = json.loads(messages[-1]['content'])
         if 'vocabulary' in payload:
-            return json.dumps({'M0': {'patterns': ['isometric'], 'executionCue': 'Keep hips level.'}})
+            return json.dumps({'M0': {'patterns': ['isometric'],
+                                      'setupCue': 'Lie on your side with your elbow under your shoulder.',
+                                      'executionCue': 'Keep hips level.'}})
         slots = payload['movements']
         calls.append([row['name'] for row in slots.values()])
         return json.dumps({'M0': {'exerciseType': 'COUNTDOWN', 'primary': None,
@@ -204,7 +206,7 @@ def test_required_name_completion_reviews_only_missing_and_reuses_on_resume(tmp_
 
     def profile_review(client, messages, *args, **kwargs):
         assert json.loads(messages[-1]['content'])['proposals']['M0']['patterns'] == ['isometric']
-        return json.dumps({'M0': ['patterns', 'executionCue']})
+        return json.dumps({'M0': ['patterns', 'setupCue', 'executionCue']})
 
     monkeypatch.setattr(generator, 'json_call_reasoner_only_with_loading', profile_review)
     monkeypatch.setattr(generator, 'json_call_chat_max_with_loading', classify)

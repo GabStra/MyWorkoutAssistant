@@ -100,7 +100,16 @@ def _joint(action, travel, loaded_hand):
     start, end, pivot = action['start'], action['end'], action.get('pivot', 'none')
     if not all(isinstance(v, str) for v in (start, end, pivot)):
         return 'Invalid joint state'
-    if joint in ('elbow', 'knee') and motion in ('flex', 'extend', 'hold'):
+    hinge = joint in ('elbow', 'knee')
+    if motion == 'cycle':
+        # A cycle describes a complete path, not two flexion endpoints. The
+        # hinge may translate during that path without changing its type.
+        if travel != 'cyclic' or start != 'cycle' or end != 'cycle':
+            return 'Cyclic joint action requires a complete cycle and cyclic travel'
+        if pivot != 'none' and not (hinge and pivot == 'moving'):
+            return 'Incompatible pivot for a cyclic action'
+        return None
+    if hinge and motion in ('flex', 'extend', 'hold'):
         if motion == 'hold' and start != end:
             return 'Joint changes during a hold'
         if pivot not in PROXIMAL and pivot != 'moving':
@@ -132,8 +141,6 @@ def _joint(action, travel, loaded_hand):
         side = 'right' if axis.index(end) > axis.index(start) else 'left'
         if side not in components(travel):
             return 'Trunk turn disagrees with lateral load travel'
-        return None
-    if motion == 'cycle' and start == end == 'cycle':
         return None
     if joint == 'ankle' and (start in ANKLE_AXIS[::2] or end in ANKLE_AXIS[::2]):
         if action['plane'] != 'sagittal':

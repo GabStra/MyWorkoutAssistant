@@ -29,7 +29,7 @@ from .programming_guidelines import (GUIDELINE_POLICY, audit_execution_rules, au
 
 
 _SESSION = _DRAFT_SCHEMA['properties']['workouts']['items']
-DRAFTING_VERSION = 37
+DRAFTING_VERSION = 41
 _GROUP_REPAIR_FIELDS = {'superset', 'restBetweenSetsSeconds', 'restAfterExerciseSeconds',
                         'restAfterSupersetExerciseSeconds'}
 _RETAINED_WORK_FIELDS = ('workerResults', 'workerFailures', 'workerInputHashes',
@@ -2798,7 +2798,7 @@ def _prescription_payload(recipes, requirements, prepared, contracts, planning_s
         'equipmentLoadOptions': options, 'programmingGuidelines': GUIDELINE_POLICY}
 
 
-def _structured_weight_rules(payload, sources):
+def _structured_weight_rules(payload, sources, *, mixed=False):
     """Recognize ordinary straight sets without authored targets or qualitative instructions."""
     from .planning_tools import standalone_structured_policy
     policy = payload['requirements']
@@ -2807,7 +2807,7 @@ def _structured_weight_rules(payload, sources):
         'relaxationPermissions', 'notes'}
     if (policy.keys() - simple_fields or not policy.get('workingSetRIR') or policy.get('notes')
             or policy.get('relaxationPermissions') or not standalone_structured_policy(sources)
-            or any(row.get('exerciseType') != 'WEIGHT' for row in payload['candidates'].values())
+            or (not mixed and any(row.get('exerciseType') != 'WEIGHT' for row in payload['candidates'].values()))
             or any(row.get('superset') or row.get('satisfiesCoverage') for row in payload['recipes'].values())):
         return None
     limits = {}
@@ -2833,8 +2833,9 @@ def _structured_effort_candidates(prepared, requirements, selections, messages, 
     candidates = prepared.get('candidates', {})
     payload = dict(requirements=requirements['requirements'], candidates=candidates,
                    recipes=dict(enumerate(items)))
-    if not _structured_weight_rules(payload, requirement_sources(messages)):
+    if not _structured_weight_rules(payload, requirement_sources(messages), mixed=True):
         return {}
+    candidates = {ref: row for ref, row in candidates.items() if row.get('exerciseType') == 'WEIGHT'}
     if not equipment or not prepared.get('historyFingerprint'):
         return candidates
     from .recipe_contracts import recorded_evidence, library_definitions_by_reference
@@ -3648,6 +3649,7 @@ def _draft_workout_sessions(client, arguments, messages, equipment, planning_sta
         if progress:
             progress(f'Session drafts: {len(completed)}/{len(prepared["sessions"])} complete')
     generated_sessions = {}
+    deterministic_recovery = bool(previous.get('deterministicRecovery') and not failed_proposals)
     def draft_session(index, selection):
         stage = f'draft_session_{index}'
         retained = failed_proposals.get(str(index), {}).get('proposal')
@@ -3900,10 +3902,12 @@ def _draft_workout_sessions(client, arguments, messages, equipment, planning_sta
                 + PRESCRIPTION_EVIDENCE_INSTRUCTION + 'No tools, approval claims or prose.')
             sources = requirement_sources(messages)
             effort = _prescription_effort(payload, sources)
-            from .prescription_choices import bind_rep_ranges, bind_straight_rests, numeric_straight_choices, restore_straight_choices
+            from .prescription_choices import (bind_mixed_ranges, bind_rep_ranges, bind_straight_rests,
+                                               numeric_straight_choices, restore_straight_choices, transition_choices)
             full_wire = _prescription_wire_schema(choice_schema, payload, sources, effort)
             numeric = numeric_straight_choices(full_wire, payload, _structured_weight_rules(payload, sources))
             wire_schema = numeric or full_wire
+            ranges = {}
             if numeric:
                 effort = None
                 wire_schema, ranges = bind_rep_ranges(numeric, payload)
@@ -3920,24 +3924,39 @@ def _draft_workout_sessions(client, arguments, messages, equipment, planning_sta
                     'Respect rep counting and incomplete sessions. Never transfer loads across setups or movements. '
                     'Python binds the other fields, allocates sets and schedules the week. '
                     + PRESCRIPTION_EVIDENCE_INSTRUCTION)
+            else:
+                wire_schema, ranges = bind_mixed_ranges(
+                    full_wire, payload, _structured_weight_rules(payload, sources, mixed=True))
+                if ranges:
+                    payload['fixedPrescriptions'] = ranges
+                    prompt += ' For keys in fixedPrescriptions return only the remaining schema fields.'
             request = [{'role': 'system', 'content': prompt}, *image_message(sources),
                 {'role': 'user', 'content': json.dumps(payload, separators=(',', ':'))}]
             stage = 'draft_unique_prescriptions'
-            if logger:
-                logger.log_request(stage, request[-1]['content'])
-            with api_metrics_scope(logger, stage):
-                content, _, _ = chat_call(client, request, reasoning_effort=effort,
-                    max_tokens=16384, timeout=None, output_schema=wire_schema)
-            if logger:
-                logger.log_response(stage, content, truncate_at=0)
+            automatic = transition_choices(wire_schema, payload, ranges) if numeric else None
+            deterministic_recovery = automatic is not None and not existing and not failed_proposals and (
+                deterministic_recovery or not completed and not reusable)
+            if automatic is not None:
+                content = json.dumps(automatic)
+                if logger:
+                    logger.log('Resolved straight-set prescriptions from approved bounds and movement categories.')
+            else:
+                if logger:
+                    logger.log_request(stage, request[-1]['content'])
+                with api_metrics_scope(logger, stage):
+                    content, _, _ = chat_call(client, request, reasoning_effort=effort,
+                        max_tokens=16384, timeout=None, output_schema=wire_schema)
+                if logger:
+                    logger.log_response(stage, content, truncate_at=0)
             try:
                 choices = json.loads(content)
                 validate(choices, wire_schema)
-                if numeric:
+                if numeric or ranges:
                     choices = restore_straight_choices(choices, full_wire, payload=payload, ranges=ranges)
             except (json.JSONDecodeError, ValidationError) as error:
                 record_submission_rejection(error, logger=logger, stage=stage, content=content)
                 raise
+            base_receipt['deterministicRecovery'] = deterministic_recovery
             prescription_results.update({input_hashes[reference]: copy.deepcopy(choice)
                 for reference, choice in choices.items()})
             if checkpoint:
@@ -4015,6 +4034,7 @@ def _draft_workout_sessions(client, arguments, messages, equipment, planning_sta
                     'workerFailures': copy.deepcopy(failed_proposals), 'inProgress': True,
                     'proposedSubmission': copy.deepcopy(proposed_submission), 'jointPlanning': payload})
 
+        base_receipt['deterministicRecovery'] = deterministic_recovery
         joint = solve_prescribed_week(recipes if prepared.get('semanticSelection') else initial_sessions,
             requirements['requirements'], equipment,
             requirements.get('restrictionPolicy'), training_history=training_history, messages=messages,
@@ -4024,6 +4044,7 @@ def _draft_workout_sessions(client, arguments, messages, equipment, planning_sta
                 'fixedWorkouts': copy.deepcopy((existing or {}).get('workouts', []))}
                 if prepared.get('semanticSelection') else None),
             source_working_set_budget=source_working_set_budget, progress=checkpoint_joint,
+            **({'deterministic_recovery': True} if deterministic_recovery else {}),
             **({'existing': existing} if prepared.get('semanticSelection') else {}))
     except Exception as error:
         failure = {**base_receipt, 'workerResults': completed, 'workerFailures': failed_proposals,

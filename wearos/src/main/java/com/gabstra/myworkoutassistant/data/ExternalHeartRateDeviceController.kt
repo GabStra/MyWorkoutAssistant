@@ -88,6 +88,8 @@ interface ExternalHeartRateDeviceController {
     val source: HeartRateSource
     val connectionState: StateFlow<ExternalHeartRateConnectionState>
     val hrBpm: StateFlow<Int?>
+    /** Strap battery, percent; null when the device doesn't report it. */
+    val batteryPercent: StateFlow<Int?>
     /** Most recent beat-to-beat intervals from the strap, ms; empty when unsupported. */
     val rrMs: StateFlow<List<Int>>
     /** One emission per strap notification, so nothing is quantised to the UI tick. */
@@ -132,6 +134,13 @@ abstract class BaseExternalHeartRateViewModel(
 
     private val _hrBpm = MutableStateFlow<Int?>(null)
     final override val hrBpm = _hrBpm.asStateFlow()
+
+    private val _batteryPercent = MutableStateFlow<Int?>(null)
+    final override val batteryPercent = _batteryPercent.asStateFlow()
+
+    protected fun publishBatteryPercent(percent: Int?) {
+        _batteryPercent.value = percent?.takeIf { it in 0..100 }
+    }
 
     private val _rrMs = MutableStateFlow<List<Int>>(emptyList())
     final override val rrMs = _rrMs.asStateFlow()
@@ -393,6 +402,7 @@ abstract class BaseExternalHeartRateViewModel(
 
     private fun releaseDeviceConnection() {
         releaseInProgress = true
+        _batteryPercent.value = null
         try {
             releaseDeviceResources()
         } finally {

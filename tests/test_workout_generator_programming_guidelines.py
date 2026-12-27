@@ -11,7 +11,9 @@ from workout_generator_pkg.programming_guidelines import GUIDELINE_POLICY, appro
 from workout_generator_pkg.programming_guidelines import (
     canonical_execution_order_draft, is_canonical_execution_order_change,
 )
-from test_workout_generator_planning_tools import planning_case, requirement_messages
+from test_workout_generator_planning_tools import (
+    capability_requirement_messages, planning_case, requirement_messages,
+)
 
 
 def case(rules):
@@ -67,7 +69,8 @@ def test_execution_violations_block_preview_and_repair_with_json_patch(monkeypat
     day['exercises'].reverse()
     day['exercises'][1].update(generateWarmUpSets=False, restBetweenSetsSeconds=15)
     messages = requirement_messages(stored)
-    failed = json.loads(handle_function_call(None, messages, 'audit_workout_plan', draft, equipment)['result'])
+    # Check the submitted order before the shell attempts automatic joint repair.
+    failed = audit_workout_plan(draft, equipment, messages)
     assert not failed['passed'] and 'preview' not in failed
     assert not calls  # Deterministic failures do not spend a reviewer call.
     assert {e['code'] for e in failed['errors']} == {'execution_order', 'execution_rest'}
@@ -101,6 +104,9 @@ def test_canonical_order_repair_preserves_superset_dose_and_rest_slots():
         restAfterSupersetExerciseSeconds=35, restAfterExerciseSeconds=10)
     second.update(definition_id='LIBRARY_0', superset='pair', numWorkSets=2,
         restAfterSupersetExerciseSeconds=45, restAfterExerciseSeconds=75)
+    # Default members are tied. A phase conflict requires separating the pair
+    # even after canonical repair has sorted its members.
+    stored['requirements']['orderingPreferences'] = {'phaseOrder': [['MODERATE_COMPOUND'], ['ISOLATION']]}
     canonical = canonical_execution_order_draft(draft, stored['requirements'], equipment)
 
     assert is_canonical_execution_order_change(draft, canonical, stored['requirements'], equipment)
@@ -109,6 +115,9 @@ def test_canonical_order_repair_preserves_superset_dose_and_rest_slots():
     assert [item['numWorkSets'] for item in members] == [2, 3]
     assert [item['restAfterSupersetExerciseSeconds'] for item in members] == [35, 45]
     assert [item['restAfterExerciseSeconds'] for item in members] == [10, 75]
+    from workout_generator_pkg.programming_guidelines import superset_setup_compatibility
+    assert superset_setup_compatibility(moderate, isolation, stored['requirements']) == {
+        'status': 'incompatible', 'reason': 'different_approved_execution_phases'}
     changed_dose = copy.deepcopy(canonical)
     changed_dose['workouts'][0]['exercises'][0]['numWorkSets'] += 1
     assert not is_canonical_execution_order_change(draft, changed_dose, stored['requirements'], equipment)
@@ -171,7 +180,6 @@ def test_fresh_two_set_policy_bounds_solver_domain_and_rejects_raw_single_set():
 
 
 def test_superset_rules_use_actual_member_rests_and_treat_whole_group_as_one_block():
-    from test_workout_generator_planning_tools import capability_requirement_messages
 
     rules = [
         {'kind': 'straightSets', 'coverageKey': 'priority'},
@@ -200,7 +208,6 @@ def test_superset_rules_use_actual_member_rests_and_treat_whole_group_as_one_blo
 
 
 def test_zero_superset_transition_recovery_survives_validation_and_emission():
-    from test_workout_generator_planning_tools import capability_requirement_messages
     from workout_generator_pkg.domain_ops import (
         assemble_placeholder_workout_store, build_workout_structure, _materialize_exercise_definition,
     )
@@ -286,19 +293,19 @@ def test_invalid_rule_references_and_ranges_rejected_before_approval(rule):
 
 def test_reviewer_and_planner_share_policy_without_extra_calls(monkeypatch):
     from workout_generator_pkg.interactive_shell import _messages_for_api
+    from test_workout_generator_single_review import request_data, response_for
     equipment, _, stored, draft = case([])
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     calls = []
 
     def respond(client, request, **options):
-        context = json.loads(request[-1]['content'])
+        context = request_data(request)
         calls.append(context)
         assert context['programmingGuidelines']['version'] == GUIDELINE_POLICY['version']
         assert 'In this program the approved policy order' not in context['programmingGuidelines']['goalAuthority']
-        source_keys = options['output_schema']['properties']['sourceCoverage']['properties']
-        return json.dumps({'findings': [], 'sourceCoverage': {key: True for key in source_keys}}), None, None
+        return json.dumps(response_for(context, options['output_schema'])), None, None
 
-    monkeypatch.setattr(plan_review, 'chat_call', respond)
+    monkeypatch.setattr(plan_review, '_review_call', respond)
     result = plan_review.review_draft(None, audit_workout_plan(draft, equipment, messages), messages, equipment)
     assert len(calls) == 1 and result['passed']
     request = _messages_for_api(store_audit(messages, result), True, provided_equipment=equipment)
@@ -306,7 +313,7 @@ def test_reviewer_and_planner_share_policy_without_extra_calls(monkeypatch):
     assert state['programmingGuidelines'] == GUIDELINE_POLICY
 
 
-def test_export_preserves_local_notes_without_adding_calibration_protocol():
+def test_export_preserves_effort_notes_without_adding_calibration_protocol():
     from workout_generator_pkg.planning_tools import build_draft_plan, placement_notes_limit
     from workout_generator_pkg.cli import _materialize_exercise_definition
     equipment, requirements, _, draft = case([])
@@ -314,15 +321,17 @@ def test_export_preserves_local_notes_without_adding_calibration_protocol():
     item.update(placementNotes='x' * placement_notes_limit({}))
     plan = build_draft_plan(draft, equipment, requirements)
     emitted = _materialize_exercise_definition(plan['exercises'][0])
-    assert emitted['placementNotes'].startswith(item['placementNotes'])
-    assert 'calibration' not in emitted['placementNotes'].lower()
-    assert 'trial' not in emitted['placementNotes'].lower()
+    assert 'placementNotes' not in emitted
+    assert emitted['notes'] == plan['exercises'][0]['notes']
+    assert item['effortAcceptance']['acceptanceCriterion'] in emitted['notes']
+    assert item['effortAcceptance']['terminationCriterion'] in emitted['notes']
+    assert 'calibration' not in emitted['notes'].lower()
+    assert 'trial' not in emitted['notes'].lower()
 
 
 
 
 def test_rest_rules_select_immutable_library_category_without_coverage_labels():
-    from test_workout_generator_planning_tools import capability_requirement_messages
     rule = {'kind': 'rest', 'coverageKey': None, 'exerciseCategory': 'MODERATE_COMPOUND',
             'context': 'straightSets', 'minimumSeconds': 90, 'maximumSeconds': 150}
     equipment, _, stored, draft = case([rule])
@@ -341,7 +350,7 @@ def test_weekly_schedule_checks_full_rest_days_including_wraparound():
     stored = set_workout_requirements(requirements, [], equipment)
     draft['requirementsId'] = stored['requirementsId']
     draft['workouts'] = [copy.deepcopy(draft['workouts'][0]) for _ in range(3)]
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     assert any(e['code'] == 'schedule_days_required' for e in audit_workout_plan(draft, equipment, messages)['errors'])
     for day, weekday in zip(draft['workouts'], (0, 2, 6)):
         day['trainingDays'] = [weekday]
@@ -393,15 +402,31 @@ def test_common_load_checks_distinguish_adjustable_calibration_from_fixed_equipm
                                 'availablePlates': [{'weight': 5.0, 'thickness': 1.0}] * 2 if adjustable else []}]
     definition = equipment['exerciseDefinitions'][0]
     definition.update(exerciseType=kind, equipmentId='EQUIPMENT_0', bodyWeightPercentage=65 if kind == 'BODY_WEIGHT' else None)
-    stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Superset partners keep the same shared load.'}], equipment)
+    partner = dict(definition, id='row', name='Row')
+    equipment['exerciseDefinitions'].append(partner)
+    requirements['executionRules'][0]['confirmedIndependentPairs'] = [[definition['id'], partner['id']]]
+    stored = set_workout_requirements(requirements, [{'role': 'user', 'content':
+        'Both exercises are available together. Superset partners keep the same shared load.'}], equipment)
     draft['requirementsId'] = stored['requirementsId']
     for index, item in enumerate(draft['workouts'][0]['exercises']):
-        item.update(superset='pair', restBetweenSetsSeconds=0, restAfterExerciseSeconds=0, restAfterSupersetExerciseSeconds=90 if index else 30,
+        item.update(definition_id=f'LIBRARY_{index}', superset='pair', restBetweenSetsSeconds=0,
+                    restAfterExerciseSeconds=0, restAfterSupersetExerciseSeconds=90 if index else 30,
                     workSetTemplate={'reps': 9, field: load})
     result = audit_workout_plan(draft, equipment, requirement_messages(stored))
     assert result['passed'] is passes, result.get('errors')
     if not passes:
-        assert any(error['code'] == 'execution_supersetNoReconfiguration' for error in result['errors'])
+        assert any(error['code'] == 'execution_supersetNoReconfiguration'
+                   and error.get('equipmentResourceRelation') == 'same_record' for error in result['errors'])
+    else:
+        # Even a fixed, equal load cannot stand in for access evidence.
+        requirements['executionRules'][0]['confirmedIndependentPairs'] = []
+        unconfirmed = set_workout_requirements(requirements, [{'role': 'user', 'content':
+            'Superset partners keep the same shared load.'}], equipment)
+        draft['requirementsId'] = unconfirmed['requirementsId']
+        blocked = audit_workout_plan(draft, equipment, requirement_messages(unconfirmed))
+        assert not blocked['passed']
+        assert any(error['code'] == 'execution_supersetNoReconfiguration'
+                   and error.get('setupCompatibility') == 'unknown' for error in blocked['errors'])
 
 
 def test_history_rep_conflict_uses_requested_rir_instead_of_assuming_equal_reps():
@@ -462,7 +487,6 @@ def test_canonical_export_preserves_reviewed_artifact_without_model_repairs(
     draft['requirementsId'] = stored['requirementsId']
     if program_guidance:
         draft['programGuidance'] = program_guidance
-    from test_workout_generator_planning_tools import capability_requirement_messages
     from test_workout_generator_single_review import request_data, response_for
     messages = capability_requirement_messages(stored, equipment)
     if alias_renumbering:

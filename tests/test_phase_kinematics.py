@@ -153,3 +153,39 @@ def test_continuous_joint_segments_may_meet_only_at_neutral_on_one_axis():
         invalid = deepcopy(row)
         invalid['phases'][0]['actions'][1].update(change)
         assert inspect(invalid)[1]
+
+
+def test_cycle_keeps_hinge_translation_separate_from_joint_endpoints():
+    knee = action('knee', 'cycle', 'cycle', 'cycle', 'moving')
+    hip = action('hip', 'cycle', 'cycle', 'cycle')
+    row = dict(sequence(), position='seated', contact='pedals', gripHands=0,
+               phases=[phase('cyclic', 'cyclic', hip, knee)])
+    assert not inspect(row)[1]
+    for change in (dict(pivot='unknown'), dict(joint='ankle'), dict(start='bent_down')):
+        assert inspect(dict(row, phases=[phase('cyclic', 'cyclic', hip, dict(knee, **change))]))[1]
+    assert inspect(dict(row, phases=[phase('effort', 'up', hip, knee)]))[1]
+
+
+def test_worn_contact_requires_literally_worn_load_and_clean_independent_evidence():
+    task = dict(plan(), contact='torso', gripHands=0)
+    task.pop('extension')
+    reading = dict(sequence(), contact='body', gripHands=0, phases=sequence()['phases'][:2])
+
+    def assess(setup, kind='WEIGHTVEST', second_contact='torso', **changes):
+        description = dict(name='Movement', setupCue=setup, executionCue='Lower then stand.',
+                           jointAction='Hip and knee flexion and extension.')
+        entry = dict(plan=task, description=description, primaryType=kind, rigid=False)
+        second = dict(reading, contact=second_contact)
+        return assess_phases(lambda _: json.dumps({'x': second}), {'x': entry},
+                             {'x': dict(reading, **changes)})['x']
+
+    worn = 'Stand wearing a weighted vest.'
+    result = assess(worn)
+    assert result['status'] == 'PASS' and result['resolvedContact'] == 'torso'
+    assert result['observed']['contact'] == 'body'
+    for setup in ('Stand tall.', 'Stand without wearing a weighted vest.', 'Stand holding a weight vest.'):
+        assert assess(setup)['status'] != 'PASS'
+    assert assess(worn, kind=None)['status'] != 'PASS'
+    assert assess(worn, second_contact='body')['status'] != 'PASS'
+    assert assess(worn, supportHands=1)['status'] != 'PASS'
+    assert assess(worn, conflict='Unclear contact')["status"] != 'PASS'

@@ -111,6 +111,14 @@ def _failure(reason, **details):
             "instruction": "Keep the current draft unchanged. Resolve the stated conflict or revise source-authorized set bounds, preserving approved targets and restrictions, then audit again."}
 
 
+def _weekly_role_bounds(bounds, frequency_complete=True):
+    """Minimums wait for a complete week. Caps also bind partial allocations."""
+    if frequency_complete and 'minimumDirect' in bounds:
+        yield 'direct', bounds['minimumDirect'], math.inf
+    if 'maximumIndirect' in bounds:
+        yield 'indirect', -math.inf, bounds['maximumIndirect']
+
+
 def _feature_values(report):
     features = {}
     for index, workout in enumerate(report.get("workouts", [])):
@@ -118,6 +126,9 @@ def _feature_values(report):
             features[("session", index, muscle)] = float(values["effective"])
     for muscle, values in report.get("weeklyVolume", {}).items():
         features[("weekly", muscle)] = float(values["effective"])
+        for role in ('direct', 'indirect'):
+            if role in values:
+                features[("weekly", muscle, role)] = float(values[role])
     for family, sets in report.get('weeklyFamilyWorkingSets', {}).items():
         features[('family', family)] = float(sets)
     for definition_id, exposure in report.get('weeklyExerciseExposure', {}).items():
@@ -232,6 +243,8 @@ def _constraints(report, requirements, frequency_complete, draft_frequency):
         minimum, maximum = volume_target_bounds(bounds)
         rows.append((("weekly", muscle), float(minimum) if frequency_complete else -math.inf,
                      float(maximum)))
+        for role, low, high in _weekly_role_bounds(bounds, frequency_complete):
+            rows.append((("weekly", muscle, role), low, high))
     for bound in requirements.get('familySetBounds', []):
         rows.append((('family', bound['exerciseFamilyId']),
             float(bound.get('minimumWeeklySets', -math.inf)) if frequency_complete else -math.inf,
@@ -895,6 +908,10 @@ def _check_solution(candidate, plan, report, requirements, frequency_complete):
             return f"Exact audit found weekly {muscle} at {value:g} effective sets, above {maximum:g}."
         if frequency_complete and value < minimum - _TOLERANCE:
             return f"Exact audit found weekly {muscle} at {value:g} effective sets, below {bounds['minimum']:g}."
+        for role, low, high in _weekly_role_bounds(bounds, frequency_complete):
+            credit = feature_values[("weekly", muscle, role)]
+            if not low - _TOLERANCE <= credit <= high + _TOLERANCE:
+                return f"Exact audit found weekly {muscle} at {credit:g} {role} credits outside the requested range."
     for bound in requirements.get('familySetBounds', []):
         value = feature_values[('family', bound['exerciseFamilyId'])]
         maximum = bound.get('maximumWeeklySets')
@@ -1175,29 +1192,44 @@ def _selection_preview(sessions, allocated, requirements, existing, candidates, 
             'roleComparisons': comparisons, 'distributionByMuscle': distribution}
 
 
-def selection_volume_conflicts(sessions, candidates, targets):
-    """Reject only selections infeasible even under relaxed source-schema set bounds."""
-    slots = [(day_index, reference, index) for day_index, day in enumerate(sessions)
-             for index, reference in enumerate(day['definition_ids'])]
-    variables = [{'lower': 1, 'upper': _MAX_SETS,
-                  'members': [{'slotId': f'/sessions/{day}/definition_ids/{index}'}]} for day, _, index in slots]
+def _prepared_volume_features(sessions, variables, candidates, targets, base_volume):
+    """Use identical count coefficients for menu checks and prepared allocations."""
     features = []
     for scope, key in (('weekly', 'weeklyEffectiveSets'), ('session', 'perSessionEffectiveSets')):
         for muscle, bounds in targets.get(key, {}).items():
             for day_index in (range(len(sessions)) if scope == 'session' else [None]):
-                coefficients = [sum(candidates[ref]['creditsPerWorkingSet'].get(muscle, {}).get(kind, 0)
-                                    for kind in ('direct', 'indirect'))
-                    * (sessions[day]['timesCompletedInAWeek'] if scope == 'weekly' else int(day == day_index))
-                    for day, ref, _ in slots]
                 label = (scope, muscle) if day_index is None else (scope, day_index, muscle)
-                features.append((label, *volume_target_bounds(bounds), 0, coefficients))
+                limits = [('effective', *volume_target_bounds(bounds))]
+                if day_index is None:
+                    limits.extend(_weekly_role_bounds(bounds))
+                for role, low, high in limits:
+                    kinds = ('direct', 'indirect') if role == 'effective' else (role,)
+                    coefficients = [sum(
+                        sum(candidates[slot['reference']]['creditsPerWorkingSet'].get(muscle, {}).get(kind, 0)
+                            for kind in kinds) * (sessions[slot['day']]['timesCompletedInAWeek']
+                            if day_index is None else int(slot['day'] == day_index))
+                        for slot in variable['members']) for variable in variables]
+                    intercept = base_volume.get(muscle, {}).get(role, 0) if day_index is None else 0
+                    feature = label if role == 'effective' else (*label, role)
+                    features.append((feature, low, high, intercept, coefficients))
+    return features
+
+
+def selection_volume_conflicts(sessions, candidates, targets):
+    """Reject only selections infeasible even under relaxed source-schema set bounds."""
+    variables = [{'lower': 1, 'upper': _MAX_SETS,
+                  'members': [{'slotId': f'/sessions/{day}/definition_ids/{index}',
+                               'day': day, 'reference': reference}]}
+                 for day, session in enumerate(sessions)
+                 for index, reference in enumerate(session['definition_ids'])]
+    features = _prepared_volume_features(sessions, variables, candidates, targets, {})
     return _conflicting_targets(variables, features) if features else []
 
 
 def allocate_prepared_sets(sessions, candidates, requirements, existing=None, equipment=None, restriction_policy=None,
                            select_movements=False, source_working_set_budget=None, execution_definitions=None,
                            semantic_selection=None, *, menu_probe_familiar=None, menu_probe_required=(),
-                           menu_probe_model=False):
+                           menu_probe_model=False, menu_probe_groups=None, menu_probe_caps=None):
     """Allocate variable-session counts under a shared cap before prescriptions are locked."""
     from .joint_planning import _source_working_set_budget_identity
     try:
@@ -1255,19 +1287,8 @@ def allocate_prepared_sets(sessions, candidates, requirements, existing=None, eq
     if errors:
         raise PlanningInputError(errors[0]['code'], 'Prepared groups need correction.', errors[0]['path'],
             'Repair every returned finding within its permitted paths; preserve other choices and source constraints.', errors=errors)
-    features = []
     targets = requirements['auditTargets']
-    for scope, key in (('weekly', 'weeklyEffectiveSets'), ('session', 'perSessionEffectiveSets')):
-        for muscle, bounds in targets.get(key, {}).items():
-            for day_index in (range(len(sessions)) if scope == 'session' else [None]):
-                coefficients = [sum(sum(candidates[slot['reference']]['creditsPerWorkingSet'].get(muscle, {}).get(kind, 0)
-                                        for kind in ('direct', 'indirect')) *
-                                    (sessions[slot['day']]['timesCompletedInAWeek'] if scope == 'weekly'
-                                     else int(slot['day'] == day_index))
-                                    for slot in variable['members']) for variable in variables]
-                label = (scope, muscle) if day_index is None else (scope, day_index, muscle)
-                intercept = base_volume.get(muscle, {}).get('effective', 0) if scope == 'weekly' else 0
-                features.append((label, *volume_target_bounds(bounds), intercept, coefficients))
+    features = _prepared_volume_features(sessions, variables, candidates, targets, base_volume)
     exposure_rule = next((rule for rule in requirements.get('executionRules', [])
         if rule.get('kind') == 'exerciseExposure'), None)
     presence_caps = []
@@ -1364,6 +1385,12 @@ def allocate_prepared_sets(sessions, candidates, requirements, existing=None, eq
                              for value, v in zip(direct, variables)]))
         # A complementary screen must actually use both patterns. This applies
         # only to an advisory solve, never to the user's final constraints.
+        for name, members in (menu_probe_groups or {}).items():
+            features.append((('menu_group', name), 1, math.inf, 0,
+                             [int(ref in members) for ref in refs]))
+        for ref, cap in (menu_probe_caps or {}).items():
+            features.append((('menu_cap', ref), 0, cap, 0,
+                             [int(key == ref) for key in refs]))
         for required in menu_probe_required:
             features.append((('menu_member', required), 1, math.inf, 0,
                              [int(ref == required) for ref in refs]))
@@ -1504,6 +1531,7 @@ def allocate_prepared_sets(sessions, candidates, requirements, existing=None, eq
 
 def _blocking_audit_errors(report, frequency_complete, requirements):
     supported = {"volume_below_target", "volume_above_target",
+                 "weekly_direct_below_minimum", "weekly_indirect_above_maximum",
                  "superset_set_count_mismatch", "empty_superset",
                  'family_weekly_sets_below_minimum', 'family_weekly_sets_above_maximum',
                  'exercise_sessions_above_maximum', 'exercise_weekly_sets_above_maximum'}

@@ -1,119 +1,73 @@
-from workout_generator_pkg.joint_planning import (
-    _constrain_first_block_order,
-    _execution_order,
-    _is_isolated_arm_calf_core,
+"""Check both local execution order and the actual joint solver's selected session."""
+
+import pytest
+
+from test_workout_generator_programming_guidelines import case
+from workout_generator_pkg.joint_planning import _execution_order, solve_prescribed_week
+from workout_generator_pkg.programming_guidelines import (
+    execution_block_priority, execution_interference_profile, execution_order_is_admissible,
+    execution_block_order_key,
 )
 
 
-def _definitions():
-    return {
-        'LIBRARY_ROW': {'exerciseCategory': 'HEAVY_COMPOUND',
-                        'muscleGroups': ['BACK', 'FRONT_BICEPS']},
-        'LIBRARY_CURL': {'exerciseCategory': 'ISOLATION',
-                         'muscleGroups': ['FRONT_BICEPS']},
-        'LIBRARY_CALF': {'exerciseCategory': 'ISOLATION',
-                         'muscleGroups': ['FRONT_CALVES']},
-    }
+ROW = dict(id='row', name='Row', exerciseCategory='HEAVY_COMPOUND',
+           muscleGroups=['BACK_UPPER_BACK'], secondaryMuscleGroups=['FRONT_BICEPS'])
+CURL = dict(id='curl', name='Curl', exerciseCategory='ISOLATION',
+            muscleGroups=['FRONT_BICEPS'], secondaryMuscleGroups=[])
+PRESS = dict(id='press', name='Press', exerciseCategory='HEAVY_COMPOUND',
+             muscleGroups=['FRONT_CHEST'], secondaryMuscleGroups=['BACK_TRICEPS'])
 
 
-def _block(index, role, source_rank, isolated, definitions):
-    definition_id = ('LIBRARY_CURL' if isolated else 'LIBRARY_ROW')
-    return {
-        'options': [index], 'first': 100 + index, 'sourceRank': source_rank,
-        'recipe': {'roles': {role}, 'sourcePositions': [[0, index]],
-                   'identity': [definition_id], 'isolatedArmCalfCore': isolated},
-        'items': [{'definition_id': definition_id}],
-    }
+def _block(index, role, definition):
+    recipe = dict(roles={role}, identity=(definition['id'],), definitionRecords=[definition],
+                  orderPriority=execution_block_priority([definition]),
+                  interferencePerRound=execution_interference_profile([definition], [1], [], {}))
+    option = dict(items=[dict(numWorkSets=2)], count=2, setupProfiles=[])
+    return dict(options=[index], optionValues={index: option}, recipe=recipe)
 
 
-def _assert_milp_first_block_matches(blocks, requirements, expected_order):
-    variables = []
-    constraints = []
-
-    def variable(upper=1, cost=0, domain_identity=None, lower=0, integer=True):
-        index = 1000 + len(variables)
-        variables.append({'index': index, 'domainIdentity': domain_identity})
-        return index
-
-    def constraint(label, lower, upper, coefficients, intercept=0):
-        constraints.append((lower, upper, intercept, coefficients))
-
-    selected_coefficients = [{block['options'][0]: 1} for block in blocks]
-    _constrain_first_block_order(blocks, selected_coefficients, requirements,
-                                 variable, constraint, 0)
-
-    selected = {block['options'][0] for block in blocks}
-    predecessors = {index: set() for index in range(len(blocks))}
-    for before in range(len(blocks)):
-        for after in range(len(blocks)):
-            if before != after and any(
-                    rule['kind'] == 'order'
-                    and rule['before'] in blocks[before]['recipe']['roles']
-                    and rule['after'] in blocks[after]['recipe']['roles']
-                    for rule in requirements.get('executionRules', [])):
-                predecessors[after].add(before)
-    ready = {index: int(index in selected and not (predecessors[index] & selected))
-             for index in range(len(blocks))}
-    values = {index: int(index in selected) for index in selected}
-    ready_variables = [entry['index'] for entry in variables
-                       if entry['domainIdentity']['kind'] == 'first_block_ready']
-    values.update({var: ready[index] for index, var in enumerate(ready_variables)})
-
-    prefix = 0
-    prefix_variables = [entry['index'] for entry in variables
-                        if entry['domainIdentity']['kind'] == 'first_block_prefix']
-    prefix_order = sorted(range(len(blocks)), key=lambda index: (
-        blocks[index]['recipe']['isolatedArmCalfCore'], blocks[index]['sourceRank'], index))
-    for var, index in zip(prefix_variables, prefix_order[:-1]):
-        prefix = int(bool(prefix or ready[index]))
-        values[var] = prefix
-    first_index = expected_order[0]
-    values.update({block['first']: int(index == first_index)
-                   for index, block in enumerate(blocks)})
-
-    for lower, upper, intercept, coefficients in constraints:
-        actual = intercept + sum(coefficient * values.get(index, 0)
-                                 for index, coefficient in coefficients.items())
-        assert lower - 1e-9 <= actual <= upper + 1e-9
+def test_current_priorities_classify_accessories_core_and_mixed_supersets():
+    assert execution_block_priority([CURL]) == 2
+    assert execution_block_priority([dict(CURL, muscleGroups=['FRONT_CALVES'])]) == 2
+    assert execution_block_priority([dict(CURL, muscleGroups=['FRONT_ABS'])]) == 3
+    assert execution_block_priority([ROW]) == 0
+    assert execution_block_priority([CURL, ROW]) == execution_block_priority([ROW, CURL]) == 0
 
 
-def test_only_isolated_arm_calf_or_core_definitions_are_accessories():
-    definitions = _definitions()
-    assert _is_isolated_arm_calf_core(
-        [{'definition_id': 'LIBRARY_CURL'}], definitions)
-    assert not _is_isolated_arm_calf_core(
-        [{'definition_id': 'LIBRARY_ROW'}], definitions)
-    # A mixed superset stays a movement block when any member is not an accessory.
-    assert not _is_isolated_arm_calf_core([
-        {'definition_id': 'LIBRARY_CURL'}, {'definition_id': 'LIBRARY_ROW'}], definitions)
+def test_ready_compounds_keep_stable_identity_order_within_the_approved_phase():
+    policy = {'orderingPreferences': {'phaseOrder': [['HEAVY_COMPOUND'], ['ISOLATION']]}}
+    blocks = [_block(0, 'accessory', CURL), _block(1, 'pull', ROW), _block(2, 'push', PRESS)]
+    assert _execution_order(blocks, [1, 1, 1], policy) == [2, 1, 0]
+    assert _execution_order(blocks, [1, 1, 0], policy) == [1, 0]
 
 
-def test_ready_main_blocks_precede_accessories_but_keep_source_order_within_class():
-    blocks = [
-        _block(0, 'elbow_flexion', 0, True, _definitions()),
-        _block(1, 'horizontal_pull', 2, False, _definitions()),
-        _block(2, 'horizontal_push', 1, False, _definitions()),
-    ]
-    assert _execution_order(blocks, [1, 1, 1], {}) == [2, 1, 0]
+@pytest.mark.parametrize('explicit, expected', [(False, [1, 0]), (True, [0, 1])])
+def test_local_and_solved_order_protect_the_row_unless_explicitly_overridden(explicit, expected):
+    rules = [dict(kind='straightSets', coverageKey=key) for key in ('priority', 'accessory')]
+    if explicit:
+        rules.append(dict(kind='order', before='accessory', after='priority'))
+    equipment, requirements, _, draft = case(rules)
+    requirements['objectiveOrder'] = ['workload_economy']
+    blocks = [_block(0, 'accessory', CURL), _block(1, 'priority', ROW)]
+    assert _execution_order(blocks, [1, 1], requirements) == expected
+    roles = [block['recipe']['roles'] for block in blocks]
+    keys = [execution_block_order_key([definition]) for definition in (CURL, ROW)]
+    assert execution_order_is_admissible(expected, roles, keys, requirements)
+    if explicit:
+        assert not execution_order_is_admissible(expected[::-1], roles, keys, requirements)
 
-
-def test_explicit_source_edge_overrides_default_in_topological_and_milp_order():
-    blocks = [
-        _block(0, 'elbow_flexion', 0, True, _definitions()),
-        _block(1, 'horizontal_pull', 1, False, _definitions()),
-    ]
-    requirements = {'executionRules': [
-        {'kind': 'order', 'before': 'elbow_flexion', 'after': 'horizontal_pull'}]}
-    expected = _execution_order(blocks, [1, 1], requirements)
-    assert expected == [0, 1]
-    _assert_milp_first_block_matches(blocks, requirements, expected)
-
-
-def test_milp_first_block_default_prefers_movement_before_isolated_accessory():
-    blocks = [
-        _block(0, 'elbow_flexion', 0, True, _definitions()),
-        _block(1, 'horizontal_pull', 1, False, _definitions()),
-    ]
-    expected = _execution_order(blocks, [1, 1], {})
-    assert expected == [1, 0]
-    _assert_milp_first_block_matches(blocks, {'executionRules': []}, expected)
+    # Use the real week solver, forcing both blocks via requiredCoverage. Library
+    # references sort by definition ID, so the curl is first in both inputs.
+    template = equipment['exerciseDefinitions'][0]
+    equipment['exerciseDefinitions'] = [dict(template, **definition) for definition in (CURL, ROW)]
+    exercises = draft['workouts'][0]['exercises']
+    exercises.reverse()
+    for index, item in enumerate(exercises):
+        item['definition_id'] = f'LIBRARY_{index}'
+        item.pop('placementNotes', None)
+    result = solve_prescribed_week(draft['workouts'], requirements, equipment)
+    assert result['feasible'] and result['status'] == 'optimal', result.get('errors')
+    assert result['audit']['errors'] == []
+    selected = result['sessions'][0]['exercises']
+    assert [item['definition_id'] for item in selected] == [f'LIBRARY_{i}' for i in expected]
+    assert [item['satisfiesCoverage'] for item in selected] == [exercises[i]['satisfiesCoverage'] for i in expected]

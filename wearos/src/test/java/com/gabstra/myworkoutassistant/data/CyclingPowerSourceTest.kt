@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.data
 
+import com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerPreferences
 import android.app.Application
 import android.Manifest
 import android.bluetooth.*

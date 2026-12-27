@@ -82,6 +82,8 @@ import com.gabstra.myworkoutassistant.shared.workoutcomponents.Superset
 import androidx.compose.ui.tooling.preview.Preview
 import com.gabstra.myworkoutassistant.shared.ExerciseCategory
 import com.gabstra.myworkoutassistant.shared.MuscleGroup
+import com.gabstra.myworkoutassistant.shared.MuscleLayer
+import com.gabstra.myworkoutassistant.shared.TrainingAnatomy
 import com.gabstra.myworkoutassistant.ui.theme.MyWorkoutAssistantTheme
 import java.time.LocalDate
 import java.util.UUID
@@ -742,8 +744,18 @@ private fun DetailChipsSection(
     val context = LocalContext.current
     val resources = LocalResources.current
     val category = definition.exerciseCategory
-    val primaryMuscles = definition.muscleGroups.orEmpty()
-    val secondaryMuscles = definition.secondaryMuscleGroups.orEmpty()
+    val display = remember(context, definition) {
+        TrainingAnatomy.from(context).display(
+            definition.trainingMuscles, definition.muscleGroups, definition.secondaryMuscleGroups
+        )
+    }
+    fun MuscleLayer.labels() = if (regions.isEmpty()) {
+        groups.map { it.localizedLabel(context) }
+    } else {
+        regions.map { TrainingAnatomy.label(context, it) }
+    }
+    val primaryMuscles = display.primary.labels()
+    val secondaryMuscles = display.secondary.labels()
     val metaLabels = definition.metaChipLabels(context, equipmentNamesById, accessoryNamesById)
     if (category == null && primaryMuscles.isEmpty() && secondaryMuscles.isEmpty() && metaLabels.isEmpty()) return
     Column(
@@ -762,10 +774,10 @@ private fun DetailChipsSection(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             primaryMuscles.forEach { muscle ->
-                DetailChip(muscle.localizedLabel(context), emphasized = true)
+                DetailChip(muscle, emphasized = true)
             }
             secondaryMuscles.forEach { muscle ->
-                DetailChip(muscle.localizedLabel(context), emphasized = false)
+                DetailChip(muscle, emphasized = false)
             }
             metaLabels.forEach { label ->
                 DetailChip(label, emphasized = false)

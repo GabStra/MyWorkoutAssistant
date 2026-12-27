@@ -5,7 +5,8 @@ from collections import Counter
 
 from .allocation import allocate_prepared_sets
 from .cp_solver import SolverSession
-from .menu_stimulus import add_stimulus_rows, covered, stimulus_groups
+from .training_anatomy import REGIONAL_MUSCLE_PARENT, regional_rank, regional_share, retains_regions
+from .menu_stimulus import add_stimulus_rows, covered, separated_pairs, stimulus_groups
 from .menu_screening import _probe_sessions, _pull_pattern, summarize_doses
 from .muscle_roles import (direct_coverage_rank, muscle_credits_per_set, split_direct_per_set,
                            split_direct_totals)
@@ -19,7 +20,7 @@ def _features(row, weekly):
     credits = row['creditsPerWorkingSet']
     shares = split_direct_per_set(credits, weekly)
     values = {m: shares.get(m, credits.get(m, {}).get('direct', 0)) for m in weekly}
-    for region in ('deltoid_lateral', 'deltoid_posterior'):
+    for region in REGIONAL_MUSCLE_PARENT:
         values[region] = credits.get(region, {}).get('direct', 0)
     if pattern := _pull_pattern(row):
         values[pattern] = 1
@@ -91,6 +92,16 @@ def _distribution_rows(model, rows, days, refs, features, base, pool, weekly, si
         rows.append((('retain_days', muscle), sum(bool(n) for n in raw), math.inf, 0, active))
     groups = stimulus_groups(pool, weekly)
     add_stimulus_rows(model, rows, refs, groups, covered(base, groups), improvement)
+    # Binary coverage handles missing regions. Also seek one more direct
+    # set for an underrepresented sibling within the same physical budget.
+    for region, count in base.get('directRegionalSets', {}).items():
+        if count >= regional_share(region, weekly):
+            continue
+        gain = len(model)
+        improvement[gain] = -1
+        model.append(dict(lower=0, upper=1, objectiveCost=-1))
+        terms = {i: 1 for i, ref in enumerate(refs) if features[ref].get(region)}
+        rows.append((('regional_gain', region), count, math.inf, 0, {**terms, gain: -1}))
     rows.append((('improve_distribution',), -math.inf, limit - 1, 0, improvement))
     for i, ref in enumerate(refs):
         signal = signals[ref]
@@ -131,9 +142,15 @@ def _distribution_gain(base, option, pool, weekly):
     proposed = _daily_direct(option, pool, weekly)
     groups = stimulus_groups(pool, weekly)
     previous, current = covered(base, groups), covered(option, groups)
-    if not previous <= current:
+    old_pairs, new_pairs = separated_pairs(base, groups), separated_pairs(option, groups)
+    if not previous <= current or not old_pairs <= new_pairs:
         return False
-    improved = previous < current or replacement_gain(base, option, pool)
+    if trial and not old_pairs < new_pairs:
+        return False
+    new_regions = any(len(groups[key]) == 1 for key in current - previous)
+    improved = (new_regions or old_pairs < new_pairs or replacement_gain(base, option, pool)
+                or regional_rank(option.get('directRegionalSets', {}), weekly)
+                < regional_rank(base.get('directRegionalSets', {}), weekly))
     for m, doses in original.items():
         if m not in proposed:
             return False
@@ -166,8 +183,7 @@ def prefer_distribution(menus, frontier, candidates, weekly):
     best = eligible[0]
     for option in eligible[1:]:
         if (not set(best.get('directPullPatterns', [])) <= set(option.get('directPullPatterns', []))
-                or any(option.get('directDeltSets', {}).get(region, 0) < count
-                       for region, count in best.get('directDeltSets', {}).items())
+                or not retains_regions(best, option, weekly)
                 or direct_coverage_rank(option['directSets'], option.get('sharedDirectSets', {}), weekly)
                 > direct_coverage_rank(best['directSets'], best.get('sharedDirectSets', {}), weekly)):
             continue
@@ -203,7 +219,7 @@ def _supported_gain(base, pool, muscle, days):
     return covered >= extra
 
 
-def _joint_choice(base, pool, policy, deadline, *, replace_for=None, distribute=False):
+def _joint_choice(base, pool, policy, deadline, *, replace_for=None, distribute=False, report=None):
     """Use the preparation constraints, with optional membership for every eligible slot."""
     from .menu_scheduling import PROGRESSION_RISKS, _progression_counts
 
@@ -212,6 +228,8 @@ def _joint_choice(base, pool, policy, deadline, *, replace_for=None, distribute=
     source = allocate_prepared_sets(sessions, pool, policy, select_movements=True,
                                     menu_probe_familiar=set(), menu_probe_model=True)
     if source.get('status') != 'model_only':
+        if report is not None:
+            report['unresolved'].append('catalogModel')
         return
     slots = source['variables']
     refs = [v['members'][0]['reference'] for v in slots]
@@ -238,9 +256,13 @@ def _joint_choice(base, pool, policy, deadline, *, replace_for=None, distribute=
                 rows.append((('primary', muscle), n, math.inf, 0, {
                     i: pool[r]['creditsPerWorkingSet'][muscle]['direct'] for i, r in enumerate(refs)
                     if pool[r]['creditsPerWorkingSet'].get(muscle, {}).get('direct')}))
-    for region in ('deltoid_lateral', 'deltoid_posterior'):
-        if n := base.get('directDeltSets', {}).get(region):
-            floors[region] = max(n, floors.get(region, 0))
+    regions = base.get('directRegionalSets', base.get('directDeltSets', {}))
+    for region, n in regions.items():
+        parent = REGIONAL_MUSCLE_PARENT[region]
+        if weekly.get(parent, {}).get('minimum'):
+            # Retain breadth and weakest evidenced dose, without freezing a surplus.
+            weakest = min(v for k, v in regions.items() if REGIONAL_MUSCLE_PARENT[k] == parent)
+            floors[region] = max(weakest, floors.get(region, 0))
     if 'back' in weekly:
         for ref in base['definition_ids']:
             if pattern := _pull_pattern(pool[ref]):
@@ -290,7 +312,13 @@ def _joint_choice(base, pool, policy, deadline, *, replace_for=None, distribute=
     if distribute:
         _distribution_rows(model, rows, days, refs, features, base, pool, weekly, signals)
     status, chosen = SolverSession(stable_search=True).solve(
-        model, rows, timeout_seconds=min(1.2, max(0, deadline - time.monotonic())))
+        model, rows, timeout_seconds=max(0, deadline - time.monotonic()))
+    if report is not None:
+        stage = 'distribution' if distribute else f'direct:{replace_for}' if replace_for else 'catalog'
+        report['stages'].append(stage)
+        report.setdefault('solverStatus', {})[stage] = status
+        if status not in ('optimal', 'infeasible'):
+            report['unresolved'].append(stage)
     if chosen is None:
         return
     doses = Counter()
@@ -307,33 +335,40 @@ def _joint_choice(base, pool, policy, deadline, *, replace_for=None, distribute=
     return option
 
 
-def compare_catalog(menus, state, definitions, deadline, *, equipment=None):
-    from .menu_scheduling import _progression_rank
+def compare_catalog(menus, state, definitions, deadline, *, equipment=None, report=None):
+    from .menu_screening import rank_weekly_menus
 
     policy = state['requirements']
     weekly = policy['auditTargets']['weeklyEffectiveSets']
     scheduled = [m for m in menus if m.get('schedule')]
     if not scheduled or time.monotonic() >= deadline:
         return
-    base = min(scheduled, key=lambda m: (direct_coverage_rank(m['directSets'], m.get('sharedDirectSets', {}), weekly),
-                                         m['workingSets'], _progression_rank(m['schedule'])))
     candidates = state['exerciseCandidates']
     pool = {r: candidates[r] for r in sorted(state['preparationSelectionOptions']['admissibleDefinitionIds'])
             if r in candidates and r in definitions and weekly.keys() & candidates[r].get('creditsPerWorkingSet', {}).keys()
             and candidates[r]['creditsPerWorkingSet'] == muscle_credits_per_set(definitions[r])}
+    rank_weekly_menus(scheduled, candidates, policy)
+    base = scheduled[0]
     if not set(base['definition_ids']) <= pool.keys():
+        if report is not None:
+            report['unresolved'].append('catalog')
         return
-    _compare_option(menus, base, pool, policy, definitions, deadline)
+    if equipment and time.monotonic() < deadline and not state.get('resolvedDecisions'):
+        from .menu_exploration import compare_accessory
+        compare_accessory(menus, base, pool, policy, definitions, equipment, deadline, report)
+        if report is not None and time.monotonic() < deadline:
+            report['stages'].append('accessory')
+    if time.monotonic() < deadline:
+        _compare_option(menus, base, pool, policy, definitions, deadline, report=report)
     groups = stimulus_groups(pool, weekly)
     if (time.monotonic() < deadline and not base['schedule'].get('projectedAdditions')
             and not policy.get('exerciseSelection') and not policy.get('notes')
             and (any(max(n for n, _ in loads) > min(n for n, _ in loads)
                      for loads in _daily_direct(base, pool, weekly).values())
-                 or covered(base, groups) != groups.keys())):
-        _compare_option(menus, base, pool, policy, definitions, deadline, distribute=True)
-    if equipment and time.monotonic() < deadline and not state.get('resolvedDecisions'):
-        from .menu_exploration import compare_accessory
-        compare_accessory(menus, base, pool, policy, definitions, equipment, deadline)
+                 or covered(base, groups) != groups.keys()
+                 or any(count < regional_share(r, weekly)
+                        for r, count in base.get('directRegionalSets', {}).items()))):
+        _compare_option(menus, base, pool, policy, definitions, deadline, distribute=True, report=report)
     # At a weekly ceiling, another direct set requires freeing secondary credit elsewhere.
     if not policy.get('directWorkAllowance') or time.monotonic() >= deadline:
         return
@@ -345,16 +380,17 @@ def compare_catalog(menus, state, definitions, deadline, *, equipment=None):
         maximum = bounds.get('maximum')
         if (direct < bounds['minimum'] and maximum is not None
                 and direct + base.get('indirectSets', {}).get(muscle, 0) + 1 > maximum):
-            _compare_option(menus, base, pool, policy, definitions, deadline, replace_for=muscle)
-            break
+            _compare_option(menus, base, pool, policy, definitions, deadline, replace_for=muscle, report=report)
+            if time.monotonic() >= deadline:
+                break
 
 
-def _compare_option(menus, base, pool, policy, definitions, deadline, *, replace_for=None, distribute=False):
+def _compare_option(menus, base, pool, policy, definitions, deadline, *, replace_for=None, distribute=False, report=None):
     from .menu_scheduling import PROGRESSION_RISKS, _schedule
     from .session_drafting import PREPARE_WORKOUT_SESSIONS_TOOL
 
     weekly = policy['auditTargets']['weeklyEffectiveSets']
-    option = _joint_choice(base, pool, policy, deadline, replace_for=replace_for, distribute=distribute)
+    option = _joint_choice(base, pool, policy, deadline, replace_for=replace_for, distribute=distribute, report=report)
     if not option:
         return
     limit = PREPARE_WORKOUT_SESSIONS_TOOL['function']['parameters']['properties']['definition_ids']['maxItems']
@@ -366,16 +402,17 @@ def _compare_option(menus, base, pool, policy, definitions, deadline, *, replace
             if not replace_for and not distribute:
                 menu['catalogSearch'] = option['catalogSearch']
             return
-    _schedule(option, {r: pool[r] for r in ids}, policy, definitions, min(deadline, time.monotonic() + 1))
+    status = _schedule(option, {r: pool[r] for r in ids}, policy, definitions, deadline)
     after = option.get('schedule')
     if not after:
+        if status != 'infeasible' and report is not None:
+            report['unresolved'].append('catalogPlacement')
         return
     # Scheduling can redistribute the search doses. Verify the actual witness again.
     coverage = _coverage(option, weekly)
     if any(coverage[m] < min(n, weekly[m]['minimum']) for m, n in _coverage(base, weekly).items()):
         return
-    if any(option.get('directDeltSets', {}).get(k, 0) < base.get('directDeltSets', {}).get(k, 0)
-           for k in ('deltoid_lateral', 'deltoid_posterior')):
+    if not retains_regions(base, option, weekly):
         return
     if any(goal in policy['objectiveOrder'] and after[key] > base['schedule'][key]
            for goal, key in [('session_set_balance', 'setSpread'), ('session_exercise_balance', 'exerciseSpread')]):

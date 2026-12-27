@@ -153,7 +153,7 @@ def unresolved_straight_transitions(context, findings):
                 yield list(dict.fromkeys([prior, previous[0], ref]))
 
 
-def session_layout_only(context, exercise_refs, evidence_paths):
+def session_layout_only(context, exercise_refs, evidence_paths, *, changeover=False):
     """Distinguish a missing room map from a specific clearance requirement."""
     if (not context.get('layoutReview') or len(set(exercise_refs)) < 2
             or context.get('resolvedDecisions') or context.get('straightSetupBindings')
@@ -180,8 +180,30 @@ def session_layout_only(context, exercise_refs, evidence_paths):
         # its own review. Broad inventory and session summaries cannot show
         # that the implements must stay in place between straight sets.
         session_paths = {f'/finalArtifact/workouts/{index}', f'/programmingSummary/sessions/{index}'}
-        return bool(session_paths.intersection(evidence_paths)
-                    and set(evidence_paths) <= session_paths | {'/equipment', '/restrictionPolicy'})
+        paths = set(evidence_paths)
+        general = session_paths | {'/equipment', '/restrictionPolicy'}
+        if paths.intersection(session_paths) and paths <= general:
+            return True
+        # A proposed efficiency edit may cite both endpoints of a sequential
+        # changeover. Only classify the pair when no individual setup,
+        # accessory, source or material safety concern is being adjudicated.
+        if not changeover or len(selected) != 2 or not paths.intersection(session_paths):
+            return False
+        from .programming_guidelines import superset_resource_relation
+        equipment = {e['id']: e for e in context.get('equipment', {}).get('equipments', [])}
+        for before, after in zip(blocks, blocks[1:]):
+            if {by_id.get(b['id']) for b in (before, after)} != selected:
+                continue
+            endpoints = {f'/finalArtifact/workouts/{index}/components/{i}'
+                         for i, block in enumerate(day['components']) if block is before or block is after}
+            if paths - general != endpoints or any(b.get('requiredAccessoryEquipmentIds') != []
+                                                  for b in (before, after)):
+                return False
+            # Single and paired inventory records may share implements.
+            # Sequential use does not require independent retained sets.
+            return (superset_resource_relation(before, after, equipment) == 'potentially_shared_family'
+                    and equipment[before['equipmentId']]['type'] != equipment[after['equipmentId']]['type'])
+        return False
     return False
 
 
@@ -312,7 +334,7 @@ def compile_review_subjects(subject_refs, catalog, context):
     return sorted(selected, key=lambda ref: int(ref.rsplit('_', 1)[1])), list(subjects.values())
 
 
-def compile_review_execution_facts(exercise_refs, context):
+def compile_review_execution_facts(exercise_refs, context, *, for_request=False):
     """Describe emitted sessions without equating exercises with physical configurations."""
     selected = {context['draft']['exercises'][int(ref.rsplit('_', 1)[1])]['id'] for ref in exercise_refs}
     definitions = context['draft'].get('libraryDefinitions', {})
@@ -330,14 +352,37 @@ def compile_review_execution_facts(exercise_refs, context):
         equipment_ids = sorted({by_id[item['id']].get('equipmentId') for item in members
             if item.get('id') in by_id} - {None})
         working_order = []
+        sessions = context.get('programmingSummary', {}).get('sessions', [])
+        session = sessions[index] if index < len(sessions) else {}
+        interference = {tuple(b['exerciseRefs']): b for b in session.get('interferenceEvidence', {}).get('blocks', [])
+                        if b.get('exerciseRefs')} if for_request else {}
         for block in blocks:
             ordered_members = []
             for item in block.get('exercises', []) if block['type'] == 'Superset' else [block]:
                 if item.get('id') not in by_id:
                     continue
                 exercise = by_id[item['id']]
-                ordered_members.append({'name': exercise.get('name', item['id']),
-                    'executionCategory': review_execution_category(exercise, context.get('requirements'))})
+                row = {'name': exercise.get('name', item['id']),
+                    'executionCategory': review_execution_category(exercise, context.get('requirements'))}
+                if for_request:
+                    # Join by occurrence, not definition. Two sessions may prescribe
+                    # the same movement with different setups and rep ranges.
+                    row['id'] = item['id']
+                    row['blockType'] = block['type']
+                    resource = item.get('equipmentId', exercise.get('equipmentId'))
+                    if resource:
+                        row['implement'] = equipment.get(resource, {}).get('name', resource)
+                    record = context.get('history', {}).get(exercise['libraryDefinitionId']) or {}
+                    if 'status' in record:
+                        row['configurationHistory'] = record['status']
+                    if exercise.get('progressionHistoryMatch'):
+                        row['prescriptionMatch'] = exercise['progressionHistoryMatch']['status']
+                    if 'requiresLoadCalibration' in exercise:
+                        row['loadCalibration'] = exercise['requiresLoadCalibration']
+                    prior = interference.get((item['id'],)) if block['type'] == 'Exercise' else None
+                    if prior is not None and 'precedingOverlap' in prior:
+                        row['priorOverlapMuscles'] = sorted(prior['precedingOverlap'])
+                ordered_members.append(row)
             if ordered_members:
                 working_order.append(ordered_members)
         facts.append({'session': day.get('name', context['draft']['workouts'][index]['name']),
@@ -431,6 +476,9 @@ def advisory_evidence(finding, context):
                if c.get('exerciseId') in selected for m, credit in c.get('credits', {}).items()
                if credit.get('direct') and m in targets}
     facts = [JUDGMENTS[judgment]]
+    if judgment == 'setup_floor_clearance_uncertainty' and '/layoutReview' in finding.get('evidencePaths', []):
+        facts = ['These straight sets allow repositioning between exercises. '
+                 'Room clearance and changeover time remain unverified.']
     if judgment in ('concentration_tradeoff', 'overlap_tradeoff'):
         for muscle in sorted(muscles):
             distribution = [day.get('volume', {}).get(muscle, {}).get('direct') for day in audit['workouts']]

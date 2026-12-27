@@ -74,3 +74,41 @@ def test_only_weekly_selection_changes_wire_and_original_messages_stay_intact():
     assert 'selectionEncoding' not in plain
     assert expand(encoded) == plain
     assert messages == original
+
+
+def test_focused_choice_keeps_menu_evidence_and_custom_load_warnings():
+    from workout_generator_pkg.selection_context import focus_weekly_choice
+    from workout_generator_pkg.planner_context import request_planning_state
+
+    rows = {str(i): dict(name=f'Lift {i}', planningProfile={'cue': 'details ' * 60}) for i in range(25)}
+    rows['0']['trainingEvidence'] = {'sharedFact': 'F0'}
+    rows['2']['trainingEvidence'] = {'status': 'comparable_records', 'totalSessions': 4}
+    rows['3']['trainingEvidence'] = {'sharedFact': 'F1'}
+    choices = {'MENU_0': ['0']}
+    state = dict(exerciseCandidates=rows, candidateRetrieval={},
+                 preparationSelectionOptions={'admissibleDefinitionIds': list(rows)},
+                 menuComparison=dict(completeCatalog=True, recommendedMenuId='MENU_0',
+                                     options=[dict(menuId='MENU_0', definition_ids=['0'])],
+                                     search=dict(incomplete=False), cueNeighbors={'0': '1'}),
+                 selectionEncoding=dict(sharedFacts={
+                     'F0': {'factsRef': 'exerciseCandidates.2.trainingEvidence'},
+                     'F1': {'loadHeadroom': {'observedAtCurrentEquipmentMaximum': True}}}))
+    review = dict(recommended='MENU_0', alternatives={})
+
+    def messages():
+        return [dict(role='system', content='Current planning state\n' + json.dumps(state))]
+
+    full = messages()
+    focused = request_planning_state(focus_weekly_choice(full, review, choices))
+    assert request_planning_state(full) == state
+    assert focused['exerciseCandidates'] == {key: rows[key] for key in ('0', '1', '2')}
+    assert focused['candidateDirectory']['3'] == 'Lift 3'
+    assert focused['directoryLoadWarnings']['3']['observedAtCurrentEquipmentMaximum']
+    assert set(focused['selectionEncoding']['sharedFacts']) == {'F0'}
+    assert focused['preparationSelectionOptions'] == state['preparationSelectionOptions']
+    assert focus_weekly_choice(full, None, choices) is full
+    assert focus_weekly_choice(full, review, {'MENU_0': ['3']}) is full
+    for field in ('incomplete', 'timedOut'):
+        state['menuComparison']['search'] = {field: True}
+        original = messages()
+        assert focus_weekly_choice(original, review, choices) is original

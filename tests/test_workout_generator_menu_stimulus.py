@@ -61,3 +61,38 @@ def test_frontier_preserves_a_region_even_when_another_menu_saves_a_setup():
     result = compare_schedules(menus, POLICY, stimulus={'a': set(), 'b': {'pectoralis_clavicular'}})
     assert result['nonDominatedIds'] == ['a', 'b']
     assert result['deltas']['b']['stimulusAdded'] == ['pectoralis_clavicular']
+
+
+def test_sibling_balance_preserves_breadth_without_freezing_the_largest_dose():
+    from workout_generator_pkg.training_anatomy import regional_rank, retains_regions
+    weekly = {'shoulders': {'minimum': 9}}
+    baseline = {'deltoid_lateral': 2, 'deltoid_posterior': 4}
+    balanced = {'deltoid_lateral': 3, 'deltoid_posterior': 3}
+    missing = {'deltoid_anterior': 3, 'deltoid_posterior': 3}
+    assert regional_rank(balanced, weekly) < regional_rank(baseline, weekly)
+    assert retains_regions(dict(directRegionalSets=baseline), dict(directRegionalSets=balanced), weekly)
+    assert not retains_regions(dict(directRegionalSets=baseline), dict(directRegionalSets=missing), weekly)
+    assert regional_rank(baseline, {'back': {'minimum': 10}}) == regional_rank({}, weekly)
+
+
+def test_same_parent_subdivisions_survive_screening_and_indirect_work_stays_separate():
+    from workout_generator_pkg.menu_screening import _distinct_movements, _rank_direct_coverage
+    from workout_generator_pkg.training_anatomy import training_roles
+
+    def row(region):
+        return dict(creditsPerWorkingSet=training_roles([region], ['deltoid_posterior']))
+
+    pool = {'a': row('latissimus_dorsi'), 'b': row('upper_back')}
+    weekly = {'back': {'minimum': 6}, 'shoulders': {'minimum': 4}}
+    assert set(_distinct_movements(pool, weekly, by_primary=True)) == set(pool)
+    both = summarize_doses(pool, weekly, {'a': 3, 'b': 3})
+    one = summarize_doses(pool, weekly, {'a': 6})
+    assert both['directRegionalSets'] == {'latissimus_dorsi': 3, 'upper_back': 3}
+    assert both['directSets'] == {'back': 6, 'shoulders': 0}
+    assert both['indirectSets'] == {'shoulders': 3}
+    menus = [one, both]
+    _rank_direct_coverage(menus, pool, weekly)
+    assert menus[0] is both
+    both['schedule'] = {'nearLimitSets': 3}
+    _rank_direct_coverage(menus, pool, weekly)
+    assert menus[0] is one

@@ -341,6 +341,8 @@ def test_reviewed_pushup_corrects_legacy_bracing_and_assistance_across_planning_
     corrected = loaded['exerciseDefinitions'][0]
     assert 'focus' not in corrected['planningProfile']['inferred']
     expected = {'chest': {'direct': 1, 'indirect': 0},
+                'pectoralis_clavicular': {'direct': 1, 'indirect': 0},
+                'pectoralis_sternocostal': {'direct': 1, 'indirect': 0},
                 'shoulders': {'direct': 0, 'indirect': 0.5}, 'triceps': {'direct': 0, 'indirect': 0.5}}
     assert muscle_credits_per_set(original) == muscle_credits_per_set(corrected) == expected
     assert get_exercise_candidates({'definition_ids': ['LIBRARY_0']}, loaded)['exercises'][0]['creditsPerWorkingSet'] == expected
@@ -354,9 +356,38 @@ def test_reviewed_pushup_corrects_legacy_bracing_and_assistance_across_planning_
     apply_exercise_library_schema_v2(package, loaded['exerciseDefinitions'])
     for item in (package['exerciseDefinitions'][0], package['workouts'][0]['workoutComponents'][0]):
         assert item['muscleGroups'] == ['FRONT_CHEST']
-        assert item['trainingMuscles'] == {'primary': ['chest'], 'secondary': ['shoulders', 'triceps']}
+        assert item['trainingMuscles'] == {'primary': ['chest', 'pectoralis_clavicular', 'pectoralis_sternocostal'],
+                                           'secondary': ['shoulders', 'triceps']}
     assert 'back' in muscle_credits_per_set({**original, 'id': 'unrelated'})
     assert 'back' in muscle_credits_per_set({**original, 'muscleGroups': ['FRONT_CHEST']})
     original['equipmentId'] = 'another-setup'
     with pytest.raises(ValueError, match='Stale planning profile'):
         apply_reviewed_exercise_annotations(gear)
+
+
+def test_canonical_roles_are_independent_of_artwork_and_preserve_unknowns():
+    from workout_generator_pkg.training_anatomy import legacy_targets, training_roles
+    assert legacy_targets(['FRONT_DELTOIDS', 'BACK_DELTOIDS']) == {'shoulders'}
+    assert training_roles(['deltoid_lateral'], ['deltoid_anterior', 'shoulders']) == {
+        'shoulders': {'direct': 1, 'indirect': 0},
+        'deltoid_lateral': {'direct': 1, 'indirect': 0},
+        'deltoid_anterior': {'direct': 0, 'indirect': 0.5}}
+    with pytest.raises(ValueError, match='Unknown training muscles'):
+        training_roles(['FRONT_DELTOIDS'], [])
+
+
+def test_regional_overlay_refreshes_bound_profile_and_reloads_without_extra_credit():
+    from workout_generator_pkg.library_profiles import binding, FIELDS
+    from workout_generator_pkg.recipe_contracts import apply_reviewed_exercise_annotations
+    row = dict(id='test', name='Test', exerciseType='WEIGHT', muscleGroups=['FRONT_CHEST'],
+               secondaryMuscleGroups=['BACK_UPPER_BACK'])
+    row['planningProfile'] = dict(version=1, binding=binding(row, {}), review='evidence_only',
+                                  inferred={}, unresolved=sorted(FIELDS), derived={'muscles': {}})
+    row['anatomy'] = dict(primarySubregions=['latissimus_dorsi', 'upper_back'],
+                          secondarySubregions=[], basis='Test overlay', source='https://example.org/test')
+    loaded = apply_reviewed_exercise_annotations({'exerciseDefinitions': [row]})
+    item = loaded['exerciseDefinitions'][0]
+    assert item['planningProfile']['derived']['muscles'] == item['trainingMuscles']
+    assert item['trainingMuscles']['primary'] == ['back', 'chest', 'latissimus_dorsi', 'upper_back']
+    assert muscle_credits_per_set(item)['back'] == {'direct': 1, 'indirect': 0}
+    assert apply_reviewed_exercise_annotations(loaded) == loaded

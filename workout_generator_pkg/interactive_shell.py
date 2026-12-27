@@ -3970,6 +3970,16 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
                         tradeoffs = (selection_review(comparison, planning_state)
                                      if standalone_structured_policy(requirement_sources(state['messages'])) else None)
                         request_tools, menu_choices = menu_choice_tools(request_tools, comparison, review=tradeoffs)
+                        from .selection_context import focus_weekly_choice
+                        focused = focus_weekly_choice(model_messages, tradeoffs, menu_choices)
+                        logger.log('Weekly menu search: ' + json.dumps({
+                            'focused': focused is not model_messages,
+                            'requestCharacters': [sum(len(m.get('content') or '') for m in batch)
+                                                  for batch in (model_messages, focused)],
+                            'search': comparison.get('search'), 'recommended': comparison.get('recommendedMenuId'),
+                            'offered': menu_choices, 'reviewEnabled': bool(tradeoffs),
+                        }, separators=(',', ':')))
+                        model_messages = focused
                         weekly_screens[planning_state.get('requirementsId')] = comparison.get('options', [])
                         # A delegated weekly choice still needs a structured action
                         # when no comparison menu fits. Keep the question gate available.

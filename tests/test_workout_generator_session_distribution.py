@@ -192,7 +192,7 @@ def test_grip_buffer_can_trade_only_shared_support_and_reuse_primary_equipment()
     items = [('pull', 2), ('curl', 2), ('pullover', 3), ('raise', 2)]
     policy = {'objectiveOrder': ['workload_economy']}
     ordered = _order(items, definitions, policy)
-    assert ordered == [items[0], items[3], items[1], items[2]]
+    assert ordered == [items[0], items[3], items[2], items[1]]
     before, after = (sequence_cost([day], definitions) for day in (items, ordered))
     assert before[:5] == after[:5]
     assert before[-2:] == [2, 4] and after[-2:] == [4, 2]

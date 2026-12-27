@@ -48,6 +48,9 @@ class BleCyclingPowerSource(context: Context, private val onReading: (CyclingPow
     val status = mutableStatus.asStateFlow()
     private val mutableDevices = MutableStateFlow<List<CyclingPowerDevice>>(emptyList())
     val devices = mutableDevices.asStateFlow()
+    private val mutableBattery = MutableStateFlow<Int?>(null)
+    /** Percent from the standard Battery Service; null when the meter doesn't offer it. */
+    val batteryPercent = mutableBattery.asStateFlow()
     private val mutableReading = MutableStateFlow<CyclingPowerReading?>(null)
     val reading = mutableReading.asStateFlow()
     private var scan: ScanCallback? = null
@@ -234,7 +237,22 @@ class BleCyclingPowerSource(context: Context, private val onReading: (CyclingPow
                     mutableStatus.value = CyclingPowerStatus.SUBSCRIBED
                     lastReadingMs = SystemClock.elapsedRealtime()
                     watchFreshness(link, attempt)
+                    // Only one GATT operation may be in flight, so read after subscribing.
+                    guarded {
+                        link.getService(BATTERY_SERVICE_UUID)?.getCharacteristic(BATTERY_LEVEL_UUID)
+                            ?.let(link::readCharacteristic)
+                            ?: Log.i(TAG, "power meter has no battery service")
+                    }
                 }
+            }
+            // The platform forwards the newer callback here, so this covers every API level.
+            @Deprecated("Legacy Android callback")
+            override fun onCharacteristicRead(link: BluetoothGatt, characteristic: BluetoothGattCharacteristic,
+                status: Int) {
+                if (status != BluetoothGatt.GATT_SUCCESS || characteristic.uuid != BATTERY_LEVEL_UUID) return
+                @Suppress("DEPRECATION")
+                val level = characteristic.value?.firstOrNull()?.toInt() ?: return
+                onMain { if (current(link, attempt)) mutableBattery.value = level.takeIf { it in 0..100 } }
             }
             override fun onCharacteristicChanged(link: BluetoothGatt, characteristic: BluetoothGattCharacteristic,
                 value: ByteArray) {
@@ -359,6 +377,7 @@ class BleCyclingPowerSource(context: Context, private val onReading: (CyclingPow
         cadence.reset()
         handler.removeCallbacks(expireCadence)
         mutableReading.value = null
+        mutableBattery.value = null
     }
     fun close() = onMain {
         selectedAddress = null
@@ -372,6 +391,8 @@ class BleCyclingPowerSource(context: Context, private val onReading: (CyclingPow
         private const val TAG = "CyclingPower"
         val SERVICE_UUID: UUID = UUID.fromString("00001818-0000-1000-8000-00805f9b34fb")
         val MEASUREMENT_UUID: UUID = UUID.fromString("00002a63-0000-1000-8000-00805f9b34fb")
+        private val BATTERY_SERVICE_UUID: UUID = UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb")
+        private val BATTERY_LEVEL_UUID: UUID = UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")
         private val CCCD_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         fun missingPermissions(context: Context): List<String> =
             (if (Build.VERSION.SDK_INT >= 31) listOf(Manifest.permission.BLUETOOTH_SCAN,

@@ -43,6 +43,7 @@ import com.gabstra.myworkoutassistant.composables.StandardDialog
 import com.gabstra.myworkoutassistant.screens.ExerciseMovementPreviewPage
 import com.gabstra.myworkoutassistant.composables.ScrollableTextColumn
 import com.gabstra.myworkoutassistant.shared.ExerciseType
+import com.gabstra.myworkoutassistant.shared.muscleDisplay
 import com.gabstra.myworkoutassistant.shared.equipments.EquipmentType
 import com.gabstra.myworkoutassistant.shared.equipments.isCompatibleWith
 import com.gabstra.myworkoutassistant.shared.utils.PlateauReason
@@ -59,7 +60,7 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 enum class PageType {
-    BUTTONS, INFO, PLATES, EXERCISE_DETAIL, MUSCLES, EXERCISES, NOTES, MOVEMENT, REST_TIMER
+    BUTTONS, INFO, PLATES, EXERCISE_DETAIL, POWER, MUSCLES, EXERCISES, NOTES, MOVEMENT, REST_TIMER
 }
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
@@ -71,6 +72,7 @@ fun ExerciseScreen(
     hearthRateChart: @Composable () -> Unit,
     onLeaveWorkout: () -> Unit = {},
     onExerciseDetailPageVisibilityChanged: (Boolean) -> Unit = {},
+    powerPage: (@Composable () -> Unit)? = null,
 ) {
     var allowHorizontalScrolling by remember { mutableStateOf(true) }
     val showNextDialog by viewModel.isCustomDialogOpen.collectAsState()
@@ -108,16 +110,18 @@ fun ExerciseScreen(
     }
 
     val showMovementPage = remember(exercise.movementRef) { exercise.movementRef != null }
-    val hasMuscleInfo = remember(exercise.muscleGroups, exercise.secondaryMuscleGroups) {
-        !exercise.muscleGroups.isNullOrEmpty() || !exercise.secondaryMuscleGroups.isNullOrEmpty()
+    val muscleContext = LocalContext.current
+    val hasMuscleInfo = remember(muscleContext, exercise.trainingMuscles, exercise.muscleGroups, exercise.secondaryMuscleGroups) {
+        exercise.muscleDisplay(muscleContext).hasMuscles
     }
 
-    val pageTypes = remember(showPlatesPage, hasMuscleInfo, showMovementPage) {
+    val pageTypes = remember(showPlatesPage, hasMuscleInfo, showMovementPage, powerPage != null) {
         mutableListOf<PageType>().apply {
             add(PageType.BUTTONS)
             add(PageType.INFO)
             if (showPlatesPage) add(PageType.PLATES)
             add(PageType.EXERCISE_DETAIL)
+            if (powerPage != null) add(PageType.POWER)
             if (hasMuscleInfo) add(PageType.MUSCLES)
             add(PageType.EXERCISES)
             if (showMovementPage) add(PageType.MOVEMENT)
@@ -163,7 +167,8 @@ fun ExerciseScreen(
             delay(10000)
             val isOnExerciseDetailPage = pagerState.currentPage == exerciseDetailPageIndex
             val isOnPlatesPage = pagerState.currentPage == platesPageIndex
-            if (!isOnExerciseDetailPage && !isOnPlatesPage) {
+            val isOnPowerPage = pageTypes.getOrNull(pagerState.currentPage) == PageType.POWER
+            if (!isOnExerciseDetailPage && !isOnPlatesPage && !isOnPowerPage) {
                 pagerState.scrollToPage(exerciseDetailPageIndex)
             }
         }
@@ -331,6 +336,8 @@ fun ExerciseScreen(
                     heartRateChart = hearthRateChart,
                     customComponentWrapper = { content -> content() }
                 )
+
+                PageType.POWER -> powerPage?.invoke()
 
                 PageType.MUSCLES -> PageMuscles(exercise = animatedExercise)
 
@@ -536,6 +543,7 @@ private fun PageType.mobileLabel(context: android.content.Context): String = whe
     PageType.BUTTONS -> context.getString(R.string.loc_workout_controls)
     PageType.INFO -> context.getString(R.string.loc_exercise_info)
     PageType.PLATES -> context.getString(R.string.loc_barbell_guide)
+    PageType.POWER -> context.getString(R.string.cycling_power_title)
     PageType.EXERCISE_DETAIL -> context.getString(R.string.loc_current_set)
     PageType.MUSCLES -> context.getString(R.string.loc_muscle_groups)
     PageType.EXERCISES -> context.getString(R.string.loc_workout_steps)

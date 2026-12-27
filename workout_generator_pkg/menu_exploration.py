@@ -66,7 +66,7 @@ def replacement_gain(base, option, pool):
             and _same_swap(base, option, old, new, swap['sets']))
 
 
-def compare_accessory(menus, base, pool, policy, definitions, equipment, deadline):
+def compare_accessory(menus, base, pool, policy, definitions, equipment, deadline, report=None):
     from .menu_catalog import _distribution_gain
     from .menu_scheduling import _schedule
     from .session_drafting import PREPARE_WORKOUT_SESSIONS_TOOL
@@ -109,13 +109,22 @@ def compare_accessory(menus, base, pool, policy, definitions, equipment, deadlin
                         continue
                     priority = (0 if replace else 1, {'progress_reps': 0, 'retain': 1, None: 2}[response])
                     choices.setdefault((priority, old, new, n), set()).add(key)
-    for choice in sorted(choices, key=lambda k: (k[0], -len(choices[k]), k[3], k)):
+    def priority_key(k):
+        return k[0], -len(choices[k]), k[3]
+
+    accepted_priority = None
+    for choice in sorted(choices, key=lambda k: (priority_key(k), k)):
+        # Evaluate ties, stopping only when every remaining choice ranks lower.
+        if accepted_priority is not None and priority_key(choice) > accepted_priority:
+            break
         if time.monotonic() >= deadline:
             return
         _, old, new, n = choice
         check = _compatible if responses[new] else _calibratable
         if not check(pool[new], definitions[new], equipment):
             continue
+        if report is not None:
+            report['accessoryProbes'] = report.get('accessoryProbes', 0) + 1
         proposed = doses.copy()
         proposed[old] -= n
         proposed[new] = n
@@ -128,9 +137,10 @@ def compare_accessory(menus, base, pool, policy, definitions, equipment, deadlin
             option = dict(existing)
         else:
             option = summarize_doses(pool, weekly, proposed)
-            _schedule(option, {r: pool[r] for r in sorted(proposed)}, policy, definitions,
-                      min(deadline, time.monotonic() + 1))
+            status = _schedule(option, {r: pool[r] for r in sorted(proposed)}, policy, definitions, deadline)
             if not option.get('schedule'):
+                if status != 'infeasible' and report is not None and 'accessory' not in report['unresolved']:
+                    report['unresolved'].append('accessory')
                 continue
         if not _same_swap(base, option, old, new, n):
             continue
@@ -144,7 +154,7 @@ def compare_accessory(menus, base, pool, policy, definitions, equipment, deadlin
                 existing.update(option)
             else:
                 menus.append(option)
-            return
+            accepted_priority = priority_key(choice)
 
 
 def accessory_response(row):

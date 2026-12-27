@@ -2,7 +2,9 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 
-from .mechanics import _unique, evidence, equipment_facts
+from .mechanics import evidence, equipment_facts, slot_answers
+from .evidence_gaps import Gap
+from .physical_evidence import HAND_PATH, STANCE
 
 FIELDS = {
     'purpose': 'strength stabilization conditioning mobility skill unknown',
@@ -50,10 +52,8 @@ def _ask(records, call, prompt, schema, workers, size, validate):
                     dict(role='user', content=json.dumps(dict(fields={k: v.split() for k, v in schema.items()}, slots=slots)))]
         answer = call(messages)
         try:
-            raw = json.loads(answer or '{}', object_pairs_hook=_unique)
+            raw = slot_answers(answer, slots)
         except ValueError:
-            raw = {}
-        if not isinstance(raw, dict) or raw.keys() != slots.keys():
             raw = {}
         result = {}
         for slot, entry in zip(slots, group, strict=True):
@@ -190,27 +190,27 @@ def constraints(data):
 
 def problems(gear, data, original):
     if not data:
-        return ['Execution constraints unresolved']
+        return [Gap.CONSTRAINTS.value]
     reasons = []
     kind = gear['coupling']
     facts = constraints(data)
     if kind == 'free':
         if gear['count'] not in facts['compatibleQuantities']:
-            reasons.append('Selected quantity is not established by the execution constraints')
+            reasons.append(Gap.QUANTITY.value)
         if data['retention'] in ('grip', 'stabilized'):
             hands = facts['availableHands']
             if hands is None or hands < gear['count']:
-                reasons.append('Insufficient confirmed hands to control the load')
+                reasons.append(Gap.HANDS.value)
         elif data['retention'] in ('loose', 'pinch', 'unknown', 'none'):
-            reasons.append('Verify load retention throughout the motion')
+            reasons.append(Gap.RETENTION.value)
     if kind == 'torso_mount' and data['purpose'] == 'strength':
         if data['translation'] != 'vertical':
-            reasons.append('Direct resistance from the torso load is unconfirmed')
+            reasons.append(Gap.DISPLACEMENT.value)
     if kind in ('rigid', 'free') and any('BENCH' in cap for s in gear['supports'] for cap in s):
         if data['clearance'] in ('uncertain', 'obstructed'):
-            reasons.append('Confirm load clearance past the support')
+            reasons.append(Gap.CLEARANCE.value)
     if clearance_unverified(gear, original):
-        reasons.append('A rigid two-hand arc beside a backed seat needs a verified clearance path')
+        reasons.append(Gap.PATH.value)
     return reasons
 
 
@@ -241,9 +241,9 @@ LOST_SUPPORT = 'Proposed motion removes the original torso support'
 def validate_execution(row, gear, prior, data, candidate, checks, geometry=None, contacts=None, stance=None):
     """No proposal can supply new equipment, bypass missing evidence or edit a cue."""
     if not data or not prior.get('profile'):
-        return ['Incomplete source profile']
+        return [Gap.SOURCE.value]
     if not _proposal(candidate) or candidate.get('unresolved'):
-        return ['No compatible execution demonstrated']
+        return [Gap.PROPOSAL.value]
     errors = []
     kind = gear['coupling']
     hold = motion = False
@@ -253,15 +253,15 @@ def validate_execution(row, gear, prior, data, candidate, checks, geometry=None,
         if kind == 'torso_mount':
             hold, motion = torso_load(prior['profile'], data, candidate, contacts)
     if stance and {stance['required'], stance['described']} == {'straddle', 'symmetric'}:
-        errors.append('The named stance and the described foot placement disagree about straddling the load')
+        errors.append(STANCE)
     if not _review(checks):
-        errors.append('Independent execution review incomplete')
+        errors.append(Gap.REVIEW.value)
     elif not checks['compatible']:
         errors.append(checks['assessment'])
     if _COUNTS[candidate['quantity']] != gear['count']:
         errors.append('Proposed quantity changes the tracked implement count')
     if candidate['clearance'] != 'open' or clearance_unverified(gear, prior):
-        errors.append('Proposed clearance not established')
+        errors.append(Gap.PROPOSED_CLEARANCE.value)
     if kind == 'free':
         profile = prior['profile']
         if (profile['retention'] == 'trapped' and profile['moving'] == 'legs'
@@ -294,7 +294,8 @@ def validate_execution(row, gear, prior, data, candidate, checks, geometry=None,
             errors.append('Proposed hand paths are incompatible with a rigid implement')
         if (prior['profile']['grip'] in ('spreading', 'converging', 'independent')
                 and (geometry or {}).get('path') not in ('rotation', 'parallel')):
-            errors.append('The original action still requires separate hand paths or remains unresolved')
+            errors.append(HAND_PATH
+                          if (geometry or {}).get('path') == 'lateral_sweep' else Gap.HAND_PATH.value)
     if kind == 'torso_mount':
         profile = prior['profile']
         if (not motion and profile['moving'] in ('legs', 'pelvis') and profile['effort'] == 'dynamic'
@@ -304,7 +305,7 @@ def validate_execution(row, gear, prior, data, candidate, checks, geometry=None,
         if candidate['retention'] != 'mounted':
             errors.append('Required wearable load is not secured')
         if candidate['purpose'] == 'strength' and candidate['height'] != 'vertical' and not (hold or motion):
-            errors.append('Confirm resistance from the wearable through torso motion or bracing'
+            errors.append(Gap.WEARABLE.value
                           if contacts else 'No vertical displacement of the wearable load')
         if data['purpose'] == 'strength' and candidate['purpose'] != 'strength':
             errors.append('Alternative changes the intended strength stimulus')

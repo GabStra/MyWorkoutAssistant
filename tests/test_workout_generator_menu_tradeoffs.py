@@ -85,6 +85,7 @@ def test_receipt_keeps_actual_membership_when_menu_labels_are_reused():
     base, limited, _ = comparison['options']
     chosen, receipt = resolve_choice(limited['definition_ids'], 'unsupportedTrunkSets',
                                      selection_review(comparison, state), state, None)
+    assert receipt['reason'] == 'unverifiedDeparture'
     assert receipt['chosenDefinitionIds'] == chosen == base['definition_ids']
     assert receipt['proposedDefinitionIds'] == limited['definition_ids']
     assert receipt['screened']['MENU_1']['minimumKnownRoomPct'] == 4.17

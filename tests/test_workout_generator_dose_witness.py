@@ -177,3 +177,26 @@ def test_heavy_bracing_uses_reviewed_compound_hints_only_for_placement(review, s
     assert info['peakLowerBackCompoundSetsOnHeavyBracingDay'] == 2
     assert (result[0] != result[1]) == separate
     assert result[4:] == [1 - value for value in result[:4]]
+
+
+def test_regional_days_break_placement_tie_without_adding_parent_sets():
+    from workout_generator_pkg.cp_solver import solve
+
+    definitions = {r: dict(id=r, muscleGroups=['FRONT_DELTOIDS'], exerciseCategory='ISOLATION',
+        anatomy=dict(primarySubregions=[region], secondarySubregions=[],
+                     source='https://example.org/review', basis='Reviewed role fixture'))
+        for r, region in [('a', 'deltoid_lateral'), ('b', 'deltoid_posterior')]}
+    options = [(i, i // 4, None, dict(items=[dict(definition_id=r)], count=2))
+               for i, r in enumerate('aabbaabb')]
+    rows = [(('day', day), 2, 2, 0, {i: 1 for i, d, _, _ in options if day == d})
+            for day in range(2)]
+
+    def search(model, constraints, *, diagnostics, incumbent, stage_limit):
+        return solve(model, constraints, diagnostics=diagnostics, incumbent=incumbent,
+                     timeout_seconds=stage_limit)
+
+    result, info = joint._spread_direct_work([1, 1, 0, 0, 0, 0, 1, 1],
+        [dict(lower=0, upper=1) for _ in options], rows, options,
+        [dict(timesCompletedInAWeek=1)] * 2, definitions, {'shoulders': {'minimum': 8}}, search, 5)
+    assert info['changed'] and info['directRegionDays'] == 4 and info['directMuscleDays'] == 2
+    assert [sum(result[i:i+2]) for i in range(0, 8, 2)] == [1, 1, 1, 1]

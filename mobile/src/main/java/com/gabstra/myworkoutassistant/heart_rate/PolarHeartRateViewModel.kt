@@ -33,6 +33,9 @@ class PolarHeartRateViewModel : ViewModel(), ExternalHeartRateController {
     private val mutableHeartRate = MutableStateFlow<Int?>(null)
     override val heartRate = mutableHeartRate.asStateFlow()
 
+    private val mutableBattery = MutableStateFlow<Int?>(null)
+    override val batteryPercent = mutableBattery.asStateFlow()
+
     private val mutableSamples = MutableSharedFlow<ExternalHeartRateSample>(extraBufferCapacity = 16)
     override val samples = mutableSamples.asSharedFlow()
 
@@ -93,6 +96,7 @@ class PolarHeartRateViewModel : ViewModel(), ExternalHeartRateController {
         releaseHrStream()
         mutableHeartRate.value = null
         connectedDeviceLabel = null
+        mutableBattery.value = null
 
         val api = polarApi
         val deviceId = polarConfig?.deviceId?.trim().orEmpty()
@@ -116,7 +120,10 @@ class PolarHeartRateViewModel : ViewModel(), ExternalHeartRateController {
         apiGeneration = generation
         return PolarBleApiDefaultImpl.defaultImplementation(
             context,
-            setOf(PolarBleApi.PolarBleSdkFeature.FEATURE_HR),
+            setOf(
+                PolarBleApi.PolarBleSdkFeature.FEATURE_HR,
+                PolarBleApi.PolarBleSdkFeature.FEATURE_BATTERY_INFO,
+            ),
         ).also { api ->
             api.setAutomaticReconnection(true)
             api.setApiCallback(createPolarApiCallback(generation, context))
@@ -178,6 +185,10 @@ class PolarHeartRateViewModel : ViewModel(), ExternalHeartRateController {
             identifier: String,
             feature: PolarBleApi.PolarBleSdkFeature,
         ) = Unit
+
+        override fun batteryLevelReceived(identifier: String, level: Int) {
+            if (isCurrentApi(generation)) mutableBattery.value = level.takeIf { it in 0..100 }
+        }
 
         override fun disInformationReceived(identifier: String, disInfo: DisInfo) = Unit
 

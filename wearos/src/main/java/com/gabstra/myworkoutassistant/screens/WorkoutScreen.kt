@@ -1,5 +1,6 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.composables.ConnectedSensor
 import com.gabstra.myworkoutassistant.shared.datalayer.findExercisePrescription
 import androidx.compose.runtime.produceState
 import com.gabstra.myworkoutassistant.composables.workout.pages.CompletedReview
@@ -300,7 +301,7 @@ fun WorkoutScreen(
     val configuredPowerName = viewModel.workoutStore.cyclingPowerDeviceName
     val cyclingName = configuredPowerName?.trim()?.takeIf { it.isNotEmpty() }
     var cyclingDevice by remember(selectedWorkout.id, configuredPowerName) {
-        mutableStateOf(com.gabstra.myworkoutassistant.data.CyclingPowerPreferences.deviceForProfile(context, configuredPowerName))
+        mutableStateOf(com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerPreferences.deviceForProfile(context, configuredPowerName))
     }
     val cyclingActive = selectedWorkout.cyclingPowerEnabled && sessionPhase != WorkoutSessionPhase.COMPLETED
     val hasCyclingTarget = cyclingDevice != null || cyclingName != null
@@ -316,7 +317,7 @@ fun WorkoutScreen(
         CyclingPowerPicker(
             source = cyclingSource,
             onSelect = { device ->
-                com.gabstra.myworkoutassistant.data.CyclingPowerPreferences.select(context, device, configuredPowerName)
+                com.gabstra.myworkoutassistant.shared.cycling.CyclingPowerPreferences.select(context, device, configuredPowerName)
                 cyclingDevice = device
                 showCyclingPicker = false
             },
@@ -334,6 +335,11 @@ fun WorkoutScreen(
     }
     val powerPreparationPending = cyclingActive && !powerPreparationDone &&
         (showCyclingPicker || hasCyclingTarget)
+    val cyclingBattery by cyclingSource.batteryPercent.collectAsState()
+    val cyclingLabel = cyclingDevice?.name ?: cyclingName
+    val connectedPowerMeter = if (cyclingActive && cyclingLabel != null &&
+        (cyclingStatus == CyclingPowerStatus.STREAMING || cyclingStatus == CyclingPowerStatus.SUBSCRIBED)
+    ) listOf(ConnectedSensor(cyclingLabel, cyclingBattery)) else emptyList()
     var cyclingPermissionDenied by remember(selectedWorkout.id) { mutableStateOf(false) }
     val cyclingPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         cyclingPermissionDenied = com.gabstra.myworkoutassistant.shared.cycling.BleCyclingPowerSource
@@ -732,7 +738,8 @@ fun WorkoutScreen(
                                     viewModel,
                                     hapticsViewModel,
                                     hrViewModel,
-                                    preparingState
+                                    preparingState,
+                                    otherSensors = connectedPowerMeter,
                                 )
                             } else if (enabledExternalHeartRateControllers.isNotEmpty()) {
                                 PreparingExternalHeartRateScreen(
@@ -741,7 +748,8 @@ fun WorkoutScreen(
                                     navController,
                                     enabledExternalHeartRateControllers,
                                     hrViewModel,
-                                    preparingState
+                                    preparingState,
+                                    otherSensors = connectedPowerMeter,
                                 )
                             }
                         } else if (renderModel.renderCompletedContent) {

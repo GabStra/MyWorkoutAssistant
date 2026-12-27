@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cycling_power_page_label">POWER</string>
+    <string name="cycling_power_page_cadence">CADENCE (rpm)</string>
+    <string name="cycling_power_page_balance">BALANCE L/R</string>
+    <string name="cycling_power_select">Select power meter</string>
+    <string name="cycling_power_searching">Finding power meter…</string>
+    <string name="cycling_power_connecting">Connecting power meter…</string>
+    <string name="cycling_power_retrying">Reconnecting power meter…</string>
+    <string name="cycling_power_bluetooth">Power meter needs Bluetooth to be on</string>
+    <string name="cycling_power_unsupported">Device does not provide Bluetooth Cycling Power</string>
+    <string name="cycling_power_no_signal">No power yet. Wake the pedals and disconnect other apps, or skip for now.</string>
+</resources>

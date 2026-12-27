@@ -181,7 +181,8 @@ def test_cli_publishes_separate_coverage_report_and_reuses_drafts(monkeypatch, t
         data = json.loads(prompt)
         if 'movements' in data:
             calls.append('planning')
-            return json.dumps({key: [] if 'proposals' in data else {} for key in data['movements']})
+            cues = dict(setupCue='Grip the rings.', executionCue='Move under control.')
+            return json.dumps({key: list(cues) if 'proposals' in data else cues for key in data['movements']})
         calls.append('review')
         return _generator_review_response(client, messages, '', show_loading=False)
 
@@ -214,11 +215,11 @@ def test_discovery_checks_actual_planning_output_before_publication():
             requiredAccessoryEquipmentIds=[], bodyWeightPercentage=None) for name in names]})
 
     def propose(_, messages, *args, **kwargs):
-        return json.dumps({'M0': {'setupCue': 'Hold one dumbbell.'},
-                           'M1': {'setupCue': 'Hold dumbbells at both shoulders.'}})
+        return json.dumps({'M0': {'setupCue': 'Hold one dumbbell.', 'executionCue': 'Bend your elbow.'},
+                           'M1': {'setupCue': 'Hold dumbbells at both shoulders.', 'executionCue': 'Press overhead.'}})
 
     def review(_, messages, *args, **kwargs):
-        return json.dumps({'M0': ['setupCue'], 'M1': ['setupCue']})
+        return json.dumps(dict.fromkeys(('M0', 'M1'), ['setupCue', 'executionCue']))
 
     report = {}
     snapshots = []
@@ -231,3 +232,28 @@ def test_discovery_checks_actual_planning_output_before_publication():
     assert snapshots[-1]['reviewStatus'] == 'COMPLETE'
     assert snapshots[-1]['exerciseDefinitions'] == result['exerciseDefinitions']
     assert len(result['exerciseDefinitions']) == 1
+
+
+def test_publication_requires_explicit_cable_attachment_without_optional_audit():
+    line = gear('line', 'PLATELOADEDCABLE', 'SINGLE_HANDLE_ATTACHMENT', 'ADJUSTABLE_PULLEY')
+    equipment = dict(equipments=[line], accessoryEquipments=[])
+
+    def inventory(_, messages, *args, **kwargs):
+        names = ['Cable Curl', 'Cable Row'] if 'exact equipmentId line' in messages[-1]['content'] else []
+        return json.dumps(dict(exercises=[dict(name=name, equipmentId='line', exerciseType='WEIGHT',
+            requiredCapabilities=['ADJUSTABLE_PULLEY', 'SINGLE_HANDLE_ATTACHMENT'],
+            requiredAccessoryEquipmentIds=[], bodyWeightPercentage=None) for name in names]))
+
+    def planning(_, messages, *args, **kwargs):
+        data = json.loads(messages[-1]['content'])
+        if 'proposals' in data:
+            return json.dumps({key: list(v) for key, v in data['proposals'].items()})
+        setups = {'Cable Curl': 'Grip the straight bar.', 'Cable Row': 'Grip the handle.'}
+        return json.dumps({key: dict(setupCue=setups[row['name']], executionCue='Pull under control.')
+                           for key, row in data['movements'].items()})
+
+    report = {}
+    generate(equipment, inventory, use_catalogue=False, audit_passes=0,
+             planning_calls=(planning, planning), coverage_report=report)
+    assert report['published'] == ['Cable Row']
+    assert 'STRAIGHT_BAR_ATTACHMENT' in report['semanticDiscards'][0]

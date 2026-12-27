@@ -1,36 +1,27 @@
 """Inventory-blind physical requirements and independent definition consistency review."""
-import json
 import re
+from typing import Literal
 
 from .execution import _ask, _valid
-from .mechanics import _unique
+from .mechanics import equipment_facts
+from .evidence_gaps import Gap
 
 
 def _read(records, call, prompt, schema, workers, size, validate):
-    def normalized(messages):
-        answer = call(messages)
-        try:
-            raw = json.loads(answer or '{}', object_pairs_hook=_unique)
-        except ValueError:
-            return answer
-        if isinstance(raw, dict) and set(raw) == {'slots'}:
-            return json.dumps(raw['slots'])
-        return answer
-
-    found = _ask(records, normalized, prompt, schema, workers, size, validate)
+    found = _ask(records, call, prompt, schema, workers, size, validate)
     missing = [entry for entry in records if entry[0] not in found]
     if missing:
-        found.update(_ask(missing, normalized, prompt + '\nUse exactly the supplied field vocabulary. Return only M0. Do not copy tokens across fields.',
+        found.update(_ask(missing, call, prompt + '\nUse exactly the supplied field vocabulary. Return only M0. Do not copy tokens across fields.',
                           schema, workers, 1, validate))
     if size == 1:
         unresolved = [entry for entry in missing if entry[0] not in found]
         if unresolved:
-            found.update(_ask(unresolved, normalized, prompt + '\nUse the exact JSON shape {"M0":{...}}.',
+            found.update(_ask(unresolved, call, prompt + '\nUse the exact JSON shape {"M0":{...}}.',
                               schema, workers, 1, validate))
     return found
 
 REQUIREMENTS = {
-    'supports': 'bench incline decline rack stops bar rings parallel_support roller knee_anchor platform',
+    'supports': 'bench incline decline rack stops bar rings parallel_support roller knee_anchor platform impact_platform arm_pad',
     'connections': 'ankle_cuff foot_fixture rope straight_bar two_lines band pivot',
     'hand_loads': 'single pair flexible none unknown',
 }
@@ -44,7 +35,7 @@ Generic unqualified load names allow flexible count unless the instructions spec
 Support bar means a fixed hanging bar, NOT a handheld barbell. Parallel_support means
 two fixed bodyweight-bearing handles, not grips on cables or rings. Rack means a
 necessary racked start, stops means load-bearing safety pins, knee_anchor restrains
-the lower legs. Platform means a raised standing/landing surface. Ignore floors and
+the lower legs. Arm_pad means a dedicated upper-arm rest. Use platform for standing and impact_platform for jumping or landing. Ignore floors and
 walls. For cable resistance, ankle_cuff connects a line to the lower leg; foot_fixture
 secures the forefoot. Two_lines requires independently tensioned paths, not two hands
 on a shared attachment. Do not prescribe preferred optional equipment. No commentary."""
@@ -141,7 +132,8 @@ CAPABILITIES = {
     'rack': ({'RACKED_BAR_SUPPORT'},), 'stops': ({'ADJUSTABLE_SAFETY_PINS'},),
     'bar': ({'PULL_UP_BAR'},), 'rings': ({'GYMNASTIC_RINGS'},),
     'parallel_support': ({'DIP_HANDLES'},), 'roller': ({'CORE_ROLLER'},),
-    'knee_anchor': ({'ANKLE_RESTRAINT'},),
+    'knee_anchor': ({'ANKLE_RESTRAINT'},), 'arm_pad': ({'UPPER_ARM_PAD'},),
+    'impact_platform': ({'IMPACT_RATED_PLATFORM'},),
     'platform': ({'STANDING_RATED_PLATFORM'}, {'IMPACT_RATED_PLATFORM'}),
     'ankle_cuff': ({'ANKLE_STRAP_ATTACHMENT'},),
     'foot_fixture': ({'FOOT_LOAD_RETENTION'}, {'ROLLER_FOOT_STRAPS'}),
@@ -155,7 +147,7 @@ def missing_requirements(row, items, reading):
     from .generator import _capabilities_for_equipment_ids, _linked_equipment_ids
 
     linked = _linked_equipment_ids(row)
-    devices = {k: _capabilities_for_equipment_ids({'equipments': [items[k]]}, {k})
+    devices = {k: _capabilities_for_equipment_ids({'equipments': [dict(items[k], id=k)]}, {k})
                for k in linked if k in items}
     primary = row.get('equipmentId')
     kind = items.get(primary, {}).get('type')
@@ -209,7 +201,7 @@ CONTACTS = {
     'foot_fixture': r'\b(?:foot|forefoot|shoe|toe|toes|feet)\b',
     'single': r'\b(?:single|one) (?:hand|arm|dumbbell|weight|implement)\b',
     'pair': r'\b(?:pair|dumbbells|both hands separately|each hand|two weights)\b',
-    'two_lines': r'\b(?:crossing|two|dual|separate|independent|each hand|both handles)\b',
+    'two_lines': r'\b(?:crossing|two|dual|separate|independent|each hand|both handles|columns|stations|pulleys)\b',
     'platform': r'\b(?:stand|standing|land|landing|step|jump|drop|deficit|platform|box|stair|stairs)\b',
     'bench': r'\b(?:seat|bench|pad)\b',
     'knee_anchor': r'\b(?:anchor|secure|restrain|fixed|pinned)\w*\b',
@@ -220,27 +212,129 @@ def _facts(row):
     return (row.get('planningProfile') or {}).get('inferred') or {}
 
 
-def _equipment_checks(row, items, reading, confirmation):
+def _bar_role(cues: str, coupling: str) -> Literal['support', 'load', 'attachment', 'unknown']:
+    """Resolve the object from contact and motion, not the exercise label."""
+    if re.search(r'\b(?:pull up bar|fixed bar|hang(?:ing)? (?:from|under)|body (?:under|beneath)|'
+                 r'(?:chest|chin) (?:to|towards?|above) (?:the )?bar)\b', cues):
+        return 'support'
+    if coupling == 'rigid' and re.search(
+            r'\b(?:(?:lift|press|pull|lower|move|carry|raise) (?:the )?bar(?:bell)?|'
+            r'bar(?:bell)? (?:over|across|against) (?:the |your )?(?:upper )?(?:back|hips|midfoot|shoulders|chest))\b', cues):
+        return 'load'
+    if coupling == 'line' and re.search(
+            r'\b(?:straight bar|(?:grip|grasp|attach|hold|curl|press) (?:the |a )?(?:cable )?bar)\b', cues):
+        if not re.search(r'\b(?:bar or (?:a |the )?(?:rope|handle)|(?:rope|handle) or (?:a |the )?(?:straight )?bar)\b', cues):
+            return 'attachment'
+    return 'unknown'
+
+
+def _interfaces(cues, coupling, confirmed):
+    """Keep ambiguous confirmations. Inferred preparation alone cannot require hardware."""
+    required = set(confirmed)
+    role = _bar_role(cues, coupling)
+    if role in ('load', 'attachment'):
+        required.discard('bar')
+    if role == 'attachment':
+        required.add('straight_bar')
+    if role == 'support' and re.search(r'\b(?:pull up bar|fixed bar|hang from (?:the |a )?bar)\b', cues):
+        required.add('bar')
+    if re.search(r'\b(?:unrack\w*|(?:on|from|in) (?:the |a )?(?:squat |power )?rack)\b', cues):
+        required.add('rack')
+    if coupling == 'line' and re.search(
+            r'\b(?:(?:two|dual|independent|separate) (?:cables|lines|pulleys|stations)|'
+            r'between (?:the |two )?(?:cable )?(?:columns|stations|pulleys))\b', cues):
+        required.add('two_lines')
+    return required
+
+
+def _missing_capability(need):
+    options = ' or '.join(' + '.join(sorted(group)) for group in CAPABILITIES[need])
+    return f'Linked equipment does not establish {options}.'
+
+
+def prerequisites(row, items, facts):
+    """Literal load-bearing contacts remain requirements even if a reader omitted them."""
+    cues = '. '.join((facts.get(k) or '').lower() for k in ('setupCue', 'executionCue'))
+    required = {'rack'} if facts.get('preparation') == 'rack' else set()
+    if facts.get('bench') in ('decline', 'incline'):
+        required.add(facts['bench'])
+    if re.search(r'\bsit (?:upright )?with back support\b', cues) and not re.search(r'\bwall\b', cues):
+        if items.get(row.get('equipmentId'), {}).get('type') in ('DUMBBELL', 'DUMBBELLS', 'BARBELL'):
+            required.add('bench')
+    clauses = [part for part in re.split(r'[,.;]', cues.replace('-', ' '))
+               if not re.search(r'\b(?:optional(?:ly)?|without|avoid|instead of|do not|or)\b', part)]
+    for clause in clauses:
+        if re.search(r'\b(?:anchor|secure|fix|pin)\w* (?:the |one )?(?:end of (?:the )?bar(?:bell)?|bar(?:bell)? end|sleeve)\b', clause):
+            required.add('pivot')
+        if re.search(r'\b(?:step|stand|land|jump|foot|feet)\b.{0,42}\b(?:on|onto|off|from)\b.{0,22}\b(?:box|platform|step)\b', clause):
+            required.add('impact_platform' if re.search(r'\b(?:jump|land)\b', clause) else 'platform')
+        if re.search(r'\b(?:preacher|upper arm|arm support) (?:pad|rest)\b', clause):
+            required.add('arm_pad')
+    cues = '. '.join(clauses)
+    if (re.search(r'\b(?:grip|grasp|hold)\b[^.]{0,30}\buprights\b', cues)
+            and re.search(r'\b(?:press|push)\b[^.]{0,16}\bdown\b', cues)
+            and re.search(r'\b(?:lift|raise|suspend)\b[^.]{0,20}\b(?:legs|feet|body)\b', cues)):
+        required.add('parallel_support')
+    if 'impact_platform' in required:
+        required.discard('platform')
+    if required:
+        reading = {field: sorted(required.intersection(REQUIREMENTS[field].split()))
+                   for field in ('supports', 'connections')}
+        reading['hand_loads'] = 'unknown'
+        for need in missing_requirements(row, items, reading):
+            yield _missing_capability(need)
+
+
+def support_conflicts(row, items, result):
+    """A missing confirmation cannot veto a corroborated, planted hand support."""
+    phase = (result.get('physicalModel') or {}).get('phase') or {}
+    hands = result.get('contactConstraints') or {}
+    reading = (result.get('contract') or {}).get('requirements') or {}
+    site = phase.get('handSupport')
+    if (site in CAPABILITIES and site in reading.get('supports', ())
+            and phase.get('handFixed') and hands.get('supportHands') in ('one', 'both')
+            and hands.get('assistance') == 'hand'):
+        required = dict(supports=[site], connections=[], hand_loads='unknown')
+        for need in missing_requirements(row, items, required):
+            yield _missing_capability(need)
+
+
+def equipment_checks(row, items, reading=None, confirmation=None):
+    """Check declared interfaces even before optional, inventory-blind review."""
     facts = _facts(row)
-    text = ' '.join([row['name']] + [facts.get(k) or '' for k in ('setupCue', 'executionCue', 'jointAction')])
-    text = re.sub('[^a-z0-9]+', ' ', text.casefold())
-    required = set(confirmation.get('necessary', []))
+    instructions = ' '.join(facts.get(k) or '' for k in ('setupCue', 'executionCue'))
+    # A prohibition is not a request for the forbidden attachment.
+    affirmative = re.sub(r'\b(?:without|avoid|do not use|no need for)\b[^.,;]*', '', instructions.casefold())
+    cues = re.sub('[^a-z0-9]+', ' ', affirmative)
+    text = cues
+    if reading:
+        text += ' ' + re.sub('[^a-z0-9]+', ' ', (row['name'] + ' ' + (facts.get('jointAction') or '')).casefold())
+    gear = equipment_facts(row, items)
+    required = _interfaces(cues, gear['coupling'], (confirmation or {}).get('necessary', []))
+    if ('CARDIO_STATIONARY' in gear['capabilities'] and facts.get('laterality') in ('bilateral', 'alternating')
+            and not re.search(r'\b(?:strap\w*|clip\w*|retention|single leg|one foot)\b', cues)):
+        required.discard('foot_fixture')
     if re.search(r'\bankle (?:strap|cuff)s?\b', text):
         required.add('ankle_cuff')
     if re.search(r'\bparallel (?:bars|handles)\b', text) and re.search(r'suspend|support|bodyweight', text):
         required.add('parallel_support')
-    if facts.get('preparation') == 'rack':
-        required.add('rack')
-    checks = dict(reading, supports=sorted(required.intersection(CAPABILITIES)), connections=[], hand_loads=reading['hand_loads'])
     reasons = []
+    # Two handles can share a line. A second station needs separate path evidence.
+    if (gear['coupling'] == 'line' and 'two_lines' not in required
+            and re.search(r'\b(?:two|both|separate|independent) (?:cable )?handles\b', cues)
+            and 'DUAL_HANDLE_SUPPLY' not in gear['capabilities']):
+        reasons.append('Linked equipment does not establish DUAL_HANDLE_SUPPLY.')
+    if not required:
+        return reasons
+    checks = dict(supports=sorted(required.intersection(CAPABILITIES)), connections=[],
+                  hand_loads=reading['hand_loads'] if reading else 'unknown')
     for need in sorted(set(missing_requirements(row, items, checks)) & required):
         if need in CONTACTS and not re.search(CONTACTS[need], text):
             continue
         if need in ('single', 'pair'):
             reasons.append(f'Check hand-held load count against the linked implement ({need}).')
         else:
-            options = ' or '.join(' + '.join(sorted(group)) for group in CAPABILITIES[need])
-            reasons.append(f'Linked equipment does not establish {options}.')
+            reasons.append(_missing_capability(need))
     return reasons
 
 
@@ -255,16 +349,12 @@ def _consistency(row, geometry, first, second):
         findings.append('A freely hanging arm lies forward of the inclined prone torso, inconsistent with shoulder extension.')
     patterns = set(facts.get('patterns', []))
     if ('vertical_press' in patterns and patterns <= {'squat', 'hinge', 'vertical_press', 'lunge'}
-            and 'FRONT_CHEST' in row['muscleGroups']):
+            and geometry.get('overhead') != 'no' and 'FRONT_CHEST' in row['muscleGroups']):
         findings.append('Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing.')
     if row['exerciseType'] == 'BODY_WEIGHT' and geometry.get('load') == 'hand':
         if first.get('issue') == 'tracking' or second.get('issue') == 'tracking':
             findings.append('Bodyweight tracking conflicts with the external hand load driving the recorded action.')
-    if first.get('issue') == second.get('issue') and first.get('issue') not in (None, 'none'):
-        # The app uses regional muscle tags. More precise anatomical labels are
-        # not always available, and stabilization can be a legitimate stimulus.
-        if first['issue'] in ('identity', 'joint', 'demand', 'support'):
-            findings.append(first['reason'])
+    # Qualitative objections are adjudicated against the original cues in catalogue_review.
     return findings
 
 
@@ -278,7 +368,7 @@ def apply_contracts(rows, items, results, evidence):
         reading = data.get('requirements')
         concerns = []
         if not _requirements(reading):
-            concerns.append('Missing physical requirements assessment.')
+            concerns.append(Gap.REQUIREMENTS.value)
         else:
             confirmation = data.get('confirmed', {})
             proposed = missing_requirements(row, items, reading)
@@ -287,16 +377,16 @@ def apply_contracts(rows, items, results, evidence):
             if supplied and confirmation.get('necessary') == [supplied] and set(proposed) <= {'single', 'pair'}:
                 confirmation = {'necessary': []}
             if proposed and ('necessary' not in confirmation or not set(confirmation['necessary']) <= set(proposed)):
-                concerns.append('Required hardware remains unconfirmed.')
+                concerns.append(Gap.HARDWARE.value)
                 confirmation = {}
-            concerns.extend(_equipment_checks(row, items, reading, confirmation))
+            concerns.extend(equipment_checks(row, items, reading, confirmation))
         first, second = data.get('initial', {}), data.get('independent', {})
         if not _critique(first) and not _critique(second):
-            concerns.append('Missing independent definition assessment.')
+            concerns.append(Gap.DEFINITION.value)
         elif first.get('issue') not in (None, 'none') and not _critique(second):
-            concerns.append('Unresolved definition consistency review.')
+            concerns.append(Gap.CONSISTENCY.value)
         if _facts(row) and not _valid(data.get('geometry'), GEOMETRY):
-            concerns.append('Missing posture and load assessment.')
+            concerns.append(Gap.GEOMETRY.value)
         concerns.extend(_consistency(row, data.get('geometry', {}), first, second))
         updated = dict(result, contract=data, contractReasons=concerns)
         if concerns:

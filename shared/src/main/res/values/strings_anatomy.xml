@@ -1,0 +1,28 @@
+<resources>
+    <string name="anatomy_primary">Primary: %1$s</string>
+    <string name="anatomy_secondary">Secondary: %1$s</string>
+    <string name="anatomy_chest">Chest</string>
+    <string name="anatomy_back">Back</string>
+    <string name="anatomy_lowerback">Lower back</string>
+    <string name="anatomy_quads">Quadriceps</string>
+    <string name="anatomy_hamstrings">Hamstrings</string>
+    <string name="anatomy_glutes">Glutes</string>
+    <string name="anatomy_shoulders">Shoulders</string>
+    <string name="anatomy_biceps">Biceps</string>
+    <string name="anatomy_triceps">Triceps</string>
+    <string name="anatomy_calves">Calves</string>
+    <string name="anatomy_abs">Abdominals</string>
+    <string name="anatomy_obliques">Obliques</string>
+    <string name="anatomy_adductors">Hip adductors</string>
+    <string name="anatomy_forearms">Forearms</string>
+    <string name="anatomy_traps">Trapezius</string>
+    <string name="anatomy_tibialis">Tibialis anterior</string>
+    <string name="anatomy_neck">Neck</string>
+    <string name="anatomy_latissimus_dorsi">Latissimus dorsi</string>
+    <string name="anatomy_upper_back">Upper back</string>
+    <string name="anatomy_deltoid_anterior">Anterior deltoid</string>
+    <string name="anatomy_deltoid_lateral">Lateral deltoid</string>
+    <string name="anatomy_deltoid_posterior">Posterior deltoid</string>
+    <string name="anatomy_pectoralis_clavicular">Clavicular pectoralis</string>
+    <string name="anatomy_pectoralis_sternocostal">Sternocostal pectoralis</string>
+</resources>

@@ -45,7 +45,7 @@ from .review_subjects import (CONCERNS, JUDGMENTS, LIVE_JUDGMENTS, WITHDRAWAL_JU
     bind_review_subject_references, compile_review_subjects, compile_review_execution_facts,
     advisory_evidence, ground_advisories, render_review_judgment, review_execution_category, validate_review_subjects)
 
-REVIEW_VERSION = 80
+REVIEW_VERSION = 82
 STRUCTURE_REVIEW_VERSION = 11
 _FINDING = {'type': 'object', 'properties': {
     'severity': {'enum': ['blocking', 'warning']},
@@ -3720,7 +3720,7 @@ def _review_complete_draft(client, context, result, messages, boundary, logger):
     if distribution:
         request_context['directSetsBySession'] = distribution
     request_context['reviewExecutionFacts'] = compile_review_execution_facts(
-        [reference for reference in subject_catalog if reference.startswith('EXERCISE_')], context)
+        [reference for reference in subject_catalog if reference.startswith('EXERCISE_')], context, for_request=True)
     objective_choices = improving_repair_objective_choices(
         context.get('redistributionObjectiveChoices'), context.get('draft', {})) or []
     request_context['repairObjectiveChoices'] = repair_objective_choice_catalog(objective_choices)
@@ -3853,6 +3853,15 @@ def _review_complete_draft(client, context, result, messages, boundary, logger):
         'rest after the final set in seconds]. Finish each row before the next. Only explicit supersetGroups '
         'interleave exercises. Verify sequence and rest claims against the session before raising a finding. '
         'For concentration and overlap use the audited direct sets by session and check every selected occurrence. '
+        'Ground each claim in reviewExecutionFacts. Cite only affected occurrences as subjects. '
+        'Straight sets do not inherently require retained stations or simultaneous access. Respect specific restrictions. '
+        'Sequential single and paired implements can share inventory. Re-racking or changing loads between '
+        'completed blocks alone is a changeover, not a simultaneous access requirement. '
+        'Report specific clearance, shared-accessory, setup and safety concerns even for straight sets. '
+        'For fatigue, verify the affected task, preceding exposures and intervening blocks in interferenceEvidence. '
+        'priorOverlapMuscles lists observed tags, not measured fatigue. Distinguish ordinary overlap from a '
+        'material risk by explaining the concrete interference mechanism and consequence for the prescribed work. '
+        'Check configurationHistory separately from prescriptionMatch. Missing records cannot show detraining. '
         'A gap in recorded training does not prove inactivity or a loss of strength. '
         'Assess the actual audited sequence only for fatigue and whether it materially undermines an explicit priority. '
         'Use evidenceRefs as the only citation field. Python resolves and classifies those references. '
@@ -4008,7 +4017,9 @@ def _review_complete_draft(client, context, result, messages, boundary, logger):
                 elif (disposition == 'unresolved_capability' and basis == 'material_uncertainty'
                         and item['message'] == 'equipment_setup' and item['decisionId'] == 'none'
                         and alias.startswith('NEW_') and not context.get('evaluationContract')
-                        and session_layout_only(context, subject_refs, paths)):
+                        and session_layout_only(context, subject_refs, paths, changeover=(
+                            item['basis'] == 'uncertainty' and item['disposition'] == 'repair'
+                            and set(item['repairDimensions']) <= {'ordering', 'exercise_selection'}))):
                     # Preserve the uncertainty and rationale without recording
                     # clearance or certifying a changeover time.
                     disposition, basis = 'advisory', 'uncertainty'
@@ -4398,8 +4409,17 @@ def review_draft(client, result, messages, equipment, history=None, logger=None,
         except (TypeError, ValueError):
             continue
         cached = previous.get('review', {}) if isinstance(previous, dict) else {}
-        same_review_identity = (cached.get('inputHash') == identity
-            and _review_cache_matches(cached, context)
+        # Resolving or carrying an obligation can change the ledger itself.
+        # Authenticate the original input against the stored checklist, and
+        # independently require its exact output to equal the current ledger.
+        matches_input = cached.get('inputHash') == identity
+        if (not matches_input and cached.get('version') == REVIEW_VERSION
+                and previous.get('reviewChecklist') and not cached.get('failure')
+                and previous.get('currentDraftId') == result.get('currentDraftId')
+                and cached.get('instructionBoundary') == boundary):
+            original = {**context, 'reviewChecklist': previous['reviewChecklist']}
+            matches_input = cached.get('inputHash') == _review_input_hash(original, result.get('currentDraftId'))
+        same_review_identity = (matches_input and _review_cache_matches(cached, context)
             and not cached.get('inProgress'))
         if (same_review_identity and cached.get('failure')
                 and cached.get('instructionBoundary') == boundary):

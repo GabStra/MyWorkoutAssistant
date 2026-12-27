@@ -55,9 +55,6 @@ class PolarViewModel : BaseExternalHeartRateViewModel(HeartRateSource.POLAR_BLE)
     private val _deviceConnectionState = MutableStateFlow<PolarDeviceInfo?>(null)
     val deviceConnectionState = _deviceConnectionState.asStateFlow()
 
-    private val _batteryLevelState = MutableStateFlow<Int?>(null)
-    val batteryLevelState = _batteryLevelState.asStateFlow()
-
     private val _bluetoothEnabledState = MutableStateFlow(false)
     val bluetoothEnabledState = _bluetoothEnabledState.asStateFlow()
 
@@ -123,7 +120,6 @@ class PolarViewModel : BaseExternalHeartRateViewModel(HeartRateSource.POLAR_BLE)
         if (api == null) {
             deviceId = null
             _deviceConnectionState.value = null
-            _batteryLevelState.value = null
             return
         }
 
@@ -143,7 +139,6 @@ class PolarViewModel : BaseExternalHeartRateViewModel(HeartRateSource.POLAR_BLE)
             this.api = null
             deviceId = null
             _deviceConnectionState.value = null
-            _batteryLevelState.value = null
         }
     }
 
@@ -275,18 +270,7 @@ class PolarViewModel : BaseExternalHeartRateViewModel(HeartRateSource.POLAR_BLE)
 
             override fun batteryLevelReceived(identifier: String, level: Int) {
                 if (!isCurrent()) return
-                viewModelScope.launch(appCeh) {
-                    withContext(Dispatchers.Main) {
-                        applicationContext?.let { context ->
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.wear_polar_connected_battery, level),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    }
-                    _batteryLevelState.value = level
-                }
+                viewModelScope.launch(appCeh) { publishBatteryPercent(level) }
             }
         }
 
@@ -323,7 +307,7 @@ class PolarViewModel : BaseExternalHeartRateViewModel(HeartRateSource.POLAR_BLE)
                         ExternalHeartRateConnectionState.Streaming(
                             source = source,
                             message = hrMessage(R.string.wear_hr_streaming_polar),
-                            deviceLabel = deviceId
+                            deviceLabel = _deviceConnectionState.value?.name ?: deviceId
                         )
                     )
                 },

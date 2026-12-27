@@ -8,9 +8,27 @@ from jsonschema import ValidationError
 from workout_generator_pkg import plan_review as review
 from workout_generator_pkg.interactive_shell import handle_function_call, _messages_for_api
 from workout_generator_pkg.planning_tools import audit_workout_plan, confirmed_draft
-from test_workout_generator_planning_tools import planning_case, requirement_messages, approved_messages
+from test_workout_generator_planning_tools import planning_case, requirement_messages, approved_messages, capability_requirement_messages
+from test_workout_generator_single_review import response_for
 
 
+def _review_reply(request, options, basis='material_uncertainty', subject='EXERCISE_0'):
+    data = json.loads(request[-1]['content'])
+    warning = basis == 'uncertainty'
+    violation = basis == 'established_violation'
+    evidence = [data['finalArtifact']['_reviewRef']]
+    if violation:
+        evidence.append(data['sourceMessages']['SOURCE_0']['_reviewRef'])
+    group = next(iter(data.get('previousBlockingFindings', {})), 'NEW')
+    finding = {'message': 'source_compliance' if violation else 'equipment_setup',
+        'reason': 'source_conflict' if violation else 'setup_floor_clearance_uncertainty',
+        'subjectRefs': [subject], 'evidenceRefs': evidence, 'basis': basis,
+        'disposition': 'advisory' if warning else 'unresolved_capability',
+        'concernGroup': group, 'decisionId': 'none'}
+    payload = response_for(data, options['output_schema'], [finding])
+    if group != 'NEW':
+        payload['blockerResolutions'][group] = {'reason': finding['reason'], 'evidenceRefs': evidence}
+    return payload
 
 
 def _finding(severity='blocking'):
@@ -30,7 +48,7 @@ def test_review_limits_load_facts_to_selected_exercises_and_ignores_future_route
     item = draft['workouts'][0]['exercises'][0]
     item['progressionPlan'] = {'kind': 'reps', 'nextDefinitionId': 'LIBRARY_1',
                                'nextDefinitionName': target['name'], 'atCeilingAction': 're_audit_variant'}
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     assert result['passed']
     context = review._context(result, messages, equipment, None, len(messages) - 1)
@@ -53,7 +71,6 @@ def test_review_projects_compiled_setup_bindings_and_execution_count_basis_witho
     station.update(id='station', name='Bench configuration', requiredAccessoryEquipmentIds=['ACCESSORY_0'])
     equipment['exerciseDefinitions'].append(station)
     requirements['executionRules'] = [{'kind': 'supersetNoReconfiguration', 'coverageKey': None}]
-    requirements['auditTargets']['maximumSessionSeconds'] = 2000
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content':
         'Plan 5-6 chest sets. Clear floor space remains accessible while the bench stays in place. Choose the counting basis.'}], equipment)
     draft['requirementsId'] = stored['requirementsId']
@@ -81,7 +98,7 @@ def test_review_projects_compiled_setup_bindings_and_execution_count_basis_witho
     emitted = next(component for day in context['finalArtifact']['workouts'] for component in day['components']
                    if component['type'] == 'Exercise')
     assert emitted['intraSetRestInSeconds'] == 15
-    assert 'Each set includes both sides' in emitted['notes']
+    assert 'Log both sides as one set.' in emitted['notes']
     assert sum(target['type'] == 'BodyWeightSet' for target in emitted['sets']) == result['planIndex']['exercises'][0]['numWorkSets']
     assert equipment == original_equipment and stored == original_stored
     assert not stored['requirements']['executionRules'][0].get('confirmedIndependentPairs')
@@ -89,7 +106,7 @@ def test_review_projects_compiled_setup_bindings_and_execution_count_basis_witho
 
 def test_saved_recipe_qualification_ignores_legacy_method_and_preserves_native_mode():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     exercise = result['submittedDraft']['workouts'][0]['exercises'][0]
     exercise['satisfiesCoverage'] = []
@@ -110,7 +127,7 @@ def test_saved_recipe_qualification_ignores_legacy_method_and_preserves_native_m
     assert 'progressionPlan' not in projected['coachingAuthority']
     emitted = next(component for day in context['finalArtifact']['workouts'] for component in day['components']
                    if component['type'] == 'Exercise')
-    assert emitted['progressionMode'] == 'AUTO_REGULATION'
+    assert emitted['progressionMode'] == 'DOUBLE_PROGRESSION'
     owned = context['repairCapabilityContract']['codeOwnedBehaviors']['app_native_rep_load_progression']
     assert 'AUTO_REGULATION' in owned and 'OFF has none' in owned
     assert exercise['placementNotes'] == 'Keep each working set at 2-3 RIR.'
@@ -126,6 +143,7 @@ def test_proposed_alternative_review_separates_pending_approval_from_candidate_m
     original = copy.deepcopy(stored)
     path = '/auditTargets/weeklyEffectiveSets/chest/maximum'
     original['requirements']['auditTargets']['weeklyEffectiveSets']['chest']['maximum'] = 18
+    original['requirements'].pop('relaxationPermissions', None)  # Legacy accounting-only source.
     original['requirements']['requirementAccounting'] = [{'priority': 'negotiable', 'enforcement': 'constraint',
         'requirementPaths': [path], 'relaxationDirection': 'raise_maximum',
         'instruction': 'May propose a higher volume ceiling.', 'sourceReferences': ['SOURCE_0'],
@@ -138,7 +156,7 @@ def test_proposed_alternative_review_separates_pending_approval_from_candidate_m
         'changes': [{'path': path, 'from': 18, 'to': 21}],
         'requiresUserApproval': True}
     draft['requirementsId'] = stored['requirementsId']
-    messages = requirement_messages(original) + requirement_messages(stored)
+    messages = requirement_messages(original) + capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
 
     context = review._context(result, messages, equipment, None, len(messages) - 1)
@@ -170,7 +188,7 @@ def _without_review_refs(value):
 def test_uniform_review_target_is_lossless_and_does_not_hide_tampering(monkeypatch, tamper):
     equipment, _, stored, draft = planning_case()
     draft['workouts'][0]['exercises'][0]['workSetTemplate'] = {'reps': 8, 'additionalWeight': 0}
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     audited = audit_workout_plan(draft, equipment, messages)
     before = copy.deepcopy(audited['planIndex'])
     compact = review._compact_review_draft(audited['planIndex'], equipment)
@@ -190,13 +208,13 @@ def test_uniform_review_target_is_lossless_and_does_not_hide_tampering(monkeypat
     else:
         changed['numWorkSets'] = 6
     assert 'targetSetPrescriptions' in review._compact_review_draft(approved['planIndex'], equipment)['exercises'][0]
-    with pytest.raises(ValueError, match='missing or stale'):
+    with pytest.raises(ValueError, match='missing or stale|one targetSetPrescriptions entry per work set'):
         review.require_current_review(approved, messages, equipment)
 
 
 def test_review_uses_native_load_calibration_without_inventing_trial_protocol(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     raw = audit_workout_plan(draft,equipment,messages)
     raw['submittedDraft']['workouts'][0]['exercises'][0]['requiresLoadCalibration'] = True
     raw['planIndex']['exercises'][0]['requiresLoadCalibration'] = True
@@ -218,7 +236,7 @@ def test_review_uses_native_load_calibration_without_inventing_trial_protocol(mo
 def test_truncated_reviews_log_diagnostics_and_never_approve_or_retry(monkeypatch, stage, code):
     from workout_generator_pkg.api_client import TruncatedResponseError
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     response = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(
         content='rejected partial output', reasoning_content='unfinished reasoning', tool_calls=None))],
         usage=SimpleNamespace(model_dump=lambda: {'completion_tokens': 65536}))
@@ -228,7 +246,7 @@ def test_truncated_reviews_log_diagnostics_and_never_approve_or_retry(monkeypatc
         calls.append(1)
         raise error
     monkeypatch.setattr(review, 'chat_call', truncate)
-    logger = SimpleNamespace(log_request=lambda *a: None,
+    logger = SimpleNamespace(log=lambda *a, **k: None, log_request=lambda *a: None,
         log_response=lambda label, data, **options: logged.append((label, json.loads(data), options)))
     if stage == 'requirements':
         candidate = copy.deepcopy(stored)
@@ -247,37 +265,48 @@ def test_truncated_reviews_log_diagnostics_and_never_approve_or_retry(monkeypatc
 @pytest.mark.parametrize('repair_succeeds', [True, False])
 def test_finding_reference_repair_keeps_valid_blockers_and_is_bounded(monkeypatch, repair_succeeds):
     equipment, _, stored, draft = planning_case()
-    valid = _finding()
-    malformed = {**_finding('warning'), 'evidencePaths': ['/missing_evidence']}
     calls = []
     def respond(client, request, **options):
         calls.append((request, options))
         if len(calls) == 1:
-            return json.dumps({'findings': [valid, malformed]}), None, None
-        patch = [{'op': 'replace', 'path': '/evidencePaths',
-                  'value': ['/sourceMessages/SOURCE_0/content'] if repair_succeeds else ['/missing_evidence']}]
-        return json.dumps({'patches': [patch]}), None, None
+            payload = _review_reply(request, options)
+            warning = _review_reply(request, options, 'uncertainty')['findings'][0]
+            warning['evidenceRefs'] = ['MISSING_REF']
+            payload['findings'].append(warning)
+            return json.dumps(payload), None, None
+        corrections = options['output_schema']['properties']['findingCorrections']['properties']
+        assert list(corrections) == ['FINDING_1']
+        refs = ['FINAL_ARTIFACT'] if repair_succeeds else ['MISSING_REF']
+        return json.dumps({'findingCorrections': {'FINDING_1': {'evidenceRefs': refs}}}), None, None
     monkeypatch.setattr(review, 'chat_call', respond)
-    result = json.loads(handle_function_call(None, requirement_messages(stored), 'audit_workout_plan', draft, equipment)['result'])
+    result = json.loads(handle_function_call(None, capability_requirement_messages(stored, equipment), 'audit_workout_plan', draft, equipment)['result'])
     assert not result['passed'] and 'preview' not in result
-    assert len(calls) == 2 and calls[-1][1]['reasoning_effort'] == 'low'
-    assert len(json.loads(calls[-1][0][-1]['content'])['invalidFindings']) == 1
-    assert result['review']['findings'][0]['severity'] == 'blocking'
-    assert bool(result['review'].get('failure')) is not repair_succeeds
+    assert len(calls) == 2 and calls[-1][1]['reasoning_effort'] is None
+    assert 'rejectedResponse' in json.loads(calls[-1][0][-1]['content'])
+    if repair_succeeds:
+        assert result['review']['findings'][0]['severity'] == 'blocking'
+    else:
+        assert result['review']['failure'] and result['review']['rejectedResponse']
+
 
 
 @pytest.mark.parametrize('basis', ['established_violation', 'material_uncertainty'])
 def test_malformed_blocker_cannot_be_downgraded_by_reference_repair(monkeypatch, basis):
     equipment, _, stored, draft = planning_case()
-    responses = iter([
-        {'findings': [{**_finding(), 'basis': basis, 'path': '/invalid'}]},
-        {'patches': [[{'op': 'replace', 'path': '/path', 'value': '/draft'},
-            {'op': 'replace', 'path': '/basis', 'value': 'uncertainty'}]]},
-    ])
-    monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (json.dumps(next(responses)), None, None))
-    result = json.loads(handle_function_call(None, requirement_messages(stored), 'audit_workout_plan', draft, equipment)['result'])
+    calls = []
+    def respond(client, request, **options):
+        calls.append(options)
+        if len(calls) == 1:
+            payload = _review_reply(request, options, basis)
+            payload['findings'][0]['evidenceRefs'] = ['MISSING_REF']
+            return json.dumps(payload), None, None
+        return json.dumps({'findingCorrections': {'FINDING_0': {
+            'evidenceRefs': ['FINAL_ARTIFACT'], 'basis': 'uncertainty'}}}), None, None
+    monkeypatch.setattr(review, 'chat_call', respond)
+    result = json.loads(handle_function_call(None, capability_requirement_messages(stored, equipment), 'audit_workout_plan', draft, equipment)['result'])
     assert not result['passed'] and 'preview' not in result
-    assert 'outside allowed error paths' in result['review']['failure']
+    assert len(calls) == 2 and 'basis' in result['review']['failure']
+
 
 
 @pytest.mark.parametrize('basis, expected_severity, passed', [
@@ -287,22 +316,21 @@ def test_malformed_blocker_cannot_be_downgraded_by_reference_repair(monkeypatch,
 ])
 def test_backend_classifies_findings_from_structured_basis(monkeypatch, basis, expected_severity, passed):
     equipment, _, stored, draft = planning_case()
-    finding = {**_finding('warning'), 'basis': basis,
-               'action': 'advisory' if basis == 'uncertainty' else 'repair'}
-    monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (json.dumps({'findings': [finding]}), None, None))
+    monkeypatch.setattr(review, 'chat_call', lambda client, request, **options:
+        (json.dumps(_review_reply(request, options, basis)), None, None))
 
-    result = json.loads(handle_function_call(None, requirement_messages(stored), 'audit_workout_plan', draft, equipment)['result'])
+    result = json.loads(handle_function_call(None, capability_requirement_messages(stored, equipment), 'audit_workout_plan', draft, equipment)['result'])
 
     assert result['passed'] is passed
     assert result['review']['findings'][0]['severity'] == expected_severity
     assert ('preview' in result) is passed
     if not passed:
-        assert result['errors'][-1]['code'] == 'independent_review_finding'
+        assert result['errors'][-1]['code'] == 'unresolved_review_capability'
 
 
 def test_material_fatigue_concern_blocks_export_even_with_warning_label(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: ('{"findings":[]}', None, None))
     approved = review.review_draft(None, audit_workout_plan(draft, equipment, messages), messages, equipment)
     review.require_current_review(approved, messages, equipment)
@@ -315,20 +343,21 @@ def test_material_fatigue_concern_blocks_export_even_with_warning_label(monkeypa
 @pytest.mark.parametrize('new_instructions', [False, True])
 def test_changed_scope_is_reassessed_even_when_cited_occurrence_is_unchanged(monkeypatch, new_instructions):
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     calls = []
-    def respond(*args, **kwargs):
+    def respond(client, request, **options):
         calls.append(1)
-        payload = {'findings': [_finding()] if len(calls) == 1 else []}
-        request = json.loads(args[1][-1]['content'])
-        if request.get('previousBlockingFindings'):
-            payload['blockerResolutions'] = {key: {'status': 'withdrawn_review_error', 'action': 'none',
-                'reason': 'The original controlled-reps note did not contradict effort; the earlier review inferred an unsupported conflict.',
-                'evidencePaths': ['/draft/exercises/0/placementNotes']} for key in request['previousBlockingFindings']}
+        if len(calls) == 1:
+            return json.dumps(_review_reply(request, options)), None, None
+        data = json.loads(request[-1]['content'])
+        assert list(data['previousBlockingFindings']) == ['ISSUE_0']
+        payload = response_for(data, options['output_schema'])
+        payload['blockerResolutions']['ISSUE_0'] = {'reason': 'contradicted_by_current_data',
+            'evidenceRefs': [data['finalArtifact']['_reviewRef'], data['repairCapabilityContract']['_reviewRef']]}
         return json.dumps(payload), None, None
     monkeypatch.setattr(review, 'chat_call', respond)
     first = review.review_draft(None, audit_workout_plan(draft, equipment, messages), messages, equipment)
-    assert not first['passed']
+    assert not first['passed'] and first['errors'][0]['code'] == 'unresolved_review_capability'
     _store(messages, {'result': json.dumps(first)}, 'first')
     if new_instructions:
         messages.append({'role': 'user', 'content': 'Reassess execution under my updated instructions.'})
@@ -346,7 +375,7 @@ def test_required_coverage_is_checked_before_review_and_claims_are_verified(monk
     equipment, requirements, _, draft = planning_case()
     requirements['requiredCoverage'] = [{'key': 'requested_pattern', 'description': 'The requested movement pattern', 'scope': 'eachSession'}]
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Include the requested movement pattern in each session.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     draft['requirementsId'] = stored['requirementsId']
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: pytest.fail('Missing coverage must defer full review'))
     result = json.loads(handle_function_call(None, messages, 'audit_workout_plan', draft, equipment)['result'])
@@ -366,14 +395,19 @@ def test_required_coverage_is_checked_before_review_and_claims_are_verified(monk
             expected['EXERCISE_1'] = []
         assert context['coverageAssignments'] == expected
         assert _without_review_refs(context['requirements']['requiredCoverage']) == requirements['requiredCoverage']
-        return json.dumps({'findings': [{**_finding(),
-            'path': '/coverageAssignments/EXERCISE_1' if missing_assignment else '/coverageAssignments/EXERCISE_0/0',
-            'message': 'Qualifying exercise is missing its movement-pattern assignment.' if missing_assignment
-                       else 'Assigned exercise does not satisfy the requested movement pattern.'}]}), None, None
+        subject = 'EXERCISE_1' if missing_assignment else 'EXERCISE_0'
+        payload = _review_reply(request, options, 'established_violation', subject)
+        payload['findings'][0]['message'] = 'movement_coverage'
+        return json.dumps(payload), None, None
     monkeypatch.setattr(review, 'chat_call', reject_false_assignment)
     result = json.loads(handle_function_call(None, messages, 'audit_workout_plan', draft, equipment)['result'])
-    assert not result['passed'] and result['errors'][0]['code'] == 'independent_review_finding', result['errors']
-    assert result['errors'][0]['draftPath'] == f'/workouts/0/exercises/{1 if missing_assignment else 0}/satisfiesCoverage'
+    assert not result['passed'] and result['errors'][0]['code'] == 'unresolved_review_capability', result['errors']
+    subject = 'EXERCISE_1' if missing_assignment else 'EXERCISE_0'
+    assert result['review']['findings'][0]['subjectExerciseRefs'] == [subject]
+    path = '/coverageAssignments/' + subject
+    plan = audit_workout_plan(draft, equipment, messages)['planIndex']
+    assert review._draft_patch_path(path, plan, result['submittedDraft']) == (
+        f'/workouts/0/exercises/{1 if missing_assignment else 0}/satisfiesCoverage')
 
 
 def test_coverage_claim_changes_invalidate_a_successful_review(monkeypatch):
@@ -383,7 +417,7 @@ def test_coverage_claim_changes_invalidate_a_successful_review(monkeypatch):
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Include chest work in each session.'}], equipment)
     draft['requirementsId'] = stored['requirementsId']
     draft['workouts'][0]['exercises'][0]['satisfiesCoverage'] = ['chest']
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: ('{"findings":[]}', None, None))
     result = json.loads(handle_function_call(None, messages, 'audit_workout_plan', draft, equipment)['result'])
     assert result['passed']
@@ -397,7 +431,7 @@ def test_coverage_claim_changes_invalidate_a_successful_review(monkeypatch):
 def test_review_history_keeps_material_related_records_but_omits_unused_details(needs_related):
     from workout_generator_pkg.planning_tools import library_fingerprint
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     if needs_related == 'claim':
         draft['workouts'][0]['exercises'][0]['effortAcceptance']['acceptanceCriterion'] = (
             'Maintain controlled execution; compare Historical movement records.')
@@ -425,17 +459,11 @@ def test_review_history_keeps_material_related_records_but_omits_unused_details(
 
 def test_numerical_repairs_defer_review_but_keep_prior_findings_until_fresh_review(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     calls, stages = [], []
     def call(client, request, **options):
         calls.append(json.loads(request[-1]['content']))
-        assert options['output_schema']['$def']['reference']['enum']
-        payload = {'findings': [_finding()]}
-        request_data = calls[-1]
-        if request_data.get('previousBlockingFindings'):
-            payload['blockerResolutions'] = {key: {'status': 'open', 'action': 'repair', 'reason': 'The supplied execution finding remains unresolved.',
-                'evidencePaths': ['/draft/exercises/0/placementNotes']} for key in request_data['previousBlockingFindings']}
-        return json.dumps(payload), None, None
+        return json.dumps(_review_reply(request, options)), None, None
     monkeypatch.setattr(review, 'chat_call', call)
     prior = handle_function_call(None, messages, 'audit_workout_plan', draft, equipment)
     prior_payload = json.loads(prior['result'])
@@ -446,15 +474,15 @@ def test_numerical_repairs_defer_review_but_keep_prior_findings_until_fresh_revi
     _store(messages, prior, 'prior')
     assert len(calls) == 1
     bad = copy.deepcopy(draft)
-    bad['workouts'][0]['exercises'][0]['numWorkSets'] = 1
-    bad['workouts'][0]['exercises'][0]['targetSetPrescriptions'] = [{'workSetIndex': 0, 'reps': 9, 'additionalWeight': 0}]
+    bad['workouts'][0]['exercises'][0]['numWorkSets'] = 2
+    bad['workouts'][0]['exercises'][0]['targetSetPrescriptions'] = [{'workSetIndex': i, 'reps': 9, 'additionalWeight': 0} for i in range(2)]
     failed = handle_function_call(None, messages, 'audit_workout_plan', bad, equipment)
     combined = json.loads(failed['result'])
     assert not combined['passed'] and failed['draft_preview'] is None
     assert combined['reviewPending'] and 'review' not in combined
     assert {e['code'] for e in combined['errors']} == {'volume_below_target'}
     finding = combined['previousReviewFindings'][0]
-    assert finding['draftPath'] == '/workouts/0/exercises/0/placementNotes'
+    assert finding['draftPath'] == '/workouts/0/exercises/0'
     assert len(calls) == 1
     _store(messages, failed, 'numerical')
     compact = json.loads(next(m['content'].split('\n', 1)[1] for m in _messages_for_api(messages, True, provided_equipment=equipment)
@@ -463,7 +491,7 @@ def test_numerical_repairs_defer_review_but_keep_prior_findings_until_fresh_revi
     pending_by_id = {item['obligationId']: item for item in pending}
     assert obligation_id in pending_by_id
     projected = pending_by_id[obligation_id]
-    assert 'finding' not in projected
+    assert projected['finding']['message'] == finding['message']
     assert combined['reviewChecklist']['findings'][obligation_id]['finding']['message'] == finding['message']
     assert projected['sourceDraftId'] == prior_payload['currentDraftId']
     assert projected['sourceFingerprint'] == prior_fingerprint
@@ -473,21 +501,22 @@ def test_numerical_repairs_defer_review_but_keep_prior_findings_until_fresh_revi
     assert ledger_summary['sourceBoundObligationCount'] == 1
     assert ledger_summary['representedByCurrentAssessment'] == 0
     assert ledger_summary['pendingAdjudicationCount'] == 1
-    draft['workouts'][0]['exercises'][0]['placementNotes'] = 'Repaired effort instructions.'
+    draft['workouts'][0]['exercises'][0]['effortAcceptance']['acceptanceCriterion'] = 'Keep the spine neutral on each repetition.'
     result = handle_function_call(None, messages, 'audit_workout_plan', draft, equipment, progress=stages.append)
     payload = json.loads(result['result'])
     assert not payload['passed'] and result['draft_preview'] is None
-    assert payload['errors'][0]['repair'] == _finding()['repair']
+    assert payload['errors'][0]['code'] == 'unresolved_review_capability'
     assert stages and len(calls) == 2
     _store(messages, result)
     snapshot = next(m['content'] for m in _messages_for_api(messages, True) if m.get('content', '').startswith('Current planning state'))
     compact = json.loads(snapshot.split('\n', 1)[1])['lastAudit']
-    assert compact['errors'][0]['evidencePaths'] == _finding()['evidencePaths']
-    assert compact['errors'][0]['repair'] == _finding()['repair']
-    handle_function_call(None, messages, 'audit_workout_plan', draft, equipment)
+    assert compact['errors'][0]['evidencePaths'] == payload['errors'][0]['evidencePaths']
+    assert compact['errors'][0]['repair'] == payload['errors'][0]['repair']
+    unchanged = {'requirementsId': stored['requirementsId'], 'baseDraftId': payload['currentDraftId'], 'patch': []}
+    handle_function_call(None, messages, 'audit_workout_plan', unchanged, equipment)
     assert len(calls) == 2  # Failed review is also cached; unchanged retries cannot fish for approval.
     revised = copy.deepcopy(draft)
-    revised['workouts'][0]['exercises'][0]['placementNotes'] = 'Revised execution.'
+    revised['workouts'][0]['exercises'][0]['effortAcceptance']['acceptanceCriterion'] = 'Keep the hips and shoulders aligned.'
     handle_function_call(None, messages, 'audit_workout_plan', revised, equipment)
     assert len(calls) == 3
 
@@ -531,8 +560,8 @@ def test_successful_review_is_reused_and_confirmation_rejects_stale_or_missing_r
 def test_followup_check_preserves_questions_but_blocks_new_constraints(monkeypatch, read_only):
     equipment, _, stored, draft = planning_case()
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: ('{"findings":[]}', None, None))
-    payload = json.loads(handle_function_call(None, requirement_messages(stored), 'audit_workout_plan', draft, equipment)['result'])
-    messages = approved_messages(stored, payload)
+    payload = json.loads(handle_function_call(None, capability_requirement_messages(stored, equipment), 'audit_workout_plan', draft, equipment)['result'])
+    messages = approved_messages(stored, payload, equipment)
     messages.append({'role': 'user', 'content': 'Why this order?' if read_only else 'Remove push-ups; I cannot perform them.'})
     messages.append({'role': 'user', 'content': 'CONFIRM GENERATE'})
     with pytest.raises(ValueError, match='New conversation instructions'):
@@ -571,8 +600,8 @@ def test_followup_check_preserves_questions_but_blocks_new_constraints(monkeypat
 def test_followup_failure_is_cached_until_explicit_retry(monkeypatch):
     equipment, _, stored, draft = planning_case()
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: ('{"findings":[]}', None, None))
-    payload = json.loads(handle_function_call(None, requirement_messages(stored), 'audit_workout_plan', draft, equipment)['result'])
-    messages = approved_messages(stored, payload) + [{'role': 'user', 'content': 'Why these rests?'}]
+    payload = json.loads(handle_function_call(None, capability_requirement_messages(stored, equipment), 'audit_workout_plan', draft, equipment)['result'])
+    messages = approved_messages(stored, payload, equipment) + [{'role': 'user', 'content': 'Why these rests?'}]
     calls = []
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (calls.append(1) or 'invalid json', None, None))
     for _ in range(2):
@@ -600,9 +629,9 @@ def test_followup_failure_is_cached_until_explicit_retry(monkeypatch):
     json.dumps({'findings': [{**_finding(), 'evidencePaths': ['/invented']}]}),])
 def test_invalid_review_cannot_approve_a_preview(monkeypatch, response):
     equipment, _, stored, draft = planning_case()
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (response, None, None))
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     failed = review.review_draft(None, result, messages, equipment)
     assert not failed['passed'] and 'preview' not in failed
     assert failed['errors'][0]['code'] == 'review_execution_failed'
@@ -614,26 +643,16 @@ def test_invalid_review_cannot_approve_a_preview(monkeypatch, response):
 
 def test_explicit_continue_retries_failed_output_but_not_valid_blocking_findings(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     calls = []
-    responses = iter([json.dumps(review._RESPONSE), json.dumps({'findings': [_finding()]})])
     def call(client, request, **options):
         calls.append(1)
-        assert 'Find concrete semantic concerns' in request[0]['content']
+        assert 'Review the exact finalArtifact' in request[0]['content']
         assert json.dumps(options['output_schema']) not in request[0]['content']
-        payload = json.loads(next(responses))
-        if len(calls) == 2:
-            data = json.loads(request[-1]['content'])
-            source = data['sourceMessages']['SOURCE_0']['_reviewRef']
-            exercise = data['draft']['exercises'][0]['_reviewRef']
-            payload['findings'] = [{'message': 'Execution instructions conflict with approved effort.',
-                'decisionId': None, 'evidencePaths': [exercise, source]}]
-            requirement_schemas = options['output_schema']['properties']['requirementAssessments']['properties']
-            payload['requirementAssessments'] = {key: {
-                'status': 'supported', 'reason': 'The source-backed target is present in the current draft.',
-                'evidencePaths': [data['audit']['_reviewRef']]} for key in requirement_schemas}
-        return json.dumps(payload), None, None
+        if len(calls) == 1:
+            return 'invalid JSON', None, None
+        return json.dumps(_review_reply(request, options)), None, None
     monkeypatch.setattr(review, 'chat_call', call)
     failed = review.review_draft(None, result, messages, equipment)
     _store(messages, {'result': json.dumps(failed)}, 'failed-format')
@@ -642,7 +661,7 @@ def test_explicit_continue_retries_failed_output_but_not_valid_blocking_findings
     messages.append({'role': 'user', 'content': '/continue'})
     retried = review.review_draft(None, result, messages, equipment)
     assert len(calls) == 2 and not retried['passed']
-    assert retried['errors'][0]['code'] == 'independent_review_finding', retried['review'].get('failure')
+    assert retried['errors'][0]['code'] == 'unresolved_review_capability', retried['review'].get('failure')
     _store(messages, {'result': json.dumps(retried)}, 'valid-blocker')
     messages.append({'role': 'user', 'content': '/continue'})
     assert not review.review_draft(None, result, messages, equipment)['passed']
@@ -654,15 +673,12 @@ def test_explicit_continue_retries_failed_output_but_not_valid_blocking_findings
     ('/draft/workouts/0', '/workouts/0'), ('/workouts/0', '/draft/workouts/0')])
 def test_review_normalizes_both_path_roots_without_another_model_call(monkeypatch, path, evidence):
     equipment, _, stored, draft = planning_case()
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
-    finding = {**_finding(), 'path': path, 'evidencePaths': [evidence]}
-    calls = []
-    monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (calls.append(1) or json.dumps({'findings': [finding]}), None, None))
-    outcome = review.review_draft(None, result, requirement_messages(stored), equipment)
-    assert len(calls) == 1 and outcome['errors'][0]['code'] == 'independent_review_finding'
-    assert outcome['errors'][0]['path'] == '/draft/workouts/0'
-    assert outcome['errors'][0]['draftPath'] == '/workouts/0'
-    assert outcome['errors'][0]['evidencePaths'] == ['/draft/workouts/0']
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
+    context = review._context(result, capability_requirement_messages(stored, equipment), equipment, None, 0)
+    monkeypatch.setattr(review, 'chat_call', lambda *a, **k: pytest.fail('Path resolution is local'))
+    normalized = review._review_pointer(context, path)
+    assert normalized == review._review_pointer(context, evidence) == '/draft/workouts/0'
+    assert review._draft_patch_path(normalized, result['planIndex'], draft) == '/workouts/0'
 
 
 def test_wrong_wrapper_is_repaired_only_when_the_remaining_path_is_unique():
@@ -675,7 +691,7 @@ def test_wrong_wrapper_is_repaired_only_when_the_remaining_path_is_unique():
 
 def test_original_user_constraints_reach_the_reviewer(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    messages = [{'role': 'user', 'content': 'Allow opposing OR non-competing groups; preserve movement qualifiers.'}] + requirement_messages(stored)
+    messages = [{'role': 'user', 'content': 'Allow opposing OR non-competing groups; preserve movement qualifiers.'}] + capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     inputs = []
     def call(client, request, **kwargs):
@@ -690,9 +706,10 @@ def test_original_user_constraints_reach_the_reviewer(monkeypatch):
         key: value for key, value in result['audit']['weeklyVolume'].items()
         if key in review.available_muscle_targets(equipment)}
     day = inputs[0]['audit']['workouts'][0]
-    assert 'volume' not in day and 'contributions' not in day and 'estimatedSeconds' not in day
+    assert 'estimatedSeconds' not in day
+    assert day['contributions'][0]['exerciseId'] == 'EXERCISE_0'
     assert day['workingSets'] == result['audit']['workouts'][0]['workingSets']
-    assert _without_review_refs(day['setupEstimates']) == result['audit']['workouts'][0]['setupEstimates']
+    assert inputs[0]['programmingSummary']['sessions'][0]['setupEvidence']['blockCount'] == 1
     for definition in inputs[0]['draft']['libraryDefinitions'].values():
         assert 'muscleGroups' in definition and 'secondaryMuscleGroups' in definition
         assert 'trainingMuscles' not in definition
@@ -747,7 +764,6 @@ def test_derived_review_paths_resolve_to_editable_source_fields(monkeypatch, pat
     equipment, requirements, _, draft = planning_case()
     requirements['auditTargets']['weeklyEffectiveSets'] = {}
     requirements['auditTargets']['perSessionEffectiveSets'] = {}
-    requirements['auditTargets']['maximumSessionSeconds'] = 4500
     stored = set_workout_requirements(requirements, [])
     draft['requirementsId'] = stored['requirementsId']
     first = draft['workouts'][0]['exercises'][0]
@@ -755,16 +771,11 @@ def test_derived_review_paths_resolve_to_editable_source_fields(monkeypatch, pat
     second = copy.deepcopy(first)
     second['restAfterSupersetExerciseSeconds'] = 75
     draft['workouts'][0]['exercises'].append(second)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
-    finding = {**_finding(), 'path': path, 'evidencePaths': [path]}
-    monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (json.dumps({'findings': [finding]}), None, None))
-    outcome = review.review_draft(None, result, messages, equipment)
-    assert 'failure' not in outcome['review']
-    if expected is None:
-        assert 'draftPath' not in outcome['errors'][0]
-    else:
-        assert outcome['errors'][0]['draftPath'] == expected
+    assert result['passed'], result['errors']
+    assert review._draft_patch_path(path, result['planIndex'], draft) == expected
+    if expected is not None:
         review._pointer(draft, expected)
 
 
@@ -777,21 +788,18 @@ def test_timed_review_finding_maps_to_seconds_in_the_editable_draft(monkeypatch)
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Use a 45-second hold.'}])
     draft['requirementsId'] = stored['requirementsId']
     draft['workouts'][0]['exercises'][0].update(minReps=None, maxReps=None, durationSeconds=45)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
-    finding = {**_finding(), 'path': '/draft/exercises/0/timeInMillis'}
-    monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (json.dumps({'findings': [finding]}), None, None))
-    outcome = review.review_draft(None, result, messages, equipment)
-    error = outcome['errors'][0]
-    assert error['path'] == '/draft/exercises/0/timeInMillis'
-    assert error['draftPath'] == '/workouts/0/exercises/0/durationSeconds'
-    assert review._pointer(draft, error['draftPath']) == 45
-    assert 'source-schema units' in outcome['instruction']
+    path = '/draft/exercises/0/timeInMillis'
+    assert review._pointer({'draft': result['planIndex']}, path) == 45000
+    editable = review._draft_patch_path(path, result['planIndex'], draft)
+    assert editable == '/workouts/0/exercises/0/durationSeconds'
+    assert review._pointer(draft, editable) == 45
 
 
 def test_review_preserves_questions_and_answers_in_order_without_requiring_copied_notes(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     clarification = [
         {'role': 'assistant', 'content': 'Exclude just conventional deadlift or every hinge?'},
         {'role': 'user', 'content': 'Only conventional.'},
@@ -805,22 +813,18 @@ def test_review_preserves_questions_and_answers_in_order_without_requiring_copie
         assert _without_review_refs(list(context['sourceMessages'].values())[-4:]) == clarification
         assert 'notes' not in context['requirements']
         assert _without_review_refs(context['restrictionPolicy']) == {'excludedExerciseNames': [], 'exceptExerciseNames': []}
-        assert 'Do not request notes or a rewritten recap' in request[0]['content']
-        assert 'When the user explicitly delegates a decision' in request[0]['content']
-        finding = {**_finding(), 'path': '/audit/restrictionPolicy/excludedExerciseNames',
-                   'evidencePaths': ['/sourceMessages/SOURCE_2/content']}
-        return json.dumps({'findings': [finding]}), None, None
+        return json.dumps(_review_reply(request, kwargs, 'established_violation')), None, None
     monkeypatch.setattr(review, 'chat_call', check)
     result = audit_workout_plan(draft, equipment, messages)
     outcome = review.review_draft(None, result, messages, equipment)
     assert not outcome['passed'] and 'failure' not in outcome['review']
-    assert outcome['errors'][0]['path'] == '/restrictionPolicy/excludedExerciseNames'
+    assert review._review_pointer(requests[0], '/audit/restrictionPolicy/excludedExerciseNames') == '/restrictionPolicy/excludedExerciseNames'
     assert len(requests) == 1
 
 
 def test_draft_fact_citation_can_prove_a_scalar_guidance_change():
     equipment, _, stored, draft = planning_case()
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     context = {'sourceMessages': {}}
     assert review._blocker_change_cited('/draft', {'changedDraftPaths': ['/programGuidance']}, context, result)
     assert not review._blocker_change_cited('/draft', {'changedDraftPaths': []}, context, result)
@@ -830,22 +834,22 @@ def test_draft_fact_citation_can_prove_a_scalar_guidance_change():
 
 def test_raw_review_is_logged_even_when_references_are_invalid(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     raw = json.dumps({'findings': [{**_finding(), 'path': '/invented'}]})
     logged = []
-    logger = SimpleNamespace(log_request=lambda *a: None, log_response=lambda label, content, **k: logged.append(content))
+    logger = SimpleNamespace(log=lambda *a, **k: None, log_request=lambda *a: None, log_response=lambda label, content, **k: logged.append(content))
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (raw, None, None))
-    outcome = review.review_draft(None, result, requirement_messages(stored), equipment, logger=logger)
-    assert logged == [raw, raw] and outcome['review']['failure']  # Original and one bounded finding repair.
+    outcome = review.review_draft(None, result, capability_requirement_messages(stored, equipment), equipment, logger=logger)
+    assert logged == [raw] and outcome['review']['failure']  # Invalid wire format fails before correction.
 
 
 def test_warnings_are_displayed_without_mutating_draft_and_changed_context_invalidates_cache(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     calls = []
     def call(*args, **kwargs):
         calls.append(1)
-        return json.dumps({'findings': [_finding('warning')]}), None, None
+        return json.dumps(_review_reply(args[1], kwargs, 'uncertainty')), None, None
     monkeypatch.setattr(review, 'chat_call', call)
     before = copy.deepcopy(draft)
     result = handle_function_call(None, messages, 'audit_workout_plan', draft, equipment)
@@ -861,9 +865,9 @@ def test_review_cancellation_propagates(monkeypatch):
     def cancel(*args, **kwargs):
         raise KeyboardInterrupt
     monkeypatch.setattr(review, 'chat_call', cancel)
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     with pytest.raises(KeyboardInterrupt):
-        review.review_draft(None, result, requirement_messages(stored), equipment)
+        review.review_draft(None, result, capability_requirement_messages(stored, equipment), equipment)
 
 
 @pytest.mark.parametrize('resume_id', [None, 'saved-generation'])
@@ -873,7 +877,7 @@ def test_pipeline_and_resume_cannot_bypass_missing_review(tmp_path, resume_id):
     equipment, _, stored, draft = planning_case()
     from test_workout_generator_planning_tools import capability_requirement_messages
     result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
-    exported = execute_workout_generation(None, capability_requirement_messages(stored, equipment) + approved_messages(stored, result)[len(requirement_messages(stored)): ], provided_equipment=equipment,
+    exported = execute_workout_generation(None, approved_messages(stored, result, equipment), provided_equipment=equipment,
                                          script_dir=str(tmp_path), resume_session_id=resume_id)
     assert not exported['success'] and 'missing or stale' in exported['error']
 
@@ -892,7 +896,7 @@ def test_pipeline_preserves_live_history_for_review_validation(tmp_path, monkeyp
         received.append(supplied_history)
         raise ValueError('Stopped after live-history handoff')
     monkeypatch.setattr(generation_pipeline, 'require_current_review', check)
-    outcome = generation_pipeline.execute_workout_generation(None, capability_requirement_messages(stored, equipment) + approved_messages(stored, result)[len(requirement_messages(stored)): ],
+    outcome = generation_pipeline.execute_workout_generation(None, approved_messages(stored, result, equipment),
         provided_equipment=equipment, script_dir=str(tmp_path), resume_session_id=resume_id,
         training_history=history)
     assert received == [history]
@@ -910,26 +914,27 @@ def test_review_history_snapshot_and_json_request_use_the_configured_thinking_bu
     client.with_options = lambda **kwargs: client
     api_client.chat_call(client, [], response_format={'type': 'json_object'})
     assert len(requests) == 1 and requests[0]['response_format'] == {'type': 'json_object'}
-    assert requests[0]['extra_body']['thinking']['type'] == 'enabled'
+    expected = api_client._thinking_options(api_client.resolve_llm_endpoint(), requests[0]['model'], 'high')
+    assert requests[0].get('extra_body', {}) == expected
     assert requests[0]['reasoning_effort'] == 'high' and requests[0]['max_tokens'] == 65536
     equipment, _, stored, draft = planning_case()
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: ('{"findings":[]}', None, None))
     history = SimpleNamespace(fingerprint='current-history')
-    result = review.review_draft(None, result, requirement_messages(stored), equipment, history)
-    review.require_current_review(result, requirement_messages(stored), equipment, history)
-    review.require_current_review(result, requirement_messages(stored), equipment, 'current-history')
+    result = review.review_draft(None, result, capability_requirement_messages(stored, equipment), equipment, history)
+    review.require_current_review(result, capability_requirement_messages(stored, equipment), equipment, history)
+    review.require_current_review(result, capability_requirement_messages(stored, equipment), equipment, 'current-history')
     with pytest.raises(ValueError, match='missing or stale'):
-        review.require_current_review(result, requirement_messages(stored), equipment, SimpleNamespace(fingerprint='new-history'))
+        review.require_current_review(result, capability_requirement_messages(stored, equipment), equipment, SimpleNamespace(fingerprint='new-history'))
 
 
 def test_numerical_failure_never_calls_expensive_review_or_exports(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    draft['workouts'][0]['exercises'][0]['numWorkSets'] = 1
-    draft['workouts'][0]['exercises'][0]['targetSetPrescriptions'] = [{'workSetIndex': 0, 'reps': 9, 'additionalWeight': 0}]
+    draft['workouts'][0]['exercises'][0]['numWorkSets'] = 2
+    draft['workouts'][0]['exercises'][0]['targetSetPrescriptions'] = [{'workSetIndex': i, 'reps': 9, 'additionalWeight': 0} for i in range(2)]
     calls = []
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (calls.append(1) or 'invalid JSON', None, None))
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = handle_function_call(None, messages, 'audit_workout_plan', draft, equipment)
     payload = json.loads(result['result'])
     assert {e['code'] for e in payload['errors']} == {'volume_below_target'}
@@ -942,12 +947,12 @@ def test_numerical_failure_never_calls_expensive_review_or_exports(monkeypatch):
 
 def test_previous_review_warning_remains_guidance_during_numerical_failure(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (json.dumps({'findings': [_finding('warning')]}), None, None))
-    messages = requirement_messages(stored)
+    monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (json.dumps(_review_reply(a[1], k, 'uncertainty')), None, None))
+    messages = capability_requirement_messages(stored, equipment)
     previous = handle_function_call(None, messages, 'audit_workout_plan', draft, equipment)
     _store(messages, previous)
-    draft['workouts'][0]['exercises'][0]['numWorkSets'] = 1
-    draft['workouts'][0]['exercises'][0]['targetSetPrescriptions'] = [{'workSetIndex': 0, 'reps': 9, 'additionalWeight': 0}]
+    draft['workouts'][0]['exercises'][0]['numWorkSets'] = 2
+    draft['workouts'][0]['exercises'][0]['targetSetPrescriptions'] = [{'workSetIndex': i, 'reps': 9, 'additionalWeight': 0} for i in range(2)]
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: pytest.fail('Numerical repairs must defer the reviewer'))
     result = handle_function_call(None, messages, 'audit_workout_plan', draft, equipment)
     payload = json.loads(result['result'])
@@ -972,7 +977,7 @@ def _review_receipt(call_id, authority, draft, version, findings, dispositions, 
 
 def test_unresolved_review_findings_survive_review_version_change_until_reassessed():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     result.update(allowEducatedLoadGuesses=False)
     authority = {key: result.get(key) for key in (
@@ -1000,7 +1005,7 @@ def test_unresolved_review_findings_survive_review_version_change_until_reassess
 
 def test_newer_explicit_blocker_resolution_can_withdraw_carried_finding():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     result.update(allowEducatedLoadGuesses=False)
     authority = {key: result.get(key) for key in (
@@ -1025,7 +1030,7 @@ def test_newer_explicit_blocker_resolution_can_withdraw_carried_finding():
 
 def test_same_version_reorder_and_omission_keep_stable_obligations_until_resolution():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     result.update(allowEducatedLoadGuesses=False)
     authority = {key: result.get(key) for key in (
@@ -1069,7 +1074,7 @@ def test_same_version_reorder_and_omission_keep_stable_obligations_until_resolut
 
 def test_each_carried_obligation_uses_its_own_source_draft_for_changed_paths():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     result.update(allowEducatedLoadGuesses=False)
     authority = {key: result.get(key) for key in (
@@ -1099,7 +1104,7 @@ def test_each_carried_obligation_uses_its_own_source_draft_for_changed_paths():
 
 def test_rendered_final_artifact_changes_can_resolve_a_code_owned_note_blocker():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     assert result['passed']
     result.update(allowEducatedLoadGuesses=False)
@@ -1146,7 +1151,7 @@ def test_rendered_final_artifact_changes_can_resolve_a_code_owned_note_blocker()
 
 def test_failed_review_receipt_keeps_exact_rendered_artifact_without_plan_or_preview(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     raw = audit_workout_plan(draft, equipment, messages)
     expected_artifact = review._context(raw, messages, equipment, None,
         len(messages) - 1)['finalArtifact']
@@ -1176,7 +1181,7 @@ def test_final_artifact_blocker_needs_a_matching_rendered_change():
 
 def test_missing_persisted_guidance_section_does_not_claim_a_guidance_change():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     assert result['passed']
     result.update(allowEducatedLoadGuesses=False)
@@ -1203,7 +1208,7 @@ def test_missing_persisted_guidance_section_does_not_claim_a_guidance_change():
 
 def test_open_resolution_keeps_stable_id_when_current_occurrence_path_moves():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     result.update(allowEducatedLoadGuesses=False)
     authority = {key: result.get(key) for key in (
@@ -1240,7 +1245,7 @@ def test_open_resolution_keeps_stable_id_when_current_occurrence_path_moves():
 
 def test_review_obligations_do_not_cross_evidence_authority_changes():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     result.update(allowEducatedLoadGuesses=False)
     authority = {key: result.get(key) for key in (
@@ -1256,11 +1261,13 @@ def test_review_obligations_do_not_cross_evidence_authority_changes():
 
 def _hypothetical_review_ledger(changes, *, same_requirements=True, origin=True, current_decisions=None):
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     source = audit_workout_plan(draft, equipment, messages)
     source.update(allowEducatedLoadGuesses=True)
     if current_decisions is not None:
         source['resolvedDecisions'] = copy.deepcopy(current_decisions)
+    else:
+        stored['resolvedDecisions'] = copy.deepcopy(source['resolvedDecisions'])
     authority = {key: source.get(key) for key in (
         'requirementsId', 'libraryFingerprint', 'historyFingerprint', 'resolvedDecisions', 'allowEducatedLoadGuesses')}
     finding = _finding()
@@ -1275,8 +1282,7 @@ def _hypothetical_review_ledger(changes, *, same_requirements=True, origin=True,
     candidate_record.update(requirementsId=proposed_id, requirements=proposed_requirements,
         proposedAlternative={'originalRequirementsId': stored['requirementsId'] if origin else 'OTHER_REQUIREMENTS',
             'changes': copy.deepcopy(changes), 'requiresUserApproval': True})
-    if current_decisions is not None:
-        candidate_record['resolvedDecisions'] = copy.deepcopy(current_decisions)
+    candidate_record['resolvedDecisions'] = copy.deepcopy(source['resolvedDecisions'])
     messages.extend([
         {'role': 'assistant', 'tool_calls': [{'id': 'hypothetical-requirements',
             'function': {'name': 'set_workout_requirements'}}]},
@@ -1362,32 +1368,52 @@ def test_review_cache_accepts_terminal_resolution_but_rejects_new_carried_obliga
     assert not review._review_cache_matches(cached, changed_output)
 
 
+def _band_review(request, options, resolution):
+    from test_workout_generator_single_review import response_for, request_data
+
+    data = request_data(request)
+    schema = options['output_schema']
+    previous = data.get('previousBlockingFindings', {})
+    ref = data['draft']['exercises'][0]['_reviewRef']
+    source = data['sourceMessages']['SOURCE_0']['_reviewRef']
+    findings = []
+    if not previous or resolution == 'open':
+        findings.append(dict(message='source_compliance', reason='source_conflict',
+            subjectRefs=['EXERCISE_0'], evidenceRefs=[ref, source],
+            basis='established_violation', disposition='repair', repairDimensions=['prescription'],
+            concernGroup=next(iter(previous), 'NEW'), decisionId='none'))
+    if 'findings' not in schema['properties']:
+        # A scoped retry must still reject the same irrelevant evidence.
+        return json.dumps({'blockerResolutions': {
+            key: {'reason': 'source_conflict', 'evidenceRefs': [ref]} for key in previous}}), None, None
+    payload = response_for(data, schema, findings)
+    if previous:
+        if resolution == 'missing':
+            payload.pop('blockerResolutions')
+        else:
+            for proof in payload['blockerResolutions'].values():
+                proof.update(reason='contradicted_by_current_data' if resolution == 'withdrawal'
+                             else 'source_conflict', evidenceRefs=[ref, source] if resolution == 'withdrawal' else [ref])
+    return json.dumps(payload), None, None
+
+
 def test_terminally_resolved_review_is_cached_and_remains_exportable(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    draft['workouts'][0]['exercises'][0]['placementNotes'] = 'Use a band for every rep.'
-    messages = requirement_messages(stored)
+    draft['workouts'][0]['exercises'][0]['effortAcceptance']['acceptanceCriterion'] = 'Use a band for every rep.'
+    messages = capability_requirement_messages(stored, equipment)
     calls = []
 
     def respond(client, request, **options):
-        payload = json.loads(request[-1]['content'])
-        calls.append(payload)
-        previous = payload.get('previousBlockingFindings')
-        if previous:
-            return json.dumps({'findings': [], 'blockerResolutions': {
-                key: {'status': 'resolved_by_change', 'action': 'none', 'reason': 'The unsupported band instruction was removed.',
-                      'evidencePaths': ['/draft/exercises/0/placementNotes']}
-                for key in previous}}), None, None
-        finding = {**_finding(), 'message': 'The required band is unavailable.',
-                   'evidencePaths': ['/draft/exercises/0/placementNotes', '/equipment']}
-        return json.dumps({'findings': [finding]}), None, None
+        calls.append(request)
+        return _band_review(request, options, 'fixed')
 
     monkeypatch.setattr(review, 'chat_call', respond)
     raw = audit_workout_plan(draft, equipment, messages)
     first = review.review_draft(None, raw, messages, equipment)
-    assert not first['passed']
+    assert not first['passed'] and first['review']['findings'], first.get('errors')
     _store(messages, {'result': json.dumps(first)}, 'terminal-source')
 
-    patch = [{'op': 'replace', 'path': '/workouts/0/exercises/0/placementNotes', 'value': 'Bodyweight only; no band.'}]
+    patch = [{'op': 'replace', 'path': '/workouts/0/exercises/0/effortAcceptance/acceptanceCriterion', 'value': 'Bodyweight only; no band.'}]
     repaired = audit_workout_plan({'requirementsId': stored['requirementsId'],
         'baseDraftId': first['currentDraftId'], 'patch': patch}, equipment, messages)
     result = review.review_draft(None, repaired, messages, equipment)
@@ -1411,7 +1437,7 @@ def test_terminally_resolved_review_is_cached_and_remains_exportable(monkeypatch
 
 def test_session_findings_in_distinct_workouts_keep_separate_origin_ids():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     result.update(allowEducatedLoadGuesses=False)
     authority = {key: result.get(key) for key in (
@@ -1440,7 +1466,7 @@ def test_invalid_rep_targets_stop_before_expensive_execution_review(monkeypatch)
         {'workSetIndex': i, 'reps': 1, 'additionalWeight': 0} for i in range(5)]
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: pytest.fail('Invalid contract must not invoke a reviewer'))
     with pytest.raises(ValueError, match='outside minReps'):
-        handle_function_call(None, requirement_messages(stored), 'audit_workout_plan', draft, equipment)
+        handle_function_call(None, capability_requirement_messages(stored, equipment), 'audit_workout_plan', draft, equipment)
 
 
 def test_review_equipment_uses_app_load_limits_instead_of_ambiguous_inventory_counts():
@@ -1462,9 +1488,9 @@ def test_review_shares_definitions_losslessly_and_still_detects_changed_occurren
     equipment, _, stored, draft = planning_case()
     draft['workouts'][0]['exercises'][0]['numWorkSets'] = 3
     second = copy.deepcopy(draft['workouts'][0]['exercises'][0])
-    second['placementNotes'] = 'Different setup and effort instructions.'
+    second['effortAcceptance']['acceptanceCriterion'] = 'Keep a neutral spine throughout each repetition.'
     draft['workouts'][0]['exercises'].append(second)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     context = review._context(result, messages, equipment, None, len(messages)-1)
     compact = context['draft']
@@ -1472,10 +1498,7 @@ def test_review_shares_definitions_losslessly_and_still_detects_changed_occurren
     for index, (original, occurrence) in enumerate(zip(result['planIndex']['exercises'], compact['exercises'])):
         restored = {**compact['libraryDefinitions'][occurrence['libraryDefinitionId']], **occurrence}
         restored['libraryDefinitionId'] = equipment['exerciseDefinitions'][0]['id']
-        assert restored.pop('coachingAuthority')['localNotes'] == draft['workouts'][0]['exercises'][index]['placementNotes']
-        rendered = restored.pop('renderedGuidance')
-        assert rendered == original['placementNotes']
-        restored['placementNotes'] = rendered
+        assert restored.pop('coachingAuthority')['effortAcceptance'] == draft['workouts'][0]['exercises'][index]['effortAcceptance']
         assert restored == original
         assert 'muscleGroups' not in occurrence and 'exerciseType' not in occurrence
     assert review._review_pointer(context, '/draft/libraryDefinitions/LIBRARY_0/exerciseType')
@@ -1525,48 +1548,34 @@ def test_review_history_compacts_only_reconstructible_repetition_and_keeps_effor
 @pytest.mark.parametrize('path', ['/draft/exercises/0/name', '/exercises/0/muscleGroups/0'])
 def test_reviewer_occurrence_field_citations_resolve_to_shared_data_without_losing_patch_location(monkeypatch, path):
     equipment, _, stored, draft = planning_case()
-    finding = {**_finding(), 'path': path, 'evidencePaths': [path]}
-    monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (json.dumps({'findings': [finding]}), None, None))
-    result = json.loads(handle_function_call(None, requirement_messages(stored), 'audit_workout_plan', draft, equipment)['result'])
-    assert not result['passed'] and not result['review'].get('failure')
-    error = result['errors'][0]
-    assert error['path'].startswith('/draft/libraryDefinitions/LIBRARY_0/')
-    assert error['draftPath'] == '/workouts/0/exercises/0'
+    messages = capability_requirement_messages(stored, equipment)
+    result = audit_workout_plan(draft, equipment, messages)
+    context = review._context(result, messages, equipment, None, len(messages) - 1)
+    assert review._review_pointer(context, path).startswith('/draft/libraryDefinitions/LIBRARY_0/')
+    occurrence = '/draft' + path if path.startswith('/exercises/') else path
+    assert review._draft_patch_path(occurrence, result['planIndex'], draft) == '/workouts/0/exercises/0'
 
 
 @pytest.mark.parametrize('resolution_kind,passing', [
     ('missing', False), ('open', False), ('unrelated_change', False), ('fixed', True), ('long_resolution', True), ('withdrawal', True)])
 def test_known_blocker_requires_explicit_supported_resolution(monkeypatch, resolution_kind, passing):
     equipment, _, stored, draft = planning_case()
-    draft['workouts'][0]['exercises'][0]['placementNotes'] = (
+    draft['workouts'][0]['exercises'][0]['effortAcceptance']['acceptanceCriterion'] = (
         'No added gear; bodyweight only.' if resolution_kind == 'withdrawal' else 'Use a band for every rep.')
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     def respond(client, request, **options):
-        payload = json.loads(request[-1]['content'])
-        previous = payload.get('previousBlockingFindings')
-        if not previous:
-            finding = {**_finding(), 'message': 'The prescribed band is unavailable in confirmed equipment.',
-                       'evidencePaths': ['/draft/exercises/0/placementNotes', '/equipment']}
-            return json.dumps({'findings': [finding]}), None, None
-        assert all('_reviewRef' not in item for item in previous.values())
-        reply = {'findings': []}  # Forgetting a known blocker must never approve the draft.
-        if resolution_kind != 'missing':
-            status = ('open' if resolution_kind == 'open' else 'withdrawn_review_error'
-                      if resolution_kind == 'withdrawal' else 'resolved_by_change')
-            reply['blockerResolutions'] = {key: {'status': status, 'action': 'repair' if status == 'open' else 'none',
-                'reason': 'The existing note explicitly needs no band; prior review was wrong.' if status == 'withdrawn_review_error'
-                          else ('The actual band instruction was removed. ' * 24) if resolution_kind == 'long_resolution'
-                          else 'The actual band instruction was removed.' if resolution_kind == 'fixed'
-                          else 'The setup problem still needs correction.',
-                'evidencePaths': ['/draft/exercises/0/placementNotes']} for key in previous}
-        return json.dumps(reply), None, None
+        return _band_review(request, options, resolution_kind)
+
     monkeypatch.setattr(review, 'chat_call', respond)
     first = review.review_draft(None, audit_workout_plan(draft, equipment, messages), messages, equipment)
-    assert not first['passed']
+    assert not first['passed'] and first['review']['findings'], first.get('errors')
     _store(messages, {'result': json.dumps(first)}, 'known-blocker')
     patch = [{'op': 'replace', 'path': '/workouts/0/description', 'value': 'Different focus'}]
     if resolution_kind in ('fixed', 'long_resolution'):
-        patch.append({'op': 'replace', 'path': '/workouts/0/exercises/0/placementNotes', 'value': 'Bodyweight only; no band.'})
+        correction = ('Perform each repetition using bodyweight alone, without a band. Keep the trunk stable '
+                      'and use the same controlled range throughout the set.'
+                      if resolution_kind == 'long_resolution' else 'Bodyweight only; no band.')
+        patch.append({'op': 'replace', 'path': '/workouts/0/exercises/0/effortAcceptance/acceptanceCriterion', 'value': correction})
     raw = audit_workout_plan({'requirementsId': stored['requirementsId'], 'baseDraftId': first['currentDraftId'], 'patch': patch}, equipment, messages)
     result = review.review_draft(None, raw, messages, equipment)
     assert result['passed'] is passing, result.get('errors')
@@ -1574,9 +1583,10 @@ def test_known_blocker_requires_explicit_supported_resolution(monkeypatch, resol
         _store(messages, {'result': json.dumps(result)}, 'resolved-blocker')
         review.require_current_review(result, messages, equipment)
         proof = next(iter(result['review']['scopeResults']['execution']['blockerResolutions'].values()))
-        assert proof['reason'] and proof['evidencePaths'] == ['/draft/exercises/0/placementNotes']
+        assert proof['reason'] and '/draft/exercises/0' in proof['evidencePaths']
+        assert proof['status'] == ('withdrawn_review_error' if resolution_kind == 'withdrawal' else 'resolved_by_change')
         if resolution_kind == 'long_resolution':
-            assert proof['reason'] == 'The actual band instruction was removed. ' * 24
+            assert result['submittedDraft']['workouts'][0]['exercises'][0]['effortAcceptance']['acceptanceCriterion'] == correction
         tampered = copy.deepcopy(result)
         tampered['review']['reviewLedgerOutputFingerprint'] = 'tampered-ledger-output'
         with pytest.raises(ValueError, match='missing or stale'):
@@ -1584,11 +1594,10 @@ def test_known_blocker_requires_explicit_supported_resolution(monkeypatch, resol
     else:
         assert 'preview' not in result and 'planIndex' not in result
         if resolution_kind == 'unrelated_change':
-            resolution = next(iter(result['review']['scopeResults']['execution']['blockerResolutions'].values()))
-            assert resolution['status'] == 'open'
-            assert 'did not cite a verified change' in resolution['reason']
+            assert 'relevant current change' in result['review']['failure']
         if resolution_kind == 'open':
-            assert result['errors'][0]['message'] == 'The setup problem still needs correction.'
+            assert result['errors'][0]['message'] == result['review']['findings'][0]['message']
+            assert next(iter(result['review']['scopeResults']['execution']['blockerResolutions'].values()))['status'] == 'open'
             _store(messages, {'result': json.dumps(result)}, 'still-open')
             monkeypatch.setattr(review, 'chat_call', lambda *a, **k: pytest.fail('An unchanged reconciled blocker is cached'))
             unchanged = audit_workout_plan({'requirementsId': stored['requirementsId'], 'baseDraftId': result['currentDraftId'], 'patch': []}, equipment, messages)
@@ -1603,7 +1612,7 @@ def test_blocker_resolution_requires_actual_new_user_authority(role, expected):
 
 def test_calibration_review_retains_prescribed_load_without_claiming_it_is_absent():
     equipment, _, stored, draft = planning_case()
-    raw = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    raw = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     source = raw['planIndex']['exercises'][0]
     source['requiresLoadCalibration'] = True
     source['numWorkSets'] = 1

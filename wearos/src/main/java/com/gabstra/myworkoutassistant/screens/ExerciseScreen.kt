@@ -96,6 +96,7 @@ import com.gabstra.myworkoutassistant.data.HapticsViewModel
 import com.gabstra.myworkoutassistant.data.circleMask
 import com.gabstra.myworkoutassistant.presentation.theme.MyWorkoutAssistantTheme
 import com.gabstra.myworkoutassistant.shared.ExerciseType
+import com.gabstra.myworkoutassistant.shared.muscleDisplay
 import com.gabstra.myworkoutassistant.shared.equipments.AccessoryEquipment
 import com.gabstra.myworkoutassistant.shared.equipments.Barbell
 import com.gabstra.myworkoutassistant.shared.equipments.EquipmentType
@@ -253,8 +254,9 @@ internal fun ExerciseScreen(
     val fullNote = resolveFullNote(exercise, state.set)
     val showNotesPage = fullNote.isNotEmpty()
     val showMovementPage = remember(exercise) { exercise.movementRef != null }
-    val hasMuscleInfo = remember(exercise.muscleGroups, exercise.secondaryMuscleGroups) {
-        !exercise.muscleGroups.isNullOrEmpty() || !exercise.secondaryMuscleGroups.isNullOrEmpty()
+    val muscleContext = LocalContext.current
+    val hasMuscleInfo = remember(muscleContext, exercise.trainingMuscles, exercise.muscleGroups, exercise.secondaryMuscleGroups) {
+        exercise.muscleDisplay(muscleContext).hasMuscles
     }
     // Only flips when a tracked route appears or ends, so the live tracker does not
     // recompose this screen every second. stop() keeps the route, so gate on running too.

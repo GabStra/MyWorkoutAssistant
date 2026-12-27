@@ -1,5 +1,8 @@
 package com.gabstra.myworkoutassistant.screens
 
+import com.gabstra.myworkoutassistant.composables.SensorsConnectedScreen
+import com.gabstra.myworkoutassistant.composables.SENSORS_CONNECTED_DISPLAY_MS
+import com.gabstra.myworkoutassistant.composables.ConnectedSensor
 import androidx.activity.compose.BackHandler
 import com.gabstra.myworkoutassistant.presentation.theme.tertiaryContent
 import androidx.compose.foundation.rememberScrollState
@@ -66,6 +69,7 @@ fun PreparingExternalHeartRateScreen(
     hrViewModel: SensorDataViewModel,
     state: WorkoutState.Preparing,
     onReady: () -> Unit = {},
+    otherSensors: List<ConnectedSensor> = emptyList(),
 ) {
     BackHandler(true) {
         // Do nothing while the chooser is visible.
@@ -76,6 +80,20 @@ fun PreparingExternalHeartRateScreen(
     val isSessionHydrationInFlight by viewModel.isSessionHydrationInFlightFlow.collectAsState()
     val connectionStates = externalHeartRateControllers.map {
         it.connectionState.collectAsState()
+    }
+    val batteryLevels = externalHeartRateControllers.map { it.batteryPercent.collectAsState() }
+    var showConnected by remember { mutableStateOf(false) }
+    var connectedShown by remember { mutableStateOf(false) }
+    val connectedSensors = externalHeartRateControllers.mapIndexedNotNull { index, controller ->
+        (connectionStates[index].value as? ExternalHeartRateConnectionState.Streaming)?.let {
+            ConnectedSensor(it.deviceLabel ?: controller.source.displayName(), batteryLevels[index].value)
+        }
+    } + otherSensors
+    LaunchedEffect(showConnected) {
+        if (showConnected) {
+            delay(SENSORS_CONNECTED_DISPLAY_MS)
+            connectedShown = true
+        }
     }
     val watchHeartRateSamples by hrViewModel.heartRateSampleCount.collectAsState()
     val watchEnabled = HeartRateSource.WATCH_SENSOR in selectedWorkout.enabledHeartRateSources
@@ -135,11 +153,14 @@ fun PreparingExternalHeartRateScreen(
         hasTriggeredNextState,
         isSessionHydrationInFlight,
         watchHeartRateSamples,
+        connectedShown,
     ) {
         if (hasTriggeredNextState || isSessionHydrationInFlight) return@LaunchedEffect
 
         val isReady = isStreaming && watchHeartRateReady && state.dataLoaded && currentMillis >= 3000
-        if (isReady) {
+        if (isReady && connectedSensors.isNotEmpty() && !connectedShown) {
+            showConnected = true
+        } else if (isReady) {
             if (!viewModel.isCurrentPreparingState(state)) {
                 hasTriggeredNextState = true
                 return@LaunchedEffect
@@ -167,6 +188,10 @@ fun PreparingExternalHeartRateScreen(
         isStreaming -> stringResource(R.string.wear_getting_workout_ready)
         pendingName != null -> stringResource(R.string.wear_connecting_to_device, pendingName)
         else -> stringResource(R.string.wear_connecting_to_sensor)
+    }
+    if (showConnected) {
+        SensorsConnectedScreen(connectedSensors)
+        return
     }
     PreparingHeartRateContent(
         canSkip = canSkip,

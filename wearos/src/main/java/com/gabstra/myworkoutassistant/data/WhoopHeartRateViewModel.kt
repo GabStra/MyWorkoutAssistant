@@ -83,6 +83,11 @@ class WhoopHeartRateViewModel : BaseExternalHeartRateViewModel(HeartRateSource.W
                     }
                 }
             },
+            onBatteryPercent = { percent ->
+                if (shouldPublishWhoopState(attemptId, whoopAttemptId.get(), isSessionSkipped)) {
+                    publishBatteryPercent(percent)
+                }
+            },
             onRrIntervals = { rr ->
                 if (shouldPublishWhoopState(attemptId, whoopAttemptId.get(), isSessionSkipped)) {
                     publishRrIntervals(rr)
@@ -222,10 +227,13 @@ private class WhoopBleClient(
     private val config: WhoopHeartRateConfig,
     private val onStateChange: (ExternalHeartRateConnectionState) -> Unit,
     private val onRrIntervals: (List<Int>) -> Unit,
+    private val onBatteryPercent: (Int) -> Unit = {},
 ) : HrBpmSource {
     companion object {
         private const val TAG = "WhoopBleClient"
         private const val GATT_CONNECTION_SETTINGS_API = 37
+        private val BATTERY_SERVICE_UUID: UUID = UUID.fromString("0000180F-0000-1000-8000-00805F9B34FB")
+        private val BATTERY_LEVEL_UUID: UUID = UUID.fromString("00002A19-0000-1000-8000-00805F9B34FB")
         private val HEART_RATE_SERVICE_UUID =
             UUID.fromString("0000180D-0000-1000-8000-00805F9B34FB")
         private val HEART_RATE_MEASUREMENT_UUID =
@@ -933,6 +941,20 @@ private class WhoopBleClient(
                     deviceLabel = gattLabel(gatt)
                 )
             )
+            // One GATT operation at a time, so the battery is read after subscribing.
+            gatt.getService(BATTERY_SERVICE_UUID)?.getCharacteristic(BATTERY_LEVEL_UUID)
+                ?.let(gatt::readCharacteristic)
+        }
+
+        @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+        override fun onCharacteristicRead(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            status: Int,
+        ) {
+            if (!isCurrentGatt(gatt) || status != BluetoothGatt.GATT_SUCCESS) return
+            if (characteristic.uuid != BATTERY_LEVEL_UUID) return
+            characteristic.value?.firstOrNull()?.let { onBatteryPercent(it.toInt()) }
         }
 
         @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")

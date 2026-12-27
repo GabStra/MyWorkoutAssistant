@@ -12,7 +12,7 @@ from fractions import Fraction
 
 from jsonschema import Draft7Validator, ValidationError
 
-from .allocation import _audit_raw, _MILP_SOLUTION_TOLERANCE
+from .allocation import _audit_raw, _MILP_SOLUTION_TOLERANCE, _weekly_role_bounds
 from .cp_solver import solve as _cp_solve, SolverSession, _rational
 from .generation_audit import (MUSCLES, effective_concentration_status,
                                physical_setup_requirements, primary_inventory_key, primary_inventory_switch_evidence,
@@ -74,7 +74,7 @@ def _pending_search_blocks(goals, position, selection_prefix_stages=None):
 
 JOINT_POLICY_DESCRIPTOR = {
     'balanceRefinement': 'retain_proven_selected_menu_workload_and_session_spreads_if_realized_v1',
-    'semanticDoseSelection': 'stable_simple_workload_balance_weakest_split_direct_shared_main_days_accessory_change_direct_days_isolation_peak_daily_support_overlap_repeat_and_setup_v7',
+    'semanticDoseSelection': 'stable_simple_workload_balance_weakest_split_direct_shared_main_days_accessory_change_direct_days_isolation_peak_daily_support_overlap_repeat_and_setup_v10',
     'candidateOrdering': 'approved_explicit_policy_cp_sat_joint_optional_block_circuit; neutral_straight_set_ties_count_weighted_bounded_permutations; shared_tiers_follow_explicit_dose_authority; standalone_sequence_scores_require_same_selected_session_or_weekly_work',
     'developmentEmphasis': 'explicit_approved_order_only_with_binding_coverage_floors',
     'sourceBalance': 'explicit_goal_targets_saturate_at_approved_accepted_balance; standalone_after_workload_cannot_add_physical_work; legacy_ungrouped_policies_preserve_connected_approved_role_exposure',
@@ -88,6 +88,7 @@ JOINT_POLICY_DESCRIPTOR = {
 }
 JOINT_REPAIRABLE_AUDIT_ERRORS = frozenset({
     'volume_below_target', 'volume_above_target',
+    'weekly_direct_below_minimum', 'weekly_indirect_above_maximum',
     'superset_set_count_mismatch', 'execution_sessionStructure', 'execution_order',
     'execution_supersetNoReconfiguration',
     'required_coverage_weekly_sets_below_minimum',
@@ -2372,6 +2373,49 @@ def _direct_floor_tie(variables, rows, costs, options, sessions, definitions, ta
     return scale
 
 
+def _shared_concentration_tie(model, rows, costs, options, sessions, definitions, targets,
+                              workload, scale, balance_goals):
+    """Discourage reliance on one lift and stacking heavy lifts on the same day.
+
+    Count each physical set once. Keep the existing split-credit objective
+    below this tie and omit the extra scale if it would endanger integer precision.
+    """
+    from .muscle_roles import muscle_credits_per_set, shared_majority_limit, shared_primary_contribution
+
+    if not scale or not any(b.get('minimumDirect') for b in targets.values()):
+        return {}
+    radix = workload + 1
+    price = (scale + 1) * radix ** 2
+    if 2 * price * radix ** (balance_goals + 1) >= 2 ** 52:
+        return {}
+    limits, terms, heavy = {}, {}, {}
+    for i, day, _, option in options:
+        for item in option['items']:
+            ref = item['definition_id']
+            if definitions[ref].get('exerciseCategory') == 'HEAVY_COMPOUND':
+                heavy.setdefault(day, Counter())[i] += 1
+            if ref not in limits:
+                shared = shared_primary_contribution(muscle_credits_per_set(definitions[ref]), targets, 1)
+                limits[ref] = (shared_majority_limit(shared['targets'], targets)
+                               if shared else None)
+            if limits[ref] is not None:
+                terms.setdefault(ref, Counter())[i] += option['count'] * sessions[day]['timesCompletedInAWeek']
+    # A heavy lift is an occurrence, not a set. Frequency weights make
+    # repeated template days comparable with separately scheduled days.
+    penalties = [('shared_excess', ref, limits[ref], coefficients, 1)
+                 for ref, coefficients in terms.items()]
+    penalties.extend(('heavy_overlap', day, 1, coefficients, sessions[day]['timesCompletedInAWeek'])
+                     for day, coefficients in heavy.items())
+    excess = {}
+    for kind, key, limit, coefficients, frequency in penalties:
+        index = len(model)
+        model.append({'lower': 0, 'upper': workload})
+        costs[index] = price * frequency
+        rows.append(((kind, key), -math.inf, limit, 0, {**coefficients, index: -1}))
+        excess[index] = (kind, limit, coefficients, frequency)
+    return excess
+
+
 def _spread_direct_work(chosen, variables, features, options, sessions, definitions, targets,
                         run_search, stage_limit, *, compare_equivalent_doses=False, comparison=None):
     """Refine placement under approved bounds and preserve fixed weekly work."""
@@ -2379,6 +2423,8 @@ def _spread_direct_work(chosen, variables, features, options, sessions, definiti
 
     from .review_subjects import requires_straight_clearance
 
+    from .training_anatomy import REGIONAL_MUSCLE_PARENT
+    regional, region_roles = {}, {}
     setup_definitions = {}
     weekly, direct, isolation, roles = {}, {}, {}, {}
     main, accessories, support, profiles = {}, {}, {}, {}
@@ -2395,6 +2441,8 @@ def _spread_direct_work(chosen, variables, features, options, sessions, definiti
             if ref not in roles:
                 credits = muscle_credits_per_set(definition)
                 roles[ref] = direct_weekly_targets(credits, targets)
+                region_roles[ref] = [r for r, parent in REGIONAL_MUSCLE_PARENT.items()
+                                     if parent in roles[ref] and credits.get(r, {}).get('direct')]
                 profile = definition.get('planningProfile') or {}
                 hints = profile.get('inferred', {}) if profile.get('review') == 'independent_pass' else {}
                 execution = execution_interference_profile([definition], [1], [], {})
@@ -2434,6 +2482,8 @@ def _spread_direct_work(chosen, variables, features, options, sessions, definiti
                 main.setdefault(day, Counter())[index] += count
             for muscle in supporting:
                 support.setdefault((day, muscle), Counter())[index] += count
+            for region in region_roles[ref]:
+                regional.setdefault((day, region), Counter())[index] += count
             for muscle in roles[ref]:
                 if definition.get('exerciseCategory') == 'ISOLATION':
                     accessories.setdefault((day, muscle), Counter())[index] += count
@@ -2564,6 +2614,18 @@ def _spread_direct_work(chosen, variables, features, options, sessions, definiti
             if terms:
                 rows.append((('retain', metric), -math.inf, comparison[metric], 0, terms))
 
+    # Last tie only. Preserve every existing placement priority and count
+    # a region once per day, even with multiple movements for that region.
+    regional_bound = sum(frequencies[d] for d, _ in regional)
+    scale = regional_bound + 1
+    if regional and scale * sum(abs(v['objectiveCost']) * v['upper'] for v in model) < 2 ** 60:
+        for variable in model:
+            variable['objectiveCost'] *= scale
+        for (day, region), coefficients in regional.items():
+            active = len(model)
+            model.append({'lower': 0, 'upper': 1, 'objectiveCost': -frequencies[day]})
+            rows.append((('regional_day', day, region), 0, math.inf, 0, {**coefficients, active: -1}))
+
     def measure(values):
         def count(coefficients):
             return int(_exact_objective_value(values, coefficients))
@@ -2581,7 +2643,9 @@ def _spread_direct_work(chosen, variables, features, options, sessions, definiti
         change_days = sum(frequencies[d] for d, pairs in conflicts.items()
                           if any(count(setups[a]) and count(setups[b]) for a, b in pairs))
         bracing = max((count(trunk_compounds[d]) for d, c in heavy_bracing.items() if count(c)), default=0)
-        return -main_days, change_days, -days, bracing, peak_sets, max(by_day.values(), default=0), overlapping, repeats, max(map(count, grip.values()), default=0), visits
+        region_days = sum(frequencies[d] for (d, _), c in regional.items() if count(c))
+        return (-main_days, change_days, -days, bracing, peak_sets, max(by_day.values(), default=0),
+                overlapping, repeats, max(map(count, grip.values()), default=0), visits, -region_days)
 
     before = measure(chosen)
     diagnostic = {'goal': 'direct_placement'}
@@ -2600,7 +2664,7 @@ def _spread_direct_work(chosen, variables, features, options, sessions, definiti
         'peakDirectIsolationSets': selected[4], 'peakSupportingSetsOnIsolationDay': selected[5],
         'supportingSetsOnIsolationDays': selected[6], 'repeatedMuscleInvolvements': selected[7],
         'peakGripHintSets': selected[8],
-        'distinctDeclaredSetupsAcrossSessions': selected[9], 'solver': diagnostic}
+        'distinctDeclaredSetupsAcrossSessions': selected[9], 'directRegionDays': -selected[10], 'solver': diagnostic}
 
 
 def _lock_weekly_training_doses(features, chosen, option_variables, sessions, required_roles, muscles):
@@ -3049,7 +3113,7 @@ def overlapping_movement_pairs(items, family_by_reference=None, execution_by_ref
 
 
 def _protect_compounds_in_tied_order(order, blocks, requirements, chosen):
-    """Defer overlapping or opening isolation runs only on approved sequence ties."""
+    """Protect demanding lifts on neutral sequence ties, allowing unrelated buffers."""
     goals = requirements.get('objectiveOrder') or []
     if (len(order) < 2 or not goals or set(goals) - {'workload_economy', *SESSION_BALANCE_METRICS}
             or requirements.get('orderingPreferences') or requirements.get('objectiveTiers')
@@ -3058,41 +3122,35 @@ def _protect_compounds_in_tied_order(order, blocks, requirements, chosen):
             or any(len(blocks[i]['recipe']['identity']) != 1 for i in order)):
         return order
 
-    # Circuits with the same selected work and no sequence objective can
-    # otherwise put curls before a row, or triceps work before a press.
     profiles = {i: blocks[i]['recipe']['interferencePerRound'] for i in order}
-    result = list(order)
-    for i in order:
-        if blocks[i]['recipe']['orderPriority'] != 2:
-            continue
-        direct = set(profiles[i]['primary'])
-        supporting = set(profiles[i]['supporting'])
-        position = result.index(i)
-        last = max((j for j in range(position + 1, len(result))
-                    if direct.intersection(profiles[result[j]]['main_primary'])
-                    or direct.intersection(profiles[result[j]]['main_supporting'])
-                    or supporting.intersection(profiles[result[j]]['main_primary'])), default=None)
-        if last is None:
-            continue
-        # Keep a contiguous accessory run together without making two heavy
-        # lifts adjacent. Unrelated standalone accessories retain their order.
-        start, end = position, position + 1
-        while start and blocks[result[start - 1]]['recipe']['orderPriority'] == 2:
-            start -= 1
-        while end < last and blocks[result[end]]['recipe']['orderPriority'] == 2:
-            end += 1
-        if start and profiles[result[start - 1]]['heavySets'] and profiles[result[end]]['heavySets']:
-            continue
-        result[start:last + 1] = result[end:last + 1] + result[start:end]
-    # On longer sessions start with a known compound, retaining an
-    # unrelated accessory as a buffer between two consecutive compounds.
-    first = next((j for j, i in enumerate(result)
-                  if blocks[i]['recipe']['orderPriority'] != 2), None)
-    if first and len(result) >= 3 and profiles[result[first]]['main_primary']:
-        result.insert(0, result.pop(first))
-    # Keep a compound opener, never
-    # increase heavy adjacency, and protect main work before accessory order.
+    priorities = {i: blocks[i]['recipe']['orderPriority'] for i in order}
+    # Start with the category order, preserving the solver order within each
+    # class. Never use an accessory to separate lifts it could pre-fatigue.
+    result = sorted(order, key=priorities.get)
     if len(result) >= 3 and profiles[result[0]]['main_primary']:
+        def protects_later_lifts(sequence):
+            later_muscles = set()
+            later_grip = False
+            later_heavy = False
+            unknown_main = False
+            for i in reversed(sequence):
+                profile = profiles[i]
+                if priorities[i] == 1 and later_heavy:
+                    return False
+                if priorities[i] >= 2 and (later_muscles or unknown_main):
+                    if (unknown_main or not profile['primaryKnown'] or priorities[i] != 2
+                            or later_muscles.intersection(profile['primary'])
+                            or later_muscles.intersection(profile['supporting'])
+                            or (later_grip and profile.get('gripHintSets'))):
+                        return False
+                if profile['main_compound']:
+                    unknown_main |= not profile['primaryKnown']
+                    later_muscles.update(profile['main_primary'])
+                    later_muscles.update(profile['main_supporting'])
+                    later_grip |= bool(profile.get('gripHintSets'))
+                    later_heavy |= bool(profile['heavySets'])
+            return True
+
         from .programming_guidelines import execution_interference_score
 
         setups = {}
@@ -3107,6 +3165,19 @@ def _protect_compounds_in_tied_order(order, blocks, requirements, chosen):
                 profiles[i] = {**profiles[i], **{
                     name: {muscle: amount * option['count'] for muscle, amount in profiles[i][name].items()}
                     for name in ('primary', 'supporting')}}
+
+        # Only break otherwise equal interference and grip scores. A
+        # broad shoulder tag does not identify a particular deltoid action.
+        local_overlap = {}
+        for a in result:
+            for b in result:
+                if not profiles[a]['main_compound'] or priorities[b] != 2:
+                    continue
+                actions = set(profiles[a].get('localActionMuscles', ())).intersection(
+                    profiles[b].get('localActionMuscles', ()))
+                if actions:
+                    local_overlap[a, b] = sum(profiles[a]['supporting'].get(m, 0)
+                                              for m in actions if m in profiles[b]['primary'])
 
         def score(sequence):
             heavy_pairs = sum(bool(profiles[a]['heavySets'] and profiles[b]['heavySets'])
@@ -3127,7 +3198,10 @@ def _protect_compounds_in_tied_order(order, blocks, requirements, chosen):
             for i in sequence:
                 run = run + grip_sets[i] if grip_sets[i] else 0
                 peak = max(peak, run)
-            return heavy_pairs, execution_interference_score(sequence, profiles), peak, transition_cost
+            # A station change alone cannot justify delaying a main lift.
+            delayed = sum(pos for pos, i in enumerate(sequence) if profiles[i]['main_compound'])
+            local = sum(local_overlap.get(edge, 0) for edge in zip(sequence, sequence[1:])) if local_overlap else 0
+            return heavy_pairs, execution_interference_score(sequence, profiles), peak, (delayed, local, transition_cost)
 
         def shared_support(sequence):
             return sum(profiles[a]['supporting'][m]
@@ -3147,7 +3221,8 @@ def _protect_compounds_in_tied_order(order, blocks, requirements, chosen):
                     and execution_interference_score(variant, profiles)[:4]
                     >= execution_interference_score(result, profiles)[:4]):
                 continue
-            alternatives.append(variant)
+            if protects_later_lifts(variant):
+                alternatives.append(variant)
         result = min(alternatives, key=score)
         from .programming_guidelines import EXACT_ORDER_BLOCK_LIMIT
         if 4 <= len(result) <= EXACT_ORDER_BLOCK_LIMIT and len(setups) == len(result):
@@ -3158,7 +3233,7 @@ def _protect_compounds_in_tied_order(order, blocks, requirements, chosen):
             original_protection = best[1][:6]
             buffers = []
             for variant in itertools.permutations(result):
-                if not profiles[variant[0]]['main_primary']:
+                if not profiles[variant[0]]['main_primary'] or not protects_later_lifts(variant):
                     continue
                 candidate = score(variant)
                 if candidate[1][:6] > original_protection:
@@ -3177,7 +3252,7 @@ def _protect_compounds_in_tied_order(order, blocks, requirements, chosen):
                 eligible = [(peak, costs, interference[7], variant)
                             for (heavy, interference, peak, costs), variant in buffers
                             if heavy == best[0] and interference[:7] == best[1][:7]
-                            and peak < best[2] and costs <= best[3]
+                            and peak < best[2] and costs[1] <= best[3][1] and costs[2] <= best[3][2]
                             and interference[7] + peak <= best[1][7] + best[2]
                             and interference[7] - shared_support(variant) <= cross
                             and [i for i in variant if profiles[i]['main_compound']]
@@ -3355,7 +3430,7 @@ def solve_prescribed_week(sessions, requirements, equipment, restriction_policy=
                           allow_educated_load_guesses=True, *, training_history=None, messages=None, balance=False,
                           preserve_source_selection=False, redistribution_constraints=None,
                           source_working_set_budget=None, reviewed_baseline_workouts=None, progress=None,
-                          search_deadline=None, semantic_selection=None):
+                          search_deadline=None, semantic_selection=None, deterministic_recovery=False):
     """Settle selection before execution when the approved policy supports that split."""
     if 'objectiveOrder' in requirements:
         objective_errors = list(Draft7Validator(
@@ -3382,6 +3457,8 @@ def solve_prescribed_week(sessions, requirements, equipment, restriction_policy=
         source_working_set_budget=source_working_set_budget,
         reviewed_baseline_workouts=reviewed_baseline_workouts, progress=progress,
         search_deadline=search_deadline, _recipe_preparation={}, semantic_selection=semantic_selection)
+    if deterministic_recovery:
+        arguments['deterministic_recovery'] = True
     order = requirements.get('objectiveOrder') or []
     # Sequence-dependent setup cannot be frozen behind a cheaper selection-only bound.
     setup_needs_sequence = False
@@ -4043,7 +4120,7 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                           _selection_only=False, _fixed_session_work=None,
                           _selection_prefix_bounds=None, _selection_prefix_stages=None, _prescription_seed=None,
                           _eligible_definition_ids=None, _recipe_preparation=None, _comparison_context=None,
-                          _fixed_weekly_work=None, semantic_selection=None):
+                          _fixed_weekly_work=None, semantic_selection=None, deterministic_recovery=False):
     """Solve selection, placement, counts, grouping, allowed rests and ordering together.
 
     Options keep supported loads/reps, tempo, calibration and warm-ups intact.
@@ -4614,6 +4691,12 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                     for i, d, _, option in option_variables if day_index is None or d == day_index}
                 intercept = base_report['weeklyVolume'][muscle]['effective'] if base_report and day_index is None else 0
                 constraint((scope, day_index, muscle), *volume_target_bounds(bounds), coefficients, intercept)
+                if day_index is None:
+                    for role, low, high in _weekly_role_bounds(bounds):
+                        role_credits = {i: option['volume'][muscle][role] * sessions[d]['timesCompletedInAWeek']
+                                        for i, d, _, option in option_variables}
+                        fixed = base_report['weeklyVolume'][muscle][role] if base_report else 0
+                        constraint((scope, day_index, muscle, role), low, high, role_credits, fixed)
                 if (('volume_target' in (requirements.get('objectiveOrder') or [])
                         or scope == 'weekly' and 'weekly_volume:' + muscle in tier_metrics)
                         and not unknown_volume_preferences
@@ -5765,10 +5848,13 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                                       definitions, targets.get('weeklyEffectiveSets', {}), weekly_sets)
             if tie_costs:
                 radix = weekly_sets + 1
-                for power, metric in enumerate(reversed(order[1:]), 1):
+                excess = _shared_concentration_tie(model, floor_rows, tie_costs, option_variables,
+                    sessions, definitions, targets.get('weeklyEffectiveSets', {}), weekly_sets, scale, len(order) - 1)
+                for power, metric in enumerate(reversed(order[1:]), 1 + bool(excess)):
                     for index, weight in session_balance_costs[metric].items():
-                        tie_costs[index] = weight * radix ** power * (scale + 1) * (radix if scale else 1)
-                priority = [*order[1:], *(['weakestSplitDirectCoverage', 'sharedPrimarySets',
+                        tie_costs[index] = weight * (2 if excess else 1) * radix ** power * (scale + 1) * (radix if scale else 1)
+                priority = [*order[1:], *(['sharedAndHeavyConcentration'] if excess else []),
+                            *(['weakestSplitDirectCoverage', 'sharedPrimarySets',
                                            'exerciseOccurrences'] if scale else ['sharedPrimarySets'])]
                 diagnostic = {'goal': 'dose_witness', 'priority': priority}
                 witness_status, witness = run_search(
@@ -5787,14 +5873,23 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                                   for i, d, _, option in option_variables}
                         features.append((('dose_occurrences',), -math.inf,
                                          _exact_objective_value(chosen, visits), 0, visits))
+                    # Project the witness back onto the original decision variables.
+                    # Later placement cannot spend a saved excess on another lift.
+                    for i, (kind, limit, coefficients, _) in excess.items():
+                        features.append(((kind + '_tie', i), -math.inf, limit + witness[i], 0, coefficients))
                     for label, _, high, fixed, terms in floor_rows:
-                        features.append((label, witness[-1], high, fixed,
+                        if label[0] != 'split_direct_floor':
+                            continue
+                        features.append((label, witness[len(variables)], high, fixed,
                                          {i: c for i, c in terms.items() if i < len(variables)}))
                     proof['doseWitness'] = {'weeklySets': int(exact_score),
                         'sharedPrimarySets': int(shared_count), 'priority': diagnostic['priority'],
                         'scope': 'selected_menu_at_attained_workload'}
+                    if excess:
+                        proof['doseWitness']['sharedAndHeavyConcentration'] = sum(
+                            int(witness[i]) * freq for i, (_, _, _, freq) in excess.items())
                     if scale:
-                        proof['doseWitness']['weakestSplitDirectCoverage'] = str(Fraction(int(witness[-1]), scale))
+                        proof['doseWitness']['weakestSplitDirectCoverage'] = str(Fraction(int(witness[len(variables)]), scale))
         publish_progress('stage_completed', name)
     if chosen is not None and goals:
         goal_stages = [stage for stage in stages if stage.get('goal') in {name for name, _ in goals}]
@@ -5956,6 +6051,9 @@ def _solve_prescribed_week(sessions, requirements, equipment, restriction_policy
                 lineage_claims.append((source_key, day_index, lineage_start,
                     copy.deepcopy(local_positions), copy.deepcopy(selected_recipe['sourcePositions'])))
         result[day_index]['exercises'] = items
+        if deterministic_recovery:
+            from .prescription_choices import apply_transition_recovery
+            apply_transition_recovery(items, definitions, requirements)
         if items and any(rule.get('context') == 'exerciseTransition'
                 for rule in requirements.get('executionRules', [])):
             items[-1]['restAfterExerciseSeconds'] = 0

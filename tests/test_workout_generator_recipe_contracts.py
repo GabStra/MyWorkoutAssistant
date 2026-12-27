@@ -118,7 +118,8 @@ def test_load_headroom_does_not_override_intended_dose_with_equipped_variants():
         day['exercises'][1]['numWorkSets'] = 2
     before = copy.deepcopy(sessions)
 
-    result = joint_planning.solve_prescribed_week(sessions, requirements, equipment)
+    result = joint_planning.solve_prescribed_week(sessions, requirements, equipment,
+        reviewed_baseline_workouts=copy.deepcopy(before))
 
     assert result['feasible'], result
     assert [[(item['definition_id'], item['numWorkSets']) for item in day['exercises']]
@@ -513,7 +514,10 @@ def test_passed_reviewed_role_replaces_old_base_pin_after_feedback_resolves(monk
 
 
 def test_automatic_search_forwards_current_recipe_receipt_into_comparison_context(monkeypatch):
-    equipment, requirements, sessions, stored, _ = recipe_case(required_coverage=[])
+    equipment, requirements, sessions, _, _ = recipe_case(required_coverage=[])
+    requirements['objectiveOrder'] = ['session_set_balance']
+    stored = set_workout_requirements(requirements,
+        [{'role': 'user', 'content': 'Use chest exercises and balance sets across sessions.'}], equipment)
     messages = requirement_messages(stored)
     qualification = {'inputHashes': {'LIBRARY_0': 'hash-0', 'LIBRARY_1': 'hash-1'},
         'contracts': [{'definition_id': 'LIBRARY_0', 'satisfiesCoverage': []},
@@ -524,7 +528,7 @@ def test_automatic_search_forwards_current_recipe_receipt_into_comparison_contex
             'name': 'Candidate', 'workouts': copy.deepcopy(sessions)},
         'libraryFingerprint': library_fingerprint(equipment), 'historyFingerprint': None,
         'audit': {'errors': [], 'weeklyVolume': {}, 'workouts': []},
-        'errors': [{'code': 'duration_exceeded'}], 'recipeQualification': qualification}
+        'errors': [], 'recipeQualification': qualification}
     captured = []
     monkeypatch.setattr(joint_planning, 'solve_prescribed_week', lambda *_args, **_kwargs: {
         'feasible': False, 'status': 'unproven', 'errors': [], 'objectiveProgress': []})
@@ -827,7 +831,7 @@ def test_reviewed_metadata_overlay_preserves_unknowns_and_separates_regional_cre
 
 def test_reviewed_execution_properties_are_definition_scoped_and_unknown_stays_unknown():
     equipment = {'exerciseDefinitions': [
-        {'id': 'f0861ff6-c6c8-589a-beaf-4f5336f4befb'},
+        {'id': 'f0861ff6-c6c8-589a-beaf-4f5336f4befb', 'equipmentId': 'a247d19d-e625-4c84-af6a-f643bb1d076c'},
         {'id': '9cadcbaf-2d08-580c-9565-9921d6a06755'},
         {'id': 'e6f75beb-edb8-52c4-b4fd-b4f8e21f57fc'},
         {'id': 'unreviewed-definition'},
@@ -840,26 +844,30 @@ def test_reviewed_execution_properties_are_definition_scoped_and_unknown_stays_u
     overlaid = recipe_contracts.apply_reviewed_exercise_annotations(equipment)
 
     expected_properties = {
-        'f0861ff6-c6c8-589a-beaf-4f5336f4befb': {'limbMode': 'bilateral'},
+        'f0861ff6-c6c8-589a-beaf-4f5336f4befb': {'limbMode': 'bilateral', 'supportingMuscles': ['lowerBack', 'abs']},
         '9cadcbaf-2d08-580c-9565-9921d6a06755': {'limbMode': 'unilateral'},
         'e6f75beb-edb8-52c4-b4fd-b4f8e21f57fc': {'limbMode': 'alternating'},
         'f9d1310a-1e37-5de9-b654-76699033bd73': {'limbMode': 'unilateral', 'balanceControl': True},
-        '7dd91414-c838-5750-b2f2-909665497ad5': {'limbMode': 'bilateral'},
+        '7dd91414-c838-5750-b2f2-909665497ad5': {'limbMode': 'bilateral', 'supportingMuscles': ['lowerBack', 'abs']},
         'dd461d5b-03a6-5983-88ef-6c96ba88cd7b': {'limbMode': 'unilateral'},
         '0c3ae710-bc65-5991-81b7-4b263d81f7a1': {'limbMode': 'unilateral'},
     }
     for definition_id, expected in expected_properties.items():
-        resolved = recipe_contracts.reviewed_execution_properties(
-            {'exerciseDefinitions': [{'id': definition_id}]}
-        )
-        assert resolved['propertiesByReference'] == {'LIBRARY_0': expected}
+        definition = next(item for item in equipment['exerciseDefinitions'] if item['id'] == definition_id)
+        resolved = recipe_contracts.reviewed_execution_properties({'exerciseDefinitions': [definition]})
         execution = next(item['reviewedExecution'] for item in overlaid['exerciseDefinitions']
                          if item['id'] == definition_id)
+        if definition_id == 'f0861ff6-c6c8-589a-beaf-4f5336f4befb':
+            setup, = execution['setupConfiguration']
+            assert setup['resourceId'] == definition['equipmentId']
+            assert setup['state'] == {'preparationSupport': 'rack'}
+            expected['setupConfiguration'] = [setup]
+        assert resolved['propertiesByReference'] == {'LIBRARY_0': expected}
         assert resolved['sourcesByReference'] == {'LIBRARY_0': {
             'source': execution['source'], 'basis': execution['basis']}}
         resolved['sourcesByReference']['LIBRARY_0']['basis'] = 'Changed result only.'
         assert recipe_contracts.reviewed_execution_properties(
-            {'exerciseDefinitions': [{'id': definition_id}]})['sourcesByReference']['LIBRARY_0']['basis'] == execution['basis']
+            {'exerciseDefinitions': [definition]})['sourcesByReference']['LIBRARY_0']['basis'] == execution['basis']
         assert resolved['unclassifiedReferences'] == []
     unresolved = recipe_contracts.reviewed_execution_properties(
         {'exerciseDefinitions': [{'id': 'unreviewed-definition'}]}
@@ -935,6 +943,7 @@ def test_reviewed_execution_support_preserves_sources_and_muscle_volume():
         {'id': 'a782884c-2643-50fb-a29a-700854c9befd',
          'muscleGroups': ['BACK_UPPER_BACK'], 'secondaryMuscleGroups': ['FRONT_BICEPS']},
         {'id': 'f81fe880-37cb-59bd-ad8e-42130833e0a4',
+         'equipmentId': 'a247d19d-e625-4c84-af6a-f643bb1d076c',
          'muscleGroups': ['BACK_HAMSTRING', 'BACK_GLUTEAL'], 'secondaryMuscleGroups': []},
         {'id': 'f0861ff6-c6c8-589a-beaf-4f5336f4befb',
          'equipmentId': 'a247d19d-e625-4c84-af6a-f643bb1d076c',

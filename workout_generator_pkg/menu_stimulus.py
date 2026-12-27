@@ -51,6 +51,14 @@ def covered(menu, groups):
     return {key for key, parts in groups.items() if all(active & part for part in parts)}
 
 
+def separated_pairs(menu, groups):
+    """Count complementary positions only when distinct sessions witness the pair."""
+    sessions = [{ref for ref, count in day if count > 0} for day in menu['schedule']['days']]
+    return {key for key, parts in groups.items() if len(parts) == 2
+            and any(i != j and left & parts[0] and right & parts[1]
+                    for i, left in enumerate(sessions) for j, right in enumerate(sessions))}
+
+
 def add_stimulus_rows(model, rows, refs, groups, current, improvement):
     """Preserve existing coverage and reward new coverage once per goal."""
     for goal, parts in groups.items():

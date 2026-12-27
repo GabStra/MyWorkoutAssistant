@@ -74,9 +74,16 @@ def _muscle_goals(model, policy, audit, targets, credits, counts, weekly, day_co
 
     for field in ('weeklyEffectiveSets', 'perSessionEffectiveSets'):
         for key, limits in policy['auditTargets'].get(field, {}).items():
+            units = coefficients(key)
+            if field == 'weeklyEffectiveSets':
+                # Each recipe has one exclusive role per muscle, represented
+                # in half-set units by the audited contributions above.
+                if 'minimumDirect' in limits:
+                    model.add(sum(weekly[r] for r in recipes if units[r] == 2) >= limits['minimumDirect'])
+                if 'maximumIndirect' in limits:
+                    model.add(sum(weekly[r] for r in recipes if units[r] == 1) <= int(2 * limits['maximumIndirect']))
             if not limits.get('minimum') and limits.get('maximum') is None:
                 continue
-            units = coefficients(key)
             scopes = [weekly] if field == 'weeklyEffectiveSets' else [
                 {ref: counts[i, ref] for ref in recipes} for i in range(day_count)]
             for scope in scopes:

@@ -217,3 +217,32 @@ def test_effort_worker_uses_only_bound_history_and_keeps_user_prescriptions():
         item = day['exercises'][0]
         assert ('Build reps' in item['effortAcceptance']['acceptanceCriterion']) == (identity == 'actual')
         assert (item['minReps'], item['maxReps']) == (10, 15)
+
+
+def test_complementary_positions_need_separate_working_days():
+    from workout_generator_pkg.menu_stimulus import separated_pairs
+
+    groups = {'positions': ({'a'}, {'b'}), 'region': ({'a'},)}
+    def pairs(*days):
+        return separated_pairs(dict(schedule=dict(days=days)), groups)
+
+    assert not pairs([('a', 2), ('b', 2)], [('b', 0)])
+    assert pairs([('a', 2), ('b', 2)], [('a', 2)]) == {'positions'}
+
+
+def test_catalog_challenges_recommended_week_before_general_search(monkeypatch):
+    from workout_generator_pkg import menu_catalog, menu_exploration
+
+    base, pool, policy, definitions, equipment = example()
+    worse = copy.deepcopy(base)
+    worse['schedule']['sharedAccessoryChangeDays'] += 1
+    state = dict(requirements=policy, exerciseCandidates=pool,
+                 preparationSelectionOptions=dict(admissibleDefinitionIds=list(pool)))
+    probes = []
+    monkeypatch.setattr(menu_exploration, 'compare_accessory',
+                        lambda menus, week, *args: probes.append(('accessory', week)))
+    monkeypatch.setattr(menu_catalog, '_compare_option',
+                        lambda menus, week, *args, **kwargs: probes.append(('general', week)))
+    menu_catalog.compare_catalog([worse, base], state, definitions, time.monotonic() + 2, equipment=equipment)
+    assert probes[0] == ('accessory', base)
+    assert probes[1] == ('general', base)

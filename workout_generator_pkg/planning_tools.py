@@ -415,8 +415,16 @@ _BOUNDS = {"type": "object", "description": "Include only muscles with user-requ
             "description": "Optional soft range upper end, supplied together with preferredMinimum. volume_target alone gives no within-range reward; an explicit later weekly_effective_sets goal can favour additional volume. Hard minimum/maximum still apply independently."},
     }, "required": ["minimum", "maximum"], "additionalProperties": False} for muscle in MUSCLES
 }, "additionalProperties": False}
+_WEEKLY_BOUNDS = copy.deepcopy(_BOUNDS)
+_WEEKLY_BOUNDS['description'] += (
+    ' Optional minimumDirect counts primary sets only. maximumIndirect caps weighted secondary credit '
+    '(0.5 per secondary set). Both are independent hard limits alongside the effective range.')
+for _muscle_bounds in _WEEKLY_BOUNDS['properties'].values():
+    _muscle_bounds['properties'].update(
+        minimumDirect={'type': 'integer', 'minimum': 0, 'maximum': 100},
+        maximumIndirect={'type': 'number', 'minimum': 0, 'maximum': 100, 'multipleOf': 0.5})
 _TARGETS = {"type": "object", "properties": {
-    "weeklyEffectiveSets": _BOUNDS, "perSessionEffectiveSets": _BOUNDS,
+    "weeklyEffectiveSets": _WEEKLY_BOUNDS, "perSessionEffectiveSets": _BOUNDS,
 }, "required": ["weeklyEffectiveSets", "perSessionEffectiveSets"], "additionalProperties": False}
 _FAMILY_SET_BOUNDS = {'type': 'array', 'items': {'type': 'object', 'properties': {
     'exerciseFamilyId': {'type': 'string', 'minLength': 1},
@@ -1185,7 +1193,7 @@ def numeric_menu_repair(task):
     native = [error for error in blockers
               if error.get('code') != 'coordinated_joint_unresolved']
     return bool(native) and all(error.get('code') in {
-        'duration_exceeded', 'volume_below_target', 'volume_above_target',
+        'duration_exceeded', 'volume_below_target', 'volume_above_target', 'weekly_direct_below_minimum', 'weekly_indirect_above_maximum',
         'superset_set_count_mismatch'} for error in native) and not any(
         group.get('disposition') == 'repair'
         for group in (task.get('findingsAssessment') or {}).get('groups', [])) and not any(
@@ -3099,7 +3107,7 @@ def validate_repair_scope(arguments, task, current_draft=None):
         _structured_repair_coverage(arguments, task, current_draft)
         arguments = copy.deepcopy(arguments)
         arguments.pop('addressedFindingIndexes', None)
-    if task.get('findingCode') in {'duration_exceeded', 'volume_below_target', 'volume_above_target', 'superset_set_count_mismatch'}:
+    if task.get('findingCode') in {'duration_exceeded', 'volume_below_target', 'volume_above_target', 'weekly_direct_below_minimum', 'weekly_indirect_above_maximum', 'superset_set_count_mismatch'}:
         for operation in arguments.get('patch', []):
             path = operation.get('path', '')
             if (operation.get('op') in ('add', 'replace')
@@ -3621,7 +3629,8 @@ def render_requirements(requirements, restriction_policy=None, confirmation=Fals
             for values in (weekly, per_session):
                 bounds = values.get(muscle)
                 ranges.append(volume_target_text(bounds) if bounds and (
-                    bounds['minimum'] > 0 or bounds['maximum'] is not None) else '—')
+                    bounds['minimum'] > 0 or bounds['maximum'] is not None
+                    or 'minimumDirect' in bounds or 'maximumIndirect' in bounds) else '—')
                 preferred = preferred_volume_target_bounds(bounds) if bounds else None
                 ranges.append(volume_target_text({'minimum': preferred[0],
                     'maximum': None if math.isinf(preferred[1]) else preferred[1]}) if preferred else '—')
@@ -4548,8 +4557,10 @@ def render_draft(plan, requirements, report, restriction_policy=None, source_dra
             if bounds:
                 from .generation_audit import preferred_volume_target_bounds, volume_target_bounds, volume_target_text
                 minimum, maximum = volume_target_bounds(bounds)
-                target = volume_target_text(bounds) if minimum > 0 or math.isfinite(maximum) else '—'
-                status = ('Within limits' if minimum <= values['effective'] <= maximum else 'Violation') if target != '—' else 'No hard volume bound'
+                from .generation_audit import weekly_volume_within_bounds
+                target = volume_target_text(bounds) if (minimum > 0 or math.isfinite(maximum)
+                    or 'minimumDirect' in bounds or 'maximumIndirect' in bounds) else '—'
+                status = ('Within limits' if weekly_volume_within_bounds(values, bounds) else 'Violation') if target != '—' else 'No hard volume bound'
                 preferred = preferred_volume_target_bounds(bounds)
                 preference = (volume_target_text({'minimum': preferred[0],
                     'maximum': None if math.isinf(preferred[1]) else preferred[1]}) if preferred else '—')

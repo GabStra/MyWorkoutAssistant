@@ -400,6 +400,8 @@ def test_solver_groups_equal_required_bench_states_and_matches_native_transition
 
 
 def test_physical_preparation_is_invariant_to_definition_identity_and_missing_evidence_stays_explicit():
+    import json
+
     definition = {'id': 'row', 'equipmentId': 'bar', 'exerciseType': 'WEIGHT'}
     definitions = {'row': definition, 'clone': {**definition, 'id': 'identity-only-clone'}}
     rows = [{'definition_id': name, 'numWorkSets': 2, 'requiresLoadCalibration': True,
@@ -407,11 +409,16 @@ def test_physical_preparation_is_invariant_to_definition_identity_and_missing_ev
     repeated = executable_setup_evidence({'exercises': [rows[0], rows[0]]}, definitions)
     cloned = executable_setup_evidence({'exercises': rows}, definitions)
     for key in ('preparationTaskCount', 'physicalPreparationTaskCount', 'physicalPreparationCount',
-                'knownPhysicalRequiredChanges', 'unknownSetupEvidenceKey'):
+                'knownPhysicalRequiredChanges', 'unknownPhysicalPreparationCount'):
         assert repeated[key] == cloned[key]
     assert cloned['physicalPreparationCount'] == 1
     assert cloned['unknownPhysicalPreparationCount'] == 4
-    assert cloned['unknownSetupEvidenceKey'] != '[]'
+    # Physical counts are unchanged, but each definition keeps its own
+    # missing-evidence record so one cannot supply clearance for another.
+    original, = json.loads(repeated['unknownSetupEvidenceKey'])
+    assert original['definitionId'] == 'row' and original['loadKnown'] is False
+    assert json.loads(cloned['unknownSetupEvidenceKey']) == [
+        dict(original, definitionId='identity-only-clone'), original]
 
 
 def test_shared_inventory_domains_preserve_single_pair_quantity_and_exact_resource_roles():

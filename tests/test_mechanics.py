@@ -67,6 +67,10 @@ def test_discovery_shadow_checks_actual_definition_without_changing_publication(
     assert report['mechanics'][0]['id'] == result['exerciseDefinitions'][0]['id']
     assert report['execution'][0]['id'] == result['exerciseDefinitions'][0]['id']
     assert report['execution'][0]['status'] != 'PASS'
+    reviewed, = report['catalogueReview']
+    assert reviewed['findings'] == ['Movement uses 2 implement(s), inventory tracks 1']
+    assert reviewed['evidenceGaps'] == reviewed['reasons'][1:]
+    assert {k: v for k, v in reviewed.items() if k not in ('findings', 'evidenceGaps')} == report['execution'][0]
 
 
 def test_quantity_binding_preserves_evidence_and_unknown():
@@ -173,3 +177,18 @@ def test_isolated_malformed_profile_does_not_repeat_cached_failure():
     result, = _run_batches([row], {'p': dict(type='DUMBBELL')}, model, 1, PROMPT, 1)
     assert len(calls) == 2 and calls[0] != calls[1]
     assert result['profile'] == profile()
+
+
+def test_slot_envelopes_never_guess_a_batch_or_accept_mixed_answers():
+    from exercise_library_generator_pkg.mechanics import slot_answers
+    one = {'M0': {}}
+    response = dict(issue='none', reason='')
+    for value in (response, {'M0': response}, {'slots': {'M0': response}},
+                  {'type': 'json_object', 'slots': {'M0': response}}):
+        assert slot_answers(json.dumps(value), one) == {'M0': response}
+    for answer in ('{"M0":{},"M0":{}}', '{"M1":{}}', '{"slots":{"M0":{}},"issue":"none"}',
+                   '{"M0":{},"issue":"none"}', '[]'):
+        with pytest.raises(ValueError):
+            slot_answers(answer, one)
+    with pytest.raises(ValueError):
+        slot_answers(json.dumps(response), {'M0': {}, 'M1': {}})
