@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "support",
+    "reason": "Described as standing unsupported, yet support is listed as standing_supported, and shared stands the movement with bracing requirements."
+  },
+  "M4": {
+    "issue": "support",
+    "reason": "The setup is a freestanding hip-hinge position, but support is listed as standing_supported; there is no support object in the execution."
+  },
+  "M5": {
+    "issue": "tracking",
+    "reason": "Tracking is WEIGHT while the load is described as dumbbells carried at the sides; they are useful resistance, but the bench and body mass drive the tracking."
+  },
+  "M6": {
+    "issue": "support",
+    "reason": "A dumbbell between the legs is held in the hands, so the setup describes unsupported standing rather than standing_supported."
+  },
+  "M7": {
+    "issue": "none",
+    "reason": ""
+  }
+}

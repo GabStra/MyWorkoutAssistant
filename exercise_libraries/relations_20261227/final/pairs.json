@@ -1,0 +1,102 @@
+{
+  "R01": {
+    "falseVeto": false,
+    "detected": true,
+    "transferred": true
+  },
+  "R02": {
+    "falseVeto": false,
+    "detected": false,
+    "transferred": false
+  },
+  "R03": {
+    "falseVeto": false,
+    "detected": false,
+    "transferred": false
+  },
+  "R04": {
+    "falseVeto": true,
+    "detected": true,
+    "transferred": true
+  },
+  "R05": {
+    "falseVeto": false,
+    "detected": false,
+    "transferred": false
+  },
+  "R06": {
+    "falseVeto": false,
+    "detected": false,
+    "transferred": false
+  },
+  "R07": {
+    "falseVeto": false,
+    "detected": false,
+    "transferred": false
+  },
+  "R08": {
+    "falseVeto": false,
+    "detected": false,
+    "transferred": false
+  },
+  "R09": {
+    "falseVeto": false,
+    "detected": true,
+    "transferred": false
+  },
+  "R10": {
+    "falseVeto": false,
+    "detected": true,
+    "transferred": false
+  },
+  "R11": {
+    "falseVeto": false,
+    "detected": true,
+    "transferred": false
+  },
+  "R12": {
+    "falseVeto": false,
+    "detected": true,
+    "transferred": false
+  },
+  "R13": {
+    "falseVeto": false,
+    "detected": true,
+    "transferred": true
+  },
+  "R14": {
+    "falseVeto": false,
+    "detected": true,
+    "transferred": true
+  },
+  "R15": {
+    "falseVeto": false,
+    "detected": false,
+    "transferred": false
+  },
+  "R16": {
+    "falseVeto": true,
+    "detected": false,
+    "transferred": true
+  },
+  "R17": {
+    "falseVeto": false,
+    "detected": false,
+    "transferred": false
+  },
+  "R18": {
+    "falseVeto": true,
+    "detected": false,
+    "transferred": true
+  },
+  "R19": {
+    "falseVeto": false,
+    "detected": false,
+    "transferred": false
+  },
+  "R20": {
+    "falseVeto": false,
+    "detected": false,
+    "transferred": false
+  }
+}

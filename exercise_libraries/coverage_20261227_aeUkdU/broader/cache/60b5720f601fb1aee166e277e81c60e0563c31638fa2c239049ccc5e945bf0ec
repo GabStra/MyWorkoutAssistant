@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "identity",
+    "reason": "An upright body facing a rack bar is an inverted/standing row, not an incline row performed beneath the bar; setup and joint-action orientation conflict."
+  },
+  "M1": {
+    "issue": "support",
+    "reason": "The setup uses rack uprights rather than suspended straps or rings, contradicting the suspended support designation."
+  },
+  "M2": {
+    "issue": "tracking",
+    "reason": "Tracking the hand-held ring resistance through an archer push-up does not match body-weight tracking alone; the rings resist rather than the body mass."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M4": {
+    "issue": "demand",
+    "reason": "The setup supports the feet, so unsupported_trunk is not required; the trunk is braced but not unsupported."
+  },
+  "M5": {
+    "issue": "target",
+    "reason": "The listed spinal flexion is not the main action of a ring knee tuck; hip flexion and posterior pelvic tilt dominate, with abs as stabilizers."
+  },
+  "M6": {
+    "issue": "support",
+    "reason": "The setup hangs from rings, which cannot support a stable L-sit hold; the description requires pressing down on supported hands or arms."
+  },
+  "M7": {
+    "issue": "joint",
+    "reason": "Holding rings at chest height while squatting does not produce the listed hip/knee flexion-extension pattern; the rings resist arm position, not the squat."
+  }
+}

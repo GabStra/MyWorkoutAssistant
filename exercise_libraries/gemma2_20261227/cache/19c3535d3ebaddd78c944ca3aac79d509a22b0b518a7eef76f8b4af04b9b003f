@@ -1,0 +1,6 @@
+{
+  "support": "Person lies on the side on a flat bench; the upper arm is supported and the elbow is bent.",
+  "direction": "The forearm rotates upward; the forearm is the moving part and the elbow is the landmark kept pinned.",
+  "joint": "The glenohumeral joint externally rotates in the upward rotation phase; the elbow is fixed and the shoulder must not roll forward.",
+  "resistance": null
+}

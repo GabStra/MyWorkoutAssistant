@@ -1,0 +1,353 @@
+{
+  "total": 296,
+  "before": {
+    "statuses": {
+      "PASS": 221,
+      "REVIEW": 74,
+      "REJECT": 1
+    },
+    "detected": 50,
+    "missed": 20,
+    "falseAlarms": 14,
+    "cleared": 186,
+    "uncertainFlagged": 11,
+    "uncertainPassed": 15,
+    "precision": 0.78125,
+    "recall": 0.7142857142857143,
+    "falsePositiveRate": 0.07,
+    "duplicates": {
+      "expected": 13,
+      "predicted": 9,
+      "matched": 7,
+      "directionalHits": 5,
+      "reversedOnly": [
+        [
+          "Rack Incline Row",
+          "Rack Australian Pull-Up"
+        ],
+        [
+          "Weighted Vest Ring Support Hold",
+          "Weighted Vest Ring Dip Hold"
+        ]
+      ],
+      "missed": [
+        [
+          "Ab Wheel Rollout",
+          "Ab Wheel Kneeling Rollout"
+        ],
+        [
+          "Barbell Hack Squat",
+          "Barbell Behind-the-Back Deadlift"
+        ],
+        [
+          "Cable Rope Pushdown",
+          "Cable Reverse Rope Pushdown"
+        ],
+        [
+          "Ring Inverted Row",
+          "Ring Row"
+        ],
+        [
+          "Weighted Vest Reverse Lunge",
+          "Weighted Vest Bench Lunge"
+        ],
+        [
+          "Weighted Vest Ring Row",
+          "Weighted Vest Ring Inverted Row"
+        ]
+      ],
+      "unmatched": [
+        [
+          "Barbell Clean",
+          "Barbell Power Clean"
+        ],
+        [
+          "Weighted Vest Bulg...",
+          "Weighted Vest Bench Squat"
+        ]
+      ]
+    }
+  },
+  "after": {
+    "statuses": {
+      "PASS": 212,
+      "REVIEW": 83,
+      "REJECT": 1
+    },
+    "detected": 60,
+    "missed": 10,
+    "falseAlarms": 14,
+    "cleared": 186,
+    "uncertainFlagged": 10,
+    "uncertainPassed": 16,
+    "precision": 0.8108108108108109,
+    "recall": 0.8571428571428571,
+    "falsePositiveRate": 0.07,
+    "duplicates": {
+      "expected": 13,
+      "predicted": 9,
+      "matched": 7,
+      "directionalHits": 5,
+      "reversedOnly": [
+        [
+          "Rack Incline Row",
+          "Rack Australian Pull-Up"
+        ],
+        [
+          "Weighted Vest Ring Support Hold",
+          "Weighted Vest Ring Dip Hold"
+        ]
+      ],
+      "missed": [
+        [
+          "Ab Wheel Rollout",
+          "Ab Wheel Kneeling Rollout"
+        ],
+        [
+          "Barbell Hack Squat",
+          "Barbell Behind-the-Back Deadlift"
+        ],
+        [
+          "Cable Rope Pushdown",
+          "Cable Reverse Rope Pushdown"
+        ],
+        [
+          "Ring Inverted Row",
+          "Ring Row"
+        ],
+        [
+          "Weighted Vest Reverse Lunge",
+          "Weighted Vest Bench Lunge"
+        ],
+        [
+          "Weighted Vest Ring Row",
+          "Weighted Vest Ring Inverted Row"
+        ]
+      ],
+      "unmatched": [
+        [
+          "Barbell Clean",
+          "Barbell Power Clean"
+        ],
+        [
+          "Weighted Vest Bulg...",
+          "Weighted Vest Bench Squat"
+        ]
+      ]
+    }
+  },
+  "changes": [
+    {
+      "name": "Barbell Clean",
+      "classification": "issue",
+      "category": "mechanics",
+      "before": "PASS",
+      "after": "REVIEW",
+      "independentReason": "Triple extension propels the pull. The stated catch with triple extension conflicts with dropping under to receive the bar.",
+      "reasons": [
+        "The joint summary assigns extension to receiving the load while the body drops under it.",
+        "Possible duplicate of Barbell Power Clean. Both describe the same barbell power clean: bar over midfoot, flat-back hinge start, explosive hip/knee extension, then pull under to catch at shoulders with elbows high. Only wording differs; no change in depth, load, grip, footwork, or phases."
+      ]
+    },
+    {
+      "name": "Barbell Front Squat",
+      "classification": "issue",
+      "category": "mechanics",
+      "before": "PASS",
+      "after": "REVIEW",
+      "independentReason": "The joint action pairs rising hip and knee extension with dorsiflexion. The ankle normally moves out of dorsiflexion on ascent.",
+      "reasons": [
+        "Check simultaneous ankle dorsiflexion during the stated leg extension on ascent."
+      ]
+    },
+    {
+      "name": "Barbell Power Clean",
+      "classification": "uncertain",
+      "category": "identity",
+      "before": "REVIEW",
+      "after": "PASS",
+      "independentReason": "The catch height is missing. A reception above parallel is what distinguishes the power clean from a full squat clean.",
+      "reasons": []
+    },
+    {
+      "name": "Barbell Reverse Lunge",
+      "classification": "issue",
+      "category": "mechanics",
+      "before": "PASS",
+      "after": "REVIEW",
+      "independentReason": "Returning to the split stance leaves the rear foot back. The alternating reverse lunge needs a step back to the starting stance between legs.",
+      "reasons": [
+        "The repetition ends in a split stance without explaining the required change of sides."
+      ]
+    },
+    {
+      "name": "Dumbbell Turkish Get-Up",
+      "classification": "issue",
+      "category": "mechanics",
+      "before": "PASS",
+      "after": "REVIEW",
+      "independentReason": "Execution reverses at the lunge and skips standing, which the joint action requires.",
+      "reasons": [
+        "The execution reverses from an intermediate position before the stated standing endpoint."
+      ]
+    },
+    {
+      "name": "Barbell Landmine Row",
+      "classification": "issue",
+      "category": "equipment",
+      "before": "PASS",
+      "after": "REVIEW",
+      "independentReason": "The row requires an anchored sleeve pivot. Only the free bar and plates are declared and no anchoring method is given.",
+      "reasons": [
+        "Linked equipment does not establish LANDMINE_ATTACHMENT."
+      ]
+    },
+    {
+      "name": "Barbell Landmine Squat",
+      "classification": "issue",
+      "category": "equipment",
+      "before": "PASS",
+      "after": "REVIEW",
+      "independentReason": "The chest-held squat specifies an anchored bar end without a linked anchor or described way to secure it.",
+      "reasons": [
+        "Linked equipment does not establish LANDMINE_ATTACHMENT."
+      ]
+    },
+    {
+      "name": "Barbell Step-Up",
+      "classification": "issue",
+      "category": "equipment",
+      "before": "PASS",
+      "after": "REVIEW",
+      "independentReason": "The lead foot requires a stable box. The only linked accessory is a squat rack.",
+      "reasons": [
+        "Linked equipment does not establish STANDING_RATED_PLATFORM or IMPACT_RATED_PLATFORM."
+      ]
+    },
+    {
+      "name": "Cable Reverse Crunch",
+      "classification": "issue",
+      "category": "mechanics",
+      "before": "PASS",
+      "after": "REVIEW",
+      "independentReason": "Holding the rope at stationary shoulders does not establish a cable load opposing the moving pelvis. The cue describes a supported bodyweight curl.",
+      "reasons": [
+        "The lower body moves while the cable is held at the supported upper body. Verify resistance reaches the moving segment."
+      ]
+    },
+    {
+      "name": "Rack L-Sit",
+      "classification": "issue",
+      "category": "equipment",
+      "before": "PASS",
+      "after": "REVIEW",
+      "independentReason": "Vertical uprights provide no declared hand supports to press down on for an L-sit.",
+      "reasons": [
+        "Linked equipment does not establish DIP_HANDLES."
+      ]
+    },
+    {
+      "name": "Single-Arm Dumbbell Preacher Curl",
+      "classification": "issue",
+      "category": "equipment",
+      "before": "PASS",
+      "after": "REVIEW",
+      "independentReason": "Setup requires sitting at a preacher pad. The linked adjustable bench declares no preacher pad.",
+      "reasons": [
+        "Linked equipment does not establish UPPER_ARM_PAD."
+      ]
+    }
+  ],
+  "missed": [
+    {
+      "name": "Elevated Ring Row",
+      "classification": "issue",
+      "category": "metadata",
+      "independentReason": "The pull describes elbow extension instead of flexion as the chest approaches the rings.",
+      "status": "PASS",
+      "reasons": [],
+      "duplicateOf": null
+    },
+    {
+      "name": "Ab Wheel Kneeling Rollout",
+      "classification": "issue",
+      "category": "duplicate",
+      "independentReason": "Same kneeling wheel rollout as 160, with no distinct range or support.",
+      "status": "PASS",
+      "reasons": [],
+      "duplicateOf": null
+    },
+    {
+      "name": "Barbell Atlas Stone Lift",
+      "classification": "issue",
+      "category": "identity",
+      "independentReason": "A straight shaft offers no stone-sized surface for the specified bear hug. An elbow cradle would describe a Zercher lift.",
+      "status": "PASS",
+      "reasons": [],
+      "duplicateOf": null
+    },
+    {
+      "name": "Barbell Hack Squat",
+      "classification": "issue",
+      "category": "duplicate",
+      "independentReason": "The same behind-the-legs bar position and simultaneous hip and knee drive appear in 219. No distinct execution is cued.",
+      "status": "PASS",
+      "reasons": [],
+      "duplicateOf": null
+    },
+    {
+      "name": "Cable Reverse Rope Pushdown",
+      "classification": "issue",
+      "category": "duplicate",
+      "independentReason": "The rope grip and elbow extension repeat the standard rope pushdown. The cue does not specify a reversed grip.",
+      "status": "PASS",
+      "reasons": [],
+      "duplicateOf": null
+    },
+    {
+      "name": "Decline Push-Up",
+      "classification": "issue",
+      "category": "identity",
+      "independentReason": "Hands on bench and feet on floor describe an incline push-up like 72, opposite the name and decline setting.",
+      "status": "PASS",
+      "reasons": [],
+      "duplicateOf": null
+    },
+    {
+      "name": "Ring Inverted Row",
+      "classification": "issue",
+      "category": "duplicate",
+      "independentReason": "Same feet-supported chest-to-rings row as 161. Specifying an anchor does not change the movement.",
+      "status": "PASS",
+      "reasons": [],
+      "duplicateOf": null
+    },
+    {
+      "name": "Single-Arm Dumbbell Incline Curl",
+      "classification": "issue",
+      "category": "metadata",
+      "independentReason": "A hanging arm on a reclined backrest places the shoulder in extension relative to the torso, but joint action specifies flexion.",
+      "status": "PASS",
+      "reasons": [],
+      "duplicateOf": null
+    },
+    {
+      "name": "Weighted Vest Bench Lunge",
+      "classification": "issue",
+      "category": "duplicate",
+      "independentReason": "The bench has no role in the reverse lunge described in 82.",
+      "status": "PASS",
+      "reasons": [],
+      "duplicateOf": null
+    },
+    {
+      "name": "Weighted Vest Farmer Carry",
+      "classification": "issue",
+      "category": "identity",
+      "independentReason": "Arms remain relaxed with no carried implements. The instructions describe a vest walk, whereas the label implies a hand-loaded carry.",
+      "status": "PASS",
+      "reasons": [],
+      "duplicateOf": null
+    }
+  ]
+}

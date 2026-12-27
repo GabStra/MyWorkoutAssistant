@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": "The setup, execution, and joint action all describe an ab wheel rollout with resisted lumbar extension and concurrent hip and shoulder flexion through the forward roll."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": "The setup, execution, and joint action consistently describe a barbell back squat with hip and knee flexion followed by extension, ankle dorsiflexion, and trunk bracing."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": "The setup and execution describe a standard barbell bench press, and the omitted joint-action field is a partial summary rather than a contradiction."
+  }
+}

@@ -1,0 +1,11 @@
+internal {'valid': {'ALIGNED_EVIDENCE': 9, 'REVIEW': 3, 'UNRESOLVED': 4}, 'invalid': {'REVIEW': 8, 'UNRESOLVED': 4, 'ALIGNED_EVIDENCE': 4}, 'cleanDetection': 6, 'statuses': {'ALIGNED_EVIDENCE': 13, 'REVIEW': 11, 'UNRESOLVED': 8}}
+blind {'valid': {'UNRESOLVED': 14, 'REVIEW': 3, 'ALIGNED_EVIDENCE': 7}, 'invalid': {'UNRESOLVED': 17, 'REVIEW': 5, 'ALIGNED_EVIDENCE': 2}, 'cleanDetection': 4, 'statuses': {'UNRESOLVED': 31, 'REVIEW': 8, 'ALIGNED_EVIDENCE': 9}}
+pairs {'total': 20, 'falseVeto': 8, 'direct': 4, 'transferred': 6, 'empty': 0, 'statuses': {'UNRESOLVED': 43, 'ALIGNED_EVIDENCE': 10, 'REVIEW': 7}}
+triples {'total': 24, 'falseVeto': 3, 'direct': 5, 'transferred': 5, 'empty': 0, 'statuses': {'ALIGNED_EVIDENCE': 14, 'UNRESOLVED': 54, 'REVIEW': 4}}
+source {'counts': {'valid': 11, 'issues': 13, 'beforeDetected': 13, 'unionDetected': 13, 'auditAlarms': 2, 'unionAlarms': 2, 'auditDetected': 3}, 'statuses': {'UNRESOLVED': 15, 'REVIEW': 5, 'ALIGNED_EVIDENCE': 4}}
+a {'counts': {'valid': 11, 'issues': 13, 'beforeDetected': 13, 'unionDetected': 13, 'auditDetected': 2, 'auditAlarms': 2, 'unionAlarms': 3, 'beforeAlarms': 1}, 'statuses': {'ALIGNED_EVIDENCE': 7, 'UNRESOLVED': 13, 'REVIEW': 4}}
+b {'counts': {'valid': 11, 'issues': 13, 'beforeDetected': 13, 'unionDetected': 13, 'auditDetected': 1}, 'statuses': {'ALIGNED_EVIDENCE': 3, 'UNRESOLVED': 20, 'REVIEW': 1}}
+c {'counts': {'valid': 11, 'issues': 13, 'beforeDetected': 13, 'unionDetected': 13, 'auditAlarms': 1, 'unionAlarms': 2, 'beforeAlarms': 1}, 'statuses': {'ALIGNED_EVIDENCE': 4, 'UNRESOLVED': 19, 'REVIEW': 1}}
+d {'counts': {'valid': 11, 'issues': 13, 'beforeDetected': 13, 'unionDetected': 13, 'auditAlarms': 1, 'unionAlarms': 2, 'auditDetected': 5, 'beforeAlarms': 1}, 'statuses': {'ALIGNED_EVIDENCE': 5, 'UNRESOLVED': 13, 'REVIEW': 6}}
+e {'counts': {'valid': 11, 'auditAlarms': 3, 'unionAlarms': 3, 'issues': 13, 'beforeDetected': 13, 'unionDetected': 13, 'auditDetected': 2}, 'statuses': {'REVIEW': 5, 'UNRESOLVED': 13, 'ALIGNED_EVIDENCE': 6}}
+f {'counts': {'valid': 11, 'issues': 13, 'auditAlarms': 3, 'unionAlarms': 3, 'beforeDetected': 11, 'unionDetected': 12, 'auditDetected': 2}, 'statuses': {'ALIGNED_EVIDENCE': 9, 'UNRESOLVED': 10, 'REVIEW': 5}}

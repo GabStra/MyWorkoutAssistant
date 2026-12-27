@@ -1,0 +1,440 @@
+[
+  {
+    "n": 1,
+    "status": "repeat",
+    "ref": 1,
+    "reason": "Kneeling wheel reach and braced return."
+  },
+  {
+    "n": 2,
+    "status": "repeat",
+    "ref": 5,
+    "reason": "Extended legs with palms behind hips on bench, lowering and pressing."
+  },
+  {
+    "n": 3,
+    "status": "new",
+    "ref": 29,
+    "reason": "Rigid bench-edge palm support replaces gripping rack uprights or free rings in the leg hold."
+  },
+  {
+    "n": 4,
+    "status": "repeat",
+    "ref": 11,
+    "reason": "Same hanging chin-clearance pull. Grip is unspecified here and both common grips already occur."
+  },
+  {
+    "n": 5,
+    "status": "repeat",
+    "ref": 272,
+    "reason": "Same forearm and toe hold with vest linked as an accessory, though wearing it is implicit."
+  },
+  {
+    "n": 6,
+    "status": "repeat",
+    "ref": 314,
+    "reason": "Lean-back option gives the same rigid-body pull toward rings."
+  },
+  {
+    "n": 7,
+    "status": "repeat",
+    "ref": 25,
+    "reason": "Downward elbow drive from free hang is the same vertical fixed-bar pull despite rack mounting."
+  },
+  {
+    "n": 8,
+    "status": "repeat",
+    "ref": 1,
+    "reason": "Same knees-down forward wheel reach and return."
+  },
+  {
+    "n": 9,
+    "status": "repeat",
+    "ref": 22,
+    "reason": "Anchored ankles, straight hips, controlled forward fall and active return."
+  },
+  {
+    "n": 10,
+    "status": "repeat",
+    "ref": 25,
+    "reason": "Same free-hanging bar pull with elbows driven down to raise chest."
+  },
+  {
+    "n": 11,
+    "status": "repeat",
+    "ref": 471,
+    "reason": "Legs raised from a fixed-bar hang. No explicit bar contact or distinct endpoint required."
+  },
+  {
+    "n": 12,
+    "status": "repeat",
+    "ref": 32,
+    "reason": "Turned-out ring support through a dip and return."
+  },
+  {
+    "n": 13,
+    "status": "repeat",
+    "ref": 39,
+    "reason": "Chest-height ring plank press with inward finish."
+  },
+  {
+    "n": 14,
+    "status": "repeat",
+    "ref": 42,
+    "reason": "Depressed shoulders and turned-out rings in straight-arm support."
+  },
+  {
+    "n": 15,
+    "status": "repeat",
+    "ref": 48,
+    "reason": "Rack start, upper-back load and bilateral squat."
+  },
+  {
+    "n": 16,
+    "status": "repeat",
+    "ref": 51,
+    "reason": "Hip hinge with bar pulled to lower ribs."
+  },
+  {
+    "n": 17,
+    "status": "repeat",
+    "ref": 58,
+    "reason": "Floor bar at midfoot lifted by coordinated hip and knee extension."
+  },
+  {
+    "n": 18,
+    "status": "repeat",
+    "ref": 59,
+    "reason": "Supine bar press with upper arms stopped by floor."
+  },
+  {
+    "n": 19,
+    "status": "repeat",
+    "ref": 66,
+    "reason": "Bench-supported upper back and bar-loaded hip extension."
+  },
+  {
+    "n": 20,
+    "status": "repeat",
+    "ref": 80,
+    "reason": "Rear step with upper-back bar precedes split-stance lowering."
+  },
+  {
+    "n": 21,
+    "status": "repeat",
+    "ref": 73,
+    "reason": "Front rack to overhead bar lockout."
+  },
+  {
+    "n": 22,
+    "status": "repeat",
+    "ref": 81,
+    "reason": "Soft knees and close bar path in standing hip hinge."
+  },
+  {
+    "n": 23,
+    "status": "repeat",
+    "ref": 104,
+    "reason": "High elbows and rope pulled toward face from upper pulley."
+  },
+  {
+    "n": 24,
+    "status": "repeat",
+    "ref": 115,
+    "reason": "Outside hand raises sideways from standing beside stack."
+  },
+  {
+    "n": 25,
+    "status": "repeat",
+    "ref": 120,
+    "reason": "Side-on chest-to-forward antirotation press."
+  },
+  {
+    "n": 26,
+    "status": "repeat",
+    "ref": 121,
+    "reason": "Low rope between legs from behind in standing hinge."
+  },
+  {
+    "n": 27,
+    "status": "new",
+    "ref": 117,
+    "reason": "Rear pulley reverses the horizontal force relative to the prior forward-facing lunge."
+  },
+  {
+    "n": 28,
+    "status": "repeat",
+    "ref": 126,
+    "reason": "Facing low cable with soft knees and hip-driven return."
+  },
+  {
+    "n": 29,
+    "status": "repeat",
+    "ref": 107,
+    "reason": "Standing low rope curl with elbows tucked."
+  },
+  {
+    "n": 30,
+    "status": "new",
+    "ref": 113,
+    "reason": "Hinged upper-arm fixation and elbow extension differ from cuff-driven hip extension and upright pushdowns."
+  },
+  {
+    "n": 31,
+    "status": "new",
+    "ref": 499,
+    "reason": "High or low anchor plus hip rotation differs from shoulder-height rotation with hips fixed."
+  },
+  {
+    "n": 32,
+    "status": "repeat",
+    "ref": 162,
+    "reason": "Single supinated standing curl with upper arm fixed."
+  },
+  {
+    "n": 33,
+    "status": "uncertain",
+    "ref": 196,
+    "reason": "Working foot and coupled knee drive suggest a different lift, but opposite-foot placement and free-leg motion are unspecified."
+  },
+  {
+    "n": 34,
+    "status": "repeat",
+    "ref": 159,
+    "reason": "Vertical dumbbell at chest throughout squat."
+  },
+  {
+    "n": 35,
+    "status": "repeat",
+    "ref": 152,
+    "reason": "Single load shared by both hands in overhead elbow extension."
+  },
+  {
+    "n": 36,
+    "status": "new",
+    "ref": 416,
+    "reason": "Alternating rows from loaded plank hand supports add a distinct antirotation demand."
+  },
+  {
+    "n": 37,
+    "status": "repeat",
+    "ref": 416,
+    "reason": "Prior hand-on-bench option matches hinged unilateral pull toward hip."
+  },
+  {
+    "n": 38,
+    "status": "repeat",
+    "ref": 163,
+    "reason": "Single-arm supine floor press."
+  },
+  {
+    "n": 39,
+    "status": "repeat",
+    "ref": 190,
+    "reason": "One standing arm lifts laterally to shoulder height."
+  },
+  {
+    "n": 40,
+    "status": "repeat",
+    "ref": 171,
+    "reason": "Single standing shoulder-to-overhead press."
+  },
+  {
+    "n": 41,
+    "status": "repeat",
+    "ref": 200,
+    "reason": "Flat bench with bilateral chest press and feet planted."
+  },
+  {
+    "n": 42,
+    "status": "repeat",
+    "ref": 201,
+    "reason": "Hinged bilateral dumbbell row toward lower trunk."
+  },
+  {
+    "n": 43,
+    "status": "repeat",
+    "ref": 204,
+    "reason": "Pair at sides, both heels rise from standing."
+  },
+  {
+    "n": 44,
+    "status": "repeat",
+    "ref": 443,
+    "reason": "Same supine chest-loaded rib-to-pelvis curl."
+  },
+  {
+    "n": 45,
+    "status": "repeat",
+    "ref": 207,
+    "reason": "Walking option repeats bilateral hand-loaded carry."
+  },
+  {
+    "n": 46,
+    "status": "repeat",
+    "ref": 208,
+    "reason": "Paired supine press to upper-arm floor contact."
+  },
+  {
+    "n": 47,
+    "status": "repeat",
+    "ref": 219,
+    "reason": "Slightly bent elbows in paired standing side raise."
+  },
+  {
+    "n": 48,
+    "status": "repeat",
+    "ref": 220,
+    "reason": "Standing paired shoulder-height to overhead press."
+  },
+  {
+    "n": 49,
+    "status": "repeat",
+    "ref": 222,
+    "reason": "Hinged bilateral fly with soft elbows."
+  },
+  {
+    "n": 50,
+    "status": "repeat",
+    "ref": 236,
+    "reason": "Flat bench step driven by top foot with weights at sides."
+  },
+  {
+    "n": 51,
+    "status": "new",
+    "ref": 226,
+    "reason": "Wide turned-out base changes the paired front-loaded hinge. Prior wide stance was a squat."
+  },
+  {
+    "n": 52,
+    "status": "repeat",
+    "ref": 240,
+    "reason": "Forward stepping lunge with a pair at sides."
+  },
+  {
+    "n": 53,
+    "status": "new",
+    "ref": 248,
+    "reason": "Long sitting on floor removes bench contact and bent-knee base during overhead press."
+  },
+  {
+    "n": 54,
+    "status": "repeat",
+    "ref": 245,
+    "reason": "Paired chest press on inclined bench."
+  },
+  {
+    "n": 55,
+    "status": "repeat",
+    "ref": 365,
+    "reason": "Steady pedal cadence with secured feet. No actual cadence ladder specified in execution."
+  },
+  {
+    "n": 56,
+    "status": "repeat",
+    "ref": 517,
+    "reason": "Seated high-resistance pedaling with stable trunk."
+  },
+  {
+    "n": 57,
+    "status": "repeat",
+    "ref": 446,
+    "reason": "Light resistance and rapid smooth pedaling."
+  },
+  {
+    "n": 58,
+    "status": "new",
+    "ref": 454,
+    "reason": "Static seated leg engagement replaces cycling through pedal revolutions."
+  },
+  {
+    "n": 59,
+    "status": "repeat",
+    "ref": 454,
+    "reason": "Seated full-stroke pedaling without explicit changes of effort or posture."
+  },
+  {
+    "n": 60,
+    "status": "repeat",
+    "ref": 249,
+    "reason": "Smooth rides alternating hard and easy pedaling."
+  },
+  {
+    "n": 61,
+    "status": "repeat",
+    "ref": 448,
+    "reason": "Relaxed seated recovery at steady cadence."
+  },
+  {
+    "n": 62,
+    "status": "repeat",
+    "ref": 447,
+    "reason": "Stepped resistance changes reuse the seated variable-resistance ride mechanics."
+  },
+  {
+    "n": 63,
+    "status": "repeat",
+    "ref": 454,
+    "reason": "Relaxed steady pedaling with quiet torso."
+  },
+  {
+    "n": 64,
+    "status": "repeat",
+    "ref": 249,
+    "reason": "Same alternating hard and easy pedaling, with timing specified."
+  },
+  {
+    "n": 65,
+    "status": "repeat",
+    "ref": 255,
+    "reason": "Vest-loaded kneeling wheel reach and return."
+  },
+  {
+    "n": 66,
+    "status": "repeat",
+    "ref": 524,
+    "reason": "Vest-loaded bench edge dip with legs extended."
+  },
+  {
+    "n": 67,
+    "status": "new",
+    "ref": 387,
+    "reason": "Vest adds suspended torso load during leg lifts, even though it does not load the moving legs directly."
+  },
+  {
+    "n": 68,
+    "status": "uncertain",
+    "ref": 270,
+    "reason": "Fixed bar and vest repeat, but absent foot support and bar height leave horizontal versus vertical pull unclear."
+  },
+  {
+    "n": 69,
+    "status": "repeat",
+    "ref": 273,
+    "reason": "Vest-loaded vertical pull from fixed bar."
+  },
+  {
+    "n": 70,
+    "status": "repeat",
+    "ref": 292,
+    "reason": "Rack is scenery in the cues. No hand assistance changes the vested squat."
+  },
+  {
+    "n": 71,
+    "status": "repeat",
+    "ref": 276,
+    "reason": "Vest-loaded ring support descent and press back to lockout."
+  },
+  {
+    "n": 72,
+    "status": "repeat",
+    "ref": 529,
+    "reason": "Vested rigid plank press between rings."
+  },
+  {
+    "n": 73,
+    "status": "repeat",
+    "ref": 282,
+    "reason": "Feet off floor in a straight hang imply a vested ring pull, with no horizontal lever hold specified."
+  }
+]

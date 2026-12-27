@@ -1,0 +1,8 @@
+{
+  "facts": [
+    ["body", "unknown", "unknown", "posture", "seated", "none", "perform"],
+    ["foot", "both", "throughout", "support", "pedals", "none", "perform"],
+    ["hand", "both", "throughout", "support", "bar", "none", "perform"],
+    ["foot", "both", "effort", "travel", "clockwise", "none", "perform"]
+  ]
+}

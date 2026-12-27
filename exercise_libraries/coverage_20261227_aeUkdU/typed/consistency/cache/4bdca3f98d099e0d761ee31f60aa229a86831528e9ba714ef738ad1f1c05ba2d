@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "target",
+    "reason": "The curl is described as a hamstring isolation with a Nordic Curl Setup, but the execution cue 'curl back up using hamstrings' reverses the eccentric lowering phase into a concentric curl while the title and support define a Nordic eccentric."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  }
+}

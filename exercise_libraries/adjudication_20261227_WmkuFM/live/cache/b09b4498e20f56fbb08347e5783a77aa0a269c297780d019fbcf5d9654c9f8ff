@@ -1,0 +1,93 @@
+{
+  "M0": {
+    "position": "kneeling",
+    "elbows": "straight",
+    "contacts": ["worn", "hand_floor"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "hold",
+        "drivers": ["abs", "obliques", "lower_back", "gluteal"],
+        "braces": ["shoulders"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["abs", "obliques", "lower_back", "gluteal"],
+        "braces": ["shoulders"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["abs", "obliques", "lower_back", "gluteal"],
+        "braces": ["shoulders"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "seated",
+    "elbows": "straight",
+    "contacts": ["worn", "bench", "hand_floor"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["triceps"],
+        "braces": ["deltoids", "chest"]
+      },
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["triceps"],
+        "braces": ["deltoids", "chest"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "split",
+    "elbows": "unknown",
+    "contacts": ["worn", "bench", "foot_floor"],
+    "phases": [
+      {
+        "position": "split",
+        "elbows": "unknown",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal", "hamstring"],
+        "braces": ["abs", "obliques", "lower_back"]
+      },
+      {
+        "position": "split",
+        "elbows": "unknown",
+        "action": "raise",
+        "drivers": ["quadriceps", "gluteal", "hamstring"],
+        "braces": ["abs", "obliques", "lower_back"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "kneeling",
+    "elbows": "unknown",
+    "contacts": ["worn", "knee_anchor"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "unknown",
+        "action": "lower",
+        "drivers": ["hamstring", "gluteal", "lower_back", "abs"],
+        "braces": []
+      },
+      {
+        "position": "kneeling",
+        "elbows": "unknown",
+        "action": "pull",
+        "drivers": ["hamstring", "gluteal", "lower_back", "abs"],
+        "braces": []
+      }
+    ]
+  }
+}

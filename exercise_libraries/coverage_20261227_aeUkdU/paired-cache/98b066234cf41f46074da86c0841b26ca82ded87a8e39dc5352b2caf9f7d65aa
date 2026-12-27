@@ -1,0 +1,1 @@
+{"M0": {"setupCue": "Reject: declares LOW pulley setup but gear capabilities list only HIGH_PULLEY; no low-pulley capability and no rope/handle selection specified as required attachment despite available attachments.", "executionCue": "ok"}}

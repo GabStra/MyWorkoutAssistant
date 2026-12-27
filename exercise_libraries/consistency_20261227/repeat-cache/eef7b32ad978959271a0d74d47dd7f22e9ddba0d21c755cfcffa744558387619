@@ -1,0 +1,14 @@
+{
+  "fields": {},
+  "slots": {
+    "M0": {
+    "supportHands": "none",
+    "otherHands": "none",
+    "timing": "same_contact",
+    "torso": "changing",
+    "workingArm": "neither",
+    "assistance": "absent",
+    "driver": "hip"
+    }
+  }
+}

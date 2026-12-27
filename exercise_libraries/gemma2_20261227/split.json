@@ -1,0 +1,180 @@
+[
+  {
+    "id": "I01",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I01",
+    "kind": "invalid",
+    "findings": [
+      "right elbow joint during effort — perform flex vs perform extend.",
+      "right elbow joint during return — perform extend vs perform flex."
+    ]
+  },
+  {
+    "id": "I02",
+    "kind": "valid",
+    "findings": [
+      "left elbow angle during start — perform bent vs perform straight."
+    ]
+  },
+  {
+    "id": "I02",
+    "kind": "invalid",
+    "findings": []
+  },
+  {
+    "id": "I03",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I03",
+    "kind": "invalid",
+    "findings": []
+  },
+  {
+    "id": "I04",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I04",
+    "kind": "invalid",
+    "findings": []
+  },
+  {
+    "id": "I05",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I05",
+    "kind": "invalid",
+    "findings": []
+  },
+  {
+    "id": "I06",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I06",
+    "kind": "invalid",
+    "findings": []
+  },
+  {
+    "id": "I07",
+    "kind": "valid",
+    "findings": [
+      "both hand support during throughout — perform bar vs perform floor."
+    ]
+  },
+  {
+    "id": "I07",
+    "kind": "invalid",
+    "findings": []
+  },
+  {
+    "id": "I08",
+    "kind": "valid",
+    "findings": [
+      "both elbow joint during effort — perform flex vs perform extend."
+    ]
+  },
+  {
+    "id": "I08",
+    "kind": "invalid",
+    "findings": [
+      "both elbow joint during effort — perform flex vs perform extend."
+    ]
+  },
+  {
+    "id": "I09",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I09",
+    "kind": "invalid",
+    "findings": []
+  },
+  {
+    "id": "I10",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I10",
+    "kind": "invalid",
+    "findings": [
+      "both load travel during return — perform down vs perform up."
+    ]
+  },
+  {
+    "id": "I11",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I11",
+    "kind": "invalid",
+    "findings": []
+  },
+  {
+    "id": "I12",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I12",
+    "kind": "invalid",
+    "findings": []
+  },
+  {
+    "id": "I13",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I13",
+    "kind": "invalid",
+    "findings": []
+  },
+  {
+    "id": "I14",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I14",
+    "kind": "invalid",
+    "findings": []
+  },
+  {
+    "id": "I15",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I15",
+    "kind": "invalid",
+    "findings": [
+      "both knee angle during start — perform bent vs perform straight.",
+      "both knee angle during throughout — avoid straight vs perform straight."
+    ]
+  },
+  {
+    "id": "I16",
+    "kind": "valid",
+    "findings": []
+  },
+  {
+    "id": "I16",
+    "kind": "invalid",
+    "findings": [
+      "both elbow angle during effort — perform straight vs perform bent."
+    ]
+  }
+]

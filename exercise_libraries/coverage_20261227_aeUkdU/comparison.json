@@ -1,0 +1,391 @@
+{
+  "baseline": {
+    "plans": {
+      "total": {
+        "slots": 564,
+        "offered": 340,
+        "repeated": 224,
+        "selected": 129,
+        "rendered": 52
+      },
+      "scopes": {
+        "Accessories": {
+          "slots": 31,
+          "offered": 18,
+          "repeated": 13,
+          "selected": 18,
+          "rendered": 8
+        },
+        "Barbell": {
+          "slots": 80,
+          "offered": 43,
+          "repeated": 37,
+          "selected": 16,
+          "rendered": 6
+        },
+        "Dumbbell Pair": {
+          "slots": 103,
+          "offered": 59,
+          "repeated": 44,
+          "selected": 37,
+          "rendered": 15
+        },
+        "Weight Vest": {
+          "slots": 26,
+          "offered": 14,
+          "repeated": 12,
+          "selected": 12,
+          "rendered": 2
+        },
+        "Cable": {
+          "slots": 160,
+          "offered": 109,
+          "repeated": 51,
+          "selected": 18,
+          "rendered": 9
+        },
+        "Dumbbell": {
+          "slots": 160,
+          "offered": 95,
+          "repeated": 65,
+          "selected": 27,
+          "rendered": 12
+        },
+        "Spin Bike": {
+          "slots": 4,
+          "offered": 2,
+          "repeated": 2,
+          "selected": 1,
+          "rendered": 0
+        }
+      }
+    },
+    "structured": {
+      "selected": 159,
+      "published": 155,
+      "complete": 130,
+      "passed": 136,
+      "review": 19,
+      "rejected": 0,
+      "passedComplete": 111
+    },
+    "broader": {
+      "selected": 145,
+      "published": 141,
+      "complete": 99,
+      "passed": 89,
+      "review": 52,
+      "rejected": 0,
+      "passedComplete": 53
+    },
+    "combined": {
+      "selected": 304,
+      "published": 296,
+      "complete": 229,
+      "passed": 225,
+      "review": 71,
+      "rejected": 0,
+      "passedComplete": 164
+    },
+    "historical": {
+      "all": {
+        "total": 540,
+        "matched": 164,
+        "passedComplete": 98
+      },
+      "original": {
+        "total": 304,
+        "matched": 145,
+        "passedComplete": 87
+      },
+      "later": {
+        "total": 236,
+        "matched": 19,
+        "passedComplete": 11
+      }
+    }
+  },
+  "candidate": {
+    "plans": {
+      "total": {
+        "slots": 564,
+        "offered": 406,
+        "repeated": 158,
+        "selected": 149,
+        "rendered": 57
+      },
+      "scopes": {
+        "Accessories": {
+          "slots": 31,
+          "offered": 18,
+          "repeated": 13,
+          "selected": 18,
+          "rendered": 8
+        },
+        "Barbell": {
+          "slots": 80,
+          "offered": 43,
+          "repeated": 37,
+          "selected": 16,
+          "rendered": 5
+        },
+        "Dumbbell Pair": {
+          "slots": 103,
+          "offered": 59,
+          "repeated": 44,
+          "selected": 35,
+          "rendered": 14
+        },
+        "Weight Vest": {
+          "slots": 26,
+          "offered": 14,
+          "repeated": 12,
+          "selected": 12,
+          "rendered": 2
+        },
+        "Cable": {
+          "slots": 160,
+          "offered": 160,
+          "repeated": 0,
+          "selected": 42,
+          "rendered": 17
+        },
+        "Dumbbell": {
+          "slots": 160,
+          "offered": 110,
+          "repeated": 50,
+          "selected": 25,
+          "rendered": 11
+        },
+        "Spin Bike": {
+          "slots": 4,
+          "offered": 2,
+          "repeated": 2,
+          "selected": 1,
+          "rendered": 0
+        }
+      }
+    },
+    "structured": {
+      "selected": 164,
+      "published": 159,
+      "complete": 159,
+      "passed": 135,
+      "review": 24,
+      "rejected": 0,
+      "passedComplete": 135
+    },
+    "broader": {
+      "selected": 145,
+      "published": 137,
+      "complete": 137,
+      "passed": 91,
+      "review": 45,
+      "rejected": 1,
+      "passedComplete": 91
+    },
+    "combined": {
+      "selected": 309,
+      "published": 296,
+      "complete": 296,
+      "passed": 226,
+      "review": 69,
+      "rejected": 1,
+      "passedComplete": 226
+    },
+    "historical": {
+      "all": {
+        "total": 540,
+        "matched": 160,
+        "passedComplete": 128
+      },
+      "original": {
+        "total": 304,
+        "matched": 137,
+        "passedComplete": 112
+      },
+      "later": {
+        "total": 236,
+        "matched": 23,
+        "passedComplete": 16
+      }
+    }
+  },
+  "sharedSetups": 217,
+  "onSharedSetups": {
+    "complete": {
+      "gained": 47,
+      "lost": 0
+    },
+    "passed": {
+      "gained": 10,
+      "lost": 15
+    },
+    "ready": {
+      "gained": 47,
+      "lost": 8
+    }
+  },
+  "gained": [
+    "Barbell Atlas Stone Lift",
+    "Barbell Behind-the-Back Deadlift",
+    "Barbell Conventional Deadlift with Deficit",
+    "Barbell Cossack Squat",
+    "Barbell Coulter Walks",
+    "Barbell Front Rack Carry",
+    "Barbell Front Rack Lunge",
+    "Barbell Landmine Press",
+    "Barbell Landmine Row",
+    "Barbell Landmine Squat",
+    "Barbell Overhead Carry",
+    "Barbell Overhead Lunge",
+    "Barbell Pistol Squat",
+    "Barbell Reverse Grip Row",
+    "Barbell Sissy Squat",
+    "Barbell Snatch-Grip Deadlift",
+    "Barbell Step-Up",
+    "Barbell Suitcase Carry",
+    "Barbell Zercher Good Morning",
+    "Barbell Zercher Squat",
+    "Bench Reverse Hyperextension",
+    "Cable Bulgarian Split Squat",
+    "Cable Deadlift",
+    "Cable External Rotation",
+    "Cable Glute Kickback",
+    "Cable Hip Abduction",
+    "Cable Hip Thrust",
+    "Cable Incline Single-Arm Pulldown",
+    "Cable Kickback",
+    "Cable Knee Extension",
+    "Cable Leg Curl",
+    "Cable Lunge",
+    "Cable Overhead Rope Triceps Extension",
+    "Cable Overhead Squat",
+    "Cable Reverse Crunch",
+    "Cable Reverse Rope Pushdown",
+    "Cable Romanian Deadlift",
+    "Cable Rope Lat Pulldown",
+    "Cable Rope Shrug",
+    "Cable Side Bend",
+    "Cable Standing Calf Raise",
+    "Cable Standing Hip Flexion",
+    "Cable Step-Up",
+    "Dumbbell Curtsy Lunge",
+    "Dumbbell Good Morning",
+    "Dumbbell Hip Hinge",
+    "Dumbbell Overhead Press",
+    "Dumbbell Reverse Fly",
+    "Dumbbell Romanian Deadlift and Shrug",
+    "Dumbbell Split Squat Curl",
+    "Dumbbell Split Squat and Shrug",
+    "Dumbbell Squat",
+    "Dumbbell Sumo Squat",
+    "Dumbbell Thruster",
+    "Dumbbell Triceps Kickback",
+    "Dumbbell Wrist Curl",
+    "Incline Seated Single-Arm Cable Chest Press",
+    "Kneeling Cable Rope Press",
+    "Seated Cable Lat Pulldown",
+    "Seated Cable Rope Chest Press",
+    "Seated Single-Arm Cable Rear Delt Fly",
+    "Single-Arm Cable Lateral Raise",
+    "Single-Arm Cable Scapular Elevation",
+    "Single-Arm Dumbbell Hollow-Body Floor Press",
+    "Single-Arm Dumbbell Incline Curl",
+    "Single-Arm Dumbbell Lying External Rotation",
+    "Single-Arm Dumbbell Lying Reverse Fly",
+    "Single-Arm Dumbbell Preacher Curl",
+    "Single-Arm Dumbbell Prone Y-Raise",
+    "Single-Arm Dumbbell Romanian Deadlift",
+    "Single-Arm Dumbbell Seated Overhead Triceps Extension",
+    "Single-Arm Dumbbell Weighted Crunch",
+    "Single-Dumbbell Elevated Step-Up",
+    "Single-Dumbbell Single-Leg Deadlift to Bench Step",
+    "Single-Dumbbell Single-Leg Hip Thrust",
+    "Standing Cable Rope Press",
+    "Weighted Vest Goblet Squat",
+    "Weighted Vest Single-Arm Dumbbell Overhead Press",
+    "Weighted Vest Single-Arm Dumbbell Row"
+  ],
+  "lost": [
+    "Barbell Bench Pull",
+    "Barbell Box Squat",
+    "Barbell Bulgarian Split Squat",
+    "Barbell Incline Front Raise",
+    "Barbell Kang Squat",
+    "Barbell Overhead Squat",
+    "Barbell Push-Up",
+    "Barbell Reverse Wrist Curl",
+    "Barbell Rollout",
+    "Barbell Rollout From Incline",
+    "Barbell Romanian Deadlift to Shrug",
+    "Barbell Seal Row",
+    "Barbell Thruster",
+    "Barbell Upright Row",
+    "Barbell Wrist Curl",
+    "Barbell Zercher Squat",
+    "Cable Bent-Over Row",
+    "Cable Calf Press",
+    "Cable Concentration Curl",
+    "Cable Flat Bench Press",
+    "Cable High Pull",
+    "Cable Hip Extension",
+    "Cable Hip Flexion",
+    "Cable Incline Bench Press",
+    "Cable Lat Pulldown",
+    "Cable Lying Triceps Extension",
+    "Cable Overhead External Rotation",
+    "Cable Overhead Pull-Apart",
+    "Cable Overhead Triceps Extension",
+    "Cable Preacher Curl",
+    "Cable Pullover",
+    "Cable Rear Delt Row",
+    "Cable Romainian Deadlift",
+    "Cable Rope Hip Abduction",
+    "Cable Rope Hip Adduction",
+    "Cable Seated Shoulder Internal Rotation",
+    "Cable Shoulder Press",
+    "Cable Shrug",
+    "Cable Single-Arm Chest Press",
+    "Cable Standing Hip Abduction",
+    "Dumbbell Burpee",
+    "Dumbbell Chest Supported Row",
+    "Dumbbell Curl to Overhead Press",
+    "Dumbbell Deadlift to Shrug",
+    "Dumbbell Floor Fly",
+    "Dumbbell Reverse Fly",
+    "Dumbbell Reverse Wrist Curl",
+    "Dumbbell Rotation Curl",
+    "Dumbbell Single-Leg Deadlift",
+    "Dumbbell Split Squat to Shrug",
+    "Dumbbell Standing Calf Raise",
+    "Dumbbell Wrist Curl",
+    "Kneeling Cable Single-Arm Triceps Extension",
+    "Single-Arm Cable Lat Pulldown",
+    "Single-Arm Cable Shrug",
+    "Single-Arm Dumbbell Bulgarian Split Squat",
+    "Single-Arm Dumbbell Chest Supported Row",
+    "Single-Arm Dumbbell Floor Fly",
+    "Single-Arm Dumbbell Hip Thrust",
+    "Single-Arm Dumbbell Overhead Triceps Extension",
+    "Single-Arm Dumbbell Plank Row",
+    "Single-Arm Dumbbell Prone Horizontal Shoulder Abduction",
+    "Single-Arm Dumbbell Prone Row",
+    "Single-Arm Dumbbell Prone Scapular Retraction",
+    "Single-Arm Dumbbell Renegade Row",
+    "Single-Arm Dumbbell Reverse Fly",
+    "Single-Arm Dumbbell Rotation Curl",
+    "Single-Arm Dumbbell Side-Lying External Rotation",
+    "Single-Arm Dumbbell Side-Lying Floor Press",
+    "Single-Arm Dumbbell Step-Up",
+    "Single-Arm Dumbbell Suitcase Carry",
+    "Single-Arm Dumbbell Wrist Flexion",
+    "Single-Dumbbell Reverse Wrist Curl",
+    "Single-Dumbbell Step-Up",
+    "Two-Handed Dumbbell Prone Incline Row",
+    "Two-Handed Dumbbell Seated Incline Bench Overhead Press",
+    "Two-Handed Incline Dumbbell Bench Press",
+    "Weighted Vest Calf Raise on Step",
+    "Weighted Vest Squat Rack Dip"
+  ]
+}

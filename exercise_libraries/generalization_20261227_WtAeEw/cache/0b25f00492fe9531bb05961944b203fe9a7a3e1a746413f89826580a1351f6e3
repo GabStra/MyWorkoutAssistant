@@ -1,0 +1,80 @@
+{
+  "M0": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "vertical",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "floor",
+    "working": "translate",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "free"
+  },
+  "M1": {
+    "segment": "thigh",
+    "joint": "multiple",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "floor",
+    "working": "translate",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "free"
+  },
+  "M2": {
+    "segment": "thigh",
+    "joint": "hip",
+    "axis": "oblique",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "floor",
+    "working": "translate",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M3": {
+    "segment": "trunk",
+    "joint": "trunk",
+    "axis": "horizontal",
+    "mode": "brace",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "floor",
+    "working": "stationary",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "floor"
+  },
+  "M4": {
+    "segment": "upper_arm",
+    "joint": "elbow",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "floor",
+    "working": "translate",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M5": {
+    "segment": "thigh",
+    "joint": "multiple",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "floor",
+    "working": "translate",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "free"
+  }
+}

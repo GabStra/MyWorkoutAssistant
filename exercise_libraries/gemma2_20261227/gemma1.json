@@ -1,0 +1,1916 @@
+{
+  "summary": {
+    "whole": {
+      "hits": 72,
+      "errors": {
+        "previous": 5,
+        "blind": 5,
+        "wording": 7
+      },
+      "first": 8,
+      "top4": 16,
+      "union": 19
+    },
+    "relations": {
+      "hits": 71,
+      "errors": {
+        "previous": 9,
+        "blind": 8,
+        "wording": 25
+      },
+      "first": 9,
+      "top4": 14,
+      "union": 19
+    },
+    "combined": {
+      "hits": 72,
+      "errors": {
+        "previous": 8,
+        "blind": 7,
+        "wording": 18
+      },
+      "first": 10,
+      "top4": 16,
+      "union": 19
+    },
+    "hybrid": {
+      "hits": 71,
+      "errors": {
+        "previous": 9,
+        "blind": 5,
+        "wording": 8
+      },
+      "first": 10,
+      "top4": 16,
+      "union": 19
+    }
+  },
+  "records": {
+    "previous": [
+      {
+        "id": "R01",
+        "relation": "arm travel",
+        "margins": {
+          "whole": 0.005881190299987793,
+          "relations": 0.011071383953094482,
+          "combined": 0.008476316928863525,
+          "hybrid": -0.011662669349134847
+        }
+      },
+      {
+        "id": "R02",
+        "relation": "arm travel",
+        "margins": {
+          "whole": 0.0010905265808105469,
+          "relations": 0.0021179914474487305,
+          "combined": 0.0016041994094848633,
+          "hybrid": 0.01863438622993341
+        }
+      },
+      {
+        "id": "R03",
+        "relation": "arm travel",
+        "margins": {
+          "whole": 0.009639322757720947,
+          "relations": 0.009679734706878662,
+          "combined": 0.009659528732299805,
+          "hybrid": 0.04323616070238501
+        }
+      },
+      {
+        "id": "R04",
+        "relation": "arm travel",
+        "margins": {
+          "whole": -0.0036185383796691895,
+          "relations": 0.007820487022399902,
+          "combined": 0.0021009445190429688,
+          "hybrid": -0.0036185383796691895
+        }
+      },
+      {
+        "id": "R05",
+        "relation": "support contact",
+        "margins": {
+          "whole": 0.005490243434906006,
+          "relations": -0.009705960750579834,
+          "combined": -0.002107858657836914,
+          "hybrid": 0.013219712033939901
+        }
+      },
+      {
+        "id": "R06",
+        "relation": "support contact",
+        "margins": {
+          "whole": 0.012103378772735596,
+          "relations": -0.0022592544555664062,
+          "combined": 0.004922032356262207,
+          "hybrid": 0.03770724350703514
+        }
+      },
+      {
+        "id": "R07",
+        "relation": "support contact",
+        "margins": {
+          "whole": -0.0035185813903808594,
+          "relations": 0.013089418411254883,
+          "combined": 0.004785418510437012,
+          "hybrid": -0.008064035935835268
+        }
+      },
+      {
+        "id": "R08",
+        "relation": "support contact",
+        "margins": {
+          "whole": 0.002943575382232666,
+          "relations": 0.027897357940673828,
+          "combined": 0.01542043685913086,
+          "hybrid": 0.002943575382232666
+        }
+      },
+      {
+        "id": "R09",
+        "relation": "landmark",
+        "margins": {
+          "whole": 0.002112746238708496,
+          "relations": 0.025415420532226562,
+          "combined": 0.01376408338546753,
+          "hybrid": 0.002112746238708496
+        }
+      },
+      {
+        "id": "R10",
+        "relation": "landmark",
+        "margins": {
+          "whole": 0.004031956195831299,
+          "relations": -0.0548626184463501,
+          "combined": -0.02541530132293701,
+          "hybrid": -0.015575886941423756
+        }
+      },
+      {
+        "id": "R11",
+        "relation": "landmark",
+        "margins": {
+          "whole": 0.0035227537155151367,
+          "relations": -0.012705683708190918,
+          "combined": -0.004591464996337891,
+          "hybrid": -0.02028677009400881
+        }
+      },
+      {
+        "id": "R12",
+        "relation": "landmark",
+        "margins": {
+          "whole": 0.006752192974090576,
+          "relations": -0.029621124267578125,
+          "combined": -0.011434435844421387,
+          "hybrid": 0.02598296220485974
+        }
+      },
+      {
+        "id": "R13",
+        "relation": "grip",
+        "margins": {
+          "whole": 0.004269719123840332,
+          "relations": -0.005897819995880127,
+          "combined": -0.0008140802383422852,
+          "hybrid": 0.004269719123840332
+        }
+      },
+      {
+        "id": "R14",
+        "relation": "grip",
+        "margins": {
+          "whole": 0.006437242031097412,
+          "relations": 0.0020467042922973633,
+          "combined": 0.004242002964019775,
+          "hybrid": 0.006437242031097412
+        }
+      },
+      {
+        "id": "R15",
+        "relation": "grip",
+        "margins": {
+          "whole": -0.00433582067489624,
+          "relations": -0.00199049711227417,
+          "combined": -0.003163158893585205,
+          "hybrid": -0.00433582067489624
+        }
+      },
+      {
+        "id": "R16",
+        "relation": "joint direction",
+        "margins": {
+          "whole": 0.0009338259696960449,
+          "relations": 0.028840065002441406,
+          "combined": 0.014886975288391113,
+          "hybrid": 0.0009338259696960449
+        }
+      },
+      {
+        "id": "R17",
+        "relation": "joint direction",
+        "margins": {
+          "whole": -0.0008568167686462402,
+          "relations": -0.018679261207580566,
+          "combined": -0.009768068790435791,
+          "hybrid": -0.0008568167686462402
+        }
+      },
+      {
+        "id": "R18",
+        "relation": "joint direction",
+        "margins": {
+          "whole": -0.001258254051208496,
+          "relations": -0.015841186046600342,
+          "combined": -0.008549690246582031,
+          "hybrid": -0.001258254051208496
+        }
+      },
+      {
+        "id": "R19",
+        "relation": "posture",
+        "margins": {
+          "whole": 0.002363264560699463,
+          "relations": 0.01052767038345337,
+          "combined": 0.006445467472076416,
+          "hybrid": -0.02442244972501495
+        }
+      },
+      {
+        "id": "R20",
+        "relation": "posture",
+        "margins": {
+          "whole": 0.04571974277496338,
+          "relations": 0.012322187423706055,
+          "combined": 0.029020965099334717,
+          "hybrid": 0.050396613523262745
+        }
+      }
+    ],
+    "blind": [
+      {
+        "id": "G01",
+        "relation": "support",
+        "margins": {
+          "whole": 0.07546699047088623,
+          "relations": 0.03454071283340454,
+          "combined": 0.055003821849823,
+          "hybrid": 0.09364880865270453
+        }
+      },
+      {
+        "id": "G02",
+        "relation": "support",
+        "margins": {
+          "whole": -0.01025456190109253,
+          "relations": 0.007166922092437744,
+          "combined": -0.0015438199043273926,
+          "hybrid": 0.005347760305003169
+        }
+      },
+      {
+        "id": "G03",
+        "relation": "support",
+        "margins": {
+          "whole": 0.0018892884254455566,
+          "relations": -0.009923756122589111,
+          "combined": -0.004017233848571777,
+          "hybrid": 0.0018892884254455566
+        }
+      },
+      {
+        "id": "G04",
+        "relation": "support",
+        "margins": {
+          "whole": 0.0037706494331359863,
+          "relations": 0.03455245494842529,
+          "combined": 0.019161522388458252,
+          "hybrid": 0.0037706494331359863
+        }
+      },
+      {
+        "id": "G05",
+        "relation": "support",
+        "margins": {
+          "whole": 0.0269891619682312,
+          "relations": -0.002785205841064453,
+          "combined": 0.012102007865905762,
+          "hybrid": 0.0269891619682312
+        }
+      },
+      {
+        "id": "G06",
+        "relation": "support",
+        "margins": {
+          "whole": 0.029047250747680664,
+          "relations": 0.038042306900024414,
+          "combined": 0.03354477882385254,
+          "hybrid": 0.04865509388493572
+        }
+      },
+      {
+        "id": "G07",
+        "relation": "direction",
+        "margins": {
+          "whole": 0.0019360184669494629,
+          "relations": -0.002836167812347412,
+          "combined": -0.0004500746726989746,
+          "hybrid": 0.020117836648767762
+        }
+      },
+      {
+        "id": "G08",
+        "relation": "direction",
+        "margins": {
+          "whole": 0.011168479919433594,
+          "relations": 0.03317993879318237,
+          "combined": 0.022174179553985596,
+          "hybrid": 0.032482246516219004
+        }
+      },
+      {
+        "id": "G09",
+        "relation": "direction",
+        "margins": {
+          "whole": 0.00951153039932251,
+          "relations": 0.018504679203033447,
+          "combined": 0.014008045196533203,
+          "hybrid": 0.00951153039932251
+        }
+      },
+      {
+        "id": "G10",
+        "relation": "direction",
+        "margins": {
+          "whole": -0.007757604122161865,
+          "relations": -0.0386805534362793,
+          "combined": -0.023219048976898193,
+          "hybrid": -0.007757604122161865
+        }
+      },
+      {
+        "id": "G11",
+        "relation": "direction",
+        "margins": {
+          "whole": -0.0005854368209838867,
+          "relations": -0.0048337578773498535,
+          "combined": -0.002709627151489258,
+          "hybrid": -0.004962541198088255
+        }
+      },
+      {
+        "id": "G12",
+        "relation": "direction",
+        "margins": {
+          "whole": 0.0026535987854003906,
+          "relations": 0.012627005577087402,
+          "combined": 0.0076403021812438965,
+          "hybrid": -0.015528219396417908
+        }
+      },
+      {
+        "id": "G13",
+        "relation": "joint",
+        "margins": {
+          "whole": -0.001212477684020996,
+          "relations": 0.01825660467147827,
+          "combined": 0.00852203369140625,
+          "hybrid": 0.008391363852593647
+        }
+      },
+      {
+        "id": "G14",
+        "relation": "joint",
+        "margins": {
+          "whole": 0.0050506591796875,
+          "relations": 0.009624004364013672,
+          "combined": 0.007337331771850586,
+          "hybrid": 0.0050506591796875
+        }
+      },
+      {
+        "id": "G15",
+        "relation": "joint",
+        "margins": {
+          "whole": 0.016909241676330566,
+          "relations": 0.029117465019226074,
+          "combined": 0.02301335334777832,
+          "hybrid": -0.0064693405257811865
+        }
+      },
+      {
+        "id": "G16",
+        "relation": "joint",
+        "margins": {
+          "whole": 0.008743882179260254,
+          "relations": 0.010677635669708252,
+          "combined": 0.009710729122161865,
+          "hybrid": 0.02810262386105089
+        }
+      },
+      {
+        "id": "G17",
+        "relation": "joint",
+        "margins": {
+          "whole": 0.008158981800079346,
+          "relations": 0.009466409683227539,
+          "combined": 0.008812665939331055,
+          "hybrid": 0.008158981800079346
+        }
+      },
+      {
+        "id": "G18",
+        "relation": "joint",
+        "margins": {
+          "whole": 0.0001537799835205078,
+          "relations": -0.03801274299621582,
+          "combined": -0.018929481506347656,
+          "hybrid": 0.0409701065141328
+        }
+      },
+      {
+        "id": "G19",
+        "relation": "resistance",
+        "margins": {
+          "whole": 0.044015705585479736,
+          "relations": 0.018320798873901367,
+          "combined": 0.031168222427368164,
+          "hybrid": 0.05195221352198787
+        }
+      },
+      {
+        "id": "G20",
+        "relation": "resistance",
+        "margins": {
+          "whole": 0.02204906940460205,
+          "relations": -0.017969131469726562,
+          "combined": 0.0020399093627929688,
+          "hybrid": 0.06543024962788757
+        }
+      },
+      {
+        "id": "G21",
+        "relation": "resistance",
+        "margins": {
+          "whole": 0.1085900068283081,
+          "relations": 0.08353650569915771,
+          "combined": 0.09606325626373291,
+          "hybrid": 0.13196858903041986
+        }
+      },
+      {
+        "id": "G22",
+        "relation": "resistance",
+        "margins": {
+          "whole": 0.04254096746444702,
+          "relations": 0.06881380081176758,
+          "combined": 0.05567741394042969,
+          "hybrid": 0.08370734825346926
+        }
+      },
+      {
+        "id": "G23",
+        "relation": "resistance",
+        "margins": {
+          "whole": -0.0025551319122314453,
+          "relations": -0.0035777688026428223,
+          "combined": -0.0030664801597595215,
+          "hybrid": -0.0025551319122314453
+        }
+      },
+      {
+        "id": "G24",
+        "relation": "resistance",
+        "margins": {
+          "whole": 0.005085468292236328,
+          "relations": 0.03109145164489746,
+          "combined": 0.018088459968566895,
+          "hybrid": 0.009471433204517155
+        }
+      }
+    ],
+    "wording": [
+      {
+        "id": "a2",
+        "relation": null,
+        "margins": {
+          "whole": 0.002229750156402588,
+          "relations": 0.007044672966003418,
+          "combined": 0.004637241363525391,
+          "hybrid": 0.021515059288563565
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a5",
+        "relation": null,
+        "margins": {
+          "whole": 0.01431429386138916,
+          "relations": 0.0017307400703430176,
+          "combined": 0.008022546768188477,
+          "hybrid": 0.04799605925047157
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a6",
+        "relation": null,
+        "margins": {
+          "whole": 0.00031107664108276367,
+          "relations": -0.0004908442497253418,
+          "combined": -8.988380432128906e-05,
+          "hybrid": 0.00031107664108276367
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a7",
+        "relation": null,
+        "margins": {
+          "whole": 0.07892107963562012,
+          "relations": -0.011246144771575928,
+          "combined": 0.03383749723434448,
+          "hybrid": 0.12592962664416696
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a13",
+        "relation": null,
+        "margins": {
+          "whole": 0.007197678089141846,
+          "relations": -0.00971299409866333,
+          "combined": -0.0012576580047607422,
+          "hybrid": 0.013258284149747945
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a16",
+        "relation": null,
+        "margins": {
+          "whole": 0.002521038055419922,
+          "relations": 0.003549814224243164,
+          "combined": 0.003035426139831543,
+          "hybrid": 0.026426761961143796
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a18",
+        "relation": null,
+        "margins": {
+          "whole": 0.001456618309020996,
+          "relations": 0.027845263481140137,
+          "combined": 0.014650940895080566,
+          "hybrid": -0.006078842683886698
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a19",
+        "relation": null,
+        "margins": {
+          "whole": 0.06345349550247192,
+          "relations": 0.05940526723861694,
+          "combined": 0.061429381370544434,
+          "hybrid": 0.12259983696588672
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a23",
+        "relation": null,
+        "margins": {
+          "whole": 0.02407240867614746,
+          "relations": -0.00902092456817627,
+          "combined": 0.00752568244934082,
+          "hybrid": 0.09366460725770787
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a25",
+        "relation": null,
+        "margins": {
+          "whole": 0.015490531921386719,
+          "relations": -0.031325697898864746,
+          "combined": -0.007917523384094238,
+          "hybrid": 0.05993497636583123
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a32",
+        "relation": null,
+        "margins": {
+          "whole": 0.017997920513153076,
+          "relations": -0.04913485050201416,
+          "combined": -0.015568435192108154,
+          "hybrid": 0.026419906328756015
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a36",
+        "relation": null,
+        "margins": {
+          "whole": 0.0015755295753479004,
+          "relations": 0.0015160441398620605,
+          "combined": 0.0015457868576049805,
+          "hybrid": 0.055421683421501555
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a37",
+        "relation": null,
+        "margins": {
+          "whole": 0.026332616806030273,
+          "relations": 0.019176483154296875,
+          "combined": 0.022754549980163574,
+          "hybrid": 0.050768707031594085
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a38",
+        "relation": null,
+        "margins": {
+          "whole": 0.02309870719909668,
+          "relations": 0.0479467511177063,
+          "combined": 0.0355226993560791,
+          "hybrid": 0.03067446477485425
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a39",
+        "relation": null,
+        "margins": {
+          "whole": -0.001128852367401123,
+          "relations": -0.0011414885520935059,
+          "combined": -0.0011351704597473145,
+          "hybrid": 0.006406608625506571
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a44",
+        "relation": null,
+        "margins": {
+          "whole": 0.0029304027557373047,
+          "relations": 0.02229130268096924,
+          "combined": 0.012610852718353271,
+          "hybrid": 0.02712882985797549
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a45",
+        "relation": null,
+        "margins": {
+          "whole": 0.009432554244995117,
+          "relations": 0.04225367307662964,
+          "combined": 0.025843143463134766,
+          "hybrid": 0.039892324359937614
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a46",
+        "relation": null,
+        "margins": {
+          "whole": 0.0026847124099731445,
+          "relations": -0.013915419578552246,
+          "combined": -0.005615353584289551,
+          "hybrid": 0.04272800245326325
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a53",
+        "relation": null,
+        "margins": {
+          "whole": 0.004740476608276367,
+          "relations": 0.012043893337249756,
+          "combined": 0.00839221477508545,
+          "hybrid": 0.004740476608276367
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a54",
+        "relation": null,
+        "margins": {
+          "whole": 0.013415932655334473,
+          "relations": 0.0628279447555542,
+          "combined": 0.038121938705444336,
+          "hybrid": 0.04553110430538987
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": false
+        }
+      },
+      {
+        "id": "a56",
+        "relation": null,
+        "margins": {
+          "whole": 0.0185391902923584,
+          "relations": 0.06602215766906738,
+          "combined": 0.04228067398071289,
+          "hybrid": 0.045205856959025015
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a65",
+        "relation": null,
+        "margins": {
+          "whole": 0.013956308364868164,
+          "relations": -0.021440744400024414,
+          "combined": -0.003742218017578125,
+          "hybrid": 0.0454279395705417
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a67",
+        "relation": null,
+        "margins": {
+          "whole": 0.01028740406036377,
+          "relations": 0.029761970043182373,
+          "combined": 0.02002471685409546,
+          "hybrid": 0.017225424411890344
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "a70",
+        "relation": null,
+        "margins": {
+          "whole": 0.00659489631652832,
+          "relations": -0.0006632804870605469,
+          "combined": 0.0029658079147338867,
+          "hybrid": 0.00659489631652832
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b2",
+        "relation": null,
+        "margins": {
+          "whole": 0.003002464771270752,
+          "relations": 0.0066484808921813965,
+          "combined": 0.004825472831726074,
+          "hybrid": -0.04047579609829466
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b5",
+        "relation": null,
+        "margins": {
+          "whole": 0.009669840335845947,
+          "relations": 0.05664348602294922,
+          "combined": 0.03315669298171997,
+          "hybrid": 0.038655347582222666
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b6",
+        "relation": null,
+        "margins": {
+          "whole": -0.0014003515243530273,
+          "relations": 0.003290534019470215,
+          "combined": 0.0009450912475585938,
+          "hybrid": -0.0014003515243530273
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b7",
+        "relation": null,
+        "margins": {
+          "whole": 0.08411425352096558,
+          "relations": 0.007270872592926025,
+          "combined": 0.0456925630569458,
+          "hybrid": 0.10604407808236904
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b13",
+        "relation": null,
+        "margins": {
+          "whole": 0.006937086582183838,
+          "relations": 0.02084052562713623,
+          "combined": 0.013888776302337646,
+          "hybrid": 0.013217279818898753
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b16",
+        "relation": null,
+        "margins": {
+          "whole": 0.0011861324310302734,
+          "relations": 0.0033240318298339844,
+          "combined": 0.002255082130432129,
+          "hybrid": 0.0011861324310302734
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b18",
+        "relation": null,
+        "margins": {
+          "whole": 0.00017911195755004883,
+          "relations": 0.026050925254821777,
+          "combined": 0.013114988803863525,
+          "hybrid": -0.005263558579460037
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b19",
+        "relation": null,
+        "margins": {
+          "whole": 0.06288957595825195,
+          "relations": 0.021629691123962402,
+          "combined": 0.04225963354110718,
+          "hybrid": 0.11313112185197172
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b23",
+        "relation": null,
+        "margins": {
+          "whole": 0.023523569107055664,
+          "relations": 0.005424916744232178,
+          "combined": 0.014474213123321533,
+          "hybrid": 0.09400229251131087
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b25",
+        "relation": null,
+        "margins": {
+          "whole": 0.014944732189178467,
+          "relations": -0.0642310380935669,
+          "combined": -0.024643123149871826,
+          "hybrid": 0.028242604529604032
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b32",
+        "relation": null,
+        "margins": {
+          "whole": 0.004970967769622803,
+          "relations": 0.05923449993133545,
+          "combined": 0.03210270404815674,
+          "hybrid": 0.010910869935939926
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b36",
+        "relation": null,
+        "margins": {
+          "whole": -0.00022089481353759766,
+          "relations": -0.025147080421447754,
+          "combined": -0.012683987617492676,
+          "hybrid": 0.05034890575626294
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b37",
+        "relation": null,
+        "margins": {
+          "whole": 0.02616298198699951,
+          "relations": 0.023203670978546143,
+          "combined": 0.02468329668045044,
+          "hybrid": 0.05148765731167493
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b38",
+        "relation": null,
+        "margins": {
+          "whole": 0.014353930950164795,
+          "relations": 0.04117429256439209,
+          "combined": 0.02776414155960083,
+          "hybrid": 0.02111721597431937
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b39",
+        "relation": null,
+        "margins": {
+          "whole": -0.00044035911560058594,
+          "relations": 0.017466843128204346,
+          "combined": 0.008513271808624268,
+          "hybrid": 0.004946846271604688
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b44",
+        "relation": null,
+        "margins": {
+          "whole": 0.0028237104415893555,
+          "relations": -0.06545907258987427,
+          "combined": -0.031317710876464844,
+          "hybrid": 0.023103430721309826
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b45",
+        "relation": null,
+        "margins": {
+          "whole": 0.008527815341949463,
+          "relations": 0.027642786502838135,
+          "combined": 0.018085360527038574,
+          "hybrid": 0.03423346050323972
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b46",
+        "relation": null,
+        "margins": {
+          "whole": 0.005975127220153809,
+          "relations": -0.014061033725738525,
+          "combined": -0.004042983055114746,
+          "hybrid": 0.011988078191476514
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b53",
+        "relation": null,
+        "margins": {
+          "whole": 0.0012246966361999512,
+          "relations": 0.05378854274749756,
+          "combined": 0.027506589889526367,
+          "hybrid": 0.0012246966361999512
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b54",
+        "relation": null,
+        "margins": {
+          "whole": 0.021410703659057617,
+          "relations": 0.054430365562438965,
+          "combined": 0.03792053461074829,
+          "hybrid": 0.021410703659057617
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b56",
+        "relation": null,
+        "margins": {
+          "whole": 0.014322936534881592,
+          "relations": 0.053766727447509766,
+          "combined": 0.034044861793518066,
+          "hybrid": 0.036101520926896
+        },
+        "hits": {
+          "whole": true,
+          "relations": false,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b65",
+        "relation": null,
+        "margins": {
+          "whole": 0.0129319429397583,
+          "relations": 0.01553124189376831,
+          "combined": 0.014231562614440918,
+          "hybrid": 0.03553081299625549
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b67",
+        "relation": null,
+        "margins": {
+          "whole": 0.01052004098892212,
+          "relations": 0.06165909767150879,
+          "combined": 0.036089539527893066,
+          "hybrid": 0.04692666037426507
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "b70",
+        "relation": null,
+        "margins": {
+          "whole": 0.007800459861755371,
+          "relations": -0.007914900779724121,
+          "combined": -5.7220458984375e-05,
+          "hybrid": 0.025998658059953605
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c2",
+        "relation": null,
+        "margins": {
+          "whole": 0.002305328845977783,
+          "relations": 0.01444464921951294,
+          "combined": 0.008375048637390137,
+          "hybrid": -0.011570711857074922
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c5",
+        "relation": null,
+        "margins": {
+          "whole": 0.010344743728637695,
+          "relations": 0.03480947017669678,
+          "combined": 0.022577106952667236,
+          "hybrid": 0.04245991537869309
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c6",
+        "relation": null,
+        "margins": {
+          "whole": -0.0034343600273132324,
+          "relations": -0.0022040605545043945,
+          "combined": -0.0028191804885864258,
+          "hybrid": -0.0034343600273132324
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c7",
+        "relation": null,
+        "margins": {
+          "whole": 0.06677383184432983,
+          "relations": -0.002916991710662842,
+          "combined": 0.031928420066833496,
+          "hybrid": 0.12427383184432994
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c13",
+        "relation": null,
+        "margins": {
+          "whole": 0.007661104202270508,
+          "relations": 0.0013234615325927734,
+          "combined": 0.004492282867431641,
+          "hybrid": 0.018231928726583302
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c16",
+        "relation": null,
+        "margins": {
+          "whole": -0.0004950165748596191,
+          "relations": -0.002204418182373047,
+          "combined": -0.0013496875762939453,
+          "hybrid": -0.0004950165748596191
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c18",
+        "relation": null,
+        "margins": {
+          "whole": 0.0007331967353820801,
+          "relations": 0.002073526382446289,
+          "combined": 0.0014033913612365723,
+          "hybrid": -0.006667358306245985
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c19",
+        "relation": null,
+        "margins": {
+          "whole": 0.04588717222213745,
+          "relations": -0.0015378594398498535,
+          "combined": 0.0221746563911438,
+          "hybrid": 0.09709490169073653
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c23",
+        "relation": null,
+        "margins": {
+          "whole": 0.023592710494995117,
+          "relations": -0.013313531875610352,
+          "combined": 0.005139589309692383,
+          "hybrid": 0.09621065684097108
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c25",
+        "relation": null,
+        "margins": {
+          "whole": 0.013588309288024902,
+          "relations": -0.05761289596557617,
+          "combined": -0.02201223373413086,
+          "hybrid": 0.028081062911213373
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c32",
+        "relation": null,
+        "margins": {
+          "whole": 0.0018097758293151855,
+          "relations": -0.0017372965812683105,
+          "combined": 3.62396240234375e-05,
+          "hybrid": 0.010988519790667839
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c36",
+        "relation": null,
+        "margins": {
+          "whole": 0.0005303621292114258,
+          "relations": -0.03221338987350464,
+          "combined": -0.01584148406982422,
+          "hybrid": 0.05655277109279688
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c37",
+        "relation": null,
+        "margins": {
+          "whole": 0.032086312770843506,
+          "relations": 0.0166243314743042,
+          "combined": 0.024355292320251465,
+          "hybrid": 0.05966251015836166
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c38",
+        "relation": null,
+        "margins": {
+          "whole": 0.04492741823196411,
+          "relations": 0.05982959270477295,
+          "combined": 0.05237853527069092,
+          "hybrid": 0.05391261907763023
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c39",
+        "relation": null,
+        "margins": {
+          "whole": -0.002367734909057617,
+          "relations": 0.04295670986175537,
+          "combined": 0.020294487476348877,
+          "hybrid": 0.005167726083850077
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c44",
+        "relation": null,
+        "margins": {
+          "whole": 0.0018895864486694336,
+          "relations": 0.001591801643371582,
+          "combined": 0.0017406940460205078,
+          "hybrid": 0.02416301194790149
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c45",
+        "relation": null,
+        "margins": {
+          "whole": 0.005142509937286377,
+          "relations": -0.006247460842132568,
+          "combined": -0.0005524754524230957,
+          "hybrid": 0.012974590137787567
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c46",
+        "relation": null,
+        "margins": {
+          "whole": 0.004942476749420166,
+          "relations": 0.01656550168991089,
+          "combined": 0.010753989219665527,
+          "hybrid": 0.046349169886118924
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c53",
+        "relation": null,
+        "margins": {
+          "whole": 0.0027374625205993652,
+          "relations": 0.06457608938217163,
+          "combined": 0.03365671634674072,
+          "hybrid": 0.0027374625205993652
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c54",
+        "relation": null,
+        "margins": {
+          "whole": 0.03674209117889404,
+          "relations": 0.014648020267486572,
+          "combined": 0.02569502592086792,
+          "hybrid": 0.06680684603550846
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c56",
+        "relation": null,
+        "margins": {
+          "whole": 0.02116525173187256,
+          "relations": 0.07284992933273315,
+          "combined": 0.047007620334625244,
+          "hybrid": 0.045973078426491565
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c65",
+        "relation": null,
+        "margins": {
+          "whole": 0.014623820781707764,
+          "relations": 0.040873169898986816,
+          "combined": 0.027748525142669678,
+          "hybrid": 0.038649794807681825
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c67",
+        "relation": null,
+        "margins": {
+          "whole": 0.004042208194732666,
+          "relations": 0.020193397998809814,
+          "combined": 0.01211780309677124,
+          "hybrid": 0.012123016275540799
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      },
+      {
+        "id": "c70",
+        "relation": null,
+        "margins": {
+          "whole": 0.004020094871520996,
+          "relations": -0.026400446891784668,
+          "combined": -0.011190176010131836,
+          "hybrid": 0.004020094871520996
+        },
+        "hits": {
+          "whole": true,
+          "relations": true,
+          "combined": true,
+          "hybrid": true
+        }
+      }
+    ]
+  },
+  "ranks": [
+    {
+      "group": "previous",
+      "pair": [
+        "10601db6-7156-508e-a9a9-779a94f5143f",
+        "24fd1933-173e-5699-84d2-ab504c056255"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 3,
+        "relations": 1,
+        "combined": 1,
+        "hybrid": 2
+      }
+    },
+    {
+      "group": "previous",
+      "pair": [
+        "15a53b3d-c557-5d39-bf67-5ef6d219f33d",
+        "9582ca0e-b5a4-5118-b365-9bc2343b6fa8"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 1,
+        "relations": 1,
+        "combined": 1,
+        "hybrid": 2
+      }
+    },
+    {
+      "group": "previous",
+      "pair": [
+        "2b2234dd-ffe4-58f5-af99-8d926be53417",
+        "be8fa0a9-8536-599a-84ed-726917b22206"
+      ],
+      "original": false,
+      "ranks": {
+        "whole": 1,
+        "relations": 1,
+        "combined": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "group": "previous",
+      "pair": [
+        "4d9e465f-8000-5035-a09e-8c0cf5c8213e",
+        "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 13,
+        "relations": 6,
+        "combined": 8,
+        "hybrid": 3
+      }
+    },
+    {
+      "group": "previous",
+      "pair": [
+        "59040a2d-3620-5e34-9316-702e8e5b6b04",
+        "9582ca0e-b5a4-5118-b365-9bc2343b6fa8"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 3,
+        "relations": 16,
+        "combined": 11,
+        "hybrid": 3
+      }
+    },
+    {
+      "group": "previous",
+      "pair": [
+        "97a1c991-64bd-53ec-8755-4795c9f6bcc6",
+        "934e16a1-e121-5388-928a-4803789347cd"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 2,
+        "relations": 1,
+        "combined": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "group": "previous",
+      "pair": [
+        "9cbf46b1-8fa3-5d11-a8e7-affbf201de12",
+        "302a5f53-5ff8-5483-8fb0-82d3e36d8597"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 1,
+        "relations": 1,
+        "combined": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "group": "previous",
+      "pair": [
+        "a3d833dc-87a4-5a24-9b7c-86b8a58eddba",
+        "254272fb-9ba6-5cca-9f7d-7c891c2d5752"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 4,
+        "relations": 6,
+        "combined": 4,
+        "hybrid": 1
+      }
+    },
+    {
+      "group": "previous",
+      "pair": [
+        "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+        "ef77866d-f758-5130-9861-26a2148c9778"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 3,
+        "relations": 2,
+        "combined": 2,
+        "hybrid": 2
+      }
+    },
+    {
+      "group": "previous",
+      "pair": [
+        "b06dd97d-a2b3-507c-aa17-70dee2df7e66",
+        "0cb43ef7-6664-59d8-9e82-69f9c56722d0"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 10,
+        "relations": 17,
+        "combined": 13,
+        "hybrid": 10
+      }
+    },
+    {
+      "group": "previous",
+      "pair": [
+        "b25de66d-1a21-5184-b68a-976ba1fcdcde",
+        "83647d03-636c-5fbe-aa91-93b316cbe15e"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 1,
+        "relations": 1,
+        "combined": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "group": "previous",
+      "pair": [
+        "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+        "6db89623-99c9-523a-91f1-5d3a1be768d9"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 6,
+        "relations": 7,
+        "combined": 4,
+        "hybrid": 11
+      }
+    },
+    {
+      "group": "previous",
+      "pair": [
+        "cddcb764-d4f9-5537-826d-53cc38d75ec6",
+        "046240bb-227d-56d3-900c-af3d2979c7dd"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 1,
+        "relations": 1,
+        "combined": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "group": "fresh",
+      "pair": [
+        "32046cee-9942-59f1-abfc-2a162abe6056",
+        "88a65600-ccbc-5ae4-86dd-7464f345eb86"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 2,
+        "relations": 4,
+        "combined": 4,
+        "hybrid": 1
+      }
+    },
+    {
+      "group": "fresh",
+      "pair": [
+        "6e23c777-9667-5e2e-9dac-1b2fdb53d1d7",
+        "217276ff-8702-5840-9b16-1bbd6b4212a6"
+      ],
+      "original": false,
+      "ranks": {
+        "whole": 1,
+        "relations": 1,
+        "combined": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "group": "fresh",
+      "pair": [
+        "8f3774f8-b14b-585a-a4cd-920525380030",
+        "d644523e-e9bd-588e-b18a-33c6d7743b39"
+      ],
+      "original": false,
+      "ranks": {
+        "whole": 2,
+        "relations": 2,
+        "combined": 2,
+        "hybrid": 1
+      }
+    },
+    {
+      "group": "fresh",
+      "pair": [
+        "ae84133a-c6b5-5628-a0a5-2356ffc22a85",
+        "d644523e-e9bd-588e-b18a-33c6d7743b39"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 1,
+        "relations": 1,
+        "combined": 1,
+        "hybrid": 2
+      }
+    },
+    {
+      "group": "holdout",
+      "pair": [
+        "949d65a0-8226-5ec4-b128-dafda490b8b1",
+        "14d2d664-f056-5433-b6ce-5e95beda6d65"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 1,
+        "relations": 2,
+        "combined": 1,
+        "hybrid": 1
+      }
+    },
+    {
+      "group": "live",
+      "pair": [
+        "c47bad1e-3b69-51b3-8185-b6b960ce8cd1",
+        "1ce4cd3b-034e-5d52-98ae-f612a456ca08"
+      ],
+      "original": true,
+      "ranks": {
+        "whole": 3,
+        "relations": 3,
+        "combined": 3,
+        "hybrid": 5
+      }
+    }
+  ]
+}

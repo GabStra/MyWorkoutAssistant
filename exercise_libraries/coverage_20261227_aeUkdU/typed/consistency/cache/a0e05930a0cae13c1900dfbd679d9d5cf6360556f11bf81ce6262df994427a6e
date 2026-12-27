@@ -1,0 +1,1 @@
+{"M0":{"issue":"none","reason":"The gear lists ADJUSTABLE_PULLEY, and a high pulley with an adjustable pulley supports lowering the pulley to a low position. The description's low-pulley setup is therefore deliverable without adding equipment; HIGH_PULLEY is a capability tag, not a restriction to high-only routing."}}

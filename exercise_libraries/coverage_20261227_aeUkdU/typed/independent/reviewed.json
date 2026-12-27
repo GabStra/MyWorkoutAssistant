@@ -1,0 +1,2767 @@
+[
+  {
+    "id": "a2de956d-a3f0-500f-9dda-b342779c2514",
+    "n": 177,
+    "primary": null,
+    "name": "Ab Wheel Rollout with Bench Support",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Ab Wheel",
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [
+      "FRONT_OBLIQUES"
+    ],
+    "percentage": 60.0,
+    "setupCue": "Kneel facing the flat bench, place the ab wheel on the floor, and position the forearms or hands on the bench for support.",
+    "executionCue": "Brace the trunk, roll the wheel forward while using the bench for assistance, then pull back.",
+    "jointAction": "Shoulder flexion with controlled trunk extension, then shoulder extension with trunk flexion.",
+    "laterality": "bilateral",
+    "demands": [
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "extension",
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "No compatible execution demonstrated",
+      "Both hands support the body. Identify the separate assisting contact or a release phase."
+    ],
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Both hands must drive the floor wheel, but hands or forearms are fixed on a higher bench.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 177,
+      "verdict": "issue",
+      "category": "mechanics",
+      "reason": "Both hands must drive the floor wheel, but hands or forearms are fixed on a higher bench.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "ced1eca7-778d-575f-9641-fedb9660bd1c",
+    "n": 242,
+    "primary": "Barbell",
+    "name": "Barbell Conventional Deadlift with Deficit",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "FRONT_QUADRICEPS",
+      "BACK_LOWER_BACK"
+    ],
+    "secondary": [
+      "BACK_ADDUCTORS",
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand on a deficit platform with feet hip-width, bar over midfoot, and grip just outside legs.",
+    "executionCue": "Brace, push the floor away, and extend hips and knees together while keeping the bar close.",
+    "jointAction": "Hip and knee extension from a flexed position with maintained trunk stiffness.",
+    "laterality": "bilateral",
+    "demands": [
+      "axial_loading",
+      "grip"
+    ],
+    "support": "floor",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Verify a stable raised stance while the bar is loaded.",
+      "Linked equipment does not establish STANDING_RATED_PLATFORM or IMPACT_RATED_PLATFORM."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The setup specifies a deficit platform with no linked platform or described plate substitute.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 242,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The setup specifies a deficit platform with no linked platform or described plate substitute.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "678b3e49-1188-531a-908e-c88499567856",
+    "n": 116,
+    "primary": "Barbell",
+    "name": "Barbell Landmine Press",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Anchor bar end on floor and grip sleeve at chest height.",
+    "executionCue": "Press bar up and forward while bracing trunk and avoiding rotation.",
+    "jointAction": "shoulder flexion and elbow extension",
+    "laterality": "unilateral",
+    "demands": [
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "preparation": "floor",
+    "patterns": [
+      "horizontal_press"
+    ],
+    "planes": [
+      "sagittal",
+      "transverse"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The press needs a secured pivot. No anchor or means of securing the floor end is supplied.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 116,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The press needs a secured pivot. No anchor or means of securing the floor end is supplied.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "fb0a6a9c-be63-59d5-aab7-4fffb19142ef",
+    "n": 287,
+    "primary": "Cable",
+    "name": "Cable Biceps Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_BICEPS"
+    ],
+    "secondary": [
+      "FRONT_FOREARM"
+    ],
+    "percentage": null,
+    "setupCue": "Stand upright facing cable, grip bar with arms extended, elbows close to sides.",
+    "executionCue": "Curl bar toward shoulders by bending elbows, keep upper arms still, lower under control.",
+    "jointAction": "Elbow flexion with shoulder flexion minimal and forearm supination maintained.",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The setup and curl use a bar attachment. The cable inventory supplies only a rope and a single handle.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 287,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The setup and curl use a bar attachment. The cable inventory supplies only a rope and a single handle.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "302a5f53-5ff8-5483-8fb0-82d3e36d8597",
+    "n": 61,
+    "primary": "Cable",
+    "name": "Cable Glute Kickback",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Face cable with ankle strap attached and standing leg stable.",
+    "executionCue": "Drive working leg back by squeezing glute without arching low back.",
+    "jointAction": "hip extension",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "extension"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The required ankle strap is absent from the cable inventory.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 61,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The required ankle strap is absent from the cable inventory.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "4bfa4d6d-d709-5e99-afce-537b16036b57",
+    "n": 84,
+    "primary": "Cable",
+    "name": "Cable Hip Abduction",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL",
+      "FRONT_ADDUCTORS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand side-on to cable with ankle strap and stable standing leg.",
+    "executionCue": "Lift working leg out to side while keeping trunk upright.",
+    "jointAction": "hip abduction",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "frontal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The ankle strap is absent. The adductors are also incorrectly listed as a primary target of abduction.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 84,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The ankle strap is absent. The adductors are also incorrectly listed as a primary target of abduction.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "ccc8a937-58f1-54ff-9959-f9db8d23bf1d",
+    "n": 238,
+    "primary": "Cable",
+    "name": "Cable Hip Adduction",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_ADDUCTORS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand side-on to cable with ankle strap and stable standing leg.",
+    "executionCue": "Draw working leg across body without leaning trunk.",
+    "jointAction": "hip adduction",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "frontal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The cue requires an ankle strap that is not listed.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 238,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The cue requires an ankle strap that is not listed.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "9cbf46b1-8fa3-5d11-a8e7-affbf201de12",
+    "n": 172,
+    "primary": "Cable",
+    "name": "Cable Kickback",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Attach ankle strap, face cable, brace trunk and hold support.",
+    "executionCue": "Drive thigh back by squeezing glute, keep pelvis neutral, avoid arching.",
+    "jointAction": "hip extension",
+    "laterality": "unilateral",
+    "support": "standing_supported",
+    "patterns": [
+      "hinge",
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The required ankle strap is missing. This also repeats the same hip extension as Cable Glute Kickback.",
+    "duplicateOf": 61,
+    "duplicateName": "Cable Glute Kickback",
+    "initialReview": {
+      "n": 172,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The required ankle strap is missing. This also repeats the same hip extension as Cable Glute Kickback.",
+      "duplicateOf": 61
+    }
+  },
+  {
+    "id": "a8208f3f-5a0a-5011-b308-1ed535101881",
+    "n": 182,
+    "primary": "Cable",
+    "name": "Cable Knee Extension",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Attach ankle strap, sit tall facing cable, align knee with pulley.",
+    "executionCue": "Extend knee smoothly, pause briefly, lower under control without dropping.",
+    "jointAction": "knee extension",
+    "laterality": "unilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "An ankle strap is required and unlisted. The forward-facing seated setup also lacks a specified seat and a clear opposing cable path.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 182,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The ankle strap is missing. Facing the pulley can assist the forward shin movement, and no seat is linked.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "5399f106-53b2-54d1-9d75-657c579ce360",
+    "n": 92,
+    "primary": "Cable",
+    "name": "Cable Leg Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_HAMSTRING"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Attach ankle strap, sit facing cable, keep thigh supported and aligned.",
+    "executionCue": "Curl heel toward glute by bending knee, squeeze hamstring, lower slowly.",
+    "jointAction": "knee flexion",
+    "laterality": "unilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The required ankle strap is absent and seated thigh support is not specified in the linked equipment.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 92,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The required ankle strap is absent and seated thigh support is not specified in the linked equipment.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "25165015-6722-50d2-98fa-9a89c2318b42",
+    "n": 49,
+    "primary": "Cable",
+    "name": "Cable Reverse Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_BICEPS"
+    ],
+    "secondary": [
+      "FRONT_FOREARM"
+    ],
+    "percentage": null,
+    "setupCue": "Attach straight bar to low pulley, stand facing stack with overhand grip",
+    "executionCue": "Curl bar toward shoulders keeping elbows close to sides, then lower with control",
+    "jointAction": "Elbow flexion with forearm pronated",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "Explicit straight-bar attachment is unavailable.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 49,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "Explicit straight-bar attachment is unavailable.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c",
+    "n": 266,
+    "primary": "Cable",
+    "name": "Cable Reverse Wrist Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_FOREARM"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Attach low pulley, sit with forearms supported, palms up, grip bar.",
+    "executionCue": "Curl wrists upward through available range, lower slowly.",
+    "jointAction": "Wrist flexes against cable resistance.",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation",
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The bar is unavailable. Palms-up wrist flexion also contradicts the reverse wrist curl label.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 266,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The bar is unavailable. Palms-up wrist flexion also contradicts the reverse wrist curl label.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "11aa4ae2-59fb-523f-8559-737646772c49",
+    "n": 23,
+    "primary": "Cable",
+    "name": "Cable Standing Hip Flexion",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS"
+    ],
+    "secondary": [
+      "FRONT_ABS"
+    ],
+    "percentage": null,
+    "setupCue": "Attach ankle strap to low cable, stand facing anchor with one foot secured and hold support if needed.",
+    "executionCue": "Lift the strapped leg forward by flexing the hip, keeping the knee mostly straight and trunk upright, then lower slowly.",
+    "jointAction": "hip flexion with knee extended against resistance",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "support": "standing_supported",
+    "patterns": [
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "No ankle strap is available. Facing the anchor may also assist the forward leg lift.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 23,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "No ankle strap is available. Facing the anchor may also assist the forward leg lift.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "cbb04369-875c-53b8-99de-697569b617d7",
+    "n": 235,
+    "primary": "Dumbbell",
+    "name": "Dumbbell Squat",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL",
+      "FRONT_BICEPS",
+      "FRONT_FOREARM"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS",
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Stand holding one dumbbell with one hand at thigh level.",
+    "executionCue": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+    "jointAction": "Hip and knee extension followed by elbow flexion.",
+    "laterality": "bilateral",
+    "patterns": [
+      "squat",
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "One working arm is described but laterality is bilateral."
+    ],
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The listed squat adds a curl to the execution and joint action. The label omits a separate effort that affects loading.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 235,
+      "verdict": "issue",
+      "category": "identity",
+      "reason": "The title says squat alone, but execution and joint action add a biceps curl.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "ee786907-97fd-58e5-aa4c-63d280ed7dce",
+    "n": 268,
+    "primary": "Dumbbell",
+    "name": "Dumbbell Squat to Overhead Press",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL",
+      "FRONT_DELTOIDS",
+      "BACK_DELTOIDS",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS",
+      "BACK_HAMSTRING",
+      "BACK_LOWER_BACK",
+      "FRONT_ABS",
+      "FRONT_TRICEPS",
+      "FRONT_CHEST"
+    ],
+    "percentage": null,
+    "setupCue": "Stand holding one dumbbell with one hand at shoulder height.",
+    "executionCue": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+    "jointAction": "Hip and knee extension followed by shoulder flexion and elbow extension.",
+    "laterality": "bilateral",
+    "patterns": [
+      "squat",
+      "vertical_press"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Setup holds one dumbbell in one hand at shoulder height, yet the lift is bilateral with both thighs and glutes as primary movers; a single-arm load cannot symmetrically drive a bilateral squat-to-press.",
+      "One working arm is described but laterality is bilateral."
+    ],
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The squat can use an asymmetric load. The bilateral tag omits that one arm alone performs the overhead press.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 268,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "A one-handed press follows a two-legged squat as named.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "b25de66d-1a21-5184-b68a-976ba1fcdcde",
+    "n": 199,
+    "primary": null,
+    "name": "Rack Australian Pull-Up",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondary": [
+      "FRONT_BICEPS",
+      "BACK_DELTOIDS"
+    ],
+    "percentage": 65.0,
+    "setupCue": "Set a bar on the squat rack at a height where hanging arms can grip it with the body inclined underneath",
+    "executionCue": "Pull the chest toward the bar by driving elbows back and squeezing shoulder blades, then lower under control",
+    "jointAction": "Scapular retraction and elbow flexion pulling the chest toward the bar",
+    "laterality": "bilateral",
+    "support": "suspended",
+    "preparation": "rack",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "transverse",
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same inclined under-bar rack row as 145, also requiring an unlinked bar.",
+    "duplicateOf": 145,
+    "duplicateName": "Rack Incline Row",
+    "initialReview": {
+      "n": 199,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "Same inclined under-bar rack row as 145, also requiring an unlinked bar.",
+      "duplicateOf": 145
+    }
+  },
+  {
+    "id": "83647d03-636c-5fbe-aa91-93b316cbe15e",
+    "n": 145,
+    "primary": null,
+    "name": "Rack Incline Row",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondary": [
+      "FRONT_BICEPS",
+      "BACK_DELTOIDS"
+    ],
+    "percentage": 65.0,
+    "setupCue": "Place a bar on the squat rack and position the body at an incline with feet forward and hands gripping the bar",
+    "executionCue": "Row the torso toward the bar by squeezing the shoulder blades and bending the elbows, then lower with control",
+    "jointAction": "Scapular retraction and elbow flexion with the body inclined beneath the bar",
+    "laterality": "bilateral",
+    "support": "suspended",
+    "preparation": "rack",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "transverse",
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The setup requires a bar. Only the rack is linked, and its sole capability is supporting a bar.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 145,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The setup requires a bar. Only the rack is linked, and its sole capability is supporting a bar.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "fb617c5c-48fc-5710-9352-69383ff678ef",
+    "n": 288,
+    "primary": null,
+    "name": "Ring Archer Push-Up",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": 85.0,
+    "setupCue": "Grip both rings, set them under the shoulders, and brace a straight-body plank with feet wide for balance.",
+    "executionCue": "Shift weight toward one ring, bending that elbow while keeping other arm straight, then press back.",
+    "jointAction": "Shoulder horizontal adduction with elbow extension and scapular protraction.",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "patterns": [
+      "horizontal_press",
+      "other"
+    ],
+    "planes": [
+      "transverse"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 288,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Weight shifts onto one bent arm with the other extended on a separate ring.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "17f3d119-d8f5-5c29-bf91-8212bf252c99",
+    "n": 33,
+    "primary": null,
+    "name": "Ring Dip",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST",
+      "FRONT_TRICEPS"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "percentage": 100.0,
+    "setupCue": "Support on rings with arms straight, rings turned out, shoulders depressed, and trunk braced.",
+    "executionCue": "Lower under control with elbows tracking back, then press through the rings while keeping shoulders down.",
+    "laterality": "bilateral",
+    "demands": [
+      "balance",
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "vertical_press"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position.",
+      "Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing."
+    ],
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 33,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Straight-arm support and elbow bend lead into a ring dip.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "e85ca409-b9fd-5658-a375-8a2fe2181c7a",
+    "n": 262,
+    "primary": null,
+    "name": "Ring Face Pull",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Rings",
+      "Pull-Up Station"
+    ],
+    "primaryMuscles": [
+      "BACK_DELTOIDS",
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_TRAPEZIUS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": 45.0,
+    "setupCue": "Hang rings from the pull-up bar at upper-chest height, grip with palms facing in, then step back until arms are straight.",
+    "executionCue": "Pull rings toward forehead while flaring elbows, then squeeze shoulder blades together.",
+    "jointAction": "Shoulder horizontal abduction with external rotation and scapular retraction.",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "validator": "REVIEW",
+    "flags": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 262,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Rings on the linked bar allow a high-elbow pull toward the face.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "c61ee965-1d40-56fc-b41c-d03c24896ca2",
+    "n": 228,
+    "primary": null,
+    "name": "Ring L-Sit",
+    "tracking": "COUNTDOWN",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Hang from rings with arms straight, then press shoulders down and lift extended legs until hips are flexed.",
+    "executionCue": "Depress shoulders and brace abs while holding legs extended and hips flexed.",
+    "jointAction": "Isometric hip flexion with spinal flexion and scapular depression.",
+    "laterality": "bilateral",
+    "demands": [
+      "balance",
+      "grip",
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "patterns": [
+      "isometric",
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position.",
+      "The setup hangs from rings, which cannot support a stable L-sit hold; the description requires pressing down on supported hands or arms."
+    ],
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The setup describes an overhead hang with raised legs, not an L-sit supported above the rings.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 228,
+      "verdict": "issue",
+      "category": "identity",
+      "reason": "The setup describes an overhead hang with raised legs, not an L-sit supported above the rings.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "9a43f2e8-4ca6-59d9-bf5c-738242af6acd",
+    "n": 166,
+    "primary": null,
+    "name": "Ring Support Hold",
+    "tracking": "COUNTDOWN",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "FRONT_TRICEPS",
+      "FRONT_CHEST"
+    ],
+    "percentage": null,
+    "setupCue": "Grip rings at sides, press down through hands, and lift body to support position.",
+    "executionCue": "Keep rings pressed down and slightly turned out, body long, and shoulders away from ears.",
+    "jointAction": "Isometric shoulder flexion and scapular depression with elbow extension.",
+    "laterality": "bilateral",
+    "demands": [
+      "balance",
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "patterns": [
+      "isometric"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 166,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Pressing down on turned-out rings holds the body above the hands.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "48043555-51c5-5029-b7fd-07e071afd267",
+    "n": 79,
+    "primary": null,
+    "name": "Ring Support Push-Up",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Rings",
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": 75.0,
+    "setupCue": "Set bench under rings, grip rings, and position body level with bench for support push-up.",
+    "executionCue": "Lower chest between rings with elbows tracking back, then press rings together to extend arms.",
+    "jointAction": "Elbow flexion and shoulder horizontal adduction then extension and abduction.",
+    "laterality": "bilateral",
+    "demands": [
+      "balance",
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "bench": "flat",
+    "patterns": [
+      "horizontal_press"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Bench under the rings leaves the supported body part unclear, and the joint description reverses shoulder actions during descent and press.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 79,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "Bench under the rings leaves the supported body part unclear, and the joint description reverses shoulder actions during descent and press.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "1d75ab42-225d-5dc7-858f-8d94ccce5ea7",
+    "n": 41,
+    "primary": "Dumbbell",
+    "name": "Single-Arm Dumbbell Prone Y-Raise",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_DELTOIDS",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondary": [
+      "BACK_UPPER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Lie face down on a flat bench with the chest supported and the working arm hanging down; keep the neck neutral.",
+    "executionCue": "Raise the arm into a Y by lifting through the shoulder blade without shrugging toward the ear.",
+    "jointAction": "Scapular upward rotation and shoulder elevation in a Y position.",
+    "laterality": "unilateral",
+    "demands": [
+      "grip"
+    ],
+    "support": "bench",
+    "bench": "incline",
+    "patterns": [
+      "isolation"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Setup says flat bench, but lie face down with chest supported and arm hanging contradicts the defining prone chest-supported Y-raise."
+    ],
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The flat bench cue conflicts with the incline setting. The prone raise itself is feasible on a suitable bench.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 41,
+      "verdict": "issue",
+      "category": "metadata",
+      "reason": "Setup explicitly requires a flat bench while bench metadata specifies incline.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "86f0fc21-14fe-55d2-a34a-591988e260d9",
+    "n": 147,
+    "primary": "Dumbbell",
+    "name": "Single-Arm Dumbbell Romanian Deadlift",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_TRAPEZIUS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "secondary": [
+      "BACK_LOWER_BACK",
+      "FRONT_ABS",
+      "BACK_DELTOIDS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand holding one dumbbell with one hand at thigh level.",
+    "executionCue": "Hinge with soft knees to lower the load, then extend your hips to stand. Shrug your shoulders up, then lower only your shoulders while standing.",
+    "jointAction": "Hip extension followed by scapula elevation.",
+    "laterality": "bilateral",
+    "patterns": [
+      "hinge",
+      "isolation"
+    ],
+    "planes": [
+      "sagittal",
+      "frontal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "One working arm is described but laterality is bilateral."
+    ],
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The named hinge includes a second, separately cued shrug. The sequence is feasible but the title omits the second movement.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 147,
+      "verdict": "issue",
+      "category": "identity",
+      "reason": "Execution and joint action add a shrug to the named Romanian deadlift.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "a219e61d-91aa-5b75-a649-03d4ad141f58",
+    "n": 176,
+    "primary": "Dumbbell",
+    "name": "Single-Arm Dumbbell Weighted Crunch",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [
+      "FRONT_OBLIQUES"
+    ],
+    "percentage": null,
+    "setupCue": "Sit on decline bench with feet secured, hold dumbbell at chest with one hand.",
+    "executionCue": "Curl torso forward by flexing spine, then lower with control.",
+    "jointAction": "Spinal flexion, bringing ribcage toward pelvis.",
+    "laterality": "unilateral",
+    "support": "bench",
+    "preparation": "seated",
+    "bench": "decline",
+    "patterns": [
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish DECLINE_BENCH.",
+      "Required DECLINE_BENCH is missing from linked equipment."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The setup requires a decline bench with secured feet. The linked bench lists flat and incline only.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 176,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The setup requires a decline bench with secured feet. The linked bench lists flat and incline only.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "8e4acdd5-ac30-5c46-87e5-1c34959a7320",
+    "n": 152,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Bench Good Morning",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_HAMSTRING",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_LOWER_BACK",
+      "BACK_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Position a flat bench, stand facing it, and hinge forward to rest torso on the pad with feet planted and vest secure.",
+    "executionCue": "Keeping spine neutral, hinge at hips until torso nears parallel, then squeeze glutes and hamstrings to return strongly.",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Confirm resistance from the wearable through torso motion or bracing"
+    ],
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Setup already rests the torso on a flat pad before asking it to hinge down toward parallel.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 152,
+      "verdict": "issue",
+      "category": "mechanics",
+      "reason": "Setup already rests the torso on a flat pad before asking it to hinge down toward parallel.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "ef77866d-f758-5130-9861-26a2148c9778",
+    "n": 271,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Inverted Row",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "BACK_TRICEPS",
+      "FRONT_BICEPS",
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Set bar at rack height, wear vest, and hang underneath with body straight",
+    "executionCue": "Pull chest toward bar by driving elbows back, then lower with control",
+    "jointAction": "Elbow flexion with shoulder extension and scapular retraction",
+    "laterality": "bilateral",
+    "support": "suspended",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "Only a rack is linked for hanging beneath a bar. The rack supports a separate bar.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 271,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "Only a rack is linked for hanging beneath a bar. The rack supports a separate bar.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c",
+    "n": 31,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Ring Dip",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST",
+      "FRONT_TRICEPS"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS"
+    ],
+    "percentage": 100.0,
+    "setupCue": "Wear the vest, grip rings at shoulder width, and support yourself with arms straight and rings turned out.",
+    "executionCue": "Lower under control by bending the elbows and allowing the rings to turn in, then press back to straight arms.",
+    "laterality": "bilateral",
+    "demands": [
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "vertical_press"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position.",
+      "Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing."
+    ],
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 31,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "The vest adds load while both hands support the body through the ring dip.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+    "n": 233,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Ring Inverted Row",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS",
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Hold rings with body straight and heels on floor, arms extended.",
+    "executionCue": "Pull chest to rings by driving elbows back, then lower with control.",
+    "jointAction": "Horizontally pull body toward rings with elbow flexion and shoulder extension.",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "transverse"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Confirm resistance from the wearable through torso motion or bracing"
+    ],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same weighted, feet-supported straight-body ring pull as the weighted ring row. No distinct load or contact is described.",
+    "duplicateOf": 125,
+    "duplicateName": "Weighted Vest Ring Row",
+    "initialReview": {
+      "n": 233,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Heels grounded and body straight permit an inverted ring row under vest load.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "d798450e-0fc7-5988-965b-6e80e38edffb",
+    "n": 248,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Ring Push-Up with Feet Elevated",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Rings",
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Place feet on elevated bench and hands on rings, body straight.",
+    "executionCue": "Lower chest between rings with elbows angled, then press back to support.",
+    "jointAction": "Press body away from rings via shoulder horizontal adduction and elbow extension.",
+    "laterality": "bilateral",
+    "demands": [
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "patterns": [
+      "horizontal_press"
+    ],
+    "planes": [
+      "transverse"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 248,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Bench elevates the feet while the hands press on rings.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "0cb43ef7-6664-59d8-9e82-69f9c56722d0",
+    "n": 15,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Ring Support Hold",
+    "tracking": "COUNTDOWN",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "BACK_TRICEPS"
+    ],
+    "secondary": [
+      "FRONT_CHEST",
+      "FRONT_DELTOIDS"
+    ],
+    "percentage": null,
+    "setupCue": "Grip the rings with arms straight and vest secure before lifting feet.",
+    "executionCue": "Press rings down, lock elbows, and keep shoulders active without shrugging.",
+    "jointAction": "Elbows extend to lockout while shoulders stabilize the rings.",
+    "laterality": "bilateral",
+    "demands": [
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "preparation": "hanging",
+    "patterns": [
+      "isometric"
+    ],
+    "planes": [
+      "sagittal",
+      "frontal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 15,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Straight locked arms pressing the rings down sustain a vested support hold.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "32f77098-bcfe-5497-aec6-eaedce3ef099",
+    "n": 64,
+    "primary": "Dumbbell",
+    "name": "Weighted Vest Single-Arm Dumbbell Overhead Press",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Weight Vest"
+    ],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "FRONT_TRICEPS"
+    ],
+    "percentage": 60,
+    "setupCue": "Stand tall with vest secure and dumbbell at shoulder height.",
+    "executionCue": "Press the dumbbell overhead while bracing the trunk and avoiding side lean.",
+    "jointAction": "Shoulder flexes and elbow extends to press the dumbbell overhead.",
+    "laterality": "unilateral",
+    "demands": [
+      "overhead_stability",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "vertical_press"
+    ],
+    "planes": [
+      "sagittal",
+      "frontal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Bodyweight tracking conflicts with the external hand load driving the recorded action."
+    ],
+    "verdict": "issue",
+    "category": "tracking",
+    "reason": "The upright press moves the dumbbell overhead while the torso and vest remain still. Tracking counts 60% of body weight.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 64,
+      "verdict": "issue",
+      "category": "tracking",
+      "reason": "The upright press moves the dumbbell overhead while the torso and vest remain still. Tracking counts 60% of body weight.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "1366da2a-06ce-54a5-abcf-24c808b96d05",
+    "n": 26,
+    "primary": "Dumbbell",
+    "name": "Weighted Vest Single-Arm Dumbbell Row",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Weight Vest",
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "FRONT_BICEPS"
+    ],
+    "percentage": 50,
+    "setupCue": "Brace one hand on the bench, keep spine neutral, and let the dumbbell hang.",
+    "executionCue": "Drive the elbow back and keep the torso still as the dumbbell rises.",
+    "jointAction": "Elbow flexes and shoulder extends to pull the dumbbell toward the torso.",
+    "laterality": "unilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "bench",
+    "preparation": "floor",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Bodyweight tracking conflicts with the external hand load driving the recorded action."
+    ],
+    "verdict": "issue",
+    "category": "tracking",
+    "reason": "The supported row lifts the dumbbell while the trunk stays still. Tracking counts 50% of body weight and setup omits the vest.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 26,
+      "verdict": "issue",
+      "category": "tracking",
+      "reason": "The supported row lifts the dumbbell while the trunk stays still. Tracking counts 50% of body weight and setup omits the vest.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "f8b21ad3-69bb-5a0c-b826-9b0b01230456",
+    "n": 285,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Squat Rack Pull-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Hang from the pull-up bar with a secure grip and wear the vest snugly.",
+    "executionCue": "Pull elbows down and back until the chin clears the bar, then lower with control.",
+    "jointAction": "Elbow flexion and shoulder extension, pulling the body upward.",
+    "laterality": "bilateral",
+    "demands": [
+      "axial_loading",
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "preparation": "hanging",
+    "patterns": [
+      "vertical_pull"
+    ],
+    "planes": [
+      "frontal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The linked rack only supports a racked bar. The required pull-up bar belongs to a separate unlinked station.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 285,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The linked rack only supports a racked bar. The required pull-up bar belongs to a separate unlinked station.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+    "n": 185,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Squat Rack Row",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Set the bar at an appropriate height, grip it, and position the body underneath.",
+    "executionCue": "Keep the body rigid and pull the chest to the bar, squeezing the shoulder blades together.",
+    "jointAction": "Elbow flexion and shoulder extension, drawing the body toward the bar.",
+    "laterality": "bilateral",
+    "demands": [
+      "axial_loading",
+      "grip",
+      "unsupported_trunk"
+    ],
+    "preparation": "hanging",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same vested under-bar row as 271 with the same missing bar.",
+    "duplicateOf": 271,
+    "duplicateName": "Weighted Vest Inverted Row",
+    "initialReview": {
+      "n": 185,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "Same vested under-bar row as 271 with the same missing bar.",
+      "duplicateOf": 271
+    }
+  },
+  {
+    "id": "b99b6529-5dfa-5181-8cdf-a55ad0a0ecc1",
+    "n": 209,
+    "primary": null,
+    "name": "Bench Step-Up",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": 100.0,
+    "setupCue": "Place one foot fully on bench with knee aligned over foot",
+    "executionCue": "Drive through front foot to stand on bench without pushing off back leg",
+    "jointAction": "Knee and hip extension to rise onto bench",
+    "laterality": "unilateral",
+    "demands": [
+      "balance"
+    ],
+    "support": "bench",
+    "patterns": [
+      "step"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Bench capabilities do not establish suitability for standing step-ups.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 209,
+      "verdict": "uncertain",
+      "category": "equipment",
+      "reason": "Bench capabilities do not establish suitability for standing step-ups.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "7b17e75a-5a47-548c-980f-1ca7b37e8d12",
+    "n": 135,
+    "primary": "Cable",
+    "name": "Cable Hip Thrust",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Set shoulders against bench and cable across hips with feet planted.",
+    "executionCue": "Drive hips up by squeezing glutes until trunk is aligned.",
+    "jointAction": "hip extension",
+    "laterality": "bilateral",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Verify secure pelvic contact and a downward line of pull throughout hip extension."
+    ],
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The instructions place a cable across the hips but do not describe secure pelvic contact or a downward line of resistance. Only a handle and rope are available.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 135,
+      "verdict": "uncertain",
+      "category": "equipment",
+      "reason": "The instructions place a cable across the hips but do not describe secure pelvic contact or a downward line of resistance. Only a handle and rope are available.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "adecd194-d589-5862-a672-fe2b4962f380",
+    "n": 189,
+    "primary": "Cable",
+    "name": "Cable Step-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Place adjustable bench at low height, attach cable to low anchor, hold handle or strap at side, place one foot on bench.",
+    "executionCue": "Drive through the top foot to stand onto the bench, keep knee tracking, then lower the opposite foot under control.",
+    "jointAction": "hip and knee extension to lift body onto a step",
+    "laterality": "unilateral",
+    "demands": [
+      "balance"
+    ],
+    "support": "bench",
+    "patterns": [
+      "step"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "A step onto the adjustable bench requires a stable surface rated for standing loads. Its listed capabilities do not establish this.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 189,
+      "verdict": "uncertain",
+      "category": "equipment",
+      "reason": "A step onto the adjustable bench requires a stable surface rated for standing loads. Its listed capabilities do not establish this.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "45910749-9f35-58b7-a3fb-794ebe6301fe",
+    "n": 75,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Step-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing a flat bench with dumbbells at the sides and one foot on the bench.",
+    "executionCue": "Drive through the front foot to stand tall on the bench, then lower the same foot.",
+    "jointAction": "Extend the hip and knee to step onto the bench, then lower under control.",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "support": "bench",
+    "preparation": "floor",
+    "bench": "flat",
+    "patterns": [
+      "step",
+      "lunge"
+    ],
+    "planes": [
+      "sagittal",
+      "frontal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The instructions require stepping onto the bench under load. Its listed capabilities do not establish standing-load suitability, stability or usable step height.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 75,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Both weights travel up with the bench step and controlled descent.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "26526f0b-56b7-5d49-866d-98b2fdae2c1e",
+    "n": 52,
+    "primary": "Dumbbell",
+    "name": "Prone Incline Single-Dumbbell Scapular Retraction",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Lie face down on an inclined bench holding one dumbbell with both hands with arms reaching forward.",
+    "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "jointAction": "Scapula retraction.",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "No compatible execution demonstrated"
+    ],
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Both hands must meet on one weight in front of the prone chest. Bench clearance and hand position are unspecified.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 52,
+      "verdict": "uncertain",
+      "category": "equipment",
+      "reason": "Both hands must meet on one weight in front of the prone chest. Bench clearance and hand position are unspecified.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "803c8414-0e8a-5295-bd57-43172401c08c",
+    "n": 142,
+    "primary": "Dumbbell",
+    "name": "Single-Dumbbell Elevated Step-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing bench, hold dumbbell in one hand, place opposite foot on bench.",
+    "executionCue": "Drive through top foot to extend hip and knee, step up, then lower controlled.",
+    "jointAction": "Hip and knee extension to lift body onto step.",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "support": "bench",
+    "preparation": "elevated",
+    "bench": "flat",
+    "patterns": [
+      "step",
+      "lunge"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The instructions require stepping onto the bench under load. Its listed capabilities do not establish standing-load suitability, stability or usable step height.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 142,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Opposite-hand loading and a bench step match the unilateral ascent.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "13c9f5d1-003f-5599-9596-81a401aa2055",
+    "n": 27,
+    "primary": "Dumbbell",
+    "name": "Single-Dumbbell Single-Leg Deadlift to Bench Step",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING"
+    ],
+    "secondary": [
+      "FRONT_QUADRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand on floor holding dumbbell, hinge forward at hip with one leg extended back.",
+    "executionCue": "Return to upright, place free foot on bench, step up, then reverse with control.",
+    "jointAction": "Hip hinge on stance leg, then knee and hip extension to step onto bench.",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "support": "bench",
+    "preparation": "elevated",
+    "bench": "flat",
+    "patterns": [
+      "hinge",
+      "step"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The instructions require stepping onto the bench under load. Its listed capabilities do not establish standing-load suitability, stability or usable step height.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 27,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Single-leg hinge transitions into a step onto the linked bench.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "f5bc1f0a-1269-5b99-b843-2dbda592ba5f",
+    "n": 283,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Bench Step-Down",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand on bench in weight vest, feet hip-width, one foot stepped down toward floor.",
+    "executionCue": "Lower controlled until trailing foot touches floor, then drive through front foot to step back up.",
+    "laterality": "unilateral",
+    "support": "bench",
+    "patterns": [
+      "step"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Standing and stepping down under vest load require an unverified bench rating.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 283,
+      "verdict": "uncertain",
+      "category": "equipment",
+      "reason": "Standing and stepping down under vest load require an unverified bench rating.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "ae72408f-6ded-5e27-b422-0d206e4bde0d",
+    "n": 192,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Glute Bridge",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Lie on back with feet flat, wear vest, and place heels near glutes",
+    "executionCue": "Drive through heels to lift hips until torso and thighs align",
+    "jointAction": "Hip extension with knee flexed and trunk stabilized",
+    "laterality": "bilateral",
+    "demands": [
+      "unsupported_trunk"
+    ],
+    "support": "floor",
+    "preparation": "floor",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Confirm which part of the vest rises with the pelvis and which rests on the support.",
+      "External support under the torso conflicts with the unsupported-trunk demand."
+    ],
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "The cue describes a feasible bridge, but the distribution of vest weight over the supported upper back versus the rising torso is unknown. Verify how much resistance actually moves.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 192,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Feet and shoulders on the floor support a vest-loaded bridge.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "b9322d98-7a5c-5d59-bba3-30788d9a14fd",
+    "n": 208,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Step-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Face the adjustable bench, place one foot fully on it, and wear the vest securely.",
+    "executionCue": "Drive through the top foot to stand on the bench, then lower under control.",
+    "jointAction": "Hip and knee extension, driving the body upward onto the bench.",
+    "laterality": "unilateral",
+    "demands": [
+      "axial_loading",
+      "balance"
+    ],
+    "support": "bench",
+    "preparation": "elevated",
+    "patterns": [
+      "step"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Standing on the bench under vest load requires an unverified bench rating.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 208,
+      "verdict": "uncertain",
+      "category": "equipment",
+      "reason": "Standing on the bench under vest load requires an unverified bench rating.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+    "n": 126,
+    "primary": "Barbell",
+    "name": "Barbell Glute Bridge",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Lie on the floor with knees bent, feet flat, and the barbell padded across the hips",
+    "executionCue": "Drive through the heels and squeeze the glutes to lift the hips until the body forms a straight line from shoulders to knees.",
+    "jointAction": "Hip extension with knees bent and trunk supported on the floor",
+    "laterality": "bilateral",
+    "support": "floor",
+    "preparation": "floor",
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "The same phase requires 2 supporting and 2 additional gripping hands."
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bent knees and shoulders on the floor support a hip-loaded bridge.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 126,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Bent knees and shoulders on the floor support a hip-loaded bridge.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "e46bb0b7-a697-5d42-b7a5-8f5b862a4878",
+    "n": 258,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Fly",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Lie on a bench with a dumbbell in each hand, arms raised over the chest, palms facing inward.",
+    "executionCue": "Open the arms wide in an arc with soft elbows, then bring the dumbbells back together over the chest.",
+    "jointAction": "Shoulder horizontal adduction with slight elbow flexion.",
+    "laterality": "bilateral",
+    "support": "bench",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "transverse"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "No linked impact-rated platform"
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Soft-elbow arcs over the chest match a bilateral bench fly.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 258,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Soft-elbow arcs over the chest match a bilateral bench fly.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "dca9d2e7-2f23-5b36-9160-2c146b6f85e6",
+    "n": 253,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Split Squat to Overhead Press",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL",
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "BACK_ADDUCTORS",
+      "FRONT_TRICEPS",
+      "FRONT_TRAPEZIUS",
+      "FRONT_CHEST"
+    ],
+    "percentage": null,
+    "setupCue": "Stand in a split stance with weight on the front foot holding two dumbbells with both hands at shoulder height.",
+    "executionCue": "Bend at the hips and knees, then push through the floor to rise, then press overhead. Lower under control to the start.",
+    "jointAction": "Hip and knee extension followed by shoulder flexion and elbow extension.",
+    "laterality": "unilateral",
+    "patterns": [
+      "squat",
+      "vertical_press"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "No compatible execution demonstrated"
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both shoulder-held weights press overhead after a split squat.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 253,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Both shoulder-held weights press overhead after a split squat.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "484866c4-f05a-5bf8-b549-41c902c58cda",
+    "n": 80,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Walking Lunge",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS",
+      "FRONT_CALVES"
+    ],
+    "percentage": null,
+    "setupCue": "Stand tall holding dumbbells at your sides, feet hip-width apart, shoulders down and core braced.",
+    "executionCue": "Step forward into a deep lunge, lowering both knees with torso upright, then drive through the front foot to rise and continue walking.",
+    "laterality": "alternating",
+    "demands": [
+      "balance",
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "lunge",
+      "locomotion"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "The same phase requires 1 supporting and 2 additional gripping hands."
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Alternating forward lunges with two loads produce walking progression.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 80,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Alternating forward lunges with two loads produce walking progression.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "bd7bd4bf-c995-5606-b669-2c97b9a83b2c",
+    "n": 218,
+    "primary": null,
+    "name": "Hanging Knee Raise",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Pull-Up Station"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [
+      "FRONT_OBLIQUES"
+    ],
+    "percentage": 35.0,
+    "setupCue": "Hang from the pull-up station with arms straight and shoulders set down, legs together and body still.",
+    "executionCue": "Curl the pelvis up as the knees rise, pause briefly, then lower under control without swinging.",
+    "jointAction": "Hip flexion with posterior pelvic tilt, lifting the knees toward the torso while the trunk stays controlled.",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "preparation": "hanging",
+    "patterns": [
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Only trunk muscles are primary targets for a loaded hip action. Verify the prime mover."
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The cue explicitly curls the pelvis toward the torso. It supports abdominal targeting without implying that the abs alone flex the hips.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 218,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Bent-knee lift and pelvic curl from a bar hang load the abdomen.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "5af23356-b768-548a-a694-c150a07bb8be",
+    "n": 106,
+    "primary": "Dumbbell Pair",
+    "name": "Prone Flat-Bench Dumbbell Scapular Retraction",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_TRAPEZIUS",
+      "BACK_DELTOIDS"
+    ],
+    "percentage": null,
+    "setupCue": "Lie face down on a flat bench holding two dumbbells with both hands with arms reaching forward.",
+    "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "jointAction": "Scapula retraction.",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "transverse"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "The same phase requires 1 supporting and 2 additional gripping hands."
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Prone flat support allows paired straight-arm scapular retraction.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 106,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Prone flat support allows paired straight-arm scapular retraction.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "6ab3e09c-4ed2-5f94-b140-f9081f075acb",
+    "n": 120,
+    "primary": "Dumbbell Pair",
+    "name": "Prone Incline Dumbbell Scapular Retraction",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_TRAPEZIUS",
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS"
+    ],
+    "percentage": null,
+    "setupCue": "Lie face down on an inclined bench holding two dumbbells with both hands with arms reaching forward.",
+    "executionCue": "Keep your elbows straight. Glide your shoulder blades toward your spine to move the load up, then reverse without swinging your arms.",
+    "jointAction": "Scapula retraction.",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "transverse"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "The named stance and the described foot placement disagree about straddling the load"
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Incline chest support permits paired scapular retraction without elbow flexion.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 120,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Incline chest support permits paired scapular retraction without elbow flexion.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "8bd8e6c4-ae38-5755-b811-257a65b9b4ab",
+    "n": 151,
+    "primary": "Dumbbell",
+    "name": "Single-Arm Dumbbell Hollow-Body Floor Press",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS",
+      "FRONT_ABS"
+    ],
+    "percentage": null,
+    "setupCue": "Lie on floor in hollow body, hold dumbbell over chest with one arm, opposite arm by side.",
+    "executionCue": "Press dumbbell up while keeping lower back pressed down and ribs drawn toward hips.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension with trunk held in hollow position.",
+    "laterality": "unilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "floor",
+    "preparation": "floor",
+    "patterns": [
+      "horizontal_press"
+    ],
+    "planes": [
+      "sagittal",
+      "transverse"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "External support under the torso conflicts with the unsupported-trunk demand."
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The floor contacts the lower back, while a hollow hold still needs active trunk stabilization. The one-arm press is feasible.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 151,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Hollow trunk hold adds abdominal work to a one-arm floor press.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "9c883bea-d479-5cba-b6f5-62ae7c047169",
+    "n": 171,
+    "primary": "Dumbbell",
+    "name": "Single-Arm Dumbbell Incline Row",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS",
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Set bench to incline, chest supported, one dumbbell in working hand with arm hanging straight.",
+    "executionCue": "Pull elbow back and down toward hip, squeeze the back, then lower under control.",
+    "laterality": "unilateral",
+    "patterns": [
+      "row"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Incomplete source profile"
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Prone incline support and a one-arm pull toward the hip fit the row.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 171,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Prone incline support and a one-arm pull toward the hip fit the row.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "ffcada27-6435-50f0-bb88-17df30e5b780",
+    "n": 295,
+    "primary": null,
+    "name": "Single-Leg Bench Glute Bridge",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": 60.0,
+    "setupCue": "Upper back on bench, one foot planted, other leg extended.",
+    "executionCue": "Drive through planted heel to lift hips until torso and thigh align.",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "hinge",
+      "extension"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "A pad supports the trunk despite the unsupported-trunk demand."
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Only the upper back rests on the bench. The pelvis rises and the unsupported trunk still needs to stabilize. The bench is not a full torso pad.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 295,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "The upper back rests on the bench while one planted leg extends the hip.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "d454b0df-1d48-5651-bf58-2ea55502ff0a",
+    "n": 246,
+    "primary": "Spin Bike",
+    "name": "Stationary Bike Steady-State Ride",
+    "tracking": "COUNTUP",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS"
+    ],
+    "secondary": [
+      "BACK_CALVES"
+    ],
+    "percentage": null,
+    "setupCue": "Set saddle and handlebars for neutral spine and relaxed arms.",
+    "executionCue": "Maintain steady cadence and resistance with minimal torso movement.",
+    "jointAction": "continuous low-variability hip and knee extension",
+    "laterality": "alternating",
+    "demands": [
+      "unsupported_trunk"
+    ],
+    "support": "machine",
+    "preparation": "seated",
+    "patterns": [
+      "locomotion"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Steady-state ride with handlebars and saddle has no unsupported trunk; the listed balance and trunk demand isn't supported by the seated setup."
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The saddle supports the pelvis, not necessarily the trunk. Relaxed arms and a steady cadence do not rule out trunk stabilization.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 246,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Stable cadence and resistance fit a continuous elapsed-time ride.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "bfcfca2a-7ac7-5f52-abd0-3ec15cd89c83",
+    "n": 222,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Ab Wheel Rollout",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Ab Wheel"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [
+      "FRONT_OBLIQUES",
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Kneel behind ab wheel, grip handles, wear weight vest securely",
+    "executionCue": "Roll wheel forward while keeping hips and spine neutral, then return",
+    "jointAction": "Shoulder flexion and extension with trunk anti-extension",
+    "laterality": "bilateral",
+    "support": "kneeling_supported",
+    "patterns": [
+      "extension",
+      "isometric"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Foot retention on the rolling support is unconfirmed"
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A snug vest loads the kneeling wheel rollout while the trunk stays braced.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 222,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "A snug vest loads the kneeling wheel rollout while the trunk stays braced.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "c159efd8-7a86-5c3a-8e1e-cc00ecf2b3ec",
+    "n": 224,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Ring Push-Up",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_TRICEPS",
+      "FRONT_DELTOIDS"
+    ],
+    "percentage": 64.0,
+    "setupCue": "Set rings to a challenging height, grip them, and position body in a straight plank with feet on floor.",
+    "executionCue": "Lower chest between rings with elbows angled back, then press rings together until arms are straight.",
+    "laterality": "bilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "preparation": "floor",
+    "patterns": [
+      "horizontal_press"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ],
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Ring height sets the difficulty of the feet-grounded vested push-up.",
+    "duplicateOf": null,
+    "duplicateName": null,
+    "initialReview": {
+      "n": 224,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Ring height sets the difficulty of the feet-grounded vested push-up.",
+      "duplicateOf": null
+    }
+  }
+]

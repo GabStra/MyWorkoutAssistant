@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "joint",
+    "reason": "The jointAction states the trunk is supported on the floor, which contradicts the executionCue of lifting the hips until the body forms a straight line from shoulders to knees."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  }
+}

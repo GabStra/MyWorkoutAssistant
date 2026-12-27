@@ -1,0 +1,27 @@
+{
+  "M0": {
+    "overhead": "no",
+    "arm": "forward",
+    "load": "body"
+  },
+  "M1": {
+    "overhead": "no",
+    "arm": "forward",
+    "load": "body"
+  },
+  "M2": {
+    "overhead": "no",
+    "arm": "variable",
+    "load": "mixed"
+  },
+  "M3": {
+    "overhead": "no",
+    "arm": "neutral",
+    "load": "body"
+  },
+  "M4": {
+    "overhead": "no",
+    "arm": "neutral",
+    "load": "body"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Cable Reverse Curl",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseCategory": "ISOLATION",
+        "muscleGroups": ["FRONT_BICEPS"],
+        "secondaryMuscleGroups": ["FRONT_FOREARM"]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Cable Reverse Lunge",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "muscleGroups": ["FRONT_QUADRICEPS", "BACK_GLUTEAL"],
+        "secondaryMuscleGroups": ["FRONT_ADDUCTORS"]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Cable Reverse Rope Pushdown",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseCategory": "ISOLATION",
+        "muscleGroups": ["FRONT_TRICEPS"],
+        "secondaryMuscleGroups": []
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_4",
+      "definition": {
+        "name": "Cable Reverse Wrist Curl",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseCategory": "ISOLATION",
+        "muscleGroups": ["FRONT_FOREARM"],
+        "secondaryMuscleGroups": []
+      }
+    }
+  ]
+}

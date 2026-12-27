@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Kneeling with the weighted vest mounted on the torso, grip the ab wheel handles with both hands, brace the trunk, and roll the wheel forward while flexing the shoulders and controlling spinal extension as far as ribs stay down and hips do not sag, then pull back to the start.",
+    "quantity": "one",
+    "hands": "both",
+    "retention": "mounted",
+    "height": "vertical",
+    "support": "limbs",
+    "grip": "fixed",
+    "pivot": "feet",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "ground"
+  }
+}

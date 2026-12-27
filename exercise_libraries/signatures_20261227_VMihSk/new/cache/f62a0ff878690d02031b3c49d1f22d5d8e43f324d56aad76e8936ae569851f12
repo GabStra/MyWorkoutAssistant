@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "target",
+    "reason": "Triceps is the actual elbow extensor prime mover; listed as BACK_TRICEPS may be acceptable coarse tag, but shoulder extension involvement and bodyweight resistance are consistent. No strong contradiction."
+  },
+  "M2": {
+    "issue": "target",
+    "reason": "L-sit primary demand is hip flexors and trunk flexors, not FRONT_ABS alone; still plausible as abdominal isometric, and stabilizers include quads/shoulders. No strong identity contradiction."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M4": {
+    "issue": "target",
+    "reason": "Cable lateral raise abducts the shoulder, so deltoid prime mover should be middle/lateral deltoid; FRONT_DELTOIDS is a contradiction to frontal-plane abduction and side-on low-cable setup."
+  },
+  "M5": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M6": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M7": {
+    "issue": "joint",
+    "reason": "Cable reverse lunge is unilateral and cable resistance is external load; listed front quads/back gluteal are plausible, but cable held at chest while stepping backward means cable resists return rather than lowering. No strong contradiction."
+  }
+}

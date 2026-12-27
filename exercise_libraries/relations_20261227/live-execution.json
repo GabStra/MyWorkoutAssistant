@@ -1,0 +1,7357 @@
+[
+  {
+    "id": "ae84133a-c6b5-5628-a0a5-2356ffc22a85",
+    "status": "REVIEW",
+    "reasons": [
+      "Proposed quantity changes the tracked implement count",
+      "Foot retention on the rolling support is unconfirmed"
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "horizontal",
+      "pivot": "knees",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Foot retention on the rolling support is unconfirmed"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "hands",
+      "control": "shared",
+      "torso": "stationary",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "staggered",
+      "described": "unspecified"
+    },
+    "proposal": {
+      "technique": "Kneel with both hands gripping the two ab-wheel handles, arms straight, shoulders over hands and core braced. Roll the wheel forward as the torso and hips move forward together, then pull back with the abs to return to kneeling.",
+      "quantity": "one",
+      "hands": "both",
+      "retention": "grip",
+      "height": "horizontal",
+      "support": "surface",
+      "grip": "fixed",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "Kneeling with arms straight on the handles, the wheel rolls forward while the torso and hips stay aligned under core tension, and the abs pull the wheel back, so the described rollout is biomechanically sound and matches the supported setup.",
+      "compatible": true
+    },
+    "unresolved": [
+      "Proposed quantity changes the tracked implement count",
+      "Foot retention on the rolling support is unconfirmed"
+    ],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "changing",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "roll",
+        "contact": "moving",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "none",
+        "objectCount": 0,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "roll",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "body",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "8b3c14a0-812b-53ab-88e3-0b0c558e5ec8",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "shoulders",
+      "availableHands": "both",
+      "retention": "stabilized",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "brace",
+        "resistance": "worn",
+        "anchor": "below",
+        "support": "floor",
+        "working": "stationary",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "brace",
+        "force": "down",
+        "coupling": "rigid",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "stationary",
+        "torso": "free"
+      },
+      "requirements": {
+        "barbell": true
+      }
+    },
+    "reconciliation": {
+      "evidence": {
+        "motion": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "unknown",
+          "elbow_return": "unknown",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "both",
+          "legSide": "both"
+        },
+        "claim": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "unknown",
+          "elbow_return": "unknown",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "unknown",
+          "legSide": "both"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "implement",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "ee6e6061-1ee4-593a-8f52-5bb53a4d2692",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Lower back is listed as a primary, but rows are driven by lats/mid-back/scapular retractors; the erector spinae only brace the hinged trunk, a stabilizer role."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "held",
+        "anchor": "below",
+        "support": "floor",
+        "working": "lift",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "down",
+        "coupling": "rigid",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {
+        "barbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "implement",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "elbow",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "bd53cc1f-10fe-562c-bc35-767ad3a28e22",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "below",
+        "support": "floor",
+        "working": "lift",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "rigid",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {
+        "barbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "implement",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "6a1e8dd6-7032-5ff5-ae14-c14715cda1b8",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify transverse implement clearance past the seat"
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "shoulders",
+      "support": "surface",
+      "location": "chest",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Verify transverse implement clearance past the seat"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "symmetric",
+      "described": "symmetric"
+    },
+    "proposal": {
+      "technique": "Lie flat on the adjustable bench with eyes under the racked barbell and feet planted. Grip the single bar slightly wider than shoulders, unrack it, lower to chest, then press until elbows and shoulders extend, keeping shoulders set.",
+      "quantity": "one",
+      "hands": "both",
+      "retention": "grip",
+      "height": "horizontal",
+      "support": "surface",
+      "grip": "fixed",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "other"
+    },
+    "checks": {
+      "assessment": "Lying supine on a flat bench with feet planted supports a stable torso and the racked bar, while bilateral shoulder and elbow extension drives the barbell upward against gravity, matching the chest/deltoid/triceps pressing action.",
+      "compatible": true
+    },
+    "unresolved": [
+      "Verify transverse implement clearance past the seat"
+    ],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "demand",
+        "reason": "'axial_loading' is implausible for a bench press: the spine is supported and unloaded, and the trunk resists extension rather than bearing axial compression. Grip/demand tags are otherwise fine."
+      },
+      "independent": {
+        "issue": "resistance",
+        "reason": "Description lists bench, rack, barbell, and axial loading, but omits a resistance field; axial_loading suggests spinal load, which is inconsistent with lying flat on a bench supporting the torso."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "held",
+        "anchor": "above",
+        "support": "bench",
+        "working": "lift",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "down",
+        "coupling": "rigid",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": false,
+        "objectMotion": "lift",
+        "torso": "back_pad"
+      },
+      "requirements": {
+        "FLAT_BENCH": true,
+        "barbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "implement",
+      "mode": "effort",
+      "force": "down",
+      "travel": "up",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "opposes",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "9431b5c2-a22b-5311-8581-80f4a95f7e64",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "shoulders",
+      "support": "surface",
+      "location": "chest",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "held",
+        "anchor": "above",
+        "support": "floor",
+        "working": "lift",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "floor"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "down",
+        "coupling": "rigid",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "lift",
+        "torso": "floor"
+      },
+      "requirements": {
+        "barbell": true
+      }
+    },
+    "reconciliation": {
+      "evidence": {
+        "motion": {
+          "shoulder_first": "extend",
+          "shoulder_return": "flex",
+          "elbow_first": "flex",
+          "elbow_return": "extend",
+          "hip_first": "unknown",
+          "hip_return": "unknown",
+          "knee_first": "unknown",
+          "knee_return": "unknown",
+          "armSide": "both",
+          "legSide": "both"
+        },
+        "claim": {
+          "shoulder_first": "flex",
+          "shoulder_return": "unknown",
+          "elbow_first": "flex",
+          "elbow_return": "extend",
+          "hip_first": "unknown",
+          "hip_return": "unknown",
+          "knee_first": "unknown",
+          "knee_return": "unknown",
+          "armSide": "both",
+          "legSide": "unknown"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "implement",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "elbow",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "f14e5087-0426-5c89-a7e4-4cdf8c1f621e",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "shoulders",
+      "availableHands": "both",
+      "retention": "stabilized",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "translate",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "rigid",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {
+        "barbell": true
+      }
+    },
+    "reconciliation": {
+      "evidence": {
+        "motion": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "unknown",
+          "elbow_return": "unknown",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "both",
+          "legSide": "both"
+        },
+        "claim": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "unknown",
+          "elbow_return": "unknown",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "unknown",
+          "legSide": "both"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "implement",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "a4a8dc45-7ddb-5044-9834-e25fc60507c4",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "surface",
+      "location": "pelvis",
+      "availableHands": "both",
+      "retention": "stabilized",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "hip"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "thigh",
+        "joint": "hip",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "bench",
+        "working": "lift",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "thigh",
+        "joint": "hip",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "down",
+        "coupling": "rigid",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": true,
+        "objectMotion": "lift",
+        "torso": "back_pad"
+      },
+      "requirements": {
+        "BENCH": true,
+        "barbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "implement",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "hip",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "bd9500b5-5cda-5063-b776-179bbb2e77e3",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "shoulders",
+      "availableHands": "both",
+      "retention": "stabilized",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "translate",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "rigid",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {
+        "barbell": true
+      }
+    },
+    "reconciliation": {
+      "evidence": {
+        "motion": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "unknown",
+          "elbow_return": "unknown",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "both",
+          "legSide": "front"
+        },
+        "claim": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "unknown",
+          "elbow_return": "unknown",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "unknown",
+          "legSide": "front"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "implement",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "917f8556-4e27-5f43-a527-d59cd930677c",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "stabilization",
+      "posture": "rigid",
+      "translation": "horizontal",
+      "pivot": "feet",
+      "support": "free",
+      "location": "shoulders",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Isometric overhead hold against a compensating trunk; front delts stabilize overhead position but back delts are not primary during an overhead carry."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "static"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "trunk",
+        "axis": "horizontal",
+        "mode": "brace",
+        "resistance": "held",
+        "anchor": "above",
+        "support": "floor",
+        "working": "stationary",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "trunk",
+        "axis": "horizontal",
+        "mode": "brace",
+        "force": "down",
+        "coupling": "rigid",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "stationary",
+        "torso": "free"
+      },
+      "requirements": {
+        "barbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "implement",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "trunk",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "cd1ef8e4-4f67-5279-aba3-52cbf0c44cb6",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "hips",
+      "support": "free",
+      "location": "thigh",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "hip"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "thigh",
+        "joint": "hip",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "held",
+        "anchor": "below",
+        "support": "floor",
+        "working": "translate",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "thigh",
+        "joint": "hip",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "down",
+        "coupling": "rigid",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {
+        "barbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "implement",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "hip",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "c0ba8a60-17ea-54b4-bc30-011ea80c9ebe",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "hands",
+      "support": "surface",
+      "location": "none",
+      "availableHands": "neither",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "elbow"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "body",
+        "anchor": "unknown",
+        "support": "bench",
+        "working": "stationary",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "unknown",
+        "coupling": "none",
+        "objectCount": 0,
+        "handSupport": "bench",
+        "handFixed": true,
+        "objectMotion": "stationary",
+        "torso": "free"
+      },
+      "requirements": {
+        "BENCH": true
+      }
+    },
+    "resistance": {
+      "source": "body",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "elbow",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "fb0a6a9c-be63-59d5-aab7-4fffb19142ef",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "elbow"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "forearm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "cable",
+        "anchor": "ahead",
+        "support": "none",
+        "working": "translate",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "forearm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "ahead",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "elbow",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "c50303c6-c610-5189-9f94-470ed6b15264",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "either",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1,
+        2
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [
+          "two_lines"
+        ],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      },
+      "confirmed": {
+        "necessary": []
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "elbow"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "cable",
+        "anchor": "behind",
+        "support": "none",
+        "working": "translate",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "behind",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "back_pad"
+      },
+      "requirements": {
+        "BENCH": true
+      }
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": null,
+      "travel": "forward",
+      "joint": "elbow",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "df1b766b-fe5a-5634-bd4b-1d0d53add35f",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "rope"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "oblique",
+        "mode": "compound",
+        "resistance": "cable",
+        "anchor": "ahead",
+        "support": "none",
+        "working": "translate",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "oblique",
+        "mode": "compound",
+        "force": "ahead",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "oblique",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "93b610ed-d513-5643-9f68-d8a81919a42d",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "knees",
+      "support": "limbs",
+      "location": "other",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "rope"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "spine"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "trunk",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "cable",
+        "anchor": "ahead",
+        "support": "none",
+        "working": "stationary",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "trunk",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "ahead",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "stationary",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "trunk",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "f0a57d33-c365-5d8f-9a46-e3736c17a6d1",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "none",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "straight_bar"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "mixed"
+      },
+      "confirmed": {
+        "necessary": []
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "vertical",
+        "mode": "compound",
+        "resistance": "cable",
+        "anchor": "above",
+        "support": "none",
+        "working": "translate",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "vertical",
+        "mode": "compound",
+        "force": "above",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": "up",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "vertical",
+      "lever": null,
+      "work": "unknown",
+      "moment": "zero_about_axis",
+      "findings": []
+    }
+  },
+  {
+    "id": "ef796f4c-e82a-5a26-8f56-7b01198f479d",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Cable lateral raise is frontal-plane shoulder abduction, whose prime mover is the lateral deltoid; the listed BACK_DELTOIDS are accessory extensors, not the primary target."
+      },
+      "independent": {
+        "issue": "target",
+        "reason": "Shoulder abduction targets lateral deltoids, not back deltoids; back deltoids perform horizontal abduction."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "shoulder"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "cable",
+        "anchor": "lateral",
+        "support": "none",
+        "working": "translate",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "lateral",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "0a0c3e05-6a89-5ebe-b1f5-cea39cddb15c",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "hips",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "rope"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "hip"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "thigh",
+        "joint": "hip",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "cable",
+        "anchor": "ahead",
+        "support": "floor",
+        "working": "translate",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "thigh",
+        "joint": "hip",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "ahead",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "hip",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "24573e0c-8072-59a9-b3c1-b056bb5225a3",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Seated row is driven by scapular retraction and shoulder extension with a braced, nearly static trunk; BACK_LOWER_BACK is a stabilizer here, not a prime mover alongside the upper back."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "cable",
+        "anchor": "ahead",
+        "support": "bench",
+        "working": "translate",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "ahead",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "bfa6f4e4-231a-574e-8564-20db6531bdf2",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "elbow"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "forearm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "cable",
+        "anchor": "above",
+        "support": "floor",
+        "working": "translate",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "forearm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "above",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "elbow",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "f98613c2-ac45-5d2a-a59c-a48a11d2f29f",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "hips",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "spine"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "trunk",
+        "axis": "vertical",
+        "mode": "dynamic",
+        "resistance": "cable",
+        "anchor": "lateral",
+        "support": "floor",
+        "working": "pivot",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "trunk",
+        "axis": "vertical",
+        "mode": "dynamic",
+        "force": "lateral",
+        "coupling": "line",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "pivot",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "anchor",
+      "contact": "attachment",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "trunk",
+      "axis": "vertical",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "7391500f-062f-5862-a065-0f8d7b56d4a9",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "none",
+      "support": "suspended",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bar"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Underhand chin-up uses shoulder extension (latissimus, teres) plus elbow flexion; BACK_TRAPEZIUS is an accessory elevator/retractor rather than a co-primary target."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "body",
+        "anchor": "above",
+        "support": "implement",
+        "working": "lift",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "none",
+        "objectCount": 0,
+        "handSupport": "implement",
+        "handFixed": true,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "body",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "c16d5f6d-725e-54ef-a5c9-917dd190fbba",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "body",
+        "anchor": "below",
+        "support": "floor",
+        "working": "stationary",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "none",
+        "objectCount": 0,
+        "handSupport": "floor",
+        "handFixed": true,
+        "objectMotion": "stationary",
+        "torso": "free"
+      },
+      "requirements": {
+        "BENCH": true
+      }
+    },
+    "resistance": {
+      "source": "body",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "fd6c57ee-69c4-5459-b1ec-0f915793bc83",
+    "status": "REVIEW",
+    "reasons": [
+      "The same phase requires 1 supporting and 2 additional gripping hands."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "none",
+      "support": "surface",
+      "location": "chest",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Insufficient confirmed hands to control the load"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "symmetric",
+      "described": "symmetric"
+    },
+    "proposal": {
+      "technique": "Lie supine on flat bench, feet flat on floor, torso stationary. One dumbbell per hand at chest level, both hands gripping. Press both vertically from chest to elbows extended, then lower with control to chest level.",
+      "quantity": "two",
+      "hands": "both",
+      "retention": "grip",
+      "height": "stationary",
+      "support": "surface",
+      "grip": "independent",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "other"
+    },
+    "checks": {
+      "assessment": "Supine on a flat bench with dumbbells at chest level, bilateral vertical pressing through shoulder flexion and elbow extension is a standard, feasible dumbbell bench press.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "external",
+      "driver": "multiple"
+    },
+    "contactConflicts": [
+      "The same phase requires 1 supporting and 2 additional gripping hands."
+    ],
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "none",
+        "working": "translate",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 2,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "back_pad"
+      },
+      "requirements": {
+        "BENCH": true,
+        "handheld dumbbell": true
+      }
+    },
+    "reconciliation": {
+      "evidence": {
+        "contacts": {
+          "workingHands": "both",
+          "supportHands": "zero",
+          "supportSite": "trunk",
+          "trunkTask": "resting",
+          "connection": "grip"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": "up",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "opposes",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "a19070de-1ccf-5d4d-8518-1958f3840637",
+    "status": "REVIEW",
+    "reasons": [
+      "The same phase requires 1 supporting and 2 additional gripping hands."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "chest",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline"
+        ],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "external",
+      "driver": "multiple"
+    },
+    "contactConflicts": [
+      "The same phase requires 1 supporting and 2 additional gripping hands."
+    ],
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "none",
+        "working": "translate",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "chest_pad"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 2,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "chest_pad"
+      },
+      "requirements": {
+        "BENCH": true,
+        "handheld dumbbell": true
+      }
+    },
+    "reconciliation": {
+      "evidence": {
+        "contacts": {
+          "workingHands": "both",
+          "supportHands": "zero",
+          "supportSite": "trunk",
+          "trunkTask": "resting",
+          "connection": "grip"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "elbow",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "23b990e1-3776-55ae-8559-50db15f67d8a",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "hips",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "elbow"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "translate",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 2,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {
+        "handheld dumbbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "elbow",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "6275aa75-a690-5e22-a502-16ad7f205677",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "feet",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Lateral raise targets middle deltoids; front/back deltoids listed are not primary in frontal-plane abduction."
+      },
+      "independent": {
+        "issue": "target",
+        "reason": "Lateral raise's prime movers are the lateral deltoids, not front/back deltoids; the listed primary muscles conflict with the abduction action in the frontal plane."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "variable",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "shoulder"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "translate",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 2,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {
+        "handheld dumbbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "d00f3d26-10c4-5468-af6b-36af48db2ce1",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "horizontal",
+      "pivot": "feet",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "joint",
+        "reason": "Lunge uses hip/knee flexion-extension; simultaneous 'back gluteal' as primary is odd, and joint action wording is acceptable but primary target naming is questionable."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "translate",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 2,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {
+        "handheld dumbbell": true
+      }
+    },
+    "reconciliation": {
+      "evidence": {
+        "motion": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "unknown",
+          "elbow_return": "unknown",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "both",
+          "legSide": "front"
+        },
+        "claim": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "unknown",
+          "elbow_return": "unknown",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "unknown",
+          "legSide": "both"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "3a3a635d-9d79-5014-b4e9-60ca81463cf2",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "feet",
+      "support": "free",
+      "location": "shoulders",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "translate",
+        "contact": "none",
+        "timing": "unknown",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 2,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {
+        "handheld dumbbell": true
+      }
+    },
+    "reconciliation": {
+      "evidence": {
+        "motion": {
+          "shoulder_first": "flex",
+          "shoulder_return": "extend",
+          "elbow_first": "extend",
+          "elbow_return": "flex",
+          "hip_first": "hold",
+          "hip_return": "hold",
+          "knee_first": "hold",
+          "knee_return": "hold",
+          "armSide": "both",
+          "legSide": "both"
+        },
+        "claim": {
+          "shoulder_first": "flex",
+          "shoulder_return": "extend",
+          "elbow_first": "extend",
+          "elbow_return": "unknown",
+          "hip_first": "unknown",
+          "hip_return": "unknown",
+          "knee_first": "unknown",
+          "knee_return": "unknown",
+          "armSide": "unknown",
+          "legSide": "unknown"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": "up",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "opposes",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "046e2293-c0a6-5d4b-8460-d0a562eb73f6",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "none",
+        "working": "translate",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 1,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {
+        "handheld dumbbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "eccentric",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "unknown",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "f1f4c9d9-bd10-5bc2-8383-234c75078ad2",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "either",
+      "independentLoads": "one",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1,
+        2
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "hip"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "hip",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "below",
+        "support": "none",
+        "working": "translate",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "hip",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 2,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {
+        "handheld dumbbell": true
+      }
+    },
+    "reconciliation": {
+      "evidence": {
+        "motion": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "hold",
+          "elbow_return": "hold",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "both",
+          "legSide": "both"
+        },
+        "claim": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "unknown",
+          "elbow_return": "unknown",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "unknown",
+          "knee_return": "unknown",
+          "armSide": "unknown",
+          "legSide": "unknown"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "hip",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "dd561744-5d9a-523d-90ac-1f8950645bf6",
+    "status": "REVIEW",
+    "reasons": [
+      "Gravity acts parallel to the vertical trunk axis and cannot supply the specified rotational torque."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "hips",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "spine"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "trunk",
+        "axis": "vertical",
+        "mode": "dynamic",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "pivot",
+        "contact": "moving",
+        "timing": "same_phase",
+        "torso": "floor"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "trunk",
+        "axis": "vertical",
+        "mode": "dynamic",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "pivot",
+        "torso": "floor"
+      },
+      "requirements": {
+        "handheld dumbbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "trunk",
+      "axis": "vertical",
+      "lever": null,
+      "work": "unknown",
+      "moment": "zero_about_axis",
+      "findings": [
+        "Gravity acts parallel to the vertical trunk axis and cannot supply the specified rotational torque."
+      ]
+    }
+  },
+  {
+    "id": "34cc3c71-0d9f-5644-a49d-c6c72a78e5d3",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "free",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "none",
+        "working": "translate",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 1,
+        "handSupport": "none",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {
+        "handheld dumbbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "b465dda5-1410-51cd-86b4-e59d35b4f3ee",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "shoulders",
+      "support": "suspended",
+      "location": "none",
+      "availableHands": "neither",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bar"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "neutral",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "hip"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "thigh",
+        "joint": "hip",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "body",
+        "anchor": "above",
+        "support": "implement",
+        "working": "pivot",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "thigh",
+        "joint": "hip",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "unknown",
+        "coupling": "none",
+        "objectCount": 0,
+        "handSupport": "implement",
+        "handFixed": true,
+        "objectMotion": "pivot",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "body",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "hip",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify transverse implement clearance past the seat"
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "shoulders",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "unknown",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": null,
+      "availableHands": 2
+    },
+    "initialReasons": [
+      "Verify transverse implement clearance past the seat",
+      "Confirm load clearance past the support"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "unspecified",
+      "described": "unspecified"
+    },
+    "proposal": {
+      "technique": "Lie on the incline bench with feet planted, grip the racked barbell slightly wider than shoulders. Unrack, lower one barbell to upper chest with control, then press up without bouncing.",
+      "quantity": "one",
+      "hands": "both",
+      "retention": "grip",
+      "height": "vertical",
+      "support": "surface",
+      "grip": "fixed",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "The incline barbell press is a conventional loaded compound movement, and the single-barbell cue is a residual wording artifact that does not prevent the technique from describing a feasible lift.",
+      "compatible": true
+    },
+    "unresolved": [
+      "Verify transverse implement clearance past the seat"
+    ],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline",
+          "rack",
+          "bar"
+        ],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "joint",
+        "reason": "Incline barbell bench requires shoulder flexion and horizontal adduction, not sagittal shoulder extension; plane/joint action conflict."
+      },
+      "independent": {
+        "issue": "support",
+        "reason": "SetupCue 'racked' describes a preparation/rack state, but support 'bench' and execution assuming lowered/racked barbell conflict with tracking WEIGHT on an incline bench; the bar cannot be both held/racked and supported by the bench."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      },
+      "confirmed": {
+        "necessary": [
+          "bar"
+        ]
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "same_contact",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "above",
+        "support": "bench",
+        "working": "translate",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "rigid",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": true,
+        "objectMotion": "translate",
+        "torso": "back_pad"
+      },
+      "requirements": {
+        "INCLINE_BENCH": true,
+        "barbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "implement",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "871b6fc4-2077-5a12-8f08-141c8d72df2e",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "unknown",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "two",
+      "independentLoads": "two",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        2
+      ],
+      "requiredIndependentLoads": 2,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Insufficient confirmed hands to control the load"
+    ],
+    "contacts": {
+      "identity": "incomplete",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "two_hands",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "symmetric",
+      "described": "unspecified"
+    },
+    "proposal": {
+      "technique": "Lie supine on a low-incline bench with feet planted. Grip one dumbbell in each hand at shoulder height, palms forward. Press both upward and slightly inward to elbow extension, then lower under control to the start; shoulders remain stable against the bench.",
+      "quantity": "two",
+      "hands": "both",
+      "retention": "grip",
+      "height": "stationary",
+      "support": "surface",
+      "grip": "independent",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "Lying on a low-incline bench with feet planted, pressing two dumbbells from shoulder height to extension with slight inward convergence is a consistent incline dumbbell press using shoulder flexion/horizontal adduction and elbow extension while the bench supports the torso.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench",
+          "incline"
+        ],
+        "connections": [],
+        "hand_loads": "pair"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "both",
+      "assistance": "foot",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "bench",
+        "working": "translate",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 2,
+        "handSupport": "bench",
+        "handFixed": true,
+        "objectMotion": "translate",
+        "torso": "back_pad"
+      },
+      "requirements": {
+        "BENCH": true,
+        "handheld dumbbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": "up",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "opposes",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "46cff568-6a9d-59c9-bfd1-b226856d1561",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "hands",
+      "support": "suspended",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack",
+          "bar"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": [
+          "bar"
+        ]
+      }
+    },
+    "contractReasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "body",
+        "anchor": "ahead",
+        "support": "rack",
+        "working": "translate",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "none",
+        "objectCount": 0,
+        "handSupport": "rack",
+        "handFixed": true,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "body",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "09acceab-62ad-5851-9307-2d169a814295",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "unknown",
+      "pivot": "knees",
+      "support": "limbs",
+      "location": "none",
+      "availableHands": "both",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "rear_knee"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "knee_anchor"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "joint",
+        "reason": "Nordic hamstring curl lowers via controlled knee extension and returns by knee flexion; 'controlled hip extension' is not the action at the fixed-knee setup."
+      },
+      "independent": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "external",
+      "driver": "knee"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "knee",
+        "axis": "horizontal",
+        "mode": "brace",
+        "resistance": "body",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "pivot",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "knee",
+        "axis": "horizontal",
+        "mode": "brace",
+        "force": "unknown",
+        "coupling": "none",
+        "objectCount": 0,
+        "handSupport": "floor",
+        "handFixed": true,
+        "objectMotion": "pivot",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "body",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "knee",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "f7b0b5f9-b91a-5300-85c4-6c3c9ff8b871",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "hands",
+      "support": "suspended",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bar"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "body",
+        "anchor": "above",
+        "support": "rack",
+        "working": "translate",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "none",
+        "objectCount": 0,
+        "handSupport": "rack",
+        "handFixed": true,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "body",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "b5c3d1ab-fcd7-537f-8b84-92b518359d04",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "hands",
+      "support": "suspended",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "body",
+        "anchor": "lateral",
+        "support": "suspension",
+        "working": "stationary",
+        "contact": "moving",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "none",
+        "objectCount": 0,
+        "handSupport": "suspension",
+        "handFixed": false,
+        "objectMotion": "stationary",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "body",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "eab0af12-591f-5732-8d59-3ef930be1162",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "hands",
+      "support": "suspended",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "grip",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": true,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "body",
+        "anchor": "above",
+        "support": "suspension",
+        "working": "translate",
+        "contact": "moving",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "none",
+        "objectCount": 0,
+        "handSupport": "suspension",
+        "handFixed": false,
+        "objectMotion": "translate",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "body",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "dcc27e40-b947-511a-bfaa-9070bbe2cb1e",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "stabilization",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "suspended",
+      "location": "hands",
+      "availableHands": "neither",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Isometric straight-arm ring support is held by the deltoids and triceps, but with shoulder extension described the triceps mainly extend the elbow; site-specific front deltoid emphasis is not established by the hold."
+      },
+      "independent": {
+        "issue": "tracking",
+        "reason": "COUNTDOWN implies timed duration, but a static isometric hold fits a duration/timer mode, not a countdown target; mode conflicts with isometric hold."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "body"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "static"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "brace",
+        "resistance": "body",
+        "anchor": "unknown",
+        "support": "suspension",
+        "working": "stationary",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "brace",
+        "force": "unknown",
+        "coupling": "none",
+        "objectCount": 0,
+        "handSupport": "suspension",
+        "handFixed": true,
+        "objectMotion": "stationary",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "body",
+      "contact": "unknown",
+      "mode": "brace",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "unknown",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "856fc7d9-0726-5845-aff8-17001f35a821",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "knees",
+      "support": "surface",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [
+      "Confirm load clearance past the support"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "absent",
+      "roller": "absent",
+      "control": "one_hand",
+      "torso": "supported",
+      "resistance": "direct",
+      "clearance": "under_support"
+    },
+    "stance": {
+      "required": "staggered",
+      "described": "unilateral"
+    },
+    "proposal": {
+      "technique": "One hand and the same-side knee brace on the flat bench; the free hand grips one dumbbell hanging under the shoulder. Pull the elbow toward the hip by shoulder extension, retraction and elbow flexion, torso square, then lower under control.",
+      "quantity": "one",
+      "hands": "one",
+      "retention": "grip",
+      "height": "vertical",
+      "support": "surface",
+      "grip": "one",
+      "pivot": "none",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "other"
+    },
+    "checks": {
+      "assessment": "Bracing one hand and same-side knee on a flat bench stabilizes the torso while a free dumbbell hangs under the shoulder; pulling the elbow toward the hip combines shoulder extension/retraction with elbow flexion, matching the target muscles and load direction.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "one",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "bench",
+        "working": "lift",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": true,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {
+        "BENCH": true,
+        "handheld dumbbell": true
+      }
+    },
+    "reconciliation": {
+      "evidence": {
+        "contacts": {
+          "workingHands": "one",
+          "supportHands": "one",
+          "supportSite": "hands",
+          "trunkTask": "unknown",
+          "connection": "grip"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "78dde96a-9973-53ce-ab21-66fd33652760",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "stationary",
+      "pivot": "shoulders",
+      "support": "surface",
+      "location": "chest",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "one",
+      "assistance": "unspecified",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "bench",
+        "working": "lift",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "back_pad"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": false,
+        "objectMotion": "lift",
+        "torso": "back_pad"
+      },
+      "requirements": {
+        "BENCH": true,
+        "handheld dumbbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": "up",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "opposes",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "5009b201-630f-5dff-9698-0f6fc51b7ad3",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Lateral raise is frontal-plane shoulder abduction, whose prime movers are the middle deltoids; listing only front deltoids is not the defining mover of this variant."
+      },
+      "independent": {
+        "issue": "target",
+        "reason": "Lateral raise in frontal plane targets side deltoids; primary listed as FRONT_DELTOIDS."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "one",
+      "assistance": "absent",
+      "driver": "shoulder"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "lift",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "dynamic",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {
+        "handheld dumbbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "d7798a30-aaa9-56c5-b6f3-3174d00536e4",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "hips",
+      "support": "surface",
+      "location": "shoulders",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "one",
+      "assistance": "unspecified",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "bench",
+        "working": "lift",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": false,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {
+        "BENCH": true,
+        "handheld dumbbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": "up",
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "opposes",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "567d5772-3dee-5990-828e-7682a0259dbe",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "one",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 1
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "one",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "hip"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "hip",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "lift",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "hip",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "free",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {
+        "handheld dumbbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "grip",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "hip",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "c47bad1e-3b69-51b3-8185-b6b960ce8cd1",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "conditioning",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "suspended",
+      "location": "feet",
+      "availableHands": "neither",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": [
+          "foot_fixture"
+        ]
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "resistance": "mixed",
+        "anchor": "unknown",
+        "support": "implement",
+        "working": "pivot",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "constrained",
+        "objectCount": 1,
+        "handSupport": "implement",
+        "handFixed": true,
+        "objectMotion": "pivot",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "machine",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "unknown",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "e46caa66-04bb-5f3a-a1b6-8721161277ab",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "suspended",
+      "location": "feet",
+      "availableHands": "neither",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": [
+          "foot_fixture"
+        ]
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "resistance": "mixed",
+        "anchor": "unknown",
+        "support": "implement",
+        "working": "pivot",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "constrained",
+        "objectCount": 1,
+        "handSupport": "implement",
+        "handFixed": true,
+        "objectMotion": "pivot",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "machine",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "unknown",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "93605b95-fd13-5475-ac4d-d98bdc07354c",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "conditioning",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "suspended",
+      "location": "feet",
+      "availableHands": "neither",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": [
+          "foot_fixture"
+        ]
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "resistance": "mixed",
+        "anchor": "unknown",
+        "support": "implement",
+        "working": "pivot",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "constrained",
+        "objectCount": 1,
+        "handSupport": "implement",
+        "handFixed": true,
+        "objectMotion": "pivot",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "machine",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "unknown",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "d671d78b-ecef-5f46-93f4-bd062c59cc6d",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "conditioning",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "suspended",
+      "location": "feet",
+      "availableHands": "neither",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": []
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "resistance": "mixed",
+        "anchor": "unknown",
+        "support": "implement",
+        "working": "pivot",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "constrained",
+        "objectCount": 1,
+        "handSupport": "implement",
+        "handFixed": true,
+        "objectMotion": "pivot",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "machine",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "unknown",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "9c9d67ac-ad27-5414-b89c-c62226723dc3",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "conditioning",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "suspended",
+      "location": "feet",
+      "availableHands": "neither",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "unknown",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": null,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": [
+          "foot_fixture"
+        ]
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "resistance": "mixed",
+        "anchor": "unknown",
+        "support": "implement",
+        "working": "pivot",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "unknown",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "constrained",
+        "objectCount": 1,
+        "handSupport": "implement",
+        "handFixed": true,
+        "objectMotion": "pivot",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "machine",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "unknown",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "52bb470f-8968-5de6-a523-d08b4dc6b00e",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "hands",
+      "availableHands": "both",
+      "retention": "grip",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "yes",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": true,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rack"
+        ],
+        "connections": [
+          "straight_bar"
+        ],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "forward",
+        "load": "hand"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "held",
+        "anchor": "unknown",
+        "support": "rack",
+        "working": "lift",
+        "contact": "released",
+        "timing": "separate",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "rigid",
+        "objectCount": 1,
+        "handSupport": "rack",
+        "handFixed": false,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {
+        "barbell": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "implement",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "1ce4cd3b-034e-5d52-98ae-f612a456ca08",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "conditioning",
+      "posture": "articulating",
+      "translation": "stationary",
+      "pivot": "none",
+      "support": "surface",
+      "location": "pelvis",
+      "availableHands": "both",
+      "retention": "none",
+      "quantities": "none",
+      "independentLoads": "none",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        0
+      ],
+      "requiredIndependentLoads": 0,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [
+          "foot_fixture"
+        ],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "body"
+      },
+      "confirmed": {
+        "necessary": []
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "supported",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "knee"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "changing",
+        "mode": "compound",
+        "resistance": "body",
+        "anchor": "unknown",
+        "support": "implement",
+        "working": "stationary",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "multiple",
+        "axis": "changing",
+        "mode": "compound",
+        "force": "unknown",
+        "coupling": "constrained",
+        "objectCount": 1,
+        "handSupport": "implement",
+        "handFixed": true,
+        "objectMotion": "stationary",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "machine",
+      "contact": "unknown",
+      "mode": "effort",
+      "force": null,
+      "travel": null,
+      "joint": "multiple",
+      "axis": "changing",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "73c8f229-76e9-5e05-9b91-b83c173e7f9e",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "torso",
+      "availableHands": "both",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "other",
+        "torso": "moving"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "thigh",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "worn",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "stationary",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "thigh",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "torso_mount",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "stationary",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "reconciliation": {
+      "evidence": {
+        "motion": {
+          "shoulder_first": "hold",
+          "shoulder_return": "hold",
+          "elbow_first": "hold",
+          "elbow_return": "hold",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "both",
+          "legSide": "both"
+        },
+        "claim": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "unknown",
+          "elbow_return": "unknown",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "unknown",
+          "legSide": "unknown"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "torso",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "2c31ea44-f2f9-5e8f-9e2a-f70baeaa4129",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "stabilization",
+      "posture": "articulating",
+      "translation": "horizontal",
+      "pivot": "knees",
+      "support": "limbs",
+      "location": "torso",
+      "availableHands": "neither",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "other",
+        "torso": "stationary_four_point"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "single"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "forward",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "both",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "shoulder"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "worn",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "roll",
+        "contact": "moving",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "torso_mount",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "roll",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "torso",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "b3b157cb-b580-549d-964e-cabb745ff985",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "hands",
+      "support": "surface",
+      "location": "torso",
+      "availableHands": "neither",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "uncertain"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "other",
+        "torso": "upright_supported"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "elbow"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "upper_arm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "worn",
+        "anchor": "unknown",
+        "support": "implement",
+        "working": "stationary",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "upper_arm",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "torso_mount",
+        "objectCount": 1,
+        "handSupport": "implement",
+        "handFixed": true,
+        "objectMotion": "stationary",
+        "torso": "free"
+      },
+      "requirements": {
+        "BENCH": true
+      }
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "torso",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "elbow",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "69efae2b-8af9-58c8-a9b6-8dbaf27f7a66",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "articulating",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "torso",
+      "availableHands": "both",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "other",
+        "torso": "moving"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bench"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Front quadriceps and rear glute are plausible primary movers; the rear leg is only supporting, and the listed stabilizers are reasonable."
+      },
+      "independent": {
+        "issue": "tracking",
+        "reason": "Weighted Bulgarian Split Squat with a weighted vest cannot be BODY_WEIGHT tracking; requires external resistance tracking."
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "thigh",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "worn",
+        "anchor": "unknown",
+        "support": "bench",
+        "working": "stationary",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "thigh",
+        "joint": "multiple",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "torso_mount",
+        "objectCount": 1,
+        "handSupport": "bench",
+        "handFixed": false,
+        "objectMotion": "stationary",
+        "torso": "free"
+      },
+      "requirements": {
+        "BENCH": true
+      }
+    },
+    "reconciliation": {
+      "evidence": {
+        "motion": {
+          "shoulder_first": "hold",
+          "shoulder_return": "hold",
+          "elbow_first": "hold",
+          "elbow_return": "hold",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "both",
+          "legSide": "front"
+        },
+        "claim": {
+          "shoulder_first": "unknown",
+          "shoulder_return": "unknown",
+          "elbow_first": "unknown",
+          "elbow_return": "unknown",
+          "hip_first": "flex",
+          "hip_return": "extend",
+          "knee_first": "flex",
+          "knee_return": "extend",
+          "armSide": "unknown",
+          "legSide": "front"
+        }
+      },
+      "findings": [],
+      "retired": [],
+      "resolution": null
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "torso",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "multiple",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "d46558c6-0cce-543f-ae80-faf0e945795c",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "knees",
+      "support": "limbs",
+      "location": "torso",
+      "availableHands": "both",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 2
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "hip_extension",
+        "torso": "moving"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "none",
+      "otherHands": "none",
+      "timing": "simultaneous",
+      "torso": "free",
+      "workingArm": "neither",
+      "assistance": "external",
+      "driver": "knee"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "shin",
+        "joint": "knee",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "worn",
+        "anchor": "unknown",
+        "support": "floor",
+        "working": "stationary",
+        "contact": "none",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "shin",
+        "joint": "knee",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "torso_mount",
+        "objectCount": 1,
+        "handSupport": "floor",
+        "handFixed": false,
+        "objectMotion": "stationary",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "torso",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "knee",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "312de29d-cefe-5184-907c-c32c690be5c9",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "shoulders",
+      "support": "suspended",
+      "location": "torso",
+      "availableHands": "neither",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "other",
+        "torso": "other"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "bar"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "target",
+        "reason": "Lower back is not a prime mover in a vertical pull-up; lats and upper-back muscles are, so BACK_LOWER_BACK is misclassified as primary."
+      },
+      "independent": {
+        "issue": "target",
+        "reason": "Tracking BODY_WEIGHT despite a fitted weight vest; external resistance makes this WEIGHTED, not body-weight-only tracking."
+      },
+      "geometry": {
+        "overhead": "yes",
+        "arm": "variable",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "worn",
+        "anchor": "above",
+        "support": "suspension",
+        "working": "lift",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "torso_mount",
+        "objectCount": 1,
+        "handSupport": "suspension",
+        "handFixed": true,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "torso",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "5d3e81a4-4798-5ef4-9fde-2c0a7e37db1a",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "shoulders",
+      "support": "suspended",
+      "location": "torso",
+      "availableHands": "neither",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "other",
+        "torso": "moving"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "worn",
+        "anchor": "below",
+        "support": "suspension",
+        "working": "lift",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "elbow",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "torso_mount",
+        "objectCount": 1,
+        "handSupport": "suspension",
+        "handFixed": true,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "torso",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "elbow",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "df6434d6-2702-57f9-ab49-996723509ef5",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "vertical",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "torso",
+      "availableHands": "neither",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "other",
+        "torso": "stationary_four_point"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "neutral",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "whole_body",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "worn",
+        "anchor": "below",
+        "support": "implement",
+        "working": "lift",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "whole_body",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "torso_mount",
+        "objectCount": 1,
+        "handSupport": "implement",
+        "handFixed": true,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "torso",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  },
+  {
+    "id": "35f08846-7302-593c-8476-ff49974aea6b",
+    "status": "PASS",
+    "reasons": [],
+    "profile": {
+      "purpose": "strength",
+      "posture": "rigid",
+      "translation": "unknown",
+      "pivot": "feet",
+      "support": "limbs",
+      "location": "torso",
+      "availableHands": "neither",
+      "retention": "mounted",
+      "quantities": "one",
+      "independentLoads": "one",
+      "sharedGrip": "no",
+      "clearance": "open"
+    },
+    "constraints": {
+      "compatibleQuantities": [
+        1
+      ],
+      "requiredIndependentLoads": 1,
+      "sharedGripAllowed": false,
+      "availableHands": 0
+    },
+    "initialReasons": [
+      "Direct resistance from the torso load is unconfirmed"
+    ],
+    "contacts": {
+      "identity": "matches",
+      "impact": "floor",
+      "roller": "absent",
+      "control": "mounted",
+      "torso": "suspended_hold",
+      "resistance": "bracing",
+      "clearance": "normal"
+    },
+    "stance": {
+      "required": "staggered",
+      "described": "unspecified"
+    },
+    "proposal": {
+      "technique": "Heels supported on the floor, body extended and leaning back from the feet, with one mounted weight vest secure on the torso. Gripping one ring in each hand, pull both rings toward the chest by bending the elbows and retracting the shoulder blades, then lower slowly to the start.",
+      "quantity": "one",
+      "hands": "both",
+      "retention": "mounted",
+      "height": "vertical",
+      "support": "suspended",
+      "grip": "fixed",
+      "pivot": "feet",
+      "purpose": "strength",
+      "clearance": "open",
+      "contact": "ground"
+    },
+    "checks": {
+      "assessment": "Feet-supported, rear-leaning rings can be loaded by a secured weight vest, and pulling both rings to the chest with elbow flexion, retraction, shoulder extension, and horizontal abduction is physically plausible.",
+      "compatible": true
+    },
+    "unresolved": [],
+    "definitionEvidence": {
+      "phase": {
+        "transition": "other"
+      },
+      "lever": {
+        "task": "other",
+        "torso": "stationary_four_point"
+      }
+    },
+    "contract": {
+      "requirements": {
+        "supports": [
+          "rings"
+        ],
+        "connections": [],
+        "hand_loads": "none"
+      },
+      "initial": {
+        "issue": "none",
+        "reason": ""
+      },
+      "geometry": {
+        "overhead": "no",
+        "arm": "behind",
+        "load": "mixed"
+      }
+    },
+    "contractReasons": [],
+    "contactConstraints": {
+      "supportHands": "both",
+      "otherHands": "none",
+      "timing": "same_contact",
+      "torso": "free",
+      "workingArm": "both",
+      "assistance": "absent",
+      "driver": "multiple"
+    },
+    "physicalModel": {
+      "observation": {
+        "segment": "trunk",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "resistance": "worn",
+        "anchor": "ahead",
+        "support": "suspension",
+        "working": "lift",
+        "contact": "fixed",
+        "timing": "same_phase",
+        "torso": "free"
+      },
+      "phase": {
+        "segment": "trunk",
+        "joint": "shoulder",
+        "axis": "horizontal",
+        "mode": "compound",
+        "force": "down",
+        "coupling": "torso_mount",
+        "objectCount": 1,
+        "handSupport": "suspension",
+        "handFixed": true,
+        "objectMotion": "lift",
+        "torso": "free"
+      },
+      "requirements": {}
+    },
+    "resistance": {
+      "source": "gravity",
+      "contact": "torso",
+      "mode": "effort",
+      "force": "down",
+      "travel": null,
+      "joint": "shoulder",
+      "axis": "horizontal",
+      "lever": null,
+      "work": "unknown",
+      "moment": "unknown",
+      "findings": []
+    }
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": "Weighted vest adds load to the ab wheel rollout; sagittal shoulder flexion/extension with trunk anti-extension matches the kneeling rollout and return."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": "Floor-supported alternating bear crawl with anti-rotation matches the listed locomotion pattern, planes, and weight vest load."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": "Bench-supported bilateral dip uses elbow flexion/extension with triceps focus and a weight vest; the listed setup and execution are consistent."
+  },
+  "M3": {
+    "issue": "demand",
+    "reason": "Tracking is COUNTDOWN, but the execution cue includes a dynamic lower-and-press cycle followed by a hold rather than a pure timed hold."
+  }
+}

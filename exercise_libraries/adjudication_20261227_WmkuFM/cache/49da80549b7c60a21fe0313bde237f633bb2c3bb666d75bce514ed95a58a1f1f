@@ -1,0 +1,1 @@
+{"M0": {"verdict": "conflict", "left": "demands: ['unsupported_trunk']", "right": "hold a relaxed but braced posture on the bike", "reason": "The left record explicitly requires an unsupported trunk, while the right prescribes bracing on a spin bike, which the objection notes supports the trunk via saddle/handlebars; this is a direct mismatch in trunk support."}}

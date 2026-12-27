@@ -1,0 +1,1760 @@
+{
+  "previous": {
+    "changes": [
+      {
+        "id": "9824bb25-4674-5fb4-a449-3b5ff017d71c",
+        "verdict": "ok",
+        "reasons": [
+          "both hip joint during effort — perform flex vs perform extend.",
+          "both knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "bee658cf-bfbd-5e54-982f-df4b21d4ca1d",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow joint during effort — perform flex vs resist flex."
+        ]
+      },
+      {
+        "id": "90da64a3-1b19-5e67-a9f9-67e5b5f2369a",
+        "verdict": "ok",
+        "reasons": [
+          "both hand grip during throughout — perform pronated vs perform neutral."
+        ]
+      },
+      {
+        "id": "a86b8a15-b4ed-533f-9036-6f806311ce5e",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow joint during return — perform extend vs resist extend."
+        ]
+      },
+      {
+        "id": "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e",
+        "verdict": "ok",
+        "reasons": [
+          "pelvis joint during effort — perform flex vs perform extend.",
+          "hip joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "01de508d-7faf-5403-99cc-8fc086177f78",
+        "verdict": "ok",
+        "reasons": [
+          "both hip joint during effort — perform flex vs perform extend.",
+          "both knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "00246929-db01-5fa0-ab7d-fc8a6e6b8afe",
+        "verdict": "ok",
+        "reasons": [
+          "pelvis joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "dd9ad448-63e6-5a56-8441-2b8fa8473afd",
+        "verdict": "ok",
+        "reasons": [
+          "both load travel during effort — perform down vs perform up."
+        ]
+      },
+      {
+        "id": "e9f62d19-2117-5486-afd6-61116f9d5f55",
+        "verdict": "ok",
+        "reasons": [
+          "pelvis travel during effort — perform backward vs perform forward.",
+          "pelvis joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "0e792a6e-7a3e-52cf-a6a5-cde88a304715",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during effort — perform flex vs perform extend.",
+          "knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "34074cb4-7603-5c46-a1a2-32b248ea0e6c",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow angle during effort — perform straight vs perform bent.",
+          "both elbow angle during effort — perform bent vs perform straight."
+        ]
+      },
+      {
+        "id": "096eeeaa-50ce-574c-a1d5-45e0b89bb5a6",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during effort — perform flex vs perform extend.",
+          "knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "2fc73dcd-2b09-5fad-b474-9814087b0870",
+        "verdict": "ok",
+        "reasons": [
+          "both forearm joint during effort — perform rotate out vs perform rotate in."
+        ]
+      },
+      {
+        "id": "552bf329-4648-5dc8-bcfd-486b72986be8",
+        "verdict": "ok",
+        "reasons": [
+          "body posture during throughout — perform standing vs perform seated."
+        ]
+      },
+      {
+        "id": "81282138-043b-5b65-a665-f4898ef3b28a",
+        "verdict": "ok",
+        "reasons": [
+          "shoulder joint during effort — perform extend vs perform flex."
+        ]
+      },
+      {
+        "id": "89de8f96-a3fc-56a3-a05e-00af0ff8a86c",
+        "verdict": "ok",
+        "reasons": [
+          "single leg joint during effort — perform flex vs perform extend.",
+          "single hip joint during effort — perform flex vs perform extend.",
+          "single knee joint during effort — perform flex vs perform extend.",
+          "single foot support during effort — perform floor vs resist floor."
+        ]
+      },
+      {
+        "id": "24fd1933-173e-5699-84d2-ab504c056255",
+        "verdict": "ok",
+        "reasons": [
+          "pelvis travel during effort — perform backward vs perform forward."
+        ]
+      },
+      {
+        "id": "9f948d7b-b523-59c4-bb00-3f74e2efb391",
+        "verdict": "ok",
+        "reasons": [
+          "both body joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "26641c20-3c79-5245-9fe9-a18d66ef59eb",
+        "verdict": "ok",
+        "reasons": [
+          "single knee joint during return — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "fcf6c685-8d55-5b77-80a8-ab0859fa6009",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during effort — perform flex vs perform extend.",
+          "knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "cd6d3c16-01bb-52ed-b905-65f0ed8f25ef",
+        "verdict": "ok",
+        "reasons": [
+          "knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "e72b4d91-3c11-5f76-bd11-d84ebf43ef60",
+        "verdict": "ok",
+        "reasons": [
+          "trunk joint during effort — perform flex vs perform extend.",
+          "knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "dca9d2e7-2f23-5b36-9160-2c146b6f85e6",
+        "verdict": "ok",
+        "reasons": [
+          "body joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "2965a536-b891-5184-a019-256ae8c74d36",
+        "verdict": "ok",
+        "reasons": [
+          "pelvis joint during effort — perform flex vs perform extend.",
+          "knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "34cc3c71-0d9f-5644-a49d-c6c72a78e5d3",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during effort — perform flex vs perform extend.",
+          "knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1",
+        "verdict": "ok",
+        "reasons": [
+          "both load travel during effort — perform down vs avoid down."
+        ]
+      },
+      {
+        "id": "77f9bdc0-fc0e-5bdf-aa8e-243aa3380372",
+        "verdict": "ok",
+        "reasons": [
+          "both load travel during return — perform down vs resist down."
+        ]
+      },
+      {
+        "id": "040b812e-b4af-5b5b-8f6a-fbe6553ea323",
+        "verdict": "ok",
+        "reasons": [
+          "trunk joint during throughout — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "977b0aac-3ad7-5b38-840e-f93c8ed5f729",
+        "verdict": "ok",
+        "reasons": [
+          "single upper back joint during return — perform abduct vs perform adduct."
+        ]
+      },
+      {
+        "id": "67dddbd8-4639-517c-b441-941e6632df2c",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "b1e2b600-c635-55a6-aae3-bf3aec1302b1",
+        "verdict": "ok",
+        "reasons": [
+          "trunk joint during throughout — resist flex vs perform flex."
+        ]
+      },
+      {
+        "id": "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64",
+        "verdict": "ok",
+        "reasons": [
+          "single leg joint during start — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "47b61eb0-ec4d-5e27-9c04-615db3fa8b4f",
+        "verdict": "issue",
+        "reasons": [
+          "trunk joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "0f6c9254-a933-5900-babf-334c8a0b9a27",
+        "verdict": "ok",
+        "reasons": [
+          "body posture during hold — perform standing vs avoid standing."
+        ]
+      },
+      {
+        "id": "d3d7aaf9-b5e0-5e68-b778-001d24c6a935",
+        "verdict": "ok",
+        "reasons": [
+          "trunk joint during effort — resist extend vs perform extend."
+        ]
+      },
+      {
+        "id": "1e197f3b-d4f7-5c07-8a8f-5c2208680b9a",
+        "verdict": "ok",
+        "reasons": [
+          "both knee joint during effort — perform flex vs perform extend.",
+          "both hip joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "42fe952a-25c3-52ca-8ac1-eeeba8123155",
+        "verdict": "ok",
+        "reasons": [
+          "left knee joint during effort — perform flex vs perform extend.",
+          "left hip joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "6bd3d40d-e058-59c1-9781-d936ab8b9507",
+        "verdict": "ok",
+        "reasons": [
+          "pelvis joint during effort — perform extend vs perform flex.",
+          "knee joint during effort — perform extend vs perform flex."
+        ]
+      },
+      {
+        "id": "529314d7-70e6-5494-a09e-facef8dbc1b7",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "6763fcbb-ecb2-5ad5-939f-3578b170eea4",
+        "verdict": "uncertain",
+        "reasons": [
+          "trunk joint during effort — perform flex vs resist flex."
+        ]
+      },
+      {
+        "id": "888ac2e9-3a10-5986-9615-adf50c5c9b6e",
+        "verdict": "ok",
+        "reasons": [
+          "body travel during effort — perform down vs perform up."
+        ]
+      },
+      {
+        "id": "ad9d115c-34ae-563f-a220-8a5e1f65f7de",
+        "verdict": "ok",
+        "reasons": [
+          "single body travel during effort — perform down vs resist down."
+        ]
+      },
+      {
+        "id": "dc24911d-2256-5ed1-8102-6f34ff2b1b1f",
+        "verdict": "ok",
+        "reasons": [
+          "both hand grip during hold — perform pronated vs perform neutral."
+        ]
+      },
+      {
+        "id": "5e195461-7324-5f45-afbf-07c3c9c0b938",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during effort — perform flex vs perform extend.",
+          "knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "246ef894-807d-5734-b37d-7df8c4039b9f",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow joint during effort — perform extend vs perform flex."
+        ]
+      },
+      {
+        "id": "0fc8998b-5c07-598e-bd28-87c7e851093e",
+        "verdict": "ok",
+        "reasons": [
+          "single elbow joint during effort — perform extend vs perform flex."
+        ]
+      }
+    ],
+    "vetoes": [
+      {
+        "pair": [
+          "59040a2d-3620-5e34-9316-702e8e5b6b04",
+          "9582ca0e-b5a4-5118-b365-9bc2343b6fa8"
+        ],
+        "reasons": [
+          "both foot support during throughout — perform floor vs perform rack."
+        ]
+      },
+      {
+        "pair": [
+          "97a1c991-64bd-53ec-8755-4795c9f6bcc6",
+          "934e16a1-e121-5388-928a-4803789347cd"
+        ],
+        "reasons": [
+          "trunk joint during effort — perform extend vs resist extend.",
+          "trunk joint during return — perform flex vs avoid flex."
+        ]
+      },
+      {
+        "pair": [
+          "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+          "ef77866d-f758-5130-9861-26a2148c9778"
+        ],
+        "reasons": [
+          "both shoulder joint during effort — perform flex vs perform extend.",
+          "both elbow joint during effort — perform extend vs perform flex."
+        ]
+      },
+      {
+        "pair": [
+          "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+          "6db89623-99c9-523a-91f1-5d3a1be768d9"
+        ],
+        "reasons": [
+          "both elbow joint during effort — perform extend vs perform flex."
+        ]
+      }
+    ]
+  },
+  "blind": [
+    {
+      "id": "G01",
+      "relation": "support",
+      "falseVeto": [],
+      "foil": [
+        "both hand support during start — perform bench vs perform floor."
+      ],
+      "direct": [
+        "both hand support during start — perform bench vs perform floor."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G02",
+      "relation": "support",
+      "falseVeto": [],
+      "foil": [
+        "both foot support during start — perform box vs perform floor.",
+        "both foot support during effort — perform box vs perform floor."
+      ],
+      "direct": [
+        "both foot support during start — perform box vs perform floor."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G03",
+      "relation": "support",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "G04",
+      "relation": "support",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G05",
+      "relation": "support",
+      "falseVeto": [],
+      "foil": [
+        "right upper back support during throughout — perform thigh vs perform pad."
+      ],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G06",
+      "relation": "support",
+      "falseVeto": [
+        "left hand support during throughout — perform floor vs perform rack."
+      ],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "G07",
+      "relation": "direction",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G08",
+      "relation": "direction",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "G09",
+      "relation": "direction",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G10",
+      "relation": "direction",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G11",
+      "relation": "direction",
+      "falseVeto": [
+        "right knee travel during effort — perform inward vs perform lateral."
+      ],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "G12",
+      "relation": "direction",
+      "falseVeto": [],
+      "foil": [
+        "both load travel during effort — perform forward vs perform lateral."
+      ],
+      "direct": [
+        "both load travel during effort — perform forward vs perform lateral."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G13",
+      "relation": "joint",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [
+        "right forearm support during throughout — perform floor vs perform thigh."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G14",
+      "relation": "joint",
+      "falseVeto": [],
+      "foil": [
+        "both elbow joint during hold — perform flex vs perform extend."
+      ],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G15",
+      "relation": "joint",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [
+        "single knee joint during effort — perform extend vs perform flex.",
+        "single knee joint during return — perform flex vs perform extend."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G16",
+      "relation": "joint",
+      "falseVeto": [],
+      "foil": [
+        "both shoulder joint during effort — perform rotate out vs perform rotate in."
+      ],
+      "direct": [
+        "both forearm travel during effort — perform lateral vs perform inward.",
+        "both shoulder joint during effort — perform rotate out vs perform rotate in."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G17",
+      "relation": "joint",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G18",
+      "relation": "joint",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G19",
+      "relation": "resistance",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G20",
+      "relation": "resistance",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G21",
+      "relation": "resistance",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G22",
+      "relation": "resistance",
+      "falseVeto": [
+        "trunk joint during effort — resist flex vs perform flex."
+      ],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "G23",
+      "relation": "resistance",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "G24",
+      "relation": "resistance",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    }
+  ],
+  "wording": [
+    {
+      "id": "a2",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "both hand placement relative to hip during throughout — perform behind vs perform front."
+      ],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a5",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a6",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a7",
+      "relation": null,
+      "falseVeto": [
+        "both elbow joint during effort — perform flex vs perform extend."
+      ],
+      "foil": [],
+      "direct": [
+        "both elbow joint during effort — perform extend vs perform flex."
+      ],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "a13",
+      "relation": null,
+      "falseVeto": [
+        "both elbow joint during effort — perform flex vs perform extend."
+      ],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "a16",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "a18",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a19",
+      "relation": null,
+      "falseVeto": [
+        "trunk support during start — perform bench vs perform bar."
+      ],
+      "foil": [],
+      "direct": [
+        "upper back support during start — perform bench vs perform floor."
+      ],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "a23",
+      "relation": null,
+      "falseVeto": [
+        "both hand grip during start — perform supinated vs perform pronated."
+      ],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "a25",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a32",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a36",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a37",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "single hand support during start — perform bench vs perform thigh."
+      ],
+      "direct": [
+        "single hand support during start — perform bench vs perform thigh."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a38",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "body support during start — perform floor vs perform bench."
+      ],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a39",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "a44",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "both foot support during start — perform floor vs perform free."
+      ],
+      "direct": [
+        "both foot support during throughout — perform floor vs perform free."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a45",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [
+        "both hand grip during hold — resist neutral vs perform neutral.",
+        "both hand grip during throughout — resist neutral vs perform neutral."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a46",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a53",
+      "relation": null,
+      "falseVeto": [
+        "trunk posture during effort — perform seated vs avoid seated."
+      ],
+      "foil": [],
+      "direct": [
+        "trunk posture during effort — avoid seated vs perform seated."
+      ],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "a54",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a56",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a65",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [
+        "both hand grip during start — perform neutral vs perform pronated.",
+        "trunk joint during return — perform flex vs perform extend."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a67",
+      "relation": null,
+      "falseVeto": [
+        "body support during start — perform free vs perform bar."
+      ],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "a70",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b2",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b5",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "both shoulder support during throughout — perform free vs perform floor."
+      ],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b6",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "b7",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [
+        "both elbow joint during effort — perform extend vs perform flex."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b13",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "both hand grip during start — perform neutral vs perform pronated."
+      ],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b16",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "both hand placement relative to knee during start — perform outside vs perform inside."
+      ],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b18",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "both elbow joint during return — perform extend vs perform flex.",
+        "both shoulder joint during return — perform extend vs perform flex."
+      ],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b19",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "upper back support during throughout — perform bench vs perform floor."
+      ],
+      "direct": [
+        "upper back support during start — perform bench vs perform floor."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b23",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b25",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b32",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b36",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b37",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "single hand support during start — perform bench vs perform thigh."
+      ],
+      "direct": [
+        "single hand support during start — perform bench vs perform thigh."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b38",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b39",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "b44",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "trunk joint during return — perform flex vs perform extend."
+      ],
+      "direct": [
+        "both foot support during throughout — perform floor vs perform free."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b45",
+      "relation": null,
+      "falseVeto": [
+        "both hand grip during start — perform neutral vs resist neutral."
+      ],
+      "foil": [],
+      "direct": [
+        "both hand grip during hold — resist neutral vs perform neutral.",
+        "both hand grip during throughout — resist neutral vs perform neutral."
+      ],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "b46",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b53",
+      "relation": null,
+      "falseVeto": [
+        "trunk posture during effort — perform seated vs avoid seated."
+      ],
+      "foil": [],
+      "direct": [
+        "trunk posture during effort — avoid seated vs perform seated."
+      ],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "b54",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b56",
+      "relation": null,
+      "falseVeto": [],
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b65",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "both hand grip during start — perform neutral vs perform pronated.",
+        "trunk joint during return — perform flex vs perform extend."
+      ],
+      "direct": [
+        "both hand grip during start — perform neutral vs perform pronated.",
+        "trunk joint during return — perform flex vs perform extend."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b67",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b70",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c2",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "both hand placement relative to hip during throughout — perform behind vs perform front."
+      ],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c5",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c6",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "c7",
+      "relation": null,
+      "falseVeto": [
+        "both elbow joint during effort — perform flex vs perform extend."
+      ],
+      "foil": [],
+      "direct": [
+        "both elbow joint during effort — perform extend vs perform flex."
+      ],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "c13",
+      "relation": null,
+      "falseVeto": [
+        "both elbow joint during effort — perform flex vs perform extend."
+      ],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "c16",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c18",
+      "relation": null,
+      "falseVeto": [
+        "both hand grip during hold — perform supinated vs perform pronated."
+      ],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "c19",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [
+        "upper back support during start — perform bench vs perform floor."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c23",
+      "relation": null,
+      "falseVeto": [
+        "both hand grip during start — perform neutral vs perform pronated."
+      ],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "c25",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c32",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "c36",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c37",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": [
+        "single hand support during start — perform bench vs perform thigh."
+      ],
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c38",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "body support during start — perform floor vs perform bench."
+      ],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c39",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c44",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "both foot support during start — perform floor vs perform free."
+      ],
+      "direct": [
+        "both foot support during throughout — perform floor vs perform free."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c45",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [
+        "both hand grip during hold — resist neutral vs perform neutral.",
+        "both hand grip during throughout — resist neutral vs perform neutral."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c46",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c53",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [
+        "trunk posture during effort — avoid seated vs perform seated."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c54",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c56",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c65",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "single load load during start — perform worn vs avoid worn.",
+        "both hand grip during start — perform neutral vs perform pronated."
+      ],
+      "direct": [
+        "both hand grip during start — perform neutral vs perform pronated.",
+        "trunk joint during return — perform flex vs perform extend."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c67",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "c70",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    }
+  ],
+  "internal": [
+    {
+      "id": "I01",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I02",
+      "valid": [
+        "left elbow angle during effort — perform bent vs perform straight."
+      ],
+      "invalid": []
+    },
+    {
+      "id": "I03",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I04",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I05",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I06",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I07",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I08",
+      "valid": null,
+      "invalid": [
+        "both hand support during return — perform wall vs perform free."
+      ]
+    },
+    {
+      "id": "I09",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I10",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I11",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I12",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I13",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I14",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I15",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I16",
+      "valid": [],
+      "invalid": []
+    }
+  ],
+  "fresh": {
+    "changes": [
+      {
+        "id": "b911b17e-b35e-5cdc-95e6-2536adddfa19",
+        "verdict": "ok",
+        "reasons": [
+          "both shoulder joint during effort — perform adduct vs avoid adduct."
+        ]
+      },
+      {
+        "id": "9caf5353-52ee-563c-a05b-b830bce3a719",
+        "verdict": "ok",
+        "reasons": [
+          "single hip joint during effort — perform extend vs perform flex.",
+          "single knee joint during effort — perform extend vs perform flex."
+        ]
+      },
+      {
+        "id": "9431b5c2-a22b-5311-8581-80f4a95f7e64",
+        "verdict": "ok",
+        "reasons": [
+          "both leg angle during start — perform bent vs perform straight."
+        ]
+      },
+      {
+        "id": "1d56c67a-a674-5095-b12d-a7cfbd81e7ee",
+        "verdict": "ok",
+        "reasons": [
+          "knee joint during return — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "43389c61-2ced-5017-8442-1d9c3e20ce94",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "2e6a2020-5874-5349-aa2b-b17900764e71",
+        "verdict": "ok",
+        "reasons": [
+          "body support during throughout — perform rack vs perform free."
+        ]
+      },
+      {
+        "id": "be45cd19-3a9f-52bc-9ed2-ee77b265b00e",
+        "verdict": "ok",
+        "reasons": [
+          "single elbow joint during return — perform extend vs perform flex."
+        ]
+      },
+      {
+        "id": "188b05fb-8814-53d9-accd-a39d5fec342c",
+        "verdict": "ok",
+        "reasons": [
+          "single hip travel during effort — perform backward vs perform forward."
+        ]
+      },
+      {
+        "id": "13598438-3e25-5fc2-9243-82dcb0826cb4",
+        "verdict": "ok",
+        "reasons": [
+          "both knee joint during throughout — perform extend vs perform flex."
+        ]
+      },
+      {
+        "id": "ff2d69e1-3597-5a60-ae32-fce91953f87a",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during effort — perform extend vs perform flex.",
+          "knee joint during effort — perform extend vs perform flex.",
+          "ankle joint during effort — perform plantarflex vs perform dorsiflex."
+        ]
+      },
+      {
+        "id": "88a65600-ccbc-5ae4-86dd-7464f345eb86",
+        "verdict": "ok",
+        "reasons": [
+          "both hip joint during throughout — perform flex vs perform extend.",
+          "both knee joint during throughout — perform flex vs perform extend."
+        ]
+      }
+    ],
+    "vetoes": []
+  },
+  "holdout": {
+    "changes": [
+      {
+        "id": "c30b59aa-7d3a-5e81-8278-4ff9db511aa7",
+        "verdict": "ok",
+        "reasons": [
+          "both hip joint during effort — perform flex vs perform extend.",
+          "both knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "293ee7c8-551e-52ab-8f43-05fdf851004a",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "26e28d6f-a1e2-5cf7-8d22-2457e8ec7923",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during return — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "fd6c57ee-69c4-5459-b1ec-0f915793bc83",
+        "verdict": "ok",
+        "reasons": [
+          "both load travel during return — perform inward vs avoid inward."
+        ]
+      },
+      {
+        "id": "937d3b84-2b7a-5c2a-9993-c641cd803171",
+        "verdict": "uncertain",
+        "reasons": [
+          "elbow joint during effort — perform flex vs perform extend.",
+          "elbow angle during hold — perform bent vs perform straight."
+        ]
+      },
+      {
+        "id": "13a1b47d-9391-51f9-8266-936211d20d7b",
+        "verdict": "ok",
+        "reasons": [
+          "both pelvis travel during effort — perform backward vs perform forward."
+        ]
+      },
+      {
+        "id": "257881f9-5fa4-5279-ac8f-3b90a3368db1",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during effort — perform flex vs perform extend.",
+          "knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "13a07a9b-68dc-5e0c-a340-ea64c868adac",
+        "verdict": "ok",
+        "reasons": [
+          "single hip joint during effort — perform flex vs perform extend.",
+          "single hip joint during return — perform extend vs perform flex.",
+          "single hip joint during throughout — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "37bd4740-5db4-52cf-aa05-d1ac29e23f37",
+        "verdict": "ok",
+        "reasons": [
+          "both hip joint during effort — perform flex vs perform extend.",
+          "both knee joint during throughout — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "bca8370f-e7d4-5140-8f0c-41e82af7d7ce",
+        "verdict": "ok",
+        "reasons": [
+          "both leg travel during effort — perform clockwise vs perform counterclockwise.",
+          "both hip joint during effort — perform flex vs perform extend.",
+          "both knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "26472e3c-511c-5cf1-bf49-b6f39a2f22a7",
+        "verdict": "ok",
+        "reasons": [
+          "foot travel during effort — perform clockwise vs perform counterclockwise."
+        ]
+      },
+      {
+        "id": "f0f7541e-275a-501b-a8ab-8e7d7fbd82f5",
+        "verdict": "ok",
+        "reasons": [
+          "trunk posture during throughout — perform seated vs perform standing.",
+          "hip joint during effort — perform extend vs resist extend.",
+          "knee joint during effort — perform extend vs resist extend."
+        ]
+      },
+      {
+        "id": "b78d26b7-e6be-54e5-b71d-b72da53842b7",
+        "verdict": "issue",
+        "reasons": [
+          "single knee joint during return — perform extend vs perform flex.",
+          "single hip joint during return — perform extend vs perform flex."
+        ]
+      }
+    ],
+    "vetoes": []
+  },
+  "live": {
+    "changes": [
+      {
+        "id": "9431b5c2-a22b-5311-8581-80f4a95f7e64",
+        "verdict": "ok",
+        "reasons": [
+          "body travel during start — perform down vs avoid down."
+        ]
+      },
+      {
+        "id": "93b610ed-d513-5643-9f68-d8a81919a42d",
+        "verdict": "ok",
+        "reasons": [
+          "both body posture during start — perform kneeling vs perform seated."
+        ]
+      },
+      {
+        "id": "09acceab-62ad-5851-9307-2d169a814295",
+        "verdict": "ok",
+        "reasons": [
+          "both knee joint during effort — perform extend vs perform flex."
+        ]
+      },
+      {
+        "id": "f7b0b5f9-b91a-5300-85c4-6c3c9ff8b871",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow joint during effort — perform extend vs perform flex."
+        ]
+      },
+      {
+        "id": "b5c3d1ab-fcd7-537f-8b84-92b518359d04",
+        "verdict": "ok",
+        "reasons": [
+          "both body travel during effort — perform down vs perform up.",
+          "both shoulder joint during effort — perform flex vs perform extend.",
+          "both elbow joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "1ce4cd3b-034e-5d52-98ae-f612a456ca08",
+        "verdict": "ok",
+        "reasons": [
+          "leg joint during throughout — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "2c31ea44-f2f9-5e8f-9e2a-f70baeaa4129",
+        "verdict": "ok",
+        "reasons": [
+          "shoulder joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "b3b157cb-b580-549d-964e-cabb745ff985",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow joint during effort — perform flex vs perform extend.",
+          "both shoulder joint during effort — perform extend vs perform flex."
+        ]
+      },
+      {
+        "id": "69efae2b-8af9-58c8-a9b6-8dbaf27f7a66",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during effort — perform flex vs perform extend.",
+          "knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "d46558c6-0cce-543f-ae80-faf0e945795c",
+        "verdict": "ok",
+        "reasons": [
+          "trunk travel during effort — perform down vs perform up.",
+          "both leg joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "35f08846-7302-593c-8476-ff49974aea6b",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow joint during effort — perform flex vs perform extend."
+        ]
+      }
+    ],
+    "vetoes": []
+  }
+}

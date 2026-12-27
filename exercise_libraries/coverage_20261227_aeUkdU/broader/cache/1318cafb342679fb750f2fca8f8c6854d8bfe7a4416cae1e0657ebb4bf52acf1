@@ -1,0 +1,8 @@
+{
+  "slots": {
+    "M0": {
+      "issue": "identity",
+      "reason": "Ring dip hold with locked-out arms is an isometric elbow extension/support hold; the cue to 'press down through rings' conflicts with the locked-arm hang, so jointAction and executionCue cannot both describe the isometric hold."
+    }
+  }
+}

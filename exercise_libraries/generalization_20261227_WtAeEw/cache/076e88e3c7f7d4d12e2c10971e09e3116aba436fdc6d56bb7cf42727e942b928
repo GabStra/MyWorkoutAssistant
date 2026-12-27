@@ -1,0 +1,56 @@
+{
+  "M0": {
+    "supportHands": "none",
+    "otherHands": "one",
+    "timing": "same_contact",
+    "torso": "supported",
+    "workingArm": "neither",
+    "assistance": "absent",
+    "driver": "knee"
+  },
+  "M1": {
+    "supportHands": "none",
+    "otherHands": "one",
+    "timing": "same_contact",
+    "torso": "supported",
+    "workingArm": "neither",
+    "assistance": "absent",
+    "driver": "knee"
+  },
+  "M2": {
+    "supportHands": "none",
+    "otherHands": "one",
+    "timing": "same_contact",
+    "torso": "supported",
+    "workingArm": "neither",
+    "assistance": "absent",
+    "driver": "multiple"
+  },
+  "M3": {
+    "supportHands": "none",
+    "otherHands": "one",
+    "timing": "same_contact",
+    "torso": "supported",
+    "workingArm": "neither",
+    "assistance": "absent",
+    "driver": "multiple"
+  },
+  "M4": {
+    "supportHands": "none",
+    "otherHands": "one",
+    "timing": "same_contact",
+    "torso": "supported",
+    "workingArm": "neither",
+    "assistance": "absent",
+    "driver": "multiple"
+  },
+  "M5": {
+    "supportHands": "none",
+    "otherHands": "one",
+    "timing": "same_contact",
+    "torso": "changing",
+    "workingArm": "neither",
+    "assistance": "absent",
+    "driver": "multiple"
+  }
+}

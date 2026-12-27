@@ -1,0 +1,19 @@
+{
+  "facts": [
+    ["load", "unknown", "unknown", "placement", "above", "unknown", "unknown"],
+    ["load", "unknown", "unknown", "placement", "above", "unknown", "unknown"],
+    ["foot", "both", "unknown", "support", "pedals", "unknown", "unknown"],
+    ["hand", "both", "unknown", "grip", "neutral", "unknown", "unknown"],
+    ["hand", "both", "unknown", "grip", "neutral", "unknown", "perform"],
+    ["body", "unknown", "effort", "posture", "standing", "unknown", "perform"],
+    ["body", "unknown", "return", "posture", "seated", "unknown", "perform"],
+    ["leg", "both", "unknown", "travel", "clockwise", "unknown", "perform"],
+    ["leg", "both", "unknown", "travel", "counterclockwise", "unknown", "perform"],
+    ["pelvis", "unknown", "throughout", "placement", "above", "none", "unknown"],
+    ["hip", "both", "unknown", "joint", "flex", "unknown", "perform"],
+    ["hip", "both", "unknown", "joint", "extend", "unknown", "perform"],
+    ["knee", "both", "unknown", "joint", "flex", "unknown", "perform"],
+    ["knee", "both", "unknown", "joint", "extend", "unknown", "perform"],
+    ["ankle", "both", "unknown", "joint", "plantarflex", "unknown", "perform"]
+  ]
+}

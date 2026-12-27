@@ -1,0 +1,774 @@
+{
+  "Ab Wheel Rollout": [
+    {
+      "slot": "M1",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M1": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M2": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "The cues describe a standard ab wheel rollout: shoulders flex and trunk extends during the roll-out, then trunk flexes to return, consistent with the setup and execution."
+      }
+    }
+  ],
+  "Barbell Bulgarian Split Squat": [
+    {
+      "slot": "M1",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "joint",
+            "reason": "The joint action reverses the row: it says elbows extend and shoulders flex to lower the bar, then elbows flex and shoulders extend to pull it in, whereas lowering a bent-over row involves elbow extension and shoulder extension, and pulling involves elbow flexion and shoulder extension."
+          },
+          "M1": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M2": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "The cues describe a consistent barbell Bulgarian split squat: rear foot elevated, eccentric lowering through front hip and knee flexion, and concentric extension through the front foot."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": ""
+      }
+    }
+  ],
+  "Barbell Curl": [
+    {
+      "slot": "M2",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "joint",
+            "reason": "The joint action reverses the row: it says elbows extend and shoulders flex to lower the bar, then elbows flex and shoulders extend to pull it in, whereas lowering a bent-over row involves elbow extension and shoulder extension, and pulling involves elbow flexion and shoulder extension."
+          },
+          "M1": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M2": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "The setup, execution, and joint action are consistent with a standard barbell curl: underhand grip, elbow flexion toward the shoulders, controlled lowering, and a stabilized shoulder."
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": ""
+      }
+    }
+  ],
+  "Barbell Hip Thrust": [
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "issue": [
+          "none",
+          "none",
+          "none"
+        ],
+        "reason": [
+          "",
+          "",
+          ""
+        ],
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M1": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M2": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "The cues describe a barbell hip thrust with hip extension and controlled lowering, consistent with the named exercise and joint action."
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "The setup, execution, and joint action consistently describe a barbell hip thrust with hip extension and the return under control; no direction, posture, or defining stage is contradicted."
+      }
+    }
+  ],
+  "Barbell Overhead Press": [
+    {
+      "slot": "M1",
+      "response": {
+        "type": "json_object",
+        "issue": [
+          "none",
+          "none",
+          "none"
+        ],
+        "reason": [
+          "",
+          "",
+          ""
+        ],
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M1": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M2": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "Consistent: barbell overhead press from upper chest with shoulder flexion and elbow extension, no contradictory setup, execution, or joint action."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "",
+        "M0": {
+          "issue": "none",
+          "reason": ""
+        }
+      }
+    }
+  ],
+  "Cable Triceps Pushdown": [
+    {
+      "slot": "M1",
+      "response": {
+        "type": "json_object",
+        "issue": [
+          "none",
+          "none",
+          "none"
+        ],
+        "reason": [
+          "",
+          "",
+          ""
+        ],
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M1": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M2": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "Setup, execution, and joint action are consistent with a cable triceps pushdown: elbows pinned at sides, extension to straight arms, controlled return, and elbow extension against resistance."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "The title, setup, execution, and joint action are internally consistent: elbow flexion returns the cable under resistance, and the elbows are held at the sides."
+          }
+        }
+      }
+    }
+  ],
+  "Dumbbell Bench-Supported Triceps Kickback": [
+    {
+      "slot": "M2",
+      "response": {
+        "type": "json_object",
+        "fields": {
+          "issue": [
+            "identity",
+            "joint",
+            "none"
+          ],
+          "reason": [
+            "text"
+          ]
+        },
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "Decline push-up setup, execution, and joint action align; elbows angled back and chest lowered to the floor with horizontal shoulder adduction and elbow extension is consistent."
+          },
+          "M1": {
+            "issue": "none",
+            "reason": "Dumbbell bench press cues and joint action agree; lowering to the outer chest then pressing up and slightly inward matches shoulder adduction/flexion with elbow extension."
+          },
+          "M2": {
+            "issue": "none",
+            "reason": "Bench-supported triceps kickback cues and joint action agree; extending the elbow with the upper arm held still and roughly parallel to the torso matches elbow extension with the upper arm fixed."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "The setup, execution, and joint action consistently describe an elbow extension kickback with the upper arm held stable, matching the bench-supported triceps kickback name."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": ""
+      }
+    }
+  ],
+  "Dumbbell Bent-Over Row": [
+    {
+      "slot": "M1",
+      "response": {
+        "type": "json_object",
+        "fields": {
+          "issue": [
+            "identity",
+            "joint",
+            "none"
+          ],
+          "reason": [
+            "text"
+          ]
+        },
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M1": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M2": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "The title, setup, execution, and joint action are consistent with a dumbbell bent-over row; no definite contradiction."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": ""
+      }
+    }
+  ],
+  "Dumbbell Overhead Press": [
+    {
+      "slot": "M2",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M1": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M2": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "The title, setup, execution, and joint action consistently describe a standing dumbbell overhead press with shoulder flexion and elbow extension."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "Title, setup, execution, and joint action are consistent: overhead pressing from shoulder height with palms forward matches shoulder flexion and elbow extension, with ribs down and core braced as a bracing cue, not a joint contradiction."
+          }
+        }
+      }
+    }
+  ],
+  "Dumbbell Rear-Foot-Elevated Split Squat": [
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "fields": {
+          "issue": [
+            "none"
+          ],
+          "reason": [
+            "No definite internal contradictions in the three slots."
+          ]
+        },
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "Rear-foot-elevated split squat matches the setup and execution; hip/knee flexion then extension and ankle dorsiflexion accurately describe the lowering and drive phases."
+          },
+          "M1": {
+            "issue": "none",
+            "reason": "Romanian deadlift cues and hip/knee joint actions are consistent with hinging back and standing up."
+          },
+          "M2": {
+            "issue": "none",
+            "reason": "Single-arm bent-over row setup and execution consistently describe hip-hinge support and pulling the elbow toward the hip."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "M0": {
+          "issue": "none",
+          "reason": "The title, setup, execution and joint action are consistent: rear-foot-elevated split squat with hip/knee flexion followed by extension, no contradictory direction, posture or action."
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "The name, setup, execution, and joint action are consistent: a rear-foot-elevated split squat using a dumbbell, lowering via hip and knee flexion with ankle dorsiflexion, then extending through the whole foot."
+      }
+    }
+  ],
+  "Dumbbell Romanian Deadlift": [
+    {
+      "slot": "M1",
+      "response": {
+        "type": "json_object",
+        "fields": {
+          "issue": [
+            "none"
+          ],
+          "reason": [
+            "No definite internal contradictions in the three slots."
+          ]
+        },
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "Rear-foot-elevated split squat matches the setup and execution; hip/knee flexion then extension and ankle dorsiflexion accurately describe the lowering and drive phases."
+          },
+          "M1": {
+            "issue": "none",
+            "reason": "Romanian deadlift cues and hip/knee joint actions are consistent with hinging back and standing up."
+          },
+          "M2": {
+            "issue": "none",
+            "reason": "Single-arm bent-over row setup and execution consistently describe hip-hinge support and pulling the elbow toward the hip."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "Execution matches the Romanian deadlift: hips push back with a controlled bar/dumbbell path down the legs, then hip drive returns to standing."
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": ""
+      }
+    }
+  ],
+  "Dumbbell Single-Arm Floor Press": [
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M1": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M2": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": ""
+      }
+    }
+  ],
+  "Dumbbell Single-Arm Overhead Press": [
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "issue": "none",
+        "reason": "",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M1": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M2": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "fields": {
+          "issue": [
+            "identity",
+            "joint",
+            "none"
+          ],
+          "reason": [
+            "text"
+          ]
+        },
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "The standing single-arm overhead press setup, overhead lockout and controlled lowering match the title; shoulder flexion with elbow extension is consistent with the pressing phase."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "The setup, execution, and joint action are consistent: pressing a dumbbell from shoulder height overhead involves shoulder flexion and elbow extension during the ascent, with controlled lowering matching the described return."
+      }
+    }
+  ],
+  "Dumbbell Single-Arm Reverse Lunge": [
+    {
+      "slot": "M2",
+      "response": {
+        "type": "json_object",
+        "issue": "none",
+        "reason": "",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M1": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M2": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "issues": {
+          "M0": {
+            "issue": "joint",
+            "reason": "The joint action states hip and knee extension of the front leg, but during the lowering phase the front leg undergoes hip and knee flexion before extending to return; the summary omits this phase but does not explicitly reverse it."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": ""
+      }
+    }
+  ],
+  "Incline Push-Up": [
+    {
+      "slot": "M0",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "Incline push-up with hands on a bench matches the described lowering and pressing and the listed shoulder/elbow actions."
+          },
+          "M1": {
+            "issue": "none",
+            "reason": "Kneeling ab wheel rollout with controlled forward movement and return is consistent with shoulder flexion and trunk control; the summary is partial but not contradictory."
+          },
+          "M2": {
+            "issue": "joint",
+            "reason": "During the lowering phase the body pivots at the knees, which is knee extension under hamstring control, not the stated knee flexion."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "The incline push-up cues and joint action (horizontal adduction with elbow extension) are internally consistent with the named exercise; no reversed phase, plane, or omitted defining stage is stated."
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "The incline push-up setup, lowering and pressing execution, and shoulder horizontal adduction with elbow extension are consistent."
+      }
+    }
+  ],
+  "Nordic Hamstring Curl": [
+    {
+      "slot": "M2",
+      "response": {
+        "type": "json_object",
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": "Incline push-up with hands on a bench matches the described lowering and pressing and the listed shoulder/elbow actions."
+          },
+          "M1": {
+            "issue": "none",
+            "reason": "Kneeling ab wheel rollout with controlled forward movement and return is consistent with shoulder flexion and trunk control; the summary is partial but not contradictory."
+          },
+          "M2": {
+            "issue": "joint",
+            "reason": "During the lowering phase the body pivots at the knees, which is knee extension under hamstring control, not the stated knee flexion."
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "The setup, eccentric lowering, and hamstring-controlled return are consistent with a Nordic hamstring curl; the joint statement describes the required knee and hip stabilization without reversing any stated action."
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "joint",
+        "reason": "The joint statement specifies knee flexion, but the execution describes lowering the torso forward under hamstring control, which is controlled knee extension rather than flexion."
+      }
+    }
+  ],
+  "Weighted Jump Squat": [
+    {
+      "slot": "M2",
+      "response": {
+        "type": "json_object",
+        "fields": {
+          "issue": [
+            "identity",
+            "joint",
+            "none"
+          ],
+          "reason": [
+            "text"
+          ]
+        },
+        "slots": {
+          "M0": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M1": {
+            "issue": "none",
+            "reason": ""
+          },
+          "M2": {
+            "issue": "none",
+            "reason": ""
+          }
+        }
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": "The setup, execution, and joint action consistently describe a weighted jump squat with explosive triple extension and a controlled landing; no internal contradiction."
+      }
+    },
+    {
+      "slot": "M0",
+      "response": {
+        "issue": "none",
+        "reason": ""
+      }
+    }
+  ]
+}

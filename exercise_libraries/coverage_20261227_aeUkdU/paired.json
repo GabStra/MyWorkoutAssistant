@@ -1,0 +1,3464 @@
+[
+  {
+    "id": "934e16a1-e121-5388-928a-4803789347cd",
+    "name": "Ab Wheel Rollout",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "9824bb25-4674-5fb4-a449-3b5ff017d71c",
+    "name": "Barbell Back Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b911b17e-b35e-5cdc-95e6-2536adddfa19",
+    "name": "Barbell Bench Press",
+    "missing": [
+      "setupCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4acc0dbc-aef9-54c6-ace5-e14973a106cc",
+    "name": "Barbell Bent-Over Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "d2f5ed9b-a431-5d5f-9ccd-917543f5b277",
+    "name": "Barbell Clean",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "dbeece2c-d785-5ac3-b533-da8fc60f4272",
+    "name": "Barbell Close-Grip Bench Press",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "bee658cf-bfbd-5e54-982f-df4b21d4ca1d",
+    "name": "Barbell Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "fa20e3a3-6916-5671-ba6b-d3a529bfc10b",
+    "name": "Barbell Deadlift",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "fbb1f857-0075-579f-b3ca-40d2e0b61074",
+    "name": "Barbell Floor Press",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f14e5087-0426-5c89-a7e4-4cdf8c1f621e",
+    "name": "Barbell Front Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+    "name": "Barbell Glute Bridge",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "998c5861-389f-5531-8d0b-8dc7ecf7c489",
+    "name": "Barbell Good Morning",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "5f8bb498-037e-5632-868e-5cebb621e90f",
+    "name": "Barbell Hip Thrust",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "7f8202c0-d04f-525b-b716-865d9bdcf917",
+    "name": "Barbell Overhead Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "58516bb6-07fc-57d8-8a85-ae936c6dd9e3",
+    "name": "Barbell Overhead Triceps Extension",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "31183b65-b279-5f43-98b0-a227577358d9",
+    "name": "Barbell Pendlay Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f5bec4e0-66e3-5b87-a190-63a5f1fd7f26",
+    "name": "Barbell Power Clean",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "90da64a3-1b19-5e67-a9f9-67e5b5f2369a",
+    "name": "Barbell Reverse Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "cdc19ba6-2add-546f-a905-8c7696a4c983",
+    "name": "Barbell Reverse Lunge",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b599acd6-5d6f-537d-908f-88d8b45cd7d1",
+    "name": "Barbell Romanian Deadlift",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "e6ddbb09-8c3c-52d0-8c4e-0a869b55194b",
+    "name": "Barbell Romanian Deadlift to Shrug",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "58ba812c-e4d1-53a8-83f9-9e52e4fcec41",
+    "name": "Barbell Scapular Protraction",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "74dc1894-4fef-5e50-af9f-67793ccf8570",
+    "name": "Barbell Scapular Retraction",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "506b62f3-e396-5a2d-922e-f07b70e5aa1a",
+    "name": "Barbell Shrug",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "a86b8a15-b4ed-533f-9036-6f806311ce5e",
+    "name": "Barbell Skull Crusher",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "adc03ae9-cd11-557f-99ce-2fce11b7127a",
+    "name": "Barbell Split Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "182021c3-1836-5cce-967e-71b9751c9650",
+    "name": "Barbell Standing Calf Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e",
+    "name": "Barbell Stiff-Legged Deadlift",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "d9825f9b-66ef-5df6-ae02-efefb9cff7d3",
+    "name": "Barbell Sumo Deadlift",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "a10b4ab0-b575-5da6-967f-ebbc922689d1",
+    "name": "Bench Dip",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "01de508d-7faf-5403-99cc-8fc086177f78",
+    "name": "Bodyweight Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "47a1c4ee-e362-5222-ab74-9d758bd253e2",
+    "name": "Bulgarian Split Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "fb0a6a9c-be63-59d5-aab7-4fffb19142ef",
+    "name": "Cable Biceps Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "fe87940d-089b-522a-a1a7-f79adea03b9c",
+    "name": "Cable Crunch",
+    "missing": [
+      "setupCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "0179f897-318a-5214-8c75-e9b24220a9b4",
+    "name": "Cable Face Pull",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "cb202f6e-d576-5427-9e53-a92144eb2f23",
+    "name": "Cable Front Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "564be8b9-baad-5317-96d9-51491da6a30a",
+    "name": "Cable Hammer Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ff89aecc-e17d-5b3f-b7ad-a53355eeee6b",
+    "name": "Cable Horizontal Adduction",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "6e98b743-c79d-5f07-b6c8-c61b464facdf",
+    "name": "Cable Lateral Raise",
+    "missing": [
+      "setupCue"
+    ],
+    "decisions": {
+      "setupCue": "Reject: setup says low pulley, but execution requires shoulder abduction to shoulder height; declared cable supports adjustable/high pulley, so low pulley contradicts the movement unless justified.",
+      "executionCue": "Reject: cue omits required contact/handle and load count/direction verification; declared single-handle attachment is not referenced, and 'raise' lacks direction relative to pulley."
+    },
+    "remaining": [
+      "setupCue"
+    ],
+    "equipmentFlags": []
+  },
+  {
+    "id": "7ad867fc-5886-50c6-8c2c-5e7789f4ee56",
+    "name": "Cable Pallof Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "00246929-db01-5fa0-ab7d-fc8a6e6b8afe",
+    "name": "Cable Pull-Through",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "254272fb-9ba6-5cca-9f7d-7c891c2d5752",
+    "name": "Cable Rope Pushdown",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "cb8603cf-5e79-56b2-baf8-a0a84c43c2bf",
+    "name": "Cable Split Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4ef2bfaa-374b-549a-ad3f-31f4d35c4267",
+    "name": "Cable Standing Single-Leg Calf Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "1ad5c7a9-c83c-53ae-bd15-6b6234addb00",
+    "name": "Cable Straight Arm Pulldown",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "9b1d38d0-44f5-539b-8241-b0d3f64bf278",
+    "name": "Cable Trunk Rotation",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "6bdebd7e-b668-59fd-aefb-738074ef2264",
+    "name": "Chin-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "dd9ad448-63e6-5a56-8441-2b8fa8473afd",
+    "name": "Dumbbell Bench Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "56ec9c75-419b-5755-b83f-6c138a85bdd7",
+    "name": "Dumbbell Bent-Over Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "8edbecee-2207-5eb1-b6ab-df0eef95a790",
+    "name": "Dumbbell Biceps Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "032e99d4-0e82-592c-af42-63a0f1fddff5",
+    "name": "Dumbbell Bulgarian Split Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "9d6bcd5d-220f-561d-b6a5-acb6392b88a5",
+    "name": "Dumbbell Calf Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b0d9fc4c-752e-5509-934b-b96d0ab053e8",
+    "name": "Dumbbell Curl to Overhead Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "e9f62d19-2117-5486-afd6-61116f9d5f55",
+    "name": "Dumbbell Deadlift",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4a9f09c7-3825-5dbd-84a6-31bce48af371",
+    "name": "Dumbbell Deadlift to Shrug",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "0e792a6e-7a3e-52cf-a6a5-cde88a304715",
+    "name": "Dumbbell Farmer's Carry",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "bcfc90e3-a3c0-522d-a8d0-0577f32683ca",
+    "name": "Dumbbell Floor Press",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "e46bb0b7-a697-5d42-b7a5-8f5b862a4878",
+    "name": "Dumbbell Fly",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "34074cb4-7603-5c46-a1a2-32b248ea0e6c",
+    "name": "Dumbbell Front Raise",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "096eeeaa-50ce-574c-a1d5-45e0b89bb5a6",
+    "name": "Dumbbell Front Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f34c6c15-232e-529d-b80f-990a2a0d3179",
+    "name": "Dumbbell Hammer Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "2fc73dcd-2b09-5fad-b474-9814087b0870",
+    "name": "Dumbbell Incline Curl",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "84c6a6fb-c0e9-5e4a-adfe-8b40a283be73",
+    "name": "Dumbbell Incline Fly",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "cc9e3353-6009-5398-9ce6-dd4cb4633a62",
+    "name": "Dumbbell Incline Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4606636e-cef5-5ec5-b3e1-8509c3943b97",
+    "name": "Dumbbell Lateral Lunge",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "45140d28-9083-56f1-b299-09980cafe677",
+    "name": "Dumbbell Lateral Raise",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "552bf329-4648-5dc8-bcfd-486b72986be8",
+    "name": "Dumbbell Overhead Triceps Extension",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "81282138-043b-5b65-a665-f4898ef3b28a",
+    "name": "Dumbbell Pullover",
+    "missing": [
+      "setupCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b54ff279-77bd-5795-ad23-9b9e593f52bd",
+    "name": "Dumbbell Push Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "046240bb-227d-56d3-900c-af3d2979c7dd",
+    "name": "Dumbbell Rear Delt Fly",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "0e4a2fff-2479-5a0d-94e9-0b5b708189c9",
+    "name": "Dumbbell Reverse Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "89de8f96-a3fc-56a3-a05e-00af0ff8a86c",
+    "name": "Dumbbell Reverse Lunge",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "24fd1933-173e-5699-84d2-ab504c056255",
+    "name": "Dumbbell Romanian Deadlift",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "9f948d7b-b523-59c4-bb00-3f74e2efb391",
+    "name": "Dumbbell Romanian Deadlift to Biceps Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "59125a2c-f182-59e4-90eb-efdd29d2cf0e",
+    "name": "Dumbbell Shrug",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "a9291cac-2f94-543e-ade2-b12897c5c1e2",
+    "name": "Dumbbell Side Bend",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "9b615e89-2c78-59e7-b465-19786e1cfc5a",
+    "name": "Dumbbell Skull Crusher",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "26641c20-3c79-5245-9fe9-a18d66ef59eb",
+    "name": "Dumbbell Split Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "e72b4d91-3c11-5f76-bd11-d84ebf43ef60",
+    "name": "Dumbbell Split Squat to Biceps Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "dca9d2e7-2f23-5b36-9160-2c146b6f85e6",
+    "name": "Dumbbell Split Squat to Overhead Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f5355914-7fa6-5fbb-ac71-a52ea312b70c",
+    "name": "Dumbbell Split Squat to Shrug",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ee786907-97fd-58e5-aa4c-63d280ed7dce",
+    "name": "Dumbbell Squat to Overhead Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "2965a536-b891-5184-a019-256ae8c74d36",
+    "name": "Dumbbell Squat to Shrug",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "11f3b2a3-c99c-5230-8eb9-965144dee717",
+    "name": "Dumbbell Turkish Get-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "484866c4-f05a-5bf8-b549-41c902c58cda",
+    "name": "Dumbbell Walking Lunge",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ff17892b-ae74-5a0f-b041-20917e289c2e",
+    "name": "Elevated Plank Hold",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "13403b29-79ba-52c1-9799-e45bf4e108ca",
+    "name": "Elevated Ring Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "34cc3c71-0d9f-5644-a49d-c6c72a78e5d3",
+    "name": "Goblet Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "bd7bd4bf-c995-5606-b669-2c97b9a83b2c",
+    "name": "Hanging Knee Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043",
+    "name": "Hanging Leg Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b125f785-42eb-58d6-98c6-612bd5e08dbb",
+    "name": "Hanging Pike Hold",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1",
+    "name": "Incline Barbell Bench Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "20b84ac2-b60e-5f2b-8a73-e4f21d2a142c",
+    "name": "Incline Bench Dumbbell Front Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ec9cb3e3-2904-562a-8d17-b1f152f3fb8b",
+    "name": "Incline Bench Dumbbell Overhead Triceps Extension",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "32e5dfb3-129f-5392-95a0-1dff5d306cca",
+    "name": "Incline Bench Dumbbell Wrist Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "7abbaf07-ebd6-5c50-914f-d6a7316daa82",
+    "name": "Incline Dumbbell Bench Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "3f44da01-e928-5a61-b7ef-ae515f03ceda",
+    "name": "Incline Push-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f02ef510-d746-59a9-9d22-027ee8d3f916",
+    "name": "Kneeling Ab Wheel Hold",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "77f9bdc0-fc0e-5bdf-aa8e-243aa3380372",
+    "name": "Kneeling Barbell Front Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f0267840-3060-5264-a498-fd3d4112b760",
+    "name": "Kneeling Barbell Reverse Wrist Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "e58cbb92-02da-5c35-a678-a604d957b089",
+    "name": "Kneeling Cable Single-Arm Triceps Extension",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "1db35a1f-0d09-50cc-be53-fd605132cc7e",
+    "name": "Nordic Hamstring Curl",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "5af23356-b768-548a-a694-c150a07bb8be",
+    "name": "Prone Flat-Bench Dumbbell Scapular Retraction",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "6ab3e09c-4ed2-5f94-b140-f9081f075acb",
+    "name": "Prone Incline Dumbbell Scapular Retraction",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "26526f0b-56b7-5d49-866d-98b2fdae2c1e",
+    "name": "Prone Incline Single-Dumbbell Scapular Retraction",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ee7af122-cd43-56f1-a262-b5a3b931bf5d",
+    "name": "Pull-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "79e759a9-7bed-5b0c-97b2-35b143e127cd",
+    "name": "Ring Chin-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "17f3d119-d8f5-5c29-bf91-8212bf252c99",
+    "name": "Ring Dip",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "05accf28-56b0-5f2c-a30f-de23f81c5803",
+    "name": "Ring Plank",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "040b812e-b4af-5b5b-8f6a-fbe6553ea323",
+    "name": "Ring Pull-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f0775c67-c295-5732-b6a1-c755881460ad",
+    "name": "Ring Push-Up",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "9582ca0e-b5a4-5118-b365-9bc2343b6fa8",
+    "name": "Ring Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "1d61fdde-6175-5585-b76f-70fee55c2748",
+    "name": "Ring-Assisted Single-Leg Calf Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "04aabd5f-0b6e-5bb0-b928-448d86694caf",
+    "name": "Seated Dumbbell Overhead Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4e7b3645-f91d-53c9-bb44-a5dc5762ee80",
+    "name": "Single-Arm Cable Lat Pulldown",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ee6bffe8-d7cb-5a66-831a-c0517e2e7db8",
+    "name": "Single-Arm Cable Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "61b7297e-b202-5fe1-ad8b-5318e38c1601",
+    "name": "Single-Arm Cable Shoulder Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "515eb178-6083-54ab-8a19-065d6e212afd",
+    "name": "Single-Arm Cable Shrug",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "75ae2524-1d4f-5bd6-9028-5c996aa78c9d",
+    "name": "Single-Arm Dumbbell Bench Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ef449165-faae-567d-a8b5-f645b94e39b8",
+    "name": "Single-Arm Dumbbell Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "a348ac98-dbfc-57aa-9a57-22cbe7c5a5fe",
+    "name": "Single-Arm Dumbbell Floor Press",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b3c0f6e1-c99f-53f3-8154-4fd527aaae7a",
+    "name": "Single-Arm Dumbbell Fly",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b8d5f4ed-8bde-5338-b138-4e3317f8da1d",
+    "name": "Single-Arm Dumbbell Hammer Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f567fc69-ec96-567a-acff-be5dd8fc7e88",
+    "name": "Single-Arm Dumbbell Overhead Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "8705c4d3-39c2-5db1-954f-ed3a83488ce4",
+    "name": "Single-Arm Dumbbell Overhead Triceps Extension",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "977b0aac-3ad7-5b38-840e-f93c8ed5f729",
+    "name": "Single-Arm Dumbbell Rear Delt Fly",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "28cf15a7-1afe-5167-86b5-4995ad7bf59c",
+    "name": "Single-Arm Dumbbell Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "1594588f-b3ae-5d87-8aa5-34d69b72d82d",
+    "name": "Single-Arm Dumbbell Shrug",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "3ec9d9e6-d00a-5189-b95d-5a1c2ad0c1ad",
+    "name": "Single-Arm Dumbbell Standing Calf Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "baa6f016-d539-5274-9373-9e3f86c63f31",
+    "name": "Single-Arm Dumbbell Triceps Kickback",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "1f3cc8d5-95e8-5677-b3fb-9b9f3e8ba115",
+    "name": "Single-Arm Dumbbell Wrist Extension",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b7833c17-b91f-534d-967c-95d587b88215",
+    "name": "Single-Arm Incline Dumbbell Bench Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a",
+    "name": "Single-Dumbbell Bulgarian Split Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "67dddbd8-4639-517c-b441-941e6632df2c",
+    "name": "Single-Dumbbell Deadlift",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "274528d5-4913-56dd-9afa-01181a7db754",
+    "name": "Single-Dumbbell Front Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4ff649f9-e04f-5357-8504-6ce33695020d",
+    "name": "Single-Dumbbell Hip Thrust",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "61a724f1-e2e2-5925-b8be-b6b2b471ea05",
+    "name": "Single-Dumbbell Lateral Lunge",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "39f434e3-fd56-5a0f-8da0-07ec4bb6f051",
+    "name": "Single-Dumbbell Lateral Raise",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f2b9b4b7-e326-5f74-abb8-6a1d1a97055f",
+    "name": "Single-Dumbbell Reverse Lunge",
+    "missing": [
+      "setupCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "567d5772-3dee-5990-828e-7682a0259dbe",
+    "name": "Single-Dumbbell Romanian Deadlift",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "c1444917-ac37-58b8-b791-578726c71847",
+    "name": "Single-Dumbbell Split Squat",
+    "missing": [
+      "setupCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b1e2b600-c635-55a6-aae3-bf3aec1302b1",
+    "name": "Single-Leg Dumbbell Romanian Deadlift",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b9a3c7df-9d21-587a-ac9d-c89e870c0076",
+    "name": "Standing Calf Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4fd3bdd7-9e3e-534a-9bf4-d9fc03a93000",
+    "name": "Two-Handed Dumbbell Prone Incline Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "1e2654ee-6000-550d-95a2-9386a1a50902",
+    "name": "Two-Handed Dumbbell Seated Incline Bench Overhead Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "54405f37-ac52-5a0c-9ab6-3ebcfccba239",
+    "name": "Two-Handed Incline Dumbbell Bench Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "bb312e1b-846e-58f3-ad82-ce7ca8e64953",
+    "name": "Weighted Vest Pull-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "36c06cff-959b-5345-a2ee-5e77479b267e",
+    "name": "Weighted Vest Push-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64",
+    "name": "Weighted Vest Reverse Lunge",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c",
+    "name": "Weighted Vest Ring Dip",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "c159efd8-7a86-5c3a-8e1e-cc00ecf2b3ec",
+    "name": "Weighted Vest Ring Push-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "6db89623-99c9-523a-91f1-5d3a1be768d9",
+    "name": "Weighted Vest Ring Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "01df43cd-01ba-5dba-b212-5b045b37ce30",
+    "name": "Weighted Vest Single-Leg Calf Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "22477711-dd08-5f27-b3b7-502b27341e61",
+    "name": "Weighted Vest Single-Leg Hip Hinge",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "581b505e-13c6-5867-b80d-2d8131cb65e2",
+    "name": "Weighted Vest Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "81a23bdd-9ce0-5e01-b2cd-ff790a34e60b",
+    "name": "Ab Wheel Kneeling Rollout",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "2160a5aa-28d1-5d2a-9e1d-95f07c3a21fb",
+    "name": "Ab Wheel Rollout with Bench Support",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "5e932479-5f0c-55dd-aeb2-cd97538e3a37",
+    "name": "Ab Wheel Standing Rollout",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "9acf4766-0f6a-5bf9-be8a-b4b96bf44598",
+    "name": "Barbell Bench Pull",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "c73e3c3f-6ce2-5707-95e0-c06a422139b5",
+    "name": "Barbell Box Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "afa18687-7a66-5e58-9a27-3fe35c5c0ecf",
+    "name": "Barbell Bulgarian Split Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "3203bca1-2f54-5ee5-b051-489de06bc1a0",
+    "name": "Barbell Hack Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "eea1907d-b10a-5e75-8689-26812fbf4582",
+    "name": "Barbell Incline Front Raise",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "678e22b1-c00e-5d92-aa26-df11c42850b7",
+    "name": "Barbell Jefferson Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b22b1a6d-f671-5295-9d44-15c8bafffbf4",
+    "name": "Barbell Kang Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ed9f6a80-a029-58a5-9231-b4cac6399233",
+    "name": "Barbell Overhead Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "e6bf3fe9-7728-5b33-b6f7-d5a53cf8665f",
+    "name": "Barbell Push-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "7f72c48a-428c-58a2-8b78-2e8a2abcdd6f",
+    "name": "Barbell Reverse Wrist Curl",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "8b17a9fc-4ae9-53ae-8697-d30e5c568822",
+    "name": "Barbell Rollout",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b85dea01-3508-51c6-bec7-749d89a4f385",
+    "name": "Barbell Rollout From Incline",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "d8608e16-c591-5918-a0ba-62c05c8b25dd",
+    "name": "Barbell Seal Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "2a365b3a-7398-5ff4-b966-8015e04de7d4",
+    "name": "Barbell Thruster",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ea83e45c-03fc-581b-9ad7-6cd50f49ab49",
+    "name": "Barbell Upright Row",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ff87b381-b1cb-5582-bfe9-63538b50cbea",
+    "name": "Barbell Wrist Curl",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "780ceb97-3986-51d0-9434-6c8da696727e",
+    "name": "Barbell Zercher Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "cc90e933-6659-5045-9196-b5a06f781b47",
+    "name": "Bench Step-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "1c39cf9a-cc1c-562d-9fe5-eb101d3569f4",
+    "name": "Bodyweight Inverted Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "054af8fc-8fd3-51d8-b147-700977e34b41",
+    "name": "Cable Bent-Over Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "baee5515-0906-50b4-9967-50e8301e501c",
+    "name": "Cable Calf Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "38d9aadc-9f24-53d8-a4ed-a9fc43b1bf43",
+    "name": "Cable Concentration Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "18d46df0-8deb-5857-acf3-6175be2a8469",
+    "name": "Cable Flat Bench Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "0186eb42-0d91-51fb-9342-8b6ee186104c",
+    "name": "Cable High Pull",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ccc8a937-58f1-54ff-9959-f9db8d23bf1d",
+    "name": "Cable Hip Adduction",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "d76242e4-5b1e-57f4-86b5-13de910f8ca9",
+    "name": "Cable Hip Extension",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "3b1765bc-5849-54de-8b46-6d956f226e6b",
+    "name": "Cable Hip Flexion",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "e1a4bf16-d9be-5739-98e2-884bede33670",
+    "name": "Cable Incline Bench Press",
+    "missing": [
+      "setupCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b38130f1-5112-5624-9264-d295f86404d9",
+    "name": "Cable Lat Pulldown",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b592c66b-e0ad-5fb6-8b2a-9ac8d913b43f",
+    "name": "Cable Lying Triceps Extension",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "35851304-ce01-5cfd-8d7a-a29129579fea",
+    "name": "Cable Overhead External Rotation",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "856dc3f0-146a-5c14-aa97-faf08c0ae925",
+    "name": "Cable Overhead Pull-Apart",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "089feae4-4892-5911-9240-9c322799f313",
+    "name": "Cable Overhead Triceps Extension",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "83d4902b-ad8f-529f-833d-e0da202eedc5",
+    "name": "Cable Preacher Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "abae83ea-e881-58b0-a28c-4f523a0288e4",
+    "name": "Cable Pullover",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f37c3f7e-5943-5bd0-b904-1201008c2fdd",
+    "name": "Cable Rear Delt Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "9571f172-e5e8-582d-acb7-1e563e9a8240",
+    "name": "Cable Reverse Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c",
+    "name": "Cable Reverse Wrist Curl",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "Reject: unsupported accessory/support assumed; declared equipment lists no forearm support or bench, and 'palms down' contradicts reverse wrist curl (palms down is wrist curl, not reverse).",
+      "executionCue": "Reject: 'extend the wrist' with palms down describes wrist extension against resistance, which is wrist curl, not reverse wrist curl; target/contact direction inconsistent with reverse wrist curl."
+    },
+    "remaining": [
+      "setupCue",
+      "executionCue"
+    ],
+    "equipmentFlags": []
+  },
+  {
+    "id": "e9277880-a4a2-59dc-8a30-2a031c2d6229",
+    "name": "Cable Romainian Deadlift",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "No: rope attachment is supported, but the cable type is PLATELOADEDCABLE, so 'Cable' alone isn't verified; setup cue assumes attachment load setup not declared.",
+      "executionCue": "No: 'Cable' loader is not confirmed as the movement's implement beyond the declared PLATELOADEDCABLE; not enough to verify against assumed hardware."
+    },
+    "remaining": [
+      "setupCue",
+      "executionCue"
+    ],
+    "equipmentFlags": []
+  },
+  {
+    "id": "8791a3e5-a6b1-581b-89ee-6f98687a646e",
+    "name": "Cable Rope Hip Abduction",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "Reject: rope attachment at hip height on a single high-pulley plate-loaded cable is not supported by the declared gear.",
+      "executionCue": "Reject: 'sweep the leg away from the midline' with a rope handle at the hip contradicts the declared cable setup and assumes unsupported hardware."
+    },
+    "remaining": [
+      "setupCue",
+      "executionCue"
+    ],
+    "equipmentFlags": []
+  },
+  {
+    "id": "03d414eb-d47b-554b-b417-57813d1cfde4",
+    "name": "Cable Rope Hip Adduction",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "Reviewer repeated the instruction without a verdict",
+      "executionCue": "Unsupported: movement name is Cable Rope Hip Adduction, but setupCue prescribes a low pulley while the declared cable equipment lists HIGH_PULLEY only; no assumed pulley height, rope or single-handle choice is declared as fixed, and the cue prescribes body position without confirming the declared support leg or load count."
+    },
+    "remaining": [
+      "setupCue",
+      "executionCue"
+    ],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b41a3a67-0c8e-5c97-9eb7-4abcaf3874c2",
+    "name": "Cable Seated Row",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "5bdd62ba-3ba5-5460-8a52-7b3a2ced9c2b",
+    "name": "Cable Seated Shoulder Internal Rotation",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "c66f5ba0-7d13-53b3-9c1d-20b82fbae567",
+    "name": "Cable Shoulder Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f9e807e0-3c64-5535-9669-99d37083395a",
+    "name": "Cable Shrug",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "a562d790-c9fc-5ddc-9564-64c23493c8a6",
+    "name": "Cable Single-Arm Chest Press",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "91afb190-ea81-5b81-8b05-d85511224621",
+    "name": "Cable Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "374f7173-6d02-5876-abf0-8901af768c7f",
+    "name": "Cable Standing Hip Abduction",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "Incomplete pair, review pending",
+      "executionCue": "Invalid qualitative planning field: executionCue"
+    },
+    "remaining": [
+      "setupCue",
+      "executionCue"
+    ],
+    "equipmentFlags": []
+  },
+  {
+    "id": "21bc7d2c-511c-5f81-8a51-477e5ecb7a0e",
+    "name": "Cable Upright Row",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "Reject: declares LOW pulley setup but gear capabilities list only HIGH_PULLEY; no low-pulley capability and no rope/handle selection specified as required attachment despite available attachments.",
+      "executionCue": "ok"
+    },
+    "remaining": [
+      "setupCue",
+      "executionCue"
+    ],
+    "equipmentFlags": []
+  },
+  {
+    "id": "a8050a6e-9593-5db6-a605-59422698c115",
+    "name": "Cable Wrist Curl",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "Unsupported: movement is named Cable Wrist Curl with a straight-bar wrist setup, but the declared Cable equipment capabilities list only ROPE_ATTACHMENT and SINGLE_HANDLE_ATTACHMENT; no straight bar attachment is declared.",
+      "executionCue": "ok"
+    },
+    "remaining": [
+      "setupCue",
+      "executionCue"
+    ],
+    "equipmentFlags": []
+  },
+  {
+    "id": "791a5b76-eb47-555d-8c61-81a0ce542bf8",
+    "name": "Decline Push-Up",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "Reject: cues are inverted for a decline push-up; feet are elevated and hands are on the floor, but the setup places hands on the bench and the execution lowers the chest toward the bench, which describes an incline push-up."
+    },
+    "remaining": [
+      "setupCue",
+      "executionCue"
+    ],
+    "equipmentFlags": []
+  },
+  {
+    "id": "6dbcd841-e618-5418-99c1-99061aa801dd",
+    "name": "Dumbbell Burpee",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": [
+      "Instructions describe two dumbbells but the linked load is a single dumbbell."
+    ]
+  },
+  {
+    "id": "3547b316-bc49-515b-ac99-09a6e6b2e0e9",
+    "name": "Dumbbell Chest Supported Row",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "019315bc-916a-56b5-a617-ef1dbb1206b7",
+    "name": "Dumbbell Floor Fly",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": [
+      "Instructions describe two dumbbells but the linked load is a single dumbbell."
+    ]
+  },
+  {
+    "id": "aa209f69-0023-594d-9cb7-8dbf9d2966ec",
+    "name": "Dumbbell Reverse Fly",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4e740eee-e8e6-5344-9fa6-38b3a2b29155",
+    "name": "Dumbbell Reverse Wrist Curl",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "399debb3-8fe0-54bd-8084-35fb7083c249",
+    "name": "Dumbbell Rotation Curl",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "e1583b80-c66b-5bcd-a271-171167c5b59e",
+    "name": "Dumbbell Single-Leg Deadlift",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "Incomplete pair, review pending",
+      "executionCue": "Invalid qualitative planning field: executionCue"
+    },
+    "remaining": [
+      "setupCue",
+      "executionCue"
+    ],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f7fca7a0-329b-5404-bc05-96fd4a0cb94a",
+    "name": "Dumbbell Standing Calf Raise",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "6200be99-1aed-5f19-8e3e-ba33d0901d8b",
+    "name": "Dumbbell Step-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4d7bedd5-1184-53c3-a6cc-7613a3bcf5f6",
+    "name": "Dumbbell Wrist Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "a01f6ea6-72fe-5e2c-8389-c55bffe3a808",
+    "name": "Hanging Scapular Pull-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "cc2f11e6-49a1-5775-aefa-759609b04dec",
+    "name": "Incline Bench Plank Hold",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "5edd3f36-7443-5b82-8832-a743ff209fcb",
+    "name": "Nordic Hamstring Curl Hold",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "576f131f-a595-5be9-9dcd-dd51c0c66033",
+    "name": "Nordic Hamstring Eccentric",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "dc24911d-2256-5ed1-8102-6f34ff2b1b1f",
+    "name": "Pull-Up Bar Hanging Hold",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "88d9f340-fd04-51f2-8fcd-295e17b448f6",
+    "name": "Rack Australian Pull-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "bc80c8e9-e2ee-5fa6-9994-5f3d663c4b88",
+    "name": "Rack Incline Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "651ff59d-5684-5c83-bed3-8defd664c515",
+    "name": "Rack L-Sit",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "e7b003ea-d248-5d8e-84cb-892f049732cd",
+    "name": "Ring Archer Push-Up",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "Reject: prescribes pressing rings together (direction/contact not supported by declared Rings accessory alone)"
+    },
+    "remaining": [
+      "setupCue",
+      "executionCue"
+    ],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b94a40c2-a0fc-5d17-bbab-daf769ffe271",
+    "name": "Ring Face Pull",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "59040a2d-3620-5e34-9316-702e8e5b6b04",
+    "name": "Ring Inverted Row",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "27b4bad9-be21-5460-845f-238c31a89eb5",
+    "name": "Ring Knee Tuck",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "d17109cb-e28f-5504-ad80-0c6600984bcc",
+    "name": "Ring L-Sit",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "5e195461-7324-5f45-afbf-07c3c9c0b938",
+    "name": "Ring Squat",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "reject: Ring Squat is declared BODY_WEIGHT with Rings as the only accessory, but rings are not stable standing or support surfaces; standing on or holding them for support is not supported by the declared gear.",
+      "executionCue": "reject: cue prescribes squat mechanics and knee-tracking without a declared load count or direction for a BODY_WEIGHT movement using rings; unsupported equipment use and contradictory support assumption."
+    },
+    "remaining": [
+      "setupCue",
+      "executionCue"
+    ],
+    "equipmentFlags": []
+  },
+  {
+    "id": "dcc27e40-b947-511a-bfaa-9070bbe2cb1e",
+    "name": "Ring Support Hold",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "e7a498f2-1df3-53c1-9425-00d65801ff2d",
+    "name": "Ring Support Push-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "9ad585e1-27c2-5d18-8df7-7975ebee8585",
+    "name": "Single-Arm Dumbbell Bulgarian Split Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "86501d78-5d60-5bc3-b3c4-9cb6f8d74cfc",
+    "name": "Single-Arm Dumbbell Chest Supported Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "0942accb-125c-5919-862c-f8370c20d36d",
+    "name": "Single-Arm Dumbbell Floor Fly",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "340fed9d-7f64-582c-a845-3c7d1d55146c",
+    "name": "Single-Arm Dumbbell Hip Thrust",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "cf6a821e-75c2-514f-bd8a-2439c8b654f4",
+    "name": "Single-Arm Dumbbell Incline Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "81057bdb-2906-5e6a-acde-c0206b2e8334",
+    "name": "Single-Arm Dumbbell Plank Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "a60f57d8-ec13-5c1d-949c-bbfb59ce2dd7",
+    "name": "Single-Arm Dumbbell Prone Horizontal Shoulder Abduction",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "7811d35d-ba9a-5936-a806-a0cda80de878",
+    "name": "Single-Arm Dumbbell Prone Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "541692d2-c793-5a35-b58c-f3814aed532d",
+    "name": "Single-Arm Dumbbell Prone Scapular Retraction",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "5dd9f30f-02e7-5ca1-aa59-f253ee8d5ca2",
+    "name": "Single-Arm Dumbbell Renegade Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "445297b1-09af-5f49-863a-27ecacd4dbcf",
+    "name": "Single-Arm Dumbbell Reverse Fly",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "754eb6d3-be26-5883-aa32-4b0ac07ad80a",
+    "name": "Single-Arm Dumbbell Rotation Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "8792655a-24dd-517b-8f95-25acd0535897",
+    "name": "Single-Arm Dumbbell Side-Lying External Rotation",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "366b42d2-6fa3-5c47-9494-21e8efadb9f8",
+    "name": "Single-Arm Dumbbell Side-Lying Floor Press",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "18cfa356-7b1d-5484-b0dd-f1ef4ae16987",
+    "name": "Single-Arm Dumbbell Step-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ccc3b139-20d9-5e67-9f91-32e9f21234b2",
+    "name": "Single-Arm Dumbbell Suitcase Carry",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ab0954b7-8c03-5dff-9c4f-e86706a1d8a2",
+    "name": "Single-Arm Dumbbell Wrist Flexion",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "3fb7e32d-ac00-5993-90e1-28283bc4a64b",
+    "name": "Single-Dumbbell Reverse Wrist Curl",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "06dd0048-37e4-5bef-9515-711b4f9e6e88",
+    "name": "Single-Dumbbell Step-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ffcada27-6435-50f0-bb88-17df30e5b780",
+    "name": "Single-Leg Bench Glute Bridge",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "45037651-a8a6-5f24-a9cd-bf00f6d2a19b",
+    "name": "Stationary Bike Interval Ride",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "bd3550ce-0851-539e-bed2-42c38ddf667c",
+    "name": "Stationary Bike Recovery Spin",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "49d79c6c-3824-52dc-a3ef-1eda472054af",
+    "name": "Stationary Bike Standing Climb",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "5be70da4-e261-58ea-8a32-1049183c9e08",
+    "name": "Stationary Bike Steady-State Ride",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "6f452c80-bffd-5cae-98d9-3952d85ab30c",
+    "name": "Stationary Bike Timed Hill Climb",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "75dda806-5d4e-58b3-8ec5-bf2a2481bce9",
+    "name": "Stationary Bike Timed Sprint",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "bfcfca2a-7ac7-5f52-abd0-3ec15cd89c83",
+    "name": "Weighted Vest Ab Wheel Rollout",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "52ca8d5d-6572-5004-ba23-43703ff97f06",
+    "name": "Weighted Vest Bear Crawl",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "006046ea-d32e-50db-af68-6f31a2ab700d",
+    "name": "Weighted Vest Bench Dip",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "07fe1483-9b34-5c72-a4f4-55554d26bcef",
+    "name": "Weighted Vest Bench Dip Hold",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "0a4a6402-5cd2-5dd9-a54e-8299e382f245",
+    "name": "Weighted Vest Bench Good Morning",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4d9e465f-8000-5035-a09e-8c0cf5c8213e",
+    "name": "Weighted Vest Bench Lunge",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b915141e-3abb-5794-a6ac-bee8d82600b1",
+    "name": "Weighted Vest Bench Sit-Up",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "6bc00f1c-cb47-55e4-aae1-96668c8176b5",
+    "name": "Weighted Vest Bench Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "0de1430f-db3c-5024-aafc-a97cf79bf584",
+    "name": "Weighted Vest Bench Step-Down",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "1402a9a2-f4a7-5f43-abd2-5fe5ff5b7411",
+    "name": "Weighted Vest Bulg...",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "bd98c31b-5bd3-501b-a5d2-b274d475a516",
+    "name": "Weighted Vest Calf Raise on Step",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f5835df9-4ab2-5c24-a542-f29a4282c61d",
+    "name": "Weighted Vest Decline Push-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f997ebd5-cd45-5460-a5e5-a18d065bbe06",
+    "name": "Weighted Vest Farmer Carry",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ae72408f-6ded-5e27-b422-0d206e4bde0d",
+    "name": "Weighted Vest Glute Bridge",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "bbce6ffa-869d-5ddf-a7ad-719bfc7fb779",
+    "name": "Weighted Vest Hip Thrust",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "ea1c9cb9-aa4d-54bf-94fb-0e4a2aa04da2",
+    "name": "Weighted Vest Incline Push-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "0518f2b7-eef7-504b-9a9f-42de3b59092a",
+    "name": "Weighted Vest Inverted Row",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f1298232-9524-5304-ba6a-8c30074772e4",
+    "name": "Weighted Vest Nordic Hamstring Curl",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "17050041-91ae-501b-b77d-f59528ea125d",
+    "name": "Weighted Vest Plank",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4f652ffd-7271-55e5-a2ae-e245dcc59a01",
+    "name": "Weighted Vest Ring Dip Hold",
+    "missing": [
+      "setupCue",
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "3dfcd821-534b-57c1-88ce-4ec4e4626724",
+    "name": "Weighted Vest Ring Face Pull",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "606fe797-0b14-5ff3-bff4-5a7d76ad4d89",
+    "name": "Weighted Vest Ring Hang",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "aab68f9d-4783-500d-a058-0ce100ef9ffe",
+    "name": "Weighted Vest Ring Inverted Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "9c77cfae-7940-55f3-8273-dcf3a6652a9a",
+    "name": "Weighted Vest Ring Plank",
+    "missing": [
+      "setupCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "5cdfcaa6-7209-5dc8-a7a8-fa244526787b",
+    "name": "Weighted Vest Ring Pull-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "d798450e-0fc7-5988-965b-6e80e38edffb",
+    "name": "Weighted Vest Ring Push-Up with Feet Elevated",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "44643ce2-8664-5d3b-84cd-0860ac8cb1e3",
+    "name": "Weighted Vest Ring Row with Feet Elevated",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "52c9b4d0-1fe4-5d11-8da3-5f7c76672726",
+    "name": "Weighted Vest Ring Support Hold",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "4ad407e4-0ab9-5864-ab17-84c46a48e4b6",
+    "name": "Weighted Vest Side Plank",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "5e5d8933-13e1-574c-bd0c-4c8fe5f97d9e",
+    "name": "Weighted Vest Split Squat",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f0ac0857-1e00-5271-b453-96911b9b7e3b",
+    "name": "Weighted Vest Squat Rack Dip",
+    "missing": [
+      "executionCue"
+    ],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "f8b21ad3-69bb-5a0c-b826-9b0b01230456",
+    "name": "Weighted Vest Squat Rack Pull-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+    "name": "Weighted Vest Squat Rack Row",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "b9322d98-7a5c-5d59-bba3-30788d9a14fd",
+    "name": "Weighted Vest Step-Up",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  },
+  {
+    "id": "56c2788d-9ab2-594f-8efb-7dbcee29e79b",
+    "name": "Weighted Vest Wall Sit",
+    "missing": [],
+    "decisions": {
+      "setupCue": "ok",
+      "executionCue": "ok"
+    },
+    "remaining": [],
+    "equipmentFlags": []
+  }
+]

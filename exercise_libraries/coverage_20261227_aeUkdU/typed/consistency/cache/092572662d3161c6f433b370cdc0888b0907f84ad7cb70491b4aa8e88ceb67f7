@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": "Setup and execution describe unilateral frontal-plane hip adduction toward the cable with a stable standing leg; the adductors, balance/trunk demand, and cable gear are consistent."
+  },
+  "M1": {
+    "issue": "support",
+    "reason": "The setup places the shoulders against a bench and the execution drives the hips up, but the Adjustable Bench capability is listed and no rack or bench-preparation issue is evident; support is available through the bench and cable setup."
+  },
+  "M2": {
+    "issue": "support",
+    "reason": "The description explicitly requires standing support (\"hold support\") and labels the movement standing_supported, while no support device or stable support is identified in the gear list; the available cable alone does not satisfy that stated support."
+  },
+  "M3": {
+    "issue": "support",
+    "reason": "The setup says \"sit tall facing cable\" and the execution cues knee extension, but no seated support such as a bench is listed in the gear; the cable's adjustable pulley and attachments do not provide the stated seated setup."
+  }
+}

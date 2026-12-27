@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "issue": "identity",
+    "reason": "The title names a Single Dumbbell Romanian Deadlift, but the setup cue says 'Stand on one leg holding dumbbell,' adding a single-leg balance requirement not implied by the title."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  }
+}

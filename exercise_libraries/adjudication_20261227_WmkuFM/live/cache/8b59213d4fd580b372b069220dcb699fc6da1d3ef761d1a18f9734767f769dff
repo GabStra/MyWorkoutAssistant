@@ -1,0 +1,148 @@
+{
+  "exercises": [
+    {
+      "name": "Steady-State Spin Bike Ride",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "OPEN_DURATION",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "spin-bike-steady-ride",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "CARDIO_STATIONARY",
+        "USE_EQUIPMENT:567028fe-e672-41af-bc6d-bb1fc3089d10"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Spin Bike Timed Interval Sprint",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "TARGET_DURATION",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "spin-bike-interval-sprint",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "CARDIO_STATIONARY",
+        "USE_EQUIPMENT:567028fe-e672-41af-bc6d-bb1fc3089d10"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Spin Bike High-Cadence Tempo Ride",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "TARGET_DURATION",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "spin-bike-high-cadence-tempo",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "CARDIO_STATIONARY",
+        "USE_EQUIPMENT:567028fe-e672-41af-bc6d-bb1fc3089d10"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Spin Bike Heavy-Resistance Climb",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "OPEN_DURATION",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "spin-bike-heavy-climb",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "CARDIO_STATIONARY",
+        "USE_EQUIPMENT:567028fe-e672-41af-bc6d-bb1fc3089d10"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Spin Bike Recovery Spin",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "TARGET_DURATION",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "spin-bike-recovery-spin",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "CARDIO_STATIONARY",
+        "USE_EQUIPMENT:567028fe-e672-41af-bc6d-bb1fc3089d10"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Spin Bike Alternate-Leg Drive",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "OPEN_DURATION",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "spin-bike-single-leg-alternating-drive",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "CARDIO_STATIONARY",
+        "USE_EQUIPMENT:567028fe-e672-41af-bc6d-bb1fc3089d10"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    }
+  ]
+}

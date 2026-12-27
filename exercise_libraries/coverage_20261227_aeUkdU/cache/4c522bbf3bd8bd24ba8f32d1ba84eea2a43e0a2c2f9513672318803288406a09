@@ -1,0 +1,41 @@
+{
+  "P32": {
+    "position": "standing",
+    "contact": "rope",
+    "anchor": "left",
+    "gripHands": 2,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "right",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "trunk",
+            "motion": "rotate",
+            "plane": "transverse",
+            "start": "neutral",
+            "end": "rotated_right"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "left",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "trunk",
+            "motion": "rotate",
+            "plane": "transverse",
+            "start": "rotated_right",
+            "end": "neutral"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

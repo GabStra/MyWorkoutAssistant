@@ -1,0 +1,21 @@
+{
+  "slots": {
+    "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {"issue":"none","reason":""},
+  "M3": {"issue":"none","reason":""},
+  "M4": {
+    "issue": "target",
+    "reason": "Shoulder abduction in the frontal plane is driven primarily by the middle deltoids, not the rear deltoids; BACK_DELTOIDS is the wrong primary target."
+  },
+  "M5": {"issue":"none","reason":""},
+  "M6": {"issue":"none","reason":""},
+  "M7": {"issue":"none","reason":""}
+  }
+}

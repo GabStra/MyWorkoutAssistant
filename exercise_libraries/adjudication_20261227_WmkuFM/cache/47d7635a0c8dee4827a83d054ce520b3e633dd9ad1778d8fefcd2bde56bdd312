@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "different",
+    "left": "underhand grip",
+    "right": "secure grip",
+    "reason": "Left specifies an underhand grip; right specifies only a secure grip and does not state supination. Grip orientation is a material distinction, and the names alone do not establish equivalence."
+  }
+}

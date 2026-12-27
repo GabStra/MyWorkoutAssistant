@@ -1,0 +1,37 @@
+{
+  "M0": {
+    "workingHands": "one",
+    "supportHands": "zero",
+    "supportSite": "feet",
+    "trunkTask": "bracing",
+    "connection": "grip"
+  },
+  "M1": {
+    "workingHands": "one",
+    "supportHands": "one",
+    "supportSite": "hands",
+    "trunkTask": "bracing",
+    "connection": "grip"
+  },
+  "M2": {
+    "workingHands": "both",
+    "supportHands": "zero",
+    "supportSite": "none",
+    "trunkTask": "bracing",
+    "connection": "grip"
+  },
+  "M3": {
+    "workingHands": "both",
+    "supportHands": "zero",
+    "supportSite": "none",
+    "trunkTask": "bracing",
+    "connection": "grip"
+  },
+  "M4": {
+    "workingHands": "zero",
+    "supportHands": "zero",
+    "supportSite": "feet",
+    "trunkTask": "bracing",
+    "connection": "none"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "M0": {
+    "position": "kneeling",
+    "elbows": "straight",
+    "contacts": ["two_handles"],
+    "phases": [
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["abs", "obliques", "lower_back", "deltoids", "triceps", "chest"],
+        "braces": []
+      },
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "pull",
+        "drivers": ["abs", "obliques", "lower_back", "deltoids", "biceps", "upper_back"],
+        "braces": []
+      }
+    ]
+  }
+}

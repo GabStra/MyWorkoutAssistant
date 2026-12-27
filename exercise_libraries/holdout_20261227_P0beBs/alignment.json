@@ -1,0 +1,12 @@
+[
+{"n":12,"match":"matched","note":"Identifies the vertical versus horizontal pressing mismatch."},
+{"n":16,"match":"matched","note":"Identifies the absent overhead position."},
+{"n":19,"match":"matched","note":"Identifies the unlinked rack requirement."},
+{"n":38,"match":"matched","note":"Identifies unsupported trunk metadata on the floor, one of two defects. It misses the added elbow extension."},
+{"n":39,"match":"matched","note":"Identifies the unsupported trunk claim despite floor contact."},
+{"n":40,"match":"partial","note":"Questions the receiving phase but does not identify a shoulder-height start and push press instead of a hang snatch."},
+{"n":63,"match":"matched","note":"Identifies the rack prerequisite conflict."},
+{"n":66,"match":"unrelated","note":"Missing posture extraction does not explain the absent ascending and descending pyramid."},
+{"n":77,"match":"matched","note":"Identifies the required bench missing from the exercise links."},
+{"n":84,"match":"matched","note":"Identifies the missing step platform."}
+]

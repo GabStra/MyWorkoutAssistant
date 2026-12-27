@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "support",
+    "reason": "The bench is included as gear and the setup has the torso resting on the pad, but the execution says to hinge until the torso nears parallel; resting on the pad and hinging to near parallel contradict each other."
+  },
+  "M1": {
+    "issue": "support",
+    "reason": "The lift is described as unsupported and facing away from a bench, yet the bench is included as required gear even though the execution does not use it."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  }
+}

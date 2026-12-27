@@ -1,0 +1,66 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Weighted Ring Dip",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": 95,
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "muscleGroups": [
+          "FRONT_CHEST",
+          "FRONT_DELTOIDS",
+          "BACK_TRICEPS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_TRICEPS"
+        ],
+        "exerciseCategory": "HEAVY_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Weighted Ring Push-Up",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": 70,
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "muscleGroups": [
+          "FRONT_CHEST"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_DELTOIDS",
+          "BACK_TRICEPS"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Weighted Ring Row",
+        "exerciseType": "BODY_WEIGHT",
+        "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "bodyWeightPercentage": 65,
+        "requiredAccessoryEquipmentIds": [
+          "860fedac-30a1-40fa-bfff-269484fa246b"
+        ],
+        "muscleGroups": [
+          "BACK_UPPER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_DELTOIDS",
+          "BACK_BICEPS",
+          "FRONT_BICEPS"
+        ],
+        "exerciseCategory": "MODERATE_COMPOUND"
+      }
+    }
+  ]
+}

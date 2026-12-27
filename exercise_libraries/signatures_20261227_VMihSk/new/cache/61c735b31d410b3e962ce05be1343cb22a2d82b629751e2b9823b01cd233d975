@@ -1,0 +1,7 @@
+{
+  "M0": [],
+  "M1": ["family", "planes", "support", "laterality", "demands", "stabilizers", "focus"],
+  "M2": ["family", "planes", "support", "laterality", "focus", "progression"],
+  "M3": ["family", "planes", "laterality", "demands", "stabilizers", "focus", "progression", "executionCue"],
+  "M4": ["family", "patterns", "planes", "laterality", "demands", "stabilizers", "focus", "progression"]
+}

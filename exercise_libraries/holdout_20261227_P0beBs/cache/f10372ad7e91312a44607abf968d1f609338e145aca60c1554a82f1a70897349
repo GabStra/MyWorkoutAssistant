@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "hanging",
+    "elbows": "straight",
+    "contacts": ["fixed_hang_bar"],
+    "phases": [
+    {
+    "position":"hanging",
+    "elbows":"bent",
+    "action":"pull",
+    "drivers":["biceps","upper_back","lower_back","forearm"],
+    "braces":["abs","obliques"]
+    },
+    {
+    "position":"hanging",
+    "elbows":"straight",
+    "action":"lower",
+    "drivers":["biceps","upper_back","lower_back","forearm"],
+    "braces":["abs","obliques"]
+    }
+    ]
+  },
+  "M1": {
+    "position": "plank",
+    "elbows": "straight",
+    "contacts": ["bench","hand_floor","foot_floor"],
+    "phases": [
+    {
+    "position":"plank",
+    "elbows":"bent",
+    "action":"lower",
+    "drivers":["chest","triceps","deltoids"],
+    "braces":["abs","obliques","quadriceps"]
+    },
+    {
+    "position":"plank",
+    "elbows":"straight",
+    "action":"push",
+    "drivers":["chest","triceps","deltoids"],
+    "braces":["abs","obliques","quadriceps"]
+    }
+    ]
+  },
+  "M2": {
+    "position": "supine",
+    "elbows": "straight",
+    "contacts": ["bench","foot_floor","free_load"],
+    "phases": [
+    {
+    "position":"supine",
+    "elbows":"bent",
+    "action":"lower",
+    "drivers":["chest","triceps","deltoids"],
+    "braces":["abs","obliques","forearm"]
+    },
+    {
+    "position":"supine",
+    "elbows":"straight",
+    "action":"push",
+    "drivers":["chest","triceps","deltoids"],
+    "braces":["abs","obliques","forearm"]
+    }
+    ]
+  },
+  "M3": {
+    "position": "prone",
+    "elbows": "bent",
+    "contacts": ["bench","chest_pad","free_load"],
+    "phases": [
+    {
+    "position":"prone",
+    "elbows":"straight",
+    "action":"extend",
+    "drivers":["triceps","upper_back"],
+    "braces":["forearm","trapezius"]
+    },
+    {
+    "position":"prone",
+    "elbows":"bent",
+    "action":"flex",
+    "drivers":["triceps","upper_back"],
+    "braces":["forearm","trapezius"]
+    }
+    ]
+  }
+}

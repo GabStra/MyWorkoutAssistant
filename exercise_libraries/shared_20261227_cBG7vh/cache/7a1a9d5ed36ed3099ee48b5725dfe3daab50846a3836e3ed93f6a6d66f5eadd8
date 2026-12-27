@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "kneeling",
+    "elbows": "bent",
+    "contacts": ["rope", "foot_floor"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "bent",
+        "action": "flex",
+        "drivers": ["abs", "obliques"],
+        "braces": ["lower_back", "gluteal", "hamstring"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "bent",
+        "action": "extend",
+        "drivers": ["abs", "obliques", "lower_back"],
+        "braces": ["gluteal", "hamstring"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["rope", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["upper_back", "trapezius", "deltoids", "biceps"],
+        "braces": ["abs", "lower_back", "gluteal", "hamstring"]
+      },
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "extend",
+        "drivers": ["deltoids", "triceps", "chest"],
+        "braces": ["abs", "lower_back", "gluteal", "hamstring"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["cable_grip", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "raise",
+        "drivers": ["deltoids", "chest"],
+        "braces": ["abs", "lower_back", "gluteal", "hamstring"]
+      },
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["deltoids", "chest"],
+        "braces": ["abs", "lower_back", "gluteal", "hamstring"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["rope", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "flex",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["abs", "lower_back", "gluteal", "hamstring"]
+      },
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "extend",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["abs", "lower_back", "gluteal", "hamstring"]
+      }
+    ]
+  }
+}

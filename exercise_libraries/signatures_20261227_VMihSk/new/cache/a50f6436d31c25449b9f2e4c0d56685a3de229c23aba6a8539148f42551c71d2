@@ -1,0 +1,80 @@
+{
+  "M0": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "changing",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "arm_support": "none",
+    "working": "roll",
+    "contact": "moving",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M1": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "changing",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "arm_support": "none",
+    "working": "roll",
+    "contact": "moving",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M2": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "changing",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "arm_support": "none",
+    "working": "roll",
+    "contact": "moving",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M3": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "changing",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "arm_support": "none",
+    "working": "roll",
+    "contact": "moving",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M4": {
+    "segment": "trunk",
+    "joint": "trunk",
+    "axis": "horizontal",
+    "mode": "brace",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "arm_support": "implement",
+    "working": "roll",
+    "contact": "moving",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M5": {
+    "segment": "upper_arm",
+    "joint": "elbow",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "body",
+    "anchor": "unknown",
+    "arm_support": "implement",
+    "working": "translate",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  }
+}

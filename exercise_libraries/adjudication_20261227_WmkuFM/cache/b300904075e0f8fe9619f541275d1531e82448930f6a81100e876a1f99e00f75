@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "different",
+    "left": "Sit at the preacher pad with the upper arm resting on the pad",
+    "right": "Stand tall holding a dumbbell with palm forward, arm relaxed at side.",
+    "reason": "Both are supinated dumbbell curls, but the left fixes the upper arm on a preacher pad while seated, whereas the right is a standing unsupported curl. The support and starting upper-arm position materially change the movement."
+  }
+}

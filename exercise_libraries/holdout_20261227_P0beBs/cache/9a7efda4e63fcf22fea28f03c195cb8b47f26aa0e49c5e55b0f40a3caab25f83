@@ -1,0 +1,100 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["free_load"],
+    "phases": [
+    {
+    "position": "hinged",
+    "elbows": "straight",
+    "action": "lower",
+    "drivers": ["hamstring", "gluteal", "lower_back"],
+    "braces": ["abs", "obliques", "calves"]
+    },
+    {
+    "position": "standing",
+    "elbows": "straight",
+    "action": "extend",
+    "drivers": ["gluteal", "hamstring", "lower_back"],
+    "braces": ["abs", "obliques", "calves"]
+    }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["free_load", "foot_floor"],
+    "phases": [
+    {
+    "position": "standing",
+    "elbows": "straight",
+    "action": "step",
+    "drivers": ["obliques", "abs", "gluteal", "quadriceps", "calves"],
+    "braces": ["lower_back", "upper_back"]
+    }
+    ]
+  },
+  "M2": {
+    "position": "supine",
+    "elbows": "bent",
+    "contacts": ["free_load", "hand_floor", "foot_floor"],
+    "phases": [
+    {
+    "position": "supine",
+    "elbows": "straight",
+    "action": "push",
+    "drivers": ["deltoids", "triceps", "chest"],
+    "braces": ["abs", "obliques"]
+    },
+    {
+    "position": "plank",
+    "elbows": "bent",
+    "action": "rotate",
+    "drivers": ["abs", "obliques", "deltoids"],
+    "braces": ["quadriceps", "gluteal"]
+    },
+    {
+    "position": "plank",
+    "elbows": "straight",
+    "action": "push",
+    "drivers": ["deltoids", "triceps", "chest", "abs", "obliques"],
+    "braces": ["quadriceps", "gluteal"]
+    },
+    {
+    "position": "split",
+    "elbows": "straight",
+    "action": "step",
+    "drivers": ["quadriceps", "gluteal", "obliques", "abs"],
+    "braces": ["calves", "lower_back"]
+    },
+    {
+    "position": "standing",
+    "elbows": "straight",
+    "action": "extend",
+    "drivers": ["quadriceps", "gluteal", "abs", "obliques"],
+    "braces": ["calves", "lower_back"]
+    }
+    ]
+  },
+  "M3": {
+    "position": "split",
+    "elbows": "straight",
+    "contacts": ["free_load", "foot_floor"],
+    "phases": [
+    {
+    "position": "split",
+    "elbows": "straight",
+    "action": "lower",
+    "drivers": ["quadriceps", "gluteal", "hamstring"],
+    "braces": ["abs", "obliques", "calves"]
+    },
+    {
+    "position": "standing",
+    "elbows": "straight",
+    "action": "extend",
+    "drivers": ["quadriceps", "gluteal", "hamstring"],
+    "braces": ["abs", "obliques", "calves"]
+    }
+    ]
+  }
+}

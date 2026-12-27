@@ -1,0 +1,11 @@
+{
+  "M0": {
+    "identity": "matches",
+    "impact": "absent",
+    "roller": "absent",
+    "control": "one_hand",
+    "torso": "supported",
+    "resistance": "direct",
+    "clearance": "under_support"
+  }
+}

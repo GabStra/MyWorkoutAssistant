@@ -1,0 +1,583 @@
+[
+  {
+    "id": "9824bb25-4674-5fb4-a449-3b5ff017d71c",
+    "name": "Barbell Back Squat",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "id": "b911b17e-b35e-5cdc-95e6-2536adddfa19",
+    "name": "Barbell Bench Press",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "id": "d2f5ed9b-a431-5d5f-9ccd-917543f5b277",
+    "name": "Barbell Clean",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "id": "fbb1f857-0075-579f-b3ca-40d2e0b61074",
+    "name": "Barbell Floor Press",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "id": "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+    "name": "Barbell Glute Bridge",
+    "status": "REVIEW",
+    "reasons": [
+      "The same phase requires 2 supporting and 2 additional gripping hands."
+    ]
+  },
+  {
+    "id": "5f8bb498-037e-5632-868e-5cebb621e90f",
+    "name": "Barbell Hip Thrust",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "id": "7f8202c0-d04f-525b-b716-865d9bdcf917",
+    "name": "Barbell Overhead Press",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "id": "31183b65-b279-5f43-98b0-a227577358d9",
+    "name": "Barbell Pendlay Row",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "id": "032e99d4-0e82-592c-af42-63a0f1fddff5",
+    "name": "Dumbbell Bulgarian Split Squat",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ]
+  },
+  {
+    "id": "e46bb0b7-a697-5d42-b7a5-8f5b862a4878",
+    "name": "Dumbbell Fly",
+    "status": "REVIEW",
+    "reasons": [
+      "No linked impact-rated platform"
+    ]
+  },
+  {
+    "id": "cc9e3353-6009-5398-9ce6-dd4cb4633a62",
+    "name": "Dumbbell Incline Row",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ]
+  },
+  {
+    "id": "dca9d2e7-2f23-5b36-9160-2c146b6f85e6",
+    "name": "Dumbbell Split Squat to Overhead Press",
+    "status": "REVIEW",
+    "reasons": [
+      "No compatible execution demonstrated"
+    ]
+  },
+  {
+    "id": "cbb04369-875c-53b8-99de-697569b617d7",
+    "name": "Dumbbell Squat",
+    "status": "REVIEW",
+    "reasons": [
+      "One working arm is described but laterality is bilateral."
+    ]
+  },
+  {
+    "id": "ee786907-97fd-58e5-aa4c-63d280ed7dce",
+    "name": "Dumbbell Squat to Overhead Press",
+    "status": "REVIEW",
+    "reasons": [
+      "Setup holds one dumbbell in one hand at shoulder height, yet the lift is bilateral with both thighs and glutes as primary movers; a single-arm load cannot symmetrically drive a bilateral squat-to-press.",
+      "One working arm is described but laterality is bilateral."
+    ]
+  },
+  {
+    "id": "484866c4-f05a-5bf8-b549-41c902c58cda",
+    "name": "Dumbbell Walking Lunge",
+    "status": "REVIEW",
+    "reasons": [
+      "The same phase requires 1 supporting and 2 additional gripping hands."
+    ]
+  },
+  {
+    "id": "bd7bd4bf-c995-5606-b669-2c97b9a83b2c",
+    "name": "Hanging Knee Raise",
+    "status": "REVIEW",
+    "reasons": [
+      "Only trunk muscles are primary targets for a loaded hip action. Verify the prime mover."
+    ]
+  },
+  {
+    "id": "5af23356-b768-548a-a694-c150a07bb8be",
+    "name": "Prone Flat-Bench Dumbbell Scapular Retraction",
+    "status": "REVIEW",
+    "reasons": [
+      "The same phase requires 1 supporting and 2 additional gripping hands."
+    ]
+  },
+  {
+    "id": "6ab3e09c-4ed2-5f94-b140-f9081f075acb",
+    "name": "Prone Incline Dumbbell Scapular Retraction",
+    "status": "REVIEW",
+    "reasons": [
+      "The named stance and the described foot placement disagree about straddling the load"
+    ]
+  },
+  {
+    "id": "26526f0b-56b7-5d49-866d-98b2fdae2c1e",
+    "name": "Prone Incline Single-Dumbbell Scapular Retraction",
+    "status": "REVIEW",
+    "reasons": [
+      "No compatible execution demonstrated"
+    ]
+  },
+  {
+    "id": "17f3d119-d8f5-5c29-bf91-8212bf252c99",
+    "name": "Ring Dip",
+    "status": "REVIEW",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position.",
+      "Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing."
+    ]
+  },
+  {
+    "id": "86f0fc21-14fe-55d2-a34a-591988e260d9",
+    "name": "Single-Arm Dumbbell Romanian Deadlift",
+    "status": "REVIEW",
+    "reasons": [
+      "One working arm is described but laterality is bilateral."
+    ]
+  },
+  {
+    "id": "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a",
+    "name": "Single-Dumbbell Bulgarian Split Squat",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ]
+  },
+  {
+    "id": "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c",
+    "name": "Weighted Vest Ring Dip",
+    "status": "REVIEW",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position.",
+      "Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing."
+    ]
+  },
+  {
+    "id": "c159efd8-7a86-5c3a-8e1e-cc00ecf2b3ec",
+    "name": "Weighted Vest Ring Push-Up",
+    "status": "REVIEW",
+    "reasons": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Stationary torso load may add stabilization but little direct resistance to moving segments"
+    ]
+  },
+  {
+    "id": "a2de956d-a3f0-500f-9dda-b342779c2514",
+    "name": "Ab Wheel Rollout with Bench Support",
+    "status": "REVIEW",
+    "reasons": [
+      "No compatible execution demonstrated",
+      "Both hands support the body. Identify the separate assisting contact or a release phase."
+    ]
+  },
+  {
+    "id": "ced1eca7-778d-575f-9641-fedb9660bd1c",
+    "name": "Barbell Conventional Deadlift with Deficit",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify a stable raised stance while the bar is loaded.",
+      "Linked equipment does not establish STANDING_RATED_PLATFORM or IMPACT_RATED_PLATFORM."
+    ]
+  },
+  {
+    "id": "adf188b5-b7f6-562e-822f-8ee5db777508",
+    "name": "Barbell Coulter Walks",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ]
+  },
+  {
+    "id": "678b3e49-1188-531a-908e-c88499567856",
+    "name": "Barbell Landmine Press",
+    "status": "REVIEW",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ]
+  },
+  {
+    "id": "b99b6529-5dfa-5181-8cdf-a55ad0a0ecc1",
+    "name": "Bench Step-Up",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ]
+  },
+  {
+    "id": "42fe952a-25c3-52ca-8ac1-eeeba8123155",
+    "name": "Cable Bulgarian Split Squat",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ]
+  },
+  {
+    "id": "302a5f53-5ff8-5483-8fb0-82d3e36d8597",
+    "name": "Cable Glute Kickback",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ]
+  },
+  {
+    "id": "4bfa4d6d-d709-5e99-afce-537b16036b57",
+    "name": "Cable Hip Abduction",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ]
+  },
+  {
+    "id": "ccc8a937-58f1-54ff-9959-f9db8d23bf1d",
+    "name": "Cable Hip Adduction",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ]
+  },
+  {
+    "id": "7b17e75a-5a47-548c-980f-1ca7b37e8d12",
+    "name": "Cable Hip Thrust",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify secure pelvic contact and a downward line of pull throughout hip extension."
+    ]
+  },
+  {
+    "id": "9cbf46b1-8fa3-5d11-a8e7-affbf201de12",
+    "name": "Cable Kickback",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ]
+  },
+  {
+    "id": "a8208f3f-5a0a-5011-b308-1ed535101881",
+    "name": "Cable Knee Extension",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ]
+  },
+  {
+    "id": "5399f106-53b2-54d1-9d75-657c579ce360",
+    "name": "Cable Leg Curl",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ]
+  },
+  {
+    "id": "11aa4ae2-59fb-523f-8559-737646772c49",
+    "name": "Cable Standing Hip Flexion",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ]
+  },
+  {
+    "id": "adecd194-d589-5862-a672-fe2b4962f380",
+    "name": "Cable Step-Up",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ]
+  },
+  {
+    "id": "45910749-9f35-58b7-a3fb-794ebe6301fe",
+    "name": "Dumbbell Step-Up",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ]
+  },
+  {
+    "id": "06a9a765-8599-568f-90ab-2f98f31de7b4",
+    "name": "Dumbbell Sumo Squat",
+    "status": "REJECT",
+    "reasons": [
+      "A shared load was replaced by two independent paths. Verify that distinction",
+      "Resolve the conflict between the original instructions and proposed quantity"
+    ]
+  },
+  {
+    "id": "b25de66d-1a21-5184-b68a-976ba1fcdcde",
+    "name": "Rack Australian Pull-Up",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "id": "83647d03-636c-5fbe-aa91-93b316cbe15e",
+    "name": "Rack Incline Row",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "id": "fb617c5c-48fc-5710-9352-69383ff678ef",
+    "name": "Ring Archer Push-Up",
+    "status": "REVIEW",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ]
+  },
+  {
+    "id": "e85ca409-b9fd-5658-a375-8a2fe2181c7a",
+    "name": "Ring Face Pull",
+    "status": "REVIEW",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ]
+  },
+  {
+    "id": "c61ee965-1d40-56fc-b41c-d03c24896ca2",
+    "name": "Ring L-Sit",
+    "status": "REVIEW",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position.",
+      "The setup hangs from rings, which cannot support a stable L-sit hold; the description requires pressing down on supported hands or arms."
+    ]
+  },
+  {
+    "id": "9a43f2e8-4ca6-59d9-bf5c-738242af6acd",
+    "name": "Ring Support Hold",
+    "status": "REVIEW",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ]
+  },
+  {
+    "id": "48043555-51c5-5029-b7fd-07e071afd267",
+    "name": "Ring Support Push-Up",
+    "status": "REVIEW",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ]
+  },
+  {
+    "id": "8bd8e6c4-ae38-5755-b811-257a65b9b4ab",
+    "name": "Single-Arm Dumbbell Hollow-Body Floor Press",
+    "status": "REVIEW",
+    "reasons": [
+      "External support under the torso conflicts with the unsupported-trunk demand."
+    ]
+  },
+  {
+    "id": "9c883bea-d479-5cba-b6f5-62ae7c047169",
+    "name": "Single-Arm Dumbbell Incline Row",
+    "status": "REVIEW",
+    "reasons": [
+      "Incomplete source profile"
+    ]
+  },
+  {
+    "id": "1d75ab42-225d-5dc7-858f-8d94ccce5ea7",
+    "name": "Single-Arm Dumbbell Prone Y-Raise",
+    "status": "REVIEW",
+    "reasons": [
+      "Setup says flat bench, but lie face down with chest supported and arm hanging contradicts the defining prone chest-supported Y-raise."
+    ]
+  },
+  {
+    "id": "a219e61d-91aa-5b75-a649-03d4ad141f58",
+    "name": "Single-Arm Dumbbell Weighted Crunch",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish DECLINE_BENCH.",
+      "Required DECLINE_BENCH is missing from linked equipment."
+    ]
+  },
+  {
+    "id": "803c8414-0e8a-5295-bd57-43172401c08c",
+    "name": "Single-Dumbbell Elevated Step-Up",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ]
+  },
+  {
+    "id": "13c9f5d1-003f-5599-9596-81a401aa2055",
+    "name": "Single-Dumbbell Single-Leg Deadlift to Bench Step",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ]
+  },
+  {
+    "id": "ffcada27-6435-50f0-bb88-17df30e5b780",
+    "name": "Single-Leg Bench Glute Bridge",
+    "status": "REVIEW",
+    "reasons": [
+      "A pad supports the trunk despite the unsupported-trunk demand."
+    ]
+  },
+  {
+    "id": "d454b0df-1d48-5651-bf58-2ea55502ff0a",
+    "name": "Stationary Bike Steady-State Ride",
+    "status": "REVIEW",
+    "reasons": [
+      "Steady-state ride with handlebars and saddle has no unsupported trunk; the listed balance and trunk demand isn't supported by the seated setup."
+    ]
+  },
+  {
+    "id": "bfcfca2a-7ac7-5f52-abd0-3ec15cd89c83",
+    "name": "Weighted Vest Ab Wheel Rollout",
+    "status": "REVIEW",
+    "reasons": [
+      "Foot retention on the rolling support is unconfirmed"
+    ]
+  },
+  {
+    "id": "8e4acdd5-ac30-5c46-87e5-1c34959a7320",
+    "name": "Weighted Vest Bench Good Morning",
+    "status": "REVIEW",
+    "reasons": [
+      "Confirm resistance from the wearable through torso motion or bracing"
+    ]
+  },
+  {
+    "id": "f5bc1f0a-1269-5b99-b843-2dbda592ba5f",
+    "name": "Weighted Vest Bench Step-Down",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ]
+  },
+  {
+    "id": "c5d3e409-c60c-5e6b-b9d6-f336a7e4861e",
+    "name": "Weighted Vest Decline Push-Up",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ]
+  },
+  {
+    "id": "ae72408f-6ded-5e27-b422-0d206e4bde0d",
+    "name": "Weighted Vest Glute Bridge",
+    "status": "REVIEW",
+    "reasons": [
+      "Confirm which part of the vest rises with the pelvis and which rests on the support.",
+      "External support under the torso conflicts with the unsupported-trunk demand."
+    ]
+  },
+  {
+    "id": "ef77866d-f758-5130-9861-26a2148c9778",
+    "name": "Weighted Vest Inverted Row",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify that the garment and all removable loads stay secured during inversion.",
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "id": "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+    "name": "Weighted Vest Ring Inverted Row",
+    "status": "REVIEW",
+    "reasons": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Verify that the garment and all removable loads stay secured during inversion."
+    ]
+  },
+  {
+    "id": "d798450e-0fc7-5988-965b-6e80e38edffb",
+    "name": "Weighted Vest Ring Push-Up with Feet Elevated",
+    "status": "REVIEW",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ]
+  },
+  {
+    "id": "0cb43ef7-6664-59d8-9e82-69f9c56722d0",
+    "name": "Weighted Vest Ring Support Hold",
+    "status": "REVIEW",
+    "reasons": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ]
+  },
+  {
+    "id": "32f77098-bcfe-5497-aec6-eaedce3ef099",
+    "name": "Weighted Vest Single-Arm Dumbbell Overhead Press",
+    "status": "REVIEW",
+    "reasons": [
+      "Bodyweight tracking conflicts with the external hand load driving the recorded action."
+    ]
+  },
+  {
+    "id": "1366da2a-06ce-54a5-abcf-24c808b96d05",
+    "name": "Weighted Vest Single-Arm Dumbbell Row",
+    "status": "REVIEW",
+    "reasons": [
+      "Bodyweight tracking conflicts with the external hand load driving the recorded action."
+    ]
+  },
+  {
+    "id": "f8b21ad3-69bb-5a0c-b826-9b0b01230456",
+    "name": "Weighted Vest Squat Rack Pull-Up",
+    "status": "REVIEW",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "id": "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+    "name": "Weighted Vest Squat Rack Row",
+    "status": "REVIEW",
+    "reasons": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  },
+  {
+    "id": "b9322d98-7a5c-5d59-bba3-30788d9a14fd",
+    "name": "Weighted Vest Step-Up",
+    "status": "REVIEW",
+    "reasons": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ]
+  }
+]

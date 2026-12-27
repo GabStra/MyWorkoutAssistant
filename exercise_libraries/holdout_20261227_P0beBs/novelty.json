@@ -1,0 +1,512 @@
+[
+  {
+    "n": 1,
+    "status": "new",
+    "ref": null,
+    "reason": "The rollout returns into a high-hip pike instead of maintaining the prior aligned trunk."
+  },
+  {
+    "n": 2,
+    "status": "repeat",
+    "ref": 2,
+    "reason": "Same kneeling wheel travel and braced return."
+  },
+  {
+    "n": 3,
+    "status": "repeat",
+    "ref": 5,
+    "reason": "Same hands-behind dip on the bench with legs extended."
+  },
+  {
+    "n": 4,
+    "status": "repeat",
+    "ref": 301,
+    "reason": "Same underhand hanging pull and controlled descent."
+  },
+  {
+    "n": 5,
+    "status": "repeat",
+    "ref": 303,
+    "reason": "Both elevate the feet with the hands on the floor."
+  },
+  {
+    "n": 6,
+    "status": "uncertain",
+    "ref": 16,
+    "reason": "Both raise hanging legs, but the prior pelvic curl and spinal flexion may differ from the new steady torso."
+  },
+  {
+    "n": 7,
+    "status": "repeat",
+    "ref": 20,
+    "reason": "Both elevate the hands and press the straight body away from the bench."
+  },
+  {
+    "n": 8,
+    "status": "repeat",
+    "ref": 1,
+    "reason": "The same kneeling rollout is limited only by the ability to maintain form."
+  },
+  {
+    "n": 9,
+    "status": "repeat",
+    "ref": 22,
+    "reason": "Same ankle anchor and forward lowering with optional active return."
+  },
+  {
+    "n": 10,
+    "status": "repeat",
+    "ref": 25,
+    "reason": "Same hanging vertical pull with the elbows driven down."
+  },
+  {
+    "n": 11,
+    "status": "new",
+    "ref": null,
+    "reason": "A bilateral squat uses fixed rack uprights, whereas prior rack assistance was unilateral or split and prior bilateral assistance used rings."
+  },
+  {
+    "n": 12,
+    "status": "repeat",
+    "ref": 32,
+    "reason": "Same turned-out ring support followed by a dip and press."
+  },
+  {
+    "n": 13,
+    "status": "new",
+    "ref": null,
+    "reason": "Hands or forearms on the rings invert the prior foot-suspension arrangement."
+  },
+  {
+    "n": 14,
+    "status": "repeat",
+    "ref": 39,
+    "reason": "Same straight-body descent between the rings and press together."
+  },
+  {
+    "n": 15,
+    "status": "repeat",
+    "ref": 40,
+    "reason": "The grounded option matches the prior feet-braced ring pull, and the elevated option is also represented at 14."
+  },
+  {
+    "n": 16,
+    "status": "repeat",
+    "ref": 42,
+    "reason": "Same locked-arm support with the rings turned out."
+  },
+  {
+    "n": 17,
+    "status": "repeat",
+    "ref": 48,
+    "reason": "Same upper-back bar placement with a bilateral squat."
+  },
+  {
+    "n": 18,
+    "status": "repeat",
+    "ref": 51,
+    "reason": "Same hinged row to the lower ribs."
+  },
+  {
+    "n": 19,
+    "status": "repeat",
+    "ref": 319,
+    "reason": "Same upper-back load and elevated rear foot. Rack listing differs but the repetition does not."
+  },
+  {
+    "n": 20,
+    "status": "repeat",
+    "ref": 57,
+    "reason": "Same standing supinated bar curl."
+  },
+  {
+    "n": 21,
+    "status": "repeat",
+    "ref": 58,
+    "reason": "Same floor pull with the hands outside the knees."
+  },
+  {
+    "n": 22,
+    "status": "new",
+    "ref": null,
+    "reason": "The cues combine a worn vest and a bilateral side-held bar carry, unlike the one-sided or racked carries."
+  },
+  {
+    "n": 23,
+    "status": "repeat",
+    "ref": 62,
+    "reason": "Same front-racked bilateral squat."
+  },
+  {
+    "n": 24,
+    "status": "repeat",
+    "ref": 66,
+    "reason": "Same hip-loaded extension with the upper back on a bench."
+  },
+  {
+    "n": 25,
+    "status": "repeat",
+    "ref": 73,
+    "reason": "Same standing vertical press from upper chest to overhead."
+  },
+  {
+    "n": 26,
+    "status": "repeat",
+    "ref": 81,
+    "reason": "Same hip hinge tracing the bar down the legs and back."
+  },
+  {
+    "n": 27,
+    "status": "repeat",
+    "ref": 86,
+    "reason": "Same bench-supported elbow extension with the bar lowered toward the forehead."
+  },
+  {
+    "n": 28,
+    "status": "repeat",
+    "ref": 99,
+    "reason": "Same standing bilateral cable curl with the elbows at the sides."
+  },
+  {
+    "n": 29,
+    "status": "repeat",
+    "ref": 336,
+    "reason": "Both pull the rope to the face and rotate outward."
+  },
+  {
+    "n": 30,
+    "status": "repeat",
+    "ref": 115,
+    "reason": "Both raise the outside arm laterally against the cable."
+  },
+  {
+    "n": 31,
+    "status": "repeat",
+    "ref": 130,
+    "reason": "Both use a low line and braced seated pull toward the lower ribs."
+  },
+  {
+    "n": 32,
+    "status": "repeat",
+    "ref": 121,
+    "reason": "Both hinge away from the pulley with the rope between the legs."
+  },
+  {
+    "n": 33,
+    "status": "repeat",
+    "ref": 128,
+    "reason": "Same bilateral pushdown. No distinct grip or attachment is prescribed by the new cues."
+  },
+  {
+    "n": 34,
+    "status": "repeat",
+    "ref": 184,
+    "reason": "Same rear-foot elevation and side-loaded single weight option."
+  },
+  {
+    "n": 35,
+    "status": "new",
+    "ref": null,
+    "reason": "The thigh-braced standing hinge does not require the prior knee-and-hand bench support."
+  },
+  {
+    "n": 36,
+    "status": "new",
+    "ref": null,
+    "reason": "Single-foot stance with an ipsilateral load changes the prior two-foot calf raise."
+  },
+  {
+    "n": 37,
+    "status": "repeat",
+    "ref": 345,
+    "reason": "Same seated curl with the upper arm braced against the inner thigh."
+  },
+  {
+    "n": 38,
+    "status": "repeat",
+    "ref": 164,
+    "reason": "Both perform a unilateral soft-elbow fly from the floor."
+  },
+  {
+    "n": 39,
+    "status": "repeat",
+    "ref": 163,
+    "reason": "Same unilateral floor press with the upper arm contacting the floor."
+  },
+  {
+    "n": 40,
+    "status": "new",
+    "ref": null,
+    "reason": "A single weight is driven overhead from the shoulder by leg extension. Prior explosive presses used two weights."
+  },
+  {
+    "n": 41,
+    "status": "repeat",
+    "ref": 190,
+    "reason": "Same standing one-arm side raise to shoulder level."
+  },
+  {
+    "n": 42,
+    "status": "repeat",
+    "ref": 348,
+    "reason": "Same standing unilateral shoulder-to-overhead press."
+  },
+  {
+    "n": 43,
+    "status": "new",
+    "ref": null,
+    "reason": "Standing single-arm elbow extension differs from the prior seated single-arm and standing two-hand versions."
+  },
+  {
+    "n": 44,
+    "status": "repeat",
+    "ref": 191,
+    "reason": "Same step back with one weight and return through the front foot."
+  },
+  {
+    "n": 45,
+    "status": "repeat",
+    "ref": 157,
+    "reason": "Same one-hand shoulder rack, squat and overhead drive per the earlier cues."
+  },
+  {
+    "n": 46,
+    "status": "new",
+    "ref": null,
+    "reason": "A single palm-up wrist curl differs from one-arm extension and the paired bench curl."
+  },
+  {
+    "n": 47,
+    "status": "repeat",
+    "ref": 196,
+    "reason": "Same contralaterally loaded single-leg hinge."
+  },
+  {
+    "n": 48,
+    "status": "repeat",
+    "ref": 351,
+    "reason": "Same one-hand side carry resisting lateral lean."
+  },
+  {
+    "n": 49,
+    "status": "new",
+    "ref": null,
+    "reason": "The new execution explicitly stands after the leg sweep. The prior execution reverses from a lunge despite the joint summary."
+  },
+  {
+    "n": 50,
+    "status": "repeat",
+    "ref": 159,
+    "reason": "Same vertical chest-held weight and bilateral squat."
+  },
+  {
+    "n": 51,
+    "status": "repeat",
+    "ref": 192,
+    "reason": "Same bilateral hinge with one weight in front of the thighs. The earlier grip is unspecified."
+  },
+  {
+    "n": 52,
+    "status": "repeat",
+    "ref": 200,
+    "reason": "Same flat bench paired chest press."
+  },
+  {
+    "n": 53,
+    "status": "new",
+    "ref": null,
+    "reason": "Chest support changes the free-standing hinged kickback."
+  },
+  {
+    "n": 54,
+    "status": "new",
+    "ref": null,
+    "reason": "The supported seated press adds a prescribed palms-in to forward rotation."
+  },
+  {
+    "n": 55,
+    "status": "repeat",
+    "ref": 201,
+    "reason": "Same unsupported hinge and paired pull."
+  },
+  {
+    "n": 56,
+    "status": "repeat",
+    "ref": 202,
+    "reason": "Same simultaneous supinated curl with the elbows held close."
+  },
+  {
+    "n": 57,
+    "status": "repeat",
+    "ref": 203,
+    "reason": "Same paired side loads and rear foot elevated on a bench."
+  },
+  {
+    "n": 58,
+    "status": "repeat",
+    "ref": 219,
+    "reason": "Same paired side raise to shoulder height."
+  },
+  {
+    "n": 59,
+    "status": "repeat",
+    "ref": 220,
+    "reason": "Same standing paired overhead press."
+  },
+  {
+    "n": 60,
+    "status": "repeat",
+    "ref": 226,
+    "reason": "Same paired soft-knee hip hinge with weights tracing the legs."
+  },
+  {
+    "n": 61,
+    "status": "repeat",
+    "ref": 240,
+    "reason": "Same forward stepping lunge with a weight on each side."
+  },
+  {
+    "n": 62,
+    "status": "new",
+    "ref": null,
+    "reason": "Paired weights on a floor crunch differ from one weight on a decline bench."
+  },
+  {
+    "n": 63,
+    "status": "repeat",
+    "ref": 245,
+    "reason": "Same incline bench press with paired weights."
+  },
+  {
+    "n": 64,
+    "status": "repeat",
+    "ref": 362,
+    "reason": "Same seated high-resistance steady climb."
+  },
+  {
+    "n": 65,
+    "status": "repeat",
+    "ref": 363,
+    "reason": "Both sustain high cadence with a quiet torso. No interval changes are prescribed here."
+  },
+  {
+    "n": 66,
+    "status": "new",
+    "ref": null,
+    "reason": "The sequence alternates resisted seated climbs with faster spinning, adding resistance transitions to the earlier cadence steps."
+  },
+  {
+    "n": 67,
+    "status": "repeat",
+    "ref": 250,
+    "reason": "Both use easy, relaxed continuous pedaling."
+  },
+  {
+    "n": 68,
+    "status": "repeat",
+    "ref": 254,
+    "reason": "Same seated high-cadence effort with an acceleration cue and no specified alternating recovery."
+  },
+  {
+    "n": 69,
+    "status": "repeat",
+    "ref": 370,
+    "reason": "Same standing pedal drive with centered hips."
+  },
+  {
+    "n": 70,
+    "status": "repeat",
+    "ref": 368,
+    "reason": "Same repeated seated and standing transitions. The segment timing is unspecified."
+  },
+  {
+    "n": 71,
+    "status": "repeat",
+    "ref": 369,
+    "reason": "Same steady tempo with even pedaling."
+  },
+  {
+    "n": 72,
+    "status": "repeat",
+    "ref": 371,
+    "reason": "The cue gives smooth continuous pedaling without specifying threshold effort or interval changes."
+  },
+  {
+    "n": 73,
+    "status": "repeat",
+    "ref": 371,
+    "reason": "Same steady upright seated ride."
+  },
+  {
+    "n": 74,
+    "status": "repeat",
+    "ref": 381,
+    "reason": "Same bilateral standing heel raise in the vest."
+  },
+  {
+    "n": 75,
+    "status": "new",
+    "ref": null,
+    "reason": "Vest placement over the hips changes the load location from the earlier torso-worn bridge."
+  },
+  {
+    "n": 76,
+    "status": "new",
+    "ref": null,
+    "reason": "Alternating upright knee drives with a vest differ from the prior floor climber and jumping jack."
+  },
+  {
+    "n": 77,
+    "status": "repeat",
+    "ref": 268,
+    "reason": "Same upper-back bench support and worn vest at hip extension despite the missing accessory link."
+  },
+  {
+    "n": 78,
+    "status": "new",
+    "ref": null,
+    "reason": "The vest squat adds a jump and landing."
+  },
+  {
+    "n": 79,
+    "status": "repeat",
+    "ref": 272,
+    "reason": "Same weighted forearm plank on the floor."
+  },
+  {
+    "n": 80,
+    "status": "repeat",
+    "ref": 274,
+    "reason": "Same weighted floor push-up."
+  },
+  {
+    "n": 81,
+    "status": "repeat",
+    "ref": 275,
+    "reason": "Same weighted step back and front-leg return."
+  },
+  {
+    "n": 82,
+    "status": "repeat",
+    "ref": 291,
+    "reason": "Same stationary split-stance squat under vest load."
+  },
+  {
+    "n": 83,
+    "status": "repeat",
+    "ref": 292,
+    "reason": "Same bilateral vest squat."
+  },
+  {
+    "n": 84,
+    "status": "repeat",
+    "ref": 295,
+    "reason": "Same weighted step onto a raised platform and controlled descent. The prescribed platform type differs."
+  },
+  {
+    "n": 85,
+    "status": "repeat",
+    "ref": 296,
+    "reason": "Same supported seated hold against a wall."
+  }
+]

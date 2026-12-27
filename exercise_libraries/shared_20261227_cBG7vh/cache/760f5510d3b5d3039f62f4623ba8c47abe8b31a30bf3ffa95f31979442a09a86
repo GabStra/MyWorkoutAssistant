@@ -1,0 +1,79 @@
+{
+  "M0": {
+    "position": "plank",
+    "elbows": "straight",
+    "contacts": ["hand_floor", "foot_floor"],
+    "phases": [
+      {
+        "position": "plank",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "quadriceps", "gluteal"]
+      },
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "quadriceps", "gluteal"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "supine",
+    "elbows": "bent",
+    "contacts": ["bench", "back_pad", "free_load"],
+    "phases": [
+      {
+        "position": "supine",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      },
+      {
+        "position": "supine",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["free_load"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "flex",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["abs", "upper_back", "deltoids"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["abs", "upper_back", "deltoids"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["free_load"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "step",
+        "drivers": ["quadriceps", "hamstring", "gluteal", "calves"],
+        "braces": ["abs", "obliques", "upper_back", "forearm"]
+      }
+    ]
+  }
+}

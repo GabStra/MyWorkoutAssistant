@@ -1,0 +1,73 @@
+{
+  "M0": {
+    "family": "trunk flexion",
+    "patterns": ["flexion"],
+    "planes": ["frontal"],
+    "support": ["standing_supported"],
+    "laterality": "unilateral",
+    "focus": ["obliques"],
+    "stabilizers": ["abs", "lowerBack"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "lateral flexion of the spine against resistance",
+    "setupCue": "Anchor cable low or high at side, stand side-on with handle in hand, feet stable and knees soft.",
+    "executionCue": "Bend sideways at the waist, drawing the handle down or across with controlled movement, then return without twisting.",
+    "commonMistake": "Twisting the torso or using hip sway instead of controlled lateral flexion."
+  },
+  "M1": {
+    "family": "squat",
+    "patterns": ["squat"],
+    "planes": ["sagittal"],
+    "support": ["standing_supported"],
+    "laterality": "bilateral",
+    "demands": ["unsupported_trunk"],
+    "focus": ["glutes", "quads"],
+    "stabilizers": ["adductors", "lowerBack"],
+    "progression": ["load", "reps", "range_of_motion", "assistance"],
+    "jointAction": "hip and knee flexion followed by extension",
+    "setupCue": "Attach handle to low cable, face away or toward anchor as needed, hold at chest or hips, feet shoulder-width.",
+    "executionCue": "Sit hips back and down, keep chest up and knees tracking over toes, then drive through the feet to stand.",
+    "commonMistake": "Letting the cable pull the torso forward or allowing knees to cave inward."
+  },
+  "M2": {
+    "family": "calf raise",
+    "patterns": ["isolation"],
+    "planes": ["sagittal"],
+    "support": ["standing_supported"],
+    "laterality": "bilateral",
+    "focus": ["calves"],
+    "progression": ["load", "reps", "range_of_motion"],
+    "jointAction": "ankle plantarflexion against resistance",
+    "setupCue": "Attach handle to low cable, stand facing anchor with handle held at shoulder or waist and feet flat.",
+    "executionCue": "Rise onto the balls of the feet by pushing through the forefoot, pause briefly, then lower the heels under control.",
+    "commonMistake": "Bouncing the heels or bending the knees excessively during the raise."
+  },
+  "M3": {
+    "family": "hip flexion",
+    "patterns": ["flexion"],
+    "planes": ["sagittal"],
+    "support": ["standing_supported"],
+    "laterality": "unilateral",
+    "demands": ["balance", "unsupported_trunk"],
+    "focus": ["quads"],
+    "stabilizers": ["abs"],
+    "progression": ["load", "reps", "range_of_motion", "assistance"],
+    "jointAction": "hip flexion with knee extended against resistance",
+    "setupCue": "Attach ankle strap to low cable, stand facing anchor with one foot secured and hold support if needed.",
+    "executionCue": "Lift the strapped leg forward by flexing the hip, keeping the knee mostly straight and trunk upright, then lower slowly.",
+    "commonMistake": "Leaning back or swinging the leg using momentum instead of controlled hip flexion."
+  },
+  "M4": {
+    "family": "step-up",
+    "patterns": ["step"],
+    "planes": ["sagittal"],
+    "support": ["bench"],
+    "laterality": "unilateral",
+    "demands": ["balance"],
+    "focus": ["glutes", "quads"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "hip and knee extension to lift body onto a step",
+    "setupCue": "Place adjustable bench at low height, attach cable to low anchor, hold handle or strap at side, place one foot on bench.",
+    "executionCue": "Drive through the top foot to stand onto the bench, keep knee tracking, then lower the opposite foot under control.",
+    "commonMistake": "Pushing off the trailing foot or letting the knee cave inward during the step."
+  }
+}

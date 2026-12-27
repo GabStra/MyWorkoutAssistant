@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "unknown",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "unknown",
+    "support": "none",
+    "working": "translate",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "free"
+  }
+}

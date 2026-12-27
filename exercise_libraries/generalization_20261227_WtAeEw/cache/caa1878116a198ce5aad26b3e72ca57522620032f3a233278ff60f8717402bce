@@ -1,0 +1,1 @@
+{"patch":[{"op":"replace","path":"/muscleGroups","value":["FRONT_FOREARM","BACK_HANDS"]}]}

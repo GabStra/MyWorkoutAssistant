@@ -1,0 +1,100 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["worn"],
+    "phases": [
+      {
+        "position": "squat",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "abs", "lower_back"],
+        "braces": []
+      },
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "other",
+        "drivers": ["abs", "obliques", "deltoids", "chest", "quadriceps"],
+        "braces": []
+      },
+      {
+        "position": "squat",
+        "elbows": "straight",
+        "action": "other",
+        "drivers": ["abs", "obliques", "deltoids", "quadriceps"],
+        "braces": []
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal", "abs", "lower_back"],
+        "braces": []
+      }
+    ]
+  },
+  "M1": {
+    "position": "supine",
+    "elbows": "straight",
+    "contacts": ["worn", "foot_floor", "back_pad"],
+    "phases": [
+      {
+        "position": "supine",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["gluteal", "hamstring", "lower_back", "abs"],
+        "braces": []
+      }
+    ]
+  },
+  "M2": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["worn", "foot_floor"],
+    "phases": [
+      {
+        "position": "other",
+        "elbows": "straight",
+        "action": "jump",
+        "drivers": ["calves", "quadriceps", "gluteal", "deltoids"],
+        "braces": ["abs"]
+      },
+      {
+        "position": "other",
+        "elbows": "straight",
+        "action": "jump",
+        "drivers": ["calves", "quadriceps", "gluteal", "deltoids"],
+        "braces": ["abs"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["worn", "foot_floor"],
+    "phases": [
+      {
+        "position": "split",
+        "elbows": "straight",
+        "action": "step",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "abs"],
+        "braces": []
+      },
+      {
+        "position": "split",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "abs"],
+        "braces": []
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "abs"],
+        "braces": []
+      }
+    ]
+  }
+}

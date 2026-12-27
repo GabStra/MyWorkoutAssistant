@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "different",
+    "left": "grip handle with palms up",
+    "right": "Extend the elbows until the arms are straight",
+    "reason": "Left is elbow flexion (curl) with palms-up grip; right is elbow extension (pushdown). Opposite joint actions and resistance direction, so not interchangeable."
+  }
+}

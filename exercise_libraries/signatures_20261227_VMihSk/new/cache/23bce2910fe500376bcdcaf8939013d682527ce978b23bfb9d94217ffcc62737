@@ -1,0 +1,311 @@
+{
+  "exercises": [
+    {
+      "name": "Cable Chest Fly",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-chest-fly",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "ADJUSTABLE_PULLEY",
+        "SINGLE_HANDLE_ATTACHMENT",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "FLAT_BENCH"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Cable Straight-Arm Pulldown",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "straight-arm-pulldown",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Cable Reverse Fly",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-reverse-fly",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "ADJUSTABLE_PULLEY",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Cable Face Pull",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-face-pull",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "ADJUSTABLE_PULLEY",
+        "ROPE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Lateral Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-lateral-raise",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "LOW_PULLEY",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Cable Pull-Through",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-pull-through",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "LOW_PULLEY",
+        "ROPE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Romanian Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-romanian-deadlift",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "LOW_PULLEY"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Cable Reverse Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-reverse-lunge",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "LOW_PULLEY",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Woodchop",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-woodchop",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "ADJUSTABLE_PULLEY",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Pallof Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "pallof-press",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "ADJUSTABLE_PULLEY",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Triceps Kickback",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-triceps-kickback",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "LOW_PULLEY",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Cable Rope Hammer Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-hammer-curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "LOW_PULLEY",
+        "ROPE_ATTACHMENT"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    }
+  ]
+}

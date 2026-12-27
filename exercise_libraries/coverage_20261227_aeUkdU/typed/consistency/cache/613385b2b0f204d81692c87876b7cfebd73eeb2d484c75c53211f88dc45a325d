@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "resistance",
+    "reason": "The hanging row uses a bodyweight-style setup with the chest pulled to the bar, but the added resistance is only a weight vest worn on the body; it does not state an external load that can be moved or resisted at the bar."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  }
+}

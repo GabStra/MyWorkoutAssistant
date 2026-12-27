@@ -1,0 +1,35 @@
+previous execution 159 Counter({'original': 1561, 'new': 169})
+previous execution 296 Counter({'original': 1952, 'new': 188})
+previous 296 Counter({'PASS': 203, 'REVIEW': 92, 'REJECT': 1}) Counter({'original': 2349, 'new': 415}) 113.2
+fresh execution 85 Counter({'original': 286})
+fresh 85 Counter({'PASS': 62, 'REVIEW': 22, 'REJECT': 1}) Counter({'original': 401, 'new': 35}) 11.8
+holdout execution 85 Counter({'original': 319, 'new': 10})
+holdout 85 Counter({'PASS': 62, 'REVIEW': 23}) Counter({'original': 508, 'new': 44}) 19.0
+previous execution 159 Counter({'original': 1561, 'saved': 169})
+previous execution 296 Counter({'original': 1952, 'saved': 188})
+previous 296 Counter({'PASS': 221, 'REVIEW': 74, 'REJECT': 1}) Counter({'original': 2349, 'saved': 314, 'new': 101}) 41.7
+fresh execution 85 Counter({'original': 286})
+fresh 85 Counter({'PASS': 66, 'REVIEW': 18, 'REJECT': 1}) Counter({'original': 401, 'new': 20, 'saved': 15}) 11.7
+holdout execution 85 Counter({'original': 319, 'saved': 10})
+holdout 85 Counter({'PASS': 66, 'REVIEW': 19}) Counter({'original': 508, 'saved': 26, 'new': 18}) 8.5
+previous execution 159 Counter({'original': 1561, 'saved': 169})
+previous execution 296 Counter({'original': 1952, 'saved': 188})
+previous 296 Counter({'PASS': 222, 'REVIEW': 73, 'REJECT': 1}) Counter({'original': 2349, 'saved': 415, 'new': 18}) 11.2
+fresh execution 85 Counter({'original': 286})
+fresh 85 Counter({'PASS': 66, 'REVIEW': 18, 'REJECT': 1}) Counter({'original': 401, 'saved': 35, 'new': 2}) 3.1
+holdout execution 85 Counter({'original': 319, 'saved': 10})
+holdout 85 Counter({'PASS': 65, 'REVIEW': 20}) Counter({'original': 508, 'saved': 44, 'new': 3}) 6.8
+previous execution 159 Counter({'original': 1561, 'saved': 169})
+previous execution 296 Counter({'original': 1952, 'saved': 188})
+previous 296 Counter({'PASS': 222, 'REVIEW': 73, 'REJECT': 1}) Counter({'original': 2349, 'saved': 399, 'new': 36}) 13.4
+fresh execution 85 Counter({'original': 286})
+fresh 85 Counter({'PASS': 66, 'REVIEW': 18, 'REJECT': 1}) Counter({'original': 401, 'saved': 30, 'new': 7}) 3.0
+holdout execution 85 Counter({'original': 319, 'saved': 10})
+holdout 85 Counter({'PASS': 64, 'REVIEW': 21}) Counter({'original': 508, 'saved': 40, 'new': 7}) 4.6
+previous execution 159 Counter({'original': 1561, 'saved': 169})
+previous execution 296 Counter({'original': 1952, 'saved': 188})
+previous 296 Counter({'PASS': 222, 'REVIEW': 73, 'REJECT': 1}) Counter({'original': 2349, 'saved': 433, 'new': 7}) 4.9
+fresh execution 85 Counter({'original': 286})
+fresh 85 Counter({'PASS': 64, 'REVIEW': 20, 'REJECT': 1}) Counter({'original': 401, 'saved': 36, 'new': 4}) 2.4
+holdout execution 85 Counter({'original': 319, 'saved': 10})
+holdout 85 Counter({'PASS': 63, 'REVIEW': 22}) Counter({'original': 508, 'saved': 45, 'new': 4}) 3.7

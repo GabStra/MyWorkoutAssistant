@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": "The Romanian deadlift is a hip hinge with slight knee bend; the setup, lowering, and return cues match the named exercise and joint action."
+  },
+  "M1": {
+    "issue": "joint",
+    "reason": "The joint statement says elbow extension back toward the hip during the pull, but a dumbbell row pulls the elbow back via elbow flexion, not extension."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": "The walking lunge setup, forward step, lowering of the rear knee, and drive through the front foot are consistent with the named exercise; no joint action is stated to contradict them."
+  }
+}

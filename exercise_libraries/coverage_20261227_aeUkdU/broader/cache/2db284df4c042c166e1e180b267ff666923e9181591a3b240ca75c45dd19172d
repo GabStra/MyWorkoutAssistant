@@ -1,0 +1,140 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Dumbbell Good Morning",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell-good-morning",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE",
+        "muscleGroups": [
+          "BACK_HAMSTRING",
+          "BACK_GLUTEAL"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_LOWER_BACK"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Dumbbell Hip Hinge",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell-hip-hinge",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE",
+        "muscleGroups": [
+          "BACK_HAMSTRING",
+          "BACK_GLUTEAL"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_LOWER_BACK"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Dumbbell Hip Thrust",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell hip thrust",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "FLAT_BENCH"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          },
+          {
+            "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+            "quantity": 1
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE",
+        "muscleGroups": [
+          "BACK_GLUTEAL"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_HAMSTRING"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_4",
+      "definition": {
+        "name": "Dumbbell Overhead Press",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "executionMode": "REPETITIONS",
+        "resistanceMode": "EXTERNAL_LOAD",
+        "movementKey": "dumbbell-overhead-press",
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "requiredCapabilities": [
+          "USE_EQUIPMENT:fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c"
+        ],
+        "implementUsage": [
+          {
+            "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+            "quantity": 2
+          }
+        ],
+        "jointDemand": "MULTI_JOINT",
+        "loadingDemand": "MODERATE",
+        "warmupDemand": "MODERATE",
+        "muscleGroups": [
+          "FRONT_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_TRICEPS"
+        ]
+      }
+    }
+  ]
+}

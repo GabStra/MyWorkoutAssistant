@@ -1,0 +1,79 @@
+[
+  {
+    "name": "Cable Biceps Curl",
+    "id": "fb0a6a9c-be63-59d5-aab7-4fffb19142ef",
+    "reasons": [
+      "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+    ]
+  },
+  {
+    "name": "Cable Glute Kickback",
+    "id": "302a5f53-5ff8-5483-8fb0-82d3e36d8597",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+    ]
+  },
+  {
+    "name": "Cable Hip Abduction",
+    "id": "4bfa4d6d-d709-5e99-afce-537b16036b57",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+    ]
+  },
+  {
+    "name": "Cable Hip Adduction",
+    "id": "ccc8a937-58f1-54ff-9959-f9db8d23bf1d",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+    ]
+  },
+  {
+    "name": "Cable Kickback",
+    "id": "9cbf46b1-8fa3-5d11-a8e7-affbf201de12",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+    ]
+  },
+  {
+    "name": "Cable Knee Extension",
+    "id": "a8208f3f-5a0a-5011-b308-1ed535101881",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+    ]
+  },
+  {
+    "name": "Cable Leg Curl",
+    "id": "5399f106-53b2-54d1-9d75-657c579ce360",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+    ]
+  },
+  {
+    "name": "Cable Reverse Curl",
+    "id": "25165015-6722-50d2-98fa-9a89c2318b42",
+    "reasons": [
+      "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+    ]
+  },
+  {
+    "name": "Cable Reverse Wrist Curl",
+    "id": "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c",
+    "reasons": [
+      "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+    ]
+  },
+  {
+    "name": "Cable Standing Hip Flexion",
+    "id": "11aa4ae2-59fb-523f-8559-737646772c49",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+    ]
+  },
+  {
+    "name": "Weighted Vest Squat Rack Pull-Up",
+    "id": "f8b21ad3-69bb-5a0c-b826-9b0b01230456",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ]
+  }
+]

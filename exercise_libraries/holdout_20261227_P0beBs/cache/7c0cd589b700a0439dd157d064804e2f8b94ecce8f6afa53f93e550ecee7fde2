@@ -1,0 +1,23 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "unknown",
+    "contacts": ["platform", "worn", "foot_floor"],
+    "phases": [
+    {
+    "position": "standing",
+    "elbows": "unknown",
+    "action": "step",
+    "drivers": ["quadriceps", "gluteal", "hamstring"],
+    "braces": ["abs", "obliques", "lower_back"]
+    },
+    {
+    "position": "standing",
+    "elbows": "unknown",
+    "action": "lower",
+    "drivers": ["quadriceps", "gluteal", "hamstring"],
+    "braces": ["abs", "obliques", "lower_back"]
+    }
+    ]
+    }
+    }

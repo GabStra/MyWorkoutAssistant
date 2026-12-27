@@ -1,0 +1,9 @@
+[
+{"n":6,"match":"matched","note":"Detects a missing bar for the rack-supported row, though the capability label is broader than the intended racked bar."},
+{"n":25,"match":"matched","note":"Detects the missing pair of handles."},
+{"n":28,"match":"unrelated","note":"A missing trace does not identify the unlinked moving bar or thigh restraint."},
+{"n":42,"match":"unrelated","note":"An extra supporting hand is not the unsupported-trunk metadata error."},
+{"n":43,"match":"matched","note":"Detects the unlinked rack preparation. The additional hand-count warning is unsupported."},
+{"n":50,"match":"unrelated","note":"The pedal retention question misses the duplicate cycling prescription."},
+{"n":61,"match":"matched","note":"Identifies the primary lower-back tag without a corresponding trunk action."}
+]

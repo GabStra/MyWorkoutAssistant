@@ -1,0 +1,30 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "unknown",
+    "contacts": ["straight_bar", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "raise",
+        "drivers": ["calves"],
+        "braces": ["abs", "upper_back", "forearm"]
+      },
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "hold",
+        "drivers": ["calves"],
+        "braces": ["abs", "upper_back", "forearm"]
+      },
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "lower",
+        "drivers": ["calves"],
+        "braces": ["abs", "upper_back", "forearm"]
+      }
+    ]
+  }
+}

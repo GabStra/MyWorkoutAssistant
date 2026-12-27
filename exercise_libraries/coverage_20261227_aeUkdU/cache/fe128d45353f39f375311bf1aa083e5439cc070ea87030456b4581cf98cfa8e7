@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "segment": "upper_arm",
+    "joint": "multiple",
+    "axis": "unknown",
+    "mode": "compound",
+    "resistance": "cable",
+    "anchor": "above",
+    "support": "none",
+    "working": "translate",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "free"
+  }
+}

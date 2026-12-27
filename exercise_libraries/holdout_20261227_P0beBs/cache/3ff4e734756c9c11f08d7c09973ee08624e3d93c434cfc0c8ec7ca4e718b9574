@@ -1,0 +1,1 @@
+{"M0":{"position":"standing","elbows":"unknown","contacts":["free_bar"],"phases":[{"position":"hinged","elbows":"unknown","action":"lower","drivers":["gluteal","hamstring","quadriceps"],"braces":["abs","lower_back","upper_back"]},{"position":"standing","elbows":"unknown","action":"raise","drivers":["gluteal","quadriceps","hamstring"],"braces":["abs","lower_back","upper_back"]}]}}

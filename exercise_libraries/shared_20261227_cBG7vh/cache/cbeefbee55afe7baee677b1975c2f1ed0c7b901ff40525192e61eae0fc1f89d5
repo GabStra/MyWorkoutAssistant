@@ -1,0 +1,23 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["free_load"],
+    "phases": [
+      {
+        "position": "hinged",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["hamstring", "gluteal"],
+        "braces": ["lower_back", "abs"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["gluteal", "hamstring"],
+        "braces": ["lower_back", "abs"]
+      }
+    ]
+  }
+}

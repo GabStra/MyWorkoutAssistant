@@ -1,0 +1,2 @@
+previous 296 Counter({'PASS': 178, 'REVIEW': 117, 'REJECT': 1}) 17.6
+fresh 85 Counter({'PASS': 52, 'REVIEW': 31, 'REJECT': 2}) 30.3

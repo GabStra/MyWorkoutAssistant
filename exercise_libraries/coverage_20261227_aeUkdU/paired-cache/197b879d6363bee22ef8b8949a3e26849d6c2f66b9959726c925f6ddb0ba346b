@@ -1,0 +1,6 @@
+{
+  "M0": {
+    "setupCue": "ok",
+    "executionCue": "Reject: prescribes pressing rings together (direction/contact not supported by declared Rings accessory alone)"
+  }
+}

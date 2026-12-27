@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "supported",
+    "elbows": "straight",
+    "contacts": ["rings", "hand_floor"],
+    "phases": [
+    {
+    "position": "supported",
+    "elbows": "straight",
+    "action": "hold",
+    "drivers": ["deltoids", "chest", "triceps"],
+    "braces": ["abs", "obliques", "upper_back"]
+    },
+    {
+    "position": "supported",
+    "elbows": "bent",
+    "action": "lower",
+    "drivers": ["triceps", "deltoids", "chest"],
+    "braces": ["abs", "obliques", "upper_back"]
+    },
+    {
+    "position": "supported",
+    "elbows": "straight",
+    "action": "push",
+    "drivers": ["triceps", "deltoids", "chest"],
+    "braces": ["abs", "obliques", "upper_back"]
+    }
+    ]
+  },
+  "M1": {
+    "position": "supported",
+    "elbows": "straight",
+    "contacts": ["rings", "hand_floor", "foot_floor"],
+    "phases": [
+    {
+    "position": "supported",
+    "elbows": "straight",
+    "action": "hold",
+    "drivers": ["abs", "gluteal", "deltoids", "triceps"],
+    "braces": []
+    }
+    ]
+  },
+  "M2": {
+    "position": "plank",
+    "elbows": "straight",
+    "contacts": ["rings", "hand_floor", "foot_floor"],
+    "phases": [
+    {
+    "position": "plank",
+    "elbows": "bent",
+    "action": "lower",
+    "drivers": ["triceps", "chest", "deltoids"],
+    "braces": ["abs", "obliques", "gluteal"]
+    },
+    {
+    "position": "plank",
+    "elbows": "straight",
+    "action": "push",
+    "drivers": ["chest", "triceps", "deltoids"],
+    "braces": ["abs", "obliques", "gluteal"]
+    }
+    ]
+  },
+  "M3": {
+    "position": "hanging",
+    "elbows": "straight",
+    "contacts": ["rings", "foot_floor"],
+    "phases": [
+    {
+    "position": "hanging",
+    "elbows": "straight",
+    "action": "hold",
+    "drivers": ["forearm", "lower_back"],
+    "braces": ["abs", "upper_back"]
+    },
+    {
+    "position": "hanging",
+    "elbows": "bent",
+    "action": "pull",
+    "drivers": ["upper_back", "biceps", "forearm", "lower_back"],
+    "braces": ["abs", "gluteal"]
+    }
+    ]
+  }
+}

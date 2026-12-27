@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "segment": "whole_body",
+    "joint": "trunk",
+    "axis": "vertical",
+    "mode": "brace",
+    "resistance": "held",
+    "anchor": "below",
+    "support": "none",
+    "working": "stationary",
+    "contact": "none",
+    "timing": "same_phase",
+    "torso": "free"
+  }
+}

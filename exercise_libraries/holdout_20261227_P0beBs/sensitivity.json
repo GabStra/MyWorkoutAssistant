@@ -1,0 +1,55 @@
+{
+  "changedByNewRoles": [],
+  "recovered": [
+    "Ab Wheel Rollout",
+    "Incline Push-Up",
+    "Barbell Bulgarian Split Squat",
+    "Barbell Curl",
+    "Barbell Hip Thrust",
+    "Dumbbell Rear-Foot-Elevated Split Squat",
+    "Dumbbell Single-Arm Floor Press",
+    "Dumbbell Single-Arm Overhead Press",
+    "Dumbbell Single-Arm Reverse Lunge",
+    "Dumbbell Bench-Supported Triceps Kickback",
+    "Dumbbell Bent-Over Row",
+    "Dumbbell Romanian Deadlift",
+    "Weighted Jump Squat"
+  ],
+  "cleared": [
+    "Incline Push-Up",
+    "Barbell Curl",
+    "Dumbbell Single-Arm Overhead Press",
+    "Dumbbell Single-Arm Reverse Lunge",
+    "Dumbbell Bench-Supported Triceps Kickback",
+    "Dumbbell Bent-Over Row",
+    "Dumbbell Romanian Deadlift",
+    "Weighted Jump Squat"
+  ],
+  "missed": [
+    "Ab Wheel Pike Rollout",
+    "Bench Dip",
+    "Hanging Leg Raise",
+    "Kneeling Ab Wheel Rollout",
+    "Barbell Farmes Carry",
+    "Dumbbell Benchmark Arnold Press",
+    "Spin Bike Threshold Intervals",
+    "Weighted Push-Up",
+    "Weighted Reverse Lunge"
+  ],
+  "falseAlarms": [
+    "Ab Wheel Rollout",
+    "Nordic Hamstring Curl",
+    "Pull-Up",
+    "Barbell Bent-Over Row",
+    "Barbell Hip Thrust",
+    "Barbell Overhead Press",
+    "Cable Triceps Pushdown",
+    "Dumbbell Rear-Foot-Elevated Split Squat",
+    "Dumbbell Single-Arm Wrist Curl",
+    "Dumbbell Suitcase Carry",
+    "Dumbbell Bulgarian Split Squat",
+    "Dumbbell Overhead Press",
+    "Dumbbell Walking Lunge",
+    "Weighted Wall Sit"
+  ]
+}

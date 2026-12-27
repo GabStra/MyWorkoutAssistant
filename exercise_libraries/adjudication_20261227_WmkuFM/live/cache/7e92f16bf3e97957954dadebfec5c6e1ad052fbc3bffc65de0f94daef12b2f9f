@@ -1,0 +1,21 @@
+{
+  "name": "Single-Arm Dumbbell Row",
+  "exerciseType": "WEIGHT",
+  "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+  "bodyWeightPercentage": null,
+  "requiredAccessoryEquipmentIds": [
+    "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+  ],
+  "muscleGroups": [
+    "BACK_UPPER_BACK",
+    "BACK_LOWER_BACK"
+  ],
+  "secondaryMuscleGroups": [
+    "BACK_DELTOIDS",
+    "BACK_TRAPEZIUS",
+    "BACK_TRICEPS",
+    "FRONT_BICEPS",
+    "FRONT_FOREARM"
+  ],
+  "exerciseCategory": "MODERATE_COMPOUND"
+}

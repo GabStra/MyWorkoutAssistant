@@ -1,0 +1,93 @@
+{
+  "M0": {
+    "position": "plank",
+    "elbows": "straight",
+    "contacts": ["rings"],
+    "phases": [
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["abs", "quadriceps"],
+        "braces": ["deltoids", "chest", "triceps", "gluteal"]
+      },
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["abs", "quadriceps"],
+        "braces": ["deltoids", "chest", "triceps", "gluteal"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "hanging",
+    "elbows": "straight",
+    "contacts": ["rings"],
+    "phases": [
+      {
+        "position": "hanging",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["abs", "quadriceps"],
+        "braces": ["deltoids", "forearm", "lower_back"]
+      },
+      {
+        "position": "hanging",
+        "elbows": "straight",
+        "action": "hold",
+        "drivers": ["abs", "quadriceps"],
+        "braces": ["deltoids", "forearm", "lower_back"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["rings", "foot_floor"],
+    "phases": [
+      {
+        "position": "squat",
+        "elbows": "bent",
+        "action": "flex",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["abs", "lower_back", "upper_back", "forearm"]
+      },
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["abs", "lower_back", "upper_back", "forearm"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "hanging",
+    "elbows": "straight",
+    "contacts": ["rings"],
+    "phases": [
+      {
+        "position": "hanging",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["biceps", "latissimus", "lower_back"],
+        "braces": ["deltoids", "chest", "triceps", "forearm", "abs"]
+      },
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["triceps", "chest", "deltoids"],
+        "braces": ["abs", "forearm", "upper_back"]
+      },
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "hold",
+        "drivers": ["triceps", "chest", "deltoids", "abs"],
+        "braces": ["forearm", "upper_back"]
+      }
+    ]
+  }
+}

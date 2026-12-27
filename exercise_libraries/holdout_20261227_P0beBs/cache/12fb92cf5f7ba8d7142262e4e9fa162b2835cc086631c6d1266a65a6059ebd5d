@@ -1,0 +1,95 @@
+{
+  "fields": {
+    "segment": ["hand", "forearm", "upper_arm", "trunk", "thigh", "shin", "foot", "whole_body", "unknown"],
+    "joint": ["shoulder", "elbow", "wrist", "trunk", "hip", "knee", "ankle", "multiple", "unknown"],
+    "axis": ["vertical", "horizontal", "oblique", "changing", "unknown"],
+    "mode": ["dynamic", "brace", "compound", "unknown"],
+    "resistance": ["held", "worn", "cable", "body", "mixed", "unknown"],
+    "anchor": ["above", "below", "lateral", "ahead", "behind", "unknown"],
+    "support": ["implement", "floor", "bench", "rack", "suspension", "other", "none", "unknown"],
+    "working": ["lift", "translate", "roll", "pivot", "stationary", "unknown"],
+    "contact": ["fixed", "released", "moving", "none", "unknown"],
+    "timing": ["same_phase", "separate", "unknown"],
+    "torso": ["back_pad", "chest_pad", "floor", "free", "changing", "unknown"]
+  },
+  "slots": {
+    "M0": {
+"segment": "whole_body",
+"joint": "multiple",
+"axis": "horizontal",
+"mode": "compound",
+"resistance": "held",
+"anchor": "unknown",
+"support": "bench",
+"working": "translate",
+"contact": "none",
+"timing": "separate",
+"torso": "free"
+    },
+    "M1": {
+"segment": "trunk",
+"joint": "hip",
+"axis": "horizontal",
+"mode": "compound",
+"resistance": "held",
+"anchor": "below",
+"support": "none",
+"working": "translate",
+"contact": "none",
+"timing": "same_phase",
+"torso": "free"
+    },
+    "M2": {
+"segment": "upper_arm",
+"joint": "multiple",
+"axis": "oblique",
+"mode": "compound",
+"resistance": "held",
+"anchor": "below",
+"support": "bench",
+"working": "lift",
+"contact": "fixed",
+"timing": "same_phase",
+"torso": "free"
+    },
+    "M3": {
+"segment": "foot",
+"joint": "ankle",
+"axis": "horizontal",
+"mode": "dynamic",
+"resistance": "held",
+"anchor": "below",
+"support": "none",
+"working": "lift",
+"contact": "none",
+"timing": "same_phase",
+"torso": "free"
+    },
+    "M4": {
+"segment": "forearm",
+"joint": "elbow",
+"axis": "horizontal",
+"mode": "dynamic",
+"resistance": "held",
+"anchor": "below",
+"support": "none",
+"working": "lift",
+"contact": "none",
+"timing": "same_phase",
+"torso": "free"
+    },
+    "M5": {
+"segment": "upper_arm",
+"joint": "shoulder",
+"axis": "oblique",
+"mode": "dynamic",
+"resistance": "held",
+"anchor": "below",
+"support": "floor",
+"working": "translate",
+"contact": "none",
+"timing": "same_phase",
+"torso": "floor"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "resistance",
+    "reason": "Single handle from high pulley held overhead above body; cable pull is downward, opposing squat rather than loading it; no meaningful external resistance for quad/glute extension."
+  },
+  "M2": {
+    "issue": "support",
+    "reason": "Lying on back holding rope near shoulders: cable pulls toward pulley and will not resist hip/pelvic lifting; movement can occur with slack or merely dragging rope."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M4": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M5": {
+    "issue": "identity",
+    "reason": "Palms-up (supinated) wrist curl is a standard wrist curl, not a reverse wrist curl; reverse would be palms down/extension-focused."
+  },
+  "M6": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M7": {
+    "issue": "target",
+    "reason": "Seated row's prime movers are latissimus/rhomboids/mid-traps and elbow flexors; erector spinae is largely isometric/stabilizing, so listing lower back as primary is questionable."
+  }
+}

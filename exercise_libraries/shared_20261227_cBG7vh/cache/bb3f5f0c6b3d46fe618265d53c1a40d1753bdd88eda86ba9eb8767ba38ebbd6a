@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "hanging",
+    "elbows": "straight",
+    "contacts": ["bar", "worn"],
+    "phases": [
+      {
+        "position": "hanging",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["upper_back", "biceps", "forearm", "trapezius"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "hanging",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["upper_back", "biceps", "forearm"],
+        "braces": ["abs", "obliques"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "plank",
+    "elbows": "straight",
+    "contacts": ["bar", "unknown"],
+    "phases": [
+      {
+        "position": "plank",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["upper_back", "biceps", "forearm", "trapezius"],
+        "braces": ["abs", "obliques", "chest"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["foot_floor", "worn"],
+    "phases": [
+      {
+        "position": "split",
+        "elbows": "straight",
+        "action": "step",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "calves"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "step",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "calves"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "split",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "calves"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "calves"],
+        "braces": ["abs", "obliques"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "seated",
+    "elbows": "bent",
+    "contacts": ["back_pad", "foot_floor", "worn"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "hold",
+        "drivers": ["quadriceps"],
+        "braces": ["abs", "obliques"]
+      }
+    ]
+  }
+}

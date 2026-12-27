@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "family": "split squat with curl",
+    "patterns": ["squat", "isolation"],
+    "planes": ["sagittal"],
+    "laterality": "unilateral",
+    "focus": ["quads", "biceps"],
+    "stabilizers": ["glutes", "adductors", "forearms", "abs"],
+    "demands": ["balance", "unsupported_trunk"],
+    "progression": ["load", "reps", "range_of_motion", "leverage"],
+    "jointAction": "Hip and knee extension followed by elbow flexion.",
+    "setupCue": "Stand in a split stance with weight on the front foot holding one dumbbell with one hand at thigh level.",
+    "executionCue": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+    "commonMistake": "Letting the front knee cave or using torso swing to lift the dumbbell during the curl."
+  }
+}

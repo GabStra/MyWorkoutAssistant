@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "position": "supine",
+    "moving": "arms",
+    "torso": "supported",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["ground"],
+    "features": ["none"]
+  }
+}

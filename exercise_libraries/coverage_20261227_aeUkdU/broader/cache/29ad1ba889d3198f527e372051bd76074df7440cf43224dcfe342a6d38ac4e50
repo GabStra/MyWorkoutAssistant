@@ -1,0 +1,93 @@
+{
+  "M0": {
+    "position": "standing",
+    "moving": "arms",
+    "torso": "supported",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "converging",
+    "retention": "gripped",
+    "path": "horizontal",
+    "contacts": ["hands"],
+    "features": ["none"]
+  },
+  "M1": {
+    "position": "supine",
+    "moving": "pelvis",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "torso",
+    "quantity": "none",
+    "grip": "none",
+    "retention": "none",
+    "path": "vertical",
+    "contacts": ["ground", "feet", "back"],
+    "features": ["none"]
+  },
+  "M2": {
+    "position": "standing",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "torso",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["ground", "hands"],
+    "features": ["none"]
+  },
+  "M3": {
+    "position": "seated",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "none",
+    "grip": "fixed",
+    "retention": "none",
+    "path": "vertical",
+    "contacts": ["seat", "hands", "feet"],
+    "features": ["none"]
+  },
+  "M4": {
+    "position": "standing",
+    "moving": "arms",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["ground", "hands", "feet"],
+    "features": ["none"]
+  },
+  "M5": {
+    "position": "standing",
+    "moving": "legs",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["ground", "feet", "seat", "hands"],
+    "features": ["impact_on_support"]
+  },
+  "M6": {
+    "position": "prone",
+    "moving": "arms",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "torso",
+    "quantity": "none",
+    "grip": "none",
+    "retention": "none",
+    "path": "vertical",
+    "contacts": ["hands", "feet", "ground", "seat"],
+    "features": ["none"]
+  }
+}

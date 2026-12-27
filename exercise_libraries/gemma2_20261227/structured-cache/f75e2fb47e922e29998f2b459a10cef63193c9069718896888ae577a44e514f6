@@ -1,0 +1,14 @@
+{
+  "facts": [
+    ["body", "both", "throughout", "support", "bar"],
+    ["hand", "both", "throughout", "grip", "pronated"],
+    ["elbow", "both", "start", "angle", "straight"],
+    ["foot", "both", "throughout", "placement", "free", "above", "ground"],
+    ["hand", "both", "throughout", "placement", "hold", "none", "bar"],
+    ["chest", "unknown", "effort", "travel", "up", "none"],
+    ["chest", "unknown", "effort", "placement", "hold", "toward_body", "bar"],
+    ["body", "unknown", "return", "travel", "down", "none"],
+    ["elbow", "both", "effort", "joint", "flex"],
+    ["hand", "both", "effort", "travel", "up", "none"]
+  ]
+}

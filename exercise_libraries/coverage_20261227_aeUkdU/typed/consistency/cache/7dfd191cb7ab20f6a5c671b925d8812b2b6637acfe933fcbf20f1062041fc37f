@@ -1,0 +1,1 @@
+{"M0":{"issue":"none","reason":""},"M1":{"issue":"none","reason":""},"M2":{"issue":"none","reason":""},"M3":{"issue":"resistance","reason":"Setup specifies a low pulley, but the cable gear lists HIGH_PULLEY and not LOW_PULLEY; the stated resistance cannot be delivered as described."}}

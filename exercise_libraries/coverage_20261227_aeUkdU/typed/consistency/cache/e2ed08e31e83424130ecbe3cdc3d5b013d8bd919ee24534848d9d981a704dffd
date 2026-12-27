@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "tracking",
+    "reason": "The session loads a dumbbell and weight vest, but tracking is BODY_WEIGHT rather than a weighted tracking category. This does not prevent the stated load from being lifted, so the conflict is limited to the tracking field."
+  },
+  "M2": {
+    "issue": "support",
+    "reason": "The description specifies support as bench and the setup cue braces one hand on the bench, but preparation is listed as floor. The bench is also listed as required gear, so the support and preparation fields conflict."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  }
+}

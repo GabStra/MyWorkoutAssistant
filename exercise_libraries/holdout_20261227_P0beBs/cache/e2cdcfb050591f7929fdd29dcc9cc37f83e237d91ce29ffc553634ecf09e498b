@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Stand tall with one dumbbell in each hand at the sides, palms forward, elbows near the ribs. Curl both weights by flexing the elbows to near the top, then lower under control to the start, keeping the upper arms by the torso.",
+    "quantity": "two",
+    "hands": "both",
+    "retention": "grip",
+    "height": "vertical",
+    "support": "surface",
+    "grip": "independent",
+    "pivot": "none",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "ground"
+  }
+}

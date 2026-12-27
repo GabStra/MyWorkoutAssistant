@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "target",
+    "reason": "The primary list includes lower back, traps, and abs, but these are isometric stabilizers in a carry; the actual prime movers producing the carry are the grip/forearm muscles and hip/leg extensors. The listed muscles do not match the defining locomotion."
+  },
+  "M4": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M5": {
+    "issue": "target",
+    "reason": "Lateral raise is shoulder abduction, whose prime mover is the middle deltoid; FRONT_DELTOIDS is not the primary target despite coarse regional shoulder tagging."
+  },
+  "M6": {
+    "issue": "target",
+    "reason": "The listed primary muscle FRONT_DELTOIDS is acceptable for anterior deltoid in overhead pressing; the joint action and setup are consistent."
+  },
+  "M7": {
+    "issue": "none",
+    "reason": ""
+  }
+}

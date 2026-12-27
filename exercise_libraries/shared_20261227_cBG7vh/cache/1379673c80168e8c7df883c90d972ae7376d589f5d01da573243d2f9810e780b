@@ -1,0 +1,79 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "unknown",
+    "contacts": ["platform", "worn"],
+    "phases": [
+      {
+        "position": "split",
+        "elbows": "unknown",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "calves", "abs"],
+        "braces": ["obliques", "lower_back", "upper_back"]
+      },
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "calves", "abs"],
+        "braces": ["obliques", "lower_back", "upper_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "unknown",
+    "contacts": ["worn", "platform"],
+    "phases": [
+      {
+        "position": "squat",
+        "elbows": "unknown",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "abs", "lower_back"],
+        "braces": ["obliques", "upper_back"]
+      },
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "abs", "lower_back"],
+        "braces": ["obliques", "upper_back"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "plank",
+    "elbows": "straight",
+    "contacts": ["worn", "platform", "hand_floor"],
+    "phases": [
+      {
+        "position": "plank",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["chest", "triceps", "deltoids", "abs"],
+        "braces": ["obliques", "lower_back", "upper_back", "gluteal", "quadriceps"]
+      },
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids", "abs"],
+        "braces": ["obliques", "lower_back", "upper_back", "gluteal", "quadriceps"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "unknown",
+    "contacts": ["worn"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "step",
+        "drivers": ["gluteal", "quadriceps", "hamstring", "calves", "abs"],
+        "braces": ["obliques", "lower_back", "upper_back"]
+      }
+    ]
+  }
+}

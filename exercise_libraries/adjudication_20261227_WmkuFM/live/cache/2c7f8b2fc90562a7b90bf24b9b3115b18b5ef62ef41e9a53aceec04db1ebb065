@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "joint",
+    "reason": "Incline barbell bench requires shoulder flexion and horizontal adduction, not sagittal shoulder extension; plane/joint action conflict."
+  },
+  "M4": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M5": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M6": {
+    "issue": "joint",
+    "reason": "Nordic hamstring curl lowers via controlled knee extension and returns by knee flexion; 'controlled hip extension' is not the action at the fixed-knee setup."
+  },
+  "M7": {
+    "issue": "none",
+    "reason": ""
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "facts": [
+    ["hand", "single", "start", "grip", "neutral", "none", "perform"],
+    ["arm", "both", "start", "angle", "straight", "none", "hold"],
+    ["hand", "single", "start", "placement", "above", "head", "perform"],
+    ["body", "unknown", "throughout", "posture", "standing", "none", "perform"],
+    ["foot", "both", "throughout", "support", "floor", "none", "perform"],
+    ["hip", "unknown", "effort", "travel", "backward", "none", "perform"],
+    ["knee", "both", "effort", "joint", "flex", "none", "perform"],
+    ["trunk", "unknown", "effort", "posture", "standing", "none", "hold"],
+    ["hand", "single", "effort", "placement", "above", "head", "hold"],
+    ["foot", "both", "return", "support", "floor", "none", "perform"],
+    ["body", "unknown", "return", "travel", "up", "none", "perform"]
+  ]
+}

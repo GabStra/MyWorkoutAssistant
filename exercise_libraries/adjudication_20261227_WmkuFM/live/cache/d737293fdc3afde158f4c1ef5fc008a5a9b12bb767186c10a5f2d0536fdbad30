@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "target",
+    "reason": "Isometric straight-arm ring support is held by the deltoids and triceps, but with shoulder extension described the triceps mainly extend the elbow; site-specific front deltoid emphasis is not established by the hold."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M4": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M5": {
+    "issue": "target",
+    "reason": "Lateral raise is frontal-plane shoulder abduction, whose prime movers are the middle deltoids; listing only front deltoids is not the defining mover of this variant."
+  },
+  "M6": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M7": {
+    "issue": "none",
+    "reason": ""
+  }
+}

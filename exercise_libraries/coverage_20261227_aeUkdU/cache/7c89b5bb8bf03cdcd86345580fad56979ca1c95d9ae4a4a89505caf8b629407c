@@ -1,0 +1,41 @@
+{
+  "P3": {
+    "position": "seated",
+    "contact": "handle",
+    "anchor": "down",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "scapula",
+            "motion": "elevate",
+            "plane": "frontal",
+            "start": "depressed",
+            "end": "elevated"
+          }
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {
+            "joint": "scapula",
+            "motion": "depress",
+            "plane": "frontal",
+            "start": "elevated",
+            "end": "depressed"
+          }
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

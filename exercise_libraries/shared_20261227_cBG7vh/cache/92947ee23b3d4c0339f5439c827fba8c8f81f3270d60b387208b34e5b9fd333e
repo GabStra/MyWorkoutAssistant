@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "prone",
+    "elbows": "straight",
+    "contacts": ["bench"],
+    "phases": [
+      {
+        "position": "prone",
+        "elbows": "straight",
+        "action": "raise",
+        "drivers": ["gluteal", "hamstring"],
+        "braces": ["lower_back"]
+      },
+      {
+        "position": "prone",
+        "elbows": "straight",
+        "action": "hold",
+        "drivers": ["gluteal", "hamstring"],
+        "braces": ["lower_back"]
+      },
+      {
+        "position": "prone",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["gluteal", "hamstring"],
+        "braces": ["lower_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "unknown",
+    "contacts": ["bench", "foot_floor"],
+    "phases": [
+      {
+        "position": "split",
+        "elbows": "unknown",
+        "action": "step",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["calves", "abs"]
+      },
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["calves", "abs"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "hanging",
+    "elbows": "straight",
+    "contacts": ["rings"],
+    "phases": [
+      {
+        "position": "hanging",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["biceps", "upper_back", "forearm"],
+        "braces": ["abs", "trapezius"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "split",
+    "elbows": "straight",
+    "contacts": ["bench", "foot_floor", "straight_bar"],
+    "phases": [
+      {
+        "position": "split",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["abs", "hamstring"]
+      },
+      {
+        "position": "split",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["abs", "hamstring"]
+      }
+    ]
+  }
+}

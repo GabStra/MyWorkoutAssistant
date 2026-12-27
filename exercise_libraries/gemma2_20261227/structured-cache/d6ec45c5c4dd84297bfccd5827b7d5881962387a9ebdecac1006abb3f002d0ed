@@ -1,0 +1,15 @@
+{
+  "facts": [
+    ["body", "unknown", "start", "posture", "supine", "none", "perform"],
+    ["knee", "both", "start", "joint", "flex", "none", "perform"],
+    ["load", "both", "start", "placement", "front", "chest", "perform"],
+    ["elbow", "both", "start", "placement", "below", "shoulder", "perform"],
+    ["load", "both", "effort", "travel", "up", "none", "perform"],
+    ["elbow", "both", "effort", "joint", "extend", "none", "perform"],
+    ["angle", "both", "effort", "angle", "straight", "elbow", "perform"],
+    ["load", "both", "return", "travel", "down", "none", "perform"],
+    ["upper_back", "both", "return", "support", "floor", "none", "perform"],
+    ["shoulder", "both", "effort", "joint", "adduct", "none", "perform"],
+    ["elbow", "both", "effort", "joint", "extend", "none", "perform"]
+  ]
+}

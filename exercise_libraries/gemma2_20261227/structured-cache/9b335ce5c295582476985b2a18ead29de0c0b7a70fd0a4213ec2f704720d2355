@@ -1,0 +1,12 @@
+{
+  "facts": [
+    ["body", "single", "start", "posture", "kneeling", "none", "perform"],
+    ["ankle", "both", "throughout", "support", "pad", "none", "perform"],
+    ["trunk", "unknown", "start", "posture", "standing", "none", "perform"],
+    ["body", "single", "effort", "travel", "down", "none", "perform"],
+    ["body", "single", "effort", "travel", "down", "none", "resist"],
+    ["body", "single", "hold", "posture", "kneeling", "none", "perform"],
+    ["leg", "both", "hold", "joint", "extend", "none", "perform"],
+    ["hip", "both", "hold", "joint", "extend", "none", "perform"]
+  ]
+}

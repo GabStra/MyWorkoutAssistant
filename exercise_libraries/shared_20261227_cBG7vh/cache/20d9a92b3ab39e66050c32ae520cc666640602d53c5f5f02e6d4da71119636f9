@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "kneeling",
+    "elbows": "straight",
+    "contacts": [],
+    "phases": [
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["abs", "obliques", "lower_back", "deltoids", "triceps"],
+        "braces": ["gluteal", "quadriceps"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["abs", "obliques", "lower_back", "deltoids", "biceps"],
+        "braces": ["gluteal", "quadriceps"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "unknown",
+    "contacts": ["free_bar"],
+    "phases": [
+      {
+        "position": "squat",
+        "elbows": "unknown",
+        "action": "flex",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "lower_back"],
+        "braces": ["abs", "obliques", "upper_back"]
+      },
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "lower_back"],
+        "braces": ["abs", "obliques", "upper_back"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "supine",
+    "elbows": "straight",
+    "contacts": ["free_bar", "bench"],
+    "phases": [
+      {
+        "position": "supine",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      },
+      {
+        "position": "supine",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "hinged",
+    "elbows": "straight",
+    "contacts": ["free_bar"],
+    "phases": [
+      {
+        "position": "hinged",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["upper_back", "trapezius", "deltoids", "biceps", "forearm"],
+        "braces": ["lower_back", "abs", "obliques", "hamstring", "gluteal"]
+      },
+      {
+        "position": "hinged",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["upper_back", "trapezius", "deltoids", "biceps", "forearm"],
+        "braces": ["lower_back", "abs", "obliques", "hamstring", "gluteal"]
+      }
+    ]
+  }
+}

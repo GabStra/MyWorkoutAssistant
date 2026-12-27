@@ -1,0 +1,492 @@
+{
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "queries": 48,
+  "lexicalHits": 44,
+  "hybridHits": 47,
+  "embeddingHits": 44,
+  "hybridPreferredAltered": 9,
+  "preferredAltered": 15,
+  "records": [
+    {
+      "n": 2,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": false,
+      "hybridAltered": false,
+      "same": 0.7994217276573181,
+      "altered": 0.8080614805221558
+    },
+    {
+      "n": 5,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.7609784007072449,
+      "altered": 0.7437887191772461
+    },
+    {
+      "n": 6,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": true,
+      "same": 0.9079985022544861,
+      "altered": 0.90984046459198
+    },
+    {
+      "n": 7,
+      "variant": "a",
+      "lexicalHit": false,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.9666720628738403,
+      "altered": 0.7140281200408936
+    },
+    {
+      "n": 13,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.9045956134796143,
+      "altered": 0.8753325343132019
+    },
+    {
+      "n": 16,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8713619709014893,
+      "altered": 0.8711192607879639
+    },
+    {
+      "n": 18,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": true,
+      "same": 0.9347480535507202,
+      "altered": 0.9289090633392334
+    },
+    {
+      "n": 19,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8856655359268188,
+      "altered": 0.8418398499488831
+    },
+    {
+      "n": 23,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.9049738645553589,
+      "altered": 0.8702014684677124
+    },
+    {
+      "n": 25,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8890742063522339,
+      "altered": 0.9040977954864502
+    },
+    {
+      "n": 32,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8744075298309326,
+      "altered": 0.8733006715774536
+    },
+    {
+      "n": 36,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.9010054469108582,
+      "altered": 0.9038212299346924
+    },
+    {
+      "n": 37,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.9185738563537598,
+      "altered": 0.8996767997741699
+    },
+    {
+      "n": 38,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.9066867232322693,
+      "altered": 0.8955140113830566
+    },
+    {
+      "n": 39,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.916783332824707,
+      "altered": 0.9195758700370789
+    },
+    {
+      "n": 44,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8722983002662659,
+      "altered": 0.8682790994644165
+    },
+    {
+      "n": 45,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.928256630897522,
+      "altered": 0.9309524893760681
+    },
+    {
+      "n": 46,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.9360924959182739,
+      "altered": 0.9340240955352783
+    },
+    {
+      "n": 53,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": true,
+      "same": 0.85373854637146,
+      "altered": 0.8591312170028687
+    },
+    {
+      "n": 54,
+      "variant": "a",
+      "lexicalHit": false,
+      "hybridHit": false,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.9663363695144653,
+      "altered": 0.9312835931777954
+    },
+    {
+      "n": 56,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.897858738899231,
+      "altered": 0.8889710307121277
+    },
+    {
+      "n": 65,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8832087516784668,
+      "altered": 0.8788291215896606
+    },
+    {
+      "n": 67,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8839208483695984,
+      "altered": 0.8854208588600159
+    },
+    {
+      "n": 70,
+      "variant": "a",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": true,
+      "same": 0.8765650391578674,
+      "altered": 0.8819338083267212
+    },
+    {
+      "n": 2,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": false,
+      "hybridAltered": true,
+      "same": 0.8278520107269287,
+      "altered": 0.8388493061065674
+    },
+    {
+      "n": 5,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.7776920795440674,
+      "altered": 0.770202100276947
+    },
+    {
+      "n": 6,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": true,
+      "same": 0.8808797597885132,
+      "altered": 0.8842319250106812
+    },
+    {
+      "n": 7,
+      "variant": "b",
+      "lexicalHit": false,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.9297292828559875,
+      "altered": 0.6578682661056519
+    },
+    {
+      "n": 13,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8611745834350586,
+      "altered": 0.8255206346511841
+    },
+    {
+      "n": 16,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.7827126979827881,
+      "altered": 0.7802557945251465
+    },
+    {
+      "n": 18,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": true,
+      "same": 0.8690676093101501,
+      "altered": 0.8674035668373108
+    },
+    {
+      "n": 19,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": false,
+      "hybridAltered": false,
+      "same": 0.8576161861419678,
+      "altered": 0.7997376918792725
+    },
+    {
+      "n": 23,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8723182678222656,
+      "altered": 0.8376225233078003
+    },
+    {
+      "n": 25,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": true,
+      "same": 0.8729932308197021,
+      "altered": 0.8894238471984863
+    },
+    {
+      "n": 32,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.9128126502037048,
+      "altered": 0.9127505421638489
+    },
+    {
+      "n": 36,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.887965202331543,
+      "altered": 0.8862292766571045
+    },
+    {
+      "n": 37,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.883904218673706,
+      "altered": 0.8773178458213806
+    },
+    {
+      "n": 38,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.910191535949707,
+      "altered": 0.8967182040214539
+    },
+    {
+      "n": 39,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.9064044952392578,
+      "altered": 0.9071203470230103
+    },
+    {
+      "n": 44,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8518607020378113,
+      "altered": 0.8477109670639038
+    },
+    {
+      "n": 45,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8972041010856628,
+      "altered": 0.8901845216751099
+    },
+    {
+      "n": 46,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": false,
+      "hybridAltered": false,
+      "same": 0.8755109310150146,
+      "altered": 0.8679144382476807
+    },
+    {
+      "n": 53,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": true,
+      "same": 0.8587148785591125,
+      "altered": 0.8705085515975952
+    },
+    {
+      "n": 54,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.950829029083252,
+      "altered": 0.931553304195404
+    },
+    {
+      "n": 56,
+      "variant": "b",
+      "lexicalHit": false,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8682307004928589,
+      "altered": 0.8608661890029907
+    },
+    {
+      "n": 65,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.874517560005188,
+      "altered": 0.8688523769378662
+    },
+    {
+      "n": 67,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8593508005142212,
+      "altered": 0.8567113280296326
+    },
+    {
+      "n": 70,
+      "variant": "b",
+      "lexicalHit": true,
+      "hybridHit": true,
+      "embeddingHit": true,
+      "hybridAltered": false,
+      "same": 0.8496351838111877,
+      "altered": 0.8529691696166992
+    }
+  ]
+}

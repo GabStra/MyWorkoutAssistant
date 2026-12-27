@@ -1,0 +1,93 @@
+{
+  "M0": {
+    "position": "standing",
+    "moving": "torso",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "torso",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "trapped",
+    "path": "arc",
+    "contacts": ["ground", "hands"],
+    "features": ["none"]
+  },
+  "M1": {
+    "position": "prone",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "none",
+    "quantity": "none",
+    "grip": "none",
+    "retention": "none",
+    "path": "vertical",
+    "contacts": ["hands", "feet", "back"],
+    "features": ["impact_on_support"]
+  },
+  "M2": {
+    "position": "seated",
+    "moving": "arms",
+    "torso": "supported",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["seat", "hands"],
+    "features": ["none"]
+  },
+  "M3": {
+    "position": "seated",
+    "moving": "static",
+    "torso": "braced",
+    "effort": "isometric",
+    "attachment": "torso",
+    "quantity": "one",
+    "grip": "none",
+    "retention": "mounted",
+    "path": "stationary",
+    "contacts": ["back", "feet"],
+    "features": ["none"]
+  },
+  "M4": {
+    "position": "standing",
+    "moving": "legs",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "independent",
+    "retention": "gripped",
+    "path": "diagonal",
+    "contacts": ["ground", "hands"],
+    "features": ["none"]
+  },
+  "M5": {
+    "position": "suspended",
+    "moving": "legs",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["hands"],
+    "features": ["none"]
+  },
+  "M6": {
+    "position": "standing",
+    "moving": "torso",
+    "torso": "rotates",
+    "effort": "dynamic",
+    "attachment": "torso",
+    "quantity": "one",
+    "grip": "none",
+    "retention": "mounted",
+    "path": "arc",
+    "contacts": ["ground", "chest"],
+    "features": ["none"]
+  }
+}

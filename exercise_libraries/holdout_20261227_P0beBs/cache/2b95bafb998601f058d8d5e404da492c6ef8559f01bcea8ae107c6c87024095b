@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M4": {
+    "issue": "target",
+    "reason": "Floor press with elbow at side uses shoulder flexion; prime mover is anterior deltoid more than chest, but both listed. Plausible."
+  },
+  "M5": {
+    "issue": "identity",
+    "reason": "Setup starts dumbbell at shoulder height; snatch starts from hang below knees and finishes overhead. The described dip-drive is more push press than hang snatch."
+  },
+  "M6": {
+    "issue": "target",
+    "reason": "Lateral raise via shoulder abduction primarily targets lateral deltoid, not front deltoid; front deltoid is a secondary/assisting mover."
+  },
+  "M7": {
+    "issue": "none",
+    "reason": ""
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "M0": {
+    "position": "hanging",
+    "elbows": "straight",
+    "contacts": ["rings"],
+    "phases": [
+      {
+        "position": "hanging",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["biceps", "upper_back", "forearm"],
+        "braces": ["abs", "chest"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "supported",
+    "elbows": "bent",
+    "contacts": ["rings", "foot_floor"],
+    "phases": [
+      {
+        "position": "supported",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "upper_back"]
+      },
+      {
+        "position": "supported",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "upper_back"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "hanging",
+    "elbows": "bent",
+    "contacts": ["rings"],
+    "phases": [
+      {
+        "position": "hanging",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["biceps", "upper_back", "forearm"],
+        "braces": ["abs", "lower_back"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["rings", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "raise",
+        "drivers": ["calves"],
+        "braces": ["abs"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["calves"],
+        "braces": ["abs"]
+      }
+    ]
+  }
+}

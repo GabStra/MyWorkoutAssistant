@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "purpose": "conditioning",
+    "posture": "rigid",
+    "translation": "unknown",
+    "pivot": "feet",
+    "support": "free",
+    "location": "hands",
+    "availableHands": "neither",
+    "retention": "grip",
+    "quantities": "two",
+    "independentLoads": "two",
+    "sharedGrip": "no",
+    "clearance": "open"
+  }
+}

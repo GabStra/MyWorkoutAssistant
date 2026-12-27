@@ -1,0 +1,73 @@
+[
+  {
+    "n": 18,
+    "name": "Barbell Floor Press",
+    "expected": "issue",
+    "old": "PASS",
+    "new": "REVIEW",
+    "reasons": [
+      "Shoulder extension conflicts with pressing away from the chest in this position."
+    ]
+  },
+  {
+    "n": 23,
+    "name": "Cable Face Pull",
+    "expected": "issue",
+    "old": "PASS",
+    "new": "REVIEW",
+    "reasons": [
+      "The recorded horizontal press conflicts with a pull toward the body against a front anchor."
+    ]
+  },
+  {
+    "n": 32,
+    "name": "Dumbbell Biceps Curl",
+    "expected": "issue",
+    "old": "PASS",
+    "new": "REVIEW",
+    "reasons": [
+      "One non-shared hand load cannot supply simultaneous resistance to both working arms."
+    ]
+  },
+  {
+    "n": 5,
+    "name": "Forward Plank",
+    "expected": "issue",
+    "old": "PASS",
+    "new": "REVIEW",
+    "reasons": [
+      "The horizontal face-down hold resists trunk extension under gravity, not flexion."
+    ]
+  },
+  {
+    "n": 65,
+    "name": "Weighted Ab Wheel Rollout",
+    "expected": "issue",
+    "old": "PASS",
+    "new": "REVIEW",
+    "reasons": [
+      "The rolling support requires resisting trunk sag, but the joint description prescribes spinal extension."
+    ]
+  },
+  {
+    "n": 67,
+    "name": "Weighted Hanging Leg Raise",
+    "expected": "issue",
+    "old": "PASS",
+    "new": "REVIEW",
+    "reasons": [
+      "Only trunk muscles are primary targets for a loaded hip action. Verify the prime mover."
+    ]
+  },
+  {
+    "n": 70,
+    "name": "Weighted Rack-Supported Squat",
+    "expected": "issue",
+    "old": "REVIEW",
+    "new": "REVIEW",
+    "reasons": [
+      "Proposed motion removes the original torso support",
+      "The named support is only a location in the setup. Verify which contact bears load."
+    ]
+  }
+]

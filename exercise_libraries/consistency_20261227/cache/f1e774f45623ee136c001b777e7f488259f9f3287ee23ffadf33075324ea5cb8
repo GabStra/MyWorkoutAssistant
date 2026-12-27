@@ -1,0 +1,11 @@
+{
+  "M0": {
+    "supportHands": "one",
+    "otherHands": "one",
+    "timing": "simultaneous",
+    "torso": "supported",
+    "workingArm": "one",
+    "assistance": "hand",
+    "driver": "multiple"
+  }
+}

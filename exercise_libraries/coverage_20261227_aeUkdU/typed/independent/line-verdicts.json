@@ -1,0 +1,373 @@
+[
+  {
+    "n": 287,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The setup and curl use a bar attachment. The cable inventory supplies only a rope and a single handle.",
+    "duplicateOf": null
+  },
+  {
+    "n": 73,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The bench supports the rear foot while the planted front leg drives against a low single line.",
+    "duplicateOf": null
+  },
+  {
+    "n": 292,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The high rope resists spinal flexion with the hips held steady.",
+    "duplicateOf": null
+  },
+  {
+    "n": 123,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A low adjustable anchor and the listed handle can resist the standing hinge. The cue would benefit from specifying the low setting.",
+    "duplicateOf": null
+  },
+  {
+    "n": 221,
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "The side facing the pulley and the working arm are unspecified. These determine whether the line resists external rotation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 3,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A two-ended rope on one line supports the face-level pull and outward elbow path.",
+    "duplicateOf": null
+  },
+  {
+    "n": 232,
+    "verdict": "uncertain",
+    "category": "metadata",
+    "reason": "Bilateral tracking is paired with a single handle and a singular working elbow. Clarify grip or change laterality.",
+    "duplicateOf": null
+  },
+  {
+    "n": 61,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The required ankle strap is absent from the cable inventory.",
+    "duplicateOf": null
+  },
+  {
+    "n": 94,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both hands can grip the supplied rope ends with neutral forearms. No second station is necessary.",
+    "duplicateOf": null
+  },
+  {
+    "n": 84,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The ankle strap is absent. The adductors are also incorrectly listed as a primary target of abduction.",
+    "duplicateOf": null
+  },
+  {
+    "n": 238,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The cue requires an ankle strap that is not listed.",
+    "duplicateOf": null
+  },
+  {
+    "n": 135,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The instructions place a cable across the hips but do not describe secure pelvic contact or a downward line of resistance. Only a handle and rope are available.",
+    "duplicateOf": null
+  },
+  {
+    "n": 294,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One arm can move toward the midline against an offset posterior cable with a soft elbow.",
+    "duplicateOf": null
+  },
+  {
+    "n": 59,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The incline seat and high single handle support the one-arm pull. Upper-back recruitment is plausible.",
+    "duplicateOf": null
+  },
+  {
+    "n": 172,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The required ankle strap is missing. This also repeats the same hip extension as Cable Glute Kickback.",
+    "duplicateOf": 61
+  },
+  {
+    "n": 182,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The ankle strap is missing. Facing the pulley can assist the forward shin movement, and no seat is linked.",
+    "duplicateOf": null
+  },
+  {
+    "n": 244,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A low line crossing to the outside hand can resist the standing lateral raise.",
+    "duplicateOf": null
+  },
+  {
+    "n": 92,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The required ankle strap is absent and seated thigh support is not specified in the linked equipment.",
+    "duplicateOf": null
+  },
+  {
+    "n": 186,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A backward step into a split stance and return can be performed with one low handle. Clarify whether the foot resets each repetition.",
+    "duplicateOf": null
+  },
+  {
+    "n": 90,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A low rope behind the head allows elbow extension with the upper arms held overhead.",
+    "duplicateOf": null
+  },
+  {
+    "n": 105,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "A high pulley can pull upward as the hands descend, assisting the ascent. The setup does not establish a resisting load for the tracked squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 134,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A single handle held centrally transmits lateral tension while the torso resists turning.",
+    "duplicateOf": null
+  },
+  {
+    "n": 1,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The supplied rope can pass between the legs with a low line behind the hips.",
+    "duplicateOf": null
+  },
+  {
+    "n": 14,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Holding the rope at stationary shoulders does not establish a cable load opposing the moving pelvis. The cue describes a supported bodyweight curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 49,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "Explicit straight-bar attachment is unavailable.",
+    "duplicateOf": null
+  },
+  {
+    "n": 179,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "The setup and rope separation describe the ordinary rope pushdown. Nothing reverses the grip or motion.",
+    "duplicateOf": 50
+  },
+  {
+    "n": 266,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The bar is unavailable. Palms-up wrist flexion also contradicts the reverse wrist curl label.",
+    "duplicateOf": null
+  },
+  {
+    "n": 159,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The soft-knee hinge moves the hips away from a low frontal line on the return to standing.",
+    "duplicateOf": null
+  },
+  {
+    "n": 143,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A high rope can be drawn down with both hands while standing under a sufficiently high attachment.",
+    "duplicateOf": null
+  },
+  {
+    "n": 50,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The high anchor resists elbow extension. One rope supplies both hand contacts.",
+    "duplicateOf": null
+  },
+  {
+    "n": 137,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A low rope provides downward resistance to bilateral scapular elevation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 51,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The row handle and bilateral grip are unspecified. A conventional double-grip row handle is not listed. Clarify whether the supplied rope is intended.",
+    "duplicateOf": null
+  },
+  {
+    "n": 115,
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "High and low anchors are offered without matching the loaded side to the bending direction. One option can assist the stated downward hand path.",
+    "duplicateOf": null
+  },
+  {
+    "n": 234,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A split stance and low single handle give a plausible stationary split squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 216,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A low line can load the squat through a centrally held handle.",
+    "duplicateOf": null
+  },
+  {
+    "n": 225,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The low line can resist vertical displacement during plantar flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 23,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "No ankle strap is available. Facing the anchor may also assist the forward leg lift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 86,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The stance leg supplies the calf effort and the two hands can share the rope. Singular heel wording would be clearer.",
+    "duplicateOf": null
+  },
+  {
+    "n": 189,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "A step onto the adjustable bench requires a stable surface rated for standing loads. Its listed capabilities do not establish this.",
+    "duplicateOf": null
+  },
+  {
+    "n": 37,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The high pulley and rope permit a straight-arm shoulder extension path.",
+    "duplicateOf": null
+  },
+  {
+    "n": 168,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A taut line to the left opposes a rightward turn of the forward-held hand.",
+    "duplicateOf": null
+  },
+  {
+    "n": 87,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The bilateral overhand grip is unspecified on the single handle. A rope or a different grip would need to be described.",
+    "duplicateOf": null
+  },
+  {
+    "n": 181,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both rope ends can be gripped with forearms braced on the thighs. The rope option makes the bilateral movement feasible.",
+    "duplicateOf": null
+  },
+  {
+    "n": 278,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The inclined bench and a posterior offset single line allow a one-arm press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 211,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Both rope ends must reach forward from one line directly behind the torso. Rope length and routing around the body are unspecified.",
+    "duplicateOf": null
+  },
+  {
+    "n": 296,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Flat seating and an overhead rope support the downward pull under a manageable load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 194,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "With both rope ends coming from one rear line the trunk or bench may obstruct the press. The cue needs a workable route and enough separation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 250,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A single frontal handle and a flat seat support horizontal shoulder abduction.",
+    "duplicateOf": null
+  },
+  {
+    "n": 38,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The seated single-hand raise uses the listed bench and low line, distinct from the standing version.",
+    "duplicateOf": null
+  },
+  {
+    "n": 267,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A forward handle resists the standing elbow draw with the torso braced.",
+    "duplicateOf": null
+  },
+  {
+    "n": 167,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A low single handle opposes shoulder elevation in the seated position.",
+    "duplicateOf": null
+  },
+  {
+    "n": 113,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One handle and a low pulley resist the one-arm overhead press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 226,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The rope must span the body from one rear line. Clearance and the path of both ends through the press are unverified.",
+    "duplicateOf": null
+  }
+]

@@ -1,0 +1,91 @@
+[
+  {
+    "name": "Ab Wheel Kneeling Rollout",
+    "peer": "Ab Wheel Rollout",
+    "rank": [
+      6,
+      1
+    ],
+    "confirmed": {
+      "verdict": "same",
+      "reason": "Both are kneeling ab wheel rollouts: start with wheel under shoulders, brace trunk, roll forward resisting lumbar extension, then pull back. Joint description and cue wording differ slightly but no change in contact surface, height, support, load placement, grip, footwork, phases, depth, tempo, or purpose."
+    },
+    "difference": {
+      "difference": "posture"
+    },
+    "linked": false
+  },
+  {
+    "name": "Barbell Hack Squat",
+    "peer": "Barbell Behind-the-Back Deadlift",
+    "rank": [
+      10,
+      13
+    ],
+    "confirmed": null,
+    "difference": null,
+    "linked": false
+  },
+  {
+    "name": "Cable Reverse Rope Pushdown",
+    "peer": "Cable Rope Pushdown",
+    "rank": [
+      1,
+      2
+    ],
+    "confirmed": {
+      "verdict": "different",
+      "reason": "Standard rope pushdown grips rope ends with palms facing/down neutral and splits at bottom; reverse pushdown uses pronated (overhand) grip, changing forearm rotation and load on triceps/forearm. Different contact orientation and emphasis."
+    },
+    "difference": null,
+    "linked": false
+  },
+  {
+    "name": "Ring Inverted Row",
+    "peer": "Ring Row",
+    "rank": [
+      3,
+      3
+    ],
+    "confirmed": {
+      "verdict": "same",
+      "reason": "Both are ring inverted rows: prone body under rings with feet supported/braced, grip palms facing each other, pull chest to rings by driving elbows back with scapular retraction, lower under control. The setup wording differs only in ring height description and cue phrasing, not in movement, support, grip, or execution."
+    },
+    "difference": {
+      "difference": "support"
+    },
+    "linked": false
+  },
+  {
+    "name": "Weighted Vest Bench Lunge",
+    "peer": "Weighted Vest Reverse Lunge",
+    "rank": [
+      1,
+      1
+    ],
+    "confirmed": {
+      "verdict": "same",
+      "reason": "Both are weighted-vest rear lunge patterns: same lead-leg hip/knee drive, trailing hip extension, upright trunk, controlled lowering with rear knee toward floor, and return through the front heel. Bench use is an optional support cue, not a movement change."
+    },
+    "difference": {
+      "difference": "support"
+    },
+    "linked": false
+  },
+  {
+    "name": "Weighted Vest Ring Inverted Row",
+    "peer": "Weighted Vest Ring Row",
+    "rank": [
+      4,
+      2
+    ],
+    "confirmed": {
+      "verdict": "same",
+      "reason": "Both are weighted vest ring rows: body horizontal or leaned back, straight line, overhand grip, pull chest toward rings via elbow flexion and shoulder extension with scapular retraction. Wording and foot placement details differ, but contact surface, grip, and movement are interchangeable."
+    },
+    "difference": {
+      "difference": "posture"
+    },
+    "linked": false
+  }
+]

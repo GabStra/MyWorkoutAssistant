@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "seated",
+    "elbows": "straight",
+    "contacts": ["cable_grip"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["upper_back", "trapezius", "biceps", "deltoids", "forearm"],
+        "braces": ["abs", "obliques", "lower_back"]
+      },
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["upper_back", "trapezius", "biceps", "deltoids", "forearm"],
+        "braces": ["abs", "obliques", "lower_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["cable_grip"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "raise",
+        "drivers": ["deltoids"],
+        "braces": ["abs", "obliques", "lower_back", "upper_back", "forearm"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["deltoids"],
+        "braces": ["abs", "obliques", "lower_back", "upper_back", "forearm"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["two_handles"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["abs", "obliques", "lower_back", "upper_back", "deltoids"]
+      },
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["abs", "obliques", "lower_back", "upper_back", "deltoids"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["two_handles"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "lower_back", "upper_back"]
+      },
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "lower_back", "upper_back"]
+      }
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "target",
+    "reason": "Lateral raise in frontal plane is shoulder abduction, primarily middle deltoids, not front deltoids."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M4": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M5": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M6": {
+    "issue": "target",
+    "reason": "Chin-up is a vertical pull driven by lats and elbow flexors; lower back is not a primary mover, and the listed back tags omit the actual prime movers."
+  },
+  "M7": {
+    "issue": "target",
+    "reason": "Dead hang is an isometric grip task; forearms are the prime movers, while listing both forearm tags as back muscles misclassifies them."
+  }
+}

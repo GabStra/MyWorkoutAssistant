@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "different",
+    "left": "grip bar with arms extended",
+    "right": "grip the rope or handles with palms facing each other",
+    "reason": "Left uses a bar grip (typically supinated or whatever the bar enforces), while right explicitly uses a neutral, palms-facing-each-other grip on rope or handles. The forearm position is materially different, so the exercises are not interchangeable."
+  }
+}

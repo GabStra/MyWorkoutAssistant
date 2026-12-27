@@ -1,0 +1,169 @@
+{
+  "all": {
+    "execution": {
+      "n": 85,
+      "caught": 9,
+      "missed": 10,
+      "falseAlarms": 10,
+      "cleared": 52,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 3,
+      "recall": 0.47368421052631576,
+      "precision": 0.47368421052631576
+    },
+    "catalogueReview": {
+      "n": 85,
+      "caught": 10,
+      "missed": 9,
+      "falseAlarms": 21,
+      "cleared": 41,
+      "uncertainFlagged": 2,
+      "uncertainPassed": 2,
+      "recall": 0.5263157894736842,
+      "precision": 0.3225806451612903,
+      "diagnosis": {
+        "matched": 8,
+        "partial": 1,
+        "unrelated": 1,
+        "accuracy": 0.8,
+        "precision": 0.25806451612903225,
+        "recall": 0.42105263157894735
+      }
+    }
+  },
+  "new": {
+    "execution": {
+      "n": 17,
+      "caught": 2,
+      "missed": 3,
+      "falseAlarms": 1,
+      "cleared": 9,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 1,
+      "recall": 0.4,
+      "precision": 0.6666666666666666
+    },
+    "catalogueReview": {
+      "n": 17,
+      "caught": 2,
+      "missed": 3,
+      "falseAlarms": 2,
+      "cleared": 8,
+      "uncertainFlagged": 2,
+      "uncertainPassed": 0,
+      "recall": 0.4,
+      "precision": 0.5,
+      "diagnosis": {
+        "matched": 0,
+        "partial": 1,
+        "unrelated": 1,
+        "accuracy": 0.0,
+        "precision": 0.0,
+        "recall": 0.0
+      }
+    }
+  },
+  "repeat": {
+    "execution": {
+      "n": 67,
+      "caught": 7,
+      "missed": 6,
+      "falseAlarms": 9,
+      "cleared": 43,
+      "uncertainFlagged": 0,
+      "uncertainPassed": 2,
+      "recall": 0.5384615384615384,
+      "precision": 0.4375
+    },
+    "catalogueReview": {
+      "n": 67,
+      "caught": 8,
+      "missed": 5,
+      "falseAlarms": 19,
+      "cleared": 33,
+      "uncertainFlagged": 0,
+      "uncertainPassed": 2,
+      "recall": 0.6153846153846154,
+      "precision": 0.2962962962962963,
+      "diagnosis": {
+        "matched": 8,
+        "partial": 0,
+        "unrelated": 0,
+        "accuracy": 1.0,
+        "precision": 0.2962962962962963,
+        "recall": 0.6153846153846154
+      }
+    }
+  },
+  "uncertain": {
+    "execution": {
+      "n": 1,
+      "caught": 0,
+      "missed": 1,
+      "falseAlarms": 0,
+      "cleared": 0,
+      "uncertainFlagged": 0,
+      "uncertainPassed": 0,
+      "recall": 0.0,
+      "precision": null
+    },
+    "catalogueReview": {
+      "n": 1,
+      "caught": 0,
+      "missed": 1,
+      "falseAlarms": 0,
+      "cleared": 0,
+      "uncertainFlagged": 0,
+      "uncertainPassed": 0,
+      "recall": 0.0,
+      "precision": null,
+      "diagnosis": {
+        "matched": 0,
+        "partial": 0,
+        "unrelated": 0,
+        "accuracy": null,
+        "precision": null,
+        "recall": 0.0
+      }
+    }
+  },
+  "sameSetupKey": 36,
+  "statuses": {
+    "PASS": 52,
+    "REVIEW": 33
+  },
+  "missed": [
+    "Ab Wheel Pike Rollout",
+    "Bench Dip",
+    "Hanging Leg Raise",
+    "Kneeling Ab Wheel Rollout",
+    "Barbell Farmes Carry",
+    "Dumbbell Benchmark Arnold Press",
+    "Spin Bike Threshold Intervals",
+    "Weighted Push-Up",
+    "Weighted Reverse Lunge"
+  ],
+  "falseAlarms": [
+    "Ab Wheel Rollout",
+    "Incline Push-Up",
+    "Nordic Hamstring Curl",
+    "Pull-Up",
+    "Barbell Bent-Over Row",
+    "Barbell Curl",
+    "Barbell Hip Thrust",
+    "Barbell Overhead Press",
+    "Cable Triceps Pushdown",
+    "Dumbbell Rear-Foot-Elevated Split Squat",
+    "Dumbbell Single-Arm Overhead Press",
+    "Dumbbell Single-Arm Reverse Lunge",
+    "Dumbbell Single-Arm Wrist Curl",
+    "Dumbbell Suitcase Carry",
+    "Dumbbell Bent-Over Row",
+    "Dumbbell Bulgarian Split Squat",
+    "Dumbbell Overhead Press",
+    "Dumbbell Romanian Deadlift",
+    "Dumbbell Walking Lunge",
+    "Weighted Jump Squat",
+    "Weighted Wall Sit"
+  ]
+}

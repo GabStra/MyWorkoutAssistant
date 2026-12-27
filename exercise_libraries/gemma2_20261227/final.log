@@ -1,0 +1,9 @@
+863 descriptions, invalid 17
+previous {'falseVeto': 1, 'foil': 6, 'direct': 10, 'unresolved': 0, 'error': 6}
+blind {'falseVeto': 3, 'foil': 6, 'direct': 6, 'unresolved': 0, 'error': 6}
+wording {'falseVeto': 12, 'foil': 16, 'direct': 21, 'unresolved': 4, 'error': 18}
+internal {'valid': Counter({'clear': 14, 'flag': 1, 'unknown': 1}), 'invalid': Counter({'clear': 15, 'flag': 1})}
+previous Counter({'PARTIAL': 201, 'REVIEW': 59, 'NO_CONFLICT_FOUND': 30, 'UNRESOLVED': 6}) Counter({'ok': 44, 'issue': 1, 'uncertain': 1}) known duplicate vetoes 4
+fresh Counter({'PARTIAL': 62, 'REVIEW': 15, 'NO_CONFLICT_FOUND': 5, 'UNRESOLVED': 3}) Counter({'ok': 11}) known duplicate vetoes 0
+holdout Counter({'PARTIAL': 60, 'REVIEW': 16, 'NO_CONFLICT_FOUND': 6, 'UNRESOLVED': 3}) Counter({'ok': 11, 'uncertain': 1, 'issue': 1}) known duplicate vetoes 0
+live Counter({'PARTIAL': 41, 'REVIEW': 16, 'NO_CONFLICT_FOUND': 7}) Counter({'ok': 11}) known duplicate vetoes 0

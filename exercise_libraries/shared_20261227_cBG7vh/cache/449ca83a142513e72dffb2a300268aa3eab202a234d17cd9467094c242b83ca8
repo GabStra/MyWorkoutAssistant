@@ -1,0 +1,107 @@
+{
+  "M0": {
+    "position": "kneeling",
+    "elbows": "straight",
+    "contacts": ["worn", "two_handles"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["abs", "obliques", "lower_back", "deltoids", "triceps"],
+        "braces": ["gluteal", "quadriceps", "upper_back"]
+      },
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "hold",
+        "drivers": ["abs", "obliques", "lower_back", "chest", "deltoids", "triceps", "serratus"],
+        "braces": ["gluteal", "quadriceps", "upper_back"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["abs", "obliques", "lower_back", "deltoids", "triceps"],
+        "braces": ["gluteal", "quadriceps", "upper_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "plank",
+    "elbows": "straight",
+    "contacts": ["hand_floor", "worn"],
+    "phases": [
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "step",
+        "drivers": ["deltoids", "triceps", "quadriceps", "hamstring", "gluteal", "calves"],
+        "braces": ["abs", "obliques", "upper_back", "lower_back"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "seated",
+    "elbows": "straight",
+    "contacts": ["bench", "worn"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "step",
+        "drivers": ["gluteal", "hamstring"],
+        "braces": ["abs", "obliques", "triceps", "forearm"]
+      },
+      {
+        "position": "supported",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["triceps", "chest", "deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      },
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["triceps", "chest", "deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "seated",
+    "elbows": "straight",
+    "contacts": ["bench", "worn"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      },
+      {
+        "position": "supine",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["triceps", "deltoids", "chest", "lower_back"],
+        "braces": ["abs", "obliques", "quadriceps", "gluteal"]
+      },
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["triceps", "deltoids", "chest"],
+        "braces": ["abs", "obliques", "upper_back", "gluteal", "quadriceps"]
+      },
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "hold",
+        "drivers": ["triceps", "deltoids", "abs", "obliques", "gluteal", "quadriceps"],
+        "braces": ["upper_back", "lower_back"]
+      }
+    ]
+  }
+}

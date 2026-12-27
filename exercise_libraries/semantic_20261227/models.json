@@ -1,0 +1,125 @@
+{
+  "Qwen3-Embedding-0.6B-instruction": {
+    "queries": 72,
+    "lexicalHits": 66,
+    "lexicalTop4": 72,
+    "lexicalPreferredAltered": 16,
+    "embeddingHits": 71,
+    "embeddingTop4": 72,
+    "hybridHits": 71,
+    "hybridTop4": 72,
+    "hybridPreferredAltered": 9,
+    "preferredAltered": 15
+  },
+  "Qwen3-Embedding-0.6B": {
+    "queries": 72,
+    "lexicalHits": 66,
+    "lexicalTop4": 72,
+    "lexicalPreferredAltered": 16,
+    "embeddingHits": 72,
+    "embeddingTop4": 72,
+    "hybridHits": 71,
+    "hybridTop4": 72,
+    "hybridPreferredAltered": 7,
+    "preferredAltered": 14
+  },
+  "Qwen3-Embedding-4B-instruction": {
+    "queries": 72,
+    "lexicalHits": 66,
+    "lexicalTop4": 72,
+    "lexicalPreferredAltered": 16,
+    "embeddingHits": 72,
+    "embeddingTop4": 72,
+    "hybridHits": 71,
+    "hybridTop4": 72,
+    "hybridPreferredAltered": 9,
+    "preferredAltered": 8
+  },
+  "Qwen3-Embedding-4B": {
+    "queries": 72,
+    "lexicalHits": 66,
+    "lexicalTop4": 72,
+    "lexicalPreferredAltered": 16,
+    "embeddingHits": 72,
+    "embeddingTop4": 72,
+    "hybridHits": 71,
+    "hybridTop4": 72,
+    "hybridPreferredAltered": 10,
+    "preferredAltered": 16
+  },
+  "all-MiniLM-L6-v2": {
+    "queries": 72,
+    "lexicalHits": 66,
+    "lexicalTop4": 72,
+    "lexicalPreferredAltered": 16,
+    "embeddingHits": 66,
+    "embeddingTop4": 72,
+    "hybridHits": 70,
+    "hybridTop4": 72,
+    "hybridPreferredAltered": 13,
+    "preferredAltered": 22
+  },
+  "bge-base-en-v1.5": {
+    "queries": 72,
+    "lexicalHits": 66,
+    "lexicalTop4": 72,
+    "lexicalPreferredAltered": 16,
+    "embeddingHits": 71,
+    "embeddingTop4": 72,
+    "hybridHits": 71,
+    "hybridTop4": 72,
+    "hybridPreferredAltered": 8,
+    "preferredAltered": 9
+  },
+  "gemma-search": {
+    "queries": 72,
+    "lexicalHits": 66,
+    "lexicalTop4": 72,
+    "lexicalPreferredAltered": 16,
+    "embeddingHits": 72,
+    "embeddingTop4": 72,
+    "hybridHits": 71,
+    "hybridTop4": 72,
+    "hybridPreferredAltered": 9,
+    "preferredAltered": 15
+  },
+  "gemma-similarity": {
+    "queries": 72,
+    "lexicalHits": 66,
+    "lexicalTop4": 72,
+    "lexicalPreferredAltered": 16,
+    "embeddingHits": 72,
+    "embeddingTop4": 72,
+    "hybridHits": 71,
+    "hybridTop4": 72,
+    "hybridPreferredAltered": 8,
+    "preferredAltered": 7
+  },
+  "d": {
+    "before": [
+      "Forward Plank",
+      "Barbell Floor Press",
+      "Barbell Hip Thrust",
+      "Dumbbell Crunch",
+      "Dumbbell Z Press",
+      "Weighted Rack-Supported Squat"
+    ],
+    "after": [
+      "Barbell Hip Thrust",
+      "Dumbbell Crunch",
+      "Dumbbell Z Press"
+    ]
+  },
+  "e": {
+    "before": [
+      "Bench Dip",
+      "Barbell Hip Thrust",
+      "Weighted Ab Wheel Rollout"
+    ],
+    "after": [
+      "Bench Dip",
+      "Barbell Hip Thrust",
+      "Weighted Ab Wheel Rollout"
+    ]
+  }
+}

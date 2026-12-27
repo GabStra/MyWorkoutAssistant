@@ -1,0 +1,1531 @@
+{
+  "previous": {
+    "baseline": {
+      "total": 296,
+      "statuses": {
+        "PASS": 212,
+        "REVIEW": 83,
+        "REJECT": 1
+      },
+      "detected": 60,
+      "missed": 10,
+      "falseAlarms": 14,
+      "cleared": 186,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.8108108108108109,
+      "recall": 0.8571428571428571,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 9,
+        "matched": 7,
+        "directionalHits": 5,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "missed": [
+          [
+            "Ab Wheel Rollout",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Cable Rope Pushdown",
+            "Cable Reverse Rope Pushdown"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Weighted Vest Bulg...",
+            "Weighted Vest Bench Squat"
+          ]
+        ]
+      }
+    },
+    "candidate": {
+      "total": 296,
+      "statuses": {
+        "PASS": 178,
+        "REVIEW": 117,
+        "REJECT": 1
+      },
+      "detected": 61,
+      "missed": 9,
+      "falseAlarms": 43,
+      "cleared": 157,
+      "uncertainFlagged": 14,
+      "uncertainPassed": 12,
+      "precision": 0.5865384615384616,
+      "recall": 0.8714285714285714,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 9,
+        "matched": 7,
+        "directionalHits": 5,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "missed": [
+          [
+            "Ab Wheel Rollout",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Cable Rope Pushdown",
+            "Cable Reverse Rope Pushdown"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Weighted Vest Bulg...",
+            "Weighted Vest Bench Squat"
+          ]
+        ]
+      }
+    },
+    "changes": [
+      {
+        "id": "9824bb25-4674-5fb4-a449-3b5ff017d71c",
+        "name": "Barbell Back Squat",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Rack and upper-back placement support the described bilateral squat.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "b911b17e-b35e-5cdc-95e6-2536adddfa19",
+        "name": "Barbell Bench Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Linked flat bench and rack support the chest press and controlled descent.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "4acc0dbc-aef9-54c6-ace5-e14973a106cc",
+        "name": "Barbell Bent-Over Row",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Hinged torso and elbow drive toward the ribs describe a bent-over row.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "fbb1f857-0075-579f-b3ca-40d2e0b61074",
+        "name": "Barbell Floor Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Floor contact limits the descent and the bar can be positioned from the floor.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "f14e5087-0426-5c89-a7e4-4cdf8c1f621e",
+        "name": "Barbell Front Squat",
+        "verdict": "issue",
+        "category": "mechanics",
+        "expected": "The joint action pairs rising hip and knee extension with dorsiflexion. The ankle normally moves out of dorsiflexion on ascent.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Check simultaneous ankle dorsiflexion during the stated leg extension on ascent."
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Check simultaneous ankle dorsiflexion during the stated leg extension on ascent.",
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "998c5861-389f-5531-8d0b-8dc7ecf7c489",
+        "name": "Barbell Good Morning",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Racked upper-back load, soft knees and a neutral hip hinge fit a good morning.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "5f8bb498-037e-5632-868e-5cebb621e90f",
+        "name": "Barbell Hip Thrust",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Bench edge supports the upper back for loaded hip extension.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "7f8202c0-d04f-525b-b716-865d9bdcf917",
+        "name": "Barbell Overhead Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The free-standing action is feasible with the linked gear. The standing support tag alone does not establish a separate hardware requirement.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "f5bec4e0-66e3-5b87-a190-63a5f1fd7f26",
+        "name": "Barbell Power Clean",
+        "verdict": "uncertain",
+        "category": "identity",
+        "expected": "The catch height is missing. A reception above parallel is what distinguishes the power clean from a full squat clean.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "cdc19ba6-2add-546f-a905-8c7696a4c983",
+        "name": "Barbell Reverse Lunge",
+        "verdict": "issue",
+        "category": "mechanics",
+        "expected": "Returning to the split stance leaves the rear foot back. The alternating reverse lunge needs a step back to the starting stance between legs.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "The repetition ends in a split stance without explaining the required change of sides."
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "The repetition ends in a split stance without explaining the required change of sides.",
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "a86b8a15-b4ed-533f-9036-6f806311ce5e",
+        "name": "Barbell Skull Crusher",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Flat bench and a controlled elbow bend toward the forehead fit a skull crusher.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "adc03ae9-cd11-557f-99ce-2fce11b7127a",
+        "name": "Barbell Split Squat",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Stationary staggered feet with a rear-knee descent and upper-back load define a split squat.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "d9825f9b-66ef-5df6-ae02-efefb9cff7d3",
+        "name": "Barbell Sumo Deadlift",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Wide stance and hands inside the knees distinguish the sumo deadlift.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "cb202f6e-d576-5427-9e53-a92144eb2f23",
+        "name": "Cable Front Raise",
+        "verdict": "uncertain",
+        "category": "metadata",
+        "expected": "Bilateral tracking is paired with a single handle and a singular working elbow. Clarify grip or change laterality.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "ff89aecc-e17d-5b3f-b7ad-a53355eeee6b",
+        "name": "Cable Horizontal Adduction",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "One arm can move toward the midline against an offset posterior cable with a soft elbow.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "2d0ce948-010a-5dd0-8707-14f069d8ca04",
+        "name": "Cable Incline Single-Arm Pulldown",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The incline seat and high single handle support the one-arm pull. Upper-back recruitment is plausible.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT.",
+            "Primary target trapezius only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "7ad867fc-5886-50c6-8c2c-5e7789f4ee56",
+        "name": "Cable Pallof Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A single handle held centrally transmits lateral tension while the torso resists turning.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target obliques only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "cb8603cf-5e79-56b2-baf8-a0a84c43c2bf",
+        "name": "Cable Split Squat",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A split stance and low single handle give a plausible stationary split squat.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "ee7af122-cd43-56f1-a262-b5a3b931bf5d",
+        "name": "Pull-Up",
+        "verdict": "issue",
+        "category": "metadata",
+        "expected": "Lower back is listed as a primary mover of a vertical pull despite a braced trunk and no lumbar action.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary lower-back target lacks a stated trunk action in a suspended upper-body pull."
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary lower-back target lacks a stated trunk action in a suspended upper-body pull.",
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "daaa96c9-e871-5cc7-a4f8-f0f2c18ceb76",
+        "name": "Seated Single-Arm Cable Rear Delt Fly",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A single frontal handle and a flat seat support horizontal shoulder abduction.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "ee6bffe8-d7cb-5a66-831a-c0517e2e7db8",
+        "name": "Single-Arm Cable Row",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A forward handle resists the standing elbow draw with the torso braced.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "9ac3cb06-c882-5b5a-b78b-daf32f6e5ca0",
+        "name": "Single-Arm Cable Scapular Elevation",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A low single handle opposes shoulder elevation in the seated position.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "61b7297e-b202-5fe1-ad8b-5318e38c1601",
+        "name": "Single-Arm Cable Shoulder Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "One handle and a low pulley resist the one-arm overhead press.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "28cf15a7-1afe-5167-86b5-4995ad7bf59c",
+        "name": "Single-Arm Dumbbell Row",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Hand and knee support on the linked bench permit a unilateral row.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6",
+        "name": "Barbell Front Rack Lunge",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Front rack and fixed split stance describe a stationary front-loaded lunge.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "2b2234dd-ffe4-58f5-af99-8d926be53417",
+        "name": "Barbell Hack Squat",
+        "verdict": "issue",
+        "category": "duplicate",
+        "expected": "The same behind-the-legs bar position and simultaneous hip and knee drive appear in 219. No distinct execution is cued.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "6897ce54-b558-505d-b421-38c11a512030",
+        "name": "Barbell Pistol Squat",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The squat uses one stance leg and a free leg held clear. A specific depth is not necessary to establish the basic task.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "921c42e5-f425-53af-95d4-a00235beebcd",
+        "name": "Barbell Sissy Squat",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Forefoot balance with hips held extended and knees bending describes an advanced loaded sissy squat.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "52b021ea-cd7d-5a44-baa0-42be3d3429ed",
+        "name": "Barbell Step-Up",
+        "verdict": "issue",
+        "category": "equipment",
+        "expected": "The lead foot requires a stable box. The only linked accessory is a squat rack.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STANDING_RATED_PLATFORM or IMPACT_RATED_PLATFORM."
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STANDING_RATED_PLATFORM or IMPACT_RATED_PLATFORM.",
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "d3d7aaf9-b5e0-5e68-b778-001d24c6a935",
+        "name": "Barbell Zercher Good Morning",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The free-standing action is feasible with the linked gear. The standing support tag alone does not establish a separate hardware requirement.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "42fe952a-25c3-52ca-8ac1-eeeba8123155",
+        "name": "Cable Bulgarian Split Squat",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The bench supports the rear foot while the planted front leg drives against a low single line.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "6bd3d40d-e058-59c1-9781-d936ab8b9507",
+        "name": "Cable Deadlift",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A low adjustable anchor and the listed handle can resist the standing hinge. The cue would benefit from specifying the low setting.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "a8208f3f-5a0a-5011-b308-1ed535101881",
+        "name": "Cable Knee Extension",
+        "verdict": "issue",
+        "category": "equipment",
+        "expected": "An ankle strap is required and unlisted. The forward-facing seated setup also lacks a specified seat and a clear opposing cable path.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+            "Cable connection to the ankle requires an unlisted cuff or strap."
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+            "Cable connection to the ankle requires an unlisted cuff or strap.",
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "d3157f53-4f3e-5de8-b6bf-dbccd94a7351",
+        "name": "Cable Lateral Raise",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A low line crossing to the outside hand can resist the standing lateral raise.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "ac5ca5a7-084e-5fcc-b92c-305117d8cb86",
+        "name": "Cable Lunge",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A backward step into a split stance and return can be performed with one low handle. Clarify whether the foot resets each repetition.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c",
+        "name": "Cable Reverse Wrist Curl",
+        "verdict": "issue",
+        "category": "equipment",
+        "expected": "The bar is unavailable. Palms-up wrist flexion also contradicts the reverse wrist curl label.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT.",
+            "Title says Reverse Wrist Curl, which requires a pronated grip, but setupCue says palms up; palms-up grip makes it a standard wrist curl, contradicting the reverse title."
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT.",
+            "Title says Reverse Wrist Curl, which requires a pronated grip, but setupCue says palms up; palms-up grip makes it a standard wrist curl, contradicting the reverse title.",
+            "Linked equipment does not establish UPPER_ARM_PAD."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "92a44e83-2771-5b8b-a3d1-a2d006f170d8",
+        "name": "Cable Romanian Deadlift",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The soft-knee hinge moves the hips away from a low frontal line on the return to standing.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish DUAL_HANDLE_SUPPLY."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "255cabbd-fa10-5590-93c9-fc377643a120",
+        "name": "Cable Seated Row",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "The row handle and bilateral grip are unspecified. A conventional double-grip row handle is not listed. Clarify whether the supplied rope is intended.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish DUAL_HANDLE_SUPPLY.",
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "4f5cbbd4-6fc0-58d3-8bba-76145c5efaaf",
+        "name": "Cable Upright Row",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "The bilateral overhand grip is unspecified on the single handle. A rope or a different grip would need to be described.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "a8050a6e-9593-5db6-a605-59422698c115",
+        "name": "Cable Wrist Curl",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Both rope ends can be gripped with forearms braced on the thighs. The rope option makes the bilateral movement feasible.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish UPPER_ARM_PAD.",
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "a219e61d-91aa-5b75-a649-03d4ad141f58",
+        "name": "Single-Arm Dumbbell Weighted Crunch",
+        "verdict": "issue",
+        "category": "equipment",
+        "expected": "The setup requires a decline bench with secured feet. The linked bench lists flat and incline only.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish DECLINE_BENCH.",
+            "Required DECLINE_BENCH is missing from linked equipment."
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish DECLINE_BENCH.",
+            "Required DECLINE_BENCH is missing from linked equipment.",
+            "Incomplete physical trace review."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "0cb43ef7-6664-59d8-9e82-69f9c56722d0",
+        "name": "Weighted Vest Ring Support Hold",
+        "verdict": "issue",
+        "category": "metadata",
+        "expected": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Confirm resistance from the wearable through torso motion or bracing",
+            "The stated overhead stability demand conflicts with the reconstructed arm position.",
+            "Possible duplicate of Weighted Vest Ring Dip Hold. Both describe an isometric straight-arm support hold on rings with a weighted vest: elbows locked, shoulders depressed/active, body steady. The names differ (Ring Support Hold vs Ring Dip Hold), but the joint positions, setup, and execution cues are equivalent support mechanics."
+          ],
+          "duplicateOf": "b06dd97d-a2b3-507c-aa17-70dee2df7e66"
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Confirm resistance from the wearable through torso motion or bracing",
+            "The stated overhead stability demand conflicts with the reconstructed arm position.",
+            "Possible duplicate of Weighted Vest Ring Dip Hold. Both describe an isometric straight-arm support hold on rings with a weighted vest: elbows locked, shoulders depressed/active, body steady. The names differ (Ring Support Hold vs Ring Dip Hold), but the joint positions, setup, and execution cues are equivalent support mechanics.",
+            "The pushing phase starts and ends with straight elbows despite active elbow extension."
+          ],
+          "duplicateOf": "b06dd97d-a2b3-507c-aa17-70dee2df7e66"
+        }
+      }
+    ],
+    "newlyCaught": [
+      "Barbell Hack Squat"
+    ],
+    "newFalseAlarms": [
+      "Barbell Back Squat",
+      "Barbell Bench Press",
+      "Barbell Bent-Over Row",
+      "Barbell Floor Press",
+      "Barbell Good Morning",
+      "Barbell Hip Thrust",
+      "Barbell Overhead Press",
+      "Barbell Skull Crusher",
+      "Barbell Split Squat",
+      "Barbell Sumo Deadlift",
+      "Cable Horizontal Adduction",
+      "Cable Incline Single-Arm Pulldown",
+      "Cable Pallof Press",
+      "Cable Split Squat",
+      "Seated Single-Arm Cable Rear Delt Fly",
+      "Single-Arm Cable Row",
+      "Single-Arm Cable Scapular Elevation",
+      "Single-Arm Cable Shoulder Press",
+      "Single-Arm Dumbbell Row",
+      "Barbell Front Rack Lunge",
+      "Barbell Pistol Squat",
+      "Barbell Sissy Squat",
+      "Barbell Zercher Good Morning",
+      "Cable Bulgarian Split Squat",
+      "Cable Deadlift",
+      "Cable Lateral Raise",
+      "Cable Lunge",
+      "Cable Romanian Deadlift",
+      "Cable Wrist Curl"
+    ],
+    "newUncertain": [
+      "Barbell Power Clean",
+      "Cable Front Raise",
+      "Cable Seated Row",
+      "Cable Upright Row"
+    ],
+    "newlyPassed": []
+  },
+  "fresh": {
+    "baseline": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 19,
+        "PASS": 64,
+        "REJECT": 2
+      },
+      "detected": 12,
+      "missed": 7,
+      "falseAlarms": 8,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.6,
+      "recall": 0.631578947368421,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "statuses": {
+            "PASS": 13,
+            "REVIEW": 5,
+            "REJECT": 1
+          },
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 3,
+          "cleared": 11,
+          "uncertainFlagged": 1,
+          "uncertainPassed": 1,
+          "precision": 0.4,
+          "recall": 0.6666666666666666
+        },
+        "repeat": {
+          "total": 65,
+          "statuses": {
+            "REVIEW": 14,
+            "PASS": 50,
+            "REJECT": 1
+          },
+          "detected": 10,
+          "missed": 5,
+          "falseAlarms": 5,
+          "cleared": 42,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 3,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666
+        },
+        "uncertain": {
+          "total": 1,
+          "statuses": {
+            "PASS": 1
+          },
+          "detected": 0,
+          "missed": 1,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": null,
+          "recall": 0.0
+        }
+      }
+    },
+    "candidate": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 31,
+        "PASS": 52,
+        "REJECT": 2
+      },
+      "detected": 14,
+      "missed": 5,
+      "falseAlarms": 16,
+      "cleared": 45,
+      "uncertainFlagged": 3,
+      "uncertainPassed": 2,
+      "precision": 0.4666666666666667,
+      "recall": 0.7368421052631579,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "statuses": {
+            "REVIEW": 7,
+            "PASS": 11,
+            "REJECT": 1
+          },
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 5,
+          "cleared": 9,
+          "uncertainFlagged": 1,
+          "uncertainPassed": 1,
+          "precision": 0.2857142857142857,
+          "recall": 0.6666666666666666
+        },
+        "repeat": {
+          "total": 65,
+          "statuses": {
+            "REVIEW": 24,
+            "PASS": 40,
+            "REJECT": 1
+          },
+          "detected": 12,
+          "missed": 3,
+          "falseAlarms": 11,
+          "cleared": 36,
+          "uncertainFlagged": 2,
+          "uncertainPassed": 1,
+          "precision": 0.5217391304347826,
+          "recall": 0.8
+        },
+        "uncertain": {
+          "total": 1,
+          "statuses": {
+            "PASS": 1
+          },
+          "detected": 0,
+          "missed": 1,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": null,
+          "recall": 0.0
+        }
+      }
+    },
+    "changes": [
+      {
+        "id": "6b1d8f32-808d-53e3-adf6-7da5b89e2323",
+        "name": "Back Squat",
+        "verdict": "uncertain",
+        "category": "uncertain",
+        "expected": "An unusually narrow back-rack grip depends on shoulder mobility and bar position.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "b911b17e-b35e-5cdc-95e6-2536adddfa19",
+        "name": "Barbell Bench Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The rack and flat bench support unracking and pressing over the chest.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "40615ba2-e3c3-5b29-91aa-24c92560ef6b",
+        "name": "Barbell Bent-Over Row",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The hinged torso and pull to lower ribs fit a barbell row.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "9caf5353-52ee-563c-a05b-b830bce3a719",
+        "name": "Barbell Bulgarian Split Squat",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Rear-foot elevation and bar loading match the linked bench and rack.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "eb4d4c08-d747-57d1-81b8-680843d2ca02",
+        "name": "Barbell Close-Grip Bench Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A narrow grip and tucked elbows increase elbow extension demand.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Verify transverse implement clearance past the seat"
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Verify transverse implement clearance past the seat",
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "465bee04-ecd9-594f-8d8f-2347c12b8e27",
+        "name": "Barbell Deadlift",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Combined knee and hip extension lifts the bar from the floor.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement.",
+            "Primary target upper_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "281f9096-cd74-5a81-9354-3633841b9a14",
+        "name": "Barbell Rear-Delt Row",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The free-standing task is feasible. A standing support tag alone does not establish a separate hardware requirement.",
+        "before": {
+          "status": "REJECT",
+          "reasons": [
+            "The original action still requires separate hand paths or remains unresolved"
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REJECT",
+          "reasons": [
+            "The original action still requires separate hand paths or remains unresolved",
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "a0b73509-3da9-57c4-bb5d-99309cefbb48",
+        "name": "Barbell Romanian Deadlift",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The free-standing task is feasible. A standing support tag alone does not establish a separate hardware requirement.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "fba84df4-870b-5062-89c5-223a095f206d",
+        "name": "Barbell Seated Overhead Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The upright bench and rack permit a seated overhead press.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "a86b8a15-b4ed-533f-9036-6f806311ce5e",
+        "name": "Barbell Skull Crusher",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A narrow grip and elbow bending toward the forehead fit a skull crusher.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Verify transverse implement clearance past the seat"
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Verify transverse implement clearance past the seat",
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "d587fc8a-91d7-58d3-9afb-75833886b9e3",
+        "name": "Cable Seated Row",
+        "verdict": "uncertain",
+        "category": "uncertain",
+        "expected": "A seated row is plausible with the rope. Foot bracing and the handle configuration are unspecified and the lumbar target may be stabilization.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish DUAL_HANDLE_SUPPLY.",
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "3c3ba99b-b60f-563d-98a9-0507d0e57171",
+        "name": "Cable Single-Arm Lateral Raise",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The free-standing task is feasible. A standing support tag alone does not establish a separate hardware requirement.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "797c5104-6233-5a3c-bb7d-d2b0d12396ed",
+        "name": "Cable Standing Biceps Curl",
+        "verdict": "issue",
+        "category": "equipment",
+        "expected": "The bilateral curl calls for multiple handles but only one handle attachment is listed.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish DUAL_HANDLE_SUPPLY."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "81faf5e1-911c-5dba-a435-e84755ef1547",
+        "name": "Cable Standing Hip Extension",
+        "verdict": "issue",
+        "category": "equipment",
+        "expected": "A single handgrip supplies no specified ankle fastening for the high-pulley kickback.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1",
+        "name": "Incline Barbell Bench Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The inclined bench and racked bar support the upper-chest press.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish PULL_UP_BAR."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "217276ff-8702-5840-9b16-1bbd6b4212a6",
+        "name": "Single Dumbbell Bench-Supported Row",
+        "verdict": "issue",
+        "category": "metadata",
+        "expected": "The braced lower back is listed as a primary mover and the tucked row is tagged only transverse.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      }
+    ],
+    "newlyCaught": [
+      "Cable Standing Biceps Curl",
+      "Single Dumbbell Bench-Supported Row"
+    ],
+    "newFalseAlarms": [
+      "Barbell Bench Press",
+      "Barbell Bent-Over Row",
+      "Barbell Bulgarian Split Squat",
+      "Barbell Deadlift",
+      "Barbell Romanian Deadlift",
+      "Barbell Seated Overhead Press",
+      "Cable Single-Arm Lateral Raise",
+      "Incline Barbell Bench Press"
+    ],
+    "newUncertain": [
+      "Back Squat",
+      "Cable Seated Row"
+    ],
+    "newlyPassed": []
+  }
+}

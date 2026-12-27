@@ -1,0 +1,23 @@
+{
+  "M0": {
+    "workingHands": "both",
+    "supportHands": "zero",
+    "supportSite": "trunk",
+    "trunkTask": "resting",
+    "connection": "grip"
+  },
+  "M1": {
+    "workingHands": "both",
+    "supportHands": "zero",
+    "supportSite": "trunk",
+    "trunkTask": "resting",
+    "connection": "grip"
+  },
+  "M2": {
+    "workingHands": "one",
+    "supportHands": "one",
+    "supportSite": "hands",
+    "trunkTask": "unknown",
+    "connection": "grip"
+  }
+}

@@ -1,0 +1,219 @@
+[
+  {
+    "same": false,
+    "rows": 7,
+    "raw": [
+      {
+        "side": "left",
+        "phase": "effort",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "left",
+        "phase": "return",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "left",
+        "phase": "effort",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "left",
+        "phase": "return",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "left",
+        "phase": "effort",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "left",
+        "phase": "return",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "left",
+        "phase": "constant",
+        "actor": "ankle",
+        "start": "fixed",
+        "end": "fixed"
+      }
+    ]
+  },
+  {
+    "same": true,
+    "rows": 2,
+    "raw": [
+      {
+        "side": "left",
+        "phase": "effort",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "left",
+        "phase": "return",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "same": true,
+    "rows": 2,
+    "raw": [
+      {
+        "side": "left",
+        "phase": "effort",
+        "actor": "knee",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "left",
+        "phase": "return",
+        "actor": "knee",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "same": true,
+    "rows": 2,
+    "raw": [
+      {
+        "side": "left",
+        "phase": "effort",
+        "actor": "shoulder",
+        "start": "extended",
+        "end": "flexed"
+      },
+      {
+        "side": "left",
+        "phase": "return",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "same": true,
+    "rows": 1,
+    "raw": [
+      {
+        "side": "left",
+        "phase": "effort",
+        "actor": "shoulder",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "same": true,
+    "rows": 1,
+    "raw": [
+      {
+        "side": "left",
+        "phase": "effort",
+        "actor": "shoulder",
+        "start": "fixed",
+        "end": "moving"
+      }
+    ]
+  },
+  {
+    "same": true,
+    "rows": 2,
+    "raw": [
+      {
+        "side": "right",
+        "phase": "effort",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "right",
+        "phase": "return",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "same": true,
+    "rows": 1,
+    "raw": [
+      {
+        "side": "right",
+        "phase": "effort",
+        "actor": "hip",
+        "start": "flexed",
+        "end": "extended"
+      }
+    ]
+  },
+  {
+    "same": true,
+    "rows": 1,
+    "raw": [
+      {
+        "side": "right",
+        "phase": "effort",
+        "actor": "hip",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "same": true,
+    "rows": 2,
+    "raw": [
+      {
+        "side": "right",
+        "phase": "effort",
+        "actor": "wrist",
+        "start": "flexed",
+        "end": "extended"
+      },
+      {
+        "side": "right",
+        "phase": "return",
+        "actor": "wrist",
+        "start": "extended",
+        "end": "flexed"
+      }
+    ]
+  },
+  {
+    "same": true,
+    "rows": 0,
+    "raw": []
+  },
+  {
+    "same": true,
+    "rows": 0,
+    "raw": []
+  }
+]

@@ -1,0 +1,6448 @@
+[
+  {
+    "id": "d644523e-e9bd-588e-b18a-33c6d7743b39",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "posture",
+        "value": "kneeling",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "start",
+        "action": "placement",
+        "value": "below",
+        "landmark": "shoulder",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "support",
+        "value": "seat",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "support",
+        "value": "seat",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "return",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "return",
+        "action": "support",
+        "value": "seat",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      2,
+      6
+    ]
+  },
+  {
+    "id": "8f3774f8-b14b-585a-a4cd-920525380030",
+    "facts": [
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "hold",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "hold",
+        "action": "grip",
+        "value": "pronated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "hold",
+        "action": "placement",
+        "value": "front",
+        "landmark": "shoulder",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  {
+    "id": "ae84133a-c6b5-5628-a0a5-2356ffc22a85",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "posture",
+        "value": "kneeling",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "start",
+        "action": "placement",
+        "value": "front",
+        "landmark": "shoulder",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "neutral",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "placement",
+        "value": "inside",
+        "landmark": "body",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "avoid"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "return",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "avoid"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      3,
+      6,
+      7,
+      8,
+      10
+    ],
+    "duplicateOf": "d644523e-e9bd-588e-b18a-33c6d7743b39",
+    "differences": []
+  },
+  {
+    "id": "6b1d8f32-808d-53e3-adf6-7da5b89e2323",
+    "facts": [
+      {
+        "actor": "upper_back",
+        "side": "both",
+        "phase": "start",
+        "action": "support",
+        "value": "bar",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "return",
+        "action": "joint",
+        "value": "plantarflex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "return",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "return",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      2,
+      3,
+      4,
+      6
+    ]
+  },
+  {
+    "id": "b911b17e-b35e-5cdc-95e6-2536adddfa19",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "posture",
+        "value": "supine",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "pronated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "placement",
+        "value": "outside",
+        "landmark": "shoulder",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "start",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "avoid"
+      }
+    ],
+    "conflicts": [
+      "both shoulder joint during effort — perform adduct vs avoid adduct."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      1,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ]
+  },
+  {
+    "id": "40615ba2-e3c3-5b29-91aa-24c92560ef6b",
+    "facts": [
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "start",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "pronated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "lateral",
+        "landmark": "none",
+        "mode": "avoid"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      4,
+      5,
+      9
+    ]
+  },
+  {
+    "id": "9caf5353-52ee-563c-a05b-b830bce3a719",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "start",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "dorsiflex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "single hip joint during effort — perform extend vs perform flex.",
+      "single knee joint during effort — perform extend vs perform flex."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      1,
+      2,
+      3,
+      5
+    ]
+  },
+  {
+    "id": "eb4d4c08-d747-57d1-81b8-680843d2ca02",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "posture",
+        "value": "supine",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "upper_back",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "grip",
+        "value": "pronated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "wrist",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "placement",
+        "value": "above",
+        "landmark": "elbow",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "upper_back",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "angle",
+        "value": "bent",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "return",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      4,
+      5,
+      6
+    ]
+  },
+  {
+    "id": "bee658cf-bfbd-5e54-982f-df4b21d4ca1d",
+    "facts": [
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "supinated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "rotate_out",
+        "landmark": "none",
+        "mode": "resist"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "rotate_out",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      2,
+      3,
+      4,
+      6,
+      7,
+      8
+    ]
+  },
+  {
+    "id": "465bee04-ecd9-594f-8d8f-2347c12b8e27",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "both",
+        "phase": "start",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "start",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "pronated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "avoid"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "avoid"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      1,
+      2,
+      3,
+      7,
+      10,
+      15
+    ]
+  },
+  {
+    "id": "9431b5c2-a22b-5311-8581-80f4a95f7e64",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "posture",
+        "value": "supine",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "both",
+        "phase": "start",
+        "action": "angle",
+        "value": "bent",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "both",
+        "phase": "start",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "pronated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "upper_back",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "upper_back",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "wrist",
+        "side": "both",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "both leg angle during start — perform bent vs perform straight."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      5,
+      8,
+      9,
+      13,
+      14
+    ]
+  },
+  {
+    "id": "c9f07eb0-9002-51c1-8e6b-b92056e0d31a",
+    "facts": [
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "start",
+        "action": "angle",
+        "value": "bent",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "return",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      2,
+      3,
+      4,
+      6,
+      7
+    ]
+  },
+  {
+    "id": "a4a8dc45-7ddb-5044-9834-e25fc60507c4",
+    "facts": [
+      {
+        "actor": "upper_back",
+        "side": "unknown",
+        "phase": "start",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "start",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      1,
+      2,
+      4,
+      5,
+      6,
+      9
+    ]
+  },
+  {
+    "id": "844d7c27-d882-5aab-bfea-d57dc1749a71",
+    "facts": [
+      {
+        "actor": "upper_back",
+        "side": "unknown",
+        "phase": "start",
+        "action": "support",
+        "value": "bar",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "rotate_in",
+        "landmark": "none",
+        "mode": "avoid"
+      },
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "return",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      2,
+      3,
+      7,
+      9
+    ]
+  },
+  {
+    "id": "a1d86628-2cd3-5660-a516-2366cd07e76d",
+    "facts": [
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "throughout",
+        "action": "placement",
+        "value": "front",
+        "landmark": "shoulder",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "throughout",
+        "action": "grip",
+        "value": "pronated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "start",
+        "action": "angle",
+        "value": "bent",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "start",
+        "action": "placement",
+        "value": "front",
+        "landmark": "shoulder",
+        "mode": "perform"
+      },
+      {
+        "actor": "head",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      3,
+      6,
+      7,
+      8,
+      12,
+      13,
+      14
+    ]
+  },
+  {
+    "id": "a2d7c77d-634f-5fcf-bc81-b2aec0ba4f8e",
+    "facts": [],
+    "conflicts": [],
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "281f9096-cd74-5a81-9354-3633841b9a14",
+    "facts": [
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "pronated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "start",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "abduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      5,
+      6,
+      10,
+      11
+    ]
+  },
+  {
+    "id": "a0b73509-3da9-57c4-bb5d-99309cefbb48",
+    "facts": [
+      {
+        "actor": "trunk",
+        "side": "single",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "resist"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "bent",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "resist"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      1,
+      5,
+      6
+    ]
+  },
+  {
+    "id": "fba84df4-870b-5062-89c5-223a095f206d",
+    "facts": [
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "throughout",
+        "action": "grip",
+        "value": "pronated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "placement",
+        "value": "outside",
+        "landmark": "shoulder",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "rotate_in",
+        "landmark": "none",
+        "mode": "avoid"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      1,
+      4,
+      5,
+      8,
+      10,
+      11
+    ]
+  },
+  {
+    "id": "a86b8a15-b4ed-533f-9036-6f806311ce5e",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      8,
+      9
+    ]
+  },
+  {
+    "id": "1cda58cb-9d6f-58c3-961f-7031346f0398",
+    "facts": [
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "both",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "angle",
+        "value": "bent",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "effort",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "return",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "return",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "NO_CONFLICT_FOUND"
+  },
+  {
+    "id": "0a0c3e05-6a89-5ebe-b1f5-cea39cddb15c",
+    "facts": [
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      1,
+      2,
+      4
+    ]
+  },
+  {
+    "id": "1d56c67a-a674-5095-b12d-a7cfbd81e7ee",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "return",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "return",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "knee joint during return — perform flex vs perform extend."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      1,
+      2,
+      5,
+      7,
+      10,
+      12
+    ]
+  },
+  {
+    "id": "c91541e5-ed32-51b3-9bd1-b826192f74bd",
+    "facts": [
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "supinated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "toward_body",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "lateral",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "forearm",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "rotate_out",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "abduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "rotate_out",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "upper_back",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "rotate_in",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "toward_body",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "away_from_body",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "both hand travel during return — perform toward body vs perform away from body."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      0,
+      3
+    ]
+  },
+  {
+    "id": "d587fc8a-91d7-58d3-9afb-75833886b9e3",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "both",
+        "phase": "start",
+        "action": "posture",
+        "value": "seated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "neutral",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "start",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "toward_body",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "away_from_body",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "NO_CONFLICT_FOUND"
+  },
+  {
+    "id": "3c3ba99b-b60f-563d-98a9-0507d0e57171",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "abduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "unknown",
+        "phase": "return",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      1,
+      2
+    ]
+  },
+  {
+    "id": "797c5104-6233-5a3c-bb7d-d2b0d12396ed",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "placement",
+        "value": "above",
+        "landmark": "hip",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      1,
+      2,
+      6
+    ]
+  },
+  {
+    "id": "27a0db47-f95e-5701-a55e-3f098eb26557",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "start",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "effort",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      1,
+      3
+    ]
+  },
+  {
+    "id": "81faf5e1-911c-5dba-a435-e84755ef1547",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "single",
+        "phase": "throughout",
+        "action": "load",
+        "value": "cable",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "single",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "single",
+        "phase": "return",
+        "action": "travel",
+        "value": "toward_body",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "avoid"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      3
+    ]
+  },
+  {
+    "id": "3b5dee00-5e34-5ec7-a6e0-ffb84f053e4a",
+    "facts": [],
+    "conflicts": [],
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "6e43d350-69b5-5cbb-890e-be4e82292af2",
+    "facts": [
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "support",
+        "value": "bar",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "supinated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "start",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "start",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "return",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      4
+    ]
+  },
+  {
+    "id": "ee080b77-a110-5392-ba76-ea072fb5e5a4",
+    "facts": [
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "pronated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "start",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "hanging",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "hold",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "resist"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "rotate_in",
+        "landmark": "none",
+        "mode": "avoid"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      5
+    ]
+  },
+  {
+    "id": "43389c61-2ced-5017-8442-1d9c3e20ce94",
+    "facts": [
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "both elbow joint during effort — perform flex vs perform extend."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      9,
+      10
+    ]
+  },
+  {
+    "id": "fd6c57ee-69c4-5459-b1ec-0f915793bc83",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "posture",
+        "value": "supine",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "start",
+        "action": "placement",
+        "value": "above",
+        "landmark": "chest",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "unknown",
+        "phase": "start",
+        "action": "grip",
+        "value": "supinated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "placement",
+        "value": "above",
+        "landmark": "chest",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "return",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "NO_CONFLICT_FOUND"
+  },
+  {
+    "id": "8edbecee-2207-5eb1-b6ab-df0eef95a790",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "throughout",
+        "action": "placement",
+        "value": "front",
+        "landmark": "trunk",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "throughout",
+        "action": "placement",
+        "value": "below",
+        "landmark": "trunk",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "throughout",
+        "action": "grip",
+        "value": "supinated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "angle",
+        "value": "bent",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      7
+    ]
+  },
+  {
+    "id": "9e7d87c9-6052-5514-8239-90113dd1ed0b",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "hold",
+        "action": "load",
+        "value": "free_weight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "support",
+        "value": "free",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      2,
+      3,
+      5,
+      7,
+      8,
+      9
+    ]
+  },
+  {
+    "id": "bcfc90e3-a3c0-522d-a8d0-0577f32683ca",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "both",
+        "phase": "start",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "upper_back",
+        "side": "both",
+        "phase": "return",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      1,
+      2,
+      3,
+      5
+    ]
+  },
+  {
+    "id": "dd86087e-d1d4-5fdf-8ff1-b9b68ae156bd",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "throughout",
+        "action": "load",
+        "value": "free_weight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "wrist",
+        "side": "both",
+        "phase": "throughout",
+        "action": "grip",
+        "value": "neutral",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "lateral",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "abduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      8
+    ]
+  },
+  {
+    "id": "d3235c68-6c91-59b9-958b-61290f7bccaf",
+    "facts": [
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "start",
+        "action": "placement",
+        "value": "front",
+        "landmark": "shoulder",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "throughout",
+        "action": "grip",
+        "value": "supinated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "start",
+        "action": "placement",
+        "value": "above",
+        "landmark": "shoulder",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "effort",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      3
+    ]
+  },
+  {
+    "id": "13a1b47d-9391-51f9-8266-936211d20d7b",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "single",
+        "phase": "start",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "start",
+        "action": "placement",
+        "value": "front",
+        "landmark": "thigh",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "start",
+        "action": "angle",
+        "value": "bent",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "both",
+        "phase": "effort",
+        "action": "load",
+        "value": "bodyweight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "return",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "posture",
+        "value": "side_lying",
+        "landmark": "none",
+        "mode": "avoid"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      13
+    ]
+  },
+  {
+    "id": "6e23c777-9667-5e2e-9dac-1b2fdb53d1d7",
+    "facts": [
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "start",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "single",
+        "phase": "start",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "start",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "toward_body",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "single",
+        "phase": "effort",
+        "action": "placement",
+        "value": "behind",
+        "landmark": "body",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "single",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "avoid"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      6
+    ]
+  },
+  {
+    "id": "0e282510-7de6-5b44-992c-f7aa4b98a34c",
+    "facts": [
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "throughout",
+        "action": "load",
+        "value": "free_weight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "start",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "effort",
+        "action": "placement",
+        "value": "above",
+        "landmark": "knee",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "return",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "single",
+        "phase": "return",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "return",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "single",
+        "phase": "throughout",
+        "action": "travel",
+        "value": "lateral",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      4,
+      5
+    ]
+  },
+  {
+    "id": "7d2e73f2-481d-55dc-aa41-a1cfd1b4fc30",
+    "facts": [
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "bar",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "hanging",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "hold",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "both",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "both",
+        "phase": "throughout",
+        "action": "travel",
+        "value": "lateral",
+        "landmark": "none",
+        "mode": "avoid"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      2,
+      7
+    ]
+  },
+  {
+    "id": "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1",
+    "facts": [
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "pronated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "angle",
+        "value": "bent",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      1,
+      4,
+      6,
+      7,
+      8
+    ]
+  },
+  {
+    "id": "5f2b3417-8b08-5436-8ab9-e4149dbb2f98",
+    "facts": [
+      {
+        "actor": "upper_back",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "head",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "placement",
+        "value": "front",
+        "landmark": "chest",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "both elbow joint during effort — perform flex vs perform extend."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      0,
+      1,
+      6,
+      10
+    ]
+  },
+  {
+    "id": "871b6fc4-2077-5a12-8f08-141c8d72df2e",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "effort",
+        "action": "placement",
+        "value": "above",
+        "landmark": "shoulder",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "wrist",
+        "side": "both",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      1,
+      3,
+      4
+    ]
+  },
+  {
+    "id": "93f1ea07-219d-5c71-9c04-d8dd87eee5e7",
+    "facts": [
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "return",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      1,
+      2,
+      3,
+      7,
+      8,
+      9,
+      10
+    ]
+  },
+  {
+    "id": "c1ffbe62-8048-58f6-801a-bdc9c18095d8",
+    "facts": [
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "start",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "both",
+        "phase": "throughout",
+        "action": "placement",
+        "value": "behind",
+        "landmark": "body",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "hold",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "resist"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      3,
+      5
+    ]
+  },
+  {
+    "id": "b1e8710e-22ee-5633-ac22-5e048d4b677e",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "bar",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "left",
+        "phase": "effort",
+        "action": "travel",
+        "value": "toward_body",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "right",
+        "phase": "effort",
+        "action": "travel",
+        "value": "toward_body",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "avoid"
+      },
+      {
+        "actor": "body",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "both",
+        "phase": "start",
+        "action": "posture",
+        "value": "hanging",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      4
+    ]
+  },
+  {
+    "id": "c6094abe-7da5-5cd2-86f4-47530d207f67",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "posture",
+        "value": "hanging",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "hanging",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      4,
+      5,
+      6
+    ]
+  },
+  {
+    "id": "8a32e318-7a11-50b3-9524-4363cd5c5862",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "support",
+        "value": "rack",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "single",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "throughout",
+        "action": "placement",
+        "value": "front",
+        "landmark": "foot",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "resist"
+      }
+    ],
+    "conflicts": [],
+    "status": "NO_CONFLICT_FOUND"
+  },
+  {
+    "id": "2e6a2020-5874-5349-aa2b-b17900764e71",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "support",
+        "value": "rack",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "support",
+        "value": "free",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "start",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "start",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "body support during throughout — perform rack vs perform free."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": "943a06ba-b7b1-5cc2-84a5-3efaf82d6d62",
+    "facts": [
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      3,
+      4
+    ]
+  },
+  {
+    "id": "adc07439-cc5e-5110-a9ea-fb72566a7cb4",
+    "facts": [
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "start",
+        "action": "grip",
+        "value": "neutral",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "rings",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      2,
+      3,
+      4,
+      6,
+      8
+    ]
+  },
+  {
+    "id": "11c1f9a1-7d6a-5c1d-819d-6b21acbc75fa",
+    "facts": [
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "hold",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "hold",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "load",
+        "value": "bodyweight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "rotate_in",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "return",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      2,
+      9
+    ]
+  },
+  {
+    "id": "01704421-744f-5236-a645-a636bb6f11cd",
+    "facts": [
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "upper_back",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "unknown",
+        "action": "support",
+        "value": "rings",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "avoid"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "hold",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "resist"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "hold",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "resist"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      3,
+      5,
+      7
+    ]
+  },
+  {
+    "id": "4904d033-8b83-56d2-847f-aee0292cc01a",
+    "facts": [
+      {
+        "actor": "pelvis",
+        "side": "both",
+        "phase": "start",
+        "action": "support",
+        "value": "seat",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "both",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "seated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "load",
+        "value": "machine",
+        "landmark": "none",
+        "mode": "resist"
+      },
+      {
+        "actor": "leg",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      6
+    ]
+  },
+  {
+    "id": "c2a3ca06-77ff-555b-aba8-54b6170da9a8",
+    "facts": [
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "effort",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "both hip joint during effort — perform extend vs perform flex.",
+      "both knee joint during effort — perform extend vs perform flex."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      0,
+      1,
+      4,
+      10,
+      11
+    ]
+  },
+  {
+    "id": "217276ff-8702-5840-9b16-1bbd6b4212a6",
+    "facts": [
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "throughout",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "single",
+        "phase": "throughout",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "start",
+        "action": "placement",
+        "value": "below",
+        "landmark": "shoulder",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "unknown",
+        "phase": "return",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "elbow joint during effort — perform extend vs perform flex."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      2
+    ]
+  },
+  {
+    "id": "be45cd19-3a9f-52bc-9ed2-ee77b265b00e",
+    "facts": [
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "single",
+        "phase": "throughout",
+        "action": "support",
+        "value": "thigh",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "start",
+        "action": "placement",
+        "value": "below",
+        "landmark": "hand",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "avoid"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "return",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "single",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "single",
+        "phase": "return",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "single",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "single elbow joint during return — perform extend vs perform flex."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      1,
+      4,
+      5,
+      7,
+      13
+    ]
+  },
+  {
+    "id": "c1df81f8-bf1c-50fa-b8ef-58b89f73756a",
+    "facts": [
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "start",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "start",
+        "action": "placement",
+        "value": "front",
+        "landmark": "chest",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "start",
+        "action": "placement",
+        "value": "above",
+        "landmark": "chest",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "single",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "upper_back",
+        "side": "single",
+        "phase": "effort",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "effort",
+        "action": "placement",
+        "value": "above",
+        "landmark": "chest",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "return",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      1
+    ]
+  },
+  {
+    "id": "f416c35d-2a14-5d82-9c5a-bade119322ff",
+    "facts": [
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "placement",
+        "value": "front",
+        "landmark": "chest",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "start",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "left",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "left",
+        "phase": "return",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "dorsiflex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      3
+    ]
+  },
+  {
+    "id": "e54700ac-2c9c-527d-98a7-43badb4def4d",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "start",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "single",
+        "phase": "effort",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "abduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "return",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      1,
+      2,
+      3,
+      6
+    ]
+  },
+  {
+    "id": "188b05fb-8814-53d9-accd-a39d5fec342c",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "hold",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "hold",
+        "action": "load",
+        "value": "free_weight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "hold",
+        "action": "angle",
+        "value": "bent",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "single",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "resist"
+      }
+    ],
+    "conflicts": [
+      "single hip travel during effort — perform backward vs perform forward."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      5,
+      6
+    ]
+  },
+  {
+    "id": "624cc392-9b7d-5989-8e3a-0880693fd1ca",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "support",
+        "value": "bench",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "single",
+        "phase": "hold",
+        "action": "grip",
+        "value": "supinated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "hold",
+        "action": "load",
+        "value": "free_weight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "start",
+        "action": "placement",
+        "value": "front",
+        "landmark": "chest",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "toward_body",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "single",
+        "phase": "return",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "rotate_in",
+        "landmark": "none",
+        "mode": "avoid"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "adduct",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "elbow",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "NO_CONFLICT_FOUND"
+  },
+  {
+    "id": "4de8dd05-1a8c-5740-b684-3c86ee093210",
+    "facts": [
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "avoid"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "rotate_in",
+        "landmark": "none",
+        "mode": "avoid"
+      },
+      {
+        "actor": "leg",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      7
+    ]
+  },
+  {
+    "id": "98f8fb8c-9329-585e-b769-51633f72c5e1",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "single",
+        "phase": "unknown",
+        "action": "posture",
+        "value": "seated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "pedals",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "plantarflex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      2
+    ]
+  },
+  {
+    "id": "13598438-3e25-5fc2-9243-82dcb0826cb4",
+    "facts": [
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "plantarflex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "both knee joint during throughout — perform extend vs perform flex."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      0,
+      1,
+      2
+    ]
+  },
+  {
+    "id": "d9322510-a50d-5b49-91c0-2957f4d389b3",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "start",
+        "action": "support",
+        "value": "pedals",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "unknown",
+        "action": "grip",
+        "value": "pronated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "plantarflex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      1,
+      2,
+      3,
+      6
+    ]
+  },
+  {
+    "id": "549e7d5e-3889-5d54-b870-aee34597bf55",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "unknown",
+        "action": "support",
+        "value": "pedals",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "unknown",
+        "action": "grip",
+        "value": "neutral",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "unknown",
+        "action": "travel",
+        "value": "clockwise",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "unknown",
+        "action": "travel",
+        "value": "counterclockwise",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "plantarflex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      7
+    ]
+  },
+  {
+    "id": "10cfa317-b076-5ad9-8502-9ee24756eb79",
+    "facts": [],
+    "conflicts": [],
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "43f3286d-584b-548a-9658-92b1c3cdec33",
+    "facts": [
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "unknown",
+        "action": "grip",
+        "value": "neutral",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "return",
+        "action": "posture",
+        "value": "seated",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "both",
+        "phase": "unknown",
+        "action": "travel",
+        "value": "clockwise",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "both",
+        "phase": "unknown",
+        "action": "travel",
+        "value": "counterclockwise",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "both",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "plantarflex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      6
+    ]
+  },
+  {
+    "id": "32046cee-9942-59f1-abfc-2a162abe6056",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "pedals",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "throughout",
+        "action": "grip",
+        "value": "neutral",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "travel",
+        "value": "clockwise",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "plantarflex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      3,
+      10
+    ]
+  },
+  {
+    "id": "ff2d69e1-3597-5a60-ae32-fce91953f87a",
+    "facts": [
+      {
+        "actor": "leg",
+        "side": "unknown",
+        "phase": "start",
+        "action": "support",
+        "value": "pedals",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "plantarflex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "dorsiflex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "hip joint during effort — perform extend vs perform flex.",
+      "knee joint during effort — perform extend vs perform flex.",
+      "ankle joint during effort — perform plantarflex vs perform dorsiflex."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      1,
+      4,
+      5
+    ]
+  },
+  {
+    "id": "88a65600-ccbc-5ae4-86dd-7464f345eb86",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "pedals",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "both",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "plantarflex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [
+      "both hip joint during throughout — perform flex vs perform extend.",
+      "both knee joint during throughout — perform flex vs perform extend."
+    ],
+    "status": "REVIEW",
+    "rejectedFactIndices": [
+      0,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "36489861-eb56-5904-9f07-4f3b8b4dd707",
+    "facts": [
+      {
+        "actor": "trunk",
+        "side": "single",
+        "phase": "throughout",
+        "action": "load",
+        "value": "worn",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "upper_back",
+        "side": "unknown",
+        "phase": "start",
+        "action": "posture",
+        "value": "kneeling",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "start",
+        "action": "support",
+        "value": "knee",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "unknown",
+        "phase": "start",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "start",
+        "action": "placement",
+        "value": "front",
+        "landmark": "shoulder",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "start",
+        "action": "placement",
+        "value": "below",
+        "landmark": "hip",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "rotate_in",
+        "landmark": "none",
+        "mode": "resist"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "rotate_in",
+        "landmark": "none",
+        "mode": "resist"
+      },
+      {
+        "actor": "shoulder",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "single",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      6,
+      7
+    ]
+  },
+  {
+    "id": "4c4daf5a-cf93-54e5-b580-cdb382f1516a",
+    "facts": [
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "load",
+        "value": "worn",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "start",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "effort",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "effort",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "return",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "return",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "return",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "joint",
+        "value": "rotate_in",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      4
+    ]
+  },
+  {
+    "id": "b1680807-5aa7-5156-9725-65feb4fd16ec",
+    "facts": [
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "supine",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "placement",
+        "value": "front",
+        "landmark": "trunk",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "start",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "start",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "effort",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "resist"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "both",
+        "phase": "effort",
+        "action": "angle",
+        "value": "bent",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      4,
+      5,
+      12
+    ]
+  },
+  {
+    "id": "1e29773e-8611-5858-8af5-d914d4ca276f",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "load",
+        "value": "worn",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "lateral",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "arm",
+        "side": "both",
+        "phase": "effort",
+        "action": "travel",
+        "value": "up",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "return",
+        "action": "travel",
+        "value": "inward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "return",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      2,
+      3,
+      7
+    ]
+  },
+  {
+    "id": "e73a053a-fb8b-522b-9861-7001de855cd9",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "start",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "load",
+        "value": "worn",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "single",
+        "phase": "return",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "return",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "dorsiflex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "unknown",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      2
+    ]
+  },
+  {
+    "id": "b650b6a4-5987-5e8a-9de2-018096285d1e",
+    "facts": [
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "start",
+        "action": "placement",
+        "value": "above",
+        "landmark": "hand",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "load",
+        "value": "worn",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "single",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0
+    ]
+  },
+  {
+    "id": "b48fe14e-8a86-5837-9d90-d20007b0704b",
+    "facts": [
+      {
+        "actor": "forearm",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hand",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "both",
+        "phase": "throughout",
+        "action": "load",
+        "value": "worn",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "leg",
+        "side": "unknown",
+        "phase": "hold",
+        "action": "angle",
+        "value": "straight",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      2,
+      4,
+      8,
+      10
+    ]
+  },
+  {
+    "id": "dd463be7-9d0c-54b4-bf68-a2c8ba1e7034",
+    "facts": [
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "support",
+        "value": "free",
+        "landmark": "none",
+        "mode": "resist"
+      },
+      {
+        "actor": "elbow",
+        "side": "both",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "shoulder",
+        "side": "both",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "trunk",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "prone",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      9
+    ]
+  },
+  {
+    "id": "c9291ec5-393a-5785-bc3c-81aa796e5639",
+    "facts": [
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "throughout",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "load",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "load",
+        "value": "free_weight",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "down",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "pelvis",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "backward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "travel",
+        "value": "forward",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "effort",
+        "action": "joint",
+        "value": "flex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "foot",
+        "side": "both",
+        "phase": "return",
+        "action": "support",
+        "value": "floor",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "hip",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "knee",
+        "side": "unknown",
+        "phase": "return",
+        "action": "joint",
+        "value": "extend",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      2,
+      3
+    ]
+  },
+  {
+    "id": "f873e2e4-cc06-5247-a4b8-c9b7e69ef458",
+    "facts": [
+      {
+        "actor": "body",
+        "side": "unknown",
+        "phase": "throughout",
+        "action": "posture",
+        "value": "standing",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "both",
+        "phase": "effort",
+        "action": "joint",
+        "value": "plantarflex",
+        "landmark": "none",
+        "mode": "perform"
+      },
+      {
+        "actor": "ankle",
+        "side": "both",
+        "phase": "return",
+        "action": "joint",
+        "value": "plantarflex",
+        "landmark": "none",
+        "mode": "perform"
+      }
+    ],
+    "conflicts": [],
+    "status": "PARTIAL",
+    "rejectedFactIndices": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      7
+    ]
+  }
+]

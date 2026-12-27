@@ -1,0 +1,56 @@
+{
+  "definitions": [
+    {
+    "candidateId": "CANDIDATE_1",
+    "definition": {
+    "name": "Dumbbell Single-Arm Floor Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "exerciseCategory": null,
+    "muscleGroups": ["FRONT_CHEST", "FRONT_TRICEPS"],
+    "secondaryMuscleGroups": ["FRONT_DELTOIDS"]
+    }
+    },
+    {
+    "candidateId": "CANDIDATE_2",
+    "definition": {
+    "name": "Dumbbell Single-Arm Hang Snatch",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "exerciseCategory": null,
+    "muscleGroups": ["FRONT_QUADRICEPS", "BACK_GLUTEAL", "FRONT_DELTOIDS"],
+    "secondaryMuscleGroups": ["BACK_HAMSTRING", "BACK_TRAPEZIUS", "FRONT_ABS"]
+    }
+    },
+    {
+    "candidateId": "CANDIDATE_3",
+    "definition": {
+    "name": "Dumbbell Single-Arm Lateral Raise",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "exerciseCategory": null,
+    "muscleGroups": ["FRONT_DELTOIDS"],
+    "secondaryMuscleGroups": ["FRONT_TRAPEZIUS"]
+    }
+    },
+    {
+    "candidateId": "CANDIDATE_4",
+    "definition": {
+    "name": "Dumbbell Single-Arm Overhead Press",
+    "exerciseType": "WEIGHT",
+    "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+    "bodyWeightPercentage": null,
+    "requiredAccessoryEquipmentIds": [],
+    "exerciseCategory": null,
+    "muscleGroups": ["FRONT_DELTOIDS"],
+    "secondaryMuscleGroups": ["FRONT_TRICEPS"]
+    }
+    }
+  ]
+}

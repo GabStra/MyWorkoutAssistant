@@ -1,0 +1,12 @@
+{
+  "M0": {
+    "shoulder_first": "flex",
+    "shoulder_return": "extend",
+    "elbow_first": "extend",
+    "elbow_return": "flex",
+    "hip_first": "hold",
+    "hip_return": "hold",
+    "knee_first": "hold",
+    "knee_return": "hold"
+  }
+}

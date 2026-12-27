@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "support",
+    "reason": "Torso is braced on the bench during a hip hinge, making it hip extension from a supported position rather than a freestanding good morning; bench support changes the movement's demand."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M4": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M5": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M6": {
+    "issue": "target",
+    "reason": "Bulgarian split squat rear foot on bench: glutes and quads are primary, but hamstrings listed as stabilizers are not substantial here; okay."
+  },
+  "M7": {
+    "issue": "none",
+    "reason": ""
+  }
+}

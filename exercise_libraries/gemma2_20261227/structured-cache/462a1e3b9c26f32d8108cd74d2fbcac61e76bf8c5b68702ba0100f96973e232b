@@ -1,0 +1,10 @@
+{
+  "facts": [
+    ["body", "unknown", "throughout", "posture", "standing", "none", "perform"],
+    ["arm", "both", "throughout", "placement", "outside", "trunk", "perform"],
+    ["elbow", "both", "hold", "angle", "bent", "none", "perform"],
+    ["elbow", "unknown", "effort", "joint", "flex", "none", "perform"],
+    ["elbow", "unknown", "effort", "joint", "flex", "none", "resist"],
+    ["elbow", "both", "hold", "joint", "extend", "none", "avoid"]
+  ]
+}

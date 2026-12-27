@@ -1,0 +1,58 @@
+{
+  "M0": {
+    "position": "hanging",
+    "elbows": "straight",
+    "contacts": ["fixed_hang_bar"],
+    "phases": [
+      {
+        "position": "hanging",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["upper_back", "biceps", "forearm", "abs"],
+        "braces": ["trapezius"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "hanging",
+    "elbows": "straight",
+    "contacts": ["fixed_hang_bar"],
+    "phases": [
+      {
+        "position": "hanging",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["upper_back", "biceps", "forearm", "abs"],
+        "braces": ["trapezius"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["rack"],
+    "phases": [
+      {
+        "position": "squat",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal", "hamstring"],
+        "braces": ["abs", "obliques"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "split",
+    "elbows": "bent",
+    "contacts": ["rack"],
+    "phases": [
+      {
+        "position": "split",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal", "hamstring"],
+        "braces": ["abs", "obliques"]
+      }
+    ]
+  }
+}

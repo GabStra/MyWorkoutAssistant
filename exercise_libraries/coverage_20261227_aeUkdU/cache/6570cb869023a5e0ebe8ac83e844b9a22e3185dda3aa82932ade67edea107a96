@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "family": "vertical pull",
+    "patterns": ["vertical_pull"],
+    "planes": ["sagittal"],
+    "focus": ["back"],
+    "stabilizers": ["shoulders", "forearms", "biceps"],
+    "jointAction": "Shoulder extension and elbow flexion.",
+    "setupCue": "Sit on an inclined bench gripping the cable handle with one hand overhead and the pulley high.",
+    "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+    "commonMistake": "Pulling with the biceps instead of driving the elbow down and letting the shoulder blade move.",
+    "progression": ["load", "reps", "leverage", "range_of_motion"]
+  }
+}

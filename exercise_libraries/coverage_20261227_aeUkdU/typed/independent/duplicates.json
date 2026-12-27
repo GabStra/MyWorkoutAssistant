@@ -1,0 +1,581 @@
+[
+  {
+    "id": "97a1c991-64bd-53ec-8755-4795c9f6bcc6",
+    "n": 163,
+    "primary": null,
+    "name": "Ab Wheel Kneeling Rollout",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Ab Wheel"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [
+      "FRONT_OBLIQUES"
+    ],
+    "percentage": 50.0,
+    "setupCue": "Kneel on the floor, grip the ab wheel handles, and set the wheel under the shoulders.",
+    "executionCue": "Brace the trunk and roll the wheel forward while keeping the hips and spine aligned, then pull back.",
+    "jointAction": "Shoulder flexion with controlled trunk extension, then shoulder extension with trunk flexion.",
+    "laterality": "bilateral",
+    "demands": [
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "extension",
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "PASS",
+    "flags": [],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same kneeling wheel rollout as 160, with no distinct range or support.",
+    "duplicateOf": 160,
+    "duplicateName": "Ab Wheel Rollout",
+    "initialReview": {
+      "n": 163,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "Same kneeling wheel rollout as 160, with no distinct range or support.",
+      "duplicateOf": 160
+    }
+  },
+  {
+    "id": "2b2234dd-ffe4-58f5-af99-8d926be53417",
+    "n": 58,
+    "primary": "Barbell",
+    "name": "Barbell Hack Squat",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand over bar, hinge to grip, set bar behind legs before lifting.",
+    "executionCue": "Drive through feet and extend knees and hips together while keeping bar close.",
+    "laterality": "bilateral",
+    "demands": [
+      "axial_loading",
+      "grip"
+    ],
+    "preparation": "floor",
+    "patterns": [
+      "squat"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "PASS",
+    "flags": [],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "The same behind-the-legs bar position and simultaneous hip and knee drive appear in 219. No distinct execution is cued.",
+    "duplicateOf": 219,
+    "duplicateName": "Barbell Behind-the-Back Deadlift",
+    "initialReview": {
+      "n": 58,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "The same behind-the-legs bar position and simultaneous hip and knee drive appear in 219. No distinct execution is cued.",
+      "duplicateOf": 219
+    }
+  },
+  {
+    "id": "15a53b3d-c557-5d39-bf67-5ef6d219f33d",
+    "n": 30,
+    "primary": null,
+    "name": "Bodyweight Inverted Row",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Rings",
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS",
+      "BACK_FOREARM"
+    ],
+    "percentage": 65.0,
+    "setupCue": "Set rings at chest height and hang beneath with body straight",
+    "executionCue": "Pull chest to rings by retracting shoulder blades and bending elbows",
+    "jointAction": "Shoulder extension and elbow flexion",
+    "laterality": "bilateral",
+    "demands": [
+      "grip"
+    ],
+    "support": "suspended",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "PASS",
+    "flags": [],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same chest-height ring row as 161. Rack support for suspension is also unverified.",
+    "duplicateOf": 161,
+    "duplicateName": "Ring Row",
+    "initialReview": {
+      "n": 30,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "Same chest-height ring row as 161. Rack support for suspension is also unverified.",
+      "duplicateOf": 161
+    }
+  },
+  {
+    "id": "9cbf46b1-8fa3-5d11-a8e7-affbf201de12",
+    "n": 172,
+    "primary": "Cable",
+    "name": "Cable Kickback",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Attach ankle strap, face cable, brace trunk and hold support.",
+    "executionCue": "Drive thigh back by squeezing glute, keep pelvis neutral, avoid arching.",
+    "jointAction": "hip extension",
+    "laterality": "unilateral",
+    "support": "standing_supported",
+    "patterns": [
+      "hinge",
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap."
+    ],
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The required ankle strap is missing. This also repeats the same hip extension as Cable Glute Kickback.",
+    "duplicateOf": 61,
+    "duplicateName": "Cable Glute Kickback",
+    "initialReview": {
+      "n": 172,
+      "verdict": "issue",
+      "category": "equipment",
+      "reason": "The required ankle strap is missing. This also repeats the same hip extension as Cable Glute Kickback.",
+      "duplicateOf": 61
+    }
+  },
+  {
+    "id": "a3d833dc-87a4-5a24-9b7c-86b8a58eddba",
+    "n": 179,
+    "primary": "Cable",
+    "name": "Cable Reverse Rope Pushdown",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_TRICEPS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Attach rope to high pulley, face stack, elbows tucked at sides.",
+    "executionCue": "Extend elbows fully, split rope ends at bottom, return controlled.",
+    "jointAction": "Elbow extends against cable resistance.",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation",
+      "extension"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "PASS",
+    "flags": [],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "The rope grip and elbow extension repeat the standard rope pushdown. The cue does not specify a reversed grip.",
+    "duplicateOf": 50,
+    "duplicateName": "Cable Rope Pushdown",
+    "initialReview": {
+      "n": 179,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "The setup and rope separation describe the ordinary rope pushdown. Nothing reverses the grip or motion.",
+      "duplicateOf": 50
+    }
+  },
+  {
+    "id": "10601db6-7156-508e-a9a9-779a94f5143f",
+    "n": 22,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Hip Hinge",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_HAMSTRING",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Stand with feet hip-width, hold dumbbells in front of thighs, knees slightly bent.",
+    "executionCue": "Push hips back, hinge torso forward with neutral spine, then drive hips forward to stand.",
+    "laterality": "bilateral",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "PASS",
+    "flags": [],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same paired thigh-level start, soft knees, hips back and return as the Romanian deadlift in 48.",
+    "duplicateOf": 48,
+    "duplicateName": "Dumbbell Romanian Deadlift",
+    "initialReview": {
+      "n": 22,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "Same paired thigh-level start, soft knees, hips back and return as the Romanian deadlift in 48.",
+      "duplicateOf": 48
+    }
+  },
+  {
+    "id": "cddcb764-d4f9-5537-826d-53cc38d75ec6",
+    "n": 241,
+    "primary": "Dumbbell Pair",
+    "name": "Dumbbell Reverse Fly",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_DELTOIDS",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondary": [
+      "BACK_UPPER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Hinge at the hips with a flat back, holding dumbbells below the shoulders.",
+    "executionCue": "Raise the dumbbells out to the sides, leading with the elbows, then lower under control.",
+    "jointAction": "Abduct and horizontally extend the shoulders with the elbows slightly bent.",
+    "laterality": "bilateral",
+    "support": "standing_supported",
+    "planes": [
+      "transverse"
+    ],
+    "validator": "PASS",
+    "flags": [],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same hinged trunk, hanging pair and elbow-led outward sweep as the rear delt fly in 8.",
+    "duplicateOf": 8,
+    "duplicateName": "Dumbbell Rear Delt Fly",
+    "initialReview": {
+      "n": 241,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "Same hinged trunk, hanging pair and elbow-led outward sweep as the rear delt fly in 8.",
+      "duplicateOf": 8
+    }
+  },
+  {
+    "id": "b25de66d-1a21-5184-b68a-976ba1fcdcde",
+    "n": 199,
+    "primary": null,
+    "name": "Rack Australian Pull-Up",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondary": [
+      "FRONT_BICEPS",
+      "BACK_DELTOIDS"
+    ],
+    "percentage": 65.0,
+    "setupCue": "Set a bar on the squat rack at a height where hanging arms can grip it with the body inclined underneath",
+    "executionCue": "Pull the chest toward the bar by driving elbows back and squeezing shoulder blades, then lower under control",
+    "jointAction": "Scapular retraction and elbow flexion pulling the chest toward the bar",
+    "laterality": "bilateral",
+    "support": "suspended",
+    "preparation": "rack",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "transverse",
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same inclined under-bar rack row as 145, also requiring an unlinked bar.",
+    "duplicateOf": 145,
+    "duplicateName": "Rack Incline Row",
+    "initialReview": {
+      "n": 199,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "Same inclined under-bar rack row as 145, also requiring an unlinked bar.",
+      "duplicateOf": 145
+    }
+  },
+  {
+    "id": "59040a2d-3620-5e34-9316-702e8e5b6b04",
+    "n": 103,
+    "primary": null,
+    "name": "Ring Inverted Row",
+    "tracking": "BODY_WEIGHT",
+    "accessories": [
+      "Rings",
+      "Pull-Up Station"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS",
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": 55.0,
+    "setupCue": "Hang rings from the pull-up bar at a height allowing straight-arm hang with feet supported; grip rings with palms facing each other.",
+    "executionCue": "Pull chest toward rings by driving elbows back, then lower under control.",
+    "jointAction": "Shoulder extension with elbow flexion and scapular retraction.",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "PASS",
+    "flags": [],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same feet-supported chest-to-rings row as 161. Specifying an anchor does not change the movement.",
+    "duplicateOf": 161,
+    "duplicateName": "Ring Row",
+    "initialReview": {
+      "n": 103,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "Same feet-supported chest-to-rings row as 161. Specifying an anchor does not change the movement.",
+      "duplicateOf": 161
+    }
+  },
+  {
+    "id": "4d9e465f-8000-5035-a09e-8c0cf5c8213e",
+    "n": 85,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Bench Lunge",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Wear the weighted vest securely; stand facing away from a flat or incline bench with feet hip-width apart.",
+    "executionCue": "Step back into a lunge until the rear knee lowers toward the floor, then press through the front heel to return.",
+    "laterality": "unilateral",
+    "demands": [
+      "balance"
+    ],
+    "support": "unsupported",
+    "patterns": [
+      "lunge"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "PASS",
+    "flags": [],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "The bench has no role in the reverse lunge described in 82.",
+    "duplicateOf": 82,
+    "duplicateName": "Weighted Vest Reverse Lunge",
+    "initialReview": {
+      "n": 85,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "The bench has no role in the reverse lunge described in 82.",
+      "duplicateOf": 82
+    }
+  },
+  {
+    "id": "b06dd97d-a2b3-507c-aa17-70dee2df7e66",
+    "n": 195,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Ring Dip Hold",
+    "tracking": "COUNTDOWN",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "BACK_TRICEPS",
+      "FRONT_DELTOIDS"
+    ],
+    "percentage": null,
+    "setupCue": "Hang from rings with arms locked out, shoulders depressed, and body steady.",
+    "executionCue": "Press down through rings, keep shoulders depressed, and hold position steady.",
+    "jointAction": "Isometric shoulder extension and elbow extension hold",
+    "laterality": "bilateral",
+    "support": "suspended",
+    "patterns": [
+      "isometric"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "PASS",
+    "flags": [],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Locked-arm downward ring support repeats 15. Calling the start a hang conflicts with that support.",
+    "duplicateOf": 15,
+    "duplicateName": "Weighted Vest Ring Support Hold",
+    "initialReview": {
+      "n": 195,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "Locked-arm downward ring support repeats 15. Calling the start a hang conflicts with that support.",
+      "duplicateOf": 15
+    }
+  },
+  {
+    "id": "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+    "n": 233,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Ring Inverted Row",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS",
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Hold rings with body straight and heels on floor, arms extended.",
+    "executionCue": "Pull chest to rings by driving elbows back, then lower with control.",
+    "jointAction": "Horizontally pull body toward rings with elbow flexion and shoulder extension.",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "suspended",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "transverse"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Confirm resistance from the wearable through torso motion or bracing"
+    ],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same weighted, feet-supported straight-body ring pull as the weighted ring row. No distinct load or contact is described.",
+    "duplicateOf": 125,
+    "duplicateName": "Weighted Vest Ring Row",
+    "initialReview": {
+      "n": 233,
+      "verdict": "ok",
+      "category": "none",
+      "reason": "Heels grounded and body straight permit an inverted ring row under vest load.",
+      "duplicateOf": null
+    }
+  },
+  {
+    "id": "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+    "n": 185,
+    "primary": "Weight Vest",
+    "name": "Weighted Vest Squat Rack Row",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Squat Rack"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Set the bar at an appropriate height, grip it, and position the body underneath.",
+    "executionCue": "Keep the body rigid and pull the chest to the bar, squeezing the shoulder blades together.",
+    "jointAction": "Elbow flexion and shoulder extension, drawing the body toward the bar.",
+    "laterality": "bilateral",
+    "demands": [
+      "axial_loading",
+      "grip",
+      "unsupported_trunk"
+    ],
+    "preparation": "hanging",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "sagittal"
+    ],
+    "validator": "REVIEW",
+    "flags": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same vested under-bar row as 271 with the same missing bar.",
+    "duplicateOf": 271,
+    "duplicateName": "Weighted Vest Inverted Row",
+    "initialReview": {
+      "n": 185,
+      "verdict": "issue",
+      "category": "duplicate",
+      "reason": "Same vested under-bar row as 271 with the same missing bar.",
+      "duplicateOf": 271
+    }
+  }
+]

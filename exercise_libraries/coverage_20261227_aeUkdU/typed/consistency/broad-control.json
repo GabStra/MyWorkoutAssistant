@@ -1,0 +1,2299 @@
+{
+  "934e16a1-e121-5388-928a-4803789347cd": {
+    "initial": {
+      "issue": "none",
+      "reason": "Ab wheel rollout setup and execution describe a bodyweight rolling movement in the sagittal plane supported on the floor, with core resistance to lumbar extension matching the listed tracking and muscles."
+    },
+    "verification": null
+  },
+  "9824bb25-4674-5fb4-a449-3b5ff017d71c": {
+    "initial": {
+      "issue": "none",
+      "reason": "Barbell back squat setup and execution describe a racked, loadable barbell squat with hip and knee flexion/extension, matching the weighted tracking, primary muscles, rack preparation, and axial loading."
+    },
+    "verification": null
+  },
+  "b911b17e-b35e-5cdc-95e6-2536adddfa19": {
+    "initial": {
+      "issue": "none",
+      "reason": "Barbell bench press setup and execution describe a racked barbell press from a flat bench with chest pressing and elbow extension, matching the weighted tracking, chest-focused primary muscle, bench support, and rack preparation."
+    },
+    "verification": null
+  },
+  "4acc0dbc-aef9-54c6-ace5-e14973a106cc": {
+    "initial": {
+      "issue": "none",
+      "reason": "Barbell bent-over row setup and execution describe a hinged, unsupported-trunk horizontal pull with elbow flexion, matching the weighted tracking, back-focused primary muscles, grip and unsupported-trunk demands."
+    },
+    "verification": null
+  },
+  "d2f5ed9b-a431-5d5f-9ccd-917543f5b277": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "dbeece2c-d785-5ac3-b533-da8fc60f4272": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "bee658cf-bfbd-5e54-982f-df4b21d4ca1d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "fa20e3a3-6916-5671-ba6b-d3a529bfc10b": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "fbb1f857-0075-579f-b3ca-40d2e0b61074": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f14e5087-0426-5c89-a7e4-4cdf8c1f621e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "70ae5c6f-6f53-5ee6-9574-400d761215d5": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "998c5861-389f-5531-8d0b-8dc7ecf7c489": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "5f8bb498-037e-5632-868e-5cebb621e90f": {
+    "initial": {
+      "issue": "none",
+      "reason": "Hip extension with stable knee flexion and trunk matches the setup and execution; barbell and bench support a hip thrust, and the listed glute, hamstring, quadriceps, and stabilizer roles are consistent."
+    },
+    "verification": null
+  },
+  "7f8202c0-d04f-525b-b716-865d9bdcf917": {
+    "initial": {
+      "issue": "none",
+      "reason": "Shoulder flexion with elbow extension and trunk stabilization matches the overhead press setup and execution; the rack is preparation-only, standing support is available, and the listed deltoid, triceps, trapezius, chest, and stabilizer roles are consistent."
+    },
+    "verification": null
+  },
+  "58516bb6-07fc-57d8-8a85-ae936c6dd9e3": {
+    "initial": {
+      "issue": "none",
+      "reason": "Elbow extension from a flexed elbow with the shoulder held in flexion matches the overhead triceps extension setup and execution; the barbell is loadable and the triceps are appropriate primary muscles."
+    },
+    "verification": null
+  },
+  "31183b65-b279-5f43-98b0-a227577358d9": {
+    "initial": {
+      "issue": "none",
+      "reason": "Shoulder extension and adduction with elbow flexion while the trunk stays rigid matches the Pendlay row setup and controlled lowering to the floor; the barbell is loadable and the listed upper-back, trapezius, deltoid, lower-back, biceps, and stabilizer roles are consistent."
+    },
+    "verification": null
+  },
+  "f5bec4e0-66e3-5b87-a190-63a5f1fd7f26": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "90da64a3-1b19-5e67-a9f9-67e5b5f2369a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "cdc19ba6-2add-546f-a905-8c7696a4c983": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b599acd6-5d6f-537d-908f-88d8b45cd7d1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "58ba812c-e4d1-53a8-83f9-9e52e4fcec41": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "The setup places a loadable barbell in the hands while the execution uses only scapular protraction; the protocol never states how the barbell's external load is applied, and its weight cannot load scapular protraction as described."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "74dc1894-4fef-5e50-af9f-67793ccf8570": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "The setup holds a loadable barbell with both hands while the execution uses only scapular retraction; no field explains how the external load is transmitted, and it cannot load that motion as described."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The execution cue does not require shoulder flexion/extension; with elbows kept straight and arms reaching forward during a hinge, the hands can stay fixed as the scapulae retract, so the barbell is moved or resisted through the scapular motion. Holding the load with both hands provides resistance, and no contradiction is forced by the record."
+    }
+  },
+  "506b62f3-e396-5a2d-922e-f07b70e5aa1a": {
+    "initial": {
+      "issue": "tracking",
+      "reason": "Tracking is WEIGHT, but the setup has the lifter holding the barbell rather than placing it on the body, and the execution does not say the bar is tracked on the body; the barbell's weight is carried through the hands."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The claim does not establish an unavoidable tracking conflict. WEIGHT tracking is compatible with the loaded barbell being moved by the hands through a loaded shoulder elevation; the record does not say the bar must be supported on the body. The setup and execution describe a loaded barbell held in front of the thighs and lifted via the shoulders, which is an ordinary interpretation consistent with WEIGHT tracking. The hand-carried load and forearm involvement are already reflected by the barbell gear, grip demand, and forearm secondary muscles, so no contradiction follows as written."
+    }
+  },
+  "a86b8a15-b4ed-533f-9036-6f806311ce5e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "adc03ae9-cd11-557f-99ce-2fce11b7127a": {
+    "initial": {
+      "issue": "none",
+      "reason": "Setup and execution describe a loaded split squat; unilateral sagittal lunge/squat pattern, hip and knee flexion to extension, front-leg quad and back-leg glute demand, and rack setup are consistent."
+    },
+    "verification": null
+  },
+  "182021c3-1836-5cce-967e-71b9751c9650": {
+    "initial": {
+      "issue": "none",
+      "reason": "Standing bilateral calf raise uses a loadable barbell held in front, ankle plantar flexion during heel raise, and calf primary targets; no required support or conflicting movement field is present."
+    },
+    "verification": null
+  },
+  "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e": {
+    "initial": {
+      "issue": "none",
+      "reason": "Floor-supported bilateral barbell hinge with near-straight knees and hip flexion/extension matches stiff-legged deadlift, posterior-chain targets, and sagittal setup/execution."
+    },
+    "verification": null
+  },
+  "d9825f9b-66ef-5df6-ae02-efefb9cff7d3": {
+    "initial": {
+      "issue": "none",
+      "reason": "Wide-stance floor deadlift with inside-knee grip and simultaneous hip/knee extension is consistent with sumo deadlift, glute/quad/lower-back emphasis, and axial plus grip demands."
+    },
+    "verification": null
+  },
+  "a10b4ab0-b575-5da6-967f-ebbc922689d1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "01de508d-7faf-5403-99cc-8fc086177f78": {
+    "initial": {
+      "issue": "support",
+      "reason": "Setup says to stand with one hand lightly on rings, but no support field or required support is declared; rings are listed as gear, so this is not a contradiction."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "47a1c4ee-e362-5222-ab74-9d758bd253e2": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "fb0a6a9c-be63-59d5-aab7-4fffb19142ef": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "fe87940d-089b-522a-a1a7-f79adea03b9c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0179f897-318a-5214-8c75-e9b24220a9b4": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "cb202f6e-d576-5427-9e53-a92144eb2f23": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "564be8b9-baad-5317-96d9-51491da6a30a": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "Setup specifies a low pulley, but the cable gear lists HIGH_PULLEY and not LOW_PULLEY; the stated resistance cannot be delivered as described."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The gear lists ADJUSTABLE_PULLEY, and a high pulley with an adjustable pulley supports lowering the pulley to a low position. The description's low-pulley setup is therefore deliverable without adding equipment; HIGH_PULLEY is a capability tag, not a restriction to high-only routing."
+    }
+  },
+  "ff89aecc-e17d-5b3f-b7ad-a53355eeee6b": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "The setup places the pulley behind the lifter and the execution moves the load forward during shoulder horizontal adduction, which is not consistent with the stated cable resistance delivering that action from that position."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "2d0ce948-010a-5dd0-8707-14f069d8ca04": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "7ad867fc-5886-50c6-8c2c-5e7789f4ee56": {
+    "initial": {
+      "issue": "support",
+      "reason": "The description marks support as standing_supported while also listing unsupported_trunk, and no external support is identified for the standing setup; the cable itself is described only as a load source for the press."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The claim is not unavoidable. In a cable Pallof press the athlete stands side-on holding the cable while pressing it forward; the resistance cable provides an anti-rotation/anti-lateral-flexion challenge that the trunk must actively resist. 'standing_supported' can reasonably describe the standing exercise posture/stability provided by the lower body and the cable setup, while 'unsupported_trunk' can describe the trunk having no external lumbar/abdominal support while resisting the cable. These labels are not mutually exclusive: the standing stance supports the body globally, but the trunk itself remains unsupported against the rotational load. The record does not state that external support must be separate from the cable, so the asserted contradiction depends on an overly narrow interpretation."
+    }
+  },
+  "00246929-db01-5fa0-ab7d-fc8a6e6b8afe": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "8063b8b8-8dfe-59c6-ae4d-0f106354e9c9": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "254272fb-9ba6-5cca-9f7d-7c891c2d5752": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "7dcd11f0-f44e-5708-815d-3aab3a87dd66": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "cb8603cf-5e79-56b2-baf8-a0a84c43c2bf": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "4ef2bfaa-374b-549a-ad3f-31f4d35c4267": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "The setup says the pulley is low, but the standing calf raise raises the heel against resistance and the cable must pull upward from a low pulley; the load then assists rather than resists plantar flexion, so the stated cable load cannot deliver the intended resistance."
+    },
+    "verification": {
+      "issue": "resistance",
+      "reason": "As written, the low pulley and the standing single-leg calf raise conflict: pressing through the balls of the feet to raise the heels shortens the calf and requires resistance along the downward direction of heel lowering. A cable anchored low and held by both hands pulls generally upward on the body/hands, so it assists the upward motion rather than loading plantar flexion; the record supplies no alternate low-pulley routing or setup detail that would reverse that resistance."
+    }
+  },
+  "1ad5c7a9-c83c-53ae-bd15-6b6234addb00": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9b1d38d0-44f5-539b-8241-b0d3f64bf278": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6bdebd7e-b668-59fd-aefb-738074ef2264": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "dd9ad448-63e6-5a56-8441-2b8fa8473afd": {
+    "initial": {
+      "issue": "none",
+      "reason": "Flat bench, dumbbell pair, horizontal press, and shoulder horizontal adduction with elbow extension are consistent; bench is support for the movement and gear supports it."
+    },
+    "verification": null
+  },
+  "56ec9c75-419b-5755-b83f-6c138a85bdd7": {
+    "initial": {
+      "issue": "none",
+      "reason": "Bent-over row with dumbbells, hip hinge posture, sagittal rowing path, and unsupported trunk with floor preparation/standing setup are consistent; no required device is missing."
+    },
+    "verification": null
+  },
+  "8edbecee-2207-5eb1-b6ab-df0eef95a790": {
+    "initial": {
+      "issue": "none",
+      "reason": "Standing dumbbell biceps curl matches elbow flexion, sagittal plane, bilateral grip, and biceps target; no contradictory support or gear requirement."
+    },
+    "verification": null
+  },
+  "032e99d4-0e82-592c-af42-63a0f1fddff5": {
+    "initial": {
+      "issue": "none",
+      "reason": "Bulgarian split squat uses rear foot on flat bench, unilateral front-leg loading, sagittal hip/knee extension, and balance/trunk demands consistent with the setup and execution."
+    },
+    "verification": null
+  },
+  "9d6bcd5d-220f-561d-b6a5-acb6392b88a5": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "e9f62d19-2117-5486-afd6-61116f9d5f55": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0e792a6e-7a3e-52cf-a6a5-cde88a304715": {
+    "initial": {
+      "issue": "support",
+      "reason": "The setup/execution describe a standing walking carry with no support, but the movement is a loaded gait; balance is listed as a demand yet no support or gait training field grounds the alternating steps the joint-action cue requires."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "A farmer's carry is an unsupported loaded gait by definition; alternating steps are execution, not a separate support requirement. Balance being listed as a demand is consistent with the absence of support, and the joint-action cue's hip/knee cycling matches the described walk. No contradiction is unavoidable as written."
+    }
+  },
+  "bcfc90e3-a3c0-522d-a8d0-0577f32683ca": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "e46bb0b7-a697-5d42-b7a5-8f5b862a4878": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "34074cb4-7603-5c46-a1a2-32b248ea0e6c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "096eeeaa-50ce-574c-a1d5-45e0b89bb5a6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f34c6c15-232e-529d-b80f-990a2a0d3179": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "2fc73dcd-2b09-5fad-b474-9814087b0870": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "84c6a6fb-c0e9-5e4a-adfe-8b40a283be73": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "cc9e3353-6009-5398-9ce6-dd4cb4633a62": {
+    "initial": {
+      "issue": "support",
+      "reason": "The setup cue says lie chest supported on an incline bench for the row, but the preparation tag says 'rack', which conflicts with the stated bench support."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The preparation value 'rack' does not conflict with the setup cue's incline-bench chest support. 'Rack' is not a support tag or a location requirement here; it is an ordinary preparation/readiness label for getting into position with dumbbells. The movement's stated support is the incline bench, and the setup cue is consistent with that."
+    }
+  },
+  "4606636e-cef5-5ec5-b3e1-8509c3943b97": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "45140d28-9083-56f1-b299-09980cafe677": {
+    "initial": {
+      "issue": "target",
+      "reason": "The movement is glenohumeral abduction in the frontal plane, which is driven by the middle deltoids, but the primary target is FRONT_DELTOIDS while BACK_DELTOIDS is secondary and middle deltoid is omitted."
+    },
+    "verification": {
+      "issue": "target",
+      "reason": "The execution cue describes bilateral shoulder abduction in the frontal plane to shoulder height, the standard primary action of the middle deltoid. Naming FRONT_DELTOIDS as primary and omitting the middle deltoid is a genuine target-label conflict; BACK_DELTOIDS and BACK_TRAPEZIUS can be secondary stabilizers/retractors, but they do not resolve the omission of the primary abductor."
+    }
+  },
+  "552bf329-4648-5dc8-bcfd-486b72986be8": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "81282138-043b-5b65-a665-f4898ef3b28a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b54ff279-77bd-5795-ad23-9b9e593f52bd": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "046240bb-227d-56d3-900c-af3d2979c7dd": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0e4a2fff-2479-5a0d-94e9-0b5b708189c9": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "89de8f96-a3fc-56a3-a05e-00af0ff8a86c": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The jointAction lists hip and knee extension of the front leg, but the execution describes lowering into the reverse lunge first and the front leg's controlled descent; extension is the return phase and its omission of the lowering phase in the joint action is not a contradiction with the otherwise reciprocal lunge movement."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The jointAction describes the front-leg hip and knee extension that occurs during the return/drive phase, while the execution cue describes both the lowering and the drive. This is a normal phase-specific summary, not a contradiction; reciprocal lowering is implied by 'controlled descent into reverse step' and 'lower until front thigh near parallel.'"
+    }
+  },
+  "24fd1933-173e-5699-84d2-ab504c056255": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "aed68523-c8f0-5f3f-b768-7d174e5fb424": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9f948d7b-b523-59c4-bb00-3f74e2efb391": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "59125a2c-f182-59e4-90eb-efdd29d2cf0e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a9291cac-2f94-543e-ade2-b12897c5c1e2": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9b615e89-2c78-59e7-b465-19786e1cfc5a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "26641c20-3c79-5245-9fe9-a18d66ef59eb": {
+    "initial": {
+      "issue": "support",
+      "reason": "The setup says 'set a split stance with the rear foot behind you' and the demands include 'balance' and 'unsupported_trunk' while the description says support is 'unsupported'; no support device is listed, which is consistent with unsupported standing, so no concrete contradiction."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The claim itself states there is no concrete contradiction: the record lists no support device, describes an unsupported split-stance dumbbell movement with balance demands, and the rear foot placement is an ordinary stance instruction rather than support equipment."
+    }
+  },
+  "fcf6c685-8d55-5b77-80a8-ab0859fa6009": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The execution cue includes 'lift your shoulders toward your ears' and the joint action includes 'scapula elevation', but the primary muscles omit scapular elevators and instead list BACK_TRAPEZIUS with hip and knee extension; the frontal-plane shrug action is not captured by the stated sagittal squat pattern alone, though this is not an exhaustive muscle conflict."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "cd6d3c16-01bb-52ed-b905-65f0ed8f25ef": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "e72b4d91-3c11-5f76-bd11-d84ebf43ef60": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "dca9d2e7-2f23-5b36-9160-2c146b6f85e6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "cbb04369-875c-53b8-99de-697569b617d7": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ee786907-97fd-58e5-aa4c-63d280ed7dce": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "2965a536-b891-5184-a019-256ae8c74d36": {
+    "initial": {
+      "issue": "none",
+      "reason": "Dumbbell squat then shrug: setup and execution describe squat lowering followed by rise (hip and knee extension) and shoulder elevation (scapula elevation), matching primary quads, glutes and trapezius; dumbbells provide resistance and tracking is weight."
+    },
+    "verification": null
+  },
+  "11f3b2a3-c99c-5230-8eb9-965144dee717": {
+    "initial": {
+      "issue": "none",
+      "reason": "Floor-based unilateral Turkish get-up with overhead dumbbell: setup uses floor support, execution moves through elbow/hand, hips, sweep, lunge and reversal, matching trunk-resistance joint action, primary abs/obliques and balance/grip/overhead_stability demands."
+    },
+    "verification": null
+  },
+  "484866c4-f05a-5bf8-b549-41c902c58cda": {
+    "initial": {
+      "issue": "none",
+      "reason": "Alternating walking lunge with dumbbells: setup standing with dumbbells at sides, execution step into lunge then drive through front foot to rise and continue, consistent with sagittal lunge/locomotion, unsupported trunk, quadriceps/gluteal primary and adductor/calves secondary."
+    },
+    "verification": null
+  },
+  "ff17892b-ae74-5a0f-b041-20917e289c2e": {
+    "initial": {
+      "issue": "support",
+      "reason": "Setup requires both hands on a flat bench with toes on floor, but no support/preparation field records the bench support even though the bench gear is present; the plank is not floor-only."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "13403b29-79ba-52c1-9799-e45bf4e108ca": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "34cc3c71-0d9f-5644-a49d-c6c72a78e5d3": {
+    "initial": {
+      "issue": "support",
+      "reason": "The record lists standing_supported support, but the setup and execution describe only a free-standing dumbbell goblet squat with no standing support device or structure provided."
+    },
+    "verification": {
+      "issue": "support",
+      "reason": "The record specifies standing_supported support but describes only a free-standing goblet squat holding a dumbbell; no support device or structure is provided, and the movement does not inherently use standing support. The claim therefore holds."
+    }
+  },
+  "bd7bd4bf-c995-5606-b669-2c97b9a83b2c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b125f785-42eb-58d6-98c6-612bd5e08dbb": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "20b84ac2-b60e-5f2b-8a73-e4f21d2a142c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ec9cb3e3-2904-562a-8d17-b1f152f3fb8b": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "32e5dfb3-129f-5392-95a0-1dff5d306cca": {
+    "initial": {
+      "issue": "none",
+      "reason": "Setup and execution describe a bilateral wrist curl on an incline bench with dumbbells; the stated wrist flexion, forearm target, and WEIGHT tracking are consistent."
+    },
+    "verification": null
+  },
+  "7abbaf07-ebd6-5c50-914f-d6a7316daa82": {
+    "initial": {
+      "issue": "none",
+      "reason": "Incline bench press setup and execution match the title, incline bench support, bilateral dumbbell press, and stated elbow extension with shoulder flexion."
+    },
+    "verification": null
+  },
+  "3f44da01-e928-5a61-b7ef-ae515f03ceda": {
+    "initial": {
+      "issue": "none",
+      "reason": "The incline push-up uses the bench as elevated support, is body-weight tracked, and its setup and execution are consistent with the unilateral claim being absent."
+    },
+    "verification": null
+  },
+  "f17d7d24-f6fd-5e02-b0e1-9336851fdb16": {
+    "initial": {
+      "issue": "none",
+      "reason": "The single-arm cable press uses an inclined bench and cable, with unilateral laterality; pressing forward with shoulder horizontal adduction and elbow extension matches the stated pattern and load tracking."
+    },
+    "verification": null
+  },
+  "f02ef510-d746-59a9-9d22-027ee8d3f916": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "77f9bdc0-fc0e-5bdf-aa8e-243aa3380372": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f0267840-3060-5264-a498-fd3d4112b760": {
+    "initial": {
+      "issue": "joint",
+      "reason": "Palms-down reverse wrist curl requires wrist extension, but the setup says 'palms down' only; no contradiction with wrist extension. The stated joint action matches lifting the backs of the hands. No conflicting fact."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "ba274325-459e-587b-95ab-ddadac873ecc": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The setup places the pulley behind the lifter and the execution presses forward, which implies shoulder extension then horizontal adduction/elbow extension; however the execution says 'drawing your upper arms across your chest' while pressing forward from chest level, and the joint action is shoulder horizontal adduction. A cable behind the body resisting forward press would resist shoulder extension, not horizontal adduction, creating a direction-of-resistance contradiction."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "No unavoidable contradiction: a behind-the-body pulley can still load forward pressing through horizontal adduction depending on cable line and body angle, and ‘drawing upper arms across the chest’ is compatible with a forward press path. The record does not specify cable direction or joint angles precisely enough to force the stated conflict."
+    }
+  },
+  "1db35a1f-0d09-50cc-be53-fd605132cc7e": {
+    "initial": {
+      "issue": "target",
+      "reason": "The curl is described as a hamstring isolation with a Nordic Curl Setup, but the execution cue 'curl back up using hamstrings' reverses the eccentric lowering phase into a concentric curl while the title and support define a Nordic eccentric."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The claim does not hold as written. The record's execution cue describes a controlled lowering followed by a concentric return using the hamstrings, which is a standard Nordic curl execution, not a reversal of the eccentric phase. The setup secures the ankles and the cue includes keeping hips extended, so the movement remains a hamstring-focused knee-flexion exercise. The title and support do not require the exercise to be eccentric-only; a concentric curl back up is an ordinary part of the movement."
+    }
+  },
+  "5af23356-b768-548a-a694-c150a07bb8be": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6ab3e09c-4ed2-5f94-b140-f9081f075acb": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "26526f0b-56b7-5d49-866d-98b2fdae2c1e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ee7af122-cd43-56f1-a262-b5a3b931bf5d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "79e759a9-7bed-5b0c-97b2-35b143e127cd": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "17f3d119-d8f5-5c29-bf91-8212bf252c99": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "05accf28-56b0-5f2c-a30f-de23f81c5803": {
+    "initial": {
+      "issue": "support",
+      "reason": "Setup says hands are on the floor while feet are suspended in rings, so the rings are not providing the plank support described by the listed Rings accessory; floor-hand support is allowed, so this is not a contradiction."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "040b812e-b4af-5b5b-8f6a-fbe6553ea323": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f0775c67-c295-5732-b6a1-c755881460ad": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9582ca0e-b5a4-5118-b365-9bc2343b6fa8": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1d61fdde-6175-5585-b76f-70fee55c2748": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ffff4e6e-31c2-5fcb-acbd-2c039d9bf3a6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "afcd9cde-5c35-50ba-997d-4ae47f9172eb": {
+    "initial": {
+      "issue": "joint",
+      "reason": "A rope cable chest press with the pulley behind the body uses shoulder horizontal adduction while the elbows extend, not only an elbow extension pattern; no joint-action contradiction is stated."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "04aabd5f-0b6e-5bb0-b928-448d86694caf": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "daaa96c9-e871-5cc7-a4f8-f0f2c18ceb76": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1c859ce0-767d-501b-8ea5-9f1290d3b8d6": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "The lateral raise is described as raising the arm out to the side, which is shoulder abduction, but the setup specifies a low pulley. A low pulley resists upward elbow movement during shoulder abduction; the load must pull from above (high pulley) for the stated ‘moving the load up’ abduction to be resisted."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The record’s pulley-position cue is internally inconsistent with the named movement, but the specific claimed mechanical conflict is not unavoidable as written. A low-pulley cable lateral raise can still provide resistance to shoulder abduction if the cable approaches from below and the arm is abducted against the cable’s line of pull; the mere fact that the pulley is low does not make the exercise impossible or require a high pulley. The description specifies shoulder abduction and a cable setup but does not require a particular direction of resistance throughout the full range, so ordinary cable-line and body-position interpretations can make the movement valid without changing the cue or equipment."
+    }
+  },
+  "ee6bffe8-d7cb-5a66-831a-c0517e2e7db8": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9ac3cb06-c882-5b5a-b78b-daf32f6e5ca0": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "Scapular elevation lifts the shoulder toward the ears, but the setup specifies a low pulley. The cable pulls downward from a low pulley, directly resisting upward scapular elevation; the movement cannot be loaded upward as stated."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The claim confuses pulley height with resistance direction. With a low-pulley cable, the load pulls along the cable line toward the pulley; during scapular elevation the shoulder girdle moves upward, and the cable can still provide resistance through the handle/hand path depending on body and arm position. A low pulley does not make upward scapular elevation impossible or necessarily unload it; the record does not specify a cable line that directly opposes the elevation arc in a way that creates an unavoidable contradiction."
+    }
+  },
+  "61b7297e-b202-5fe1-ad8b-5318e38c1601": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "The overhead press moves the load up by shoulder flexion and elbow extension, but the setup specifies a low pulley. A low pulley resists upward pressing; the cable should originate above the shoulder for the stated upward load."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The resistance claim is not an unavoidable contradiction. With a low pulley and the handle held at shoulder level, pressing overhead generally increases the distance from the pulley and can lengthen the cable, so the load may be raised rather than resisted downward. Low-pulley presses are also an ordinary cable-press variation; the record does not specify enough geometry or direction to force the claimed conflict."
+    }
+  },
+  "75ae2524-1d4f-5bd6-9028-5c996aa78c9d": {
+    "initial": {
+      "issue": "demand",
+      "reason": "Description demands unsupported_trunk and stabilizers abs/obliques, but support is bench and execution requires lying flat on the bench with feet planted."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "Lying on a bench means the trunk is externally supported against gravity, but a single-arm dumbbell press with one side loaded still imposes anti-rotation/anti-lateral-flexion demands on the abs and obliques; these are commonly labeled as unsupported trunk due to the asymmetry, so the demand description is not unavoidably contradictory."
+    }
+  },
+  "ef449165-faae-567d-a8b5-f645b94e39b8": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a348ac98-dbfc-57aa-9a57-22cbe7c5a5fe": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b3c0f6e1-c99f-53f3-8154-4fd527aaae7a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b8d5f4ed-8bde-5338-b138-4e3317f8da1d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f567fc69-ec96-567a-acff-be5dd8fc7e88": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "977b0aac-3ad7-5b38-840e-f93c8ed5f729": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "86f0fc21-14fe-55d2-a34a-591988e260d9": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The title and execution describe a Romanian deadlift hinge, but the stated jointAction is 'Hip extension followed by scapula elevation' and the execution adds a standing shrug, introducing a phase not implied by the title."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "28cf15a7-1afe-5167-86b5-4995ad7bf59c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1594588f-b3ae-5d87-8aa5-34d69b72d82d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "3ec9d9e6-d00a-5189-b95d-5a1c2ad0c1ad": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "baa6f016-d539-5274-9373-9e3f86c63f31": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1f3cc8d5-95e8-5677-b3fb-9b9f3e8ba115": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b7833c17-b91f-534d-967c-95d587b88215": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "67dddbd8-4639-517c-b441-941e6632df2c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "274528d5-4913-56dd-9afa-01181a7db754": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "4ff649f9-e04f-5357-8504-6ce33695020d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "61a724f1-e2e2-5925-b8be-b6b2b471ea05": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "39f434e3-fd56-5a0f-8da0-07ec4bb6f051": {
+    "initial": {
+      "issue": "target",
+      "reason": "Shoulder abduction in the frontal plane primarily targets the lateral deltoids, but the primary muscle is listed as FRONT_DELTOIDS."
+    },
+    "verification": {
+      "issue": "target",
+      "reason": "The execution cue specifies raising the dumbbell out to the side in the frontal plane to shoulder height, which is shoulder abduction; the primary mover is the lateral deltoid, not the front deltoid, which is listed as primary."
+    }
+  },
+  "f2b9b4b7-e326-5f74-abb8-6a1d1a97055f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "567d5772-3dee-5990-828e-7682a0259dbe": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "c1444917-ac37-58b8-b791-578726c71847": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b1e2b600-c635-55a6-aae3-bf3aec1302b1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "c5c2cedd-226c-5d2e-b0ad-bd72ceafad5f": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "The setup places the adjustable-pulley cable behind the body, while the execution presses the load forward; pulling from behind into a forward press requires resistance from in front, and the stated cable equipment cannot deliver that without contradicting the described direction."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The claim does not hold. An adjustable-pulley cable mounted behind or beside the user and a rope held at chest level can produce a forward horizontal press: the resistance vector opposes the forward limb movement and may be angled across the torso. The description specifies only 'behind you' and a forward press, not a contradiction in cable geometry; a cable machine can provide resistance opposing a forward press with the appropriate pulley height and stance."
+    }
+  },
+  "b9a3c7df-9d21-587a-ac9d-c89e870c0076": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "bb312e1b-846e-58f3-ad82-ce7ca8e64953": {
+    "initial": {
+      "issue": "target",
+      "reason": "The title and tracking describe a weighted-vest pull-up using the weight vest, but the gear required for the resistance is not listed as load-bearing; body-weight tracking conflicts with loading via the vest."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The weight vest is listed in gear and fitted per setup, so the load is represented; tracking as BODY_WEIGHT can mean bodyweight-style/relative-load tracking rather than excluding external load, and the target muscles and vertical-pull cue are consistent with a pull-up. No unavoidable target conflict is established."
+    }
+  },
+  "36c06cff-959b-5345-a2ee-5e77479b267e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The joint action says the trailing hip extends during a reverse lunge, but a reverse lunge includes trailing hip flexion as the leg moves behind the body; the listed action conflicts with the reverse lunge pattern."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "c159efd8-7a86-5c3a-8e1e-cc00ecf2b3ec": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6db89623-99c9-523a-91f1-5d3a1be768d9": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "01df43cd-01ba-5dba-b212-5b045b37ce30": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "22477711-dd08-5f27-b3b7-502b27341e61": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "581b505e-13c6-5867-b80d-2d8131cb65e2": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "97a1c991-64bd-53ec-8755-4795c9f6bcc6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a2de956d-a3f0-500f-9dda-b342779c2514": {
+    "initial": {
+      "issue": "support",
+      "reason": "Setup and execution rely on the bench for assistance, but demands lists unsupported_trunk, claiming an unsupported trunk despite the stated bench support."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "36dcae89-8ab6-5d74-96ea-ed48f1d94c64": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "47b61eb0-ec4d-5e27-9c04-615db3fa8b4f": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "A barbell cannot deliver the grip and close-body bear-hug loading described as a stone-like lift; barbell capability is loadable_bar/plates, while the execution requires both arms wrapped around the bar."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The claim is not an unavoidable contradiction. A barbell can be held with both arms wrapped around it close to the body during a hinge/squat lift, and the limited barbell capabilities (loadable bar and plates) describe equipment identity rather than excluding that grip or loading style. The movement is still a weight-loaded barbell lift; the 'stone-like' wording describes the style, not a required stone implement."
+    }
+  },
+  "be8fa0a9-8536-599a-84ed-726917b22206": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ced1eca7-778d-575f-9641-fedb9660bd1c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "64c0861d-3eaa-5894-b591-f7c6e68816d8": {
+    "initial": {
+      "issue": "support",
+      "reason": "The description says support is 'unsupported,' but the setup requires a rack to place the bar across the upper back and the rack is listed as required setup gear."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The rack is used only during setup to unrack the bar; the movement itself is unsupported, so the 'unsupported' support classification and required rack gear are consistent."
+    }
+  },
+  "adf188b5-b7f6-562e-822f-8ee5db777508": {
+    "initial": {
+      "issue": "support",
+      "reason": "The description says support is 'unsupported,' yet the setup requires a rack to place the bar across the upper back."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The rack is referenced only in preparation for placing the bar, which is ordinary setup support; it does not provide support during the walking execution described as alternating single-leg locomotion. Setup-only support does not conflict with the movement's 'unsupported' support classification."
+    }
+  },
+  "56f558a4-f4db-5d30-81f9-5e0b1edb4b54": {
+    "initial": {
+      "issue": "support",
+      "reason": "The description calls the carry 'unsupported,' but the setup requires cleaning and front-racking a barbell without listing any required support or permitted floor/standing base."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The 'support: unsupported' field describes the carry phase itself, not the setup. Cleaning and front-racking a barbell is an ordinary setup movement on the floor/standing base, and 'unsupported' does not forbid a floor or standing base. No specific conflict is unavoidable."
+    }
+  },
+  "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "2b2234dd-ffe4-58f5-af99-8d926be53417": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "4944df3b-6cfd-557b-987d-e14158d097a4": {
+    "initial": {
+      "issue": "support",
+      "reason": "The description claims standing support, but the setup and execution describe standing tall with the bar held in the hands rather than using any support."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The record's support value \"standing_supported\" is compatible with a standing barbell hold; \"supported\" need not imply an external prop, and the setup/execution cues do not explicitly deny or contradict standing support."
+    }
+  },
+  "678b3e49-1188-531a-908e-c88499567856": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "19e2e472-0697-5950-8e4e-2a7fb90ea753": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ecefba21-7a2e-5bf6-9881-adb1e8ca8db9": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "8e4e8414-816b-54b3-a0e7-730d6af0bba3": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "e2376383-4341-5c8c-95a2-4406a374f6c8": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6897ce54-b558-505d-b421-38c11a512030": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "36332455-a217-5fb5-bc0e-630d07086425": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "921c42e5-f425-53af-95d4-a00235beebcd": {
+    "initial": {
+      "issue": "demand",
+      "reason": "The setup cue says to hold the barbell across the shoulders, which provides external trunk support, yet demands include unsupported_trunk."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The barbell is held across the shoulders as a load and does not by itself provide support for the trunk; the movement still requires the trunk to remain controlled without external trunk support, so unsupported_trunk is not contradicted by the setup cue."
+    }
+  },
+  "b08e62a1-23f3-5d26-a935-41dfd3b6c692": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "52b021ea-cd7d-5a44-baa0-42be3d3429ed": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0f6c9254-a933-5900-babf-334c8a0b9a27": {
+    "initial": {
+      "issue": "support",
+      "reason": "Standing suitcase carry describes unsupported walking trunk stabilization, but support is listed as standing_supported; no support device is provided."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "d3d7aaf9-b5e0-5e68-b778-001d24c6a935": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1e197f3b-d4f7-5c07-8a8f-5c2208680b9a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "5fbe70ea-ca90-5181-ac2a-7a881768aff1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b99b6529-5dfa-5181-8cdf-a55ad0a0ecc1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "15a53b3d-c557-5d39-bf67-5ef6d219f33d": {
+    "initial": {
+      "issue": "support",
+      "reason": "The description says the body is 'suspended' while the gear lists both gymnastic rings and a squat rack providing 'RACKED_BAR_SUPPORT'; no rack-specific setup or bar use is described, leaving the support unaccounted for."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The claim does not hold. \"Suspended\" describes the body's support condition during the exercise, while the squat rack's RACKED_BAR_SUPPORT is a capability that can serve as the anchor point for the rings at chest height. The setup cue only requires rings set at chest height, and the description needs no rack-specific cue or bar use to make the support coherent; the rack is optional equipment for mounting the rings, not a competing support method."
+    }
+  },
+  "42fe952a-25c3-52ca-8ac1-eeeba8123155": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6bd3d40d-e058-59c1-9781-d936ab8b9507": {
+    "initial": {
+      "issue": "none",
+      "reason": "Hinge, sagittal plane, standing support, hip and knee extension, and back-chain targets align with the cable deadlift description."
+    },
+    "verification": null
+  },
+  "bfb826b3-c59e-5aac-879c-2918734129aa": {
+    "initial": {
+      "issue": "target",
+      "reason": "Glenohumeral external rotation in the transverse plane targets the rotator cuff, not the posterior deltoids listed as primary."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The listed primary target (posterior deltoids) is a broad muscle label for the shoulder region, and the record does not specify a movement/equipment detail that forces a different exact target; no unavoidable conflict can be shown from the original record alone."
+    }
+  },
+  "302a5f53-5ff8-5483-8fb0-82d3e36d8597": {
+    "initial": {
+      "issue": "none",
+      "reason": "Unilateral sagittal hip extension with glute primary and hamstring secondary matches the kickback description and balance demands."
+    },
+    "verification": null
+  },
+  "4bfa4d6d-d709-5e99-afce-537b16036b57": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The listed joint action is hip abduction, but FRONT_ADDUCTORS is listed as a primary muscle; abduction is driven by abductors, not adductors."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The field 'FRONT_ADDUCTORS' is ambiguous: in exercise databases it often denotes the hip adductor group, but the catalog label alone does not prove a joint-action conflict. Hip abduction is the stated action, and a muscle group named as 'front adductors' could be a broad or mislabeled region label; the record does not specify an antagonistic joint action for that muscle group. Also, primary muscle labels list regions worked, not necessarily the prime mover of the stated joint action, so they do not by themselves make hip abduction and an adductor-labeled muscle an unavoidable conflict. The claim is not concretely established from the record as written."
+    }
+  },
+  "ccc8a937-58f1-54ff-9959-f9db8d23bf1d": {
+    "initial": {
+      "issue": "none",
+      "reason": "Setup and execution describe unilateral frontal-plane hip adduction toward the cable with a stable standing leg; the adductors, balance/trunk demand, and cable gear are consistent."
+    },
+    "verification": null
+  },
+  "7b17e75a-5a47-548c-980f-1ca7b37e8d12": {
+    "initial": {
+      "issue": "support",
+      "reason": "The setup places the shoulders against a bench and the execution drives the hips up, but the Adjustable Bench capability is listed and no rack or bench-preparation issue is evident; support is available through the bench and cable setup."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "9cbf46b1-8fa3-5d11-a8e7-affbf201de12": {
+    "initial": {
+      "issue": "support",
+      "reason": "The description explicitly requires standing support (\"hold support\") and labels the movement standing_supported, while no support device or stable support is identified in the gear list; the available cable alone does not satisfy that stated support."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The gear list need not enumerate every support: \"hold support\" and standing_supported are satisfied by ordinary stable support available in a cable station setting (e.g., the cable machine frame or nearby rack), which is a setup/support detail rather than an unlisted piece of equipment. No contradiction is unavoidable as written."
+    }
+  },
+  "a8208f3f-5a0a-5011-b308-1ed535101881": {
+    "initial": {
+      "issue": "support",
+      "reason": "The setup says \"sit tall facing cable\" and the execution cues knee extension, but no seated support such as a bench is listed in the gear; the cable's adjustable pulley and attachments do not provide the stated seated setup."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The setup cue does not require a specialized seated machine or bench to be listed in the gear. A standard seated support (e.g., a bench or chair) used only for setup/positioning is an ordinary optional detail and is not contradicted by the cable's capabilities; the cable provides the resistance and the movement remains a seated unilateral knee extension. The claimed unavoidable support conflict is therefore not established by the record as written."
+    }
+  },
+  "d3157f53-4f3e-5de8-b6bf-dbccd94a7351": {
+    "initial": {
+      "issue": "target",
+      "reason": "Shoulder abduction in the frontal plane primarily targets lateral deltoids, but the record lists front deltoids as primary."
+    },
+    "verification": {
+      "issue": "target",
+      "reason": "The execution cue describes raising the arm out to the side with a slight elbow bend and leading with the elbow, which is shoulder abduction in the frontal plane and primarily loads the lateral deltoid; listing front deltoids as the primary target is inconsistent with the stated movement."
+    }
+  },
+  "5399f106-53b2-54d1-9d75-657c579ce360": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ac5ca5a7-084e-5fcc-b92c-305117d8cb86": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "The setup faces a low pulley with the handle in one hand, which does not provide the stated loadable cable resistance through the described split-stance lunge's sagittal movement unless the cable can provide appropriate inline resistance; the gear capabilities list high pulley and attachments but no specific low-pulley capability contradiction is otherwise stated."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The cable capability ADJUSTABLE_PULLEY permits low-pulley setup, and the equipment listed includes a loadable plate cable; the description's low-pulley setup is consistent enough with a unilateral cable lunge using the handle, so the claimed contradiction is not unavoidable as written."
+    }
+  },
+  "529314d7-70e6-5494-a09e-facef8dbc1b7": {
+    "initial": {
+      "issue": "support",
+      "reason": "The setup specifies attaching the rope to a low pulley, but the gear capabilities list a high pulley and adjustable pulley; the low-pulley requirement is not an issue because adjustable pulley capability can satisfy it."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The claimed conflict is not unavoidable: the cable's ADJUSTABLE_PULLEY capability can support the low-pulley setup described, and the listed HIGH_PULLEY is an additional capability rather than a contradiction."
+    }
+  },
+  "591731b4-ba13-5dcc-8c5d-6503804cbfb7": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0ba08b17-5550-503e-81b6-1aab294b9a2d": {
+    "initial": {
+      "issue": "support",
+      "reason": "Setups mention lying on back while holding rope near shoulders, but the cable gear has no low pulley or floor anchor capability, so required low resistance support is unavailable."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The claimed conflict does not hold as written. The gear list is not the only source of configuration possibilities: it includes ADJUSTABLE_PULLEY, and the record does not state the pulley must be fixed high or that a dedicated LOW_PULLEY capability is absent. An ordinary adjustable pulley can be set low, and PLATELOADEDCABLE with ROPE_ATTACHMENT matches the setup cue. The setup cue is also plausibly describing anchor position rather than a separate support requirement, so no unavoidable support conflict is established."
+    }
+  },
+  "25165015-6722-50d2-98fa-9a89c2318b42": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a3d833dc-87a4-5a24-9b7c-86b8a58eddba": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The title and setup describe a reverse wrist curl with palms up (wrist flexion), but the execution says to curl wrists upward; a reverse wrist curl uses palms down and wrist extension against resistance."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The execution cue is consistent with the stated setup and jointAction: palms up and curling wrists upward is wrist flexion. 'Reverse' here can denote the cable orientation/setup, not necessarily palms-down extension; the record explicitly defines the movement as wrist flexion, so there is no unavoidable joint identity conflict as written."
+    }
+  },
+  "92a44e83-2771-5b8b-a3d1-a2d006f170d8": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "255cabbd-fa10-5590-93c9-fc377643a120": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6763fcbb-ecb2-5ad5-939f-3578b170eea4": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "bc3e5316-3118-515c-9958-d651de9fa5d3": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "c4ea688e-78cf-5140-8489-b11f8052cd34": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "11aa4ae2-59fb-523f-8559-737646772c49": {
+    "initial": {
+      "issue": "support",
+      "reason": "Description specifies standing_supported with holding support if needed, but demands include unsupported_trunk, which contradicts the stated supported standing setup."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The demand label 'unsupported_trunk' refers to the trunk, not the body as a whole: the setup allows hand support for balance while the trunk itself remains upright and unsupported by a backrest or pad. Holding support is optional ('if needed'), so these statements are compatible rather than contradictory."
+    }
+  },
+  "adecd194-d589-5862-a672-fe2b4962f380": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "4f5cbbd4-6fc0-58d3-8bba-76145c5efaaf": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a8050a6e-9593-5db6-a605-59422698c115": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "791a5b76-eb47-555d-8c61-81a0ce542bf8": {
+    "initial": {
+      "issue": "support",
+      "reason": "Gear lists an adjustable bench with decline setup, but setupCue places hands on bench edge and feet on floor behind; this is an incline/feet-elevated push-up, not a decline push-up."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The claim does not hold. A decline push-up elevates the feet relative to the hands; placing the hands on the bench edge with the feet on the floor behind the body does elevate the feet relative to the hands, so the setup is consistent with the named decline push-up. The adjustable bench is listed as available gear and its ADJUSTABLE_BENCH capability is sufficient to support the hands-on-bench setup; the record does not require the bench itself to be set at a decline angle. No unavoidable support conflict is present as written."
+    }
+  },
+  "8e4cdb14-89a8-516d-af89-40084be612d2": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "17f6e545-6fe3-5594-b6a4-39fb2c128bb1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "10601db6-7156-508e-a9a9-779a94f5143f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "5b18d839-fb09-59cb-bb02-ba120bd067f6": {
+    "initial": {
+      "issue": "support",
+      "reason": "The setup and execution describe an unsupported standing overhead press with bracing demands, but the support field says standing_supported."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The support field 'standing_supported' denotes a standing position without external support, which is consistent with the setup and execution cues describing an unsupported standing overhead press with core bracing; no external support is claimed or contradicted."
+    }
+  },
+  "cddcb764-d4f9-5537-826d-53cc38d75ec6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "45910749-9f35-58b7-a3fb-794ebe6301fe": {
+    "initial": {
+      "issue": "none",
+      "reason": "No concrete contradiction found between described setup, step-up execution, joint actions, primary muscle group, gear, or tracking."
+    },
+    "verification": null
+  },
+  "06a9a765-8599-568f-90ab-2f98f31de7b4": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "The setup cue says a singular dumbbell is held between the legs, while the gear lists a dumbbell pair; this is a direct equipment mismatch."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The setup cue's 'a dumbbell between the legs' is an ordinary shorthand for the listed dumbbell pair held as a single load (e.g., one dumbbell in each hand or both hands on one end), and does not create an unavoidable contradiction in the record."
+    }
+  },
+  "888ac2e9-3a10-5986-9615-adf50c5c9b6e": {
+    "initial": {
+      "issue": "none",
+      "reason": "No concrete contradiction found between the squat-to-press execution, listed joint actions, muscle group, dumbbell pair, or overhead demand."
+    },
+    "verification": null
+  },
+  "7feddb90-7767-5fa3-be44-cc7ec8b58375": {
+    "initial": {
+      "issue": "support",
+      "reason": "The setup cue requires hinging at the hips and bracing the torso but specifies no support for the trunk or braced position; the record lists only dumbbells and the task's support consideration makes the issue concrete if support is treated as required."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "Support is not required by the record: the setup cue uses a hip hinge and torso bracing, which are ordinary self-supported positions. The exercise is not described as requiring a bench, pad, or other external support, and setup-only support would not make the claimed omission a contradiction. The listed gear (dumbbell pair) is consistent with a standing hinged kickback."
+    }
+  },
+  "adfa040b-4a86-5fca-8c16-4a0c97e6c6ff": {
+    "initial": {
+      "issue": "none",
+      "reason": "Wrist flexion against dumbbell weight is consistent with the isolation, flat-bench support, sagittal plane, and grip demand."
+    },
+    "verification": null
+  },
+  "0721ec95-a9d7-5f62-a37b-3256afb2274e": {
+    "initial": {
+      "issue": "none",
+      "reason": "Hanging from a pull-up bar with straight arms and scapular depression/retraction is consistent with the suspension support, frontal plane, and body-weight tracking."
+    },
+    "verification": null
+  },
+  "cc2f11e6-49a1-5775-aefa-759609b04dec": {
+    "initial": {
+      "issue": "demand",
+      "reason": "The setup uses an inclined bench with forearms supported, yet the demands field claims unsupported_trunk; the trunk is unloaded but not unsupported in the stated setup."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "ad9d115c-34ae-563f-a220-8a5e1f65f7de": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The setup says body upright, but the execution describes lowering the torso with hips extended; upright kneeling and controlled lowering describe conflicting postures for the Nordic curl hold."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The setup and execution are sequential phases, not simultaneous conflicting postures: the user first kneels upright on the Nordic setup, then lowers the torso under control and holds with hips extended. Upright kneeling at setup and controlled lowering with extended hips are compatible with the exercise, so the claimed conflict is not unavoidable."
+    }
+  },
+  "fdc36ca1-04dc-53b6-8415-37b912370d59": {
+    "initial": {
+      "issue": "joint",
+      "reason": "Under eccentric hamstring load from a kneeling setup, the defining movement is controlled knee extension with hip flexion as the torso lowers, not 'knee extension with controlled hip flexion' only; the field omits the eccentric phase direction and mixes hip action. More concretely, jointAction says 'controlled hip flexion' while the execution cue says 'keeping hips extended' — those are contradictory hip actions."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The hip statements are compatible: keeping the hips extended during the lowering describes avoiding hip flexion while the hamstrings eccentrically control knee extension; the jointAction phrase refers to the movement pattern, not a required hip-flexion action. Both the loading and controlled return are also consistently described in the execution cue."
+    }
+  },
+  "dc24911d-2256-5ed1-8102-6f34ff2b1b1f": {
+    "initial": {
+      "issue": "none",
+      "reason": "Isometric hanging grip hold matches setup, arm-extension posture, grip joint action, calorie/tracking tag 'COUNTDOWN', forearm primary target, and bar support."
+    },
+    "verification": null
+  },
+  "b25de66d-1a21-5184-b68a-976ba1fcdcde": {
+    "initial": {
+      "issue": "none",
+      "reason": "Racked-bar inverted row matches rack setup, suspended/inclined posture, row pattern, scapular retraction plus elbow flexion, and back/trap targets."
+    },
+    "verification": null
+  },
+  "83647d03-636c-5fbe-aa91-93b316cbe15e": {
+    "initial": {
+      "issue": "none",
+      "reason": "Rack incline row matches rack preparation, inclined body beneath the bar, row pattern, scapular retraction plus elbow flexion, and back/trap targets."
+    },
+    "verification": null
+  },
+  "8f234c1a-b2fb-5d81-8c06-27e96b52a086": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "fb617c5c-48fc-5710-9352-69383ff678ef": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "The setup prescribes a straight-body plank with feet wide for balance, which provides foot support under body weight; this conflicts with the stated suspended support."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "e85ca409-b9fd-5658-a375-8a2fe2181c7a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "59040a2d-3620-5e34-9316-702e8e5b6b04": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "27b4bad9-be21-5460-845f-238c31a89eb5": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "c61ee965-1d40-56fc-b41c-d03c24896ca2": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "5e195461-7324-5f45-afbf-07c3c9c0b938": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9a43f2e8-4ca6-59d9-bf5c-738242af6acd": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "48043555-51c5-5029-b7fd-07e071afd267": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "Tracking is BODY_WEIGHT but the setup requires an adjustable bench and rings while the execution describes only lowering and pressing the body; no load or resistance mechanism beyond body weight is specified for the bench-supported setup."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "8bd8e6c4-ae38-5755-b811-257a65b9b4ab": {
+    "initial": {
+      "issue": "tracking",
+      "reason": "Tracking is WEIGHT, and the dumbbell provides that, but the movement is described as pressing up from a hollow-body floor position with the execution cue only saying to press the dumbbell up; that is consistent with a dumbbell load."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f": {
+    "initial": {
+      "issue": "none",
+      "reason": "The incline bench support, unilateral dumbbell curl, elbow flexion and supination, and grip demand are mutually consistent."
+    },
+    "verification": null
+  },
+  "9c883bea-d479-5cba-b6f5-62ae7c047169": {
+    "initial": {
+      "issue": "none",
+      "reason": "The incline bench, chest-supported unilateral row, elbow pull toward the hip, and listed stabilizers are consistent."
+    },
+    "verification": null
+  },
+  "006c4e4f-d7a2-5ae3-9a72-a902aa890f0e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a4a139a3-e8bd-513c-8fe2-b6ec982ccbbf": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "56f44eef-ac51-5427-b689-9410c3175303": {
+    "initial": {
+      "issue": "support",
+      "reason": "The setup requires a preacher pad, but the gear lists only a dumbbell and an adjustable bench, which does not provide the stated required support."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The record lists an adjustable bench, and the description requires sitting at the preacher pad with the upper arm supported. An adjustable bench with adjustable/incline capabilities can reasonably be used to provide the stated arm support setup; the claim that it cannot provide the stated required support is not unavoidable from the record as written."
+    }
+  },
+  "1d75ab42-225d-5dc7-858f-8d94ccce5ea7": {
+    "initial": {
+      "issue": "support",
+      "reason": "The title and execution cue specify a prone Y-raise, yet the setup cue says to lie face down on a flat bench, while the description and gear imply an incline bench; the stated flat bench setup does not support the required prone Y position."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The support claim does not hold: the setup cue explicitly uses a flat bench, and the gear list includes an adjustable bench capable of flat use. The description's \"bench\": \"incline\" field is not a required equipment specification, and the prompt forbids inventing extra equipment or changing the movement; ordinary interpretation is that the flat-bench setup governs the exercise, so no unavoidable conflict is shown."
+    }
+  },
+  "df275766-0c6a-568e-882b-3204110e9472": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a219e61d-91aa-5b75-a649-03d4ad141f58": {
+    "initial": {
+      "issue": "support",
+      "reason": "Setup requires a decline bench with secured feet, but the only listed gear is an adjustable bench, which cannot supply the stated decline support."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "'Adjustable bench' is listed with capabilities that include ADJUSTABLE_BENCH and DECLINE is a standard adjustable-bench configuration; the record does not specify fixed-flat equipment, so decline support is not unavoidably unavailable. The feet-secured requirement can be achieved by the bench's ordinary incline/decline position or standard foot support, and the setup cue does not demand extra gear."
+    }
+  },
+  "803c8414-0e8a-5295-bd57-43172401c08c": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The setup places the opposite foot on the bench, so the top bench leg performs the lift while the standing leg leaves the floor; the listed hip and knee extension does not account for the standing leg's required hip extension."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The setup cue has the lifter hold the dumbbell in one hand and place the opposite foot on the bench, then drive through the top foot to extend hip and knee. That foot's hip and knee extension is the principal lifting action; the standing leg is only used to leave the floor and transfer weight, not as a required listed prime hip extensor. The jointAction describes the lift itself, so no specific unavoidable conflict is established."
+    }
+  },
+  "13c9f5d1-003f-5599-9596-81a401aa2055": {
+    "initial": {
+      "issue": "tracking",
+      "reason": "The execution describes stepping onto a bench after a hip hinge, but the bench is the only support; before stepping on, the lifter is on the floor in a single-leg hinge and cannot simultaneously perform the listed unsupported trunk and balance demand without that support."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The record explicitly lists balance and unsupported trunk as demands, and the execution sequence has the lifter standing upright on the floor before placing the free foot on the bench; a single-leg hinge being performed unsupported is consistent with those demands rather than contradictory to the bench support, since the bench is used only for the step-up phase."
+    }
+  },
+  "7e8cd9c0-9035-56bd-8878-99ca20e7ae94": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ffcada27-6435-50f0-bb88-17df30e5b780": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b5afa63b-ff93-59cb-b646-6436e43c1439": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "7e72c445-2374-5b9c-8c4b-69cfe9b32744": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0e14489d-aa32-5e10-8afd-e983bdb08789": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "d454b0df-1d48-5651-bf58-2ea55502ff0a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "7b5ed7d5-edfd-5646-a823-e5e2623131e9": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6a4cd3b2-a570-5138-a0fd-bd3efa025d52": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "bfcfca2a-7ac7-5f52-abd0-3ec15cd89c83": {
+    "initial": {
+      "issue": "none",
+      "reason": "Weighted vest adds load to the ab wheel rollout; sagittal shoulder flexion/extension with trunk anti-extension matches the kneeling rollout and return."
+    },
+    "verification": null
+  },
+  "7a88f4c7-a72c-553c-8b2e-f174f2f114af": {
+    "initial": {
+      "issue": "none",
+      "reason": "Floor-supported alternating bear crawl with anti-rotation matches the listed locomotion pattern, planes, and weight vest load."
+    },
+    "verification": null
+  },
+  "8917b709-cc44-5b04-b3a0-5cf3d42a9c65": {
+    "initial": {
+      "issue": "none",
+      "reason": "Bench-supported bilateral dip uses elbow flexion/extension with triceps focus and a weight vest; the listed setup and execution are consistent."
+    },
+    "verification": null
+  },
+  "f4a04b4a-fb22-5f5c-9aaf-9a37cab30b51": {
+    "initial": {
+      "issue": "demand",
+      "reason": "Tracking is COUNTDOWN, but the execution cue includes a dynamic lower-and-press cycle followed by a hold rather than a pure timed hold."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The COUNTDOWN tracking can apply to the timed hold at the end of the rep while the lowering and pressing remain setup/entry into the hold; the record does not require pure static-only execution from the start."
+    }
+  },
+  "8e4acdd5-ac30-5c46-87e5-1c34959a7320": {
+    "initial": {
+      "issue": "support",
+      "reason": "The bench is included as gear and the setup has the torso resting on the pad, but the execution says to hinge until the torso nears parallel; resting on the pad and hinging to near parallel contradict each other."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The setup and execution are not an unavoidable contradiction. Resting the torso on the pad during setup is compatible with an ordinary weighted bench good morning performed while hinged over the bench, where the pad provides upper-body support and the hinge movement proceeds to near-parallel. The record does not require the torso to remain fully supported throughout the entire rep, and setup support is not conflicting with the described working phase."
+    }
+  },
+  "4d9e465f-8000-5035-a09e-8c0cf5c8213e": {
+    "initial": {
+      "issue": "support",
+      "reason": "The lift is described as unsupported and facing away from a bench, yet the bench is included as required gear even though the execution does not use it."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The bench is legitimately required for setup/positioning (facing away from a flat or incline bench), and optional or setup-only equipment does not contradict an 'unsupported' demand during execution. No unavoidable conflict as written."
+    }
+  },
+  "b915141e-3abb-5794-a6ac-bee8d82600b1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6bc00f1c-cb47-55e4-aae1-96668c8176b5": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f5bc1f0a-1269-5b99-b843-2dbda592ba5f": {
+    "initial": {
+      "issue": "none",
+      "reason": "No concrete contradiction: the setup has one foot stepped down to the floor from the bench, the execution lowers until that foot touches and drives through the front foot to return, and the weight vest provides the stated load."
+    },
+    "verification": null
+  },
+  "1402a9a2-f4a7-5f43-abd2-5fe5ff5b7411": {
+    "initial": {
+      "issue": "none",
+      "reason": "No concrete contradiction: the bench and weight vest support a unilateral sagittal step-up pattern, with the execution pushing through the feet to stand and reversing to the bench."
+    },
+    "verification": null
+  },
+  "c5d3e409-c60c-5e6b-b9d6-f336a7e4861e": {
+    "initial": {
+      "issue": "support",
+      "reason": "The setup places both feet on the bench and hands on the floor, so the bench supports the feet while the hands use the floor; the support field says bench, and the floor is available."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "5d580897-0c0f-5c3f-94d5-8bd1156848ed": {
+    "initial": {
+      "issue": "tracking",
+      "reason": "The name and execution describe continuous loaded walking, but tracking is COUNTDOWN, which would count down repetitions or time rather than track distance or duration."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "COUNTDOWN is compatible with a continuous loaded carry: the fields provide no separate distance/duration tracking requirement, and COUNTDOWN can represent counting down a prescribed carry interval or lap count without altering the movement or equipment."
+    }
+  },
+  "ae72408f-6ded-5e27-b422-0d206e4bde0d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6bbf4748-cead-507f-990e-2f205dcb905f": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "Tracking is BODY_WEIGHT despite the setup and execution assigning resistance through a held dumbbell and a worn weight vest."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The record's tracking field is BODY_WEIGHT, but the described exercise uses a dumbbell held at the chest and a worn weight vest. This is an avoidable inconsistency rather than an unavoidable conflict in the movement itself: bodyweight tracking could plausibly denote the base movement prescription, with the dumbbell and vest as optional resistance equipment noted separately. The claim is therefore not unavoidable as written."
+    }
+  },
+  "c654ed83-3c80-5df8-80f5-aff8ffbf0265": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "d4e6a4ca-0608-58d3-b964-8ca3f0047fd9": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ef77866d-f758-5130-9861-26a2148c9778": {
+    "initial": {
+      "issue": "none",
+      "reason": "Upper-back row pattern, sagittal plane, elbow flexion/shoulder extension/scapular retraction, and rack-supported suspension are consistent with the stated upper-back target and vest load."
+    },
+    "verification": null
+  },
+  "f1298232-9524-5304-ba6a-8c30074772e4": {
+    "initial": {
+      "issue": "none",
+      "reason": "Nordic curl setup and execution describe controlled knee flexion/extension with hip extension held; vest loading and Nordic support are consistent with the stated hamstring focus."
+    },
+    "verification": null
+  },
+  "17050041-91ae-501b-b77d-f59528ea125d": {
+    "initial": {
+      "issue": "none",
+      "reason": "Plank is an isometric sagittal trunk hold with neutral spine, floor support, and vest loading; countdown tracking fits a hold."
+    },
+    "verification": null
+  },
+  "b06dd97d-a2b3-507c-aa17-70dee2df7e66": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The jointAction says shoulder extension, but the setup and execution describe locked-out, depressed shoulders while pressing down through rings in a dip hold; a ring support hold does not require shoulder extension as the named joint action."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "246ef894-807d-5734-b37d-7df8c4039b9f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ba5fda87-b790-5f5f-b787-b6e51f612f83": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "cb31f968-3f98-50e3-a7fa-6df86570e42a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9c77cfae-7940-55f3-8273-dcf3a6652a9a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0fc8998b-5c07-598e-bd28-87c7e851093e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "d798450e-0fc7-5988-965b-6e80e38edffb": {
+    "initial": {
+      "issue": "tracking",
+      "reason": "Tracking is WEIGHT with a Weight Vest, while the push-up movement is explicitly described as lowering and pressing the body away from the rings; no tracking field contradiction is stated."
+    },
+    "verification": null
+  },
+  "e85bc6f2-ca7f-5b2f-b0e3-84dd69661c64": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0cb43ef7-6664-59d8-9e82-69f9c56722d0": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "e6e1de47-2fcf-5aae-b4a8-3868f3837d12": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "32f77098-bcfe-5497-aec6-eaedce3ef099": {
+    "initial": {
+      "issue": "tracking",
+      "reason": "The session loads a dumbbell and weight vest, but tracking is BODY_WEIGHT rather than a weighted tracking category. This does not prevent the stated load from being lifted, so the conflict is limited to the tracking field."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The record's tracking field is BODY_WEIGHT, which is consistent with tracking body-weight or relative-load movement in this schema; the presence of a dumbbell and weight vest does not by itself make BODY_WEIGHT contradictory because the claim depends on an unstated rule that any external load requires a weighted tracking category. No unavoidable conflict is shown."
+    }
+  },
+  "1366da2a-06ce-54a5-abcf-24c808b96d05": {
+    "initial": {
+      "issue": "support",
+      "reason": "The description specifies support as bench and the setup cue braces one hand on the bench, but preparation is listed as floor. The bench is also listed as required gear, so the support and preparation fields conflict."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": "The bench is explicitly listed as gear and the setup cue has one hand braced on it, so the \"bench\" support is available; \"preparation: floor\" is a separate field describing the initial/start position and does not contradict bench support. The conflict is not unavoidable as written."
+    }
+  },
+  "0e05d558-0915-5b5e-a777-1e982ca1dd1f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f8b21ad3-69bb-5a0c-b826-9b0b01230456": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "abfc33cf-7b77-568e-9c1c-8f4dcbde191c": {
+    "initial": {
+      "issue": "resistance",
+      "reason": "The hanging row uses a bodyweight-style setup with the chest pulled to the bar, but the added resistance is only a weight vest worn on the body; it does not state an external load that can be moved or resisted at the bar."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "b9322d98-7a5c-5d59-bba3-30788d9a14fd": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "56c2788d-9ab2-594f-8efb-7dbcee29e79b": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  }
+}

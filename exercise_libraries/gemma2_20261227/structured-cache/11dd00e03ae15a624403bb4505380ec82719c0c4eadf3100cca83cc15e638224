@@ -1,0 +1,12 @@
+{
+  "facts": [
+    ["pelvis", "unknown", "throughout", "posture", "seated", "none", "perform"],
+    ["load", "left", "unknown", "placement", "free_weight", "body", "perform"],
+    ["load", "right", "unknown", "placement", "free_weight", "body", "perform"],
+    ["arm", "both", "effort", "travel", "forward", "none", "perform"],
+    ["arm", "both", "effort", "travel", "up", "none", "perform"],
+    ["arm", "both", "return", "travel", "down", "none", "perform"],
+    ["shoulder", "both", "throughout", "travel", "toward_body", "none", "perform"],
+    ["wrist", "both", "throughout", "hold", "straight", "none", "perform"]
+  ]
+}

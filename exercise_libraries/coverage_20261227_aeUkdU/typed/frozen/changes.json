@@ -1,0 +1,182 @@
+[
+  {
+    "id": "9824bb25-4674-5fb4-a449-3b5ff017d71c",
+    "name": "Barbell Back Squat",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "added": []
+  },
+  {
+    "id": "b911b17e-b35e-5cdc-95e6-2536adddfa19",
+    "name": "Barbell Bench Press",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "added": []
+  },
+  {
+    "id": "d2f5ed9b-a431-5d5f-9ccd-917543f5b277",
+    "name": "Barbell Clean",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "added": []
+  },
+  {
+    "id": "fbb1f857-0075-579f-b3ca-40d2e0b61074",
+    "name": "Barbell Floor Press",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "added": []
+  },
+  {
+    "id": "5f8bb498-037e-5632-868e-5cebb621e90f",
+    "name": "Barbell Hip Thrust",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "added": []
+  },
+  {
+    "id": "7f8202c0-d04f-525b-b716-865d9bdcf917",
+    "name": "Barbell Overhead Press",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "added": []
+  },
+  {
+    "id": "31183b65-b279-5f43-98b0-a227577358d9",
+    "name": "Barbell Pendlay Row",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "added": []
+  },
+  {
+    "id": "fb0a6a9c-be63-59d5-aab7-4fffb19142ef",
+    "name": "Cable Biceps Curl",
+    "before": "PASS",
+    "after": "REVIEW",
+    "removed": [],
+    "added": [
+      "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+    ]
+  },
+  {
+    "id": "032e99d4-0e82-592c-af42-63a0f1fddff5",
+    "name": "Dumbbell Bulgarian Split Squat",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "added": []
+  },
+  {
+    "id": "cc9e3353-6009-5398-9ce6-dd4cb4633a62",
+    "name": "Dumbbell Incline Row",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ],
+    "added": []
+  },
+  {
+    "id": "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a",
+    "name": "Single-Dumbbell Bulgarian Split Squat",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "added": []
+  },
+  {
+    "id": "adf188b5-b7f6-562e-822f-8ee5db777508",
+    "name": "Barbell Coulter Walks",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ],
+    "added": []
+  },
+  {
+    "id": "42fe952a-25c3-52ca-8ac1-eeeba8123155",
+    "name": "Cable Bulgarian Split Squat",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "added": []
+  },
+  {
+    "id": "25165015-6722-50d2-98fa-9a89c2318b42",
+    "name": "Cable Reverse Curl",
+    "before": "PASS",
+    "after": "REVIEW",
+    "removed": [],
+    "added": [
+      "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+    ]
+  },
+  {
+    "id": "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c",
+    "name": "Cable Reverse Wrist Curl",
+    "before": "PASS",
+    "after": "REVIEW",
+    "removed": [],
+    "added": [
+      "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+    ]
+  },
+  {
+    "id": "c5d3e409-c60c-5e6b-b9d6-f336a7e4861e",
+    "name": "Weighted Vest Decline Push-Up",
+    "before": "REVIEW",
+    "after": "PASS",
+    "removed": [
+      "Verify bench height, traction and suitability for standing loads on one foot."
+    ],
+    "added": []
+  },
+  {
+    "id": "ef77866d-f758-5130-9861-26a2148c9778",
+    "name": "Weighted Vest Inverted Row",
+    "before": "REVIEW",
+    "after": "REVIEW",
+    "removed": [
+      "Verify that the garment and all removable loads stay secured during inversion."
+    ],
+    "added": []
+  },
+  {
+    "id": "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+    "name": "Weighted Vest Ring Inverted Row",
+    "before": "REVIEW",
+    "after": "REVIEW",
+    "removed": [
+      "Verify that the garment and all removable loads stay secured during inversion."
+    ],
+    "added": []
+  }
+]

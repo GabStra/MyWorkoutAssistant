@@ -1,0 +1,80 @@
+{
+  "M0": {
+    "segment": "upper_arm",
+    "joint": "shoulder",
+    "axis": "oblique",
+    "mode": "compound",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "bench",
+    "working": "lift",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "back_pad"
+  },
+  "M1": {
+    "segment": "forearm",
+    "joint": "elbow",
+    "axis": "horizontal",
+    "mode": "dynamic",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "bench",
+    "working": "translate",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "back_pad"
+  },
+  "M2": {
+    "segment": "upper_arm",
+    "joint": "elbow",
+    "axis": "horizontal",
+    "mode": "dynamic",
+    "resistance": "body",
+    "anchor": "unknown",
+    "support": "bench",
+    "working": "lift",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M3": {
+    "segment": "thigh",
+    "joint": "hip",
+    "axis": "horizontal",
+    "mode": "dynamic",
+    "resistance": "cable",
+    "anchor": "behind",
+    "support": "floor",
+    "working": "translate",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M4": {
+    "segment": "thigh",
+    "joint": "hip",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "cable",
+    "anchor": "ahead",
+    "support": "floor",
+    "working": "translate",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "M5": {
+    "segment": "upper_arm",
+    "joint": "shoulder",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "cable",
+    "anchor": "ahead",
+    "support": "floor",
+    "working": "translate",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "free"
+  }
+}

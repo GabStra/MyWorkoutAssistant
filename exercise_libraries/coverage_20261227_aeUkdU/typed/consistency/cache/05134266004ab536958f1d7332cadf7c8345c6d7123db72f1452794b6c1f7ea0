@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "resistance",
+    "reason": "The setup places the pulley behind the lifter and the execution moves the load forward during shoulder horizontal adduction, which is not consistent with the stated cable resistance delivering that action from that position."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "support",
+    "reason": "The description marks support as standing_supported while also listing unsupported_trunk, and no external support is identified for the standing setup; the cable itself is described only as a load source for the press."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  }
+}

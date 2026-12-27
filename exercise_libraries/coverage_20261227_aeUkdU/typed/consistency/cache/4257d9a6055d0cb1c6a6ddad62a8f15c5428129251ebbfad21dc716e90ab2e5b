@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "support",
+    "reason": "The setup cue says lie chest supported on an incline bench for the row, but the preparation tag says 'rack', which conflicts with the stated bench support."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  }
+}

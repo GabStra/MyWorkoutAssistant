@@ -1,0 +1,530 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fresh exercise audit</title><style>
+body{max-width:980px;margin:3rem auto;padding:0 1rem;font:16px/1.5 system-ui;color:#172e3b}
+summary{cursor:pointer;padding:.7rem 0}details{border-bottom:1px solid #c5d6dd}small{color:#37596b}td,th{padding:.45rem;text-align:right}th:first-child,td:first-child{text-align:left}th{background:#e6f4f3}button{padding:.5rem}a{color:#00655f}h2{margin-top:2rem}table{width:100%;font-size:clamp(11px,2vw,16px)}[hidden]{display:none}
+</style><h1>Fresh exercise audit</h1>
+<p>87 generated definitions · 2 excluded during instruction checks · 85 independently reviewed</p>
+<p>Two blind assessments agreed on 77 of 85 verdicts. The final review reconciled disagreements and applied the previous benchmark’s conventions. Novelty is relative to the 296 baseline movements. Uncertain quality labels are excluded from precision and recall.</p>
+<table><tr><th>Movement</th><th>Total</th><th>Flagged issues</th><th>Missed</th><th>False alarms</th><th>Cleared</th><th>Uncertain</th></tr>
+<tr><td>All</td><td>85</td><td>12</td><td>7</td><td>8</td><td>53</td><td>5</td></tr>
+<tr><td>New</td><td>19</td><td>2</td><td>1</td><td>3</td><td>11</td><td>2</td></tr>
+<tr><td>Repeat</td><td>65</td><td>10</td><td>5</td><td>5</td><td>42</td><td>3</td></tr>
+<tr><td>Unclear</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+</table><p>Flagged means REVIEW or REJECT, even when the validator gave a different reason. Disabling only the latest prerequisite and phase cue rules changed no decisions with upstream evidence frozen.</p>
+<label><input type="checkbox" onchange="document.querySelectorAll('details').forEach(x=>x.hidden=this.checked && x.dataset.kind!='new')"> Show only new movements</label>
+<h2>Missed (7 total)</h2>
+<details data-kind="repeat"><summary><b>Chin-Up</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The lower back stabilizes the chin-up and is listed as a primary mover.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same palms-in hanging pull.</p>
+  <p><small>Accessory only · Pull-Up Station · BODY_WEIGHT</small></p>
+  <p>Hang from bar with palms facing you and arms fully extended. Pull chest toward bar by driving elbows down, then lower with control.</p><p></p></details>
+<details data-kind="uncertain"><summary><b>Incline Bench Press</b> · uncertain · PASS</summary>
+  <p><b>Independent assessment</b> · Lying back on the bench prevents lowering the chest toward unsupported hands.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · The chest-to-hands action resembles an incline push-up but the setup specifies lying back.</p>
+  <p><small>Accessory only · Adjustable Bench · BODY_WEIGHT</small></p>
+  <p>Set bench to incline, lie back with head and shoulders supported, hands at upper chest width. Lower chest toward hands with elbows slightly tucked, then press back up without flaring wide.</p><p></p></details>
+<details data-kind="repeat"><summary><b>Cable Standing Biceps Curl</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The bilateral curl calls for multiple handles but only one handle attachment is listed.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Both perform a standing cable curl with fixed upper arms.</p>
+  <p><small>Cable · WEIGHT</small></p>
+  <p>Stand facing the cable with elbows close to the ribs and handles at hip height Curl the handles up by bending the elbows, keeping the upper arms still</p><p>Elbow flexion with the upper arm held fixed</p></details>
+<details data-kind="repeat"><summary><b>Cable Standing Chest Press</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The arms already start fully extended before the forward press and two handles are unlisted.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same standing forward chest press with no distinct grip or arm path specified.</p>
+  <p><small>Cable · WEIGHT</small></p>
+  <p>Stand with a staggered stance, handles at chest height and arms extended forward Press the handles forward until arms extend, then return with control</p><p>Shoulder horizontal adduction with elbow extension</p></details>
+<details data-kind="repeat"><summary><b>Single Dumbbell Bench-Supported Row</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The braced lower back is listed as a primary mover and the tucked row is tagged only transverse.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same hand-and-knee bench support and one-arm pull.</p>
+  <p><small>Dumbbell · Adjustable Bench · WEIGHT</small></p>
+  <p>Place one knee and one hand on a flat bench, brace the trunk, and let the dumbbell hang below the shoulder Pull the elbow back along the ribs, squeeze the shoulder blade toward the spine, then lower under control</p><p>Elbow flexion with shoulder extension and scapular retraction toward the torso</p></details>
+<details data-kind="repeat"><summary><b>Spin Bike Interval Sprint</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The steady pedaling cue gives no sprint effort or acceleration target.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · The cues add no distinct sprint interval structure to the timed sprint.</p>
+  <p><small>Spin Bike · COUNTDOWN</small></p>
+  <p>Adjust saddle and handlebar height; secure feet in pedals; grip bars lightly Drive pedals in smooth circles; maintain steady cadence and upright trunk</p><p>Hip and knee flexion and extension with ankle plantarflexion</p></details>
+<details data-kind="new"><summary><b>Weight Vest Burpee</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · The squat thrust omits a press despite listing chest and triceps as primary movers.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · The vest-loaded squat and two-foot plank transition form a new sequence.</p>
+  <p><small>Weight Vest · BODY_WEIGHT</small></p>
+  <p>Wear vest securely; stand with feet hip-width and space to place hands and feet on floor. Squat and place hands down, kick feet back, return feet forward, then stand tall with controlled trunk.</p><p>Squat, shoulder flexion and extension, hip extension, and trunk bracing in sequence.</p></details>
+<h2>False alarm (8 total)</h2>
+<details data-kind="repeat"><summary><b>Ab Wheel Kneeling Rollout</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · Kneeling rollout cues load the braced trunk through wheel travel.</p>
+  <p><b>Validator</b> · Foot retention on the rolling support is unconfirmed</p>
+  <p><b>Comparison</b> · Both roll forward and back from the knees.</p>
+  <p><small>Accessory only · Ab Wheel · BODY_WEIGHT</small></p>
+  <p>Kneel with ab wheel beneath shoulders; brace core and engage glutes before moving. Roll forward slowly while keeping ribs down and back flat; pull back to start with core tension.</p><p></p></details>
+<details data-kind="repeat"><summary><b>Barbell Close-Grip Bench Press</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · A narrow grip and tucked elbows increase elbow extension demand.</p>
+  <p><b>Validator</b> · Verify transverse implement clearance past the seat</p>
+  <p><b>Comparison</b> · Same narrow grip and tucked-elbow press.</p>
+  <p><small>Barbell · Adjustable Bench · Squat Rack · WEIGHT</small></p>
+  <p>Lie flat on bench, grip bar slightly narrower than shoulders, wrists stacked over elbows. Lower bar to lower chest with elbows close, then press up by extending elbows.</p><p>Elbow extension and shoulder flexion with scapular retraction.</p></details>
+<details data-kind="new"><summary><b>Barbell Rear-Delt Row</b> · new · REJECT</summary>
+  <p><b>Independent assessment</b> · The free-standing task is feasible. A standing support tag alone does not establish a separate hardware requirement.</p>
+  <p><b>Validator</b> · The original action still requires separate hand paths or remains unresolved</p>
+  <p><b>Comparison</b> · A wide grip and upper-chest target change the elbow path from the low row.</p>
+  <p><small>Barbell · WEIGHT</small></p>
+  <p>Hinge forward with flat back; grip bar wide with arms extended. Pull bar toward upper chest, leading with elbows and squeezing rear delts.</p><p>Shoulder horizontal abduction with elbow flexion and trunk stabilization.</p></details>
+<details data-kind="repeat"><summary><b>Barbell Skull Crusher</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · A narrow grip and elbow bending toward the forehead fit a skull crusher.</p>
+  <p><b>Validator</b> · Verify transverse implement clearance past the seat</p>
+  <p><b>Comparison</b> · Same lying barbell extension toward the forehead.</p>
+  <p><small>Barbell · Adjustable Bench · WEIGHT</small></p>
+  <p>Lie on flat bench, holding bar over chest with narrow grip. Bend elbows to lower bar toward forehead, then extend elbows to press up.</p><p>Elbow extension with shoulder stabilization.</p></details>
+<details data-kind="new"><summary><b>Spin Bike Single-Leg Pedaling Drill</b> · new · REVIEW</summary>
+  <p><b>Independent assessment</b> · Resting one foot and driving with the other establishes a unilateral drill.</p>
+  <p><b>Validator</b> · Verify pedal retention and clearance for the free leg during one-foot cycling.</p>
+  <p><b>Comparison</b> · One leg drives the pedal stroke alone.</p>
+  <p><small>Spin Bike · COUNTUP</small></p>
+  <p>Adjust saddle and handlebar height; place one foot on pedal and rest other foot safely Pedal with one leg in smooth circles; keep trunk steady and hips level</p><p>Single-leg hip and knee flexion and extension with ankle plantarflexion</p></details>
+<details data-kind="repeat"><summary><b>Weight Vest Bear Crawl</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · Contralateral crawling with knees hovering challenges trunk control under vest load.</p>
+  <p><b>Validator</b> · Incomplete source profile</p>
+  <p><b>Comparison</b> · Same contralateral low crawl under vest load.</p>
+  <p><small>Weight Vest · COUNTDOWN</small></p>
+  <p>Wear vest securely; start on hands and knees with hands under shoulders and knees under hips. Lift knees slightly and crawl opposite hand and foot together, keeping hips low and trunk braced.</p><p>Alternating shoulder flexion and hip flexion with trunk anti-rotation and bracing.</p></details>
+<details data-kind="repeat"><summary><b>Weight Vest Glute Bridge</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · Knee bend can vary with foot placement without changing the supine hip extension task.</p>
+  <p><b>Validator</b> · Confirm which part of the vest rises with the pelvis and which rests on the support.</p>
+  <p><b>Comparison</b> · Same vest-loaded floor bridge.</p>
+  <p><small>Weight Vest · BODY_WEIGHT</small></p>
+  <p>Wear vest securely; lie on back with knees bent, feet flat, and arms relaxed beside torso. Press through feet and lift hips by squeezing glutes, keeping ribs down and knees tracking forward.</p><p>Hip extension with knee held in slight flexion and trunk stabilized.</p></details>
+<details data-kind="new"><summary><b>Weight Vest Mountain Climber</b> · new · REVIEW</summary>
+  <p><b>Independent assessment</b> · Alternating knees toward the chest fit timed plank-based conditioning.</p>
+  <p><b>Validator</b> · Confirm resistance from the wearable through torso motion or bracing Stationary torso load may add stabilization but little direct resistance to moving segments</p>
+  <p><b>Comparison</b> · Alternating knee drives from a stationary plank differ from traveling on hands and feet.</p>
+  <p><small>Weight Vest · COUNTDOWN</small></p>
+  <p>Start in a plank position with hands under shoulders and the weight vest secured. Drive one knee toward the chest, then switch legs while keeping the hips low and trunk steady.</p><p>Alternating hip flexion and extension with trunk stabilization.</p></details>
+<h2>Flagged issue (12 total)</h2>
+<details data-kind="repeat"><summary><b>Ab Wheel Plank</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · The plank cues prescribe a complete kneeling rollout instead of a hold.</p>
+  <p><b>Validator</b> · Incomplete source profile</p>
+  <p><b>Comparison</b> · The plank cues describe a full kneeling rollout.</p>
+  <p><small>Accessory only · Ab Wheel · COUNTDOWN</small></p>
+  <p>Kneel with hands gripping the wheel beneath shoulders, body straight and core braced. Roll the wheel forward while keeping the body straight, then pull back with the abs to return.</p><p></p></details>
+<details data-kind="repeat"><summary><b>Ab Wheel Rollout</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · The kneeling start and full wheel excursion match row 1.</p>
+  <p><b>Validator</b> · Incomplete source profile Possible duplicate of Ab Wheel Kneeling Rollout. Both prescribe kneeling ab-wheel rollouts from shoulders-down start, braced neutral spine, controlled forward roll and return without hip sag; cues and setup wording differ only.</p>
+  <p><b>Comparison</b> · Same kneeling wheel path and return.</p>
+  <p><small>Accessory only · Ab Wheel · BODY_WEIGHT</small></p>
+  <p>Kneel with the ab wheel under your shoulders, grip the handles, brace your core, and keep your hips aligned with your torso. Roll the wheel forward under control while keeping your core braced and back neutral, then pull back to the start without letting your hips sag.</p><p></p></details>
+<details data-kind="new"><summary><b>Nordic Hamstring Curl Reverse Nordic Raise</b> · new · REVIEW</summary>
+  <p><b>Independent assessment</b> · The name combines a hamstring curl with the opposite quadriceps-driven reverse Nordic.</p>
+  <p><b>Validator</b> · Name combines two exercises, but the description and quads primary match the reverse Nordic raise alone.</p>
+  <p><b>Comparison</b> · Leaning backward reverses the knee loading direction.</p>
+  <p><small>Accessory only · Nordic Curl Setup · BODY_WEIGHT</small></p>
+  <p>Kneel tall with ankles anchored behind, hips extended, hands ready to support. Lean torso back while keeping hips extended, then drive knees to return upright.</p><p>Knee extension resisted, with hip extension maintained.</p></details>
+<details data-kind="repeat"><summary><b>Rack Inverted Row</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · The rack supports a bar but the required bar itself is unlinked.</p>
+  <p><b>Validator</b> · Linked equipment does not establish PULL_UP_BAR.</p>
+  <p><b>Comparison</b> · Same rigid-body pull beneath a rack bar.</p>
+  <p><small>Accessory only · Squat Rack · BODY_WEIGHT</small></p>
+  <p>Set the bar at a height that allows a straight-body hang beneath it Pull the chest toward the bar while keeping the body rigid and shoulders down</p><p>Elbow flexion with shoulder extension, pulling the chest toward the bar</p></details>
+<details data-kind="repeat"><summary><b>Ring Dip</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · The rings remain beside the torso during dips despite the overhead stability tag.</p>
+  <p><b>Validator</b> · The stated overhead stability demand conflicts with the reconstructed arm position. Check primary chest targeting. The recorded phases only describe lower-body actions and vertical pressing.</p>
+  <p><b>Comparison</b> · Same supported elbow extension on rings.</p>
+  <p><small>Accessory only · Rings · BODY_WEIGHT</small></p>
+  <p>Support the body on the rings with the shoulders controlled and rings close to the torso Press up by extending the elbows while keeping the rings steady and trunk braced</p><p>Elbow extension with shoulder flexion, pressing the body upward</p></details>
+<details data-kind="new"><summary><b>Barbell Rack Pull</b> · new · REVIEW</summary>
+  <p><b>Independent assessment</b> · Setup expressly needs below-knee rack pins. The linked rack declares only racked bar support, not adjustable safety pins.</p>
+  <p><b>Validator</b> · Verify load-bearing rack stops at the required starting height. Linked equipment does not establish ADJUSTABLE_SAFETY_PINS.</p>
+  <p><b>Comparison</b> · Starting from elevated rack pins shortens the pull.</p>
+  <p><small>Barbell · Squat Rack · WEIGHT</small></p>
+  <p>Set bar on rack pins below knee height; grip just outside legs with flat back. Drive hips forward to stand tall, pulling bar close to thighs.</p><p>Hip and knee extension with trunk and grip stabilization.</p></details>
+<details data-kind="repeat"><summary><b>Cable Rope Face Pull</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · Pulling the rope to face level does not place the arms overhead as tagged.</p>
+  <p><b>Validator</b> · The stated overhead stability demand conflicts with the reconstructed arm position.</p>
+  <p><b>Comparison</b> · Both pull a rope toward the face with thumbs back.</p>
+  <p><small>Cable · WEIGHT</small></p>
+  <p>Set the cable at upper-chest height, grip the rope with thumbs back, and step back to create tension. Pull the rope toward the face while separating the hands and rotating the forearms back, then return slowly.</p><p>Shoulder horizontal abduction and external rotation with scapular retraction.</p></details>
+<details data-kind="repeat"><summary><b>Cable Standing Hip Extension</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · A single handgrip supplies no specified ankle fastening for the high-pulley kickback.</p>
+  <p><b>Validator</b> · Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.</p>
+  <p><b>Comparison</b> · Same standing ankle-loaded backward leg drive.</p>
+  <p><small>Cable · WEIGHT</small></p>
+  <p>Attach the single handle to the high pulley and face the machine; anchor the handle to the working ankle and stand tall with a stable stance. Drive the leg back by squeezing the glute, then return slowly without arching</p><p>Hip extension with the knee held extended</p></details>
+<details data-kind="repeat"><summary><b>Single Dumbbell Back Squat</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · Holding one weight at the chest with both feet planted describes a bilateral goblet squat.</p>
+  <p><b>Validator</b> · The dumbbell is held at the chest while the feet support the body, so the squat action and load direction are plausible; the claim that a rigid torso stays upright while the chest lowers and rises vertically contradicts normal hip-and-knee squat mechanics.</p>
+  <p><b>Comparison</b> · The single weight is held vertically at the chest in a goblet squat.</p>
+  <p><small>Dumbbell · WEIGHT</small></p>
+  <p>Hold one dumbbell vertically at the chest, feet shoulder-width, and brace the trunk. Sit hips down and back, keep chest tall, then drive through the whole foot to stand.</p><p>Hip and knee flexion followed by extension while holding a dumbbell at the chest.</p></details>
+<details data-kind="repeat"><summary><b>Single Dumbbell Floor Press</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · The floor supports the supine torso despite the unsupported trunk tag.</p>
+  <p><b>Validator</b> · External support under the torso conflicts with the unsupported-trunk demand.</p>
+  <p><b>Comparison</b> · Same one-arm floor-limited press.</p>
+  <p><small>Dumbbell · WEIGHT</small></p>
+  <p>Lie on the floor with the dumbbell over the chest and the free arm braced for stability Lower the dumbbell until the upper arm lightly contacts the floor, then press it back over the chest</p><p>Shoulder horizontal adduction with elbow extension</p></details>
+<details data-kind="repeat"><summary><b>Dumbbell Floor Press</b> · repeat · REVIEW</summary>
+  <p><b>Independent assessment</b> · The press pairs shoulder horizontal adduction with elbow extension, not flexion.</p>
+  <p><b>Validator</b> · External support under the torso conflicts with the unsupported-trunk demand. Execution cue &#x27;press dumbbells up over chest&#x27; is elbow extension and shoulder horizontal adduction, while jointAction lists &#x27;Elbow flexion and shoulder horizontal adduction&#x27;—elbow direction is reversed in the pressing phase.</p>
+  <p><b>Comparison</b> · Same bilateral floor press with two dumbbells.</p>
+  <p><small>Dumbbell Pair · WEIGHT</small></p>
+  <p>Lie on floor, knees bent, dumbbells at chest sides, elbows angled down. Press dumbbells up over chest, then lower until upper arms touch floor.</p><p>Elbow flexion and shoulder horizontal adduction</p></details>
+<details data-kind="repeat"><summary><b>Dumbbell Row</b> · repeat · REJECT</summary>
+  <p><b>Independent assessment</b> · A paired load is assigned to the same one-arm bench row as row 48 and elbow action is reversed.</p>
+  <p><b>Validator</b> · Resolve the conflict between the original instructions and proposed quantity Verify that handles bearing bodyweight resist rolling and tipping. Execution says pull elbow toward hip (elbow flexion; shoulder extension), while jointAction says elbow extension back toward hip—opposite elbow direction in the same pulling phase.</p>
+  <p><b>Comparison</b> · The hand-and-knee setup leaves one working arm despite the pair label.</p>
+  <p><small>Dumbbell Pair · Adjustable Bench · WEIGHT</small></p>
+  <p>Place one knee and hand on a flat bench, other foot on floor, dumbbell hanging beneath shoulder. Pull elbow toward the hip, squeeze shoulder blade, lower until arm is straight; keep torso still.</p><p>Elbow extension back toward hip with shoulder blade retraction; trunk stays braced.</p></details>
+<h2>Uncertain (5 total)</h2>
+<details data-kind="repeat"><summary><b>Back Squat</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · An unusually narrow back-rack grip depends on shoulder mobility and bar position.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same upper-back bar placement and squat.</p>
+  <p><small>Barbell · Squat Rack · WEIGHT</small></p>
+  <p>Set the bar across the upper back, hands inside shoulder width, feet shoulder width apart, and brace before lifting from the rack. Descend under control to depth at or below parallel, keep the torso braced, then drive through the feet to stand tall.</p><p></p></details>
+<details data-kind="repeat"><summary><b>Cable Seated Row</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · A seated row is plausible with the rope. Foot bracing and the handle configuration are unspecified and the lumbar target may be stabilization.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same feet-braced seated cable pull.</p>
+  <p><small>Cable · WEIGHT</small></p>
+  <p>Sit upright with feet braced, grip handle with arms extended and spine neutral Pull handle toward the lower ribs by driving elbows back, then control the return</p><p></p></details>
+<details data-kind="new"><summary><b>Spin Bike Pyramid Interval</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · Cadence steps suggest intervals but their ascent and descent are unspecified.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Stepped cadence progression differs from alternating hard and easy efforts.</p>
+  <p><small>Spin Bike · COUNTUP</small></p>
+  <p>Adjust saddle and handlebar height; secure feet; grip bars lightly Vary cadence in steps while keeping smooth pedal strokes and stable trunk</p><p>Hip and knee flexion and extension with ankle plantarflexion</p></details>
+<details data-kind="repeat"><summary><b>Spin Bike Tempo Interval</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Steady moderate pedaling may repeat row 75 because no interval changes are given.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Steady moderate pedaling adds no distinct tempo progression or work-rest cycle.</p>
+  <p><small>Spin Bike · COUNTUP</small></p>
+  <p>Adjust saddle and handlebar height; secure feet; grip bars lightly Maintain steady moderate cadence with smooth pedal strokes and stable trunk</p><p>Hip and knee flexion and extension with ankle plantarflexion</p></details>
+<details data-kind="new"><summary><b>Weight Vest Standing Calf Raise</b> · new · REVIEW</summary>
+  <p><b>Independent assessment</b> · The 30% estimate needs justification given only light optional support. No measured load is available.</p>
+  <p><b>Validator</b> · Incomplete source profile</p>
+  <p><b>Comparison</b> · Both feet share the vest load instead of one.</p>
+  <p><small>Weight Vest · BODY_WEIGHT</small></p>
+  <p>Stand tall with feet about hip-width, weight vest secure, hands lightly on a support if needed Rise onto the balls of the feet, pause briefly, then lower the heels under control</p><p>Ankle plantarflexion, raising heels, then controlled lowering</p></details>
+<h2>Cleared (53 total)</h2>
+<details data-kind="repeat"><summary><b>Bench Dip</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Bench support and elbow extension fit a bodyweight dip.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same bench-edge dip with legs extended.</p>
+  <p><small>Accessory only · Adjustable Bench · BODY_WEIGHT</small></p>
+  <p>Position hands on bench edge, extend legs, lower hips with elbows slightly bent. Bend elbows to lower body, then press through palms to extend arms.</p><p></p></details>
+<details data-kind="repeat"><summary><b>Dead Hang</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Timed grip work with straight arms fits a controlled hang.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Both maintain a straight-arm bar hang.</p>
+  <p><small>Accessory only · Pull-Up Station · COUNTDOWN</small></p>
+  <p>Grasp pull-up bar with both hands, arms straight, body relaxed but controlled. Maintain grip and keep shoulders active without swinging or rotating.</p><p>Isometric grip with shoulder elevation and trunk stabilization.</p></details>
+<details data-kind="new"><summary><b>Decline Push-Up</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · Elevated feet and floor hand placement establish a decline push-up.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Feet are elevated here, whereas the reference elevates the hands and the feet-up version adds a vest.</p>
+  <p><small>Accessory only · Adjustable Bench · BODY_WEIGHT</small></p>
+  <p>Place feet on bench, hands on floor slightly wider than shoulders, body straight. Lower chest toward floor keeping body rigid, then press up without sagging.</p><p>Elbow flexion and extension with shoulder horizontal adduction.</p></details>
+<details data-kind="repeat"><summary><b>Hanging Knee Raise</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Hip flexion plus pelvic curl loads the abdominals while hanging.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Both curl the knees toward the chest while hanging.</p>
+  <p><small>Accessory only · Pull-Up Station · BODY_WEIGHT</small></p>
+  <p>Hang from a pull-up station with shoulders engaged, arms straight, legs together. Curl knees toward chest by flexing hips and rounding the lower back, then lower slowly without swinging.</p><p>Hip and trunk flexion raising knees toward chest; controlled lowering.</p></details>
+<details data-kind="repeat"><summary><b>Nordic Hamstring Curl</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Anchored ankles and controlled forward descent load the hamstrings.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same anchored forward lean and hamstring return.</p>
+  <p><small>Accessory only · Nordic Curl Setup · BODY_WEIGHT</small></p>
+  <p>Kneel with ankles anchored, hips extended in line with torso, hands ready to catch. Lower torso forward slowly under control, then pull back up using hamstrings, not hip pike.</p><p>Knee flexion with hip extension held, resisting knee extension.</p></details>
+<details data-kind="repeat"><summary><b>Pull-Up</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Bar suspension and elbows driven down produce a vertical pull.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same hanging vertical pull to the bar.</p>
+  <p><small>Accessory only · Pull-Up Station · BODY_WEIGHT</small></p>
+  <p>Hang from the pull-up bar with a grip that allows controlled shoulder movement Drive elbows toward the ribs while keeping the trunk braced and shoulders controlled</p><p>Shoulder extension with elbow flexion, pulling the body upward</p></details>
+<details data-kind="new"><summary><b>Rack-Assisted Pistol Squat</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · Light rack assistance permits a controlled single-leg descent.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Rack-assisted bodyweight work replaces a barbell across the shoulders.</p>
+  <p><small>Accessory only · Squat Rack · BODY_WEIGHT</small></p>
+  <p>Stand on one leg near the rack and hold it lightly for balance Lower under control while keeping the knee tracking over the foot and the trunk braced</p><p>Hip and knee flexion followed by extension on one leg</p></details>
+<details data-kind="new"><summary><b>Rack-Assisted Split Squat</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · Split stance and light rack contact support a front-leg lunge.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Both feet stay on the ground without external load.</p>
+  <p><small>Accessory only · Squat Rack · BODY_WEIGHT</small></p>
+  <p>Set a split stance near the rack and use light support for balance Lower the back knee toward the floor while keeping the front foot planted and trunk upright</p><p>Split-stance hip and knee flexion followed by extension</p></details>
+<details data-kind="repeat"><summary><b>Ring Push-Up</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The ring height allows an inclined plank with a controlled chest descent.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same chest descent and press between rings.</p>
+  <p><small>Accessory only · Rings · BODY_WEIGHT</small></p>
+  <p>Grip rings, set them at chest height, and establish a rigid plank with hands under shoulders. Lower chest between rings with elbows tracking back, then press rings together until arms extend while keeping a rigid plank.</p><p>Horizontal adduction at the shoulder and elbow extension, with trunk held steady.</p></details>
+<details data-kind="repeat"><summary><b>Ring Row</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Grounded heels and a backward lean establish a suspended row.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same straight-body pull toward rings.</p>
+  <p><small>Accessory only · Rings · BODY_WEIGHT</small></p>
+  <p>Hold rings with straight arms, lean back with heels grounded and body in a straight line. Pull chest toward rings by driving elbows back, squeeze shoulder blades, then lower under control.</p><p>Shoulder extension and elbow flexion with scapular retraction, trunk held rigid.</p></details>
+<details data-kind="repeat"><summary><b>Ring Support Hold</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Straight arms and depressed shoulders support a timed ring hold.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same straight-arm static support on rings.</p>
+  <p><small>Accessory only · Rings · COUNTDOWN</small></p>
+  <p>Press up to straight-arm support on rings with shoulders depressed and body aligned. Hold rings close to hips, lock elbows, and keep ribs down while breathing steadily.</p><p>Isometric shoulder extension and elbow extension while maintaining a stable trunk.</p></details>
+<details data-kind="repeat"><summary><b>Barbell Bench Press</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The rack and flat bench support unracking and pressing over the chest.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same flat barbell chest press.</p>
+  <p><small>Barbell · Adjustable Bench · Squat Rack · WEIGHT</small></p>
+  <p>Lie flat with eyes under bar, feet planted. Grip just outside shoulders, squeeze shoulder blades, and unrack with arms straight over chest. Lower bar under control to lower chest. Press bar up and slightly back to lockout without bouncing or losing shoulder blade position.</p><p></p></details>
+<details data-kind="repeat"><summary><b>Barbell Bent-Over Row</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The hinged torso and pull to lower ribs fit a barbell row.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same hinged pull to the lower ribs.</p>
+  <p><small>Barbell · WEIGHT</small></p>
+  <p>Hinge at hips, grip bar just outside knees, keep spine neutral and torso inclined. Pull bar toward lower ribs, drive elbows back, squeeze shoulder blades without jerking.</p><p>Shoulder extension and elbow flexion with trunk held inclined.</p></details>
+<details data-kind="new"><summary><b>Barbell Bulgarian Split Squat</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · Rear-foot elevation and bar loading match the linked bench and rack.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Elevating the rear foot changes split-squat support under the barbell.</p>
+  <p><small>Barbell · Adjustable Bench · Squat Rack · WEIGHT</small></p>
+  <p>Place rear foot on bench, bar across upper back, front foot forward for stable stance. Lower under control with torso tall, then drive through front foot to extend hip and knee.</p><p>Hip and knee flexion on front leg with ankle dorsiflexion.</p></details>
+<details data-kind="repeat"><summary><b>Barbell Curl</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · A palms-up grip and fixed upper arms isolate elbow flexion.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same standing palms-up bar curl.</p>
+  <p><small>Barbell · WEIGHT</small></p>
+  <p>Stand tall, grip bar at shoulder width with palms up, elbows close to ribs. Curl bar upward by bending elbows, keep upper arms still, lower with control.</p><p>Elbow flexion with forearm supination and shoulder stabilization.</p></details>
+<details data-kind="repeat"><summary><b>Barbell Deadlift</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Combined knee and hip extension lifts the bar from the floor.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same conventional barbell pull from the floor.</p>
+  <p><small>Barbell · WEIGHT</small></p>
+  <p>Stand with feet hip width, bar over midfoot, hinge to grip with spine neutral. Drive through floor, extend hips and knees together, keep bar close to body.</p><p>Hip and knee extension with trunk stabilization and grip.</p></details>
+<details data-kind="repeat"><summary><b>Barbell Floor Press</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The floor limits descent and the rack supports bar placement.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same floor-limited barbell press.</p>
+  <p><small>Barbell · Squat Rack · WEIGHT</small></p>
+  <p>Lie with knees bent or legs straight, grip bar slightly wider than shoulders, lower until upper arms touch floor. Press bar up over chest while keeping wrists stacked and upper arms in contact with floor at bottom.</p><p>Shoulder flexion and elbow extension</p></details>
+<details data-kind="repeat"><summary><b>Barbell Front Squat</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · High elbows and front deltoid placement establish the front rack.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same front-racked squat.</p>
+  <p><small>Barbell · Squat Rack · WEIGHT</small></p>
+  <p>Rest bar on front delts with elbows high, feet shoulder-width, brace trunk before descending. Squat down keeping torso upright and knees tracking over toes, then drive through whole foot to stand.</p><p>Hip and knee flexion then extension</p></details>
+<details data-kind="repeat"><summary><b>Barbell Hip Thrust</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Bench contact and hip loading permit resisted hip extension.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same bench-supported hip drive under a barbell.</p>
+  <p><small>Barbell · Adjustable Bench · WEIGHT</small></p>
+  <p>Place upper back against bench, bar over hips, feet flat and shoulder-width, ribs down. Drive hips up by squeezing glutes until torso and thighs align, then lower under control.</p><p>Hip extension</p></details>
+<details data-kind="new"><summary><b>Barbell Lunge</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · The forward step and push back to standing describe a loaded lunge.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · A forward step replaces the backward step under the barbell.</p>
+  <p><small>Barbell · Squat Rack · WEIGHT</small></p>
+  <p>Bar on upper back, feet hip-width, brace trunk and step forward into lunge. Lower rear knee toward floor while front knee tracks over toes, then push through front foot to return.</p><p>Hip and knee flexion then extension</p></details>
+<details data-kind="repeat"><summary><b>Barbell Overhead Press</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Front rack to overhead lockout matches a standing press.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same standing vertical barbell press.</p>
+  <p><small>Barbell · Squat Rack · WEIGHT</small></p>
+  <p>Bar on front delts, grip just outside shoulders, elbows slightly forward, feet hip-width and trunk braced. Press bar overhead while moving head back slightly, lock elbows with bar over midfoot, then lower to shoulders.</p><p>Shoulder flexion and elbow extension</p></details>
+<details data-kind="repeat"><summary><b>Barbell Romanian Deadlift</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The free-standing task is feasible. A standing support tag alone does not establish a separate hardware requirement.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same soft-knee hip hinge with bar close to legs.</p>
+  <p><small>Barbell · WEIGHT</small></p>
+  <p>Stand tall holding bar at thighs; brace trunk and soften knees. Push hips back, sliding bar down thighs until hamstrings stretch.</p><p>Hip hinge with knee flexion and trunk stabilization.</p></details>
+<details data-kind="new"><summary><b>Barbell Seated Overhead Press</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · The upright bench and rack permit a seated overhead press.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Seated pressing removes standing lower-body support.</p>
+  <p><small>Barbell · Adjustable Bench · Squat Rack · WEIGHT</small></p>
+  <p>Set bench upright inside rack; grip bar just outside shoulders. Press bar overhead in a slight arc, locking out with ribs down.</p><p>Shoulder flexion with elbow extension and trunk stabilization.</p></details>
+<details data-kind="repeat"><summary><b>Incline Barbell Bench Press</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The inclined bench and racked bar support the upper-chest press.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same inclined barbell chest press.</p>
+  <p><small>Barbell · Adjustable Bench · Squat Rack · WEIGHT</small></p>
+  <p>Set bench to incline, rack bar at chest height, grip just outside shoulders, brace trunk on bench. Lower bar to upper chest with elbows slightly tucked, then press up over shoulders without bouncing.</p><p>Shoulder flexion and adduction with elbow extension.</p></details>
+<details data-kind="repeat"><summary><b>Cable Pull-Through</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The free-standing task is feasible. A standing support tag alone does not establish a separate hardware requirement.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same rope hinge facing away from the pulley.</p>
+  <p><small>Cable · WEIGHT</small></p>
+  <p>Stand facing away from the cable, hold the rope between the legs, and hinge at the hips with a neutral spine. Drive the hips forward to extend them fully while keeping the arms relaxed and the torso upright.</p><p></p></details>
+<details data-kind="repeat"><summary><b>Cable Romanian Deadlift</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The free-standing task is feasible. A standing support tag alone does not establish a separate hardware requirement.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same cable-facing hip hinge.</p>
+  <p><small>Cable · WEIGHT</small></p>
+  <p>Stand facing the cable, hold the handle with arms extended, and soften the knees with a neutral spine. Push the hips back to lower the handle along the legs, then drive the hips forward to stand tall.</p><p>Hip flexion and extension with knee flexion and extension, and ankle stabilization.</p></details>
+<details data-kind="repeat"><summary><b>Cable Single-Arm Lateral Raise</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The free-standing task is feasible. A standing support tag alone does not establish a separate hardware requirement.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same standing one-arm cable raise to the side.</p>
+  <p><small>Cable · WEIGHT</small></p>
+  <p>Stand side-on to the cable with the handle at hip height and arm relaxed Raise the arm out to the side to shoulder height, then lower with control</p><p>Shoulder abduction in the frontal plane</p></details>
+<details data-kind="repeat"><summary><b>Cable Triceps Rope Pushdown</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The high pulley and rope support neutral-grip elbow extension.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same tucked-elbow rope extension and separation.</p>
+  <p><small>Cable · WEIGHT</small></p>
+  <p>Stand facing cable, elbows tucked, rope ends grasped with neutral wrists. Extend elbows fully, spread rope ends slightly at bottom, then control return.</p><p>Elbow extension with shoulder held neutral.</p></details>
+<details data-kind="new"><summary><b>Single Dumbbell Concentration Curl</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · The bench and thigh brace permit isolated one-arm elbow flexion.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Bracing the arm against the inner thigh changes shoulder position from a preacher curl.</p>
+  <p><small>Dumbbell · Adjustable Bench · WEIGHT</small></p>
+  <p>Sit on a flat bench with the working arm braced against the inner thigh and the dumbbell hanging freely Curl the dumbbell toward the shoulder without moving the elbow, then lower slowly to full extension</p><p>Elbow flexion with the upper arm held still</p></details>
+<details data-kind="repeat"><summary><b>Single Dumbbell Goblet Reverse Lunge</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The backward step and chest-held weight fit a goblet reverse lunge.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Both step back with a single dumbbell and drive through the front foot.</p>
+  <p><small>Dumbbell · WEIGHT</small></p>
+  <p>Hold the dumbbell at the chest, stand tall, and step one foot back to set the starting stance Lower the back knee toward the floor while keeping the front foot planted, then drive through the front foot to return</p><p>Hip and knee extension of the lead leg with ankle dorsiflexion</p></details>
+<details data-kind="repeat"><summary><b>Single Dumbbell Overhead Press</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · One shoulder-level dumbbell is pressed overhead with a braced trunk.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same standing one-arm shoulder-to-overhead press.</p>
+  <p><small>Dumbbell · WEIGHT</small></p>
+  <p>Stand with feet planted, hold the dumbbell at shoulder height, and brace the trunk before pressing Press the dumbbell overhead until the arm is straight, keeping the ribcage stacked over the hips, then lower under control</p><p>Shoulder abduction and flexion with elbow extension overhead</p></details>
+<details data-kind="repeat"><summary><b>Single Dumbbell Romanian Deadlift</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The one-leg hinge and single weight fit the unilateral loading.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · The cues specify a single-leg hinge with one dumbbell.</p>
+  <p><small>Dumbbell · WEIGHT</small></p>
+  <p>Stand on one leg holding dumbbell, slight knee bend, hinge hips back Lower dumbbell toward shin, keep back neutral, drive hips forward to stand</p><p>Hip extension with knee flexion control and ankle stability</p></details>
+<details data-kind="repeat"><summary><b>Single Incline Dumbbell Bench Press</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The inclined bench and one-hand press allow resisted trunk rotation control.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same unilateral inclined bench press.</p>
+  <p><small>Dumbbell · Adjustable Bench · WEIGHT</small></p>
+  <p>Lie on incline bench, hold dumbbell in one hand over chest Lower dumbbell to chest with control, press upward without twisting torso</p><p>Shoulder horizontal adduction with elbow extension</p></details>
+<details data-kind="new"><summary><b>Single-Dumbbell Farmer&#x27;s Carry</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · The free-standing task is feasible. A standing support tag alone does not establish a separate hardware requirement.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Carrying one weight creates asymmetric loading during walking.</p>
+  <p><small>Dumbbell · COUNTDOWN</small></p>
+  <p>Hold one dumbbell at side, stand tall with shoulders level Walk with controlled steps, keep trunk upright and avoid leaning</p><p>Isometric trunk stabilization with shoulder elevation control</p></details>
+<details data-kind="repeat"><summary><b>Dumbbell Bench Press</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The flat bench and paired weights support simultaneous chest presses.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same flat bench press with two weights.</p>
+  <p><small>Dumbbell Pair · Adjustable Bench · WEIGHT</small></p>
+  <p>Lie on flat bench, feet planted, dumbbells at chest level with palms forward. Press dumbbells up over chest, then lower with control until elbows near torso.</p><p>Elbow flexion and extension with shoulder horizontal adduction.</p></details>
+<details data-kind="repeat"><summary><b>Dumbbell Biceps Curl</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The palms-forward start supports bilateral elbow flexion.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same standing paired palms-up curl.</p>
+  <p><small>Dumbbell Pair · WEIGHT</small></p>
+  <p>Stand tall, dumbbells at sides, palms forward, elbows close to torso. Curl weights by bending elbows, keep upper arms still, lower with control.</p><p>Elbow flexion with supinated forearm</p></details>
+<details data-kind="repeat"><summary><b>Dumbbell Farmer&#x27;s Carry</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Timed walking with a weight in each hand matches a loaded carry.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same two-sided loaded walk.</p>
+  <p><small>Dumbbell Pair · COUNTDOWN</small></p>
+  <p>Stand tall holding a dumbbell in each hand at sides, shoulders back. Walk with short controlled steps, keep torso upright and weights steady.</p><p>Isometric trunk and grip stabilization during walking</p></details>
+<details data-kind="repeat"><summary><b>Dumbbell Lateral Raise</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Sideways elevation to shoulder height matches frontal-plane abduction.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same paired lateral lift to shoulder height.</p>
+  <p><small>Dumbbell Pair · WEIGHT</small></p>
+  <p>Stand tall, dumbbells at sides, palms facing inward, slight elbow bend. Raise arms out to sides to shoulder height, then lower with control.</p><p>Shoulder abduction in the frontal plane</p></details>
+<details data-kind="repeat"><summary><b>Dumbbell Overhead Press</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Paired weights move from shoulders to overhead lockout.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same standing bilateral overhead press.</p>
+  <p><small>Dumbbell Pair · WEIGHT</small></p>
+  <p>Stand tall, dumbbells at shoulder height, palms forward, core braced. Press weights overhead until arms are straight, then lower to shoulders.</p><p>Shoulder flexion and elbow extension</p></details>
+<details data-kind="repeat"><summary><b>Dumbbell Romanian Deadlift</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The softened knees and posterior hip travel describe a paired dumbbell hinge.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same two-dumbbell soft-knee hinge.</p>
+  <p><small>Dumbbell Pair · WEIGHT</small></p>
+  <p>Stand tall with dumbbells at thighs, feet hip-width, knees softly bent. Push hips back, lower dumbbells along legs until hamstrings load, then drive hips forward to stand.</p><p>Hip extension with slight knee bend; torso hinges forward over the hips.</p></details>
+<details data-kind="repeat"><summary><b>Dumbbell Walking Lunge</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Alternating forward lunge steps can progress into a walking lunge.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same alternating forward lunges with paired dumbbells.</p>
+  <p><small>Dumbbell Pair · WEIGHT</small></p>
+  <p>Stand tall with dumbbells at sides, feet hip-width, gaze forward. Step forward into a lunge, lowering the rear knee toward the floor, then drive through the front foot to return upright; alternate legs.</p><p></p></details>
+<details data-kind="repeat"><summary><b>Incline Dumbbell Bench Press</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Two chest-level weights and an inclined bench fit a bilateral incline press.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same inclined chest press with two dumbbells.</p>
+  <p><small>Dumbbell Pair · Adjustable Bench · WEIGHT</small></p>
+  <p>Set bench to incline, hold dumbbells at chest, brace trunk with feet planted. Press dumbbells up over shoulders, lower with elbows slightly tucked, keep wrists stacked.</p><p>Shoulder flexion and adduction with elbow extension.</p></details>
+<details data-kind="repeat"><summary><b>Seated Spin Bike Hill Climb</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Challenging seated resistance distinguishes this climb from easy cycling.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same seated sustained climb against challenging resistance.</p>
+  <p><small>Spin Bike · COUNTUP</small></p>
+  <p>Adjust saddle and handlebars, sit securely, and set a challenging but sustainable resistance. Drive pedals through the full stroke with steady cadence while keeping hips quiet on the saddle.</p><p>Alternating hip and knee extension against resistance in a seated cycling pattern.</p></details>
+<details data-kind="repeat"><summary><b>Spin Bike Cadence Drill</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The high cadence target distinguishes timed cadence practice.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Both prescribe sustained high cadence with a stable torso.</p>
+  <p><small>Spin Bike · COUNTDOWN</small></p>
+  <p>Sit on spin bike with feet secured, adjust seat and handlebar Maintain steady high cadence while keeping torso still</p><p>Repeated knee extension and flexion with ankle plantarflexion</p></details>
+<details data-kind="repeat"><summary><b>Spin Bike Cool-Down Riding</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Easy pedaling and relaxed posture give a clear recovery target.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same easy recovery pedaling.</p>
+  <p><small>Spin Bike · COUNTDOWN</small></p>
+  <p>Sit on spin bike with feet secured, relax shoulders and grip Pedal at easy pace, breathe steadily and keep smooth pedal stroke</p><p>Continuous knee extension and flexion with ankle plantarflexion</p></details>
+<details data-kind="new"><summary><b>Spin Bike Standing-to-Seated Transition Intervals</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · Repeated saddle transitions provide a distinct pedaling task.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Repeated saddle transitions add a task beyond sustained standing.</p>
+  <p><small>Spin Bike · COUNTUP</small></p>
+  <p>Adjust saddle and handlebar height; secure feet; grip bars lightly Alternate standing and seated pedaling smoothly; keep hips centered over pedals</p><p>Hip and knee flexion and extension with ankle plantarflexion</p></details>
+<details data-kind="repeat"><summary><b>Standing Spin Bike Climb</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Standing over the crank differentiates this climb from seated riding.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same out-of-saddle climb.</p>
+  <p><small>Spin Bike · COUNTUP</small></p>
+  <p>Set saddle and handlebar height so legs reach the pedal comfortably; stand with hips over pedals. Drive pedals down through the forefoot while keeping torso steady and hips controlled over the crank.</p><p>Hip and knee extension with ankle plantarflexion in alternating cycling pattern.</p></details>
+<details data-kind="repeat"><summary><b>Steady-State Spin Cycling</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · Steady seated pedaling suits elapsed-time tracking.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same sustained seated cadence.</p>
+  <p><small>Spin Bike · COUNTUP</small></p>
+  <p>Adjust saddle and handlebars for comfortable reach; sit with hips level and feet secured on pedals. Maintain steady cadence with smooth pedal strokes, keeping torso relaxed and knees tracking forward.</p><p>Alternating hip and knee flexion and extension with ankle plantarflexion.</p></details>
+<details data-kind="new"><summary><b>Weight Vest Jumping Jack</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · The free-standing task is feasible. A standing support tag alone does not establish a separate hardware requirement.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Simultaneous jumping and overhead arm raises add a new vest-loaded action.</p>
+  <p><small>Weight Vest · COUNTDOWN</small></p>
+  <p>Stand tall with feet together and arms at sides while wearing the weight vest securely. Jump feet apart while raising arms overhead, then jump back to the start with a soft landing.</p><p></p></details>
+<details data-kind="new"><summary><b>Weight Vest Lunge</b> · new · PASS</summary>
+  <p><b>Independent assessment</b> · The forward step and return load the lead leg under the vest.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · The vest-loaded lunge steps forward instead of backward.</p>
+  <p><small>Weight Vest · BODY_WEIGHT</small></p>
+  <p>Stand upright with the weight vest secured and feet hip-width apart. Step forward and lower under control, then push through the front foot to return to standing.</p><p>Hip and knee flexion and extension with ankle dorsiflexion.</p></details>
+<details data-kind="repeat"><summary><b>Weight Vest Plank</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · An isometric plank can maintain extended hips and trunk while the abdominals prevent sagging.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same static vest-loaded plank.</p>
+  <p><small>Weight Vest · COUNTDOWN</small></p>
+  <p>Place forearms or hands on the floor with elbows under shoulders and the weight vest secured. Brace the abs and glutes to hold a straight line from head to heels without sagging.</p><p>Isometric trunk and hip extension with shoulder stabilization.</p></details>
+<details data-kind="repeat"><summary><b>Weight Vest Push-Up</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The rigid torso moves through a loaded push-up with controlled elbow motion.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same vest-loaded floor push-up.</p>
+  <p><small>Weight Vest · BODY_WEIGHT</small></p>
+  <p>Set hands slightly wider than shoulders on the floor with the body straight and vest secured. Lower the chest under control with elbows angled back, then press up while keeping the trunk rigid.</p><p>Elbow and shoulder flexion and extension with trunk stabilization.</p></details>
+<details data-kind="repeat"><summary><b>Weight Vest Squat</b> · repeat · PASS</summary>
+  <p><b>Independent assessment</b> · The vest supplies resistance for repeated bilateral hip and knee extension.</p>
+  <p><b>Validator</b> · No concerns flagged.</p>
+  <p><b>Comparison</b> · Same free-standing vest squat.</p>
+  <p><small>Weight Vest · BODY_WEIGHT</small></p>
+  <p>Stand with feet about hip-width, weight vest secure and centered on the torso, chest tall Sit hips down and back while knees track over toes, then drive through the floor to stand</p><p>Hip and knee flexion followed by extension</p></details>
+</html>

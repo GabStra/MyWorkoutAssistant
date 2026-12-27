@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "position": "quadruped",
+    "moving": "arms",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "independent",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["ground"],
+    "features": ["none"]
+  }
+}

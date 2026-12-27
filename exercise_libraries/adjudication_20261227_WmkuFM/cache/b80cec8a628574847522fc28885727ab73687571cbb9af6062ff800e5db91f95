@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "different",
+    "left": "hold one dumbbell at shoulder height",
+    "right": "Stand tall with vest secure and dumbbell at shoulder height.",
+    "reason": "The right side explicitly adds a secured weight vest, creating an external torso load absent from the left cue. Otherwise both use a dumbbell pressed overhead with trunk bracing; the vest is the material difference."
+  }
+}

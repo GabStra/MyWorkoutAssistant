@@ -1,0 +1,10 @@
+[
+  {"n":7,"match":"matched","note":"Correctly identifies the missing hanging bar. The additional shoulder objection is unsupported."},
+  {"n":8,"match":"matched","note":"Links the correct kneeling rollout. There is no basis for the additional pivot requirement."},
+  {"n":36,"match":"matched","note":"Identifies the pair needed for separate simultaneous hand contacts."},
+  {"n":37,"match":"matched","note":"Identifies the missing bench for hand support."},
+  {"n":38,"match":"matched","note":"Identifies full back support despite the unsupported-trunk tag."},
+  {"n":46,"match":"matched","note":"Identifies full floor support despite the unsupported-trunk tag."},
+  {"n":54,"match":"matched","note":"Identifies the absent rack required by the preparation field."},
+  {"n":70,"match":"partial","note":"Questions support but attributes its removal to a proposal. The original cues already omit rack contact."}
+]

@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "target",
+    "reason": "Shoulder abduction in the frontal plane primarily targets lateral deltoids, but the record lists front deltoids as primary."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "resistance",
+    "reason": "The setup faces a low pulley with the handle in one hand, which does not provide the stated loadable cable resistance through the described split-stance lunge's sagittal movement unless the cable can provide appropriate inline resistance; the gear capabilities list high pulley and attachments but no specific low-pulley capability contradiction is otherwise stated."
+  },
+  "M3": {
+    "issue": "support",
+    "reason": "The setup specifies attaching the rope to a low pulley, but the gear capabilities list a high pulley and adjustable pulley; the low-pulley requirement is not an issue because adjustable pulley capability can satisfy it."
+  }
+}

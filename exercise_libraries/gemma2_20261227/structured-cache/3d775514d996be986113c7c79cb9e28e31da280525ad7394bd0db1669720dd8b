@@ -1,0 +1,14 @@
+{
+  "facts": [
+    ["foot", "both", "start", "support", "floor", "none", "perform"],
+    ["load", "single", "start", "hold", "shoulder", "shoulder", "perform"],
+    ["trunk", "unknown", "start", "brace", "none", "none", "perform"],
+    ["load", "single", "effort", "travel", "up", "none", "perform"],
+    ["elbow", "single", "effort", "angle", "straight", "none", "perform"],
+    ["chest", "unknown", "effort", "placement", "none", "hip", "perform"],
+    ["shoulder", "single", "effort", "joint", "abduct", "none", "perform"],
+    ["shoulder", "single", "effort", "joint", "flex", "none", "perform"],
+    ["elbow", "single", "effort", "joint", "extend", "none", "perform"],
+    ["load", "single", "return", "travel", "down", "none", "perform"]
+  ]
+}

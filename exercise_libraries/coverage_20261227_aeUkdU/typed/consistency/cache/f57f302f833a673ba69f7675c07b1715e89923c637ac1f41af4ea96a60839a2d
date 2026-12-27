@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "resistance",
+    "reason": "Tracking is BODY_WEIGHT but the setup requires an adjustable bench and rings while the execution describes only lowering and pressing the body; no load or resistance mechanism beyond body weight is specified for the bench-supported setup."
+  },
+  "M1": {
+    "issue": "tracking",
+    "reason": "Tracking is WEIGHT, and the dumbbell provides that, but the movement is described as pressing up from a hollow-body floor position with the execution cue only saying to press the dumbbell up; that is consistent with a dumbbell load."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": "The incline bench support, unilateral dumbbell curl, elbow flexion and supination, and grip demand are mutually consistent."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": "The incline bench, chest-supported unilateral row, elbow pull toward the hip, and listed stabilizers are consistent."
+  }
+}

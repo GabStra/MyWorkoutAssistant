@@ -1,0 +1,1 @@
+{"M0":{"setupCue":"No: rope attachment is supported, but the cable type is PLATELOADEDCABLE, so 'Cable' alone isn't verified; setup cue assumes attachment load setup not declared.","executionCue":"No: 'Cable' loader is not confirmed as the movement's implement beyond the declared PLATELOADEDCABLE; not enough to verify against assumed hardware."}}

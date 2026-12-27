@@ -1,0 +1,100 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["straight_bar"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["deltoids", "biceps", "upper_back"],
+        "braces": ["abs", "lower_back"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["deltoids", "chest", "triceps"],
+        "braces": ["abs", "lower_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "seated",
+    "elbows": "bent",
+    "contacts": ["straight_bar", "arm_pad"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "flex",
+        "drivers": ["forearm"],
+        "braces": ["abs"]
+      },
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "extend",
+        "drivers": ["forearm"],
+        "braces": ["abs"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "plank",
+    "elbows": "straight",
+    "contacts": ["bench", "hand_floor"],
+    "phases": [
+      {
+        "position": "plank",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["chest", "triceps"],
+        "braces": ["abs", "gluteal", "quadriceps"]
+      },
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "gluteal", "quadriceps"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["free_load"],
+    "phases": [
+      {
+        "position": "split",
+        "elbows": "straight",
+        "action": "step",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["abs", "lower_back"]
+      },
+      {
+        "position": "split",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["abs", "lower_back"]
+      },
+      {
+        "position": "split",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["abs", "lower_back"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "step",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["abs", "lower_back"]
+      }
+    ]
+  }
+}

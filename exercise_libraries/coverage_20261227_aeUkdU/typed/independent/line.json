@@ -1,0 +1,1361 @@
+[
+  {
+    "n": 287,
+    "primary": "Cable",
+    "name": "Cable Biceps Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_BICEPS"
+    ],
+    "secondary": [
+      "FRONT_FOREARM"
+    ],
+    "percentage": null,
+    "setupCue": "Stand upright facing cable, grip bar with arms extended, elbows close to sides.",
+    "executionCue": "Curl bar toward shoulders by bending elbows, keep upper arms still, lower under control.",
+    "jointAction": "Elbow flexion with shoulder flexion minimal and forearm supination maintained.",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 73,
+    "primary": "Cable",
+    "name": "Cable Bulgarian Split Squat",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS",
+      "BACK_CALVES"
+    ],
+    "percentage": null,
+    "setupCue": "Set pulley low, attach single handle, and face away from cable with rear foot on bench and handle in opposite hand.",
+    "executionCue": "Bend front knee and hip to lower, keeping front foot planted, then drive through front foot to extend knee and hip.",
+    "jointAction": "Knee and hip flexion then extension",
+    "laterality": "unilateral",
+    "demands": [
+      "balance"
+    ],
+    "patterns": [
+      "lunge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 292,
+    "primary": "Cable",
+    "name": "Cable Crunch",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [
+      "FRONT_OBLIQUES"
+    ],
+    "percentage": null,
+    "setupCue": "Kneel facing high pulley, hold rope beside head, brace hips and core before crunching.",
+    "executionCue": "Curl torso down by flexing spine, keep hips stationary, return under control.",
+    "jointAction": "Spinal flexion against cable resistance, drawing ribcage toward pelvis.",
+    "laterality": "bilateral",
+    "patterns": [
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 123,
+    "primary": "Cable",
+    "name": "Cable Deadlift",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_LOWER_BACK"
+    ],
+    "secondary": [
+      "FRONT_QUADRICEPS",
+      "BACK_ADDUCTORS",
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing cable, hinge at hips with slight knee bend and grip handle",
+    "executionCue": "Extend hips and knees to stand tall, squeezing glutes at top",
+    "jointAction": "Hip and knee extension from flexed position",
+    "laterality": "bilateral",
+    "demands": [
+      "axial_loading",
+      "grip"
+    ],
+    "support": "standing_supported",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 221,
+    "primary": "Cable",
+    "name": "Cable External Rotation",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_DELTOIDS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand side-on to cable with elbow bent and upper arm pinned to side.",
+    "executionCue": "Rotate forearm outward while keeping elbow fixed at side.",
+    "jointAction": "glenohumeral external rotation",
+    "laterality": "unilateral",
+    "patterns": [
+      "rotation"
+    ],
+    "planes": [
+      "transverse"
+    ]
+  },
+  {
+    "n": 3,
+    "primary": "Cable",
+    "name": "Cable Face Pull",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_DELTOIDS",
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_TRAPEZIUS",
+      "BACK_FOREARM",
+      "FRONT_DELTOIDS"
+    ],
+    "percentage": null,
+    "setupCue": "Set cable at upper chest or face height, stand tall, grip rope with thumbs back.",
+    "executionCue": "Pull rope toward face, driving elbows high and wide, then return with control.",
+    "jointAction": "Horizontal shoulder abduction and external rotation with elbow flexion.",
+    "laterality": "bilateral",
+    "planes": [
+      "transverse"
+    ]
+  },
+  {
+    "n": 232,
+    "primary": "Cable",
+    "name": "Cable Front Raise",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "FRONT_TRAPEZIUS",
+      "FRONT_CHEST"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing away from a low cable, hold the handle with an overhand grip, and brace the trunk",
+    "executionCue": "Raise the handle forward and upward with a smooth arc, keeping the elbow softly fixed",
+    "jointAction": "Shoulder flexion in the sagittal plane against cable resistance",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 61,
+    "primary": "Cable",
+    "name": "Cable Glute Kickback",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Face cable with ankle strap attached and standing leg stable.",
+    "executionCue": "Drive working leg back by squeezing glute without arching low back.",
+    "jointAction": "hip extension",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "extension"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 94,
+    "primary": "Cable",
+    "name": "Cable Hammer Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_BICEPS",
+      "BACK_FOREARM"
+    ],
+    "secondary": [
+      "FRONT_FOREARM"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing the cable, set the pulley low, and grip the rope or handles with palms facing each other.",
+    "executionCue": "Keep the upper arms still and curl the handles toward the shoulders, then lower under control.",
+    "jointAction": "Elbow flexion with a neutral, thumb-up forearm position.",
+    "laterality": "bilateral",
+    "demands": [
+      "grip"
+    ],
+    "support": "standing_supported",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 84,
+    "primary": "Cable",
+    "name": "Cable Hip Abduction",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL",
+      "FRONT_ADDUCTORS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand side-on to cable with ankle strap and stable standing leg.",
+    "executionCue": "Lift working leg out to side while keeping trunk upright.",
+    "jointAction": "hip abduction",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "frontal"
+    ]
+  },
+  {
+    "n": 238,
+    "primary": "Cable",
+    "name": "Cable Hip Adduction",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_ADDUCTORS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand side-on to cable with ankle strap and stable standing leg.",
+    "executionCue": "Draw working leg across body without leaning trunk.",
+    "jointAction": "hip adduction",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "frontal"
+    ]
+  },
+  {
+    "n": 135,
+    "primary": "Cable",
+    "name": "Cable Hip Thrust",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING"
+    ],
+    "percentage": null,
+    "setupCue": "Set shoulders against bench and cable across hips with feet planted.",
+    "executionCue": "Drive hips up by squeezing glutes until trunk is aligned.",
+    "jointAction": "hip extension",
+    "laterality": "bilateral",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 294,
+    "primary": "Cable",
+    "name": "Cable Horizontal Adduction",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand gripping the cable handle with one hand and the pulley behind you.",
+    "executionCue": "Bring your arm inward over your chest with a soft elbow, moving the load forward, then return with control.",
+    "jointAction": "Shoulder horizontal adduction.",
+    "laterality": "unilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "transverse"
+    ]
+  },
+  {
+    "n": 59,
+    "primary": "Cable",
+    "name": "Cable Incline Single-Arm Pulldown",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS",
+      "BACK_FOREARM"
+    ],
+    "percentage": null,
+    "setupCue": "Sit on an inclined bench gripping the cable handle with one hand overhead and the pulley high.",
+    "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control.",
+    "jointAction": "Shoulder extension and elbow flexion.",
+    "laterality": "unilateral",
+    "patterns": [
+      "vertical_pull"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 172,
+    "primary": "Cable",
+    "name": "Cable Kickback",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Attach ankle strap, face cable, brace trunk and hold support.",
+    "executionCue": "Drive thigh back by squeezing glute, keep pelvis neutral, avoid arching.",
+    "jointAction": "hip extension",
+    "laterality": "unilateral",
+    "support": "standing_supported",
+    "patterns": [
+      "hinge",
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 182,
+    "primary": "Cable",
+    "name": "Cable Knee Extension",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Attach ankle strap, sit tall facing cable, align knee with pulley.",
+    "executionCue": "Extend knee smoothly, pause briefly, lower under control without dropping.",
+    "jointAction": "knee extension",
+    "laterality": "unilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 244,
+    "primary": "Cable",
+    "name": "Cable Lateral Raise",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "FRONT_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand side-on to cable, hold handle with outside hand, brace trunk.",
+    "executionCue": "Raise arm out to side with slight elbow bend, lead with elbow, lower slowly.",
+    "jointAction": "shoulder abduction",
+    "laterality": "unilateral",
+    "support": "standing_supported",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "frontal"
+    ]
+  },
+  {
+    "n": 92,
+    "primary": "Cable",
+    "name": "Cable Leg Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_HAMSTRING"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Attach ankle strap, sit facing cable, keep thigh supported and aligned.",
+    "executionCue": "Curl heel toward glute by bending knee, squeeze hamstring, lower slowly.",
+    "jointAction": "knee flexion",
+    "laterality": "unilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 186,
+    "primary": "Cable",
+    "name": "Cable Lunge",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Face the low pulley, handle in one hand, step back into a split stance and brace the torso.",
+    "executionCue": "Drop the back knee toward the floor and drive through the front foot to return upright.",
+    "laterality": "unilateral",
+    "patterns": [
+      "lunge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 90,
+    "primary": "Cable",
+    "name": "Cable Overhead Rope Triceps Extension",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_TRICEPS"
+    ],
+    "secondary": [
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Attach rope to low pulley, face away, hold rope behind head with elbows bent",
+    "executionCue": "Extend elbows overhead until arms straight, keeping upper arms still",
+    "jointAction": "Elbow extension with shoulder held in flexion",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 105,
+    "primary": "Cable",
+    "name": "Cable Overhead Squat",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS",
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Attach a single handle to the high pulley and stand facing the cable with feet shoulder-width, holding the handle overhead with arms extended.",
+    "executionCue": "Squat by pushing hips back and bending knees while keeping the handle overhead and torso upright, then drive through the feet to stand.",
+    "laterality": "bilateral",
+    "patterns": [
+      "squat"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 134,
+    "primary": "Cable",
+    "name": "Cable Pallof Press",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_OBLIQUES"
+    ],
+    "secondary": [
+      "FRONT_ABS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand side-on to cable, feet shoulder-width, handle at chest, elbows bent.",
+    "executionCue": "Press handle straight forward, keep torso square, then return slowly.",
+    "jointAction": "Resists trunk rotation and lateral flexion while pressing cable forward.",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "support": "standing_supported",
+    "patterns": [
+      "anti_rotation",
+      "isometric"
+    ],
+    "planes": [
+      "transverse"
+    ]
+  },
+  {
+    "n": 1,
+    "primary": "Cable",
+    "name": "Cable Pull-Through",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_HAMSTRING",
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Face away from the cable, straddle the line, and hold the rope with arms extended between the legs.",
+    "executionCue": "Hinge at the hips, drive the hips forward to stand tall, and squeeze the glutes at the top.",
+    "jointAction": "Hip extension with trunk hinging forward over the hips, driven by the glutes.",
+    "laterality": "bilateral",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 14,
+    "primary": "Cable",
+    "name": "Cable Reverse Crunch",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "secondary": [
+      "FRONT_OBLIQUES"
+    ],
+    "percentage": null,
+    "setupCue": "Attach cable low, lie on back with knees bent and hold rope near shoulders",
+    "executionCue": "Curl pelvis toward ribcage by lifting hips slightly off floor, then lower slowly",
+    "jointAction": "Spine flexion with pelvis curling toward ribcage",
+    "laterality": "bilateral",
+    "patterns": [
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 49,
+    "primary": "Cable",
+    "name": "Cable Reverse Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_BICEPS"
+    ],
+    "secondary": [
+      "FRONT_FOREARM"
+    ],
+    "percentage": null,
+    "setupCue": "Attach straight bar to low pulley, stand facing stack with overhand grip",
+    "executionCue": "Curl bar toward shoulders keeping elbows close to sides, then lower with control",
+    "jointAction": "Elbow flexion with forearm pronated",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 179,
+    "primary": "Cable",
+    "name": "Cable Reverse Rope Pushdown",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_TRICEPS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Attach rope to high pulley, face stack, elbows tucked at sides.",
+    "executionCue": "Extend elbows fully, split rope ends at bottom, return controlled.",
+    "jointAction": "Elbow extends against cable resistance.",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation",
+      "extension"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 266,
+    "primary": "Cable",
+    "name": "Cable Reverse Wrist Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_FOREARM"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Attach low pulley, sit with forearms supported, palms up, grip bar.",
+    "executionCue": "Curl wrists upward through available range, lower slowly.",
+    "jointAction": "Wrist flexes against cable resistance.",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation",
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 159,
+    "primary": "Cable",
+    "name": "Cable Romanian Deadlift",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_HAMSTRING",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "BACK_LOWER_BACK",
+      "BACK_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Attach low pulley, stand facing stack, grip handle, soft knees.",
+    "executionCue": "Push hips back until hamstrings stretch, then drive hips forward.",
+    "jointAction": "Hips hinge and extend; knees slightly flex.",
+    "laterality": "bilateral",
+    "patterns": [
+      "hinge"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 143,
+    "primary": "Cable",
+    "name": "Cable Rope Lat Pulldown",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_LOWER_BACK",
+      "BACK_DELTOIDS",
+      "BACK_TRICEPS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand gripping the cable rope with both hands overhead and the pulley high.",
+    "executionCue": "Draw your elbows down toward your sides, moving the load down, then return with control.",
+    "jointAction": "Shoulder extension and elbow flexion.",
+    "laterality": "bilateral",
+    "patterns": [
+      "vertical_pull"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 50,
+    "primary": "Cable",
+    "name": "Cable Rope Pushdown",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_TRICEPS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand facing cable machine, grasp rope with both hands, elbows flexed and tucked at sides.",
+    "executionCue": "Extend elbows fully, pushing rope down and slightly apart; keep upper arms stationary.",
+    "jointAction": "Elbow extends through sagittal plane, moving weight from flexed to extended position.",
+    "laterality": "bilateral",
+    "support": "standing_supported",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 137,
+    "primary": "Cable",
+    "name": "Cable Rope Shrug",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_TRAPEZIUS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Stand gripping the cable rope with both hands and the pulley low.",
+    "executionCue": "Lift your shoulders toward your ears, moving the load up, then return with control.",
+    "jointAction": "Scapula elevation.",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "frontal"
+    ]
+  },
+  {
+    "n": 51,
+    "primary": "Cable",
+    "name": "Cable Seated Row",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_LOWER_BACK"
+    ],
+    "secondary": [
+      "BACK_TRAPEZIUS",
+      "BACK_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Attach row handle to low pulley, sit with feet braced, slight lean.",
+    "executionCue": "Pull handle to lower ribs, squeeze shoulder blades, return controlled.",
+    "jointAction": "Shoulder extends and elbow flexes, pulling handle to torso.",
+    "laterality": "bilateral",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 115,
+    "primary": "Cable",
+    "name": "Cable Side Bend",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_OBLIQUES"
+    ],
+    "secondary": [
+      "FRONT_ABS",
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Anchor cable low or high at side, stand side-on with handle in hand, feet stable and knees soft.",
+    "executionCue": "Bend sideways at the waist, drawing the handle down or across with controlled movement, then return without twisting.",
+    "jointAction": "lateral flexion of the spine against resistance",
+    "laterality": "unilateral",
+    "planes": [
+      "frontal"
+    ]
+  },
+  {
+    "n": 234,
+    "primary": "Cable",
+    "name": "Cable Split Squat",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand in a split stance with weight on the front foot gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Bend at the hips and knees, then push through the floor to rise, drawing the cable up as you rise.",
+    "jointAction": "Hip and knee extension.",
+    "laterality": "unilateral",
+    "patterns": [
+      "squat"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 216,
+    "primary": "Cable",
+    "name": "Cable Squat",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [
+      "FRONT_ADDUCTORS",
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Attach handle to low cable, face away or toward anchor as needed, hold at chest or hips, feet shoulder-width.",
+    "executionCue": "Sit hips back and down, keep chest up and knees tracking over toes, then drive through the feet to stand.",
+    "jointAction": "hip and knee flexion followed by extension",
+    "laterality": "bilateral",
+    "demands": [
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "squat"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 225,
+    "primary": "Cable",
+    "name": "Cable Standing Calf Raise",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_CALVES"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Attach handle to low cable, stand facing anchor with handle held at shoulder or waist and feet flat.",
+    "executionCue": "Rise onto the balls of the feet by pushing through the forefoot, pause briefly, then lower the heels under control.",
+    "jointAction": "ankle plantarflexion against resistance",
+    "laterality": "bilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 23,
+    "primary": "Cable",
+    "name": "Cable Standing Hip Flexion",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS"
+    ],
+    "secondary": [
+      "FRONT_ABS"
+    ],
+    "percentage": null,
+    "setupCue": "Attach ankle strap to low cable, stand facing anchor with one foot secured and hold support if needed.",
+    "executionCue": "Lift the strapped leg forward by flexing the hip, keeping the knee mostly straight and trunk upright, then lower slowly.",
+    "jointAction": "hip flexion with knee extended against resistance",
+    "laterality": "unilateral",
+    "demands": [
+      "balance",
+      "unsupported_trunk"
+    ],
+    "support": "standing_supported",
+    "patterns": [
+      "flexion"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 86,
+    "primary": "Cable",
+    "name": "Cable Standing Single-Leg Calf Raise",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_CALVES"
+    ],
+    "secondary": [
+      "BACK_CALVES"
+    ],
+    "percentage": null,
+    "setupCue": "Stand on one leg gripping the cable rope with both hands and the pulley low.",
+    "executionCue": "Raise your heels by pressing through the balls of your feet, then lower your heels with control.",
+    "jointAction": "Ankle plantar flexion.",
+    "laterality": "unilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 189,
+    "primary": "Cable",
+    "name": "Cable Step-Up",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Place adjustable bench at low height, attach cable to low anchor, hold handle or strap at side, place one foot on bench.",
+    "executionCue": "Drive through the top foot to stand onto the bench, keep knee tracking, then lower the opposite foot under control.",
+    "jointAction": "hip and knee extension to lift body onto a step",
+    "laterality": "unilateral",
+    "demands": [
+      "balance"
+    ],
+    "support": "bench",
+    "patterns": [
+      "step"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 37,
+    "primary": "Cable",
+    "name": "Cable Straight Arm Pulldown",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_LOWER_BACK",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Face the cable with a slight hip hinge and a neutral spine, elbows straight but not locked.",
+    "executionCue": "Sweep the arms down toward the thighs, keeping the elbows fixed and the torso still.",
+    "jointAction": "Shoulder extension with near-straight elbows, drawing the arms down toward the hips.",
+    "laterality": "bilateral",
+    "support": "standing_supported",
+    "patterns": [
+      "straight_arm_pull"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 168,
+    "primary": "Cable",
+    "name": "Cable Trunk Rotation",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_OBLIQUES"
+    ],
+    "secondary": [
+      "FRONT_ABS",
+      "BACK_LOWER_BACK"
+    ],
+    "percentage": null,
+    "setupCue": "Stand tall with torso neutral and pulley at chest height to your left. Hold the handle in your left hand at arm's length straight ahead with the cable taut.",
+    "executionCue": "Keep hips square. Rotate your trunk slightly right to move the load right at chest height, then return slowly to neutral without bending your elbows.",
+    "jointAction": "Transverse trunk rotation to the right and controlled return.",
+    "laterality": "unilateral",
+    "patterns": [
+      "rotation"
+    ],
+    "planes": [
+      "transverse"
+    ]
+  },
+  {
+    "n": 87,
+    "primary": "Cable",
+    "name": "Cable Upright Row",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_DELTOIDS",
+      "BACK_TRAPEZIUS"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand facing cable, feet hip-width, grip handle with palms toward body, arms extended.",
+    "executionCue": "Pull the handle upward toward upper chest, lifting elbows out to the sides, then lower slowly under control.",
+    "jointAction": "shoulder abduction and elbow flexion",
+    "laterality": "bilateral",
+    "demands": [
+      "grip",
+      "unsupported_trunk"
+    ],
+    "patterns": [
+      "vertical_pull"
+    ],
+    "planes": [
+      "frontal"
+    ]
+  },
+  {
+    "n": 181,
+    "primary": "Cable",
+    "name": "Cable Wrist Curl",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_FOREARM"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Set pulley low, attach rope or single handle, and position forearms supported with wrists clear to flex and extend.",
+    "executionCue": "Flex the wrists to curl the load toward you, then lower under control while keeping forearms supported.",
+    "jointAction": "wrist flexion",
+    "laterality": "bilateral",
+    "demands": [
+      "grip"
+    ],
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 278,
+    "primary": "Cable",
+    "name": "Incline Seated Single-Arm Cable Chest Press",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Sit on an inclined bench gripping the cable handle with one hand at chest level and the pulley behind you.",
+    "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "laterality": "unilateral",
+    "patterns": [
+      "horizontal_press"
+    ]
+  },
+  {
+    "n": 211,
+    "primary": "Cable",
+    "name": "Kneeling Cable Rope Press",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Kneel gripping the cable rope with both hands at chest level and the pulley behind you.",
+    "executionCue": "Press the load forward from chest level, drawing your upper arms across your chest as you extend your elbows. Reverse the path under control.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "laterality": "bilateral",
+    "patterns": [
+      "horizontal_press"
+    ],
+    "planes": [
+      "transverse"
+    ]
+  },
+  {
+    "n": 296,
+    "primary": "Cable",
+    "name": "Seated Cable Lat Pulldown",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "secondary": [
+      "BACK_LOWER_BACK",
+      "BACK_DELTOIDS",
+      "BACK_TRICEPS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Sit on a flat bench gripping the cable rope with both hands overhead and the pulley high.",
+    "executionCue": "Draw your elbows down toward your sides, moving the load down, then return with control.",
+    "jointAction": "Shoulder extension and elbow flexion.",
+    "laterality": "bilateral",
+    "patterns": [
+      "vertical_pull"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 194,
+    "primary": "Cable",
+    "name": "Seated Cable Rope Chest Press",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Sit on a flat bench gripping the cable rope with both hands at chest level and the pulley behind you.",
+    "executionCue": "Press the load forward from chest level, drawing your upper arms across your chest as you extend your elbows. Reverse the path under control.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "laterality": "bilateral",
+    "patterns": [
+      "horizontal_press"
+    ],
+    "planes": [
+      "transverse"
+    ]
+  },
+  {
+    "n": 250,
+    "primary": "Cable",
+    "name": "Seated Single-Arm Cable Rear Delt Fly",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_DELTOIDS"
+    ],
+    "secondary": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley in front.",
+    "executionCue": "Keep a slight bend in your elbow fixed. Sweep your upper arm outward and back at chest height, then reverse under control.",
+    "jointAction": "Shoulder horizontal abduction.",
+    "laterality": "unilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "transverse"
+    ]
+  },
+  {
+    "n": 38,
+    "primary": "Cable",
+    "name": "Single-Arm Cable Lateral Raise",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "FRONT_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Raise your arm out to the side with a soft elbow, moving the load up, then return with control.",
+    "jointAction": "Shoulder abduction.",
+    "laterality": "unilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "frontal"
+    ]
+  },
+  {
+    "n": 267,
+    "primary": "Cable",
+    "name": "Single-Arm Cable Row",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_LOWER_BACK"
+    ],
+    "secondary": [
+      "BACK_DELTOIDS",
+      "BACK_TRICEPS",
+      "FRONT_BICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+    "executionCue": "Draw your elbow back toward your ribs, moving the load back, then return with control.",
+    "jointAction": "Shoulder extension and elbow flexion.",
+    "laterality": "unilateral",
+    "patterns": [
+      "row"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 167,
+    "primary": "Cable",
+    "name": "Single-Arm Cable Scapular Elevation",
+    "tracking": "WEIGHT",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_TRAPEZIUS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "secondary": [],
+    "percentage": null,
+    "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+    "jointAction": "Scapula elevation.",
+    "laterality": "unilateral",
+    "patterns": [
+      "isolation"
+    ],
+    "planes": [
+      "frontal"
+    ]
+  },
+  {
+    "n": 113,
+    "primary": "Cable",
+    "name": "Single-Arm Cable Shoulder Press",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_DELTOIDS"
+    ],
+    "secondary": [
+      "FRONT_TRICEPS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand gripping the cable handle with one hand at shoulder level and the pulley low.",
+    "executionCue": "Press overhead, moving the load up, then return with control.",
+    "jointAction": "Shoulder flexion and elbow extension.",
+    "laterality": "unilateral",
+    "patterns": [
+      "vertical_press"
+    ],
+    "planes": [
+      "sagittal"
+    ]
+  },
+  {
+    "n": 226,
+    "primary": "Cable",
+    "name": "Standing Cable Rope Press",
+    "tracking": "WEIGHT",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "secondary": [
+      "FRONT_DELTOIDS",
+      "FRONT_TRICEPS"
+    ],
+    "percentage": null,
+    "setupCue": "Stand gripping the cable rope with both hands at chest level and the pulley behind you.",
+    "executionCue": "Press the load forward from chest level, drawing your upper arms across your chest as you extend your elbows. Reverse the path under control.",
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "laterality": "bilateral",
+    "patterns": [
+      "horizontal_press"
+    ],
+    "planes": [
+      "transverse"
+    ]
+  }
+]

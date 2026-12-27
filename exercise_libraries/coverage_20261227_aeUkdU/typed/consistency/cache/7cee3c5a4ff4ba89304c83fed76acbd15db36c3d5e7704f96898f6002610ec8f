@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "support",
+    "reason": "Setup and execution rely on the bench for assistance, but demands lists unsupported_trunk, claiming an unsupported trunk despite the stated bench support."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "resistance",
+    "reason": "A barbell cannot deliver the grip and close-body bear-hug loading described as a stone-like lift; barbell capability is loadable_bar/plates, while the execution requires both arms wrapped around the bar."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  }
+}

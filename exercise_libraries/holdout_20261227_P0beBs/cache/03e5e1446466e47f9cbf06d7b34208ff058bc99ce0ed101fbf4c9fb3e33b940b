@@ -1,0 +1,280 @@
+{
+  "exercises": [
+    {
+      "name": "Weighted Jump Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted-jump-squat",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Weighted Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted-squat",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Weighted Split Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted-split-squat",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Weighted Reverse Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted-reverse-lunge",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Calf Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted-calf-raise",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Weighted Push-Up",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted-push-up",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Plank",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "TARGET_DURATION",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted-plank",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Weighted Hip Thrust",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted-hip-thrust",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Glute Bridge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted-glute-bridge",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Weighted Step-Up",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted-step-up",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Weighted Wall Sit",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "TARGET_DURATION",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted-wall-sit",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Weighted High Knees",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "TARGET_DURATION",
+      "resistanceMode": "BODY_WEIGHT_PLUS_LOAD",
+      "movementKey": "weighted-high-knees",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "STATIC_OR_CYCLIC",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "conflict",
+    "left": "Knee extension with controlled hip flexion under eccentric hamstring load",
+    "right": "Lower the torso forward slowly under hamstring tension, keeping hips extended, then pull back to the upright start.",
+    "reason": "The left specifies knee extension with controlled hip flexion, while the right requires keeping the hips extended and lowering the torso via controlled knee flexion. This is an incompatible prescription."
+  }
+}

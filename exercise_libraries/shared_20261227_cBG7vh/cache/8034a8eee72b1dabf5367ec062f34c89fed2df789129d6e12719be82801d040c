@@ -1,0 +1,1 @@
+{"M0":{"position":"hinged","elbows":"straight","contacts":["free_bar","foot_floor"],"phases":[{"position":"hinged","elbows":"bent","action":"pull","drivers":["upper_back","biceps","forearm"],"braces":["lower_back","abs","gluteal","hamstring"]}]}}

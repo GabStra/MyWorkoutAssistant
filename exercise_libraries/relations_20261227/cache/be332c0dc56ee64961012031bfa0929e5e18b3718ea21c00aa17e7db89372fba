@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Stand upright between two dumbbells on the ground, gripping one in each hand with shoulders low and back. Lift and hold them at your sides as you walk or remain upright, keeping the loads close and trunk braced.",
+    "quantity": "two",
+    "hands": "both",
+    "retention": "grip",
+    "height": "vertical",
+    "support": "ground",
+    "grip": "independent",
+    "pivot": "feet",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "ground"
+  }
+}

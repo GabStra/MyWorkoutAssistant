@@ -1,0 +1,65 @@
+{
+  "M0": {
+    "position": "seated",
+    "elbows": "unknown",
+    "contacts": ["pedals"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "unknown",
+        "action": "cycle",
+        "drivers": ["quadriceps", "hamstring", "gluteal", "calves"],
+        "braces": ["abs", "lower_back", "upper_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "unknown",
+    "contacts": ["pedals"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "cycle",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "calves"],
+        "braces": ["abs", "lower_back", "obliques"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "seated",
+    "elbows": "unknown",
+    "contacts": ["pedals"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "unknown",
+        "action": "cycle",
+        "drivers": ["quadriceps", "hamstring", "gluteal", "calves"],
+        "braces": ["abs", "lower_back"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "other",
+    "elbows": "straight",
+    "contacts": ["hand_floor", "worn"],
+    "phases": [
+      {
+        "position": "other",
+        "elbows": "straight",
+        "action": "hold",
+        "drivers": ["abs", "obliques", "quadriceps", "deltoids"],
+        "braces": ["lower_back", "upper_back", "gluteal"]
+      },
+      {
+        "position": "other",
+        "elbows": "straight",
+        "action": "other",
+        "drivers": ["abs", "obliques", "deltoids", "quadriceps", "gluteal"],
+        "braces": ["lower_back", "upper_back", "hamstring"]
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "compatible",
+    "left": "Hip and knee extension of the lead leg with ankle dorsiflexion",
+    "right": "then drive through the front foot to return",
+    "reason": "The right's lowering phase is flexion, but the quoted requirement describes the return phase. Driving through the planted front foot to return is consistent with lead-leg hip and knee extension while the ankle remains dorsiflexed."
+  }
+}

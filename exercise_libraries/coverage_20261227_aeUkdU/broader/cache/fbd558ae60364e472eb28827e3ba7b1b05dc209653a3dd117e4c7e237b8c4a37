@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "target",
+    "reason": "The movement is a loaded carry: lower back resists trunk motion while the carried mass is supported, so it is not the primary mover. Legs/trunk carry the body; lower back is a stabilizer."
+  },
+  "M1": {
+    "issue": "target",
+    "reason": "Front-rack lunge is quad-dominant with gluteal assistance; BACK_GLUTEAL is not a co-prime mover equivalent to FRONT_QUADRICEPS, and the rear glute is mainly eccentric/positional."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "support",
+    "reason": "Jefferson curl is performed standing unsupported with the barbell held in front; 'standing_supported' and reliance on external support do not match the described setup and execution."
+  },
+  "M4": {
+    "issue": "joint",
+    "reason": "Single-arm landmine press is primarily shoulder flexion/protraction with elbow extension and horizontal adduction; listing 'horizontal_press' and a pure sagittal/transverse press understates the angled, unilateral path."
+  },
+  "M5": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M6": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M7": {
+    "issue": "target",
+    "reason": "Overhead carry holds the bar isometrically; FRONT_DELTOIDS are active but the primary demand is shoulder/trunk stabilization and overhead support, so naming front delts as sole prime mover is misleading."
+  }
+}

@@ -1,0 +1,408 @@
+[
+  {
+    "n": 78,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "A straight shaft offers no stone-sized surface for the specified bear hug. An elbow cradle would describe a Zercher lift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 164,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Rack and upper-back placement support the described bilateral squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 219,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The bar behind the legs and combined hip and knee drive describe a behind-the-back deadlift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 206,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Linked flat bench and rack support the chest press and controlled descent.",
+    "duplicateOf": null
+  },
+  {
+    "n": 83,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hinged torso and elbow drive toward the ribs describe a bent-over row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 243,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Triple extension propels the pull. The stated catch with triple extension conflicts with dropping under to receive the bar.",
+    "duplicateOf": null
+  },
+  {
+    "n": 251,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Narrow grip and tucked elbows distinguish the triceps-biased bench press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 242,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The setup specifies a deficit platform with no linked platform or described plate substitute.",
+    "duplicateOf": null
+  },
+  {
+    "n": 114,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Wide stance and loaded-side descent with a straight trailing leg fit a Cossack squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 190,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "Preparation explicitly specifies rack but no rack is linked for the back-loaded walk.",
+    "duplicateOf": null
+  },
+  {
+    "n": 220,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Supinated grip and fixed upper arms fit a barbell curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 286,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Midfoot start, outside grip and synchronized hip and knee extension fit a conventional deadlift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 289,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Floor contact limits the descent and the bar can be positioned from the floor.",
+    "duplicateOf": null
+  },
+  {
+    "n": 99,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A clean establishes the front rack without extra equipment before the loaded walk.",
+    "duplicateOf": null
+  },
+  {
+    "n": 39,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Front rack and fixed split stance describe a stationary front-loaded lunge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 277,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "The joint action pairs rising hip and knee extension with dorsiflexion. The ankle normally moves out of dorsiflexion on ascent.",
+    "duplicateOf": null
+  },
+  {
+    "n": 126,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bent knees and shoulders on the floor support a hip-loaded bridge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 165,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Racked upper-back load, soft knees and a neutral hip hinge fit a good morning.",
+    "duplicateOf": null
+  },
+  {
+    "n": 58,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "The same behind-the-legs bar position and simultaneous hip and knee drive appear in 219. No distinct execution is cued.",
+    "duplicateOf": 219
+  },
+  {
+    "n": 110,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bench edge supports the upper back for loaded hip extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 81,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Standing support is specified but both hands hold the bar and no external support is described or linked.",
+    "duplicateOf": null
+  },
+  {
+    "n": 116,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The press needs a secured pivot. No anchor or means of securing the floor end is supplied.",
+    "duplicateOf": null
+  },
+  {
+    "n": 36,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The row requires an anchored sleeve pivot. Only the free bar and plates are declared and no anchoring method is given.",
+    "duplicateOf": null
+  },
+  {
+    "n": 265,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The chest-held squat specifies an anchored bar end without a linked anchor or described way to secure it.",
+    "duplicateOf": null
+  },
+  {
+    "n": 154,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "An overhead lockout followed by controlled steps fits a loaded overhead carry.",
+    "duplicateOf": null
+  },
+  {
+    "n": 257,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A rack allows overhead setup before stepping into a loaded lunge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 140,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Standing support conflicts with the unsupported trunk demand and free standing press after unracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 101,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Fixed upper arms and elbow extension from flexion identify the overhead triceps movement.",
+    "duplicateOf": null
+  },
+  {
+    "n": 62,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Near-horizontal torso and an explosive pull with a floor reset distinguish a Pendlay row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 118,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "The free leg is only kept clear. Its forward extension and squat depth are unspecified, leaving a generic single-leg squat possible.",
+    "duplicateOf": null
+  },
+  {
+    "n": 284,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "The catch height is missing. A reception above parallel is what distinguishes the power clean from a full squat clean.",
+    "duplicateOf": null
+  },
+  {
+    "n": 157,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Pronated forearms and neutral wrists distinguish the reverse curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 67,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Palms up and elbows close to the torso specify a reverse-grip row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 240,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Returning to the split stance leaves the rear foot back. The alternating reverse lunge needs a step back to the starting stance between legs.",
+    "duplicateOf": null
+  },
+  {
+    "n": 202,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Soft knees and a top-down hip hinge with the bar close fit a Romanian deadlift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 102,
+    "verdict": "uncertain",
+    "category": "metadata",
+    "reason": "Straight-arm protraction primarily recruits serratus anterior. The file does not establish whether FRONT_CHEST includes it.",
+    "duplicateOf": null
+  },
+  {
+    "n": 127,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Straight elbows and scapular movement toward the spine isolate retraction in the hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 89,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Elevating the shoulders with arms hanging loads the trapezius.",
+    "duplicateOf": null
+  },
+  {
+    "n": 158,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Forefoot balance with hips held extended and knees bending describes an advanced loaded sissy squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 183,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Flat bench and a controlled elbow bend toward the forehead fit a skull crusher.",
+    "duplicateOf": null
+  },
+  {
+    "n": 196,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The wide grip distinguishes this pull from the conventional deadlift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 188,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Stationary staggered feet with a rear-knee descent and upper-back load define a split squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 35,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Holding the bar with both hands allows plantar flexion on the floor.",
+    "duplicateOf": null
+  },
+  {
+    "n": 91,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The lead foot requires a stable box. The only linked accessory is a squat rack.",
+    "duplicateOf": null
+  },
+  {
+    "n": 272,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Near-straight knees and almost vertical shins distinguish the stiff-legged hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 20,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Standing support conflicts with walking under a one-sided load with no external support.",
+    "duplicateOf": null
+  },
+  {
+    "n": 249,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Wide stance and hands inside the knees distinguish the sumo deadlift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 245,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Standing support conflicts with an unassisted hip hinge while the elbows cradle the bar. The rack only provides setup.",
+    "duplicateOf": null
+  },
+  {
+    "n": 43,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Standing support conflicts with a free squat holding the bar in the elbows. No support during the rep is described.",
+    "duplicateOf": null
+  },
+  {
+    "n": 231,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Linked incline bench and rack support a press from the upper chest.",
+    "duplicateOf": null
+  },
+  {
+    "n": 129,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Kneeling with a two-handed forward raise loads shoulder flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 273,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Level pronated forearms and raising the backs of the hands describe resisted wrist extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 203,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Alternating hard and easy pedaling fits elapsed-time interval tracking.",
+    "duplicateOf": null
+  },
+  {
+    "n": 138,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Easy relaxed pedaling describes a recovery ride tracked by elapsed time.",
+    "duplicateOf": null
+  },
+  {
+    "n": 17,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Standing over the pedals and transferring weight between strokes distinguish the standing climb.",
+    "duplicateOf": null
+  },
+  {
+    "n": 246,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Stable cadence and resistance fit a continuous elapsed-time ride.",
+    "duplicateOf": null
+  },
+  {
+    "n": 136,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Laterality is bilateral despite alternating pedal strokes, classified as alternating for the other climbs and rides.",
+    "duplicateOf": null
+  },
+  {
+    "n": 119,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "A higher cadence still uses alternating pedal strokes. Bilateral conflicts with the alternating classification used for the other rides.",
+    "duplicateOf": null
+  }
+]

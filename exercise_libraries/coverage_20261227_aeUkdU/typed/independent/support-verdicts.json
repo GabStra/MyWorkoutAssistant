@@ -1,0 +1,618 @@
+[
+  {
+    "n": 163,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same kneeling wheel rollout as 160, with no distinct range or support.",
+    "duplicateOf": 160
+  },
+  {
+    "n": 160,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Kneeling rollout uses the wheel and a braced trunk to resist extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 177,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Both hands must drive the floor wheel, but hands or forearms are fixed on a higher bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 69,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Standing hip hinge and wheel rollout use the feet as the rear support.",
+    "duplicateOf": null
+  },
+  {
+    "n": 175,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hands behind the hips on a flat bench support elbow dips.",
+    "duplicateOf": null
+  },
+  {
+    "n": 111,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Bench height and clearance for the hanging legs are unspecified.",
+    "duplicateOf": null
+  },
+  {
+    "n": 209,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Bench capabilities do not establish suitability for standing step-ups.",
+    "duplicateOf": null
+  },
+  {
+    "n": 30,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same chest-height ring row as 161. Rack support for suspension is also unverified.",
+    "duplicateOf": 161
+  },
+  {
+    "n": 4,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One hand lightly steadies the bilateral squat on a ring.",
+    "duplicateOf": null
+  },
+  {
+    "n": 77,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The bench elevates the rear foot while the front leg drives the split squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 124,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Palms toward the face distinguish the chin-up on the pull-up bar.",
+    "duplicateOf": null
+  },
+  {
+    "n": 130,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "Hands on bench and feet on floor describe an incline push-up like 72, opposite the name and decline setting.",
+    "duplicateOf": null
+  },
+  {
+    "n": 293,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hands on a flat bench elevate the timed plank.",
+    "duplicateOf": null
+  },
+  {
+    "n": 25,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The pull describes elbow extension instead of flexion as the chest approaches the rings.",
+    "duplicateOf": null
+  },
+  {
+    "n": 218,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bent-knee lift and pelvic curl from a bar hang load the abdomen.",
+    "duplicateOf": null
+  },
+  {
+    "n": 215,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hanging leg lift and pelvic curl match the bar and abdominal target.",
+    "duplicateOf": null
+  },
+  {
+    "n": 197,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Raised thighs alone do not establish straight knees or a pike position.",
+    "duplicateOf": null
+  },
+  {
+    "n": 12,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Straight elbows isolate scapular motion in the hang.",
+    "duplicateOf": null
+  },
+  {
+    "n": 236,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Forearms on an inclined bench support a timed anti-extension hold.",
+    "duplicateOf": null
+  },
+  {
+    "n": 72,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Elevated hands on the incline bench establish the incline press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 274,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "An extended reach on the wheel loads a static kneeling brace.",
+    "duplicateOf": null
+  },
+  {
+    "n": 42,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Fixed ankles allow a straight-hip descent and hamstring-driven return.",
+    "duplicateOf": null
+  },
+  {
+    "n": 187,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Secured ankles and a paused forward lean load the hamstrings isometrically.",
+    "duplicateOf": null
+  },
+  {
+    "n": 291,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Joint action specifies hip flexion while the cue requires extended hips. The active return also mirrors 42.",
+    "duplicateOf": null
+  },
+  {
+    "n": 269,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Lower back is listed as a primary mover of a vertical pull despite a braced trunk and no lumbar action.",
+    "duplicateOf": null
+  },
+  {
+    "n": 252,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Timed straight-arm hang directly trains grip on the bar.",
+    "duplicateOf": null
+  },
+  {
+    "n": 199,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same inclined under-bar rack row as 145, also requiring an unlinked bar.",
+    "duplicateOf": 145
+  },
+  {
+    "n": 145,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The setup requires a bar. Only the rack is linked, and its sole capability is supporting a bar.",
+    "duplicateOf": null
+  },
+  {
+    "n": 156,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "Vertical uprights provide no declared hand supports to press down on for an L-sit.",
+    "duplicateOf": null
+  },
+  {
+    "n": 288,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Weight shifts onto one bent arm with the other extended on a separate ring.",
+    "duplicateOf": null
+  },
+  {
+    "n": 131,
+    "verdict": "uncertain",
+    "category": "identity",
+    "reason": "Cues match 7 without specifying a supinated grip or ring rotation to distinguish a chin-up.",
+    "duplicateOf": null
+  },
+  {
+    "n": 33,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Straight-arm support and elbow bend lead into a ring dip.",
+    "duplicateOf": null
+  },
+  {
+    "n": 262,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Rings on the linked bar allow a high-elbow pull toward the face.",
+    "duplicateOf": null
+  },
+  {
+    "n": 103,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same feet-supported chest-to-rings row as 161. Specifying an anchor does not change the movement.",
+    "duplicateOf": 161
+  },
+  {
+    "n": 55,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Ring support permits a free knee tuck with pelvic curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 228,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The setup describes an overhead hang with raised legs, not an L-sit supported above the rings.",
+    "duplicateOf": null
+  },
+  {
+    "n": 10,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Suspending the feet in rings with hands grounded creates a timed plank.",
+    "duplicateOf": null
+  },
+  {
+    "n": 7,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A straight-arm hang leads into a bilateral vertical ring pull.",
+    "duplicateOf": null
+  },
+  {
+    "n": 275,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Supported feet and moving rings permit a chest press between rings.",
+    "duplicateOf": null
+  },
+  {
+    "n": 161,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Feet braced forward and arms pulling the chest to the rings define the ring row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 109,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both hands use the rings for support while the legs squat on the ground.",
+    "duplicateOf": null
+  },
+  {
+    "n": 166,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Pressing down on turned-out rings holds the body above the hands.",
+    "duplicateOf": null
+  },
+  {
+    "n": 79,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Bench under the rings leaves the supported body part unclear, and the joint description reverses shoulder actions during descent and press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 40,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Single-foot plantar flexion with light ring support is feasible.",
+    "duplicateOf": null
+  },
+  {
+    "n": 295,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The upper back rests on the bench while one planted leg extends the hip.",
+    "duplicateOf": null
+  },
+  {
+    "n": 210,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Light hand support on a ring permits a bilateral heel rise.",
+    "duplicateOf": null
+  },
+  {
+    "n": 222,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A snug vest loads the kneeling wheel rollout while the trunk stays braced.",
+    "duplicateOf": null
+  },
+  {
+    "n": 132,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A fitted vest leaves all four limbs free for timed crawling.",
+    "duplicateOf": null
+  },
+  {
+    "n": 149,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bench edge supports the hands through a vest-loaded dip.",
+    "duplicateOf": null
+  },
+  {
+    "n": 281,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The cue specifies a timed lockout after the dip.",
+    "duplicateOf": null
+  },
+  {
+    "n": 152,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Setup already rests the torso on a flat pad before asking it to hinge down toward parallel.",
+    "duplicateOf": null
+  },
+  {
+    "n": 85,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "The bench has no role in the reverse lunge described in 82.",
+    "duplicateOf": 82
+  },
+  {
+    "n": 207,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Lying on the bench allows the vested torso to curl up.",
+    "duplicateOf": null
+  },
+  {
+    "n": 122,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bench contact sets squat depth without standing on the bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 283,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Standing and stepping down under vest load require an unverified bench rating.",
+    "duplicateOf": null
+  },
+  {
+    "n": 28,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "Truncated title and unilateral label conflict with a shoulder-width two-foot bench squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 227,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Elevated feet and grounded hands establish a decline push-up.",
+    "duplicateOf": null
+  },
+  {
+    "n": 108,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "Relaxed empty hands yield a vested walk with no farmer carry grip load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 192,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Feet and shoulders on the floor support a vest-loaded bridge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 229,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Upper back on the bench lets the hips rise under vest load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 247,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hands on the incline bench create a vested incline push-up.",
+    "duplicateOf": null
+  },
+  {
+    "n": 271,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "Only a rack is linked for hanging beneath a bar. The rack supports a separate bar.",
+    "duplicateOf": null
+  },
+  {
+    "n": 276,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Secured feet permit a vested Nordic descent and hamstring return.",
+    "duplicateOf": null
+  },
+  {
+    "n": 32,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "A prone plank resists trunk extension, while the joint description specifies resisting flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 214,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Lower back is a primary target despite the vertical shoulder and elbow pull with no lumbar action.",
+    "duplicateOf": null
+  },
+  {
+    "n": 68,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The vest loads a conventional floor push-up with partial body support at the feet.",
+    "duplicateOf": null
+  },
+  {
+    "n": 82,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Stepping back into a lunge and driving up on the lead leg match a vested reverse lunge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 31,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The vest adds load while both hands support the body through the ring dip.",
+    "duplicateOf": null
+  },
+  {
+    "n": 195,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Locked-arm downward ring support repeats 15. Calling the start a hang conflicts with that support.",
+    "duplicateOf": 15
+  },
+  {
+    "n": 47,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Leaning back allows a vested ring pull toward the face with high elbows.",
+    "duplicateOf": null
+  },
+  {
+    "n": 212,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Timed straight-arm suspension under vest load challenges grip.",
+    "duplicateOf": null
+  },
+  {
+    "n": 233,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Heels grounded and body straight permit an inverted ring row under vest load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 170,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Only the transverse plane is tagged for a straight plank whose stated trunk and hip actions are sagittal.",
+    "duplicateOf": null
+  },
+  {
+    "n": 21,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Vertical pulling from the rings allows a torso-worn load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 224,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Ring height sets the difficulty of the feet-grounded vested push-up.",
+    "duplicateOf": null
+  },
+  {
+    "n": 248,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bench elevates the feet while the hands press on rings.",
+    "duplicateOf": null
+  },
+  {
+    "n": 125,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Chest-height overhand grip and a leaning stance specify the vested row variation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 261,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Feet elevated on the bench distinguish this ring row from a grounded row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 15,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Straight locked arms pressing the rings down sustain a vested support hold.",
+    "duplicateOf": null
+  },
+  {
+    "n": 259,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Stacked feet and a single elbow support the trunk against lateral flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 5,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Vest leaves hands free during unilateral plantar flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 46,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A single planted leg supports the hip hinge under torso load.",
+    "duplicateOf": null
+  },
+  {
+    "n": 16,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Split stance and rear-knee descent load the lead quadriceps.",
+    "duplicateOf": null
+  },
+  {
+    "n": 100,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The vest adds torso load through the full squat and return.",
+    "duplicateOf": null
+  },
+  {
+    "n": 285,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The linked rack only supports a racked bar. The required pull-up bar belongs to a separate unlinked station.",
+    "duplicateOf": null
+  },
+  {
+    "n": 185,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same vested under-bar row as 271 with the same missing bar.",
+    "duplicateOf": 271
+  },
+  {
+    "n": 208,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Standing on the bench under vest load requires an unverified bench rating.",
+    "duplicateOf": null
+  },
+  {
+    "n": 96,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A wall supports a seated isometric squat under vest load.",
+    "duplicateOf": null
+  }
+]

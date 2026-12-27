@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Chest supported on incline bench, one dumbbell hangs from the working hand. Pull elbow back and down toward hip, squeeze the back, then lower under control. The free hand grips the bench, not the weight; the single dumbbell is secured by the working-hand grip.",
+    "quantity": "one",
+    "hands": "one",
+    "retention": "grip",
+    "height": "stationary",
+    "support": "surface",
+    "grip": "one",
+    "pivot": "none",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "ground"
+  }
+}

@@ -1,0 +1,7 @@
+previous execution 159 Counter({'original': 1561, 'saved': 169})
+previous execution 296 Counter({'original': 1952, 'saved': 188})
+previous 296 Counter({'PASS': 222, 'REVIEW': 73, 'REJECT': 1}) Counter({'original': 2349, 'saved': 440}) 0.4
+fresh execution 85 Counter({'original': 286})
+fresh 85 Counter({'PASS': 64, 'REVIEW': 20, 'REJECT': 1}) Counter({'original': 401, 'saved': 40}) 0.1
+holdout execution 85 Counter({'original': 319, 'saved': 10})
+holdout 85 Counter({'PASS': 63, 'REVIEW': 22}) Counter({'original': 508, 'saved': 49}) 0.1

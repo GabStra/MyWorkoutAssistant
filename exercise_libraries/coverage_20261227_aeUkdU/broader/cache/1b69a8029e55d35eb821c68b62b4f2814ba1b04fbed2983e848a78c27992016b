@@ -1,0 +1,81 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Single-Arm Dumbbell Lying Reverse Fly",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "BACK_DELTOIDS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_TRAPEZIUS",
+          "BACK_UPPER_BACK"
+        ],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Single-Arm Dumbbell Preacher Curl",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "FRONT_BICEPS"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_FOREARM"
+        ],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Single-Arm Dumbbell Prone Y-Raise",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "BACK_DELTOIDS",
+          "BACK_TRAPEZIUS"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_UPPER_BACK"
+        ],
+        "exerciseCategory": "ISOLATION"
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_4",
+      "definition": {
+        "name": "Single-Arm Dumbbell Seated Overhead Triceps Extension",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [
+          "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+        ],
+        "muscleGroups": [
+          "BACK_TRICEPS",
+          "FRONT_TRICEPS"
+        ],
+        "secondaryMuscleGroups": [],
+        "exerciseCategory": "ISOLATION"
+      }
+    }
+  ]
+}

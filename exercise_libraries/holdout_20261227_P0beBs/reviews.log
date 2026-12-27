@@ -1,0 +1,53 @@
+Counter({('ok', 'ok'): 61, ('issue', 'issue'): 16, ('uncertain', 'uncertain'): 4, ('ok', 'issue'): 2, ('uncertain', 'issue'): 1, ('issue', 'ok'): 1})
+1 Ab Wheel Pike Rollout issue issue
+Knees over hips while gripping a floor wheel does not establish a viable pike base. The cue also pairs piking on return with trunk extension. Knees over hips is ambiguous for a wheel start, and the return to a pike closes the hip angle rather than extending the trunk as described.
+3 Bench Dip ok issue
+Bench edge supports the hands through elbow flexion and extension. The isolation tag conflicts with a dip that moves the shoulders and elbows under load.
+Place hands on bench edge behind hips, extend legs forward, and keep chest tall. Lower body by bending elbows close to ribs, then press through palms to extend elbows. Elbow flexion and extension with shoulder extension. ['FRONT_TRICEPS'] ['Adjustable Bench']
+6 Hanging Leg Raise issue issue
+Only hip flexion moves the legs and the trunk is explicitly steady. The only primary target is the abdominal group, with no hip flexor role recorded. The cue specifies hip flexion with a steady trunk. Only abdominal targets are listed, with no pelvic curl or hip flexor contribution identified.
+8 Kneeling Ab Wheel Rollout issue issue
+Same kneeling wheel rollout as 2, with no distinct support or prescribed partial range. Both this and 2 start on the knees and roll under trunk control with no separately specified range or load.
+12 Ring Dip ok issue
+Independent rings allow elbow flexion and pressing down from support. The upright ring dip pushes down in a vertical support position, inconsistent with the horizontal press pattern.
+Support on straight arms with rings turned out, set shoulders down, and keep the body braced. Lower under control with elbows tracking back, then press the rings down and slightly inward. None ['FRONT_CHEST', 'FRONT_TRICEPS'] ['Rings']
+16 Ring Support Hold issue issue
+The hands are below the shoulders while pressing down on rings. No overhead stability phase occurs. The arms press down by the sides throughout the hold. There is no overhead stability phase.
+19 Barbell Bulgarian Split Squat issue issue
+Preparation specifies a rack for an upper-back bar, but only the rear-foot bench is linked. Rack preparation is specified for back loading, but only the bench is linked.
+22 Barbell Farmes Carry issue issue
+A single straight bar cannot hang independently at both sides during walking. The vest supplies no second grip load. One straight bar cannot hang independently at both sides during walking. The vest supplies no second handle.
+28 Cable Curl uncertain uncertain
+A bilateral palms-up grip on one handle depends on handle width. Only a single handle and rope are declared. A palms-up bilateral grip is requested. Only a rope and a single handle are declared, leaving available grip width unclear.
+31 Cable Low Pulley Seated Row uncertain uncertain
+The low row may work with the rope and floor contact, but the two-hand handle and foot brace are unspecified. A rope could enable two-hand pulling, but the specified handle and foot brace are unclear for this station.
+38 Dumbbell Single-Arm Floor Fly issue issue
+The stated elbow extension changes the slight-bend fly into a press component. The cue only calls for opening and closing the arm. The fly adds active elbow extension to a slightly bent-arm sweep and labels the trunk unsupported despite the supine floor setup.
+39 Dumbbell Single-Arm Floor Press uncertain issue
+The elbow starts resting at the side while the load is already over the chest. The initial forearm orientation is ambiguous. The setup puts the back on the floor without a hollow hold or raised trunk, yet lists unsupported trunk.
+Lie on the floor with the working elbow resting at the side and the dumbbell above the chest. Press the dumbbell up until the arm is straight, then lower it under control until the upper arm touches the floor. Shoulder flexion and elbow extension press the load upward. ['FRONT_CHEST'] []
+40 Dumbbell Single-Arm Hang Snatch issue issue
+A shoulder-height start and leg dip into overhead extension describe a push press. A hang snatch starts below the shoulder. The load starts at shoulder height for a dip and drive, making this a push press rather than a hang snatch.
+53 Dumbbell Bench-Supported Triceps Kickback uncertain uncertain
+The singular arm and dumbbell wording could apply per side, but the paired bilateral setup and clearance are unclear. Bilateral pair tracking is paired with singular elbow and dumbbell cues. It is unclear whether each arm performs this simultaneously.
+54 Dumbbell Benchmark Arnold Press issue issue
+The seated press explicitly requires back support, yet no seat or bench is linked. Upright seated back support is explicitly required, yet no bench or other backrest is linked.
+63 Incline Dumbbell Bench Press issue issue
+Rack preparation is specified for paired dumbbells on an incline bench, but the setup has no rack role or linked rack. Preparation specifies a rack for an incline dumbbell press even though only a bench is linked and the cues start with the weights at the chest.
+66 Spin Bike Pyramid Ride issue issue
+Alternating climbs and fast spins do not specify an ascending and descending pyramid. The cues alternate climbs and fast spinning but specify no increasing and decreasing progression to define a pyramid.
+72 Spin Bike Threshold Intervals issue issue
+The cues prescribe only smooth pedaling. They supply neither a threshold effort nor a work and recovery sequence. The cues prescribe rhythmic pedaling without a threshold effort or distinct work phase.
+73 Steady-State Spin Bike Ride issue ok
+The steady ride is marked bilateral despite opposing crank phases producing alternating extension. A steady relaxed cyclic ride matches the title.
+Set the saddle and handlebars for a relaxed reach and a slight knee bend at the bottom. Maintain a steady pedal cadence and an upright, relaxed posture throughout the ride. Continuous hip and knee extension with plantarflexion in a cyclic pattern. ['FRONT_QUADRICEPS', 'BACK_GLUTEAL'] []
+75 Weighted Glute Bridge uncertain uncertain
+Vest security over the hips depends on the vest fit and straps. Torso wear alone does not establish this placement. The setup requires securing the vest over the hips, but fit and retention there are unspecified.
+77 Weighted Hip Thrust issue issue
+Upper-back bench contact is required in setup, but no bench is linked. A bench is required beneath the upper back but absent from the linked accessories.
+80 Weighted Push-Up issue issue
+The lowering phase has shoulder horizontal abduction with elbow flexion, and the press has adduction with extension. The summary reverses the shoulder directions. The joint summary reverses the shoulder phases. Horizontal adduction accompanies elbow extension on the press up.
+81 Weighted Reverse Lunge issue issue
+The summary places front-leg extension during the backward step and rear-leg flexion. Front-leg extension belongs to the return. The summary assigns front-leg extension to the backward step, whereas the cue places extension on the return after lowering.
+84 Weighted Step-Up issue issue
+A stable step box is explicitly required, yet no platform is linked or listed. The setup explicitly requires a stable box. No box or rated stepping support is supplied.

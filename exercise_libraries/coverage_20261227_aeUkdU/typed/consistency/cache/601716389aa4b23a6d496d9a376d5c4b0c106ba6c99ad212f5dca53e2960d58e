@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "joint",
+    "reason": "The joint action says the trailing hip extends during a reverse lunge, but a reverse lunge includes trailing hip flexion as the leg moves behind the body; the listed action conflicts with the reverse lunge pattern."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  }
+}

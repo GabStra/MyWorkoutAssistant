@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["cable_grip", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["triceps", "chest", "deltoids", "abs", "obliques"],
+        "braces": []
+      }
+    ]
+  }
+}

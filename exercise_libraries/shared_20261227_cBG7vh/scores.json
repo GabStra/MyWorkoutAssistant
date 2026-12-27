@@ -1,0 +1,407 @@
+{
+  "previous": {
+    "baseline": {
+      "total": 296,
+      "statuses": {
+        "PASS": 212,
+        "REVIEW": 83,
+        "REJECT": 1
+      },
+      "detected": 60,
+      "missed": 10,
+      "falseAlarms": 14,
+      "cleared": 186,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.8108108108108109,
+      "recall": 0.8571428571428571,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 9,
+        "matched": 7,
+        "directionalHits": 5,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "missed": [
+          [
+            "Ab Wheel Rollout",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Cable Rope Pushdown",
+            "Cable Reverse Rope Pushdown"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Weighted Vest Bulg...",
+            "Weighted Vest Bench Squat"
+          ]
+        ]
+      }
+    },
+    "candidate": {
+      "total": 296,
+      "statuses": {
+        "PASS": 212,
+        "REVIEW": 83,
+        "REJECT": 1
+      },
+      "detected": 60,
+      "missed": 10,
+      "falseAlarms": 14,
+      "cleared": 186,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.8108108108108109,
+      "recall": 0.8571428571428571,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 9,
+        "matched": 7,
+        "directionalHits": 5,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "missed": [
+          [
+            "Ab Wheel Rollout",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Cable Rope Pushdown",
+            "Cable Reverse Rope Pushdown"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Weighted Vest Bulg...",
+            "Weighted Vest Bench Squat"
+          ]
+        ]
+      }
+    },
+    "changes": [],
+    "newlyCaught": [],
+    "newFalseAlarms": [],
+    "newUncertain": [],
+    "newlyPassed": []
+  },
+  "fresh": {
+    "baseline": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 19,
+        "PASS": 64,
+        "REJECT": 2
+      },
+      "detected": 12,
+      "missed": 7,
+      "falseAlarms": 8,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.6,
+      "recall": 0.631578947368421,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "statuses": {
+            "PASS": 13,
+            "REVIEW": 5,
+            "REJECT": 1
+          },
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 3,
+          "cleared": 11,
+          "uncertainFlagged": 1,
+          "uncertainPassed": 1,
+          "precision": 0.4,
+          "recall": 0.6666666666666666
+        },
+        "repeat": {
+          "total": 65,
+          "statuses": {
+            "REVIEW": 14,
+            "PASS": 50,
+            "REJECT": 1
+          },
+          "detected": 10,
+          "missed": 5,
+          "falseAlarms": 5,
+          "cleared": 42,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 3,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666
+        },
+        "uncertain": {
+          "total": 1,
+          "statuses": {
+            "PASS": 1
+          },
+          "detected": 0,
+          "missed": 1,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": null,
+          "recall": 0.0
+        }
+      }
+    },
+    "candidate": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 23,
+        "PASS": 60,
+        "REJECT": 2
+      },
+      "detected": 16,
+      "missed": 3,
+      "falseAlarms": 8,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.6666666666666666,
+      "recall": 0.8421052631578947,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "statuses": {
+            "PASS": 13,
+            "REVIEW": 5,
+            "REJECT": 1
+          },
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 3,
+          "cleared": 11,
+          "uncertainFlagged": 1,
+          "uncertainPassed": 1,
+          "precision": 0.4,
+          "recall": 0.6666666666666666
+        },
+        "repeat": {
+          "total": 65,
+          "statuses": {
+            "REVIEW": 17,
+            "PASS": 47,
+            "REJECT": 1
+          },
+          "detected": 13,
+          "missed": 2,
+          "falseAlarms": 5,
+          "cleared": 42,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 3,
+          "precision": 0.7222222222222222,
+          "recall": 0.8666666666666667
+        },
+        "uncertain": {
+          "total": 1,
+          "statuses": {
+            "REVIEW": 1
+          },
+          "detected": 1,
+          "missed": 0,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      }
+    },
+    "changes": [
+      {
+        "id": "797c5104-6233-5a3c-bb7d-d2b0d12396ed",
+        "name": "Cable Standing Biceps Curl",
+        "verdict": "issue",
+        "category": "equipment",
+        "expected": "The bilateral curl calls for multiple handles but only one handle attachment is listed.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish DUAL_HANDLE_SUPPLY."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "27a0db47-f95e-5701-a55e-3f098eb26557",
+        "name": "Cable Standing Chest Press",
+        "verdict": "issue",
+        "category": "mechanics",
+        "expected": "The arms already start fully extended before the forward press and two handles are unlisted.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish DUAL_HANDLE_SUPPLY.",
+            "The pushing phase starts and ends with straight elbows despite active elbow extension."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "5f2b3417-8b08-5436-8ab9-e4149dbb2f98",
+        "name": "Incline Bench Press",
+        "verdict": "issue",
+        "category": "mechanics",
+        "expected": "Lying back on the bench prevents lowering the chest toward unsupported hands.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "A supine press needs a resisting hand contact. No external load is linked to the supported torso setup."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "217276ff-8702-5840-9b16-1bbd6b4212a6",
+        "name": "Single Dumbbell Bench-Supported Row",
+        "verdict": "issue",
+        "category": "metadata",
+        "expected": "The braced lower back is listed as a primary mover and the tucked row is tagged only transverse.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      }
+    ],
+    "newlyCaught": [
+      "Cable Standing Biceps Curl",
+      "Cable Standing Chest Press",
+      "Incline Bench Press",
+      "Single Dumbbell Bench-Supported Row"
+    ],
+    "newFalseAlarms": [],
+    "newUncertain": [],
+    "newlyPassed": []
+  }
+}

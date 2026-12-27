@@ -1,0 +1,12 @@
+{
+  "M0": {
+    "verdict": "same",
+    "left": [
+      "Drive the floor away and stand tall by extending hips and knees together."
+    ],
+    "right": [
+      "push floor away, extend hips and knees together"
+    ],
+    "reason": "Both prescribe the same deadlift execution: push the floor away while extending hips and knees together to stand. Grip width and stance details differ in description but do not change the physical action."
+  }
+}

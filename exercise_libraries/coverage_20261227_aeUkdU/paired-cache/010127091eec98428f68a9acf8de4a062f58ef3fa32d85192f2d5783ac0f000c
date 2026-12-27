@@ -1,0 +1,6 @@
+{
+  "M0": {
+    "setupCue": "Reject: unsupported accessory/support assumed; declared equipment lists no forearm support or bench, and 'palms down' contradicts reverse wrist curl (palms down is wrist curl, not reverse).",
+    "executionCue": "Reject: 'extend the wrist' with palms down describes wrist extension against resistance, which is wrist curl, not reverse wrist curl; target/contact direction inconsistent with reverse wrist curl."
+  }
+}

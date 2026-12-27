@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["free_load"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "raise",
+        "drivers": ["deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "seated",
+    "elbows": "unknown",
+    "contacts": ["back_pad", "foot_floor", "free_load"],
+    "phases": [
+      {
+        "position": "supine",
+        "elbows": "unknown",
+        "action": "extend",
+        "drivers": ["gluteal", "hamstring", "quadriceps", "lower_back"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "seated",
+        "elbows": "unknown",
+        "action": "lower",
+        "drivers": ["gluteal", "hamstring", "quadriceps", "lower_back"],
+        "braces": ["abs", "obliques"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "standing",
+    "elbows": "unknown",
+    "contacts": ["free_load", "foot_floor"],
+    "phases": [
+      {
+        "position": "split",
+        "elbows": "unknown",
+        "action": "flex",
+        "drivers": ["quadriceps", "adductors", "gluteal"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "extend",
+        "drivers": ["adductors", "quadriceps", "gluteal"],
+        "braces": ["abs", "obliques"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["free_load"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "raise",
+        "drivers": ["deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      },
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      }
+    ]
+  }
+}

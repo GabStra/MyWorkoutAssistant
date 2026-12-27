@@ -1,0 +1,3 @@
+Loading weights:   0%|          | 0/1376 [00:00<?, ?it/s]Loading weights:  70%|██████▉   | 960/1376 [00:00<00:00, 9592.67it/s]Loading weights: 100%|██████████| 1376/1376 [00:00<00:00, 9635.83it/s]
+ab {'queries': 48, 'lexicalHits': 44, 'lexicalTop4': 48, 'lexicalPreferredAltered': 10, 'embeddingHits': 48, 'embeddingTop4': 48, 'hybridHits': 45, 'hybridTop4': 48, 'hybridPreferredAltered': 6, 'preferredAltered': 7}
+c {'queries': 24, 'lexicalHits': 22, 'lexicalTop4': 24, 'lexicalPreferredAltered': 6, 'embeddingHits': 24, 'embeddingTop4': 24, 'hybridHits': 24, 'hybridTop4': 24, 'hybridPreferredAltered': 4, 'preferredAltered': 7}

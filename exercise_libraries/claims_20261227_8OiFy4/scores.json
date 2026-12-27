@@ -1,0 +1,501 @@
+{
+  "previous": {
+    "baseline": {
+      "total": 296,
+      "statuses": {
+        "PASS": 218,
+        "REVIEW": 77,
+        "REJECT": 1
+      },
+      "detected": 60,
+      "missed": 10,
+      "falseAlarms": 8,
+      "cleared": 192,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.8823529411764706,
+      "recall": 0.8571428571428571,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 9,
+        "matched": 7,
+        "directionalHits": 5,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "missed": [
+          [
+            "Ab Wheel Rollout",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Cable Rope Pushdown",
+            "Cable Reverse Rope Pushdown"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Weighted Vest Bulg...",
+            "Weighted Vest Bench Squat"
+          ]
+        ]
+      },
+      "diagnosis": {
+        "matched": 56,
+        "partial": 1,
+        "unrelated": 3,
+        "accuracy": 0.9333333333333333,
+        "precision": 0.8235294117647058,
+        "recall": 0.8
+      },
+      "actionable": {
+        "total": 296,
+        "detected": 58,
+        "missed": 12,
+        "falseAlarms": 7,
+        "cleared": 193,
+        "uncertainFlagged": 1,
+        "uncertainPassed": 25,
+        "precision": 0.8923076923076924,
+        "recall": 0.8285714285714286,
+        "gapOnly": 12,
+        "gapOnlyByVerdict": {
+          "uncertain": 9,
+          "ok": 1,
+          "issue": 2
+        }
+      }
+    },
+    "candidate": {
+      "total": 296,
+      "statuses": {
+        "PASS": 224,
+        "REVIEW": 71,
+        "REJECT": 1
+      },
+      "detected": 60,
+      "missed": 10,
+      "falseAlarms": 2,
+      "cleared": 198,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.967741935483871,
+      "recall": 0.8571428571428571,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 9,
+        "matched": 7,
+        "directionalHits": 5,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "missed": [
+          [
+            "Ab Wheel Rollout",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Cable Rope Pushdown",
+            "Cable Reverse Rope Pushdown"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Weighted Vest Bulg...",
+            "Weighted Vest Bench Squat"
+          ]
+        ]
+      },
+      "diagnosis": {
+        "matched": 56,
+        "partial": 1,
+        "unrelated": 3,
+        "accuracy": 0.9333333333333333,
+        "precision": 0.9032258064516129,
+        "recall": 0.8
+      },
+      "actionable": {
+        "total": 296,
+        "detected": 58,
+        "missed": 12,
+        "falseAlarms": 1,
+        "cleared": 199,
+        "uncertainFlagged": 1,
+        "uncertainPassed": 25,
+        "precision": 0.9830508474576272,
+        "recall": 0.8285714285714286,
+        "gapOnly": 12,
+        "gapOnlyByVerdict": {
+          "uncertain": 9,
+          "ok": 1,
+          "issue": 2
+        }
+      }
+    },
+    "changes": [
+      {
+        "id": "70ae5c6f-6f53-5ee6-9574-400d761215d5",
+        "name": "Barbell Glute Bridge",
+        "verdict": "ok",
+        "expected": "Bent knees and shoulders on the floor support a hip-loaded bridge.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "The same phase requires 2 supporting and 2 additional gripping hands."
+        ],
+        "reasons": []
+      },
+      {
+        "id": "bd7bd4bf-c995-5606-b669-2c97b9a83b2c",
+        "name": "Hanging Knee Raise",
+        "verdict": "ok",
+        "expected": "The cue explicitly curls the pelvis toward the torso. It supports abdominal targeting without implying that the abs alone flex the hips.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "Only trunk muscles are primary targets for a loaded hip action. Verify the prime mover."
+        ],
+        "reasons": []
+      },
+      {
+        "id": "6ab3e09c-4ed2-5f94-b140-f9081f075acb",
+        "name": "Prone Incline Dumbbell Scapular Retraction",
+        "verdict": "ok",
+        "expected": "Incline chest support permits paired scapular retraction without elbow flexion.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "The named stance and the described foot placement disagree about straddling the load"
+        ],
+        "reasons": []
+      },
+      {
+        "id": "8bd8e6c4-ae38-5755-b811-257a65b9b4ab",
+        "name": "Single-Arm Dumbbell Hollow-Body Floor Press",
+        "verdict": "ok",
+        "expected": "The floor contacts the lower back, while a hollow hold still needs active trunk stabilization. The one-arm press is feasible.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        "reasons": []
+      },
+      {
+        "id": "ffcada27-6435-50f0-bb88-17df30e5b780",
+        "name": "Single-Leg Bench Glute Bridge",
+        "verdict": "ok",
+        "expected": "Only the upper back rests on the bench. The pelvis rises and the unsupported trunk still needs to stabilize. The bench is not a full torso pad.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "A pad supports the trunk despite the unsupported-trunk demand."
+        ],
+        "reasons": []
+      },
+      {
+        "id": "d454b0df-1d48-5651-bf58-2ea55502ff0a",
+        "name": "Stationary Bike Steady-State Ride",
+        "verdict": "ok",
+        "expected": "The saddle supports the pelvis, not necessarily the trunk. Relaxed arms and a steady cadence do not rule out trunk stabilization.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "Steady-state ride with handlebars and saddle has no unsupported trunk; the listed balance and trunk demand isn't supported by the seated setup."
+        ],
+        "reasons": []
+      }
+    ]
+  },
+  "fresh": {
+    "baseline": {
+      "total": 85,
+      "statuses": {
+        "PASS": 64,
+        "REVIEW": 19,
+        "REJECT": 2
+      },
+      "detected": 16,
+      "missed": 3,
+      "falseAlarms": 4,
+      "cleared": 57,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.8,
+      "recall": 0.8421052631578947,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "statuses": {
+            "PASS": 14,
+            "REVIEW": 4,
+            "REJECT": 1
+          },
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 2,
+          "cleared": 12,
+          "uncertainFlagged": 1,
+          "uncertainPassed": 1,
+          "precision": 0.5,
+          "recall": 0.6666666666666666
+        },
+        "repeat": {
+          "total": 65,
+          "statuses": {
+            "PASS": 50,
+            "REVIEW": 14,
+            "REJECT": 1
+          },
+          "detected": 13,
+          "missed": 2,
+          "falseAlarms": 2,
+          "cleared": 45,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 3,
+          "precision": 0.8666666666666667,
+          "recall": 0.8666666666666667
+        },
+        "uncertain": {
+          "total": 1,
+          "statuses": {
+            "REVIEW": 1
+          },
+          "detected": 1,
+          "missed": 0,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      },
+      "diagnosis": {
+        "matched": 14,
+        "partial": 0,
+        "unrelated": 2,
+        "accuracy": 0.875,
+        "precision": 0.7,
+        "recall": 0.7368421052631579
+      },
+      "actionable": {
+        "total": 85,
+        "detected": 15,
+        "missed": 4,
+        "falseAlarms": 1,
+        "cleared": 60,
+        "uncertainFlagged": 0,
+        "uncertainPassed": 5,
+        "precision": 0.9375,
+        "recall": 0.7894736842105263,
+        "gapOnly": 5,
+        "gapOnlyByVerdict": {
+          "issue": 1,
+          "ok": 3,
+          "uncertain": 1
+        }
+      }
+    },
+    "candidate": {
+      "total": 85,
+      "statuses": {
+        "PASS": 65,
+        "REVIEW": 19,
+        "REJECT": 1
+      },
+      "detected": 16,
+      "missed": 3,
+      "falseAlarms": 3,
+      "cleared": 58,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.8421052631578947,
+      "recall": 0.8421052631578947,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "statuses": {
+            "PASS": 15,
+            "REVIEW": 4
+          },
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 1,
+          "cleared": 13,
+          "uncertainFlagged": 1,
+          "uncertainPassed": 1,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666
+        },
+        "repeat": {
+          "total": 65,
+          "statuses": {
+            "PASS": 50,
+            "REVIEW": 14,
+            "REJECT": 1
+          },
+          "detected": 13,
+          "missed": 2,
+          "falseAlarms": 2,
+          "cleared": 45,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 3,
+          "precision": 0.8666666666666667,
+          "recall": 0.8666666666666667
+        },
+        "uncertain": {
+          "total": 1,
+          "statuses": {
+            "REVIEW": 1
+          },
+          "detected": 1,
+          "missed": 0,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      },
+      "diagnosis": {
+        "matched": 14,
+        "partial": 0,
+        "unrelated": 2,
+        "accuracy": 0.875,
+        "precision": 0.7368421052631579,
+        "recall": 0.7368421052631579
+      },
+      "actionable": {
+        "total": 85,
+        "detected": 15,
+        "missed": 4,
+        "falseAlarms": 0,
+        "cleared": 61,
+        "uncertainFlagged": 0,
+        "uncertainPassed": 5,
+        "precision": 1.0,
+        "recall": 0.7894736842105263,
+        "gapOnly": 5,
+        "gapOnlyByVerdict": {
+          "issue": 1,
+          "ok": 3,
+          "uncertain": 1
+        }
+      }
+    },
+    "changes": [
+      {
+        "id": "281f9096-cd74-5a81-9354-3633841b9a14",
+        "name": "Barbell Rear-Delt Row",
+        "verdict": "ok",
+        "expected": "The free-standing task is feasible. A standing support tag alone does not establish a separate hardware requirement.",
+        "before": "REJECT",
+        "after": "PASS",
+        "beforeReasons": [
+          "The original action requires separate hand paths"
+        ],
+        "reasons": []
+      }
+    ]
+  }
+}

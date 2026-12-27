@@ -1,0 +1,512 @@
+[
+  {
+    "n": 1,
+    "status": "repeat",
+    "ref": 1,
+    "reason": "Both roll forward and back from the knees."
+  },
+  {
+    "n": 2,
+    "status": "repeat",
+    "ref": 2,
+    "reason": "The plank cues describe a full kneeling rollout."
+  },
+  {
+    "n": 3,
+    "status": "repeat",
+    "ref": 2,
+    "reason": "Same kneeling wheel path and return."
+  },
+  {
+    "n": 4,
+    "status": "repeat",
+    "ref": 5,
+    "reason": "Same bench-edge dip with legs extended."
+  },
+  {
+    "n": 5,
+    "status": "repeat",
+    "ref": 11,
+    "reason": "Same palms-in hanging pull."
+  },
+  {
+    "n": 6,
+    "status": "repeat",
+    "ref": 26,
+    "reason": "Both maintain a straight-arm bar hang."
+  },
+  {
+    "n": 7,
+    "status": "new",
+    "ref": 12,
+    "reason": "Feet are elevated here, whereas the reference elevates the hands and the feet-up version adds a vest."
+  },
+  {
+    "n": 8,
+    "status": "repeat",
+    "ref": 15,
+    "reason": "Both curl the knees toward the chest while hanging."
+  },
+  {
+    "n": 9,
+    "status": "uncertain",
+    "ref": 20,
+    "reason": "The chest-to-hands action resembles an incline push-up but the setup specifies lying back."
+  },
+  {
+    "n": 10,
+    "status": "repeat",
+    "ref": 22,
+    "reason": "Same anchored forward lean and hamstring return."
+  },
+  {
+    "n": 11,
+    "status": "new",
+    "ref": 22,
+    "reason": "Leaning backward reverses the knee loading direction."
+  },
+  {
+    "n": 12,
+    "status": "repeat",
+    "ref": 25,
+    "reason": "Same hanging vertical pull to the bar."
+  },
+  {
+    "n": 13,
+    "status": "repeat",
+    "ref": 27,
+    "reason": "Same rigid-body pull beneath a rack bar."
+  },
+  {
+    "n": 14,
+    "status": "new",
+    "ref": 76,
+    "reason": "Rack-assisted bodyweight work replaces a barbell across the shoulders."
+  },
+  {
+    "n": 15,
+    "status": "new",
+    "ref": 10,
+    "reason": "Both feet stay on the ground without external load."
+  },
+  {
+    "n": 16,
+    "status": "repeat",
+    "ref": 32,
+    "reason": "Same supported elbow extension on rings."
+  },
+  {
+    "n": 17,
+    "status": "repeat",
+    "ref": 39,
+    "reason": "Same chest descent and press between rings."
+  },
+  {
+    "n": 18,
+    "status": "repeat",
+    "ref": 40,
+    "reason": "Same straight-body pull toward rings."
+  },
+  {
+    "n": 19,
+    "status": "repeat",
+    "ref": 42,
+    "reason": "Same straight-arm static support on rings."
+  },
+  {
+    "n": 20,
+    "status": "repeat",
+    "ref": 48,
+    "reason": "Same upper-back bar placement and squat."
+  },
+  {
+    "n": 21,
+    "status": "repeat",
+    "ref": 50,
+    "reason": "Same flat barbell chest press."
+  },
+  {
+    "n": 22,
+    "status": "repeat",
+    "ref": 51,
+    "reason": "Same hinged pull to the lower ribs."
+  },
+  {
+    "n": 23,
+    "status": "new",
+    "ref": 88,
+    "reason": "Elevating the rear foot changes split-squat support under the barbell."
+  },
+  {
+    "n": 24,
+    "status": "repeat",
+    "ref": 53,
+    "reason": "Same narrow grip and tucked-elbow press."
+  },
+  {
+    "n": 25,
+    "status": "repeat",
+    "ref": 57,
+    "reason": "Same standing palms-up bar curl."
+  },
+  {
+    "n": 26,
+    "status": "repeat",
+    "ref": 58,
+    "reason": "Same conventional barbell pull from the floor."
+  },
+  {
+    "n": 27,
+    "status": "repeat",
+    "ref": 59,
+    "reason": "Same floor-limited barbell press."
+  },
+  {
+    "n": 28,
+    "status": "repeat",
+    "ref": 62,
+    "reason": "Same front-racked squat."
+  },
+  {
+    "n": 29,
+    "status": "repeat",
+    "ref": 66,
+    "reason": "Same bench-supported hip drive under a barbell."
+  },
+  {
+    "n": 30,
+    "status": "new",
+    "ref": 80,
+    "reason": "A forward step replaces the backward step under the barbell."
+  },
+  {
+    "n": 31,
+    "status": "repeat",
+    "ref": 73,
+    "reason": "Same standing vertical barbell press."
+  },
+  {
+    "n": 32,
+    "status": "new",
+    "ref": 58,
+    "reason": "Starting from elevated rack pins shortens the pull."
+  },
+  {
+    "n": 33,
+    "status": "new",
+    "ref": 51,
+    "reason": "A wide grip and upper-chest target change the elbow path from the low row."
+  },
+  {
+    "n": 34,
+    "status": "repeat",
+    "ref": 81,
+    "reason": "Same soft-knee hip hinge with bar close to legs."
+  },
+  {
+    "n": 35,
+    "status": "new",
+    "ref": 73,
+    "reason": "Seated pressing removes standing lower-body support."
+  },
+  {
+    "n": 36,
+    "status": "repeat",
+    "ref": 86,
+    "reason": "Same lying barbell extension toward the forehead."
+  },
+  {
+    "n": 37,
+    "status": "repeat",
+    "ref": 96,
+    "reason": "Same inclined barbell chest press."
+  },
+  {
+    "n": 38,
+    "status": "repeat",
+    "ref": 121,
+    "reason": "Same rope hinge facing away from the pulley."
+  },
+  {
+    "n": 39,
+    "status": "repeat",
+    "ref": 126,
+    "reason": "Same cable-facing hip hinge."
+  },
+  {
+    "n": 40,
+    "status": "repeat",
+    "ref": 104,
+    "reason": "Both pull a rope toward the face with thumbs back."
+  },
+  {
+    "n": 41,
+    "status": "repeat",
+    "ref": 130,
+    "reason": "Same feet-braced seated cable pull."
+  },
+  {
+    "n": 42,
+    "status": "repeat",
+    "ref": 115,
+    "reason": "Same standing one-arm cable raise to the side."
+  },
+  {
+    "n": 43,
+    "status": "repeat",
+    "ref": 99,
+    "reason": "Both perform a standing cable curl with fixed upper arms."
+  },
+  {
+    "n": 44,
+    "status": "repeat",
+    "ref": 151,
+    "reason": "Same standing forward chest press with no distinct grip or arm path specified."
+  },
+  {
+    "n": 45,
+    "status": "repeat",
+    "ref": 106,
+    "reason": "Same standing ankle-loaded backward leg drive."
+  },
+  {
+    "n": 46,
+    "status": "repeat",
+    "ref": 128,
+    "reason": "Same tucked-elbow rope extension and separation."
+  },
+  {
+    "n": 47,
+    "status": "repeat",
+    "ref": 159,
+    "reason": "The single weight is held vertically at the chest in a goblet squat."
+  },
+  {
+    "n": 48,
+    "status": "repeat",
+    "ref": 176,
+    "reason": "Same hand-and-knee bench support and one-arm pull."
+  },
+  {
+    "n": 49,
+    "status": "new",
+    "ref": 172,
+    "reason": "Bracing the arm against the inner thigh changes shoulder position from a preacher curl."
+  },
+  {
+    "n": 50,
+    "status": "repeat",
+    "ref": 163,
+    "reason": "Same one-arm floor-limited press."
+  },
+  {
+    "n": 51,
+    "status": "repeat",
+    "ref": 191,
+    "reason": "Both step back with a single dumbbell and drive through the front foot."
+  },
+  {
+    "n": 52,
+    "status": "repeat",
+    "ref": 171,
+    "reason": "Same standing one-arm shoulder-to-overhead press."
+  },
+  {
+    "n": 53,
+    "status": "repeat",
+    "ref": 196,
+    "reason": "The cues specify a single-leg hinge with one dumbbell."
+  },
+  {
+    "n": 54,
+    "status": "repeat",
+    "ref": 183,
+    "reason": "Same unilateral inclined bench press."
+  },
+  {
+    "n": 55,
+    "status": "new",
+    "ref": 207,
+    "reason": "Carrying one weight creates asymmetric loading during walking."
+  },
+  {
+    "n": 56,
+    "status": "repeat",
+    "ref": 200,
+    "reason": "Same flat bench press with two weights."
+  },
+  {
+    "n": 57,
+    "status": "repeat",
+    "ref": 202,
+    "reason": "Same standing paired palms-up curl."
+  },
+  {
+    "n": 58,
+    "status": "repeat",
+    "ref": 207,
+    "reason": "Same two-sided loaded walk."
+  },
+  {
+    "n": 59,
+    "status": "repeat",
+    "ref": 208,
+    "reason": "Same bilateral floor press with two dumbbells."
+  },
+  {
+    "n": 60,
+    "status": "repeat",
+    "ref": 219,
+    "reason": "Same paired lateral lift to shoulder height."
+  },
+  {
+    "n": 61,
+    "status": "repeat",
+    "ref": 220,
+    "reason": "Same standing bilateral overhead press."
+  },
+  {
+    "n": 62,
+    "status": "repeat",
+    "ref": 226,
+    "reason": "Same two-dumbbell soft-knee hinge."
+  },
+  {
+    "n": 63,
+    "status": "repeat",
+    "ref": 176,
+    "reason": "The hand-and-knee setup leaves one working arm despite the pair label."
+  },
+  {
+    "n": 64,
+    "status": "repeat",
+    "ref": 240,
+    "reason": "Same alternating forward lunges with paired dumbbells."
+  },
+  {
+    "n": 65,
+    "status": "repeat",
+    "ref": 245,
+    "reason": "Same inclined chest press with two dumbbells."
+  },
+  {
+    "n": 66,
+    "status": "repeat",
+    "ref": 253,
+    "reason": "Same seated sustained climb against challenging resistance."
+  },
+  {
+    "n": 67,
+    "status": "repeat",
+    "ref": 254,
+    "reason": "Both prescribe sustained high cadence with a stable torso."
+  },
+  {
+    "n": 68,
+    "status": "repeat",
+    "ref": 250,
+    "reason": "Same easy recovery pedaling."
+  },
+  {
+    "n": 69,
+    "status": "repeat",
+    "ref": 254,
+    "reason": "The cues add no distinct sprint interval structure to the timed sprint."
+  },
+  {
+    "n": 70,
+    "status": "new",
+    "ref": 249,
+    "reason": "Stepped cadence progression differs from alternating hard and easy efforts."
+  },
+  {
+    "n": 71,
+    "status": "new",
+    "ref": 252,
+    "reason": "One leg drives the pedal stroke alone."
+  },
+  {
+    "n": 72,
+    "status": "new",
+    "ref": 251,
+    "reason": "Repeated saddle transitions add a task beyond sustained standing."
+  },
+  {
+    "n": 73,
+    "status": "repeat",
+    "ref": 252,
+    "reason": "Steady moderate pedaling adds no distinct tempo progression or work-rest cycle."
+  },
+  {
+    "n": 74,
+    "status": "repeat",
+    "ref": 251,
+    "reason": "Same out-of-saddle climb."
+  },
+  {
+    "n": 75,
+    "status": "repeat",
+    "ref": 252,
+    "reason": "Same sustained seated cadence."
+  },
+  {
+    "n": 76,
+    "status": "repeat",
+    "ref": 256,
+    "reason": "Same contralateral low crawl under vest load."
+  },
+  {
+    "n": 77,
+    "status": "new",
+    "ref": null,
+    "reason": "The vest-loaded squat and two-foot plank transition form a new sequence."
+  },
+  {
+    "n": 78,
+    "status": "repeat",
+    "ref": 267,
+    "reason": "Same vest-loaded floor bridge."
+  },
+  {
+    "n": 79,
+    "status": "new",
+    "ref": null,
+    "reason": "Simultaneous jumping and overhead arm raises add a new vest-loaded action."
+  },
+  {
+    "n": 80,
+    "status": "new",
+    "ref": 275,
+    "reason": "The vest-loaded lunge steps forward instead of backward."
+  },
+  {
+    "n": 81,
+    "status": "new",
+    "ref": 256,
+    "reason": "Alternating knee drives from a stationary plank differ from traveling on hands and feet."
+  },
+  {
+    "n": 82,
+    "status": "repeat",
+    "ref": 272,
+    "reason": "Same static vest-loaded plank."
+  },
+  {
+    "n": 83,
+    "status": "repeat",
+    "ref": 274,
+    "reason": "Same vest-loaded floor push-up."
+  },
+  {
+    "n": 84,
+    "status": "repeat",
+    "ref": 292,
+    "reason": "Same free-standing vest squat."
+  },
+  {
+    "n": 85,
+    "status": "new",
+    "ref": 289,
+    "reason": "Both feet share the vest load instead of one."
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "segment": "trunk",
+    "joint": "multiple",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "mixed",
+    "anchor": "unknown",
+    "support": "implement",
+    "working": "roll",
+    "contact": "moving",
+    "timing": "same_phase",
+    "torso": "free"
+  }
+}

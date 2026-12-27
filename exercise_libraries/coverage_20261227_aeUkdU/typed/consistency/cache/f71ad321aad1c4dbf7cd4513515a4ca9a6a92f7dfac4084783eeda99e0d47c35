@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "joint",
+    "reason": "The jointAction lists hip and knee extension of the front leg, but the execution describes lowering into the reverse lunge first and the front leg's controlled descent; extension is the return phase and its omission of the lowering phase in the joint action is not a contradiction with the otherwise reciprocal lunge movement."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  }
+}

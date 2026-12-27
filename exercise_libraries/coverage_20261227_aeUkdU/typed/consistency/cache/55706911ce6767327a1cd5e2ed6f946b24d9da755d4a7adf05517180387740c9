@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": "Dumbbell squat then shrug: setup and execution describe squat lowering followed by rise (hip and knee extension) and shoulder elevation (scapula elevation), matching primary quads, glutes and trapezius; dumbbells provide resistance and tracking is weight."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": "Floor-based unilateral Turkish get-up with overhead dumbbell: setup uses floor support, execution moves through elbow/hand, hips, sweep, lunge and reversal, matching trunk-resistance joint action, primary abs/obliques and balance/grip/overhead_stability demands."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": "Alternating walking lunge with dumbbells: setup standing with dumbbells at sides, execution step into lunge then drive through front foot to rise and continue, consistent with sagittal lunge/locomotion, unsupported trunk, quadriceps/gluteal primary and adductor/calves secondary."
+  },
+  "M3": {
+    "issue": "support",
+    "reason": "Setup requires both hands on a flat bench with toes on floor, but no support/preparation field records the bench support even though the bench gear is present; the plank is not floor-only."
+  }
+}

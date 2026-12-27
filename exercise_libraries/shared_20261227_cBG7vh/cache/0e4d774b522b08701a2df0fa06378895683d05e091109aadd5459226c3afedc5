@@ -1,0 +1,79 @@
+{
+  "M0": {
+    "position": "supine",
+    "elbows": "straight",
+    "contacts": ["bench", "bar", "foot_floor"],
+    "phases": [
+      {
+        "position": "supine",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "upper_back", "forearm"]
+      },
+      {
+        "position": "supine",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "upper_back", "forearm"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "hinged",
+    "elbows": "straight",
+    "contacts": ["bar"],
+    "phases": [
+      {
+        "position": "hinged",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["upper_back", "biceps", "forearm"],
+        "braces": ["abs", "lower_back", "gluteal", "hamstring", "trapezius"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "split",
+    "elbows": "bent",
+    "contacts": ["bar", "bench", "foot_floor"],
+    "phases": [
+      {
+        "position": "split",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal", "hamstring"],
+        "braces": ["abs", "upper_back", "lower_back", "calves"]
+      },
+      {
+        "position": "split",
+        "elbows": "bent",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal", "hamstring"],
+        "braces": ["abs", "upper_back", "lower_back", "calves"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "supine",
+    "elbows": "bent",
+    "contacts": ["bench", "bar", "foot_floor"],
+    "phases": [
+      {
+        "position": "supine",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "upper_back", "forearm"]
+      },
+      {
+        "position": "supine",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "upper_back", "forearm"]
+      }
+    ]
+  }
+}

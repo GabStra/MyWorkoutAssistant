@@ -1,0 +1,30 @@
+{
+  "M0": {
+    "position": "kneeling",
+    "elbows": "straight",
+    "contacts": ["free_bar"],
+    "phases": [
+    ]
+  },
+  "M1": {
+    "position": "kneeling",
+    "elbows": "straight",
+    "contacts": ["free_bar"],
+    "phases": [
+    ]
+  },
+  "M2": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["free_bar"],
+    "phases": [
+    ]
+  },
+  "M3": {
+    "position": "hinged",
+    "elbows": "straight",
+    "contacts": ["free_bar"],
+    "phases": [
+    ]
+  }
+}

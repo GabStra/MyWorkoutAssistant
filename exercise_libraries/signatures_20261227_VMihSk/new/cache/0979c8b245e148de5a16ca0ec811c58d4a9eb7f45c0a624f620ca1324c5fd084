@@ -1,0 +1,124 @@
+{
+  "reviews": [
+    {
+      "reference": "DEFINITION_1",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Cable woodchop can be performed with the available adjustable high/low pulley and single-handle attachment."
+    },
+    {
+      "reference": "DEFINITION_2",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Cadence intervals on a spin bike are supported by the available stationary cardio station."
+    },
+    {
+      "reference": "DEFINITION_3",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Chin-up requires only a pull-up bar, which is available, and self-setup is inherent."
+    },
+    {
+      "reference": "DEFINITION_4",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Dumbbell bench press can be performed with the declared adjustable bench and dumbbell pair."
+    },
+    {
+      "reference": "DEFINITION_5",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Dumbbell bent-over row requires only the available dumbbell pair and ordinary floor space."
+    },
+    {
+      "reference": "DEFINITION_6",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Dumbbell biceps curl requires only the available dumbbell."
+    },
+    {
+      "reference": "DEFINITION_7",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Dumbbell calf raise requires only the available dumbbell pair and ordinary standing space."
+    },
+    {
+      "reference": "DEFINITION_8",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Dumbbell contralateral deadlift requires only the available dumbbell."
+    },
+    {
+      "reference": "DEFINITION_9",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Dumbbell crunch requires only the available dumbbell pair and ordinary floor space."
+    },
+    {
+      "reference": "DEFINITION_10",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Farmer's carry requires only the available dumbbell pair and ordinary walking space."
+    },
+    {
+      "reference": "DEFINITION_11",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Dumbbell floor press requires only the available dumbbell pair and ordinary floor space."
+    },
+    {
+      "reference": "DEFINITION_12",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Goblet squat requires only the available dumbbell."
+    },
+    {
+      "reference": "DEFINITION_13",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Lateral raise requires only the available dumbbell pair."
+    },
+    {
+      "reference": "DEFINITION_14",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Dumbbell lunge requires only the available dumbbell and ordinary floor space."
+    },
+    {
+      "reference": "DEFINITION_15",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Overhead press requires only the available dumbbell pair."
+    },
+    {
+      "reference": "DEFINITION_16",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Overhead triceps extension requires only the available dumbbell."
+    },
+    {
+      "reference": "DEFINITION_17",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Rear-delt fly requires only the available dumbbell pair."
+    },
+    {
+      "reference": "DEFINITION_18",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Renegade row requires only the available dumbbell and ordinary floor space."
+    },
+    {
+      "reference": "DEFINITION_19",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Romanian deadlift requires only the available dumbbell."
+    },
+    {
+      "reference": "DEFINITION_20",
+      "decision": "KEEP",
+      "missingCapabilities": [],
+      "reason": "Step-up can be performed using the declared adjustable bench and dumbbell pair."
+    }
+  ]
+}

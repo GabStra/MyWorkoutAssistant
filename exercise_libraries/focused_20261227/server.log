@@ -1,0 +1,6 @@
+0.00.542.586 I srv  llama_server: initializing ...
+0.00.542.605 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.616.326 I srv  init_listene: The UI is disabled
+0.00.616.329 I srv  init_listene: Use --ui/--no-ui (or deprecated --webui/--no-webui) to enable/disable
+0.00.616.776 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.619.004 I srv    load_model: loading model 'models/Qwen3.5-9B-Q6_K/Qwen3.5-9B-Q6_K.gguf'

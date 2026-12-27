@@ -1,0 +1,400 @@
+{
+  "exercises": [
+    {
+      "name": "Barbell Back Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-back-squat",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:31159650-e64d-47ba-95b3-a63ce301dbac",
+        "RACKED_BAR_SUPPORT",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-bench-press",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "FLAT_BENCH",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Incline Barbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-incline-bench-press",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "INCLINE_BENCH",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-deadlift",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Overhead Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-overhead-press",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:31159650-e64d-47ba-95b3-a63ce301dbac",
+        "RACKED_BAR_SUPPORT",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Bent-Over Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-bent-over-row",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Romanian Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-romanian-deadlift",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Front Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-front-squat",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:31159650-e64d-47ba-95b3-a63ce301dbac",
+        "RACKED_BAR_SUPPORT",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "31159650-e64d-47ba-95b3-a63ce301dbac",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Barbell Bulgarian Split Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-bulgarian-split-squat",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "BENCH",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Hip Thrust",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-hip-thrust",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "BENCH",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Barbell Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Barbell Skull Crusher",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-skull-crusher",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "FLAT_BENCH",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Barbell Farmes Carry",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0"
+      ],
+      "executionMode": "TARGET_DURATION",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "barbell-farmers-carry",
+      "exerciseCategory": null,
+      "requiredCapabilities": [
+        "USE_EQUIPMENT:a247d19d-e625-4c84-af6a-f643bb1d076c",
+        "USE_EQUIPMENT:e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+          "quantity": 1
+        },
+        {
+          "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    }
+  ]
+}

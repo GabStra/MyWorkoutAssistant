@@ -1,0 +1,1 @@
+{"patches":[{"index":0,"patch":[{"op":"replace","path":"/bodyWeightPercentage","value":60}]}]}

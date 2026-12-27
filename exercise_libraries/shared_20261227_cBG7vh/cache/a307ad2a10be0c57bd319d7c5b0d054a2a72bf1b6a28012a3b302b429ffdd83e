@@ -1,0 +1,79 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["foot_floor", "free_load"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "raise",
+        "drivers": ["calves"],
+        "braces": ["lower_back", "upper_back", "forearm"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["calves"],
+        "braces": ["lower_back", "upper_back", "forearm"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["foot_floor", "free_load"],
+    "phases": [
+      {
+        "position": "hinged",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["hamstring", "gluteal"],
+        "braces": ["lower_back", "upper_back", "abs", "forearm"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["gluteal", "hamstring"],
+        "braces": ["lower_back", "upper_back", "abs", "forearm"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["foot_floor", "free_load"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "step",
+        "drivers": ["quadriceps", "calves", "gluteal"],
+        "braces": ["abs", "obliques", "lower_back", "upper_back", "forearm", "trapezius"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "supine",
+    "elbows": "bent",
+    "contacts": ["back_pad", "foot_floor", "free_load"],
+    "phases": [
+      {
+        "position": "supine",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "forearm"]
+      },
+      {
+        "position": "supine",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "forearm"]
+      }
+    ]
+  }
+}

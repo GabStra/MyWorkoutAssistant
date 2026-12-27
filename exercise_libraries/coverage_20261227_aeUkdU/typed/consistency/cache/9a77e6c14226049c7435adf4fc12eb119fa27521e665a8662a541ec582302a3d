@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": "The setup, execution, and joint action are consistent: a plank hold on a bench with a neutral trunk held isometrically."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": "The ring row description is internally consistent: a straight-body ring row involves shoulder extension and scapular retraction while the elbows travel back, drawing the chest toward the rings."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": "The goblet squat description is internally consistent: hip and knee flexion followed by extension, with ankle dorsiflexion, matches the setup and execution cues."
+  }
+}

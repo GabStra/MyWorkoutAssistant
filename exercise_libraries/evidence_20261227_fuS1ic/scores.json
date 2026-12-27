@@ -1,0 +1,1079 @@
+{
+  "previous": {
+    "baseline": {
+      "total": 296,
+      "statuses": {
+        "PASS": 212,
+        "REVIEW": 83,
+        "REJECT": 1
+      },
+      "detected": 60,
+      "missed": 10,
+      "falseAlarms": 14,
+      "cleared": 186,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.8108108108108109,
+      "recall": 0.8571428571428571,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 9,
+        "matched": 7,
+        "directionalHits": 5,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "missed": [
+          [
+            "Ab Wheel Rollout",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Cable Rope Pushdown",
+            "Cable Reverse Rope Pushdown"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Weighted Vest Bulg...",
+            "Weighted Vest Bench Squat"
+          ]
+        ]
+      }
+    },
+    "candidate": {
+      "total": 296,
+      "statuses": {
+        "PASS": 216,
+        "REVIEW": 79,
+        "REJECT": 1
+      },
+      "detected": 60,
+      "missed": 10,
+      "falseAlarms": 10,
+      "cleared": 190,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.8571428571428571,
+      "recall": 0.8571428571428571,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 9,
+        "matched": 7,
+        "directionalHits": 5,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "missed": [
+          [
+            "Ab Wheel Rollout",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Cable Rope Pushdown",
+            "Cable Reverse Rope Pushdown"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Weighted Vest Bulg...",
+            "Weighted Vest Bench Squat"
+          ]
+        ]
+      }
+    },
+    "actionable": {
+      "total": 296,
+      "detected": 58,
+      "missed": 12,
+      "falseAlarms": 7,
+      "cleared": 193,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 25,
+      "precision": 0.8923076923076924,
+      "recall": 0.8285714285714286,
+      "gapOnly": 14,
+      "gapOnlyByVerdict": {
+        "ok": 3,
+        "uncertain": 9,
+        "issue": 2
+      }
+    },
+    "changes": [
+      {
+        "id": "e46bb0b7-a697-5d42-b7a5-8f5b862a4878",
+        "name": "Dumbbell Fly",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Soft-elbow arcs over the chest match a bilateral bench fly.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "gapOnly": false,
+        "beforeReasons": [
+          "No linked impact-rated platform"
+        ],
+        "reasons": [],
+        "evidenceGaps": []
+      },
+      {
+        "id": "dca9d2e7-2f23-5b36-9160-2c146b6f85e6",
+        "name": "Dumbbell Split Squat to Overhead Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Both shoulder-held weights press overhead after a split squat.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "No compatible execution demonstrated"
+        ],
+        "reasons": [
+          "No compatible execution demonstrated"
+        ],
+        "evidenceGaps": [
+          "No compatible execution demonstrated"
+        ]
+      },
+      {
+        "id": "484866c4-f05a-5bf8-b549-41c902c58cda",
+        "name": "Dumbbell Walking Lunge",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Alternating forward lunges with two loads produce walking progression.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "gapOnly": false,
+        "beforeReasons": [
+          "The same phase requires 1 supporting and 2 additional gripping hands."
+        ],
+        "reasons": [],
+        "evidenceGaps": []
+      },
+      {
+        "id": "5af23356-b768-548a-a694-c150a07bb8be",
+        "name": "Prone Flat-Bench Dumbbell Scapular Retraction",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Prone flat support allows paired straight-arm scapular retraction.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "gapOnly": false,
+        "beforeReasons": [
+          "The same phase requires 1 supporting and 2 additional gripping hands."
+        ],
+        "reasons": [],
+        "evidenceGaps": []
+      },
+      {
+        "id": "26526f0b-56b7-5d49-866d-98b2fdae2c1e",
+        "name": "Prone Incline Single-Dumbbell Scapular Retraction",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "Both hands must meet on one weight in front of the prone chest. Bench clearance and hand position are unspecified.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "No compatible execution demonstrated"
+        ],
+        "reasons": [
+          "No compatible execution demonstrated"
+        ],
+        "evidenceGaps": [
+          "No compatible execution demonstrated"
+        ]
+      },
+      {
+        "id": "c159efd8-7a86-5c3a-8e1e-cc00ecf2b3ec",
+        "name": "Weighted Vest Ring Push-Up",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Ring height sets the difficulty of the feet-grounded vested push-up.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "Stationary torso load may add stabilization but little direct resistance to moving segments"
+        ],
+        "reasons": [
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "Stationary torso load may add stabilization but little direct resistance to moving segments"
+        ],
+        "evidenceGaps": [
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "Stationary torso load may add stabilization but little direct resistance to moving segments"
+        ]
+      },
+      {
+        "id": "a2de956d-a3f0-500f-9dda-b342779c2514",
+        "name": "Ab Wheel Rollout with Bench Support",
+        "verdict": "issue",
+        "category": "mechanics",
+        "expected": "Both hands must drive the floor wheel, but hands or forearms are fixed on a higher bench.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": false,
+        "beforeReasons": [
+          "No compatible execution demonstrated",
+          "Both hands support the body. Identify the separate assisting contact or a release phase."
+        ],
+        "reasons": [
+          "No compatible execution demonstrated",
+          "Both hands support the body. Identify the separate assisting contact or a release phase."
+        ],
+        "evidenceGaps": [
+          "No compatible execution demonstrated"
+        ]
+      },
+      {
+        "id": "ced1eca7-778d-575f-9641-fedb9660bd1c",
+        "name": "Barbell Conventional Deadlift with Deficit",
+        "verdict": "issue",
+        "category": "equipment",
+        "expected": "The setup specifies a deficit platform with no linked platform or described plate substitute.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": false,
+        "beforeReasons": [
+          "Verify a stable raised stance while the bar is loaded.",
+          "Linked equipment does not establish STANDING_RATED_PLATFORM or IMPACT_RATED_PLATFORM."
+        ],
+        "reasons": [
+          "Verify a stable raised stance while the bar is loaded.",
+          "Linked equipment does not establish STANDING_RATED_PLATFORM or IMPACT_RATED_PLATFORM."
+        ],
+        "evidenceGaps": [
+          "Verify a stable raised stance while the bar is loaded."
+        ]
+      },
+      {
+        "id": "b99b6529-5dfa-5181-8cdf-a55ad0a0ecc1",
+        "name": "Bench Step-Up",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "Bench capabilities do not establish suitability for standing step-ups.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "reasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "evidenceGaps": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ]
+      },
+      {
+        "id": "7b17e75a-5a47-548c-980f-1ca7b37e8d12",
+        "name": "Cable Hip Thrust",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "The instructions place a cable across the hips but do not describe secure pelvic contact or a downward line of resistance. Only a handle and rope are available.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Verify secure pelvic contact and a downward line of pull throughout hip extension."
+        ],
+        "reasons": [
+          "Verify secure pelvic contact and a downward line of pull throughout hip extension."
+        ],
+        "evidenceGaps": [
+          "Verify secure pelvic contact and a downward line of pull throughout hip extension."
+        ]
+      },
+      {
+        "id": "adecd194-d589-5862-a672-fe2b4962f380",
+        "name": "Cable Step-Up",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "A step onto the adjustable bench requires a stable surface rated for standing loads. Its listed capabilities do not establish this.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "reasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "evidenceGaps": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ]
+      },
+      {
+        "id": "45910749-9f35-58b7-a3fb-794ebe6301fe",
+        "name": "Dumbbell Step-Up",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "The instructions require stepping onto the bench under load. Its listed capabilities do not establish standing-load suitability, stability or usable step height.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "reasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "evidenceGaps": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ]
+      },
+      {
+        "id": "9c883bea-d479-5cba-b6f5-62ae7c047169",
+        "name": "Single-Arm Dumbbell Incline Row",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Prone incline support and a one-arm pull toward the hip fit the row.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Incomplete source profile"
+        ],
+        "reasons": [
+          "Incomplete source profile"
+        ],
+        "evidenceGaps": [
+          "Incomplete source profile"
+        ]
+      },
+      {
+        "id": "803c8414-0e8a-5295-bd57-43172401c08c",
+        "name": "Single-Dumbbell Elevated Step-Up",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "The instructions require stepping onto the bench under load. Its listed capabilities do not establish standing-load suitability, stability or usable step height.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "reasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "evidenceGaps": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ]
+      },
+      {
+        "id": "13c9f5d1-003f-5599-9596-81a401aa2055",
+        "name": "Single-Dumbbell Single-Leg Deadlift to Bench Step",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "The instructions require stepping onto the bench under load. Its listed capabilities do not establish standing-load suitability, stability or usable step height.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "reasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "evidenceGaps": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ]
+      },
+      {
+        "id": "bfcfca2a-7ac7-5f52-abd0-3ec15cd89c83",
+        "name": "Weighted Vest Ab Wheel Rollout",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A snug vest loads the kneeling wheel rollout while the trunk stays braced.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "gapOnly": false,
+        "beforeReasons": [
+          "Foot retention on the rolling support is unconfirmed"
+        ],
+        "reasons": [],
+        "evidenceGaps": []
+      },
+      {
+        "id": "8e4acdd5-ac30-5c46-87e5-1c34959a7320",
+        "name": "Weighted Vest Bench Good Morning",
+        "verdict": "issue",
+        "category": "mechanics",
+        "expected": "Setup already rests the torso on a flat pad before asking it to hinge down toward parallel.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Confirm resistance from the wearable through torso motion or bracing"
+        ],
+        "reasons": [
+          "Confirm resistance from the wearable through torso motion or bracing"
+        ],
+        "evidenceGaps": [
+          "Confirm resistance from the wearable through torso motion or bracing"
+        ]
+      },
+      {
+        "id": "f5bc1f0a-1269-5b99-b843-2dbda592ba5f",
+        "name": "Weighted Vest Bench Step-Down",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "Standing and stepping down under vest load require an unverified bench rating.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "reasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "evidenceGaps": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ]
+      },
+      {
+        "id": "ae72408f-6ded-5e27-b422-0d206e4bde0d",
+        "name": "Weighted Vest Glute Bridge",
+        "verdict": "uncertain",
+        "category": "mechanics",
+        "expected": "The cue describes a feasible bridge, but the distribution of vest weight over the supported upper back versus the rising torso is unknown. Verify how much resistance actually moves.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": false,
+        "beforeReasons": [
+          "Confirm which part of the vest rises with the pelvis and which rests on the support.",
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        "reasons": [
+          "Confirm which part of the vest rises with the pelvis and which rests on the support.",
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        "evidenceGaps": [
+          "Confirm which part of the vest rises with the pelvis and which rests on the support."
+        ]
+      },
+      {
+        "id": "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+        "name": "Weighted Vest Ring Inverted Row",
+        "verdict": "issue",
+        "category": "duplicate",
+        "expected": "Same weighted, feet-supported straight-body ring pull as the weighted ring row. No distinct load or contact is described.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Confirm resistance from the wearable through torso motion or bracing"
+        ],
+        "reasons": [
+          "Confirm resistance from the wearable through torso motion or bracing"
+        ],
+        "evidenceGaps": [
+          "Confirm resistance from the wearable through torso motion or bracing"
+        ]
+      },
+      {
+        "id": "0cb43ef7-6664-59d8-9e82-69f9c56722d0",
+        "name": "Weighted Vest Ring Support Hold",
+        "verdict": "issue",
+        "category": "metadata",
+        "expected": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": false,
+        "beforeReasons": [
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "The stated overhead stability demand conflicts with the reconstructed arm position.",
+          "Possible duplicate of Weighted Vest Ring Dip Hold. Both describe an isometric straight-arm support hold on rings with a weighted vest: elbows locked, shoulders depressed/active, body steady. The names differ (Ring Support Hold vs Ring Dip Hold), but the joint positions, setup, and execution cues are equivalent support mechanics."
+        ],
+        "reasons": [
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "The stated overhead stability demand conflicts with the reconstructed arm position.",
+          "Possible duplicate of Weighted Vest Ring Dip Hold. Both describe an isometric straight-arm support hold on rings with a weighted vest: elbows locked, shoulders depressed/active, body steady. The names differ (Ring Support Hold vs Ring Dip Hold), but the joint positions, setup, and execution cues are equivalent support mechanics."
+        ],
+        "evidenceGaps": [
+          "Confirm resistance from the wearable through torso motion or bracing"
+        ]
+      },
+      {
+        "id": "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+        "name": "Weighted Vest Squat Rack Row",
+        "verdict": "issue",
+        "category": "duplicate",
+        "expected": "Same vested under-bar row as 271 with the same missing bar.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": false,
+        "beforeReasons": [
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "Linked equipment does not establish PULL_UP_BAR.",
+          "Possible duplicate of Weighted Vest Inverted Row. Both are weighted-vest inverted/rack rows: set bar at rack height, hang underneath with rigid body, pull chest to bar via elbow flexion, shoulder extension, and scapular retraction, then lower controlled. Equivalent wording only; no meaningful surface, height, grip, footwork, tempo, or phase differences."
+        ],
+        "reasons": [
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "Linked equipment does not establish PULL_UP_BAR.",
+          "Possible duplicate of Weighted Vest Inverted Row. Both are weighted-vest inverted/rack rows: set bar at rack height, hang underneath with rigid body, pull chest to bar via elbow flexion, shoulder extension, and scapular retraction, then lower controlled. Equivalent wording only; no meaningful surface, height, grip, footwork, tempo, or phase differences."
+        ],
+        "evidenceGaps": [
+          "Confirm resistance from the wearable through torso motion or bracing"
+        ]
+      },
+      {
+        "id": "b9322d98-7a5c-5d59-bba3-30788d9a14fd",
+        "name": "Weighted Vest Step-Up",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "Standing on the bench under vest load requires an unverified bench rating.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "reasons": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ],
+        "evidenceGaps": [
+          "Verify bench height, traction and suitability for standing loads on one foot."
+        ]
+      }
+    ]
+  },
+  "fresh": {
+    "baseline": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 23,
+        "PASS": 60,
+        "REJECT": 2
+      },
+      "detected": 16,
+      "missed": 3,
+      "falseAlarms": 8,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.6666666666666666,
+      "recall": 0.8421052631578947,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "statuses": {
+            "PASS": 13,
+            "REVIEW": 5,
+            "REJECT": 1
+          },
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 3,
+          "cleared": 11,
+          "uncertainFlagged": 1,
+          "uncertainPassed": 1,
+          "precision": 0.4,
+          "recall": 0.6666666666666666
+        },
+        "repeat": {
+          "total": 65,
+          "statuses": {
+            "REVIEW": 17,
+            "PASS": 47,
+            "REJECT": 1
+          },
+          "detected": 13,
+          "missed": 2,
+          "falseAlarms": 5,
+          "cleared": 42,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 3,
+          "precision": 0.7222222222222222,
+          "recall": 0.8666666666666667
+        },
+        "uncertain": {
+          "total": 1,
+          "statuses": {
+            "REVIEW": 1
+          },
+          "detected": 1,
+          "missed": 0,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      }
+    },
+    "candidate": {
+      "total": 85,
+      "statuses": {
+        "PASS": 63,
+        "REVIEW": 20,
+        "REJECT": 2
+      },
+      "detected": 16,
+      "missed": 3,
+      "falseAlarms": 5,
+      "cleared": 56,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.7619047619047619,
+      "recall": 0.8421052631578947,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "statuses": {
+            "PASS": 14,
+            "REVIEW": 4,
+            "REJECT": 1
+          },
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 2,
+          "cleared": 12,
+          "uncertainFlagged": 1,
+          "uncertainPassed": 1,
+          "precision": 0.5,
+          "recall": 0.6666666666666666
+        },
+        "repeat": {
+          "total": 65,
+          "statuses": {
+            "PASS": 49,
+            "REVIEW": 15,
+            "REJECT": 1
+          },
+          "detected": 13,
+          "missed": 2,
+          "falseAlarms": 3,
+          "cleared": 44,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 3,
+          "precision": 0.8125,
+          "recall": 0.8666666666666667
+        },
+        "uncertain": {
+          "total": 1,
+          "statuses": {
+            "REVIEW": 1
+          },
+          "detected": 1,
+          "missed": 0,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      }
+    },
+    "actionable": {
+      "total": 85,
+      "detected": 15,
+      "missed": 4,
+      "falseAlarms": 1,
+      "cleared": 60,
+      "uncertainFlagged": 0,
+      "uncertainPassed": 5,
+      "precision": 0.9375,
+      "recall": 0.7894736842105263,
+      "gapOnly": 6,
+      "gapOnlyByVerdict": {
+        "issue": 1,
+        "ok": 4,
+        "uncertain": 1
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 1,
+          "cleared": 13,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 2,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666,
+          "gapOnly": 2,
+          "gapOnlyByVerdict": {
+            "ok": 1,
+            "uncertain": 1
+          }
+        },
+        "repeat": {
+          "total": 65,
+          "detected": 12,
+          "missed": 3,
+          "falseAlarms": 0,
+          "cleared": 47,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 3,
+          "precision": 1.0,
+          "recall": 0.8,
+          "gapOnly": 4,
+          "gapOnlyByVerdict": {
+            "issue": 1,
+            "ok": 3
+          }
+        },
+        "uncertain": {
+          "total": 1,
+          "detected": 1,
+          "missed": 0,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "gapOnly": 0,
+          "gapOnlyByVerdict": {}
+        }
+      }
+    },
+    "changes": [
+      {
+        "id": "d644523e-e9bd-588e-b18a-33c6d7743b39",
+        "name": "Ab Wheel Kneeling Rollout",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Kneeling rollout cues load the braced trunk through wheel travel.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "gapOnly": false,
+        "beforeReasons": [
+          "Foot retention on the rolling support is unconfirmed"
+        ],
+        "reasons": [],
+        "evidenceGaps": []
+      },
+      {
+        "id": "8f3774f8-b14b-585a-a4cd-920525380030",
+        "name": "Ab Wheel Plank",
+        "verdict": "issue",
+        "category": "identity",
+        "expected": "The plank cues prescribe a complete kneeling rollout instead of a hold.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Incomplete source profile"
+        ],
+        "reasons": [
+          "Incomplete source profile"
+        ],
+        "evidenceGaps": [
+          "Incomplete source profile"
+        ]
+      },
+      {
+        "id": "ae84133a-c6b5-5628-a0a5-2356ffc22a85",
+        "name": "Ab Wheel Rollout",
+        "verdict": "issue",
+        "category": "duplicate",
+        "expected": "The kneeling start and full wheel excursion match row 1.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": false,
+        "beforeReasons": [
+          "Incomplete source profile",
+          "Possible duplicate of Ab Wheel Kneeling Rollout. Both prescribe kneeling ab-wheel rollouts from shoulders-down start, braced neutral spine, controlled forward roll and return without hip sag; cues and setup wording differ only."
+        ],
+        "reasons": [
+          "Incomplete source profile",
+          "Possible duplicate of Ab Wheel Kneeling Rollout. Both prescribe kneeling ab-wheel rollouts from shoulders-down start, braced neutral spine, controlled forward roll and return without hip sag; cues and setup wording differ only."
+        ],
+        "evidenceGaps": [
+          "Incomplete source profile"
+        ]
+      },
+      {
+        "id": "eb4d4c08-d747-57d1-81b8-680843d2ca02",
+        "name": "Barbell Close-Grip Bench Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A narrow grip and tucked elbows increase elbow extension demand.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "gapOnly": false,
+        "beforeReasons": [
+          "Verify transverse implement clearance past the seat"
+        ],
+        "reasons": [],
+        "evidenceGaps": []
+      },
+      {
+        "id": "a2d7c77d-634f-5fcf-bc81-b2aec0ba4f8e",
+        "name": "Barbell Rack Pull",
+        "verdict": "issue",
+        "category": "equipment",
+        "expected": "Setup expressly needs below-knee rack pins. The linked rack declares only racked bar support, not adjustable safety pins.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": false,
+        "beforeReasons": [
+          "Verify load-bearing rack stops at the required starting height.",
+          "Linked equipment does not establish ADJUSTABLE_SAFETY_PINS."
+        ],
+        "reasons": [
+          "Verify load-bearing rack stops at the required starting height.",
+          "Linked equipment does not establish ADJUSTABLE_SAFETY_PINS."
+        ],
+        "evidenceGaps": [
+          "Verify load-bearing rack stops at the required starting height."
+        ]
+      },
+      {
+        "id": "281f9096-cd74-5a81-9354-3633841b9a14",
+        "name": "Barbell Rear-Delt Row",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "The free-standing task is feasible. A standing support tag alone does not establish a separate hardware requirement.",
+        "before": "REJECT",
+        "after": "REJECT",
+        "gapOnly": false,
+        "beforeReasons": [
+          "The original action still requires separate hand paths or remains unresolved"
+        ],
+        "reasons": [
+          "The original action requires separate hand paths"
+        ],
+        "evidenceGaps": []
+      },
+      {
+        "id": "a86b8a15-b4ed-533f-9036-6f806311ce5e",
+        "name": "Barbell Skull Crusher",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A narrow grip and elbow bending toward the forehead fit a skull crusher.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Verify transverse implement clearance past the seat"
+        ],
+        "reasons": [
+          "Verify transverse implement clearance past the seat"
+        ],
+        "evidenceGaps": [
+          "Verify transverse implement clearance past the seat"
+        ]
+      },
+      {
+        "id": "6e23c777-9667-5e2e-9dac-1b2fdb53d1d7",
+        "name": "Dumbbell Row",
+        "verdict": "issue",
+        "category": "equipment",
+        "expected": "A paired load is assigned to the same one-arm bench row as row 48 and elbow action is reversed.",
+        "before": "REJECT",
+        "after": "REJECT",
+        "gapOnly": false,
+        "beforeReasons": [
+          "Resolve the conflict between the original instructions and proposed quantity",
+          "Verify that handles bearing bodyweight resist rolling and tipping.",
+          "Execution says pull elbow toward hip (elbow flexion; shoulder extension), while jointAction says elbow extension back toward hip—opposite elbow direction in the same pulling phase."
+        ],
+        "reasons": [
+          "Resolve the conflict between the original instructions and proposed quantity",
+          "Verify that handles bearing bodyweight resist rolling and tipping.",
+          "Execution says pull elbow toward hip (elbow flexion; shoulder extension), while jointAction says elbow extension back toward hip—opposite elbow direction in the same pulling phase."
+        ],
+        "evidenceGaps": [
+          "Verify that handles bearing bodyweight resist rolling and tipping."
+        ]
+      },
+      {
+        "id": "10cfa317-b076-5ad9-8502-9ee24756eb79",
+        "name": "Spin Bike Single-Leg Pedaling Drill",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Resting one foot and driving with the other establishes a unilateral drill.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Verify pedal retention and clearance for the free leg during one-foot cycling."
+        ],
+        "reasons": [
+          "Verify pedal retention and clearance for the free leg during one-foot cycling."
+        ],
+        "evidenceGaps": [
+          "Verify pedal retention and clearance for the free leg during one-foot cycling."
+        ]
+      },
+      {
+        "id": "36489861-eb56-5904-9f07-4f3b8b4dd707",
+        "name": "Weight Vest Bear Crawl",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Contralateral crawling with knees hovering challenges trunk control under vest load.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Incomplete source profile"
+        ],
+        "reasons": [
+          "Incomplete source profile"
+        ],
+        "evidenceGaps": [
+          "Incomplete source profile"
+        ]
+      },
+      {
+        "id": "b1680807-5aa7-5156-9725-65feb4fd16ec",
+        "name": "Weight Vest Glute Bridge",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Knee bend can vary with foot placement without changing the supine hip extension task.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Confirm which part of the vest rises with the pelvis and which rests on the support."
+        ],
+        "reasons": [
+          "Confirm which part of the vest rises with the pelvis and which rests on the support."
+        ],
+        "evidenceGaps": [
+          "Confirm which part of the vest rises with the pelvis and which rests on the support."
+        ]
+      },
+      {
+        "id": "b650b6a4-5987-5e8a-9de2-018096285d1e",
+        "name": "Weight Vest Mountain Climber",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Alternating knees toward the chest fit timed plank-based conditioning.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "gapOnly": false,
+        "beforeReasons": [
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "Stationary torso load may add stabilization but little direct resistance to moving segments"
+        ],
+        "reasons": [],
+        "evidenceGaps": []
+      },
+      {
+        "id": "f873e2e4-cc06-5247-a4b8-c9b7e69ef458",
+        "name": "Weight Vest Standing Calf Raise",
+        "verdict": "uncertain",
+        "category": "uncertain",
+        "expected": "The 30% estimate needs justification given only light optional support. No measured load is available.",
+        "before": "REVIEW",
+        "after": "REVIEW",
+        "gapOnly": true,
+        "beforeReasons": [
+          "Incomplete source profile"
+        ],
+        "reasons": [
+          "Incomplete source profile"
+        ],
+        "evidenceGaps": [
+          "Incomplete source profile"
+        ]
+      }
+    ]
+  }
+}

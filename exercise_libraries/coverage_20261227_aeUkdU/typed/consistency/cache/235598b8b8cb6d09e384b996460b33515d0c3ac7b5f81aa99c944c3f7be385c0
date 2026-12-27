@@ -1,0 +1,6 @@
+{
+  "M0": {
+    "verdict": "different",
+    "reason": "The first is a wrist curl, while the second is named a reverse wrist curl. The setup cues conflict on grip orientation (rope or handle with unspecified forearm rotation vs. explicit palms-up grip), so they do not clearly specify the same load placement or movement direction; reverse wrist curls conventionally differ in forearm orientation and trained wrist action."
+  }
+}

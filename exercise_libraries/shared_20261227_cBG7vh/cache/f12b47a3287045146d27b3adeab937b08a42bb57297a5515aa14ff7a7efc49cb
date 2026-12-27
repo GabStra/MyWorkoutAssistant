@@ -1,0 +1,79 @@
+{
+  "M0": {
+    "position": "kneeling",
+    "elbows": "straight",
+    "contacts": ["hand_floor"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "hold",
+        "drivers": ["abs", "lower_back"],
+        "braces": ["obliques", "gluteal"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "kneeling",
+    "elbows": "straight",
+    "contacts": ["free_load"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "raise",
+        "drivers": ["deltoids", "trapezius"],
+        "braces": ["abs", "upper_back"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["deltoids", "trapezius"],
+        "braces": ["abs", "upper_back"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "kneeling",
+    "elbows": "bent",
+    "contacts": ["free_load"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "bent",
+        "action": "extend",
+        "drivers": ["forearm"],
+        "braces": ["abs"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "bent",
+        "action": "flex",
+        "drivers": ["forearm"],
+        "braces": ["abs"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "kneeling",
+    "elbows": "bent",
+    "contacts": ["rope"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "upper_back"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "upper_back"]
+      }
+    ]
+  }
+}

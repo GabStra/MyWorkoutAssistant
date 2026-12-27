@@ -1,0 +1,2134 @@
+{
+  "934e16a1-e121-5388-928a-4803789347cd": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup, execution, and joint action all describe an ab wheel rollout with resisted lumbar extension and concurrent hip and shoulder flexion through the forward roll."
+    },
+    "verification": null
+  },
+  "9824bb25-4674-5fb4-a449-3b5ff017d71c": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup, execution, and joint action consistently describe a barbell back squat with hip and knee flexion followed by extension, ankle dorsiflexion, and trunk bracing."
+    },
+    "verification": null
+  },
+  "b911b17e-b35e-5cdc-95e6-2536adddfa19": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup and execution describe a standard barbell bench press, and the omitted joint-action field is a partial summary rather than a contradiction."
+    },
+    "verification": null
+  },
+  "4acc0dbc-aef9-54c6-ace5-e14973a106cc": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "d2f5ed9b-a431-5d5f-9ccd-917543f5b277": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The execution describes extending the hips and knees to pull the bar and then dropping under to rack, while the joint statement places triple extension after the pull-under catch rather than at the pulling phase."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "dbeece2c-d785-5ac3-b533-da8fc60f4272": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "bee658cf-bfbd-5e54-982f-df4b21d4ca1d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "fa20e3a3-6916-5671-ba6b-d3a529bfc10b": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "fbb1f857-0075-579f-b3ca-40d2e0b61074": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f14e5087-0426-5c89-a7e4-4cdf8c1f621e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "70ae5c6f-6f53-5ee6-9574-400d761215d5": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The jointAction states the trunk is supported on the floor, which contradicts the executionCue of lifting the hips until the body forms a straight line from shoulders to knees."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "998c5861-389f-5531-8d0b-8dc7ecf7c489": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "5f8bb498-037e-5632-868e-5cebb621e90f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "7f8202c0-d04f-525b-b716-865d9bdcf917": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "58516bb6-07fc-57d8-8a85-ae936c6dd9e3": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "31183b65-b279-5f43-98b0-a227577358d9": {
+    "initial": {
+      "issue": "none",
+      "reason": "The Pendlay Row description matches the named exercise: hinged torso, explosive pull to the lower chest, and controlled lowering to the floor."
+    },
+    "verification": null
+  },
+  "f5bec4e0-66e3-5b87-a190-63a5f1fd7f26": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup and execution describe a standard power clean: bar over midfoot, arms straight, explosive hip/knee extension, and catch on the shoulders with elbows high."
+    },
+    "verification": null
+  },
+  "90da64a3-1b19-5e67-a9f9-67e5b5f2369a": {
+    "initial": {
+      "issue": "none",
+      "reason": "The reverse curl is correctly described with palms down (pronated forearms) and elbow flexion while the elbows remain fixed."
+    },
+    "verification": null
+  },
+  "cdc19ba6-2add-546f-a905-8c7696a4c983": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b599acd6-5d6f-537d-908f-88d8b45cd7d1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "58ba812c-e4d1-53a8-83f9-9e52e4fcec41": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "74dc1894-4fef-5e50-af9f-67793ccf8570": {
+    "initial": {
+      "issue": "none",
+      "reason": "The hinged setup and straight-arm shoulder-blade glide moving the bar up are consistent with a barbell scapular retraction."
+    },
+    "verification": null
+  },
+  "506b62f3-e396-5a2d-922e-f07b70e5aa1a": {
+    "initial": {
+      "issue": "none",
+      "reason": "Standing with straight arms and lifting the shoulders toward the ears matches scapular elevation with the arms hanging."
+    },
+    "verification": null
+  },
+  "a86b8a15-b4ed-533f-9036-6f806311ce5e": {
+    "initial": {
+      "issue": "none",
+      "reason": "Bending the elbows lowers the bar and extending them returns it, matching resisted elbow extension."
+    },
+    "verification": null
+  },
+  "adc03ae9-cd11-557f-99ce-2fce11b7127a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "182021c3-1836-5cce-967e-71b9751c9650": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "d9825f9b-66ef-5df6-ae02-efefb9cff7d3": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a10b4ab0-b575-5da6-967f-ebbc922689d1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "01de508d-7faf-5403-99cc-8fc086177f78": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "47a1c4ee-e362-5222-ab74-9d758bd253e2": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "fb0a6a9c-be63-59d5-aab7-4fffb19142ef": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "fe87940d-089b-522a-a1a7-f79adea03b9c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0179f897-318a-5214-8c75-e9b24220a9b4": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "cb202f6e-d576-5427-9e53-a92144eb2f23": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "564be8b9-baad-5317-96d9-51491da6a30a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ff89aecc-e17d-5b3f-b7ad-a53355eeee6b": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "2d0ce948-010a-5dd0-8707-14f069d8ca04": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "7ad867fc-5886-50c6-8c2c-5e7789f4ee56": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "00246929-db01-5fa0-ab7d-fc8a6e6b8afe": {
+    "initial": {
+      "issue": "none",
+      "reason": "Setup, execution, and joint action are consistent: facing away, hinging at the hips, and driving the hips forward into extension with the glutes."
+    },
+    "verification": null
+  },
+  "8063b8b8-8dfe-59c6-ae4d-0f106354e9c9": {
+    "initial": {
+      "issue": "none",
+      "reason": "Setup, execution, and joint action are consistent: from an overhead reach, drawing the elbows down and back involves shoulder extension and elbow flexion."
+    },
+    "verification": null
+  },
+  "254272fb-9ba6-5cca-9f7d-7c891c2d5752": {
+    "initial": {
+      "issue": "none",
+      "reason": "Setup, execution, and joint action are consistent: elbows begin flexed and tucked at the sides, then extend to push the rope down."
+    },
+    "verification": null
+  },
+  "7dcd11f0-f44e-5708-815d-3aab3a87dd66": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "cb8603cf-5e79-56b2-baf8-a0a84c43c2bf": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "4ef2bfaa-374b-549a-ad3f-31f4d35c4267": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1ad5c7a9-c83c-53ae-bd15-6b6234addb00": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9b1d38d0-44f5-539b-8241-b0d3f64bf278": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6bdebd7e-b668-59fd-aefb-738074ef2264": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "dd9ad448-63e6-5a56-8441-2b8fa8473afd": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "56ec9c75-419b-5755-b83f-6c138a85bdd7": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "8edbecee-2207-5eb1-b6ab-df0eef95a790": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "032e99d4-0e82-592c-af42-63a0f1fddff5": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9d6bcd5d-220f-561d-b6a5-acb6392b88a5": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "e9f62d19-2117-5486-afd6-61116f9d5f55": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0e792a6e-7a3e-52cf-a6a5-cde88a304715": {
+    "initial": {
+      "issue": "none",
+      "reason": "The farmer's carry name, setup, walking execution, and alternating hip/knee flexion-extension with a braced trunk are consistent."
+    },
+    "verification": null
+  },
+  "bcfc90e3-a3c0-522d-a8d0-0577f32683ca": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The floor press execution includes both pressing upward and lowering, but the joint action cites only horizontal adduction with elbow extension; lowering involves horizontal abduction with elbow flexion, so the cyclic action is one-sided rather than internally contradictory."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "e46bb0b7-a697-5d42-b7a5-8f5b862a4878": {
+    "initial": {
+      "issue": "none",
+      "reason": "The fly setup and execution describe opening and closing the arms, with horizontal adduction and slight elbow flexion matching the return phase; as a partial joint summary it is not a definite contradiction."
+    },
+    "verification": null
+  },
+  "34074cb4-7603-5c46-a1a2-32b248ea0e6c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "096eeeaa-50ce-574c-a1d5-45e0b89bb5a6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f34c6c15-232e-529d-b80f-990a2a0d3179": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "2fc73dcd-2b09-5fad-b474-9814087b0870": {
+    "initial": {
+      "issue": "none",
+      "reason": "Incline setup with hanging arms, curl toward shoulders, and slow lowering to full extension are consistent with elbow flexion and shoulder held in slight flexion."
+    },
+    "verification": null
+  },
+  "84c6a6fb-c0e9-5e4a-adfe-8b40a283be73": {
+    "initial": {
+      "issue": "none",
+      "reason": "Opening arms outward and squeezing back over the chest is consistent with horizontal adduction at the shoulder and slight elbow flexion."
+    },
+    "verification": null
+  },
+  "cc9e3353-6009-5398-9ce6-dd4cb4633a62": {
+    "initial": {
+      "issue": "none",
+      "reason": "Chest-supported incline setup, pulling toward ribs with elbows back, and squeezing shoulder blades are consistent with shoulder extension, elbow flexion, and scapular retraction."
+    },
+    "verification": null
+  },
+  "4606636e-cef5-5ec5-b3e1-8509c3943b97": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "45140d28-9083-56f1-b299-09980cafe677": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "552bf329-4648-5dc8-bcfd-486b72986be8": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "81282138-043b-5b65-a665-f4898ef3b28a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b54ff279-77bd-5795-ad23-9b9e593f52bd": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "046240bb-227d-56d3-900c-af3d2979c7dd": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0e4a2fff-2479-5a0d-94e9-0b5b708189c9": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "89de8f96-a3fc-56a3-a05e-00af0ff8a86c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "24fd1933-173e-5699-84d2-ab504c056255": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "aed68523-c8f0-5f3f-b768-7d174e5fb424": {
+    "initial": {
+      "issue": "none",
+      "reason": "Title matches standing hinge followed by shrug; hip extension and scapular elevation align with execution."
+    },
+    "verification": null
+  },
+  "9f948d7b-b523-59c4-bb00-3f74e2efb391": {
+    "initial": {
+      "issue": "none",
+      "reason": "Title matches hinge followed by curl; hip extension then elbow flexion aligns with execution."
+    },
+    "verification": null
+  },
+  "59125a2c-f182-59e4-90eb-efdd29d2cf0e": {
+    "initial": {
+      "issue": "none",
+      "reason": "Title, setup, execution, and scapular elevation description are consistent."
+    },
+    "verification": null
+  },
+  "a9291cac-2f94-543e-ade2-b12897c5c1e2": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9b615e89-2c78-59e7-b465-19786e1cfc5a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "26641c20-3c79-5245-9fe9-a18d66ef59eb": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "fcf6c685-8d55-5b77-80a8-ab0859fa6009": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup, execution, and joint action consistently describe a split squat followed by a shrug, with hip and knee extension then scapular elevation."
+    },
+    "verification": null
+  },
+  "cd6d3c16-01bb-52ed-b905-65f0ed8f25ef": {
+    "initial": {
+      "issue": "none",
+      "reason": "The split squat descent followed by rising matches hip and knee extension, and the subsequent dumbbell curl matches elbow flexion; the setup and title are consistent with the execution."
+    },
+    "verification": null
+  },
+  "e72b4d91-3c11-5f76-bd11-d84ebf43ef60": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup, execution, and joint action consistently describe a split squat leading into a biceps curl, with hip/knee extension followed by elbow flexion."
+    },
+    "verification": null
+  },
+  "dca9d2e7-2f23-5b36-9160-2c146b6f85e6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "cbb04369-875c-53b8-99de-697569b617d7": {
+    "initial": {
+      "issue": "identity",
+      "reason": "The title promises a Dumbbell Squat, but the execution adds a curl to shoulder height, making it a squat-to-curl rather than a squat alone."
+    },
+    "verification": {
+      "issue": "identity",
+      "reason": "Title says Dumbbell Squat, but execution adds a curl to shoulder height, so it is a squat-to-curl rather than a squat alone."
+    }
+  },
+  "ee786907-97fd-58e5-aa4c-63d280ed7dce": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "2965a536-b891-5184-a019-256ae8c74d36": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "11f3b2a3-c99c-5230-8eb9-965144dee717": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "484866c4-f05a-5bf8-b549-41c902c58cda": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ff17892b-ae74-5a0f-b041-20917e289c2e": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup, execution, and joint action are consistent: a plank hold on a bench with a neutral trunk held isometrically."
+    },
+    "verification": null
+  },
+  "13403b29-79ba-52c1-9799-e45bf4e108ca": {
+    "initial": {
+      "issue": "none",
+      "reason": "The ring row description is internally consistent: a straight-body ring row involves shoulder extension and scapular retraction while the elbows travel back, drawing the chest toward the rings."
+    },
+    "verification": null
+  },
+  "34cc3c71-0d9f-5644-a49d-c6c72a78e5d3": {
+    "initial": {
+      "issue": "none",
+      "reason": "The goblet squat description is internally consistent: hip and knee flexion followed by extension, with ankle dorsiflexion, matches the setup and execution cues."
+    },
+    "verification": null
+  },
+  "bd7bd4bf-c995-5606-b669-2c97b9a83b2c": {
+    "initial": {
+      "issue": "none",
+      "reason": "The name, setup, execution, and joint action consistently describe a hanging knee raise with hip flexion and posterior pelvic tilt."
+    },
+    "verification": null
+  },
+  "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043": {
+    "initial": {
+      "issue": "none",
+      "reason": "The name, setup, execution, and joint action consistently describe a hanging leg raise using hip flexion while keeping the trunk controlled."
+    },
+    "verification": null
+  },
+  "b125f785-42eb-58d6-98c6-612bd5e08dbb": {
+    "initial": {
+      "issue": "none",
+      "reason": "The name, setup, execution, and joint action consistently describe an isometric hanging pike hold with the hips flexed and legs held still."
+    },
+    "verification": null
+  },
+  "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1": {
+    "initial": {
+      "issue": "none",
+      "reason": "Incline barbell bench press matches the incline setup, lowering to the upper chest and pressing up, with shoulder flexion/adduction and elbow extension as expected."
+    },
+    "verification": null
+  },
+  "20b84ac2-b60e-5f2b-8a73-e4f21d2a142c": {
+    "initial": {
+      "issue": "none",
+      "reason": "The named front raise with dumbbells on an incline bench is consistent with raising the arms in front and shoulder flexion."
+    },
+    "verification": null
+  },
+  "ec9cb3e3-2904-562a-8d17-b1f152f3fb8b": {
+    "initial": {
+      "issue": "none",
+      "reason": "Incline bench dumbbell overhead triceps extension matches the setup and execution of straightening the elbows while keeping the upper arms still, with elbow extension."
+    },
+    "verification": null
+  },
+  "32e5dfb3-129f-5392-95a0-1dff5d306cca": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup, palm-up curl toward the forearms, and return match wrist flexion without contradiction."
+    },
+    "verification": null
+  },
+  "7abbaf07-ebd6-5c50-914f-d6a7316daa82": {
+    "initial": {
+      "issue": "none",
+      "reason": "Lying on an incline bench and pressing dumbbells upward with elbows extending and shoulders flexing is consistent with the named press."
+    },
+    "verification": null
+  },
+  "3f44da01-e928-5a61-b7ef-ae515f03ceda": {
+    "initial": {
+      "issue": "none",
+      "reason": "Hands on an incline bench with elbows angled back and pressing away describes a standard incline push-up without conflicting joint action."
+    },
+    "verification": null
+  },
+  "f17d7d24-f6fd-5e02-b0e1-9336851fdb16": {
+    "initial": {
+      "issue": "none",
+      "reason": "The inclined seated cable press setup, forward press path, and stated shoulder horizontal adduction with elbow extension are consistent."
+    },
+    "verification": null
+  },
+  "f02ef510-d746-59a9-9d22-027ee8d3f916": {
+    "initial": {
+      "issue": "none",
+      "reason": "The kneeling ab wheel hold and neutral isometric trunk action are consistent."
+    },
+    "verification": null
+  },
+  "77f9bdc0-fc0e-5bdf-aa8e-243aa3380372": {
+    "initial": {
+      "issue": "none",
+      "reason": "The kneeling barbell front raise and shoulder flexion are consistent."
+    },
+    "verification": null
+  },
+  "f0267840-3060-5264-a498-fd3d4112b760": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ba274325-459e-587b-95ab-ddadac873ecc": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1db35a1f-0d09-50cc-be53-fd605132cc7e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "5af23356-b768-548a-a694-c150a07bb8be": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6ab3e09c-4ed2-5f94-b140-f9081f075acb": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "26526f0b-56b7-5d49-866d-98b2fdae2c1e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ee7af122-cd43-56f1-a262-b5a3b931bf5d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "79e759a9-7bed-5b0c-97b2-35b143e127cd": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "17f3d119-d8f5-5c29-bf91-8212bf252c99": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "05accf28-56b0-5f2c-a30f-de23f81c5803": {
+    "initial": {
+      "issue": "none",
+      "reason": "Setup, execution, and joint action consistently describe an isometric ring plank with neutral trunk."
+    },
+    "verification": null
+  },
+  "040b812e-b4af-5b5b-8f6a-fbe6553ea323": {
+    "initial": {
+      "issue": "none",
+      "reason": "Hanging pull-up setup and elbow-down/chest-up execution align with the stated shoulder extension/adduction and elbow flexion."
+    },
+    "verification": null
+  },
+  "f0775c67-c295-5732-b6a1-c755881460ad": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The described lowering with elbows back and pressing to extend arms is shoulder horizontal abduction and elbow flexion followed by elbow extension, not shoulder horizontal adduction."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "9582ca0e-b5a4-5118-b365-9bc2343b6fa8": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1d61fdde-6175-5585-b76f-70fee55c2748": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ffff4e6e-31c2-5fcb-acbd-2c039d9bf3a6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "afcd9cde-5c35-50ba-997d-4ae47f9172eb": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "04aabd5f-0b6e-5bb0-b928-448d86694caf": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "daaa96c9-e871-5cc7-a4f8-f0f2c18ceb76": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1c859ce0-767d-501b-8ea5-9f1290d3b8d6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ee6bffe8-d7cb-5a66-831a-c0517e2e7db8": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9ac3cb06-c882-5b5a-b78b-daf32f6e5ca0": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "61b7297e-b202-5fe1-ad8b-5318e38c1601": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "75ae2524-1d4f-5bd6-9028-5c996aa78c9d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ef449165-faae-567d-a8b5-f645b94e39b8": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a348ac98-dbfc-57aa-9a57-22cbe7c5a5fe": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b3c0f6e1-c99f-53f3-8154-4fd527aaae7a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b8d5f4ed-8bde-5338-b138-4e3317f8da1d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f567fc69-ec96-567a-acff-be5dd8fc7e88": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "977b0aac-3ad7-5b38-840e-f93c8ed5f729": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "86f0fc21-14fe-55d2-a34a-591988e260d9": {
+    "initial": {
+      "issue": "identity",
+      "reason": "The named single-arm dumbbell Romanian deadlift is a hip hinge, but the execution adds a standing shoulder shrug stage not implied by the title or the main hip-extension action."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "28cf15a7-1afe-5167-86b5-4995ad7bf59c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1594588f-b3ae-5d87-8aa5-34d69b72d82d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "3ec9d9e6-d00a-5189-b95d-5a1c2ad0c1ad": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "baa6f016-d539-5274-9373-9e3f86c63f31": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1f3cc8d5-95e8-5677-b3fb-9b9f3e8ba115": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b7833c17-b91f-534d-967c-95d587b88215": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "67dddbd8-4639-517c-b441-941e6632df2c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "274528d5-4913-56dd-9afa-01181a7db754": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "4ff649f9-e04f-5357-8504-6ce33695020d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "61a724f1-e2e2-5925-b8be-b6b2b471ea05": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "39f434e3-fd56-5a0f-8da0-07ec4bb6f051": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f2b9b4b7-e326-5f74-abb8-6a1d1a97055f": {
+    "initial": {
+      "issue": "none",
+      "reason": "The rear step and rear-knee lowering are consistent with a reverse lunge, and driving through the front foot matches the concentric return."
+    },
+    "verification": null
+  },
+  "567d5772-3dee-5990-828e-7682a0259dbe": {
+    "initial": {
+      "issue": "none",
+      "reason": "Hip hinging with the dumbbell kept close along the leg and then hip extension to stand is consistent with a Romanian deadlift."
+    },
+    "verification": null
+  },
+  "c1444917-ac37-58b8-b791-578726c71847": {
+    "initial": {
+      "issue": "none",
+      "reason": "The split-stance lowering and front-foot drive match the stated hip and knee flexion and extension."
+    },
+    "verification": null
+  },
+  "b1e2b600-c635-55a6-aae3-bf3aec1302b1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "c5c2cedd-226c-5d2e-b0ad-bd72ceafad5f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b9a3c7df-9d21-587a-ac9d-c89e870c0076": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "bb312e1b-846e-58f3-ad82-ce7ca8e64953": {
+    "initial": {
+      "issue": "none",
+      "reason": "Setup, execution, and joint action all describe a weighted pull-up: hanging, pulling the chest toward the bar, and shoulder extension/adduction with elbow flexion."
+    },
+    "verification": null
+  },
+  "36c06cff-959b-5345-a2ee-5e77479b267e": {
+    "initial": {
+      "issue": "none",
+      "reason": "Setup and execution describe a weighted push-up; no joint-action statement is given to contradict, and no incompatible variation is promised."
+    },
+    "verification": null
+  },
+  "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The jointAction says the trailing hip extends, but during a reverse lunge the trailing leg's hip flexes as the step goes back and remains flexed or neutral while lowering, so hip extension does not describe the trailing hip's action."
+    },
+    "verification": {
+      "issue": "joint",
+      "reason": "jointAction claims “trailing hip extends,” but executionCue says the leg steps back and the trailing knee lowers, implying trailing-hip flexion, not extension."
+    }
+  },
+  "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "c159efd8-7a86-5c3a-8e1e-cc00ecf2b3ec": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6db89623-99c9-523a-91f1-5d3a1be768d9": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "01df43cd-01ba-5dba-b212-5b045b37ce30": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "22477711-dd08-5f27-b3b7-502b27341e61": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "581b505e-13c6-5867-b80d-2d8131cb65e2": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "97a1c991-64bd-53ec-8755-4795c9f6bcc6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a2de956d-a3f0-500f-9dda-b342779c2514": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "36dcae89-8ab6-5d74-96ea-ed48f1d94c64": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "47b61eb0-ec4d-5e27-9c04-615db3fa8b4f": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup, execution, and joint action are consistent with a barbell bear-hug/stone-style lift; the abrupt title does not create a definite contradiction."
+    },
+    "verification": null
+  },
+  "be8fa0a9-8536-599a-84ed-726917b22206": {
+    "initial": {
+      "issue": "none",
+      "reason": "The behind-the-back setup and execution match a hip-hinge lift with the bar held behind the body, and the joint summary is compatible."
+    },
+    "verification": null
+  },
+  "ced1eca7-778d-575f-9641-fedb9660bd1c": {
+    "initial": {
+      "issue": "none",
+      "reason": "The deficit setup and conventional deadlift execution are consistent with hip and knee extension from a flexed starting position."
+    },
+    "verification": null
+  },
+  "64c0861d-3eaa-5894-b591-f7c6e68816d8": {
+    "initial": {
+      "issue": "none",
+      "reason": "Barbell Cossack Squat, wide stance shift onto one leg, and asymmetric hip/knee flexion with trailing leg extended are consistent."
+    },
+    "verification": null
+  },
+  "adf188b5-b7f6-562e-822f-8ee5db777508": {
+    "initial": {
+      "issue": "none",
+      "reason": "Barbell Coulter Walks, upper-back bar position, stepping forward, and alternating single-leg support with hip/knee extension are consistent."
+    },
+    "verification": null
+  },
+  "56f558a4-f4db-5d30-81f9-5e0b1edb4b54": {
+    "initial": {
+      "issue": "none",
+      "reason": "Barbell Front Rack Carry, front rack setup, short controlled steps, and braced trunk are consistent with no explicit joint action contradiction."
+    },
+    "verification": null
+  },
+  "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "2b2234dd-ffe4-58f5-af99-8d926be53417": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "4944df3b-6cfd-557b-987d-e14158d097a4": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "678b3e49-1188-531a-908e-c88499567856": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "19e2e472-0697-5950-8e4e-2a7fb90ea753": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ecefba21-7a2e-5bf6-9881-adb1e8ca8db9": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "8e4e8414-816b-54b3-a0e7-730d6af0bba3": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "e2376383-4341-5c8c-95a2-4406a374f6c8": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6897ce54-b558-505d-b421-38c11a512030": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "36332455-a217-5fb5-bc0e-630d07086425": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "921c42e5-f425-53af-95d4-a00235beebcd": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b08e62a1-23f3-5d26-a935-41dfd3b6c692": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "52b021ea-cd7d-5a44-baa0-42be3d3429ed": {
+    "initial": {
+      "issue": "none",
+      "reason": "Barbell step-up setup, drive-up execution, and lead-leg knee/hip extension are consistent; lowering under control is the return."
+    },
+    "verification": null
+  },
+  "0f6c9254-a933-5900-babf-334c8a0b9a27": {
+    "initial": {
+      "issue": "none",
+      "reason": "Suitcase carry with a side-held bar, anti-lean walking, and isometric trunk/grip action are consistent."
+    },
+    "verification": null
+  },
+  "d3d7aaf9-b5e0-5e68-b778-001d24c6a935": {
+    "initial": {
+      "issue": "none",
+      "reason": "Zercher good morning setup and hip-back execution are consistent with hip flexion/extension and a braced trunk."
+    },
+    "verification": null
+  },
+  "1e197f3b-d4f7-5c07-8a8f-5c2208680b9a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "5fbe70ea-ca90-5181-ac2a-7a881768aff1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b99b6529-5dfa-5181-8cdf-a55ad0a0ecc1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "15a53b3d-c557-5d39-bf67-5ef6d219f33d": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The exercise is an inverted row, which is a shoulder horizontal abduction movement; the listed shoulder extension is the opposite sagittal movement and does not match pulling the chest to the rings."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "42fe952a-25c3-52ca-8ac1-eeeba8123155": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6bd3d40d-e058-59c1-9781-d936ab8b9507": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "bfb826b3-c59e-5aac-879c-2918734129aa": {
+    "initial": {
+      "issue": "none",
+      "reason": "Cable external rotation setup and outward forearm rotation match glenohumeral external rotation."
+    },
+    "verification": null
+  },
+  "302a5f53-5ff8-5483-8fb0-82d3e36d8597": {
+    "initial": {
+      "issue": "none",
+      "reason": "Cable glute kickback drives the leg backward, matching hip extension."
+    },
+    "verification": null
+  },
+  "4bfa4d6d-d709-5e99-afce-537b16036b57": {
+    "initial": {
+      "issue": "none",
+      "reason": "Cable hip abduction lifts the leg out to the side, matching hip abduction."
+    },
+    "verification": null
+  },
+  "ccc8a937-58f1-54ff-9959-f9db8d23bf1d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "7b17e75a-5a47-548c-980f-1ca7b37e8d12": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9cbf46b1-8fa3-5d11-a8e7-affbf201de12": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a8208f3f-5a0a-5011-b308-1ed535101881": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "d3157f53-4f3e-5de8-b6bf-dbccd94a7351": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "5399f106-53b2-54d1-9d75-657c579ce360": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ac5ca5a7-084e-5fcc-b92c-305117d8cb86": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup describes facing the pulley and stepping back into a split stance, and the execution describes lowering the back knee and driving through the front foot to return upright, which is consistent with a cable lunge."
+    },
+    "verification": null
+  },
+  "529314d7-70e6-5494-a09e-facef8dbc1b7": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup and execution describe a rope attachment at a low pulley, holding the rope behind the head with bent elbows, and extending the elbows overhead while keeping the upper arms still; the stated elbow extension with shoulder flexion is consistent with an overhead triceps extension."
+    },
+    "verification": null
+  },
+  "591731b4-ba13-5dcc-8c5d-6503804cbfb7": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup and execution describe holding a high-pulley handle overhead with extended arms, squatting by pushing the hips back and bending the knees while keeping the handle overhead and torso upright, then standing; this is consistent with a cable overhead squat."
+    },
+    "verification": null
+  },
+  "0ba08b17-5550-503e-81b6-1aab294b9a2d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "25165015-6722-50d2-98fa-9a89c2318b42": {
+    "initial": {
+      "issue": "identity",
+      "reason": "A reverse curl conventionally uses an overhand (pronated) grip, but the name does not require a different direction, posture, or stage; the setup and execution are internally consistent with a pronated curl."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "a3d833dc-87a4-5a24-9b7c-86b8a58eddba": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c": {
+    "initial": {
+      "issue": "identity",
+      "reason": "The setup specifies palms up, which makes the movement a reverse wrist curl only if the grip is pronated; with palms up, the cable wrist curl is a standard wrist curl, not a reverse wrist curl."
+    },
+    "verification": {
+      "issue": "identity",
+      "reason": "Title says Reverse Wrist Curl, which requires a pronated grip, but setupCue says palms up; palms-up grip makes it a standard wrist curl, contradicting the reverse title."
+    }
+  },
+  "92a44e83-2771-5b8b-a3d1-a2d006f170d8": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "255cabbd-fa10-5590-93c9-fc377643a120": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6763fcbb-ecb2-5ad5-939f-3578b170eea4": {
+    "initial": {
+      "issue": "none",
+      "reason": "Side-on cable setup and controlled side bend align with resisted lateral flexion; no definite contradiction."
+    },
+    "verification": null
+  },
+  "bc3e5316-3118-515c-9958-d651de9fa5d3": {
+    "initial": {
+      "issue": "none",
+      "reason": "Setup and execution describe a controlled cable squat with hip and knee flexion then extension; no contradiction."
+    },
+    "verification": null
+  },
+  "c4ea688e-78cf-5140-8489-b11f8052cd34": {
+    "initial": {
+      "issue": "none",
+      "reason": "The execution explicitly rises onto the balls of the feet and lowers under control, matching ankle plantarflexion against resistance."
+    },
+    "verification": null
+  },
+  "11aa4ae2-59fb-523f-8559-737646772c49": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "adecd194-d589-5862-a672-fe2b4962f380": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "4f5cbbd4-6fc0-58d3-8bba-76145c5efaaf": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a8050a6e-9593-5db6-a605-59422698c115": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "791a5b76-eb47-555d-8c61-81a0ce542bf8": {
+    "initial": {
+      "issue": "identity",
+      "reason": "The setup cue places hands on a bench with feet behind and lowers the chest toward the bench, which describes an incline push-up rather than the decline push-up named."
+    },
+    "verification": {
+      "issue": "joint",
+      "reason": "Setup has hands on bench and feet on floor behind, so chest lowers toward bench; pressing back up is shoulder horizontal adduction with elbow extension, matching the cue, not the named Decline Push-Up's feet-elevated orientation."
+    }
+  },
+  "8e4cdb14-89a8-516d-af89-40084be612d2": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "17f6e545-6fe3-5594-b6a4-39fb2c128bb1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "10601db6-7156-508e-a9a9-779a94f5143f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "5b18d839-fb09-59cb-bb02-ba120bd067f6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "cddcb764-d4f9-5537-826d-53cc38d75ec6": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "45910749-9f35-58b7-a3fb-794ebe6301fe": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "06a9a765-8599-568f-90ab-2f98f31de7b4": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "888ac2e9-3a10-5986-9615-adf50c5c9b6e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "7feddb90-7767-5fa3-be44-cc7ec8b58375": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "adfa040b-4a86-5fca-8c16-4a0c97e6c6ff": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0721ec95-a9d7-5f62-a37b-3256afb2274e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "cc2f11e6-49a1-5775-aefa-759609b04dec": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ad9d115c-34ae-563f-a220-8a5e1f65f7de": {
+    "initial": {
+      "issue": "identity",
+      "reason": "The title names a 'Hold' while the execution cue includes a slow lowering phase ('Lower slowly under control'), adding an entire eccentric action beyond a hold."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "fdc36ca1-04dc-53b6-8415-37b912370d59": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The joint statement lists knee extension, but the Nordic hamstring lowering from a tall-kneeling position requires controlled knee flexion under hamstring tension."
+    },
+    "verification": {
+      "issue": "joint",
+      "reason": "JointAction says 'knee extension ... under eccentric hamstring load,' but lowering the upright torso forward in a kneeling Nordic curl requires controlled knee flexion, so the stated direction contradicts the movement."
+    }
+  },
+  "dc24911d-2256-5ed1-8102-6f34ff2b1b1f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b25de66d-1a21-5184-b68a-976ba1fcdcde": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "83647d03-636c-5fbe-aa91-93b316cbe15e": {
+    "initial": {
+      "issue": "none",
+      "reason": "Name, setup, execution, and joint action consistently describe an incline rack row with elbow flexion and scapular retraction."
+    },
+    "verification": null
+  },
+  "8f234c1a-b2fb-5d81-8c06-27e96b52a086": {
+    "initial": {
+      "issue": "none",
+      "reason": "Name, setup, execution, and joint action consistently describe an isometric rack L-sit with hip flexion and shoulder stabilization."
+    },
+    "verification": null
+  },
+  "fb617c5c-48fc-5710-9352-69383ff678ef": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The execution cue describes bending the elbow and shifting weight toward one ring, but the joint action states shoulder horizontal adduction with elbow extension and scapular protraction, conflicting with the concentric phase of a push-up."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "e85ca409-b9fd-5658-a375-8a2fe2181c7a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "59040a2d-3620-5e34-9316-702e8e5b6b04": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "27b4bad9-be21-5460-845f-238c31a89eb5": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "c61ee965-1d40-56fc-b41c-d03c24896ca2": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup and execution describe hanging from rings and using shoulder depression with a held flexed-hip, extended-leg position, consistent with an L-sit variant on rings; the joint action matches the described isometric hip flexion, spinal flexion, and scapular depression."
+    },
+    "verification": null
+  },
+  "5e195461-7324-5f45-afbf-07c3c9c0b938": {
+    "initial": {
+      "issue": "none",
+      "reason": "The title and cues describe a squat performed while holding rings, and the joint action correctly states hip and knee flexion then extension with ankle dorsiflexion and an upright trunk."
+    },
+    "verification": null
+  },
+  "9a43f2e8-4ca6-59d9-bf5c-738242af6acd": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup and execution describe lifting into and holding a ring support position, and the stated isometric shoulder flexion, scapular depression, and elbow extension are consistent with that support hold."
+    },
+    "verification": null
+  },
+  "48043555-51c5-5029-b7fd-07e071afd267": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The joint action lists shoulder horizontal adduction and abduction, but pressing the rings together and lowering the chest between them is primarily shoulder horizontal adduction/adduction in reverse, not abduction."
+    },
+    "verification": {
+      "issue": "joint",
+      "reason": "Title/execution cue describe pressing rings together, which is shoulder horizontal adduction; jointAction lists extension and abduction as the pressing phase, contradicting the stated direction for the same phase."
+    }
+  },
+  "8bd8e6c4-ae38-5755-b811-257a65b9b4ab": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9c883bea-d479-5cba-b6f5-62ae7c047169": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "006c4e4f-d7a2-5ae3-9a72-a902aa890f0e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a4a139a3-e8bd-513c-8fe2-b6ec982ccbbf": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "56f44eef-ac51-5427-b689-9410c3175303": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1d75ab42-225d-5dc7-858f-8d94ccce5ea7": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "df275766-0c6a-568e-882b-3204110e9472": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "a219e61d-91aa-5b75-a649-03d4ad141f58": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "803c8414-0e8a-5295-bd57-43172401c08c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "13c9f5d1-003f-5599-9596-81a401aa2055": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "7e8cd9c0-9035-56bd-8878-99ca20e7ae94": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ffcada27-6435-50f0-bb88-17df30e5b780": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b5afa63b-ff93-59cb-b646-6436e43c1439": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "7e72c445-2374-5b9c-8c4b-69cfe9b32744": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0e14489d-aa32-5e10-8afd-e983bdb08789": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "d454b0df-1d48-5651-bf58-2ea55502ff0a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "7b5ed7d5-edfd-5646-a823-e5e2623131e9": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6a4cd3b2-a570-5138-a0fd-bd3efa025d52": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "bfcfca2a-7ac7-5f52-abd0-3ec15cd89c83": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "7a88f4c7-a72c-553c-8b2e-f174f2f114af": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup, execution, and joint action are consistent with a weighted vest bear crawl."
+    },
+    "verification": null
+  },
+  "8917b709-cc44-5b04-b3a0-5cf3d42a9c65": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup, execution, and joint action are consistent with a weighted vest bench dip."
+    },
+    "verification": null
+  },
+  "f4a04b4a-fb22-5f5c-9aaf-9a37cab30b51": {
+    "initial": {
+      "issue": "identity",
+      "reason": "The title 'Weighted Vest Bench Dip Hold' promises a held isometric dip position, but the execution includes a full lowering and pressing cycle before the hold."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "8e4acdd5-ac30-5c46-87e5-1c34959a7320": {
+    "initial": {
+      "issue": "identity",
+      "reason": "A bench good morning normally uses a bench to support the hips or torso while hinging, but the setup instead rests the torso on the pad, which describes a prone back extension rather than the named exercise."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "4d9e465f-8000-5035-a09e-8c0cf5c8213e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b915141e-3abb-5794-a6ac-bee8d82600b1": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "6bc00f1c-cb47-55e4-aae1-96668c8176b5": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f5bc1f0a-1269-5b99-b843-2dbda592ba5f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "1402a9a2-f4a7-5f43-abd2-5fe5ff5b7411": {
+    "initial": {
+      "issue": "identity",
+      "reason": "The title is truncated as 'Weighted Vest Bulg...' while the setup and execution describe a flat bench squat rather than a Bulgarian split squat."
+    },
+    "verification": {
+      "issue": "identity",
+      "reason": "Title 'Weighted Vest Bulg...' suggests a Bulgarian split squat, but setup says 'place the bench flat' and execution says 'to the bench,' describing a flat bench squat instead."
+    }
+  },
+  "c5d3e409-c60c-5e6b-b9d6-f336a7e4861e": {
+    "initial": {
+      "issue": "none",
+      "reason": "The title, setup, and execution consistently describe a weighted vest decline push-up; no explicit joint contradiction is present."
+    },
+    "verification": null
+  },
+  "5d580897-0c0f-5c3f-94d5-8bd1156848ed": {
+    "initial": {
+      "issue": "none",
+      "reason": "The weighted vest farmer carry description is internally consistent, and the isometric trunk and grip stabilization statement does not contradict the loaded walking."
+    },
+    "verification": null
+  },
+  "ae72408f-6ded-5e27-b422-0d206e4bde0d": {
+    "initial": {
+      "issue": "none",
+      "reason": "The weighted vest glute bridge description is internally consistent; the stated hip extension with knee flexed and trunk stabilization matches the setup and execution."
+    },
+    "verification": null
+  },
+  "6bbf4748-cead-507f-990e-2f205dcb905f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "c654ed83-3c80-5df8-80f5-aff8ffbf0265": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "d4e6a4ca-0608-58d3-b964-8ca3f0047fd9": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ef77866d-f758-5130-9861-26a2148c9778": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f1298232-9524-5304-ba6a-8c30074772e4": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "17050041-91ae-501b-b77d-f59528ea125d": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b06dd97d-a2b3-507c-aa17-70dee2df7e66": {
+    "initial": {
+      "issue": "identity",
+      "reason": "The title says "
+    },
+    "verification": {
+      "issue": "identity",
+      "reason": "Title \"Weighted Vest Ring Dip Hold\" and setup \"Hang from rings with arms locked out\" imply a hang, while the hold cues (\"Press down through rings,\" isometric shoulder/elbow extension) describe a dip support hold. Title and instructions are incompatible."
+    }
+  },
+  "246ef894-807d-5734-b37d-7df8c4039b9f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "ba5fda87-b790-5f5f-b787-b6e51f612f83": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "cb31f968-3f98-50e3-a7fa-6df86570e42a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "9c77cfae-7940-55f3-8273-dcf3a6652a9a": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "0fc8998b-5c07-598e-bd28-87c7e851093e": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "d798450e-0fc7-5988-965b-6e80e38edffb": {
+    "initial": {
+      "issue": "joint",
+      "reason": "The pressing phase is described as shoulder horizontal adduction, but pressing the body away from the rings requires shoulder horizontal abduction (plus elbow extension), the reverse of the stated action."
+    },
+    "verification": {
+      "issue": "none",
+      "reason": ""
+    }
+  },
+  "e85bc6f2-ca7f-5b2f-b0e3-84dd69661c64": {
+    "initial": {
+      "issue": "none",
+      "reason": "The setup, execution, and joint action are consistent: a feet-elevated ring row begins with the arms extended, pulls the chest toward the rings through elbow flexion and shoulder extension, and returns under control."
+    },
+    "verification": null
+  },
+  "0cb43ef7-6664-59d8-9e82-69f9c56722d0": {
+    "initial": {
+      "issue": "none",
+      "reason": "The cues and joint action are consistent with a straight-arm ring support hold; no explicit reversal or added stage."
+    },
+    "verification": null
+  },
+  "e6e1de47-2fcf-5aae-b4a8-3868f3837d12": {
+    "initial": {
+      "issue": "none",
+      "reason": "The side plank description matches the title: elbow setup, hips lifted, and trunk resisting lateral flexion in a side-aligned position."
+    },
+    "verification": null
+  },
+  "32f77098-bcfe-5497-aec6-eaedce3ef099": {
+    "initial": {
+      "issue": "none",
+      "reason": "The overhead press matches the title: the dumbbell is pressed overhead with shoulder flexion and elbow extension while the trunk resists side lean."
+    },
+    "verification": null
+  },
+  "1366da2a-06ce-54a5-abcf-24c808b96d05": {
+    "initial": {
+      "issue": "none",
+      "reason": "The single-arm dumbbell row matches the title: the elbow drives back toward the torso with elbow flexion and shoulder extension while the spine remains neutral."
+    },
+    "verification": null
+  },
+  "0e05d558-0915-5b5e-a777-1e982ca1dd1f": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "f8b21ad3-69bb-5a0c-b826-9b0b01230456": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "abfc33cf-7b77-568e-9c1c-8f4dcbde191c": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "b9322d98-7a5c-5d59-bba3-30788d9a14fd": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  },
+  "56c2788d-9ab2-594f-8efb-7dbcee29e79b": {
+    "initial": {
+      "issue": "none",
+      "reason": ""
+    },
+    "verification": null
+  }
+}

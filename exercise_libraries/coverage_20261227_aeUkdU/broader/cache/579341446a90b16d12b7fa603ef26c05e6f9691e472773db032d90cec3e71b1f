@@ -1,0 +1,9 @@
+{
+  "M0": {
+    "workingHands": "both",
+    "supportHands": "both",
+    "supportSite": "hands",
+    "trunkTask": "bracing",
+    "connection": "unknown"
+  }
+}

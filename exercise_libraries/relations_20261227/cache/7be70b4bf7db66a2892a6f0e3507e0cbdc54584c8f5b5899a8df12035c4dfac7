@@ -1,0 +1,23 @@
+{
+  "M0": {
+    "position": "hinged",
+    "elbows": "straight",
+    "contacts": ["bench", "free_load"],
+    "phases": [
+      {
+        "position": "hinged",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["upper_back", "lower_back", "deltoids", "biceps", "forearm", "gluteal", "hamstring", "abs", "obliques"],
+        "braces": []
+      },
+      {
+        "position": "hinged",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["upper_back", "lower_back", "deltoids", "biceps", "forearm", "gluteal", "hamstring", "abs", "obliques"],
+        "braces": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "Weight Vest Burpee",
+  "exerciseType": "BODY_WEIGHT",
+  "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+  "bodyWeightPercentage": 65,
+  "requiredAccessoryEquipmentIds": [],
+  "muscleGroups": [
+    "FRONT_CHEST",
+    "FRONT_TRICEPS",
+    "FRONT_QUADRICEPS",
+    "BACK_GLUTEAL",
+    "FRONT_ABS"
+  ],
+  "secondaryMuscleGroups": [
+    "FRONT_DELTOIDS",
+    "FRONT_OBLIQUES",
+    "BACK_HAMSTRING",
+    "FRONT_CALVES"
+  ],
+  "exerciseCategory": "HEAVY_COMPOUND"
+}

@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "support",
+    "reason": "Gear lists an adjustable bench with decline setup, but setupCue places hands on bench edge and feet on floor behind; this is an incline/feet-elevated push-up, not a decline push-up."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  }
+}

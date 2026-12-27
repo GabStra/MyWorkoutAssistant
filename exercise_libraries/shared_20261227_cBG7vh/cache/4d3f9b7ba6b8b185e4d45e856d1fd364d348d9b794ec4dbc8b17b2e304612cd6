@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["worn", "free_load"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["deltoids", "triceps", "upper_back"],
+        "braces": ["abs", "obliques", "lower_back", "gluteal", "quadriceps", "calves"]
+      }
+    ]
+  }
+}

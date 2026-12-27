@@ -1,0 +1,16 @@
+{
+  "facts": [
+    ["body", "unknown", "unknown", "support", "floor", "none", "perform"],
+    ["upper_back", "unknown", "unknown", "support", "floor", "none", "perform"],
+    ["knee", "both", "unknown", "angle", "bent", "none", "perform"],
+    ["load", "single", "unknown", "support", "free", "none", "perform"],
+    ["load", "single", "unknown", "placement", "chest", "chest", "perform"],
+    ["elbow", "single", "unknown", "placement", "tucked", "none", "perform"],
+    ["wrist", "single", "unknown", "placement", "above", "elbow", "perform"],
+    ["load", "single", "effort", "travel", "up", "none", "perform"],
+    ["load", "single", "return", "travel", "down", "none", "perform"],
+    ["triceps", "single", "return", "support", "floor", "none", "perform"],
+    ["load", "single", "effort", "travel", "up", "none", "perform"],
+    ["elbow", "single", "throughout", "abduct", "none", "none", "avoid"]
+  ]
+}

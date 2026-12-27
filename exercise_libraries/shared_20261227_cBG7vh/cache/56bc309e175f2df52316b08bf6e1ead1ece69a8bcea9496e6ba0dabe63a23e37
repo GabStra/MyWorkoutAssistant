@@ -1,0 +1,79 @@
+{
+  "M0": {
+    "position": "hanging",
+    "elbows": "unknown",
+    "contacts": ["bar"],
+    "phases": [
+      {
+        "position": "hanging",
+        "elbows": "unknown",
+        "action": "hold",
+        "drivers": ["abs"],
+        "braces": ["upper_back", "forearm", "trapezius"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "supine",
+    "elbows": "bent",
+    "contacts": ["incline", "rack", "foot_floor"],
+    "phases": [
+      {
+        "position": "supine",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["chest", "triceps"],
+        "braces": ["deltoids", "forearm", "abs"]
+      },
+      {
+        "position": "supine",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps"],
+        "braces": ["deltoids", "forearm", "abs"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "seated",
+    "elbows": "bent",
+    "contacts": ["incline", "free_load"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "raise",
+        "drivers": ["deltoids"],
+        "braces": ["upper_back", "abs"]
+      },
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["deltoids"],
+        "braces": ["upper_back", "abs"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "seated",
+    "elbows": "bent",
+    "contacts": ["incline", "free_load"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["triceps"],
+        "braces": ["deltoids", "upper_back", "abs"]
+      },
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "flex",
+        "drivers": ["triceps"],
+        "braces": ["deltoids", "upper_back", "abs"]
+      }
+    ]
+  }
+}

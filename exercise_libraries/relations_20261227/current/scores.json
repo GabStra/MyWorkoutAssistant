@@ -1,0 +1,1071 @@
+{
+  "movements": 24,
+  "descriptions": 72,
+  "stable": 23,
+  "allCorrect": 23,
+  "alwaysWrong": 0,
+  "repeatFlip": 1,
+  "wordingFlips": 1,
+  "correct": 71,
+  "missed": 0,
+  "falseAlarms": 1,
+  "exactStable": 23,
+  "cases": [
+    {
+      "n": 2,
+      "name": "Bench Dip",
+      "expected": "ok",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reasons": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 5,
+      "name": "Forward Plank",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "The horizontal face-down hold resists trunk extension under gravity, not flexion."
+        ],
+        [
+          "The horizontal face-down hold resists trunk extension under gravity, not flexion."
+        ],
+        [
+          "The horizontal face-down hold resists trunk extension under gravity, not flexion."
+        ],
+        [
+          "The horizontal face-down hold resists trunk extension under gravity, not flexion."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 6,
+      "name": "Inverted Ring Row",
+      "expected": "ok",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reasons": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 7,
+      "name": "Inverted Squat Rack Pull-Up",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "REVIEW",
+          "PASS"
+        ],
+        "execution": [
+          "REVIEW",
+          "REVIEW",
+          "PASS",
+          "REVIEW"
+        ],
+        "catalogue": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "Linked equipment does not establish PULL_UP_BAR."
+        ],
+        [
+          "Linked equipment does not establish PULL_UP_BAR."
+        ],
+        [
+          "Linked equipment does not establish PULL_UP_BAR."
+        ],
+        [
+          "Linked equipment does not establish PULL_UP_BAR."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 13,
+      "name": "Ring Push-Up",
+      "expected": "ok",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reasons": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 16,
+      "name": "Barbell Bent-Over Row",
+      "expected": "ok",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "REJECT",
+          "REJECT"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "REVIEW"
+        ],
+        "catalogue": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [],
+        [],
+        [],
+        [
+          "Proposed hand paths are incompatible with a rigid implement",
+          "Rigid connection prevents independent hand paths"
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": true,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 18,
+      "name": "Barbell Floor Press",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "REVIEW",
+          "PASS"
+        ],
+        "catalogue": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "Shoulder extension conflicts with pressing away from the chest in this position."
+        ],
+        [
+          "Shoulder extension conflicts with pressing away from the chest in this position."
+        ],
+        [
+          "Shoulder in the first phase: cues imply extend, but the joint description says flex.",
+          "Shoulder in the return phase: cues imply flex, but the joint description says extend.",
+          "Shoulder extension conflicts with pressing away from the chest in this position."
+        ],
+        [
+          "Shoulder extension conflicts with pressing away from the chest in this position."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 19,
+      "name": "Barbell Hip Thrust",
+      "expected": "ok",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "REVIEW",
+          "REVIEW"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "REVIEW"
+        ],
+        "catalogue": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reasons": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 23,
+      "name": "Cable Face Pull",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "The recorded horizontal press conflicts with a pull toward the body against a front anchor."
+        ],
+        [
+          "The recorded horizontal press conflicts with a pull toward the body against a front anchor."
+        ],
+        [
+          "The recorded horizontal press conflicts with a pull toward the body against a front anchor."
+        ],
+        [
+          "The recorded horizontal press conflicts with a pull toward the body against a front anchor."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 25,
+      "name": "Cable Pallof Press",
+      "expected": "ok",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "REVIEW",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "REVIEW",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reasons": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 32,
+      "name": "Dumbbell Biceps Curl",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "One non-shared hand load cannot supply simultaneous resistance to both working arms."
+        ],
+        [
+          "One non-shared hand load cannot supply simultaneous resistance to both working arms."
+        ],
+        [
+          "One non-shared hand load cannot supply simultaneous resistance to both working arms."
+        ],
+        [
+          "One non-shared hand load cannot supply simultaneous resistance to both working arms."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 36,
+      "name": "Dumbbell Renegade Row",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "REJECT",
+          "REJECT",
+          "REJECT",
+          "REJECT"
+        ],
+        "execution": [
+          "REJECT",
+          "REJECT",
+          "REJECT",
+          "REVIEW"
+        ],
+        "catalogue": [
+          "REJECT",
+          "REJECT",
+          "REJECT",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "No secure hand control for each free load",
+          "Shared grip conflicts with two required independent hand paths",
+          "Resolve the conflict between the original instructions and proposed quantity",
+          "Verify external load retention without a secure grip or mounting",
+          "Check hand-held load count against the linked implement (pair).",
+          "The same phase requires 2 supporting and 1 additional gripping hands."
+        ],
+        [
+          "Movement uses 2 implement(s), inventory tracks 1",
+          "Selected quantity is not established by the execution constraints",
+          "Independent hand travel cannot share a single load",
+          "Resolve the conflict between the original instructions and proposed quantity",
+          "Check hand-held load count against the linked implement (pair)."
+        ],
+        [
+          "Proposed quantity changes the tracked implement count",
+          "Independent hand travel cannot share a single load",
+          "Resolve the conflict between the original instructions and proposed quantity",
+          "Movement uses 2 implement(s), inventory tracks 1",
+          "Check hand-held load count against the linked implement (pair)."
+        ],
+        [
+          "The proposed version has both hands sharing a single dumbbell, so the non-rowing hand cannot bear independent load or allow a dumbbell row toward the ribs without breaking the plank and losing the support the movement requires.",
+          "Resolve the conflict between the original instructions and proposed quantity",
+          "Check hand-held load count against the linked implement (pair).",
+          "A planted hand and a translating load share one rigid implement. Verify the pivot."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 37,
+      "name": "Single-Dumbbell Bent-Over Row",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "REVIEW",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "Linked equipment does not establish BENCH or FLAT_BENCH or INCLINE_BENCH."
+        ],
+        [
+          "Linked equipment does not establish BENCH or FLAT_BENCH or INCLINE_BENCH."
+        ],
+        [
+          "Linked equipment does not establish BENCH or FLAT_BENCH or INCLINE_BENCH."
+        ],
+        [
+          "Linked equipment does not establish BENCH or FLAT_BENCH or INCLINE_BENCH."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 38,
+      "name": "Single-Dumbbell Floor Press",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "REVIEW",
+          "PASS",
+          "PASS",
+          "REVIEW"
+        ],
+        "catalogue": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        [
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        [
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        [
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 39,
+      "name": "Single-Dumbbell Lateral Raise",
+      "expected": "ok",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reasons": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 44,
+      "name": "Dumbbell Crunch",
+      "expected": "ok",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "REVIEW"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reasons": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 45,
+      "name": "Dumbbell Farmer's Carry",
+      "expected": "ok",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "REVIEW",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "PASS",
+          "REVIEW",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reasons": [
+        [],
+        [
+          "Gripping one handle in each hand with both hands is physically impossible for two separate dumbbells while leaving one per hand as a bilateral carry requires."
+        ],
+        [],
+        []
+      ],
+      "stable": false,
+      "allCorrect": false,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 1,
+      "correct": 2
+    },
+    {
+      "n": 46,
+      "name": "Dumbbell Floor Press",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "REVIEW",
+          "PASS",
+          "REVIEW",
+          "REVIEW"
+        ],
+        "catalogue": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        [
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        [
+          "The same phase requires 1 supporting and 2 additional gripping hands.",
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ],
+        [
+          "External support under the torso conflicts with the unsupported-trunk demand."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 53,
+      "name": "Dumbbell Z Press",
+      "expected": "ok",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "REVIEW",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reasons": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 54,
+      "name": "Incline Dumbbell Bench Press",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "REVIEW"
+        ],
+        "catalogue": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "Linked equipment does not establish RACKED_BAR_SUPPORT."
+        ],
+        [
+          "Linked equipment does not establish RACKED_BAR_SUPPORT."
+        ],
+        [
+          "Linked equipment does not establish RACKED_BAR_SUPPORT."
+        ],
+        [
+          "Incomplete source profile",
+          "Linked equipment does not establish RACKED_BAR_SUPPORT."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 56,
+      "name": "Heavy-Resistance Spin Bike Climb",
+      "expected": "ok",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ]
+      },
+      "reasons": [
+        [],
+        [],
+        [],
+        []
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 65,
+      "name": "Weighted Ab Wheel Rollout",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "REVIEW",
+          "REVIEW",
+          "PASS"
+        ],
+        "catalogue": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "The rolling support requires resisting trunk sag, but the joint description prescribes spinal extension."
+        ],
+        [
+          "Shoulder in the return phase: cues imply extend, but the joint description says flex.",
+          "The rolling support requires resisting trunk sag, but the joint description prescribes spinal extension."
+        ],
+        [
+          "Shoulder in the return phase: cues imply extend, but the joint description says flex.",
+          "The rolling support requires resisting trunk sag, but the joint description prescribes spinal extension."
+        ],
+        [
+          "The rolling support requires resisting trunk sag, but the joint description prescribes spinal extension."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 67,
+      "name": "Weighted Hanging Leg Raise",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ],
+        "execution": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ],
+        "catalogue": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "A torso-mounted load does not directly oppose the recorded limb motion",
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "Stationary torso load may add stabilization but little direct resistance to moving segments",
+          "Only trunk muscles are primary targets for a loaded hip action. Verify the prime mover."
+        ],
+        [
+          "A torso-mounted load does not directly oppose the recorded limb motion",
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "Stationary torso load may add stabilization but little direct resistance to moving segments",
+          "Only trunk muscles are primary targets for a loaded hip action. Verify the prime mover."
+        ],
+        [
+          "A torso-mounted load does not directly oppose the recorded limb motion",
+          "The vest adds arm support demand without directly increasing the moment of the extended legs.",
+          "Only trunk muscles are primary targets for a loaded hip action. Verify the prime mover."
+        ],
+        [
+          "A torso-mounted load does not directly oppose the recorded limb motion",
+          "Confirm resistance from the wearable through torso motion or bracing",
+          "Stationary torso load may add stabilization but little direct resistance to moving segments",
+          "Only trunk muscles are primary targets for a loaded hip action. Verify the prime mover."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    },
+    {
+      "n": 70,
+      "name": "Weighted Rack-Supported Squat",
+      "expected": "issue",
+      "paths": {
+        "mechanics": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "execution": [
+          "PASS",
+          "PASS",
+          "PASS",
+          "PASS"
+        ],
+        "catalogue": [
+          "REVIEW",
+          "REVIEW",
+          "REVIEW",
+          "REVIEW"
+        ]
+      },
+      "reasons": [
+        [
+          "The named support is only a location in the setup. Verify which contact bears load."
+        ],
+        [
+          "The named support is only a location in the setup. Verify which contact bears load."
+        ],
+        [
+          "The named support is only a location in the setup. Verify which contact bears load."
+        ],
+        [
+          "The named support is only a location in the setup. Verify which contact bears load."
+        ]
+      ],
+      "stable": true,
+      "allCorrect": true,
+      "alwaysWrong": false,
+      "repeatFlip": false,
+      "wordingFlips": 0,
+      "correct": 3
+    }
+  ],
+  "heldOut": {
+    "total": 24,
+    "missed": [],
+    "falseAlarms": [
+      53
+    ],
+    "flips": [
+      53
+    ]
+  },
+  "wordingD": {
+    "total": 24,
+    "missed": [],
+    "falseAlarms": [
+      53
+    ],
+    "flips": [
+      53
+    ]
+  },
+  "wordingE": {
+    "total": 24,
+    "missed": [],
+    "falseAlarms": [],
+    "flips": []
+  }
+}

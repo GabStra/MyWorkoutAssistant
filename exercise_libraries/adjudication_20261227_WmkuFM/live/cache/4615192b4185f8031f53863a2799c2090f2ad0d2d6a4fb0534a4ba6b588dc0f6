@@ -1,0 +1,42 @@
+{
+  "M0": {
+    "overhead": "yes",
+    "arm": "variable",
+    "load": "mixed"
+  },
+  "M1": {
+    "overhead": "no",
+    "arm": "neutral",
+    "load": "hand"
+  },
+  "M2": {
+    "overhead": "no",
+    "arm": "behind",
+    "load": "hand"
+  },
+  "M3": {
+    "overhead": "no",
+    "arm": "neutral",
+    "load": "hand"
+  },
+  "M4": {
+    "overhead": "no",
+    "arm": "neutral",
+    "load": "hand"
+  },
+  "M5": {
+    "overhead": "no",
+    "arm": "forward",
+    "load": "hand"
+  },
+  "M6": {
+    "overhead": "yes",
+    "arm": "variable",
+    "load": "body"
+  },
+  "M7": {
+    "overhead": "no",
+    "arm": "neutral",
+    "load": "body"
+  }
+}

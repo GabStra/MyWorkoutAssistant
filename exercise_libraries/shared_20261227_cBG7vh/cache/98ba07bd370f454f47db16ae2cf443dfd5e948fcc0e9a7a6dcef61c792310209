@@ -1,0 +1,79 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["free_load"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "raise",
+        "drivers": ["deltoids"],
+        "braces": ["abs", "trapezius"]
+      },
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["deltoids"],
+        "braces": ["abs", "trapezius"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["free_load"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["triceps"],
+        "braces": ["abs", "upper_back"]
+      },
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "extend",
+        "drivers": ["triceps"],
+        "braces": ["abs", "upper_back"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "supine",
+    "elbows": "bent",
+    "contacts": ["bench", "free_load"],
+    "phases": [
+      {
+        "position": "supine",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["triceps"],
+        "braces": ["chest", "abs"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["free_load"],
+    "phases": [
+      {
+        "position": "squat",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["abs", "lower_back"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "jump",
+        "drivers": ["quadriceps", "gluteal", "calves", "deltoids"],
+        "braces": ["abs", "upper_back"]
+      }
+    ]
+  }
+}

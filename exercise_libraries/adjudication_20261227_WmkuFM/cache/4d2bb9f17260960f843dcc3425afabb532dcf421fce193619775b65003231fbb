@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "different",
+    "left": "Stand tall holding one dumbbell with a neutral grip, arm at your side.",
+    "right": "Sit on incline bench with back supported, arm hanging down, palm facing forward.",
+    "reason": "Left is standing with a neutral grip; right is seated on an incline bench with a forward-facing palm (supinated grip). Support position and grip differ, changing load and shoulder position despite both being elbow curls."
+  }
+}

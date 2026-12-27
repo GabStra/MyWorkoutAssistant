@@ -1,0 +1,1 @@
+{"patches":[{"index":0,"patch":[{"op":"add","path":"/requiredCapabilities/-","value":"SINGLE_HANDLE_ATTACHMENT"}]},{"index":1,"patch":[{"op":"add","path":"/requiredCapabilities/-","value":"ROPE_ATTACHMENT"}]}]}

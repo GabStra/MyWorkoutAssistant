@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "kneeling",
+    "elbows": "straight",
+    "contacts": ["two_handles", "knee_anchor"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["abs", "obliques"],
+        "braces": ["gluteal", "quadriceps", "lower_back"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["abs", "obliques"],
+        "braces": ["gluteal", "quadriceps", "lower_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "kneeling",
+    "elbows": "straight",
+    "contacts": ["two_handles", "knee_anchor"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["abs", "obliques"],
+        "braces": ["gluteal", "quadriceps", "lower_back"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["abs", "obliques"],
+        "braces": ["gluteal", "quadriceps", "lower_back"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "kneeling",
+    "elbows": "straight",
+    "contacts": ["two_handles", "knee_anchor"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["abs", "obliques"],
+        "braces": ["gluteal", "quadriceps", "lower_back"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["abs", "obliques"],
+        "braces": ["gluteal", "quadriceps", "lower_back"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["bar", "rack", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal", "hamstring"],
+        "braces": ["abs", "lower_back", "upper_back", "trapezius"]
+      },
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "raise",
+        "drivers": ["quadriceps", "gluteal", "hamstring"],
+        "braces": ["abs", "lower_back", "upper_back", "trapezius"]
+      }
+    ]
+  }
+}

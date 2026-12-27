@@ -1,0 +1,1 @@
+{"M0":{"position":"hanging","elbows":"straight","contacts":["fixed_hang_bar","worn"],"phases":[{"position":"hanging","elbows":"straight","action":"flex","drivers":["abs","quadriceps"],"braces":["upper_back","forearm"]},{"position":"hanging","elbows":"straight","action":"hold","drivers":["abs","upper_back","forearm"],"braces":["gluteal"]}]}}

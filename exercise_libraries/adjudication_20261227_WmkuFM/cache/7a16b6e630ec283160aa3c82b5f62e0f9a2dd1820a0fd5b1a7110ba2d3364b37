@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "different",
+    "left": "Brace one hand on the bench, keep spine neutral, and let the dumbbell hang.",
+    "right": "Place one hand and knee on a flat bench, let the free arm hang, and brace the trunk before pulling.",
+    "reason": "The left uses only one hand on the bench, while the right also places one knee on it, creating a materially different support posture and load distribution."
+  }
+}

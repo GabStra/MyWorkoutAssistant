@@ -1,0 +1,1 @@
+{"type":"json_object","fields":{"verdict":["different"],"reason":["text"]},"slots":{"M0":[{"verdict":"different","reason":"Incline push-up has hands elevated on a bench, feet on floor, reducing load. Declined push-up has feet elevated behind, hands on floor/bench edge, increasing load. Different body angle and difficulty."}]}}

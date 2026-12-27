@@ -1,0 +1,36 @@
+{
+  "M0": {
+    "spacing": "parallel",
+    "clearance": "past_seat",
+    "impact": "continuous"
+  },
+  "M1": {
+    "spacing": "parallel",
+    "clearance": "unknown",
+    "impact": "continuous"
+  },
+  "M2": {
+    "spacing": "parallel",
+    "clearance": "clear",
+    "impact": "continuous"
+  },
+  "M3": {
+    "spacing": "narrower",
+    "clearance": "clear",
+    "impact": "continuous"
+  },
+  "M4": {
+    "spacing": "parallel",
+    "clearance": "past_seat",
+    "impact": "continuous"
+  },
+  "M5": {
+    "spacing": "parallel",
+    "clearance": "clear"
+  },
+  "M6": {
+    "spacing": "parallel",
+    "clearance": "clear",
+    "impact": "continuous"
+  }
+}

@@ -1,0 +1,1 @@
+{"issue":"joint","reason":"Execution says lower the torso forward with hips extended, while jointAction lists hip flexion; the Nordic lowering keeps the torso and hips extended and loads knee flexion, not hip flexion."}

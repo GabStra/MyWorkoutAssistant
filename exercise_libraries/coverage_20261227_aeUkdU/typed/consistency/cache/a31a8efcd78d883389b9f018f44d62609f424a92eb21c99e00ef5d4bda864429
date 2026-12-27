@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "demand",
+    "reason": "The setup cue says to hold the barbell across the shoulders, which provides external trunk support, yet demands include unsupported_trunk."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  }
+}

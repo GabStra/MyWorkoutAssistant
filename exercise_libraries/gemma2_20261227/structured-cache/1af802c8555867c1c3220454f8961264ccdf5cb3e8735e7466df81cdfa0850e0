@@ -1,0 +1,11 @@
+{
+  "facts": [
+    ["body", "both", "start", "posture", "standing", "none", "perform"],
+    ["hand", "both", "start", "support", "free", "none", "perform"],
+    ["hand", "both", "start", "grip", "neutral", "none", "perform"],
+    ["foot", "both", "effort", "travel", "up", "none", "perform"],
+    ["foot", "both", "return", "travel", "down", "none", "perform"],
+    ["ankle", "both", "effort", "joint", "plantarflex", "none", "perform"],
+    ["ankle", "both", "return", "joint", "dorsiflex", "none", "perform"]
+  ]
+}

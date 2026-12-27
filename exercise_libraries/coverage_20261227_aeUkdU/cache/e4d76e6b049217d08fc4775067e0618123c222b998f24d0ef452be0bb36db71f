@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "family": "Horizontal Press",
+    "patterns": ["horizontal_press"],
+    "planes": ["transverse"],
+    "laterality": "unilateral",
+    "focus": ["chest"],
+    "stabilizers": ["abs", "obliques", "shoulders"],
+    "progression": ["load", "reps", "leverage", "range_of_motion"],
+    "jointAction": "Shoulder horizontal adduction and elbow extension.",
+    "setupCue": "Sit on an inclined bench gripping the cable handle with one hand at chest level and the pulley behind you.",
+    "executionCue": "Press the load forward from chest level, drawing your upper arm across your chest as you extend your elbow. Reverse the path under control.",
+    "commonMistake": "Letting the shoulder roll forward or shrugging instead of keeping the shoulder blade set and the torso braced."
+  }
+}

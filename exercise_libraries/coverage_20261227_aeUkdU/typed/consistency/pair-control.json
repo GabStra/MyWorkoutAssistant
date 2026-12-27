@@ -1,0 +1,930 @@
+[
+  {
+    "ids": [
+      "00246929-db01-5fa0-ab7d-fc8a6e6b8afe",
+      "92a44e83-2771-5b8b-a3d1-a2d006f170d8"
+    ],
+    "verdict": "different",
+    "reason": "Different setup and load path: the pull-through faces away from the cable with a rope between the legs and a hip-extension motion, while the cable Romanian deadlift faces the stack with a handle and emphasizes lowering to a hamstring stretch; the stance, grip, and resistance direction differ."
+  },
+  {
+    "ids": [
+      "01de508d-7faf-5403-99cc-8fc086177f78",
+      "5e195461-7324-5f45-afbf-07c3c9c0b938"
+    ],
+    "verdict": "different",
+    "reason": "The bodyweight squat uses only a light one-hand ring touch for balance, whereas the ring squat has the person holding one ring in each hand at chest height throughout the squat, changing support and upper-body involvement."
+  },
+  {
+    "ids": [
+      "032e99d4-0e82-592c-af42-63a0f1fddff5",
+      "26641c20-3c79-5245-9fe9-a18d66ef59eb"
+    ],
+    "verdict": "different",
+    "reason": "The Bulgarian split squat elevates the rear foot on a bench, whereas the split squat places the rear foot on the floor, changing stability, hip position, and range of motion."
+  },
+  {
+    "ids": [
+      "040b812e-b4af-5b5b-8f6a-fbe6553ea323",
+      "15a53b3d-c557-5d39-bf67-5ef6d219f33d"
+    ],
+    "verdict": "different",
+    "reason": "Ring Pull-Up is a vertical pulling movement starting from a dead hang overhead, while the Bodyweight Inverted Row is a horizontal pulling movement with rings at chest height and a straight body beneath; load direction and body orientation differ."
+  },
+  {
+    "ids": [
+      "040b812e-b4af-5b5b-8f6a-fbe6553ea323",
+      "6bdebd7e-b668-59fd-aefb-738074ef2264"
+    ],
+    "verdict": "different",
+    "reason": "Ring Pull-Up uses freely rotating rings hung over the shoulders, while Chin-Up uses a fixed bar with palms facing you. The apparatus, grip orientation, and chin-to-bar finish differ, so they are not the same executable movement."
+  },
+  {
+    "ids": [
+      "040b812e-b4af-5b5b-8f6a-fbe6553ea323",
+      "79e759a9-7bed-5b0c-97b2-35b143e127cd"
+    ],
+    "verdict": "same",
+    "reason": "Both are ring-based vertical pulling movements from a dead hang, with elbows driven down/back and chest lifted toward the rings; ring placement and naming differ only slightly, not the executable task."
+  },
+  {
+    "ids": [
+      "040b812e-b4af-5b5b-8f6a-fbe6553ea323",
+      "ee7af122-cd43-56f1-a262-b5a3b931bf5d"
+    ],
+    "verdict": "different",
+    "reason": "The ring version is performed on unstable rings with rings set over the shoulders, while the pull-up uses a fixed bar/pull-up station; the support/equipment distinction changes execution."
+  },
+  {
+    "ids": [
+      "046240bb-227d-56d3-900c-af3d2979c7dd",
+      "cddcb764-d4f9-5537-826d-53cc38d75ec6"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a bent-over dumbbell rear-delt fly: hinged flat-back setup with dumbbells below the chest/shoulders, elbows leading a controlled side sweep. The name differs but the executable movement and load placement match."
+  },
+  {
+    "ids": [
+      "05accf28-56b0-5f2c-a30f-de23f81c5803",
+      "cc2f11e6-49a1-5775-aefa-759609b04dec"
+    ],
+    "verdict": "different",
+    "reason": "The Ring Plank uses hands on the floor with feet suspended in rings, while the Incline Bench Plank Hold uses forearms on an inclined bench with feet grounded, so support and load placement differ."
+  },
+  {
+    "ids": [
+      "0e4a2fff-2479-5a0d-94e9-0b5b708189c9",
+      "8edbecee-2207-5eb1-b6ab-df0eef95a790"
+    ],
+    "verdict": "different",
+    "reason": "Dumbbell Reverse Curl uses a pronated/palms-back grip, while Dumbbell Biceps Curl uses a supinated/palms-forward grip, changing forearm position and elbow flexor emphasis."
+  },
+  {
+    "ids": [
+      "0fc8998b-5c07-598e-bd28-87c7e851093e",
+      "cb31f968-3f98-50e3-a7fa-6df86570e42a"
+    ],
+    "verdict": "different",
+    "reason": "The first is a vertical hanging pull-up on rings; the second is a horizontal inverted row with heels supported. Different body orientation and support task."
+  },
+  {
+    "ids": [
+      "0fc8998b-5c07-598e-bd28-87c7e851093e",
+      "e85bc6f2-ca7f-5b2f-b0e3-84dd69661c64"
+    ],
+    "verdict": "different",
+    "reason": "The first is a vertical ring pull-up from a hanging position (chin over rings), while the second is a horizontal ring row with feet elevated, pulling chest to rings; load placement and movement pattern differ."
+  },
+  {
+    "ids": [
+      "0fc8998b-5c07-598e-bd28-87c7e851093e",
+      "f8b21ad3-69bb-5a0c-b826-9b0b01230456"
+    ],
+    "verdict": "different",
+    "reason": "The first uses gymnastic rings (unstable, free-hanging support) while the second uses a fixed pull-up bar on a squat rack; the support apparatus and resulting movement demands differ despite both being weighted pull-ups."
+  },
+  {
+    "ids": [
+      "10601db6-7156-508e-a9a9-779a94f5143f",
+      "17f6e545-6fe3-5594-b6a4-39fb2c128bb1"
+    ],
+    "verdict": "same",
+    "reason": "Both are a standing dumbbell hip hinge with slightly bent knees and neutral/flat spine, lowering the torso via hip push-back and returning by hip drive. Holding the dumbbells at the thighs versus chest/shoulders changes only the load's starting position slightly, not the movement task."
+  },
+  {
+    "ids": [
+      "10601db6-7156-508e-a9a9-779a94f5143f",
+      "24fd1933-173e-5699-84d2-ab504c056255"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a dumbbell hip-hinge/RDL pattern: standing with dumbbells at the thighs, knees slightly bent, pushing hips back and lowering weights along the thighs before driving hips forward to stand. The name differs, but the executable movement and loading are the same."
+  },
+  {
+    "ids": [
+      "10601db6-7156-508e-a9a9-779a94f5143f",
+      "e9f62d19-2117-5486-afd6-61116f9d5f55"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a hip-hinge dumbbell deadlift from standing: dumbbells held at the thighs, hips pushed back while lowering weights close to the legs, then hip drive to stand. The naming differs, but the executable movement and load placement are the same."
+  },
+  {
+    "ids": [
+      "13403b29-79ba-52c1-9799-e45bf4e108ca",
+      "15a53b3d-c557-5d39-bf67-5ef6d219f33d"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a horizontal ring pull-up/inverted row: straight-body plank suspended from rings at chest height, pull chest to/through the rings by retracting scapulae and flexing elbows. The elevated feet on a bench in the first variant is a minor setup load/stance variation, not a different movement pattern."
+  },
+  {
+    "ids": [
+      "13403b29-79ba-52c1-9799-e45bf4e108ca",
+      "59040a2d-3620-5e34-9316-702e8e5b6b04"
+    ],
+    "verdict": "same",
+    "reason": "Both are elevated-feet ring inverted rows: straight-body plank with feet supported, neutral-ish ring grip, pull chest toward the rings and lower under control."
+  },
+  {
+    "ids": [
+      "13403b29-79ba-52c1-9799-e45bf4e108ca",
+      "9582ca0e-b5a4-5118-b365-9bc2343b6fa8"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a body-rigid horizontal ring row pulling the chest toward chest-height rings; “Elevated”/feet on bench vs feet braced forward are minor setup variations of the same ring-row task."
+  },
+  {
+    "ids": [
+      "1402a9a2-f4a7-5f43-abd2-5fe5ff5b7411",
+      "6bc00f1c-cb47-55e4-aae1-96668c8176b5"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a weighted-vest bench squat: flat bench behind, shoulder-width stance, controlled descent until glutes touch the bench, then drive through the whole/mid-foot to stand tall. The wording differs but specifies the same executable movement, load placement, and range."
+  },
+  {
+    "ids": [
+      "15a53b3d-c557-5d39-bf67-5ef6d219f33d",
+      "59040a2d-3620-5e34-9316-702e8e5b6b04"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a bodyweight inverted row using rings at roughly chest height with a straight body, pulling the chest toward the rings by retracting the scaps and bending the elbows; the setup and pull/lower cues match the same executable movement."
+  },
+  {
+    "ids": [
+      "15a53b3d-c557-5d39-bf67-5ef6d219f33d",
+      "9582ca0e-b5a4-5118-b365-9bc2343b6fa8"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a bodyweight inverted row on rings at chest height with a straight suspended body, pulling the chest toward the rings via shoulder-blade retraction and elbow bend; only the name and phrasing differ."
+  },
+  {
+    "ids": [
+      "17f3d119-d8f5-5c29-bf91-8212bf252c99",
+      "f0775c67-c295-5732-b6a1-c755881460ad"
+    ],
+    "verdict": "different",
+    "reason": "Ring Dip is a supported dip on rings with feet off the ground, lowering the body between the rings; Ring Push-Up is a push-up pattern with feet supported and chest lowering between rings. Different load placement and support."
+  },
+  {
+    "ids": [
+      "17f6e545-6fe3-5594-b6a4-39fb2c128bb1",
+      "24fd1933-173e-5699-84d2-ab504c056255"
+    ],
+    "verdict": "same",
+    "reason": "Both describe essentially the same hip-hinge dumbbell movement: stand with dumbbells, soft knees, push hips back while keeping back flat, then drive hips forward to stand. The name and starting dumbbell position differ, but the executable movement pattern is the same."
+  },
+  {
+    "ids": [
+      "17f6e545-6fe3-5594-b6a4-39fb2c128bb1",
+      "e9f62d19-2117-5486-afd6-61116f9d5f55"
+    ],
+    "verdict": "different",
+    "reason": "Both are hip-hinge patterns, but the Good Morning is loaded at the chest/shoulders with the torso lowering against a braced upper body, while the Dumbbell Deadlift starts with the weights beside the thighs and lowers/raises them along the legs; load placement and hand position differ."
+  },
+  {
+    "ids": [
+      "19e2e472-0697-5950-8e4e-2a7fb90ea753",
+      "4acc0dbc-aef9-54c6-ace5-e14973a106cc"
+    ],
+    "verdict": "different",
+    "reason": "The landmine row uses a floor-anchored bar end with a one-arm pull toward the hip, while the bent-over row uses a free barbell pulled with both arms toward the lower ribs; load placement, setup, and pulling direction differ."
+  },
+  {
+    "ids": [
+      "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6",
+      "adc03ae9-cd11-557f-99ce-2fce11b7127a"
+    ],
+    "verdict": "different",
+    "reason": "Both are unilateral split-stance barbell lower-body movements, but load placement differs: the first uses a front rack (bar anterior, upper chest/shoulders), while the second places the barbell on the upper back. Front-rack vs back-loaded position changes torso demands and is a distinct load placement."
+  },
+  {
+    "ids": [
+      "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6",
+      "cdc19ba6-2add-546f-a905-8c7696a4c983"
+    ],
+    "verdict": "different",
+    "reason": "Same split-lunge pattern but load placement differs: bar supported in front rack on shoulders vs. bar across upper back (back squat position), which changes torso demand and loading."
+  },
+  {
+    "ids": [
+      "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6",
+      "e2376383-4341-5c8c-95a2-4406a374f6c8"
+    ],
+    "verdict": "different",
+    "reason": "The front rack lunge places the barbell in a front-rack position at shoulder height, whereas the overhead lunge requires pressing and holding the bar overhead; load placement and setup differ."
+  },
+  {
+    "ids": [
+      "1d61fdde-6175-5585-b76f-70fee55c2748",
+      "b9a3c7df-9d21-587a-ac9d-c89e870c0076"
+    ],
+    "verdict": "different",
+    "reason": "The first description specifies a single-leg calf raise, while the second is a standing calf raise without specifying one leg; the support condition and working limb differ."
+  },
+  {
+    "ids": [
+      "1db35a1f-0d09-50cc-be53-fd605132cc7e",
+      "fdc36ca1-04dc-53b6-8415-37b912370d59"
+    ],
+    "verdict": "same",
+    "reason": "Both describe the same kneeling, ankle-secured Nordic hamstring movement: hips extended, controlled forward torso lowering under hamstring tension, then returning upright using the hamstrings."
+  },
+  {
+    "ids": [
+      "1e197f3b-d4f7-5c07-8a8f-5c2208680b9a",
+      "d3d7aaf9-b5e0-5e68-b778-001d24c6a935"
+    ],
+    "verdict": "different",
+    "reason": "The squats flex both knees and hips to descend and drive up, while the good morning hinges by sending the hips back with a proud chest and returns to standing; different primary joint action and load path despite the same Zercher cradle."
+  },
+  {
+    "ids": [
+      "20b84ac2-b60e-5f2b-8a73-e4f21d2a142c",
+      "ec9cb3e3-2904-562a-8d17-b1f152f3fb8b"
+    ],
+    "verdict": "different",
+    "reason": "The first is a front raise involving shoulder flexion with arms in front; the second is an overhead triceps extension involving elbow extension with elbows bent overhead and upper arms fixed. The load placement, joint action, and movement pattern differ."
+  },
+  {
+    "ids": [
+      "24fd1933-173e-5699-84d2-ab504c056255",
+      "e9f62d19-2117-5486-afd6-61116f9d5f55"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a hip-hinge dumbbell deadlift/RDL: stand holding dumbbells at the thighs, push hips back, lower weights close to the legs, then drive hips forward to stand. The name differs but the executable movement and load placement are the same."
+  },
+  {
+    "ids": [
+      "25165015-6722-50d2-98fa-9a89c2318b42",
+      "564be8b9-baad-5317-96d9-51491da6a30a"
+    ],
+    "verdict": "different",
+    "reason": "Cable Reverse Curl uses an overhand/pronated grip, while Cable Hammer Curl uses a neutral/palms-facing-each-other grip; grip orientation differs."
+  },
+  {
+    "ids": [
+      "25165015-6722-50d2-98fa-9a89c2318b42",
+      "fb0a6a9c-be63-59d5-aab7-4fffb19142ef"
+    ],
+    "verdict": "different",
+    "reason": "The Cable Reverse Curl specifies an overhand grip, while the Cable Biceps Curl does not specify overhand (and standard biceps curls use an underhand/supinated grip); grip placement changes which elbow flexors are emphasized."
+  },
+  {
+    "ids": [
+      "254272fb-9ba6-5cca-9f7d-7c891c2d5752",
+      "a3d833dc-87a4-5a24-9b7c-86b8a58eddba"
+    ],
+    "verdict": "same",
+    "reason": "Both specify a standing high-cable rope pushdown with elbows tucked and stationary: elbow extension pushes the rope down and apart. The reversal refers only to the split-end action at the bottom, not a distinct alternate grip or load task."
+  },
+  {
+    "ids": [
+      "26641c20-3c79-5245-9fe9-a18d66ef59eb",
+      "89de8f96-a3fc-56a3-a05e-00af0ff8a86c"
+    ],
+    "verdict": "different",
+    "reason": "Split squat is performed from a fixed split stance without stepping, while the reverse lunge begins from standing and involves stepping backward and returning forward. The movement pattern and phase structure differ despite similar dumbbell loading and front-leg emphasis."
+  },
+  {
+    "ids": [
+      "27b4bad9-be21-5460-845f-238c31a89eb5",
+      "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043"
+    ],
+    "verdict": "different",
+    "reason": "Ring Knee Tuck is performed in a straight-arm support hold on rings, whereas Hanging Leg Raise is performed hanging from a pull-up station; the support/load context and movement pattern differ (knee tuck vs. leg raise)."
+  },
+  {
+    "ids": [
+      "27b4bad9-be21-5460-845f-238c31a89eb5",
+      "bd7bd4bf-c995-5606-b669-2c97b9a83b2c"
+    ],
+    "verdict": "different",
+    "reason": "Ring Knee Tuck uses straight-arm support on rings (body supported above rings), while Hanging Knee Raise hangs from a pull-up station (body suspended below the bar). Different support/load context, even though both involve knee flexion with posterior pelvic tilt."
+  },
+  {
+    "ids": [
+      "28cf15a7-1afe-5167-86b5-4995ad7bf59c",
+      "9c883bea-d479-5cba-b6f5-62ae7c047169"
+    ],
+    "verdict": "different",
+    "reason": "The first is a one-arm row with hand/knee support on a flat bench and free-standing torso bracing; the second is chest-supported on an incline bench. Support setup and torso stabilization differ."
+  },
+  {
+    "ids": [
+      "2b2234dd-ffe4-58f5-af99-8d926be53417",
+      "47b61eb0-ec4d-5e27-9c04-615db3fa8b4f"
+    ],
+    "verdict": "different",
+    "reason": "Barbell Hack Squat places the bar behind the legs with a grip/hinge setup and squat-style knee/hip extension; the Barbell Atlas Stone Lift wraps both arms around the bar close to the torso, a distinct grip and load placement task."
+  },
+  {
+    "ids": [
+      "302a5f53-5ff8-5483-8fb0-82d3e36d8597",
+      "9cbf46b1-8fa3-5d11-a8e7-affbf201de12"
+    ],
+    "verdict": "same",
+    "reason": "Both describe the same cable hip-extension task: ankle strap, facing the cable, stable standing leg/support, driving the working leg back via glute squeeze while avoiding lumbar arching. Cues differ slightly in wording only."
+  },
+  {
+    "ids": [
+      "31183b65-b279-5f43-98b0-a227577358d9",
+      "36332455-a217-5fb5-bc0e-630d07086425"
+    ],
+    "verdict": "different",
+    "reason": "Both are prone barbell pulls, but the Pendlay row is a parallel-torso, explosive dead-stop pull to the lower chest, whereas the reverse-grip row uses an underhand grip to pull toward the lower ribs and does not specify the same dead-stop start or torso angle."
+  },
+  {
+    "ids": [
+      "31183b65-b279-5f43-98b0-a227577358d9",
+      "4acc0dbc-aef9-54c6-ace5-e14973a106cc"
+    ],
+    "verdict": "different",
+    "reason": "Pendlay Row starts from the floor with a near-parallel torso and explosive pull to the lower chest, returning to the floor each rep; Bent-Over Row uses an angled torso, pulls to the lower ribs, and lowers under control without resetting to the floor."
+  },
+  {
+    "ids": [
+      "32e5dfb3-129f-5392-95a0-1dff5d306cca",
+      "adfa040b-4a86-5fca-8c16-4a0c97e6c6ff"
+    ],
+    "verdict": "same",
+    "reason": "Both describe supinated dumbbell wrist curls with the forearms supported (incline vs flat bench only changes support surface, not the joint action/load placement or muscle target)."
+  },
+  {
+    "ids": [
+      "34074cb4-7603-5c46-a1a2-32b248ea0e6c",
+      "45140d28-9083-56f1-b299-09980cafe677"
+    ],
+    "verdict": "different",
+    "reason": "The first exercise raises the dumbbells forward in the sagittal plane, while the second raises them laterally out to the sides in the frontal plane; load direction and movement plane differ."
+  },
+  {
+    "ids": [
+      "36332455-a217-5fb5-bc0e-630d07086425",
+      "4acc0dbc-aef9-54c6-ace5-e14973a106cc"
+    ],
+    "verdict": "different",
+    "reason": "The reverse-grip row specifies a supinated (palms-up) grip, while the bent-over row specifies a general grip just outside the knees without a supinated cue; the grip orientation is an explicit execution distinction."
+  },
+  {
+    "ids": [
+      "3f44da01-e928-5a61-b7ef-ae515f03ceda",
+      "791a5b76-eb47-555d-8c61-81a0ce542bf8"
+    ],
+    "verdict": "different",
+    "reason": "Incline push-up places hands elevated on the bench and lowers chest toward the bench; decline push-up places feet elevated/behind with hands on bench edge and lowers chest toward the bench. The body angle and load placement differ (uphill vs downhill relative to feet), making them distinct exercises."
+  },
+  {
+    "ids": [
+      "42fe952a-25c3-52ca-8ac1-eeeba8123155",
+      "cb8603cf-5e79-56b2-baf8-a0a84c43c2bf"
+    ],
+    "verdict": "different",
+    "reason": "The Cable Bulgarian Split Squat specifies facing away with the rear foot elevated on a bench, while the Cable Split Squat uses a non-bulgarian stance with weight on the front foot and no rear-leg support."
+  },
+  {
+    "ids": [
+      "48043555-51c5-5029-b7fd-07e071afd267",
+      "f0775c67-c295-5732-b6a1-c755881460ad"
+    ],
+    "verdict": "different",
+    "reason": "The Ring Support Push-Up specifically uses a bench under the rings and the body positioned level with the bench for support, whereas the Ring Push-Up is performed from a standard push-up position with rings at chest level and feet supported; the setup/support condition differs despite similar lowering and pressing cues."
+  },
+  {
+    "ids": [
+      "4ef2bfaa-374b-549a-ad3f-31f4d35c4267",
+      "c4ea688e-78cf-5140-8489-b11f8052cd34"
+    ],
+    "verdict": "different",
+    "reason": "The first is a single-leg calf raise with both hands on a rope, imposing unilateral support and balance; the second is a bilateral standing calf raise using a handle, distributing load across both legs. The support stance and working side differ."
+  },
+  {
+    "ids": [
+      "4ff649f9-e04f-5357-8504-6ce33695020d",
+      "7e8cd9c0-9035-56bd-8878-99ca20e7ae94"
+    ],
+    "verdict": "different",
+    "reason": "The first uses both feet planted for a bilateral hip thrust; the second plants one foot and extends the other for a unilateral single-leg hip thrust, changing support and loading."
+  },
+  {
+    "ids": [
+      "552bf329-4648-5dc8-bcfd-486b72986be8",
+      "df275766-0c6a-568e-882b-3204110e9472"
+    ],
+    "verdict": "different",
+    "reason": "The first uses one dumbbell held with both hands, while the second is a single-arm seated version; load placement and support/bilateral nature differ."
+  },
+  {
+    "ids": [
+      "564be8b9-baad-5317-96d9-51491da6a30a",
+      "fb0a6a9c-be63-59d5-aab7-4fffb19142ef"
+    ],
+    "verdict": "different",
+    "reason": "The cable hammer curl uses a neutral (palms-facing-each-other) rope/handle grip, while the cable biceps curl uses a bar grip; this changes forearm/hand position and loading placement despite similar standing cable elbow flexion."
+  },
+  {
+    "ids": [
+      "567d5772-3dee-5990-828e-7682a0259dbe",
+      "86f0fc21-14fe-55d2-a34a-591988e260d9"
+    ],
+    "verdict": "different",
+    "reason": "The first is a standard single-dumbbell RDL holding the load in front of the thigh. The second adds a distinct standing shrug/front-shoulder-lowering phase, changing the ordered phases and the work performed."
+  },
+  {
+    "ids": [
+      "56ec9c75-419b-5755-b83f-6c138a85bdd7",
+      "cc9e3353-6009-5398-9ce6-dd4cb4633a62"
+    ],
+    "verdict": "different",
+    "reason": "Bent-over row is performed unsupported in a hip hinge, while incline row is chest-supported on a bench; support and torso position differ."
+  },
+  {
+    "ids": [
+      "56f44eef-ac51-5427-b689-9410c3175303",
+      "b8d5f4ed-8bde-5338-b138-4e3317f8da1d"
+    ],
+    "verdict": "different",
+    "reason": "The preacher curl uses a supported upper arm on a preacher pad with a supinated grip, while the hammer curl is performed standing with a neutral grip and no pad support; the setup, support, and grip differ."
+  },
+  {
+    "ids": [
+      "56f44eef-ac51-5427-b689-9410c3175303",
+      "ef449165-faae-567d-a8b5-f645b94e39b8"
+    ],
+    "verdict": "different",
+    "reason": "The preacher version uses seated support with the upper arm braced on a pad and the elbow fixed, whereas the standing curl is performed unsupported at the side, changing support, stance, and elbow path."
+  },
+  {
+    "ids": [
+      "56f558a4-f4db-5d30-81f9-5e0b1edb4b54",
+      "8e4e8414-816b-54b3-a0e7-730d6af0bba3"
+    ],
+    "verdict": "different",
+    "reason": "The carries place the barbell in different positions: front rack with elbows high versus overhead lockout with straight arms."
+  },
+  {
+    "ids": [
+      "59040a2d-3620-5e34-9316-702e8e5b6b04",
+      "6bdebd7e-b668-59fd-aefb-738074ef2264"
+    ],
+    "verdict": "different",
+    "reason": "The Ring Inverted Row is a horizontal, feet-supported pulling movement with a neutral ring grip and chest-to-rings pull, while the Chin-Up is a vertical, feet-unsupported hanging pull with a supinated bar grip and chin-over-bar target."
+  },
+  {
+    "ids": [
+      "59040a2d-3620-5e34-9316-702e8e5b6b04",
+      "83647d03-636c-5fbe-aa91-93b316cbe15e"
+    ],
+    "verdict": "same",
+    "reason": "Both are supported horizontal/incline pulling rows where the torso is pulled toward a bar or rings with elbow flexion and shoulder retraction; the ring vs. rack setup and neutral grip are equipment variations of the same executable row pattern."
+  },
+  {
+    "ids": [
+      "59040a2d-3620-5e34-9316-702e8e5b6b04",
+      "9582ca0e-b5a4-5118-b365-9bc2343b6fa8"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a body-row on suspended rings with a straight rigid body, feet braced/supported forward, neutral palms facing each other, and pulling the chest toward the rings by driving the elbows back; the differing name and lower setup detail do not change the executable movement."
+  },
+  {
+    "ids": [
+      "59040a2d-3620-5e34-9316-702e8e5b6b04",
+      "b25de66d-1a21-5184-b68a-976ba1fcdcde"
+    ],
+    "verdict": "same",
+    "reason": "Both are inverted/Australian horizontal rows: body inclined or feet supported under a bar/rings, palms facing each other, pulling chest toward the apparatus by driving elbows back and lowering under control. The ring-versus-rack-bar difference is equipment only and does not change the executable movement pattern."
+  },
+  {
+    "ids": [
+      "59040a2d-3620-5e34-9316-702e8e5b6b04",
+      "ee7af122-cd43-56f1-a262-b5a3b931bf5d"
+    ],
+    "verdict": "different",
+    "reason": "The ring inverted row is a horizontal row with feet supported and body angled under rings, whereas the pull-up is a vertical pull from a fixed bar with the body hanging freely; load direction, support, and exercise pattern differ."
+  },
+  {
+    "ids": [
+      "5af23356-b768-548a-a694-c150a07bb8be",
+      "6ab3e09c-4ed2-5f94-b140-f9081f075acb"
+    ],
+    "verdict": "different",
+    "reason": "Both are prone dumbbell scapular retractions with straight elbows, but the support surface differs: flat bench versus inclined bench, which changes the body angle and load resistance/range of shoulder-blade glide."
+  },
+  {
+    "ids": [
+      "64c0861d-3eaa-5894-b591-f7c6e68816d8",
+      "6897ce54-b558-505d-b421-38c11a512030"
+    ],
+    "verdict": "different",
+    "reason": "The Barbell Cossack Squat uses a wide lateral stance and shifts weight onto one bent leg while the trailing leg remains extended; the Barbell Pistol Squat is a single-leg squat with the free leg held clear, not a wide lateral Cossack pattern."
+  },
+  {
+    "ids": [
+      "6bd3d40d-e058-59c1-9781-d936ab8b9507",
+      "92a44e83-2771-5b8b-a3d1-a2d006f170d8"
+    ],
+    "verdict": "different",
+    "reason": "The Cable Deadlift is a full hip-and-knee extension from a bottom position, while the Cable Romanian Deadlift starts tall and emphasizes a hip-hinge eccentric with soft knees and limited knee flexion; the range and movement pattern differ."
+  },
+  {
+    "ids": [
+      "6bdebd7e-b668-59fd-aefb-738074ef2264",
+      "79e759a9-7bed-5b0c-97b2-35b143e127cd"
+    ],
+    "verdict": "different",
+    "reason": "The bar chin-up requires the chin to clear a fixed horizontal bar, while the ring chin-up uses unstable rings and cues a chest-to-rings pull; the equipment and pull target/range differ."
+  },
+  {
+    "ids": [
+      "6bdebd7e-b668-59fd-aefb-738074ef2264",
+      "ee7af122-cd43-56f1-a262-b5a3b931bf5d"
+    ],
+    "verdict": "different",
+    "reason": "Chin-Up specifies a supinated (palms-facing-you) grip and chin clearing the bar, while Pull-Up omits grip orientation and cues chest toward the bar; the supinated grip changes load placement and is a distinct executable technique from the generic pull-up."
+  },
+  {
+    "ids": [
+      "79e759a9-7bed-5b0c-97b2-35b143e127cd",
+      "ee7af122-cd43-56f1-a262-b5a3b931bf5d"
+    ],
+    "verdict": "different",
+    "reason": "The Ring Chin-Up is performed on rings with a roughly shoulder-width grip and cues pulling the elbows down and back to bring the chest toward the rings, while the Pull-Up is performed on a pull-up station with a fixed bar and cues pulling the elbows down toward the ribs. The apparatus/support and cueing differ."
+  },
+  {
+    "ids": [
+      "7e72c445-2374-5b9c-8c4b-69cfe9b32744",
+      "b5afa63b-ff93-59cb-b646-6436e43c1439"
+    ],
+    "verdict": "different",
+    "reason": "The shared bike setup does not make these the same task: the first is easy, steady pedaling for recovery, while the second prescribes alternating hard and easy efforts for interval work, differing in effort type and purpose."
+  },
+  {
+    "ids": [
+      "7e72c445-2374-5b9c-8c4b-69cfe9b32744",
+      "d454b0df-1d48-5651-bf58-2ea55502ff0a"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a stationary-bike ride with a comfortable neutral setup and smooth pedaling while keeping the torso relaxed and stable; the naming suggests different intensity purposes, but the executable movement cues are effectively the same."
+  },
+  {
+    "ids": [
+      "7feddb90-7767-5fa3-be44-cc7ec8b58375",
+      "ec9cb3e3-2904-562a-8d17-b1f152f3fb8b"
+    ],
+    "verdict": "different",
+    "reason": "The kickback is performed hinged with upper arms alongside the torso and elbow extension moving the load posteriorly; the incline overhead extension is performed seated on an inclined bench with upper arms overhead and the load moved upward, so load placement, support, and movement direction differ."
+  },
+  {
+    "ids": [
+      "83647d03-636c-5fbe-aa91-93b316cbe15e",
+      "b25de66d-1a21-5184-b68a-976ba1fcdcde"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a bodyweight row on a rack bar with the body inclined underneath/away, pulling the torso or chest toward the bar by bending the elbows and squeezing the shoulder blades. The names differ but the setup and execution are the same executable movement."
+  },
+  {
+    "ids": [
+      "84c6a6fb-c0e9-5e4a-adfe-8b40a283be73",
+      "e46bb0b7-a697-5d42-b7a5-8f5b862a4878"
+    ],
+    "verdict": "different",
+    "reason": "The first is performed on an incline bench, shifting load to the upper chest and changing shoulder/arm angle; the second is a flat-bench fly. The arc and squeezing task are similar, but the support angle and resultant load placement differ."
+  },
+  {
+    "ids": [
+      "888ac2e9-3a10-5986-9615-adf50c5c9b6e",
+      "b54ff279-77bd-5795-ad23-9b9e593f52bd"
+    ],
+    "verdict": "different",
+    "reason": "Dumbbell Thruster includes a full squat followed by an overhead press; Dumbbell Push Press uses only a shallow dip-drive and is not a full squat-to-press movement."
+  },
+  {
+    "ids": [
+      "8917b709-cc44-5b04-b3a0-5cf3d42a9c65",
+      "c5d3e409-c60c-5e6b-b9d6-f336a7e4861e"
+    ],
+    "verdict": "different",
+    "reason": "The bench dip is a supported, seated-edge elbow extension where the hands stay on the bench behind the hips; the decline push-up is a prone floor press with feet elevated. The support, body orientation, and load path differ, so they are not the same executable movement."
+  },
+  {
+    "ids": [
+      "8917b709-cc44-5b04-b3a0-5cf3d42a9c65",
+      "d4e6a4ca-0608-58d3-b964-8ca3f0047fd9"
+    ],
+    "verdict": "different",
+    "reason": "The first is a bench dip: hands on the bench beside the hips, hips off the edge, and the body lowered and pressed vertically by elbow flexion. The second is an incline push-up: hands on an incline bench, body in a straight plank, and the chest lowered toward and pressed away from the bench. Different movement pattern, support, and body position despite both using a weighted vest."
+  },
+  {
+    "ids": [
+      "89de8f96-a3fc-56a3-a05e-00af0ff8a86c",
+      "8e4cdb14-89a8-516d-af89-40084be612d2"
+    ],
+    "verdict": "different",
+    "reason": "Reverse lunge steps directly backward; curtsy lunge crosses one leg diagonally behind the other, so the movement path and stance differ."
+  },
+  {
+    "ids": [
+      "8bd8e6c4-ae38-5755-b811-257a65b9b4ab",
+      "a348ac98-dbfc-57aa-9a57-22cbe7c5a5fe"
+    ],
+    "verdict": "different",
+    "reason": "First variation requires a hollow-body position with ribs drawn down and lower back pressed to floor; second uses bent knees and a conventional floor press with elbow tucked and triceps touching the floor. The body position and support/range cues differ, so they are not the same executable movement."
+  },
+  {
+    "ids": [
+      "8f234c1a-b2fb-5d81-8c06-27e96b52a086",
+      "b125f785-42eb-58d6-98c6-612bd5e08dbb"
+    ],
+    "verdict": "different",
+    "reason": "The Rack L-Sit is supported by pressing down on rack uprights with the hands below the hips, whereas the Hanging Pike Hold is supported by hanging from a pull-up bar with the hands overhead. The support and load placement differ, so the exercises are not the same executable movement."
+  },
+  {
+    "ids": [
+      "8f234c1a-b2fb-5d81-8c06-27e96b52a086",
+      "c61ee965-1d40-56fc-b41c-d03c24896ca2"
+    ],
+    "verdict": "different",
+    "reason": "Rack L-sit uses rack uprights as hand support, while Ring L-sit is performed on rings; the support apparatus and setup differ, making them distinct exercises."
+  },
+  {
+    "ids": [
+      "90da64a3-1b19-5e67-a9f9-67e5b5f2369a",
+      "bee658cf-bfbd-5e54-982f-df4b21d4ca1d"
+    ],
+    "verdict": "different",
+    "reason": "The reverse curl uses a palms-down (pronated) grip, while the standard barbell curl uses a supinated grip; grip orientation is reversed, so they are not the same executable movement."
+  },
+  {
+    "ids": [
+      "934e16a1-e121-5388-928a-4803789347cd",
+      "97a1c991-64bd-53ec-8755-4795c9f6bcc6"
+    ],
+    "verdict": "same",
+    "reason": "Both describe the same kneeling ab wheel rollout: start with the wheel under the shoulders, brace the core/trunk, roll forward while preventing low-back extension, then pull back."
+  },
+  {
+    "ids": [
+      "977b0aac-3ad7-5b38-840e-f93c8ed5f729",
+      "a4a139a3-e8bd-513c-8fe2-b6ec982ccbbf"
+    ],
+    "verdict": "different",
+    "reason": "The first is a standing hinged single-arm dumbbell fly, while the second is performed chest-down on an incline bench; the support/stance and setup differ, so they are not the same executable movement."
+  },
+  {
+    "ids": [
+      "998c5861-389f-5531-8d0b-8dc7ecf7c489",
+      "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e"
+    ],
+    "verdict": "different",
+    "reason": "The good morning loads a barbell on the upper back/shoulders with no hand-held load, while the stiff-legged deadlift starts with the bar held in the hands at midfoot and lifted from the floor; load placement and start position differ."
+  },
+  {
+    "ids": [
+      "a8050a6e-9593-5db6-a605-59422698c115",
+      "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c"
+    ],
+    "verdict": "different",
+    "reason": "The first is a wrist curl, while the second is named a reverse wrist curl. The setup cues conflict on grip orientation (rope or handle with unspecified forearm rotation vs. explicit palms-up grip), so they do not clearly specify the same load placement or movement direction; reverse wrist curls conventionally differ in forearm orientation and trained wrist action."
+  },
+  {
+    "ids": [
+      "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+      "ef77866d-f758-5130-9861-26a2148c9778"
+    ],
+    "verdict": "same",
+    "reason": "Both are weighted-vest inverted/rack rows: set a bar at rack height, hang underneath with a rigid body, pull the chest to the bar by driving the elbows back/squeezing the shoulder blades, and lower with control. Same load placement, support, direction, and working action; the name difference is not a movement distinction."
+  },
+  {
+    "ids": [
+      "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+      "f8b21ad3-69bb-5a0c-b826-9b0b01230456"
+    ],
+    "verdict": "different",
+    "reason": "The first is an inverted horizontal row under a bar with the body positioned beneath it; the second is a vertical pull-up hanging from a bar. They differ in setup, body orientation, and pull direction."
+  },
+  {
+    "ids": [
+      "ac5ca5a7-084e-5fcc-b92c-305117d8cb86",
+      "cb8603cf-5e79-56b2-baf8-a0a84c43c2bf"
+    ],
+    "verdict": "different",
+    "reason": "Both are cable split-stance single-leg patterns, but the Cable Lunge specifies stepping back into the split stance and lowering the back knee toward the floor and driving through the front foot, while the Cable Split Squat starts already in a split stance and executes a squat-style descent and rise with the cable drawn up; the movement order/setup and emphasis differ."
+  },
+  {
+    "ids": [
+      "adc03ae9-cd11-557f-99ce-2fce11b7127a",
+      "cdc19ba6-2add-546f-a905-8c7696a4c983"
+    ],
+    "verdict": "same",
+    "reason": "Both are racked barbell rear-foot-lowered split-stance squats/lunges: unrack to upper back, lower rear knee toward floor, drive through front foot; no meaningful load, support, or direction difference."
+  },
+  {
+    "ids": [
+      "ae72408f-6ded-5e27-b422-0d206e4bde0d",
+      "c654ed83-3c80-5df8-80f5-aff8ffbf0265"
+    ],
+    "verdict": "different",
+    "reason": "Glute bridge is performed lying on the floor with shoulders supported by the ground, while the hip thrust uses a bench for upper-back support and a larger hip range of motion; the support and setup differ."
+  },
+  {
+    "ids": [
+      "afcd9cde-5c35-50ba-997d-4ae47f9172eb",
+      "ba274325-459e-587b-95ab-ddadac873ecc"
+    ],
+    "verdict": "different",
+    "reason": "Both are bilateral cable rope presses with the pulley behind and the same forward-press arm path, but one is performed seated on a flat bench and the other kneeling, a distinct support/stance that changes the base of support and movement execution."
+  },
+  {
+    "ids": [
+      "afcd9cde-5c35-50ba-997d-4ae47f9172eb",
+      "c5c2cedd-226c-5d2e-b0ad-bd72ceafad5f"
+    ],
+    "verdict": "different",
+    "reason": "The pressing pattern and cable rope grip are shared, but one is performed seated on a flat bench and the other standing, changing postural support and lower-body stance during the same upper-body press."
+  },
+  {
+    "ids": [
+      "b08e62a1-23f3-5d26-a935-41dfd3b6c692",
+      "fa20e3a3-6916-5671-ba6b-d3a529bfc10b"
+    ],
+    "verdict": "different",
+    "reason": "The snatch-grip deadlift uses a wide grip (hands well outside the legs), whereas this barbell deadlift specifies a conventional grip just outside the legs; the grip width and resulting bar path/impetus differ, so they are not the same executable movement."
+  },
+  {
+    "ids": [
+      "b125f785-42eb-58d6-98c6-612bd5e08dbb",
+      "c61ee965-1d40-56fc-b41c-d03c24896ca2"
+    ],
+    "verdict": "different",
+    "reason": "Both are hanging, hips-flexed holds, but the first uses a pull-up bar with thighs raised, while the second uses rings with legs extended and shoulder depression. The support apparatus and leg position/range differ."
+  },
+  {
+    "ids": [
+      "b5afa63b-ff93-59cb-b646-6436e43c1439",
+      "d454b0df-1d48-5651-bf58-2ea55502ff0a"
+    ],
+    "verdict": "different",
+    "reason": "The first specifies alternating hard/easy efforts (interval work), while the second specifies sustained constant cadence and resistance (steady-state work), so the execution and effort pattern differ despite shared stationary-bike setup."
+  },
+  {
+    "ids": [
+      "b8d5f4ed-8bde-5338-b138-4e3317f8da1d",
+      "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f"
+    ],
+    "verdict": "different",
+    "reason": "The first uses a standing neutral-grip hammer curl, while the second uses a seated incline bench with a supinated/forward-facing palm; setup support, grip, and joint position differ."
+  },
+  {
+    "ids": [
+      "b8d5f4ed-8bde-5338-b138-4e3317f8da1d",
+      "ef449165-faae-567d-a8b5-f645b94e39b8"
+    ],
+    "verdict": "different",
+    "reason": "The first uses a neutral (hammer) grip while the second uses a supinated (palms-forward) grip, changing forearm rotation and muscle emphasis."
+  },
+  {
+    "ids": [
+      "b911b17e-b35e-5cdc-95e6-2536adddfa19",
+      "dbeece2c-d785-5ac3-b533-da8fc60f4272"
+    ],
+    "verdict": "different",
+    "reason": "Both are barbell bench presses, but the first uses a comfortable/even grip with no tuck constraint, while the second specifies a close grip just inside shoulder width and requires tucked elbows to lower to the lower chest."
+  },
+  {
+    "ids": [
+      "b9322d98-7a5c-5d59-bba3-30788d9a14fd",
+      "f5bc1f0a-1269-5b99-b843-2dbda592ba5f"
+    ],
+    "verdict": "same",
+    "reason": "Both describe the same weighted single-leg step-up/down pattern on a bench: one foot on bench, drive up to stand, lower under control. The naming order differs but the executable movement and load (vest) are the same."
+  },
+  {
+    "ids": [
+      "ba274325-459e-587b-95ab-ddadac873ecc",
+      "c5c2cedd-226c-5d2e-b0ad-bd72ceafad5f"
+    ],
+    "verdict": "different",
+    "reason": "The pressing task is the same, but one is performed kneeling and the other standing, so stance/support differs and changes the body position during the movement."
+  },
+  {
+    "ids": [
+      "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043",
+      "bd7bd4bf-c995-5606-b669-2c97b9a83b2c"
+    ],
+    "verdict": "different",
+    "reason": "Hanging leg raise uses extended legs while hanging knee raise flexes the knees and raises them, so they are distinct variations despite similar hanging setup cues."
+  },
+  {
+    "ids": [
+      "c1444917-ac37-58b8-b791-578726c71847",
+      "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a"
+    ],
+    "verdict": "different",
+    "reason": "The first is a standard split squat with both feet on the floor; the second uses a bench-elevated rear foot (Bulgarian), altering support and load/balance demands."
+  },
+  {
+    "ids": [
+      "c1444917-ac37-58b8-b791-578726c71847",
+      "f2b9b4b7-e326-5f74-abb8-6a1d1a97055f"
+    ],
+    "verdict": "same",
+    "reason": "Both use one dumbbell held at the chest/torso while lowering the rear knee under control and driving through a front foot; the split-stance start versus step-back entry is a setup difference, not a different load, support, or movement pattern."
+  },
+  {
+    "ids": [
+      "c5d3e409-c60c-5e6b-b9d6-f336a7e4861e",
+      "d4e6a4ca-0608-58d3-b964-8ca3f0047fd9"
+    ],
+    "verdict": "different",
+    "reason": "Decline push-up elevates the feet and lowers the hands toward the floor, shifting more load to the upper chest/shoulders; incline push-up elevates the hands on a bench, reducing load and emphasizing a different pressing angle. The support/load orientation is reversed, so these are distinct executable movements."
+  },
+  {
+    "ids": [
+      "c5d3e409-c60c-5e6b-b9d6-f336a7e4861e",
+      "d798450e-0fc7-5988-965b-6e80e38edffb"
+    ],
+    "verdict": "different",
+    "reason": "The first uses hands on the floor in a decline push-up; the second uses rings with feet elevated, introducing ring instability and a different hand support, so the executable movement differs."
+  },
+  {
+    "ids": [
+      "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f",
+      "ef449165-faae-567d-a8b5-f645b94e39b8"
+    ],
+    "verdict": "different",
+    "reason": "The incline curl is performed seated with the back supported on an incline bench and the arm hanging at an angle, while the standing curl is performed upright with the arm at the side; the body position and arm angle differ."
+  },
+  {
+    "ids": [
+      "cdc19ba6-2add-546f-a905-8c7696a4c983",
+      "e2376383-4341-5c8c-95a2-4406a374f6c8"
+    ],
+    "verdict": "different",
+    "reason": "The barbell reverse lunge places the bar on the upper back and lowers by stepping back into a split stance, while the overhead lunge holds the bar overhead and steps into a lunge; load placement and step direction differ."
+  },
+  {
+    "ids": [
+      "ced1eca7-778d-575f-9641-fedb9660bd1c",
+      "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e"
+    ],
+    "verdict": "different",
+    "reason": "The deficit deadlift starts from a raised platform and uses a conventional knee-extending pull, while the stiff-legged deadlift starts from the floor and emphasizes hip flexion with near-vertical shins; different setup and movement pattern."
+  },
+  {
+    "ids": [
+      "ced1eca7-778d-575f-9641-fedb9660bd1c",
+      "fa20e3a3-6916-5671-ba6b-d3a529bfc10b"
+    ],
+    "verdict": "different",
+    "reason": "The first exercise prescribes a deficit platform (elevated/deeper starting position), which changes range of motion and starting mechanics; the second is a standard deadlift from the floor."
+  },
+  {
+    "ids": [
+      "d2f5ed9b-a431-5d5f-9ccd-917543f5b277",
+      "f5bec4e0-66e3-5b87-a190-63a5f1fd7f26"
+    ],
+    "verdict": "same",
+    "reason": "Both describe the same barbell clean/power clean task: bar over midfoot, hip hinge with flat back/straight arms, explosive hip and knee extension, then pulling under to catch the bar racked on the shoulders with elbows high."
+  },
+  {
+    "ids": [
+      "d2f5ed9b-a431-5d5f-9ccd-917543f5b277",
+      "fa20e3a3-6916-5671-ba6b-d3a529bfc10b"
+    ],
+    "verdict": "different",
+    "reason": "The barbell clean includes a rapid pull with high elbows and dropping under the bar to rack it, while the deadlift is a controlled floor-to-standing lift with no catch or rack phase."
+  },
+  {
+    "ids": [
+      "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a",
+      "f2b9b4b7-e326-5f74-abb8-6a1d1a97055f"
+    ],
+    "verdict": "different",
+    "reason": "The Bulgarian split squat uses rear foot elevated on a bench with unilateral front-leg loading, while the reverse lunge steps back from a standing position with no bench support and different stance/load placement."
+  },
+  {
+    "ids": [
+      "ef77866d-f758-5130-9861-26a2148c9778",
+      "f8b21ad3-69bb-5a0c-b826-9b0b01230456"
+    ],
+    "verdict": "different",
+    "reason": "One is an inverted horizontal row under a rack-height bar with body straight; the other is a vertical pull-up hanging from an overhead bar until the chin clears it. Different direction/body orientation and load placement."
+  }
+]

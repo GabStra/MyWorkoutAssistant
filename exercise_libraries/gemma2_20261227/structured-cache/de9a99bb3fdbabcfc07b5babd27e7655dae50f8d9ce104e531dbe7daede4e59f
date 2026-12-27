@@ -1,0 +1,15 @@
+{
+  "facts": [
+    ["body", "unknown", "throughout", "posture", "standing", "none", "perform"],
+    ["body", "unknown", "throughout", "angle", "straight", "none", "avoid"],
+    ["elbow", "single", "hold", "joint", "flex", "none", "perform"],
+    ["elbow", "single", "throughout", "joint", "flex", "none", "perform"],
+    ["load", "single", "effort", "travel", "up", "none", "perform"],
+    ["load", "single", "effort", "travel", "lateral", "none", "perform"],
+    ["load", "single", "effort", "placement", "shoulder", "shoulder", "perform"],
+    ["load", "single", "effort", "hold", "none", "none", "hold"],
+    ["load", "single", "return", "travel", "down", "none", "perform"],
+    ["body", "single", "return", "joint", "rotate_in", "none", "avoid"],
+    ["shoulder", "single", "unknown", "joint", "abduct", "none", "perform"]
+  ]
+}

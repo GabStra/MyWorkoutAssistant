@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "support",
+    "reason": "The setup says 'set a split stance with the rear foot behind you' and the demands include 'balance' and 'unsupported_trunk' while the description says support is 'unsupported'; no support device is listed, which is consistent with unsupported standing, so no concrete contradiction."
+  },
+  "M2": {
+    "issue": "joint",
+    "reason": "The execution cue includes 'lift your shoulders toward your ears' and the joint action includes 'scapula elevation', but the primary muscles omit scapular elevators and instead list BACK_TRAPEZIUS with hip and knee extension; the frontal-plane shrug action is not captured by the stated sagittal squat pattern alone, though this is not an exhaustive muscle conflict."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  }
+}

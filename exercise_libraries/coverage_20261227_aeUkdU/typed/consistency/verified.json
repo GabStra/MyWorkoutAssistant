@@ -1,0 +1,248 @@
+{
+  "total": 296,
+  "baseline": {
+    "statuses": {
+      "PASS": 236,
+      "REVIEW": 59,
+      "REJECT": 1
+    },
+    "detected": 37,
+    "missed": 33,
+    "falseAlarms": 13,
+    "cleared": 187,
+    "uncertainFlagged": 10,
+    "uncertainPassed": 16,
+    "precision": 0.74,
+    "recall": 0.5285714285714286,
+    "falsePositiveRate": 0.065,
+    "duplicates": {
+      "expected": 13,
+      "predicted": 0,
+      "matched": 0,
+      "directionalHits": 0,
+      "reversedOnly": [],
+      "missed": [
+        [
+          "Ab Wheel Rollout",
+          "Ab Wheel Kneeling Rollout"
+        ],
+        [
+          "Barbell Hack Squat",
+          "Barbell Behind-the-Back Deadlift"
+        ],
+        [
+          "Bodyweight Inverted Row",
+          "Ring Row"
+        ],
+        [
+          "Cable Glute Kickback",
+          "Cable Kickback"
+        ],
+        [
+          "Cable Rope Pushdown",
+          "Cable Reverse Rope Pushdown"
+        ],
+        [
+          "Dumbbell Hip Hinge",
+          "Dumbbell Romanian Deadlift"
+        ],
+        [
+          "Dumbbell Rear Delt Fly",
+          "Dumbbell Reverse Fly"
+        ],
+        [
+          "Rack Incline Row",
+          "Rack Australian Pull-Up"
+        ],
+        [
+          "Ring Inverted Row",
+          "Ring Row"
+        ],
+        [
+          "Weighted Vest Reverse Lunge",
+          "Weighted Vest Bench Lunge"
+        ],
+        [
+          "Weighted Vest Ring Row",
+          "Weighted Vest Ring Inverted Row"
+        ],
+        [
+          "Weighted Vest Ring Support Hold",
+          "Weighted Vest Ring Dip Hold"
+        ],
+        [
+          "Weighted Vest Squat Rack Row",
+          "Weighted Vest Inverted Row"
+        ]
+      ],
+      "unmatched": []
+    }
+  },
+  "candidate": {
+    "statuses": {
+      "PASS": 221,
+      "REVIEW": 74,
+      "REJECT": 1
+    },
+    "detected": 50,
+    "missed": 20,
+    "falseAlarms": 14,
+    "cleared": 186,
+    "uncertainFlagged": 11,
+    "uncertainPassed": 15,
+    "precision": 0.78125,
+    "recall": 0.7142857142857143,
+    "falsePositiveRate": 0.07,
+    "duplicates": {
+      "expected": 13,
+      "predicted": 9,
+      "matched": 7,
+      "directionalHits": 5,
+      "reversedOnly": [
+        [
+          "Rack Incline Row",
+          "Rack Australian Pull-Up"
+        ],
+        [
+          "Weighted Vest Ring Support Hold",
+          "Weighted Vest Ring Dip Hold"
+        ]
+      ],
+      "missed": [
+        [
+          "Ab Wheel Rollout",
+          "Ab Wheel Kneeling Rollout"
+        ],
+        [
+          "Barbell Hack Squat",
+          "Barbell Behind-the-Back Deadlift"
+        ],
+        [
+          "Cable Rope Pushdown",
+          "Cable Reverse Rope Pushdown"
+        ],
+        [
+          "Ring Inverted Row",
+          "Ring Row"
+        ],
+        [
+          "Weighted Vest Reverse Lunge",
+          "Weighted Vest Bench Lunge"
+        ],
+        [
+          "Weighted Vest Ring Row",
+          "Weighted Vest Ring Inverted Row"
+        ]
+      ],
+      "unmatched": [
+        [
+          "Barbell Clean",
+          "Barbell Power Clean"
+        ],
+        [
+          "Weighted Vest Bulg...",
+          "Weighted Vest Bench Squat"
+        ]
+      ]
+    }
+  },
+  "issues": {
+    "total": 70,
+    "baselineFlagged": 37,
+    "candidateFlagged": 50,
+    "newlyFlagged": [
+      "Barbell Coulter Walks",
+      "Bodyweight Inverted Row",
+      "Dumbbell Hip Hinge",
+      "Dumbbell Incline Row",
+      "Dumbbell Push Press",
+      "Dumbbell Reverse Fly",
+      "Nordic Hamstring Eccentric",
+      "Pull-Up",
+      "Single-Dumbbell Lateral Lunge",
+      "Weighted Vest Bulg...",
+      "Weighted Vest Pull-Up",
+      "Weighted Vest Ring Dip Hold",
+      "Weighted Vest Ring Plank"
+    ],
+    "newlyPassed": []
+  },
+  "plausible": {
+    "total": 200,
+    "baselineFlagged": 13,
+    "candidateFlagged": 14,
+    "newlyFlagged": [
+      "Weighted Vest Reverse Lunge"
+    ],
+    "newlyPassed": []
+  },
+  "uncertain": {
+    "total": 26,
+    "baselineFlagged": 10,
+    "candidateFlagged": 11,
+    "newlyFlagged": [
+      "Barbell Power Clean"
+    ],
+    "newlyPassed": []
+  },
+  "byIssueCategory": {
+    "duplicate": {
+      "total": 12,
+      "baselineFlagged": 3,
+      "candidateFlagged": 7,
+      "newlyFlagged": [
+        "Bodyweight Inverted Row",
+        "Dumbbell Hip Hinge",
+        "Dumbbell Reverse Fly",
+        "Weighted Vest Ring Dip Hold"
+      ],
+      "newlyPassed": []
+    },
+    "equipment": {
+      "total": 22,
+      "baselineFlagged": 17,
+      "candidateFlagged": 17,
+      "newlyFlagged": [],
+      "newlyPassed": []
+    },
+    "identity": {
+      "total": 7,
+      "baselineFlagged": 3,
+      "candidateFlagged": 4,
+      "newlyFlagged": [
+        "Weighted Vest Bulg..."
+      ],
+      "newlyPassed": []
+    },
+    "mechanics": {
+      "total": 7,
+      "baselineFlagged": 2,
+      "candidateFlagged": 2,
+      "newlyFlagged": [],
+      "newlyPassed": []
+    },
+    "metadata": {
+      "total": 20,
+      "baselineFlagged": 10,
+      "candidateFlagged": 18,
+      "newlyFlagged": [
+        "Barbell Coulter Walks",
+        "Dumbbell Incline Row",
+        "Dumbbell Push Press",
+        "Nordic Hamstring Eccentric",
+        "Pull-Up",
+        "Single-Dumbbell Lateral Lunge",
+        "Weighted Vest Pull-Up",
+        "Weighted Vest Ring Plank"
+      ],
+      "newlyPassed": []
+    },
+    "tracking": {
+      "total": 2,
+      "baselineFlagged": 2,
+      "candidateFlagged": 2,
+      "newlyFlagged": [],
+      "newlyPassed": []
+    }
+  }
+}

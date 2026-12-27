@@ -1,0 +1,93 @@
+{
+  "Accessories": {
+    "plans": 41,
+    "grouped": 21,
+    "available": 18,
+    "offered": 18,
+    "repeated": 13,
+    "unseen": 0,
+    "unseenBothEligible": 0,
+    "additionalOfferCapacity": 0,
+    "selected": 18,
+    "rendered": 8,
+    "misses": 77
+  },
+  "Barbell": {
+    "plans": 53,
+    "grouped": 49,
+    "available": 42,
+    "offered": 43,
+    "repeated": 37,
+    "unseen": 0,
+    "unseenBothEligible": 0,
+    "additionalOfferCapacity": 0,
+    "selected": 16,
+    "rendered": 6,
+    "misses": 68
+  },
+  "Dumbbell Pair": {
+    "plans": 75,
+    "grouped": 71,
+    "available": 56,
+    "offered": 59,
+    "repeated": 44,
+    "unseen": 0,
+    "unseenBothEligible": 0,
+    "additionalOfferCapacity": 0,
+    "selected": 37,
+    "rendered": 15,
+    "misses": 47
+  },
+  "Weight Vest": {
+    "plans": 50,
+    "grouped": 17,
+    "available": 14,
+    "offered": 14,
+    "repeated": 12,
+    "unseen": 0,
+    "unseenBothEligible": 0,
+    "additionalOfferCapacity": 0,
+    "selected": 12,
+    "rendered": 2,
+    "misses": 63
+  },
+  "Cable": {
+    "plans": 432,
+    "grouped": 189,
+    "available": 185,
+    "offered": 109,
+    "repeated": 51,
+    "unseen": 77,
+    "unseenBothEligible": 76,
+    "additionalOfferCapacity": 51,
+    "selected": 18,
+    "rendered": 9,
+    "misses": 41
+  },
+  "Dumbbell": {
+    "plans": 197,
+    "grouped": 121,
+    "available": 110,
+    "offered": 95,
+    "repeated": 65,
+    "unseen": 16,
+    "unseenBothEligible": 15,
+    "additionalOfferCapacity": 15,
+    "selected": 27,
+    "rendered": 12,
+    "misses": 69
+  },
+  "Spin Bike": {
+    "plans": 2,
+    "grouped": 2,
+    "available": 2,
+    "offered": 2,
+    "repeated": 2,
+    "unseen": 0,
+    "unseenBothEligible": 0,
+    "additionalOfferCapacity": 0,
+    "selected": 1,
+    "rendered": 0,
+    "misses": 11
+  }
+}

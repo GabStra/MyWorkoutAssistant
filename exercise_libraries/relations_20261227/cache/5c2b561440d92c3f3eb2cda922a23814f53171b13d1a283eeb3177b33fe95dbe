@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "position": "supine",
+    "moving": "pelvis",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "hips",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["ground", "bench", "back", "feet", "hands"],
+    "features": ["none"]
+  }
+}

@@ -1,0 +1,212 @@
+{
+  "20": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The free-standing action is feasible with the linked gear. The standing support tag alone does not establish a separate hardware requirement.",
+    "duplicateOf": null
+  },
+  "43": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The free-standing action is feasible with the linked gear. The standing support tag alone does not establish a separate hardware requirement.",
+    "duplicateOf": null
+  },
+  "81": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The free-standing action is feasible with the linked gear. The standing support tag alone does not establish a separate hardware requirement.",
+    "duplicateOf": null
+  },
+  "140": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The free-standing action is feasible with the linked gear. The standing support tag alone does not establish a separate hardware requirement.",
+    "duplicateOf": null
+  },
+  "245": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The free-standing action is feasible with the linked gear. The standing support tag alone does not establish a separate hardware requirement.",
+    "duplicateOf": null
+  },
+  "119": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both legs contribute to alternating pedal strokes. The bilateral tag is less precise than alternating but does not contradict the cycling task.",
+    "duplicateOf": null
+  },
+  "136": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both legs contribute to alternating pedal strokes. The bilateral tag is less precise than alternating but does not contradict the cycling task.",
+    "duplicateOf": null
+  },
+  "27": {
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The instructions require stepping onto the bench under load. Its listed capabilities do not establish standing-load suitability, stability or usable step height.",
+    "duplicateOf": null
+  },
+  "75": {
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The instructions require stepping onto the bench under load. Its listed capabilities do not establish standing-load suitability, stability or usable step height.",
+    "duplicateOf": null
+  },
+  "142": {
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "The instructions require stepping onto the bench under load. Its listed capabilities do not establish standing-load suitability, stability or usable step height.",
+    "duplicateOf": null
+  },
+  "15": {
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null
+  },
+  "31": {
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null
+  },
+  "33": {
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null
+  },
+  "166": {
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null
+  },
+  "248": {
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null
+  },
+  "262": {
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null
+  },
+  "288": {
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "duplicateOf": null
+  },
+  "233": {
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same weighted, feet-supported straight-body ring pull as the weighted ring row. No distinct load or contact is described.",
+    "duplicateOf": 125
+  },
+  "268": {
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The squat can use an asymmetric load. The bilateral tag omits that one arm alone performs the overhead press.",
+    "duplicateOf": null
+  },
+  "190": {
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The preparation field specifies a rack but none is linked. The walking cue describes a back-loaded carry without explaining the setup. Reconcile the label and preparation.",
+    "duplicateOf": null
+  },
+  "192": {
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "The cue describes a feasible bridge, but the distribution of vest weight over the supported upper back versus the rising torso is unknown. Verify how much resistance actually moves.",
+    "duplicateOf": null
+  },
+  "295": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Only the upper back rests on the bench. The pelvis rises and the unsupported trunk still needs to stabilize. The bench is not a full torso pad.",
+    "duplicateOf": null
+  },
+  "246": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The saddle supports the pelvis, not necessarily the trunk. Relaxed arms and a steady cadence do not rule out trunk stabilization.",
+    "duplicateOf": null
+  },
+  "218": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The cue explicitly curls the pelvis toward the torso. It supports abdominal targeting without implying that the abs alone flex the hips.",
+    "duplicateOf": null
+  },
+  "151": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The floor contacts the lower back, while a hollow hold still needs active trunk stabilization. The one-arm press is feasible.",
+    "duplicateOf": null
+  },
+  "41": {
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The flat bench cue conflicts with the incline setting. The prone raise itself is feasible on a suitable bench.",
+    "duplicateOf": null
+  },
+  "182": {
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "An ankle strap is required and unlisted. The forward-facing seated setup also lacks a specified seat and a clear opposing cable path.",
+    "duplicateOf": null
+  },
+  "235": {
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The listed squat adds a curl to the execution and joint action. The label omits a separate effort that affects loading.",
+    "duplicateOf": null
+  },
+  "179": {
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "The rope grip and elbow extension repeat the standard rope pushdown. The cue does not specify a reversed grip.",
+    "duplicateOf": 50
+  },
+  "105": {
+    "verdict": "uncertain",
+    "category": "mechanics",
+    "reason": "The high line can assist the ascent when the hands are below the pulley. Without relative height and offset, the cue does not establish a resisting squat load.",
+    "duplicateOf": null
+  },
+  "32": {
+    "verdict": "uncertain",
+    "category": "metadata",
+    "reason": "The phrase “trunk flexion resistance” is ambiguous. The plank cue calls for preventing the hips from sagging. Clarify whether the tag means an anti-extension effort.",
+    "duplicateOf": null
+  },
+  "118": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The squat uses one stance leg and a free leg held clear. A specific depth is not necessary to establish the basic task.",
+    "duplicateOf": null
+  },
+  "86": {
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The cue specifies one stance leg and two hands sharing the rope. A single heel rises in the working phase.",
+    "duplicateOf": null
+  },
+  "108": {
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "Arms remain relaxed with no carried implements. The instructions describe a vest walk, whereas the label implies a hand-loaded carry.",
+    "duplicateOf": null
+  },
+  "147": {
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The named hinge includes a second, separately cued shrug. The sequence is feasible but the title omits the second movement.",
+    "duplicateOf": null
+  }
+}

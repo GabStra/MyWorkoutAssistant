@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Hang by both hands from the pull-up bar with straight arms and the one weight vest mounted on the torso. Keep the torso still while the legs rise by hip flexion until horizontal, then lower to start.",
+    "quantity": "one",
+    "hands": "both",
+    "retention": "mounted",
+    "height": "stationary",
+    "support": "suspended",
+    "grip": "one",
+    "pivot": "none",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "other"
+  }
+}

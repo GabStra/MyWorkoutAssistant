@@ -1,0 +1,112 @@
+{
+  "previous": {
+    "catalogueOnly": {
+      "total": 296,
+      "statuses": {
+        "PASS": 221,
+        "REVIEW": 74,
+        "REJECT": 1
+      },
+      "detected": 61,
+      "missed": 9,
+      "falseAlarms": 4,
+      "cleared": 196,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.9384615384615385,
+      "recall": 0.8714285714285714
+    },
+    "allStages": {
+      "total": 296,
+      "statuses": {
+        "PASS": 222,
+        "REVIEW": 73,
+        "REJECT": 1
+      },
+      "detected": 61,
+      "missed": 9,
+      "falseAlarms": 3,
+      "cleared": 197,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.953125,
+      "recall": 0.8714285714285714
+    },
+    "statusChanges": [
+      "Stationary Bike Steady-State Ride"
+    ]
+  },
+  "fresh": {
+    "catalogueOnly": {
+      "total": 85,
+      "statuses": {
+        "PASS": 62,
+        "REVIEW": 21,
+        "REJECT": 2
+      },
+      "detected": 17,
+      "missed": 2,
+      "falseAlarms": 5,
+      "cleared": 56,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.7727272727272727,
+      "recall": 0.8947368421052632
+    },
+    "allStages": {
+      "total": 85,
+      "statuses": {
+        "PASS": 64,
+        "REVIEW": 20,
+        "REJECT": 1
+      },
+      "detected": 16,
+      "missed": 3,
+      "falseAlarms": 4,
+      "cleared": 57,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.8,
+      "recall": 0.8421052631578947
+    },
+    "statusChanges": [
+      "Barbell Rear-Delt Row",
+      "Nordic Hamstring Curl Reverse Nordic Raise"
+    ]
+  },
+  "holdout": {
+    "catalogueOnly": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 23,
+        "PASS": 62
+      },
+      "detected": 13,
+      "missed": 6,
+      "falseAlarms": 9,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 3,
+      "precision": 0.5909090909090909,
+      "recall": 0.6842105263157895
+    },
+    "allStages": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 22,
+        "PASS": 63
+      },
+      "detected": 12,
+      "missed": 7,
+      "falseAlarms": 9,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 3,
+      "precision": 0.5714285714285714,
+      "recall": 0.631578947368421
+    },
+    "statusChanges": [
+      "Ring Dip"
+    ]
+  }
+}

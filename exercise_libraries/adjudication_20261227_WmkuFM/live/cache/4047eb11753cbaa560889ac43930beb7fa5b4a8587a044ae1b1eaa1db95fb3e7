@@ -1,0 +1,1 @@
+{"M0": {"issue": "support", "reason": "SetupCue 'racked' describes a preparation/rack state, but support 'bench' and execution assuming lowered/racked barbell conflict with tracking WEIGHT on an incline bench; the bar cannot be both held/racked and supported by the bench."}}

@@ -1,0 +1,62 @@
+{
+  "M0": {
+    "shoulder_first": "hold",
+    "shoulder_return": "hold",
+    "elbow_first": "hold",
+    "elbow_return": "hold",
+    "hip_first": "flex",
+    "hip_return": "extend",
+    "knee_first": "flex",
+    "knee_return": "extend",
+    "armSide": "both",
+    "legSide": "both"
+  },
+  "M1": {
+    "shoulder_first": "hold",
+    "shoulder_return": "hold",
+    "elbow_first": "hold",
+    "elbow_return": "hold",
+    "hip_first": "flex",
+    "hip_return": "extend",
+    "knee_first": "flex",
+    "knee_return": "extend",
+    "armSide": "both",
+    "legSide": "front"
+  },
+  "M2": {
+    "shoulder_first": "hold",
+    "shoulder_return": "hold",
+    "elbow_first": "hold",
+    "elbow_return": "hold",
+    "hip_first": "flex",
+    "hip_return": "extend",
+    "knee_first": "flex",
+    "knee_return": "extend",
+    "armSide": "working",
+    "legSide": "working"
+  },
+  "M3": {
+    "shoulder_first": "hold",
+    "shoulder_return": "hold",
+    "elbow_first": "hold",
+    "elbow_return": "hold",
+    "hip_first": "flex",
+    "hip_return": "extend",
+    "knee_first": "flex",
+    "knee_return": "extend",
+    "armSide": "working",
+    "legSide": "front"
+  },
+  "M4": {
+    "shoulder_first": "hold",
+    "shoulder_return": "hold",
+    "elbow_first": "hold",
+    "elbow_return": "hold",
+    "hip_first": "flex",
+    "hip_return": "extend",
+    "knee_first": "flex",
+    "knee_return": "extend",
+    "armSide": "working",
+    "legSide": "both"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "technique": "Wear one vest securely on the torso. Start on hands and knees, hands under shoulders, knees under hips. Lift knees slightly and crawl with alternating opposite hand and foot, keeping hips low and trunk braced. The chest stays roughly horizontal and translates with the crawl; resistance is gravity on the mounted vest.",
+    "quantity": "one",
+    "hands": "both",
+    "retention": "mounted",
+    "height": "horizontal",
+    "support": "limbs",
+    "grip": "none",
+    "pivot": "none",
+    "purpose": "strength",
+    "clearance": "open",
+    "contact": "ground"
+  }
+}

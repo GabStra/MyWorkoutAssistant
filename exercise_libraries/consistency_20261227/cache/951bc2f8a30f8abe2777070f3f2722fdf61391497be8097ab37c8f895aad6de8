@@ -1,0 +1,1 @@
+{"M0":{"issue":"tracking","reason":"A floor press presses a dumbbell vertically against gravity; tracing a WEIGHT path would not track the motion and dumbbell mass is not mounted on a separate segment."}}

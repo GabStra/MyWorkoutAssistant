@@ -1,0 +1,23 @@
+{
+  "M0": {
+    "position": "other",
+    "elbows": "straight",
+    "contacts": ["bar", "foot_floor"],
+    "phases": [
+      {
+        "position": "other",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["upper_back", "biceps", "forearm"],
+        "braces": ["abs", "lower_back", "gluteal", "hamstring"]
+      },
+      {
+        "position": "other",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["upper_back", "biceps", "forearm"],
+        "braces": ["abs", "lower_back", "gluteal", "hamstring"]
+      }
+    ]
+  }
+}

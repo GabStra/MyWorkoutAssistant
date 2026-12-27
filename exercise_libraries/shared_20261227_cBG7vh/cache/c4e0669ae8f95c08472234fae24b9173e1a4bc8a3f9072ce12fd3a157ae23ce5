@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "supine",
+    "elbows": "bent",
+    "contacts": ["bench", "hand_floor"],
+    "phases": [
+      {
+        "position": "supine",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["triceps", "chest"],
+        "braces": ["abs", "deltoids"]
+      },
+      {
+        "position": "supine",
+        "elbows": "bent",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "forearm"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "seated",
+    "elbows": "bent",
+    "contacts": ["bench", "free_load"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["deltoids", "triceps"],
+        "braces": ["abs", "upper_back", "forearm"]
+      },
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["deltoids", "triceps"],
+        "braces": ["abs", "upper_back", "forearm"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "kneeling",
+    "elbows": "unknown",
+    "contacts": ["ankle_cuff", "knee_anchor"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "unknown",
+        "action": "lower",
+        "drivers": ["hamstring"],
+        "braces": ["gluteal", "lower_back"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "unknown",
+        "action": "pull",
+        "drivers": ["hamstring"],
+        "braces": ["gluteal", "lower_back"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "kneeling",
+    "elbows": "unknown",
+    "contacts": ["ankle_cuff"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "unknown",
+        "action": "lower",
+        "drivers": ["quadriceps"],
+        "braces": ["abs", "lower_back"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "unknown",
+        "action": "extend",
+        "drivers": ["quadriceps"],
+        "braces": ["abs", "lower_back"]
+      }
+    ]
+  }
+}

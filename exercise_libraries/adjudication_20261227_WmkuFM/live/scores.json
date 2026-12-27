@@ -1,0 +1,149 @@
+{
+  "all": {
+    "execution": {
+      "n": 64,
+      "caught": 5,
+      "missed": 6,
+      "falseAlarms": 6,
+      "cleared": 41,
+      "uncertainFlagged": 2,
+      "uncertainPassed": 4,
+      "recall": 0.45454545454545453,
+      "precision": 0.45454545454545453
+    },
+    "catalogueReview": {
+      "n": 64,
+      "caught": 7,
+      "missed": 4,
+      "falseAlarms": 6,
+      "cleared": 41,
+      "uncertainFlagged": 2,
+      "uncertainPassed": 4,
+      "recall": 0.6363636363636364,
+      "precision": 0.5384615384615384,
+      "diagnosis": {
+        "matched": 4,
+        "partial": 0,
+        "unrelated": 3,
+        "accuracy": 0.5714285714285714,
+        "precision": 0.3076923076923077,
+        "recall": 0.36363636363636365
+      }
+    }
+  },
+  "new": {
+    "execution": {
+      "n": 7,
+      "caught": 0,
+      "missed": 2,
+      "falseAlarms": 0,
+      "cleared": 2,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 2,
+      "recall": 0.0,
+      "precision": null
+    },
+    "catalogueReview": {
+      "n": 7,
+      "caught": 2,
+      "missed": 0,
+      "falseAlarms": 0,
+      "cleared": 2,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 2,
+      "recall": 1.0,
+      "precision": 1.0,
+      "diagnosis": {
+        "matched": 1,
+        "partial": 0,
+        "unrelated": 1,
+        "accuracy": 0.5,
+        "precision": 0.5,
+        "recall": 0.5
+      }
+    }
+  },
+  "repeat": {
+    "execution": {
+      "n": 56,
+      "caught": 5,
+      "missed": 4,
+      "falseAlarms": 6,
+      "cleared": 38,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 2,
+      "recall": 0.5555555555555556,
+      "precision": 0.45454545454545453
+    },
+    "catalogueReview": {
+      "n": 56,
+      "caught": 5,
+      "missed": 4,
+      "falseAlarms": 6,
+      "cleared": 38,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 2,
+      "recall": 0.5555555555555556,
+      "precision": 0.45454545454545453,
+      "diagnosis": {
+        "matched": 3,
+        "partial": 0,
+        "unrelated": 2,
+        "accuracy": 0.6,
+        "precision": 0.2727272727272727,
+        "recall": 0.3333333333333333
+      }
+    }
+  },
+  "uncertain": {
+    "execution": {
+      "n": 1,
+      "caught": 0,
+      "missed": 0,
+      "falseAlarms": 0,
+      "cleared": 1,
+      "uncertainFlagged": 0,
+      "uncertainPassed": 0,
+      "recall": null,
+      "precision": null
+    },
+    "catalogueReview": {
+      "n": 1,
+      "caught": 0,
+      "missed": 0,
+      "falseAlarms": 0,
+      "cleared": 1,
+      "uncertainFlagged": 0,
+      "uncertainPassed": 0,
+      "recall": null,
+      "precision": null,
+      "diagnosis": {
+        "matched": 0,
+        "partial": 0,
+        "unrelated": 0,
+        "accuracy": null,
+        "precision": null,
+        "recall": null
+      }
+    }
+  },
+  "sameSetupKey": 37,
+  "statuses": {
+    "REVIEW": 15,
+    "PASS": 49
+  },
+  "missed": [
+    "Bench Dip",
+    "Decline Push-Up",
+    "Barbell Flat Bench Press",
+    "Single-Dumbbell Bench Press"
+  ],
+  "falseAlarms": [
+    "Ab Wheel Rollout",
+    "Ring Dip",
+    "Barbell Floor Press",
+    "Spin Bike Heavy-Resistance Climb",
+    "Spin Bike High-Cadence Tempo Ride",
+    "Weighted Ring Dip"
+  ]
+}

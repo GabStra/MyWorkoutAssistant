@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": "The setup, hinge-and-drive execution, and hip extension joint action are consistent for a cable pull-through."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": "The seated row setup and pulling motion align with shoulder extension and elbow flexion."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": "The pushdown setup and execution correctly describe elbow extension with the upper arms stationary."
+  }
+}

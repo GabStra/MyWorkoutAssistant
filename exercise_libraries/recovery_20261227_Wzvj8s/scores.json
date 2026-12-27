@@ -1,0 +1,536 @@
+{
+  "previous": {
+    "baseline": {
+      "total": 296,
+      "statuses": {
+        "PASS": 216,
+        "REVIEW": 79,
+        "REJECT": 1
+      },
+      "detected": 60,
+      "missed": 10,
+      "falseAlarms": 10,
+      "cleared": 190,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.8571428571428571,
+      "recall": 0.8571428571428571,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 9,
+        "matched": 7,
+        "directionalHits": 5,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "missed": [
+          [
+            "Ab Wheel Rollout",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Cable Rope Pushdown",
+            "Cable Reverse Rope Pushdown"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Weighted Vest Bulg...",
+            "Weighted Vest Bench Squat"
+          ]
+        ]
+      },
+      "actionable": {
+        "total": 296,
+        "detected": 58,
+        "missed": 12,
+        "falseAlarms": 7,
+        "cleared": 193,
+        "uncertainFlagged": 1,
+        "uncertainPassed": 25,
+        "precision": 0.8923076923076924,
+        "recall": 0.8285714285714286,
+        "gapOnly": 14,
+        "gapOnlyByVerdict": {
+          "ok": 3,
+          "uncertain": 9,
+          "issue": 2
+        }
+      }
+    },
+    "candidate": {
+      "total": 296,
+      "statuses": {
+        "PASS": 218,
+        "REVIEW": 77,
+        "REJECT": 1
+      },
+      "detected": 60,
+      "missed": 10,
+      "falseAlarms": 8,
+      "cleared": 192,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.8823529411764706,
+      "recall": 0.8571428571428571,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 9,
+        "matched": 7,
+        "directionalHits": 5,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "missed": [
+          [
+            "Ab Wheel Rollout",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Cable Rope Pushdown",
+            "Cable Reverse Rope Pushdown"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Weighted Vest Bulg...",
+            "Weighted Vest Bench Squat"
+          ]
+        ]
+      },
+      "actionable": {
+        "total": 296,
+        "detected": 58,
+        "missed": 12,
+        "falseAlarms": 7,
+        "cleared": 193,
+        "uncertainFlagged": 1,
+        "uncertainPassed": 25,
+        "precision": 0.8923076923076924,
+        "recall": 0.8285714285714286,
+        "gapOnly": 12,
+        "gapOnlyByVerdict": {
+          "uncertain": 9,
+          "ok": 1,
+          "issue": 2
+        }
+      }
+    },
+    "changes": [
+      {
+        "id": "dca9d2e7-2f23-5b36-9160-2c146b6f85e6",
+        "name": "Dumbbell Split Squat to Overhead Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Both shoulder-held weights press overhead after a split squat.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "No compatible execution demonstrated"
+        ],
+        "reasons": [],
+        "gapOnly": false,
+        "beforeDuplicateOf": null,
+        "duplicateOf": null,
+        "resolvedGaps": [
+          "No compatible execution demonstrated"
+        ],
+        "remainingGaps": []
+      },
+      {
+        "id": "9c883bea-d479-5cba-b6f5-62ae7c047169",
+        "name": "Single-Arm Dumbbell Incline Row",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Prone incline support and a one-arm pull toward the hip fit the row.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "Incomplete source profile"
+        ],
+        "reasons": [],
+        "gapOnly": false,
+        "beforeDuplicateOf": null,
+        "duplicateOf": null,
+        "resolvedGaps": [
+          "Incomplete source profile"
+        ],
+        "remainingGaps": []
+      }
+    ]
+  },
+  "fresh": {
+    "baseline": {
+      "total": 85,
+      "statuses": {
+        "PASS": 63,
+        "REVIEW": 20,
+        "REJECT": 2
+      },
+      "detected": 16,
+      "missed": 3,
+      "falseAlarms": 5,
+      "cleared": 56,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.7619047619047619,
+      "recall": 0.8421052631578947,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "statuses": {
+            "PASS": 14,
+            "REVIEW": 4,
+            "REJECT": 1
+          },
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 2,
+          "cleared": 12,
+          "uncertainFlagged": 1,
+          "uncertainPassed": 1,
+          "precision": 0.5,
+          "recall": 0.6666666666666666,
+          "actionable": {
+            "total": 19,
+            "detected": 2,
+            "missed": 1,
+            "falseAlarms": 1,
+            "cleared": 13,
+            "uncertainFlagged": 0,
+            "uncertainPassed": 2,
+            "precision": 0.6666666666666666,
+            "recall": 0.6666666666666666,
+            "gapOnly": 2,
+            "gapOnlyByVerdict": {
+              "ok": 1,
+              "uncertain": 1
+            }
+          }
+        },
+        "repeat": {
+          "total": 65,
+          "statuses": {
+            "PASS": 49,
+            "REVIEW": 15,
+            "REJECT": 1
+          },
+          "detected": 13,
+          "missed": 2,
+          "falseAlarms": 3,
+          "cleared": 44,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 3,
+          "precision": 0.8125,
+          "recall": 0.8666666666666667,
+          "actionable": {
+            "total": 65,
+            "detected": 12,
+            "missed": 3,
+            "falseAlarms": 0,
+            "cleared": 47,
+            "uncertainFlagged": 0,
+            "uncertainPassed": 3,
+            "precision": 1.0,
+            "recall": 0.8,
+            "gapOnly": 4,
+            "gapOnlyByVerdict": {
+              "issue": 1,
+              "ok": 3
+            }
+          }
+        },
+        "uncertain": {
+          "total": 1,
+          "statuses": {
+            "REVIEW": 1
+          },
+          "detected": 1,
+          "missed": 0,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "actionable": {
+            "total": 1,
+            "detected": 1,
+            "missed": 0,
+            "falseAlarms": 0,
+            "cleared": 0,
+            "uncertainFlagged": 0,
+            "uncertainPassed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "gapOnly": 0,
+            "gapOnlyByVerdict": {}
+          }
+        }
+      },
+      "actionable": {
+        "total": 85,
+        "detected": 15,
+        "missed": 4,
+        "falseAlarms": 1,
+        "cleared": 60,
+        "uncertainFlagged": 0,
+        "uncertainPassed": 5,
+        "precision": 0.9375,
+        "recall": 0.7894736842105263,
+        "gapOnly": 6,
+        "gapOnlyByVerdict": {
+          "issue": 1,
+          "ok": 4,
+          "uncertain": 1
+        }
+      }
+    },
+    "candidate": {
+      "total": 85,
+      "statuses": {
+        "PASS": 64,
+        "REVIEW": 19,
+        "REJECT": 2
+      },
+      "detected": 16,
+      "missed": 3,
+      "falseAlarms": 4,
+      "cleared": 57,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.8,
+      "recall": 0.8421052631578947,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "statuses": {
+            "PASS": 14,
+            "REVIEW": 4,
+            "REJECT": 1
+          },
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 2,
+          "cleared": 12,
+          "uncertainFlagged": 1,
+          "uncertainPassed": 1,
+          "precision": 0.5,
+          "recall": 0.6666666666666666,
+          "actionable": {
+            "total": 19,
+            "detected": 2,
+            "missed": 1,
+            "falseAlarms": 1,
+            "cleared": 13,
+            "uncertainFlagged": 0,
+            "uncertainPassed": 2,
+            "precision": 0.6666666666666666,
+            "recall": 0.6666666666666666,
+            "gapOnly": 2,
+            "gapOnlyByVerdict": {
+              "ok": 1,
+              "uncertain": 1
+            }
+          }
+        },
+        "repeat": {
+          "total": 65,
+          "statuses": {
+            "PASS": 50,
+            "REVIEW": 14,
+            "REJECT": 1
+          },
+          "detected": 13,
+          "missed": 2,
+          "falseAlarms": 2,
+          "cleared": 45,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 3,
+          "precision": 0.8666666666666667,
+          "recall": 0.8666666666666667,
+          "actionable": {
+            "total": 65,
+            "detected": 12,
+            "missed": 3,
+            "falseAlarms": 0,
+            "cleared": 47,
+            "uncertainFlagged": 0,
+            "uncertainPassed": 3,
+            "precision": 1.0,
+            "recall": 0.8,
+            "gapOnly": 3,
+            "gapOnlyByVerdict": {
+              "issue": 1,
+              "ok": 2
+            }
+          }
+        },
+        "uncertain": {
+          "total": 1,
+          "statuses": {
+            "REVIEW": 1
+          },
+          "detected": 1,
+          "missed": 0,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "actionable": {
+            "total": 1,
+            "detected": 1,
+            "missed": 0,
+            "falseAlarms": 0,
+            "cleared": 0,
+            "uncertainFlagged": 0,
+            "uncertainPassed": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "gapOnly": 0,
+            "gapOnlyByVerdict": {}
+          }
+        }
+      },
+      "actionable": {
+        "total": 85,
+        "detected": 15,
+        "missed": 4,
+        "falseAlarms": 1,
+        "cleared": 60,
+        "uncertainFlagged": 0,
+        "uncertainPassed": 5,
+        "precision": 0.9375,
+        "recall": 0.7894736842105263,
+        "gapOnly": 5,
+        "gapOnlyByVerdict": {
+          "issue": 1,
+          "ok": 3,
+          "uncertain": 1
+        }
+      }
+    },
+    "changes": [
+      {
+        "id": "36489861-eb56-5904-9f07-4f3b8b4dd707",
+        "name": "Weight Vest Bear Crawl",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Contralateral crawling with knees hovering challenges trunk control under vest load.",
+        "before": "REVIEW",
+        "after": "PASS",
+        "beforeReasons": [
+          "Incomplete source profile"
+        ],
+        "reasons": [],
+        "gapOnly": false,
+        "beforeDuplicateOf": null,
+        "duplicateOf": null,
+        "resolvedGaps": [
+          "Incomplete source profile"
+        ],
+        "remainingGaps": []
+      }
+    ]
+  }
+}

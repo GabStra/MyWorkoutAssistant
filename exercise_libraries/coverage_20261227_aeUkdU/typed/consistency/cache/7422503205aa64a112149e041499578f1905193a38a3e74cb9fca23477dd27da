@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "issue": "joint",
+    "reason": "The joint statement lists knee extension, but the Nordic hamstring lowering from a tall-kneeling position requires controlled knee flexion under hamstring tension."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  }
+}

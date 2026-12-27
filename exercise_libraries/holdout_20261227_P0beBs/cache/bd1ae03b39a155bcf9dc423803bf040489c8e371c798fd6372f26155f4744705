@@ -1,0 +1,93 @@
+{
+  "M0": {
+    "position": "hanging",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["hands"],
+    "features": ["none"]
+  },
+  "M1": {
+    "position": "seated",
+    "moving": "arms",
+    "torso": "supported",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "arc",
+    "contacts": ["seat", "back", "hands"],
+    "features": ["none"]
+  },
+  "M2": {
+    "position": "suspended",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "horizontal",
+    "contacts": ["feet", "hands"],
+    "features": ["none"]
+  },
+  "M3": {
+    "position": "standing",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "torso",
+    "quantity": "one",
+    "grip": "none",
+    "retention": "mounted",
+    "path": "vertical",
+    "contacts": ["ground", "feet"],
+    "features": ["none"]
+  },
+  "M4": {
+    "position": "standing",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "torso",
+    "quantity": "one",
+    "grip": "none",
+    "retention": "mounted",
+    "path": "vertical",
+    "contacts": ["ground", "feet"],
+    "features": ["none"]
+  },
+  "M5": {
+    "position": "standing",
+    "moving": "whole",
+    "torso": "rises",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "two",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "vertical",
+    "contacts": ["ground", "feet", "hands"],
+    "features": ["none"]
+  },
+  "M6": {
+    "position": "suspended",
+    "moving": "static",
+    "torso": "braced",
+    "effort": "isometric",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "stationary",
+    "contacts": ["hands"],
+    "features": ["none"]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "facts": [
+    ["hand", "both", "start", "support", "rings", "none", "perform"],
+    ["shoulder", "both", "throughout", "placement", "down", "shoulder", "perform"],
+    ["elbow", "both", "effort", "placement", "back", "elbow", "perform"],
+    ["elbow", "both", "effort", "angle", "bent", "none", "perform"],
+    ["hand", "both", "effort", "travel", "down", "none", "perform"],
+    ["hand", "both", "effort", "travel", "inward", "none", "perform"]
+  ]
+}

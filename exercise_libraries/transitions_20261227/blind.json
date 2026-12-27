@@ -1,0 +1,338 @@
+[
+  {
+    "id": "T01",
+    "valid": {
+      "setupCue": "Sit tall on a high bench with a light cuff weight around the left ankle. Let the shin hang vertically and keep the thigh resting on the seat.",
+      "executionCue": "Swing the left shin forward until the leg is straight, pause, and ease it back to vertical.",
+      "jointAction": "The left knee extends on the way out and flexes on the way back."
+    },
+    "invalid": {
+      "setupCue": "Sit tall on a high bench with a light cuff weight around the left ankle. Let the shin hang vertically and keep the thigh resting on the seat.",
+      "executionCue": "Swing the left shin forward until the leg is straight, pause, and ease it back to vertical.",
+      "jointAction": "The left knee flexes on the way out and extends on the way back."
+    },
+    "reason": "The lower leg moves from a bent knee to a straight knee before bending again."
+  },
+  {
+    "id": "T02",
+    "valid": {
+      "setupCue": "Lie on your right side with the left arm resting along your outer thigh, a small dumbbell in the left hand and the elbow straight.",
+      "executionCue": "Raise that arm away from your flank in line with your shoulders until the hand is directly above the shoulder. Slowly return it to your thigh.",
+      "jointAction": "The left shoulder moves into abduction as the weight rises."
+    },
+    "invalid": {
+      "setupCue": "Lie on your right side with the left arm resting along your outer thigh, a small dumbbell in the left hand and the elbow straight.",
+      "executionCue": "Raise that arm away from your flank in line with your shoulders until the hand is directly above the shoulder. Slowly return it to your thigh.",
+      "jointAction": "The left shoulder moves into adduction as the weight rises."
+    },
+    "reason": "Moving the straight upper limb away from the side of the trunk in the frontal plane is abduction."
+  },
+  {
+    "id": "T03",
+    "valid": {
+      "setupCue": "Face a low cable with the strap around your right ankle. Stand upright on the left foot with knees straight and hold the frame for balance.",
+      "executionCue": "Keeping the pelvis still, sweep the right leg straight behind you against the cable. Bring it back beside the left.",
+      "jointAction": "The right hip goes into extension as the foot travels behind the body."
+    },
+    "invalid": {
+      "setupCue": "Face a low cable with the strap around your right ankle. Stand upright on the left foot with knees straight and hold the frame for balance.",
+      "executionCue": "Keeping the pelvis still, sweep the right leg straight behind you against the cable. Bring it back beside the left.",
+      "jointAction": "The right hip goes into flexion as the foot travels behind the body."
+    },
+    "reason": "The thigh travels posteriorly relative to a fixed pelvis from a neutral start."
+  },
+  {
+    "id": "T04",
+    "valid": {
+      "setupCue": "Rest your right forearm palm down on a table with the hand hanging over the edge. Grip a light weight and let the knuckles point down.",
+      "executionCue": "Keep the forearm on the table and lift the back of the hand toward the ceiling until the wrist is straight. Lower the knuckles slowly.",
+      "jointAction": "Wrist extension brings the hand up to neutral."
+    },
+    "invalid": {
+      "setupCue": "Rest your right forearm palm down on a table with the hand hanging over the edge. Grip a light weight and let the knuckles point down.",
+      "executionCue": "Keep the forearm on the table and lift the back of the hand toward the ceiling until the wrist is straight. Lower the knuckles slowly.",
+      "jointAction": "Wrist flexion brings the hand up to neutral."
+    },
+    "reason": "With the palm down the hanging hand is flexed. Bringing the back of the hand upward straightens the wrist through extension."
+  },
+  {
+    "id": "T05",
+    "valid": {
+      "setupCue": "Rest your back against a wall and set both feet flat on the ground a short step ahead of you.",
+      "executionCue": "Without lifting your heels, bring the toes and balls of both feet up toward your shins. Set the forefeet down again.",
+      "jointAction": "The ankles dorsiflex during the lift."
+    },
+    "invalid": {
+      "setupCue": "Rest your back against a wall and set both feet flat on the ground a short step ahead of you.",
+      "executionCue": "Without lifting your heels, bring the toes and balls of both feet up toward your shins. Set the forefeet down again.",
+      "jointAction": "The ankles plantarflex during the lift."
+    },
+    "reason": "Drawing the tops of the feet toward the shins is dorsiflexion."
+  },
+  {
+    "id": "T06",
+    "valid": {
+      "setupCue": "Stand tall with a medicine ball at your sternum. Begin with the hips and knees straight and feet shoulder width apart.",
+      "executionCue": "Sit down between your heels, stop with thighs level, then push into the floor to stand again.",
+      "jointAction": "The hips and knees bend together on the descent, then straighten on the ascent."
+    },
+    "invalid": {
+      "setupCue": "Stand tall with a medicine ball at your sternum. Begin with the hips and knees straight and feet shoulder width apart.",
+      "executionCue": "Sit down between your heels, stop with thighs level, then push into the floor to stand again.",
+      "jointAction": "The hips and knees straighten together on the descent, then bend on the ascent."
+    },
+    "reason": "The repetition starts upright, squats down and then stands. The reversed sequence cannot produce these knee and hip positions."
+  },
+  {
+    "id": "T07",
+    "valid": {
+      "setupCue": "Start in a high kneel on a pad, hips over knees, holding a plate against your chest.",
+      "executionCue": "Move your hips back until your seat touches your heels, keeping your torso upright and your knees planted. Drive the hips forward to rise to the starting position.",
+      "jointAction": "Hip flexion precedes hip extension in this repetition."
+    },
+    "invalid": {
+      "setupCue": "Start in a high kneel on a pad, hips over knees, holding a plate against your chest.",
+      "executionCue": "Move your hips back until your seat touches your heels, keeping your torso upright and your knees planted. Drive the hips forward to rise to the starting position.",
+      "jointAction": "Hip extension precedes hip flexion in this repetition."
+    },
+    "reason": "Starting tall and sitting back requires hip flexion before the return to hip extension."
+  },
+  {
+    "id": "T08",
+    "valid": {
+      "setupCue": "Lie on a flat bench. Hold a pair of dumbbells over your shoulders with straight arms and your palms facing your feet.",
+      "executionCue": "Bend the elbows to lower the weights to the sides of your chest, then drive them back to the original height. Finish with both elbows straight.",
+      "jointAction": "The elbows flex during the first stroke and extend during the second."
+    },
+    "invalid": {
+      "setupCue": "Lie on a flat bench. Hold a pair of dumbbells over your shoulders with straight arms and your palms facing your feet.",
+      "executionCue": "Bend the elbows to lower the weights to the sides of your chest, then drive them back to the original height. Finish with both elbows straight.",
+      "jointAction": "The elbows extend during the first stroke and flex during the second."
+    },
+    "reason": "The first stroke begins at full elbow extension and lowers the weights to chest level. The second restores extension."
+  },
+  {
+    "id": "T09",
+    "valid": {
+      "setupCue": "Take a long split stance on the floor with the left foot in front. Keep your torso tall and rest your hands at your waist.",
+      "executionCue": "Stay in the same footprint and descend until your rear knee is just above the ground. Rise without stepping.",
+      "jointAction": "The front knee flexes on the descent. Both feet stay in place as you rise."
+    },
+    "invalid": {
+      "setupCue": "Take a long split stance on the floor with the left foot in front. Keep your torso tall and rest your hands at your waist.",
+      "executionCue": "Stay in the same footprint and descend until your rear knee is just above the ground. Rise without stepping.",
+      "jointAction": "The front knee flexes on the descent. The front foot slides forward as you rise."
+    },
+    "reason": "Sliding the front foot changes the footprint during a stationary split stance."
+  },
+  {
+    "id": "T10",
+    "valid": {
+      "setupCue": "Place both hands shoulder width apart on the edge of a heavy counter. Walk your feet back until head, hips and heels line up.",
+      "executionCue": "Keeping the hands planted on the same spots, lower your chest toward the edge and press back to straight arms.",
+      "jointAction": "The elbows bend and straighten while the palms remain fixed against the counter."
+    },
+    "invalid": {
+      "setupCue": "Place both hands shoulder width apart on the edge of a heavy counter. Walk your feet back until head, hips and heels line up.",
+      "executionCue": "Keeping the hands planted on the same spots, lower your chest toward the edge and press back to straight arms.",
+      "jointAction": "The elbows bend and straighten while the palms slide toward one another along the counter."
+    },
+    "reason": "The specified palm contact points are fixed for the entire press."
+  },
+  {
+    "id": "T11",
+    "valid": {
+      "setupCue": "Sit facing a cable pulley with feet on the footplate and hands on a close grip handle. Start with arms straight.",
+      "executionCue": "Keep your hips in contact with the seat from start to finish. Pull the handle to your lower ribs, then let your arms reach forward.",
+      "jointAction": "The elbows flex and the pelvis stays on the seat as the handle approaches the ribs."
+    },
+    "invalid": {
+      "setupCue": "Sit facing a cable pulley with feet on the footplate and hands on a close grip handle. Start with arms straight.",
+      "executionCue": "Keep your hips in contact with the seat from start to finish. Pull the handle to your lower ribs, then let your arms reach forward.",
+      "jointAction": "The elbows flex and the pelvis lifts clear of the seat as the handle approaches the ribs."
+    },
+    "reason": "The pelvis cannot leave the seat during a pull that requires continuous seated contact."
+  },
+  {
+    "id": "T12",
+    "valid": {
+      "setupCue": "Stand with the balls of both feet on the lip of a step and the heels hanging freely below the edge. Rest fingertips on a railing.",
+      "executionCue": "Keep the forefeet planted as you lift the heels as high as possible. Pause up there, then let the heels descend below the edge.",
+      "jointAction": "At the top, body weight is supported through the forefeet and the heels are clear of the step."
+    },
+    "invalid": {
+      "setupCue": "Stand with the balls of both feet on the lip of a step and the heels hanging freely below the edge. Rest fingertips on a railing.",
+      "executionCue": "Keep the forefeet planted as you lift the heels as high as possible. Pause up there, then let the heels descend below the edge.",
+      "jointAction": "At the top, body weight is supported through the forefeet and the heels rest flat on the step."
+    },
+    "reason": "The heel is suspended beyond the step throughout the repetition and cannot bear weight on it at the peak."
+  },
+  {
+    "id": "T13",
+    "valid": {
+      "setupCue": "Kneel on hands and knees with the wrists below the shoulders and knees below the hips.",
+      "executionCue": "Reach your right arm ahead at shoulder height while stretching the left leg back to hip height. Balance on the remaining hand and knee until you return.",
+      "jointAction": "The left hand and right knee bear weight during the reach."
+    },
+    "invalid": {
+      "setupCue": "Kneel on hands and knees with the wrists below the shoulders and knees below the hips.",
+      "executionCue": "Reach your right arm ahead at shoulder height while stretching the left leg back to hip height. Balance on the remaining hand and knee until you return.",
+      "jointAction": "The right hand and left knee bear weight during the reach."
+    },
+    "reason": "The right hand and left knee are the raised limbs and cannot be the supporting contacts."
+  },
+  {
+    "id": "T14",
+    "valid": {
+      "setupCue": "Sit upright with the left forearm resting on a pad and a dumbbell in your right hand. Let the right arm hang at your side.",
+      "executionCue": "Keep the left forearm still on the pad and bring the weight up toward the right shoulder by bending the working elbow.",
+      "jointAction": "The right elbow flexes while the left forearm stays still."
+    },
+    "invalid": {
+      "setupCue": "Sit upright with the left forearm resting on a pad and a dumbbell in your right hand. Let the right arm hang at your side.",
+      "executionCue": "Keep the left forearm still on the pad and bring the weight up toward the right shoulder by bending the working elbow.",
+      "jointAction": "The left elbow flexes while the right forearm stays still."
+    },
+    "reason": "The right forearm moves the dumbbell. The left forearm is explicitly stationary."
+  },
+  {
+    "id": "T15",
+    "valid": {
+      "setupCue": "Stand on your right leg on a low step with the left foot hanging off the outside edge. Start with your right knee straight.",
+      "executionCue": "Keep the left leg straight as you bend the supporting leg to tap the left heel to the floor. Push back up through the right foot.",
+      "jointAction": "The right knee bends during the descent and straightens as you rise."
+    },
+    "invalid": {
+      "setupCue": "Stand on your right leg on a low step with the left foot hanging off the outside edge. Start with your right knee straight.",
+      "executionCue": "Keep the left leg straight as you bend the supporting leg to tap the left heel to the floor. Push back up through the right foot.",
+      "jointAction": "The left knee bends during the descent and straightens as you rise."
+    },
+    "reason": "The hanging left leg must stay straight while the supporting right knee flexes."
+  },
+  {
+    "id": "T16",
+    "valid": {
+      "setupCue": "Lie face up with knees bent and a separate sliding pad under each heel on a smooth floor. Keep the pelvis down.",
+      "executionCue": "Hold your right heel in place under the right knee. Slide the left heel away until the left knee is straight, then draw it back.",
+      "jointAction": "The left heel travels along the floor while the right heel remains stationary."
+    },
+    "invalid": {
+      "setupCue": "Lie face up with knees bent and a separate sliding pad under each heel on a smooth floor. Keep the pelvis down.",
+      "executionCue": "Hold your right heel in place under the right knee. Slide the left heel away until the left knee is straight, then draw it back.",
+      "jointAction": "The right heel travels along the floor while the left heel remains stationary."
+    },
+    "reason": "The sliding and stationary heels have been exchanged."
+  },
+  {
+    "id": "T17",
+    "valid": {
+      "setupCue": "Stand upright in front of a high pulley with a straight handle at the lower ribs and elbows bent. Pin your upper arms to your sides.",
+      "executionCue": "Press the handle toward the floor until the elbows straighten. Allow the handle to return to rib height.",
+      "jointAction": "The cable handle moves down during elbow extension."
+    },
+    "invalid": {
+      "setupCue": "Stand upright in front of a high pulley with a straight handle at the lower ribs and elbows bent. Pin your upper arms to your sides.",
+      "executionCue": "Press the handle toward the floor until the elbows straighten. Allow the handle to return to rib height.",
+      "jointAction": "The cable handle moves up during elbow extension."
+    },
+    "reason": "The handle goes from the ribs toward the floor during elbow extension."
+  },
+  {
+    "id": "T18",
+    "valid": {
+      "setupCue": "Stand holding a light plate against the front of your thighs with both hands. Keep the elbows straight.",
+      "executionCue": "Lift the plate in a forward arc to eye level. Control the return to the thighs.",
+      "jointAction": "On the return, the plate descends from eye height."
+    },
+    "invalid": {
+      "setupCue": "Stand holding a light plate against the front of your thighs with both hands. Keep the elbows straight.",
+      "executionCue": "Lift the plate in a forward arc to eye level. Control the return to the thighs.",
+      "jointAction": "On the return, the plate rises from eye height."
+    },
+    "reason": "The return starts at the eyes and finishes at the lower thigh position."
+  },
+  {
+    "id": "T19",
+    "valid": {
+      "setupCue": "Put a kettlebell on the floor between your feet. Hinge down and take the handle with both hands, keeping your arms long.",
+      "executionCue": "Drive through your feet to stand tall with the bell hanging at thigh level. Reverse the hinge and place it back on the ground.",
+      "jointAction": "The bell rises relative to the floor while the hips straighten."
+    },
+    "invalid": {
+      "setupCue": "Put a kettlebell on the floor between your feet. Hinge down and take the handle with both hands, keeping your arms long.",
+      "executionCue": "Drive through your feet to stand tall with the bell hanging at thigh level. Reverse the hinge and place it back on the ground.",
+      "jointAction": "The bell descends relative to the floor while the hips straighten."
+    },
+    "reason": "The implement begins on the floor and ends the standing stroke above the floor."
+  },
+  {
+    "id": "T20",
+    "valid": {
+      "setupCue": "Lie face up with a small ball squeezed between your ankles and both legs straight up over the hips.",
+      "executionCue": "Keep the knees straight and lower the ball until it hovers just above the mat. Return the feet to vertical.",
+      "jointAction": "As the feet return to vertical, the ball moves away from the mat."
+    },
+    "invalid": {
+      "setupCue": "Lie face up with a small ball squeezed between your ankles and both legs straight up over the hips.",
+      "executionCue": "Keep the knees straight and lower the ball until it hovers just above the mat. Return the feet to vertical.",
+      "jointAction": "As the feet return to vertical, the ball moves toward the mat."
+    },
+    "reason": "The ball is held between the ankles and must gain height on the return."
+  },
+  {
+    "id": "T21",
+    "valid": {
+      "setupCue": "Sit on the edge of a bench with both feet flat, a light weight in each hand and upper arms beside your ribs.",
+      "executionCue": "Stay seated for the full set. Keep your upper arms beside your ribs as you curl both weights to the shoulders and lower them without swinging the torso.",
+      "jointAction": "Both elbows flex while the body stays seated."
+    },
+    "invalid": {
+      "setupCue": "Sit on the edge of a bench with both feet flat, a light weight in each hand and upper arms beside your ribs.",
+      "executionCue": "Stay seated for the full set. Keep your upper arms beside your ribs as you curl both weights to the shoulders and lower them without swinging the torso.",
+      "jointAction": "Both elbows flex while the body rises to standing."
+    },
+    "reason": "Standing up during the curl violates the continuous seated position."
+  },
+  {
+    "id": "T22",
+    "valid": {
+      "setupCue": "Set a bench flat and lie face down on it with your chest and hips resting on the pad, arms hanging straight on either side with a light dumbbell in each hand.",
+      "executionCue": "Draw both elbows toward the ceiling, keeping the front of your torso against the pad. Lower the weights under control.",
+      "jointAction": "The elbows flex with the torso held prone throughout the row."
+    },
+    "invalid": {
+      "setupCue": "Set a bench flat and lie face down on it with your chest and hips resting on the pad, arms hanging straight on either side with a light dumbbell in each hand.",
+      "executionCue": "Draw both elbows toward the ceiling, keeping the front of your torso against the pad. Lower the weights under control.",
+      "jointAction": "The elbows flex with the torso held supine throughout the row."
+    },
+    "reason": "A face-down torso with the chest supported is prone. Supine would require turning onto the back."
+  },
+  {
+    "id": "T23",
+    "valid": {
+      "setupCue": "Stand at a wall, then slide down until the knees are bent to a right angle and your thighs are horizontal.",
+      "executionCue": "Hold this position for twenty seconds. Keep the thighs level and the knee angle unchanged until the timer ends.",
+      "jointAction": "During the timed hold the knees remain bent at a right angle."
+    },
+    "invalid": {
+      "setupCue": "Stand at a wall, then slide down until the knees are bent to a right angle and your thighs are horizontal.",
+      "executionCue": "Hold this position for twenty seconds. Keep the thighs level and the knee angle unchanged until the timer ends.",
+      "jointAction": "During the timed hold the knees gradually straighten to full extension."
+    },
+    "reason": "The knees cannot change angle during the fixed right-angle hold."
+  },
+  {
+    "id": "T24",
+    "valid": {
+      "setupCue": "Stand upright holding a resistance band between both hands at chest height with the arms straight ahead.",
+      "executionCue": "Keep the elbows locked straight as you stretch the band by taking your hands apart. Return the hands slowly toward one another.",
+      "jointAction": "The shoulders move while the elbows stay straight during the outward pull."
+    },
+    "invalid": {
+      "setupCue": "Stand upright holding a resistance band between both hands at chest height with the arms straight ahead.",
+      "executionCue": "Keep the elbows locked straight as you stretch the band by taking your hands apart. Return the hands slowly toward one another.",
+      "jointAction": "The shoulders move while the elbows bend to ninety degrees during the outward pull."
+    },
+    "reason": "Elbow flexion to a right angle contradicts the continuous straight-arm requirement."
+  }
+]

@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "hinged",
+    "elbows": "unknown",
+    "contacts": ["chest_pad", "foot_floor", "worn"],
+    "phases": [
+      {
+        "position": "hinged",
+        "elbows": "unknown",
+        "action": "lower",
+        "drivers": ["hamstring", "gluteal", "lower_back"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "raise",
+        "drivers": ["gluteal", "hamstring"],
+        "braces": ["abs", "obliques", "lower_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "unknown",
+    "contacts": ["foot_floor", "worn"],
+    "phases": [
+      {
+        "position": "split",
+        "elbows": "unknown",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal", "hamstring"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "raise",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["abs", "obliques", "calves"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "supine",
+    "elbows": "bent",
+    "contacts": ["bench", "foot_floor", "worn"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "flex",
+        "drivers": ["abs", "obliques"],
+        "braces": []
+      },
+      {
+        "position": "supine",
+        "elbows": "bent",
+        "action": "extend",
+        "drivers": ["abs", "obliques"],
+        "braces": []
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "unknown",
+    "contacts": ["foot_floor", "worn"],
+    "phases": [
+      {
+        "position": "squat",
+        "elbows": "unknown",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["abs", "obliques", "lower_back"]
+      },
+      {
+        "position": "standing",
+        "elbows": "unknown",
+        "action": "raise",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["abs", "obliques", "forearm"]
+      }
+    ]
+  }
+}

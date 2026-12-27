@@ -1,0 +1,235 @@
+{
+  "scope": "One-to-one likely movement aliases in all-comparison.json. Exact primary, accessory IDs and exercise type required. Different estimates and incomplete cues preclude automatic merging. This is a conservative sample, not a complete equivalence assessment.",
+  "completeCueCounts": {
+    "freshOnly": 105,
+    "previousOnly": 82
+  },
+  "pairs": [
+    {
+      "evidence": "Word order",
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "tracking": "WEIGHT",
+      "fresh": {
+        "id": "4e7b3645-f91d-53c9-bb44-a5dc5762ee80",
+        "name": "Single-Arm Cable Lat Pulldown",
+        "bodyWeightPercentage": null,
+        "setupCue": "Stand gripping the cable handle with one hand overhead and the pulley high.",
+        "executionCue": "Draw your elbow down toward your side, moving the load down, then return with control."
+      },
+      "previous": {
+        "id": "c67a3618-5dfc-50e2-bbc7-6248404624d7",
+        "name": "Cable Single-Arm Lat Pulldown",
+        "bodyWeightPercentage": null,
+        "setupCue": null,
+        "executionCue": null
+      }
+    },
+    {
+      "evidence": "Word order",
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "tracking": "WEIGHT",
+      "fresh": {
+        "id": "61b7297e-b202-5fe1-ad8b-5318e38c1601",
+        "name": "Single-Arm Cable Shoulder Press",
+        "bodyWeightPercentage": null,
+        "setupCue": "Stand gripping the cable handle with one hand at shoulder level and the pulley low.",
+        "executionCue": "Press overhead, moving the load up, then return with control."
+      },
+      "previous": {
+        "id": "91e7121c-480d-5a3f-866e-59453af15be3",
+        "name": "Cable Single-Arm Shoulder Press",
+        "bodyWeightPercentage": null,
+        "setupCue": "Stand side-on to cable, handle at shoulder height, split stance",
+        "executionCue": "Press handle overhead without leaning, keep ribs down"
+      }
+    },
+    {
+      "evidence": "Word order",
+      "primary": null,
+      "accessories": [
+        "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+      ],
+      "tracking": "BODY_WEIGHT",
+      "fresh": {
+        "id": "5e932479-5f0c-55dd-aeb2-cd97538e3a37",
+        "name": "Ab Wheel Standing Rollout",
+        "bodyWeightPercentage": 100.0,
+        "setupCue": "Stand with feet hip-width, hinge at hips, and place wheel under shoulders.",
+        "executionCue": "Roll forward from standing hinge while bracing trunk, then pull wheel back to hips."
+      },
+      "previous": {
+        "id": "33116b66-4239-5618-95fe-416c77711c7a",
+        "name": "Standing Ab Wheel Rollout",
+        "bodyWeightPercentage": 90.0,
+        "setupCue": null,
+        "executionCue": null
+      }
+    },
+    {
+      "evidence": "Same bike, different implement term",
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "tracking": "COUNTUP",
+      "fresh": {
+        "id": "bd3550ce-0851-539e-bed2-42c38ddf667c",
+        "name": "Stationary Bike Recovery Spin",
+        "bodyWeightPercentage": null,
+        "setupCue": "Set the saddle so the knee stays comfortable at the bottom of the stroke.",
+        "executionCue": "Turn the pedals steadily with easy resistance and relaxed shoulders."
+      },
+      "previous": {
+        "id": "907dcd5b-55b6-5a95-908d-798898b5921e",
+        "name": "Spin Bike Recovery Spin",
+        "bodyWeightPercentage": null,
+        "setupCue": null,
+        "executionCue": null
+      }
+    },
+    {
+      "evidence": "Same bike, different implement term",
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "tracking": "COUNTUP",
+      "fresh": {
+        "id": "49d79c6c-3824-52dc-a3ef-1eda472054af",
+        "name": "Stationary Bike Standing Climb",
+        "bodyWeightPercentage": null,
+        "setupCue": "Stand tall on spin bike with hands light on bars and hips over pedals.",
+        "executionCue": "Drive pedals with legs, keep torso quiet, and let heels drop through the stroke."
+      },
+      "previous": {
+        "id": "73b752ed-7909-5b40-be5c-3f6d185ff8e2",
+        "name": "Spin Bike Standing Climb",
+        "bodyWeightPercentage": null,
+        "setupCue": null,
+        "executionCue": null
+      }
+    },
+    {
+      "evidence": "Same bike, different implement term",
+      "primary": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "accessories": [],
+      "tracking": "COUNTUP",
+      "fresh": {
+        "id": "5be70da4-e261-58ea-8a32-1049183c9e08",
+        "name": "Stationary Bike Steady-State Ride",
+        "bodyWeightPercentage": null,
+        "setupCue": "Set saddle height so knee stays slightly bent at bottom of pedal stroke.",
+        "executionCue": "Pedal smoothly with steady cadence and light, relaxed hands on the bars."
+      },
+      "previous": {
+        "id": "eb8fdb4d-6824-521c-8f92-34f49048c596",
+        "name": "Spin Bike Steady-State Ride",
+        "bodyWeightPercentage": null,
+        "setupCue": null,
+        "executionCue": null
+      }
+    },
+    {
+      "evidence": "Spelling",
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "tracking": "WEIGHT",
+      "fresh": {
+        "id": "e9277880-a4a2-59dc-8a30-2a031c2d6229",
+        "name": "Cable Romainian Deadlift",
+        "bodyWeightPercentage": null,
+        "setupCue": null,
+        "executionCue": null
+      },
+      "previous": {
+        "id": "d565fbff-203e-57a6-95e7-fc6f62c5d14d",
+        "name": "Cable Romanian Deadlift",
+        "bodyWeightPercentage": null,
+        "setupCue": null,
+        "executionCue": null
+      }
+    },
+    {
+      "evidence": "Fresh cues or accessory clarify omitted descriptor",
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "tracking": "WEIGHT",
+      "fresh": {
+        "id": "ee6bffe8-d7cb-5a66-831a-c0517e2e7db8",
+        "name": "Single-Arm Cable Row",
+        "bodyWeightPercentage": null,
+        "setupCue": "Stand gripping the cable handle with one hand with arm reaching forward and the pulley in front.",
+        "executionCue": "Draw your elbow back toward your ribs, moving the load back, then return with control."
+      },
+      "previous": {
+        "id": "8ead94a9-8eae-5319-a3ac-050e1a6c0210",
+        "name": "Cable Standing Single-Arm Row",
+        "bodyWeightPercentage": null,
+        "setupCue": null,
+        "executionCue": null
+      }
+    },
+    {
+      "evidence": "Fresh cues or accessory clarify omitted descriptor",
+      "primary": null,
+      "accessories": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "tracking": "BODY_WEIGHT",
+      "fresh": {
+        "id": "cc90e933-6659-5045-9196-b5a06f781b47",
+        "name": "Bench Step-Up",
+        "bodyWeightPercentage": 100.0,
+        "setupCue": "Place whole foot on bench with knee aligned over toes",
+        "executionCue": "Drive through the lead foot and stand tall without pushing off the trailing leg"
+      },
+      "previous": {
+        "id": "e6f75beb-edb8-52c4-b4fd-b4f8e21f57fc",
+        "name": "Step-Up",
+        "bodyWeightPercentage": 80.0,
+        "setupCue": null,
+        "executionCue": null
+      }
+    },
+    {
+      "evidence": "Fresh cues or accessory clarify omitted descriptor",
+      "primary": null,
+      "accessories": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "tracking": "BODY_WEIGHT",
+      "fresh": {
+        "id": "a01f6ea6-72fe-5e2c-8389-c55bffe3a808",
+        "name": "Hanging Scapular Pull-Up",
+        "bodyWeightPercentage": 35.0,
+        "setupCue": "Hang from the bar with arms straight and shoulders relaxed",
+        "executionCue": "Pull the shoulder blades down without bending the elbows much"
+      },
+      "previous": {
+        "id": "bdc1ea76-5bb8-5893-be21-b2ce7882bd69",
+        "name": "Scapular Pull-Up",
+        "bodyWeightPercentage": 25.0,
+        "setupCue": null,
+        "executionCue": null
+      }
+    },
+    {
+      "evidence": "Torso and trunk describe the same rotation in both sets of cues",
+      "primary": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "accessories": [],
+      "tracking": "WEIGHT",
+      "fresh": {
+        "id": "9b1d38d0-44f5-539b-8241-b0d3f64bf278",
+        "name": "Cable Trunk Rotation",
+        "bodyWeightPercentage": null,
+        "setupCue": "Stand tall with torso neutral and pulley at chest height to your left. Hold the handle in your left hand at arm's length straight ahead with the cable taut.",
+        "executionCue": "Keep hips square. Rotate your trunk slightly right to move the load right at chest height, then return slowly to neutral without bending your elbows."
+      },
+      "previous": {
+        "id": "07818f3f-cc38-5fcb-a8ab-d7a7b2badc35",
+        "name": "Cable Standing Torso Rotation",
+        "bodyWeightPercentage": null,
+        "setupCue": "Stand perpendicular to cable, handle at chest, feet planted",
+        "executionCue": "Rotate torso away from anchor, keep hips facing forward"
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Weighted Vest Kneeling Hip Extension",
+    "before": "REVIEW",
+    "after": "PASS",
+    "originalErrors": [
+      "contact: expected torso, observed body"
+    ],
+    "resolvedContact": "torso"
+  },
+  {
+    "name": "Weighted Vest Kneeling Ab Wheel Plank",
+    "before": "REVIEW",
+    "after": "PASS",
+    "originalErrors": [
+      "contact: expected torso, observed body"
+    ],
+    "resolvedContact": "torso"
+  },
+  {
+    "name": "Weighted Vest Romanian Deadlift",
+    "before": "REVIEW",
+    "after": "PASS",
+    "originalErrors": [
+      "contact: expected torso, observed body"
+    ],
+    "resolvedContact": "torso"
+  },
+  {
+    "name": "Weighted Vest Standing Calf Raise",
+    "before": "REVIEW",
+    "after": "PASS",
+    "originalErrors": [
+      "contact: expected torso, observed body"
+    ],
+    "resolvedContact": "torso"
+  },
+  {
+    "name": "Stationary Bike Pedaling",
+    "before": "REVIEW",
+    "after": "PASS",
+    "originalErrors": [
+      "Phase 1, knee: Unexpected pivot on a non-hinge action"
+    ],
+    "resolvedContact": null
+  },
+  {
+    "name": "Stationary Bike Pedaling",
+    "before": "REVIEW",
+    "after": "PASS",
+    "originalErrors": [
+      "Phase 1, knee: Unexpected pivot on a non-hinge action"
+    ],
+    "resolvedContact": null
+  }
+]

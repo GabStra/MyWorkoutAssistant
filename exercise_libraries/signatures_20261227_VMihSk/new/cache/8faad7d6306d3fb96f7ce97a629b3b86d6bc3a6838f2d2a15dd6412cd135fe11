@@ -1,0 +1,100 @@
+{
+  "M0": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["cable_grip", "foot_floor"],
+    "phases": [
+      {
+        "position": "hinged",
+        "elbows": "straight",
+        "action": "other",
+        "drivers": ["lower_back", "gluteal", "hamstring"],
+        "braces": ["abs"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["gluteal", "hamstring", "lower_back"],
+        "braces": ["abs"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["rope", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["abs"]
+      },
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "hold",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["abs"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["abs"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "standing",
+    "elbows": "bent",
+    "contacts": ["cable_grip", "foot_floor"],
+    "phases": [
+      {
+        "position": "hinged",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["triceps"],
+        "braces": ["abs", "deltoids"]
+      },
+      {
+        "position": "hinged",
+        "elbows": "straight",
+        "action": "hold",
+        "drivers": ["triceps"],
+        "braces": ["abs", "deltoids"]
+      },
+      {
+        "position": "hinged",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["triceps"],
+        "braces": ["abs", "deltoids"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["cable_grip", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "rotate",
+        "drivers": ["obliques", "abs"],
+        "braces": ["lower_back"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "rotate",
+        "drivers": ["obliques", "abs"],
+        "braces": ["lower_back"]
+      }
+    ]
+  }
+}

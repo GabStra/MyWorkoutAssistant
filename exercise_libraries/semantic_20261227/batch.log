@@ -1,0 +1,9 @@
+73 73 73
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 20731.44it/s]
+18 issue PASS REVIEW ['Shoulder extension conflicts with pressing away from the chest in this position.']
+23 issue PASS REVIEW ['The recorded horizontal press conflicts with a pull toward the body against a front anchor.']
+32 issue PASS REVIEW ['One non-shared hand load cannot supply simultaneous resistance to both working arms.']
+5 issue PASS REVIEW ['The horizontal face-down hold resists trunk extension under gravity, not flexion.']
+65 issue PASS REVIEW ['The rolling support requires resisting trunk sag, but the joint description prescribes spinal extension.']
+67 issue PASS REVIEW ['Only trunk muscles are primary targets for a loaded hip action. Verify the prime mover.']
+70 issue REVIEW REVIEW ['The named support is only a location in the setup. Verify which contact bears load.']

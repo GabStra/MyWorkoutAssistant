@@ -1,0 +1,681 @@
+[
+  {
+    "n": 93,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One weight held in both hands for elbow extension overhead.",
+    "duplicateOf": null
+  },
+  {
+    "n": 144,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two hands share one weight for the fixed-elbow shoulder arc on a flat bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 184,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One side load resists returning the trunk upright from a lateral bend.",
+    "duplicateOf": null
+  },
+  {
+    "n": 239,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Front-leg split squat followed by a one-handed curl matches both actions.",
+    "duplicateOf": null
+  },
+  {
+    "n": 235,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "The title says squat alone, but execution and joint action add a biceps curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 268,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A one-handed press follows a two-legged squat as named.",
+    "duplicateOf": null
+  },
+  {
+    "n": 24,
+    "verdict": "issue",
+    "category": "mechanics",
+    "reason": "Execution reverses at the lunge and skips standing, which the joint action requires.",
+    "duplicateOf": null
+  },
+  {
+    "n": 66,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Chest-held weight and bilateral hip and knee motion fit a goblet squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 52,
+    "verdict": "uncertain",
+    "category": "equipment",
+    "reason": "Both hands must meet on one weight in front of the prone chest. Bench clearance and hand position are unspecified.",
+    "duplicateOf": null
+  },
+  {
+    "n": 128,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One-arm chest press with anti-rotation on the linked flat bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 270,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Supinated single-hand elbow flexion targets the biceps.",
+    "duplicateOf": null
+  },
+  {
+    "n": 178,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Floor contact limits the single-arm chest press as described.",
+    "duplicateOf": null
+  },
+  {
+    "n": 200,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One arm sweeps inward over the chest from the floor with a soft elbow.",
+    "duplicateOf": null
+  },
+  {
+    "n": 205,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Neutral grip and fixed upper arm distinguish this single-arm curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 151,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hollow trunk hold adds abdominal work to a one-arm floor press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 230,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "A hanging arm on a reclined backrest places the shoulder in extension relative to the torso, but joint action specifies flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 171,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Prone incline support and a one-arm pull toward the hip fit the row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 2,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Side-lying with a pinned bent elbow permits gravity-resisted external rotation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 180,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Incline chest support distinguishes this reverse fly from a standing hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 282,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One-arm overhead press with trunk bracing matches the setup.",
+    "duplicateOf": null
+  },
+  {
+    "n": 98,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "Setup requires sitting at a preacher pad. The linked adjustable bench declares no preacher pad.",
+    "duplicateOf": null
+  },
+  {
+    "n": 41,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Setup explicitly requires a flat bench while bench metadata specifies incline.",
+    "duplicateOf": null
+  },
+  {
+    "n": 162,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Standing hinge with one arm sweeping outward targets the rear deltoid.",
+    "duplicateOf": null
+  },
+  {
+    "n": 147,
+    "verdict": "issue",
+    "category": "identity",
+    "reason": "Execution and joint action add a shrug to the named Romanian deadlift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 56,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hand and knee support on the linked bench permit a unilateral row.",
+    "duplicateOf": null
+  },
+  {
+    "n": 255,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One overhead weight and seated elbow extension match the linked bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 29,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One loaded shoulder elevates against gravity.",
+    "duplicateOf": null
+  },
+  {
+    "n": 71,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One hand carries the load while both ankles plantarflex.",
+    "duplicateOf": null
+  },
+  {
+    "n": 213,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A fixed upper arm alongside the hinged torso allows elbow extension against gravity.",
+    "duplicateOf": null
+  },
+  {
+    "n": 176,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The setup requires a decline bench with secured feet. The linked bench lists flat and incline only.",
+    "duplicateOf": null
+  },
+  {
+    "n": 44,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Level pronated forearm permits loaded wrist extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 204,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One-arm chest press uses the linked inclined backrest.",
+    "duplicateOf": null
+  },
+  {
+    "n": 256,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Rear foot is elevated on the linked bench with one external weight.",
+    "duplicateOf": null
+  },
+  {
+    "n": 117,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A single implement can be gripped in one hand for the floor pull.",
+    "duplicateOf": null
+  },
+  {
+    "n": 142,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Opposite-hand loading and a bench step match the unilateral ascent.",
+    "duplicateOf": null
+  },
+  {
+    "n": 54,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One straight arm raises the load forward by shoulder flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 88,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Upper back on bench and one load across hips resist bilateral hip extension.",
+    "duplicateOf": null
+  },
+  {
+    "n": 112,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The lateral shift is frontal, but joint action incorrectly puts knee and hip flexion in the frontal plane.",
+    "duplicateOf": null
+  },
+  {
+    "n": 70,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One arm abducts to shoulder height with a steady trunk.",
+    "duplicateOf": null
+  },
+  {
+    "n": 279,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One carried weight accompanies the backward step and front-leg drive.",
+    "duplicateOf": null
+  },
+  {
+    "n": 95,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bilateral soft-knee hinge uses one weight and ends at standing.",
+    "duplicateOf": null
+  },
+  {
+    "n": 27,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Single-leg hinge transitions into a step onto the linked bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 139,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "One planted foot and a hip load distinguish the unilateral thrust.",
+    "duplicateOf": null
+  },
+  {
+    "n": 223,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Fixed split stance and chest load permit a front-leg squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 198,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Opposite-hand loading and a free trailing leg distinguish the single-leg hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 121,
+    "verdict": "uncertain",
+    "category": "tracking",
+    "reason": "The squat moves body mass, vest and dumbbell. How BODY_WEIGHT accounts for both independent loads is unspecified.",
+    "duplicateOf": null
+  },
+  {
+    "n": 64,
+    "verdict": "issue",
+    "category": "tracking",
+    "reason": "The upright press moves the dumbbell overhead while the torso and vest remain still. Tracking counts 60% of body weight.",
+    "duplicateOf": null
+  },
+  {
+    "n": 26,
+    "verdict": "issue",
+    "category": "tracking",
+    "reason": "The supported row lifts the dumbbell while the trunk stays still. Tracking counts 50% of body weight and setup omits the vest.",
+    "duplicateOf": null
+  },
+  {
+    "n": 254,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Flat bench supports a bilateral dumbbell chest press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 97,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two weights move toward the ribs while the trunk holds a hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 155,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both palms face forward during paired elbow flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 6,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Rear foot uses the linked bench with one weight at each side.",
+    "duplicateOf": null
+  },
+  {
+    "n": 173,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both heels rise under two side-held loads.",
+    "duplicateOf": null
+  },
+  {
+    "n": 153,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Diagonal crossing step distinguishes the curtsy lunge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 263,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Hip and knee flexion with weights beside the legs permits a conventional dumbbell deadlift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 19,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Timed walking with one weight per hand fits a loaded carry.",
+    "duplicateOf": null
+  },
+  {
+    "n": 217,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Floor limits both elbows during the paired press.",
+    "duplicateOf": null
+  },
+  {
+    "n": 258,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Soft-elbow arcs over the chest match a bilateral bench fly.",
+    "duplicateOf": null
+  },
+  {
+    "n": 65,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both shoulders flex forward with a weight in each hand.",
+    "duplicateOf": null
+  },
+  {
+    "n": 13,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two shoulder-racked weights resist the front squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 34,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Shoulder-level loading distinguishes this hinge from a hanging-weight deadlift.",
+    "duplicateOf": null
+  },
+  {
+    "n": 280,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two neutral grips and stationary upper arms match the hammer curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 22,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same paired thigh-level start, soft knees, hips back and return as the Romanian deadlift in 48.",
+    "duplicateOf": 48
+  },
+  {
+    "n": 60,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both arms curl from an inclined seated position with the specified slight forward elbow placement.",
+    "duplicateOf": null
+  },
+  {
+    "n": 146,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Paired soft-elbow fly uses an inclined backrest.",
+    "duplicateOf": null
+  },
+  {
+    "n": 237,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "Preparation specifies a rack, but the only linked accessory and the entire setup describe an incline bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 76,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Side step and bent leading knee fit a paired lateral lunge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 74,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both arms abduct to shoulder level with soft elbows.",
+    "duplicateOf": null
+  },
+  {
+    "n": 107,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Standing bilateral press starts at the shoulders without a leg drive.",
+    "duplicateOf": null
+  },
+  {
+    "n": 201,
+    "verdict": "issue",
+    "category": "metadata",
+    "reason": "The dip and explosive leg drive define the push press, yet neither muscle list includes the quadriceps or glutes.",
+    "duplicateOf": null
+  },
+  {
+    "n": 8,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bent-over paired horizontal abduction targets the rear deltoids.",
+    "duplicateOf": null
+  },
+  {
+    "n": 18,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Pronated palms distinguish the paired reverse curl.",
+    "duplicateOf": null
+  },
+  {
+    "n": 241,
+    "verdict": "issue",
+    "category": "duplicate",
+    "reason": "Same hinged trunk, hanging pair and elbow-led outward sweep as the rear delt fly in 8.",
+    "duplicateOf": 8
+  },
+  {
+    "n": 150,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two side loads accompany a backward lunge with a front-leg return.",
+    "duplicateOf": null
+  },
+  {
+    "n": 48,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Paired weights descend along the thighs with soft knees and a neutral spine.",
+    "duplicateOf": null
+  },
+  {
+    "n": 193,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Bilateral hinge ends in a separate scapular elevation as named.",
+    "duplicateOf": null
+  },
+  {
+    "n": 174,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Standing elbow flexion follows the paired soft-knee hinge.",
+    "duplicateOf": null
+  },
+  {
+    "n": 104,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two side-held loads resist shoulder elevation.",
+    "duplicateOf": null
+  },
+  {
+    "n": 169,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Flat bench and fixed upper arms allow paired elbow extension toward lockout.",
+    "duplicateOf": null
+  },
+  {
+    "n": 53,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Stationary split stance and two side loads match the named squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 290,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A front-leg squat precedes a bilateral shrug with the pair.",
+    "duplicateOf": null
+  },
+  {
+    "n": 260,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Paired elbow flexion follows the split squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 253,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both shoulder-held weights press overhead after a split squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 57,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both shoulders elevate after the two-legged squat.",
+    "duplicateOf": null
+  },
+  {
+    "n": 75,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both weights travel up with the bench step and controlled descent.",
+    "duplicateOf": null
+  },
+  {
+    "n": 11,
+    "verdict": "issue",
+    "category": "equipment",
+    "reason": "The selected pair requires two dumbbells, but setup specifies one between the legs.",
+    "duplicateOf": null
+  },
+  {
+    "n": 148,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A continuous squat-to-press drive with two weights fits a thruster.",
+    "duplicateOf": null
+  },
+  {
+    "n": 141,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two bent elbows extend alongside a hinged trunk.",
+    "duplicateOf": null
+  },
+  {
+    "n": 80,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Alternating forward lunges with two loads produce walking progression.",
+    "duplicateOf": null
+  },
+  {
+    "n": 191,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "The bench supports both supinated forearms with wrists free to flex.",
+    "duplicateOf": null
+  },
+  {
+    "n": 45,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Two arms raise forward from a seated incline position.",
+    "duplicateOf": null
+  },
+  {
+    "n": 264,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Paired elbow extension starts overhead with the upper arms fixed.",
+    "duplicateOf": null
+  },
+  {
+    "n": 63,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Horizontal palms-up forearms allow wrist curls while seated on the incline bench.",
+    "duplicateOf": null
+  },
+  {
+    "n": 133,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Both arms press up and inward from an inclined backrest.",
+    "duplicateOf": null
+  },
+  {
+    "n": 106,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Prone flat support allows paired straight-arm scapular retraction.",
+    "duplicateOf": null
+  },
+  {
+    "n": 120,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "Incline chest support permits paired scapular retraction without elbow flexion.",
+    "duplicateOf": null
+  },
+  {
+    "n": 9,
+    "verdict": "ok",
+    "category": "none",
+    "reason": "A flat bench provides a seat for a two-weight overhead press.",
+    "duplicateOf": null
+  }
+]

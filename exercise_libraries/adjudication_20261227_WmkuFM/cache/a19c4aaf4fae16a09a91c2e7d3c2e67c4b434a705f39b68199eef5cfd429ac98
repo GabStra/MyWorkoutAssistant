@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "compatible",
+    "left": "Stationary Bike Steady-State Ride",
+    "right": "Set saddle and handlebars for neutral spine and relaxed arms.",
+    "reason": "The left only labels the demand 'unsupported_trunk'; the right says arms are relaxed and the spine neutral, not that the trunk is load-bearing or unsupported. No literal contradiction follows."
+  }
+}

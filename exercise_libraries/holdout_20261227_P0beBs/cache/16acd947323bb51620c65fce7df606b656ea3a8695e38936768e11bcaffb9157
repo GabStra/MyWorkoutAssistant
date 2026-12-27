@@ -1,0 +1,95 @@
+{
+  "fields": {
+    "segment": "whole_body",
+    "joint": "shoulder",
+    "axis": "vertical",
+    "mode": "brace",
+    "resistance": "body",
+    "anchor": "unknown",
+    "support": "suspension",
+    "working": "stationary",
+    "contact": "none",
+    "timing": "same_phase",
+    "torso": "free"
+  },
+  "slots": {
+    "M0": {
+    "segment": "upper_arm",
+    "joint": "shoulder",
+    "axis": "vertical",
+    "mode": "brace",
+    "resistance": "body",
+    "anchor": "unknown",
+    "support": "suspension",
+    "working": "stationary",
+    "contact": "none",
+    "timing": "same_phase",
+    "torso": "free"
+    },
+    "M1": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "floor",
+    "working": "lift",
+    "contact": "none",
+    "timing": "same_phase",
+    "torso": "free"
+    },
+    "M2": {
+    "segment": "trunk",
+    "joint": "hip",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "floor",
+    "working": "lift",
+    "contact": "none",
+    "timing": "same_phase",
+    "torso": "free"
+    },
+    "M3": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "body",
+    "anchor": "unknown",
+    "support": "implement",
+    "working": "stationary",
+    "contact": "none",
+    "timing": "same_phase",
+    "torso": "free"
+    },
+    "M4": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "body",
+    "anchor": "unknown",
+    "support": "implement",
+    "working": "stationary",
+    "contact": "none",
+    "timing": "same_phase",
+    "torso": "free"
+    },
+    "M5": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "horizontal",
+    "mode": "compound",
+    "resistance": "body",
+    "anchor": "unknown",
+    "support": "implement",
+    "working": "stationary",
+    "contact": "none",
+    "timing": "same_phase",
+    "torso": "changing"
+    }
+  }
+}

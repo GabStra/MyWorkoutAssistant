@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "family": "Scapular elevation",
+    "patterns": ["isolation"],
+    "focus": ["traps"],
+    "laterality": "unilateral",
+    "planes": ["frontal"],
+    "setupCue": "Sit on a flat bench gripping the cable handle with one hand and the pulley low.",
+    "executionCue": "Lift your shoulder toward your ears, moving the load up, then return with control.",
+    "jointAction": "Scapula elevation.",
+    "commonMistake": "Shrugging with the elbow or trunk instead of isolating scapular elevation.",
+    "progression": ["load", "reps", "range_of_motion"]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "different",
+    "left": "Support on the rings with arms locked and the weight vest secure before lowering.",
+    "right": "Set the rings low, place hands on them, and brace the body in a rigid plank with the vest secure.",
+    "reason": "Left starts from a locked-arm ring support; right starts from a plank position with hands on low rings, producing a different support position and pressing path."
+  }
+}

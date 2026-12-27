@@ -1,0 +1,226 @@
+[
+  {
+    "id": "I01",
+    "valid": {
+      "setupCue": "Sit with your right elbow resting on the inside of your thigh and a dumbbell in the right hand. Let your forearm hang down.",
+      "executionCue": "Curl the weight up toward the right shoulder, then lower it until the arm is long again.",
+      "jointAction": "The right elbow flexes as the weight rises and extends as it descends."
+    },
+    "invalid": {
+      "setupCue": "Sit with your right elbow resting on the inside of your thigh and a dumbbell in the right hand. Let your forearm hang down.",
+      "executionCue": "Curl the weight up toward the right shoulder, then lower it until the arm is long again.",
+      "jointAction": "The right elbow extends as the weight rises and flexes as it descends."
+    },
+    "reason": "Bringing the weight to the shoulder with the elbow planted requires elbow flexion during the lift."
+  },
+  {
+    "id": "I02",
+    "valid": {
+      "setupCue": "Stand with your feet apart and the cable handle in your left hand. Keep the left upper arm against your side, elbow bent.",
+      "executionCue": "Push the handle toward the floor until the left arm is straight. Allow the forearm to rise again.",
+      "jointAction": "The left elbow straightens on the downward stroke and bends on the way up."
+    },
+    "invalid": {
+      "setupCue": "Stand with your feet apart and the cable handle in your left hand. Keep the left upper arm against your side, elbow bent.",
+      "executionCue": "Push the handle toward the floor until the left arm is straight. Allow the forearm to rise again.",
+      "jointAction": "The left elbow bends on the downward stroke and straightens on the way up."
+    },
+    "reason": "The straight arm at the bottom of the downward stroke requires elbow extension on that stroke."
+  },
+  {
+    "id": "I03",
+    "valid": {
+      "setupCue": "Stand upright with a light weight against the outside of each thigh, palms facing inward.",
+      "executionCue": "Lift both arms directly out to the sides until the hands reach shoulder level. Lower along the same arc.",
+      "jointAction": "Both shoulders abduct during the lift and adduct on the return."
+    },
+    "invalid": {
+      "setupCue": "Stand upright with a light weight against the outside of each thigh, palms facing inward.",
+      "executionCue": "Lift both arms directly out to the sides until the hands reach shoulder level. Lower along the same arc.",
+      "jointAction": "Both shoulders adduct during the lift and abduct on the return."
+    },
+    "reason": "A lateral lift from the sides takes the arms away from the torso during ascent."
+  },
+  {
+    "id": "I04",
+    "valid": {
+      "setupCue": "Lie face up with both knees bent and your heels planted on the floor. Rest your arms at your sides.",
+      "executionCue": "Drive through the heels to raise the pelvis until the hips are straight. Lower your pelvis to the mat.",
+      "jointAction": "The hips extend as the pelvis rises and flex on the way down."
+    },
+    "invalid": {
+      "setupCue": "Lie face up with both knees bent and your heels planted on the floor. Rest your arms at your sides.",
+      "executionCue": "Drive through the heels to raise the pelvis until the hips are straight. Lower your pelvis to the mat.",
+      "jointAction": "The hips flex as the pelvis rises and extend on the way down."
+    },
+    "reason": "The hips move from bent to straight on the rise, so that phase must involve extension."
+  },
+  {
+    "id": "I05",
+    "valid": {
+      "setupCue": "Sit on a high bench with both lower legs hanging vertically and a cuff weight on your left ankle.",
+      "executionCue": "Straighten the left leg until the shin is horizontal, then bend it back. Keep the right leg hanging still.",
+      "jointAction": "The left knee extends and then flexes while the right knee stays fixed."
+    },
+    "invalid": {
+      "setupCue": "Sit on a high bench with both lower legs hanging vertically and a cuff weight on your left ankle.",
+      "executionCue": "Straighten the left leg until the shin is horizontal, then bend it back. Keep the right leg hanging still.",
+      "jointAction": "The right knee extends and then flexes while the left knee stays fixed."
+    },
+    "reason": "The execution fixes the right leg and moves the left, while the joint statement reverses those roles."
+  },
+  {
+    "id": "I06",
+    "valid": {
+      "setupCue": "Start on all fours, with palms under the shoulders and knees below the hips.",
+      "executionCue": "Reach the right arm ahead and the left leg behind you together. Keep the left palm and right knee on the mat until you return.",
+      "jointAction": "The right shoulder flexes and the left hip extends during the reach."
+    },
+    "invalid": {
+      "setupCue": "Start on all fours, with palms under the shoulders and knees below the hips.",
+      "executionCue": "Reach the right arm ahead and the left leg behind you together. Keep the right palm and left knee on the mat until you return.",
+      "jointAction": "The right shoulder flexes and the left hip extends during the reach."
+    },
+    "reason": "The reaching arm and extending leg cannot simultaneously maintain their original palm and knee contacts."
+  },
+  {
+    "id": "I07",
+    "valid": {
+      "setupCue": "Hang below a fixed overhead bar with an overhand grip, elbows straight and feet clear of the ground.",
+      "executionCue": "Keep both hands wrapped around the same spots on the bar for the entire repetition. Pull your chest up to the bar and lower slowly.",
+      "jointAction": "Elbows bend during ascent as the hands remain stationary relative to the floor."
+    },
+    "invalid": {
+      "setupCue": "Hang below a fixed overhead bar with an overhand grip, elbows straight and feet clear of the ground.",
+      "executionCue": "Keep both hands wrapped around the same spots on the bar for the entire repetition. Pull your chest up to the bar and lower slowly.",
+      "jointAction": "Elbows bend during ascent as the hands travel upward relative to the floor."
+    },
+    "reason": "Hands gripping fixed points on a stationary bar cannot move upward relative to the floor."
+  },
+  {
+    "id": "I08",
+    "valid": {
+      "setupCue": "Face a wall with your palms at shoulder height and your body in a straight line from head to heels.",
+      "executionCue": "Keep both hands flat against the wall throughout. Bend the elbows to bring the chest toward the wall, then push back.",
+      "jointAction": "During the push, the elbows extend and the palms stay against the wall."
+    },
+    "invalid": {
+      "setupCue": "Face a wall with your palms at shoulder height and your body in a straight line from head to heels.",
+      "executionCue": "Keep both hands flat against the wall throughout. Bend the elbows to bring the chest toward the wall, then push back.",
+      "jointAction": "During the push, the elbows extend and the palms lift clear of the wall."
+    },
+    "reason": "Lifting the palms off the wall during the push conflicts with continuous contact throughout the repetition."
+  },
+  {
+    "id": "I09",
+    "valid": {
+      "setupCue": "Stand upright holding a straight bar against the front of your thighs with a shoulder-width grip.",
+      "executionCue": "Fix your upper arms to your sides. Curl the bar up to your chest, then lower it to the thighs.",
+      "jointAction": "During the curl, both elbows bend and the bar moves upward relative to the floor."
+    },
+    "invalid": {
+      "setupCue": "Stand upright holding a straight bar against the front of your thighs with a shoulder-width grip.",
+      "executionCue": "Fix your upper arms to your sides. Curl the bar up to your chest, then lower it to the thighs.",
+      "jointAction": "During the curl, both elbows bend and the bar moves downward relative to the floor."
+    },
+    "reason": "The bar travels from thigh to chest height on the curl, which is upward relative to the floor."
+  },
+  {
+    "id": "I10",
+    "valid": {
+      "setupCue": "Sit tall on a bench with one light dumbbell at each shoulder, forearms vertical.",
+      "executionCue": "Press both dumbbells vertically until they are over your head and bring them back to shoulder level.",
+      "jointAction": "On the return, the elbows bend as both dumbbells descend toward the shoulders."
+    },
+    "invalid": {
+      "setupCue": "Sit tall on a bench with one light dumbbell at each shoulder, forearms vertical.",
+      "executionCue": "Press both dumbbells vertically until they are over your head and bring them back to shoulder level.",
+      "jointAction": "On the return, the elbows bend as both dumbbells rise away from the shoulders."
+    },
+    "reason": "The stated return from overhead to shoulder level requires downward travel."
+  },
+  {
+    "id": "I11",
+    "valid": {
+      "setupCue": "Lie on your right side with your legs straight and stacked, head resting on your lower arm.",
+      "executionCue": "Keeping the bottom leg still, lift the upper leg straight toward the ceiling. Bring the ankles together again.",
+      "jointAction": "During the lift the left hip abducts while the right leg stays on the mat."
+    },
+    "invalid": {
+      "setupCue": "Lie on your right side with your legs straight and stacked, head resting on your lower arm.",
+      "executionCue": "Keeping the bottom leg still, lift the upper leg straight toward the ceiling. Bring the ankles together again.",
+      "jointAction": "During the lift the right hip abducts while the left leg stays on the mat."
+    },
+    "reason": "On the right side the left leg is the upper moving leg and the right leg remains below it."
+  },
+  {
+    "id": "I12",
+    "valid": {
+      "setupCue": "Sit on a bench and support the right forearm palm up along your thigh, hand beyond the knee. Hold a light dumbbell.",
+      "executionCue": "Keep the forearm flat on the thigh. Curl the palm toward the inside of the forearm, then let the hand drop back down.",
+      "jointAction": "The wrist flexes on the curl while the elbow angle remains constant."
+    },
+    "invalid": {
+      "setupCue": "Sit on a bench and support the right forearm palm up along your thigh, hand beyond the knee. Hold a light dumbbell.",
+      "executionCue": "Keep the forearm flat on the thigh. Curl the palm toward the inside of the forearm, then let the hand drop back down.",
+      "jointAction": "The wrist extends on the curl while the elbow angle remains constant."
+    },
+    "reason": "Bringing the palm toward the inner forearm is wrist flexion, opposite to the altered joint claim."
+  },
+  {
+    "id": "I13",
+    "valid": {
+      "setupCue": "Stand beside a rail, touching it lightly for balance. Place both feet flat on the floor.",
+      "executionCue": "Rise onto the balls of your feet, lifting both heels. Pause at the top, then lower the heels back down.",
+      "jointAction": "At the top, the ankles hold plantar flexion with both heels off the floor."
+    },
+    "invalid": {
+      "setupCue": "Stand beside a rail, touching it lightly for balance. Place both feet flat on the floor.",
+      "executionCue": "Rise onto the balls of your feet, lifting both heels. Pause at the top, then lower the heels back down.",
+      "jointAction": "At the top, the ankles hold plantar flexion with both heels pressed against the floor."
+    },
+    "reason": "At the top the heels cannot be lifted and pressed against the floor simultaneously."
+  },
+  {
+    "id": "I14",
+    "valid": {
+      "setupCue": "Lie face up on a mat with the arms pointing straight toward the ceiling and the thighs vertical, knees bent.",
+      "executionCue": "Maintain continuous contact between your lower back and the mat while you lower one heel to tap the floor and return it.",
+      "jointAction": "The hip extends as the heel descends and the lower back remains against the mat."
+    },
+    "invalid": {
+      "setupCue": "Lie face up on a mat with the arms pointing straight toward the ceiling and the thighs vertical, knees bent.",
+      "executionCue": "Maintain continuous contact between your lower back and the mat while you lower one heel to tap the floor and return it.",
+      "jointAction": "The hip extends as the heel descends and the lower back arches away from the mat."
+    },
+    "reason": "Lifting the lower back during the descent breaks the prescribed continuous lumbar contact."
+  },
+  {
+    "id": "I15",
+    "valid": {
+      "setupCue": "Stand with your back against a wall and slide down to a seated position with both knees bent to a right angle.",
+      "executionCue": "Hold this position for twenty seconds, keeping the knees at the same angle and the hips at the same height.",
+      "jointAction": "During the timed hold the knees remain at ninety degrees."
+    },
+    "invalid": {
+      "setupCue": "Stand with your back against a wall and slide down to a seated position with both knees bent to a right angle.",
+      "executionCue": "Hold this position for twenty seconds, keeping the knees at the same angle and the hips at the same height.",
+      "jointAction": "During the timed hold the knees straighten steadily to full extension."
+    },
+    "reason": "Active straightening during the hold would change the fixed knee angle."
+  },
+  {
+    "id": "I16",
+    "valid": {
+      "setupCue": "Stand tall with a resistance band stretched between the hands at chest level. Aim both straight arms forward.",
+      "executionCue": "Move the hands farther apart until the arms form a wide T. Keep the elbows straight throughout, then return slowly.",
+      "jointAction": "The shoulders move into horizontal abduction while the elbows stay extended during the outward pull."
+    },
+    "invalid": {
+      "setupCue": "Stand tall with a resistance band stretched between the hands at chest level. Aim both straight arms forward.",
+      "executionCue": "Move the hands farther apart until the arms form a wide T. Keep the elbows straight throughout, then return slowly.",
+      "jointAction": "The shoulders move into horizontal abduction while the elbows bend to ninety degrees during the outward pull."
+    },
+    "reason": "The outward pull is part of the continuous straight-elbow interval, so bending to ninety degrees violates the instruction."
+  }
+]

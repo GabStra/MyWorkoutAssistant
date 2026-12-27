@@ -1,0 +1,80 @@
+{
+  "definitions": [
+    {
+      "candidateId": "CANDIDATE_1",
+      "definition": {
+        "name": "Cable Romanian Deadlift",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "muscleGroups": [
+          "BACK_HAMSTRING",
+          "BACK_GLUTEAL"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_LOWER_BACK",
+          "BACK_ADDUCTORS"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_2",
+      "definition": {
+        "name": "Cable Seated Row",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseCategory": "MODERATE_COMPOUND",
+        "muscleGroups": [
+          "BACK_UPPER_BACK",
+          "BACK_LOWER_BACK"
+        ],
+        "secondaryMuscleGroups": [
+          "BACK_TRAPEZIUS",
+          "BACK_DELTOIDS",
+          "BACK_FOREARM"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_3",
+      "definition": {
+        "name": "Cable Side Bend",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseCategory": "ISOLATION",
+        "muscleGroups": [
+          "FRONT_OBLIQUES"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_ABS",
+          "BACK_LOWER_BACK"
+        ]
+      }
+    },
+    {
+      "candidateId": "CANDIDATE_4",
+      "definition": {
+        "name": "Cable Squat",
+        "exerciseType": "WEIGHT",
+        "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+        "bodyWeightPercentage": null,
+        "requiredAccessoryEquipmentIds": [],
+        "exerciseCategory": "HEAVY_COMPOUND",
+        "muscleGroups": [
+          "FRONT_QUADRICEPS",
+          "BACK_GLUTEAL"
+        ],
+        "secondaryMuscleGroups": [
+          "FRONT_ADDUCTORS",
+          "BACK_LOWER_BACK"
+        ]
+      }
+    }
+  ]
+}

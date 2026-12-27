@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "different",
+    "left": "Stand on one leg wearing a weight vest.",
+    "right": "Position a flat bench, stand facing it, and hinge forward to rest torso on the pad with feet planted and vest secure.",
+    "reason": "Both are weighted hip hinges, but the left is unilateral (one leg) with no support, while the right is bilateral with torso supported on a bench. This materially changes support and limb use."
+  }
+}

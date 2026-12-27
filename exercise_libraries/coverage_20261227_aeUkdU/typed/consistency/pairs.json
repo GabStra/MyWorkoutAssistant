@@ -1,0 +1,1074 @@
+[
+  {
+    "ids": [
+      "040b812e-b4af-5b5b-8f6a-fbe6553ea323",
+      "15a53b3d-c557-5d39-bf67-5ef6d219f33d"
+    ],
+    "verdict": "different",
+    "reason": "Ring pull-up is a vertical pulling movement from a hang with shoulder adduction and body lifted toward the hands; inverted row is a horizontal pulling movement with feet supported, body straight, and chest pulled to rings set at chest height. Different body orientation, start position, and loading."
+  },
+  {
+    "ids": [
+      "040b812e-b4af-5b5b-8f6a-fbe6553ea323",
+      "6bdebd7e-b668-59fd-aefb-738074ef2264"
+    ],
+    "verdict": "different",
+    "reason": "Ring pull-up uses unstable rings with neutral rotation and rings set over shoulders; chin-up uses a fixed bar with supinated grip and chin-over-bar target. Support, grip, and stability differ, so not interchangeable."
+  },
+  {
+    "ids": [
+      "0cb43ef7-6664-59d8-9e82-69f9c56722d0",
+      "b06dd97d-a2b3-507c-aa17-70dee2df7e66"
+    ],
+    "verdict": "same",
+    "reason": "Both describe an isometric straight-arm support hold on rings with a weighted vest: elbows locked, shoulders depressed/active, body steady. The names differ (Ring Support Hold vs Ring Dip Hold), but the joint positions, setup, and execution cues are equivalent support mechanics."
+  },
+  {
+    "ids": [
+      "0cb43ef7-6664-59d8-9e82-69f9c56722d0",
+      "ba5fda87-b790-5f5f-b787-b6e51f612f83"
+    ],
+    "verdict": "different",
+    "reason": "Support hold uses locked elbows with active shoulder depression/stabilization; hang uses straight arms but shoulder elevation and passive grip. Different shoulder mechanics and cues, so not interchangeable."
+  },
+  {
+    "ids": [
+      "0e05d558-0915-5b5e-a777-1e982ca1dd1f",
+      "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64"
+    ],
+    "verdict": "different",
+    "reason": "Split squat is a stationary split-stance exercise; reverse lunge requires stepping back dynamically before descending. Contact surface/start setup and footwork differ, so they are not interchangeable."
+  },
+  {
+    "ids": [
+      "0e05d558-0915-5b5e-a777-1e982ca1dd1f",
+      "4d9e465f-8000-5035-a09e-8c0cf5c8213e"
+    ],
+    "verdict": "different",
+    "reason": "Split squat is a stationary split stance lowering the rear knee to the floor. Bench lunge is a rear step-back lunge to a bench with return by pressing through the front heel. Distinct starting position and movement pattern (step-back dynamic lunge vs. stationary split squat), despite similar rear-knee lowering."
+  },
+  {
+    "ids": [
+      "13403b29-79ba-52c1-9799-e45bf4e108ca",
+      "9582ca0e-b5a4-5118-b365-9bc2343b6fa8"
+    ],
+    "verdict": "different",
+    "reason": "Elevated Ring Row places feet on a bench, raising the body and reducing load; standard Ring Row has feet braced forward with body suspended. Contact surface, height, support, and load placement differ, so they are not interchangeable."
+  },
+  {
+    "ids": [
+      "1366da2a-06ce-54a5-abcf-24c808b96d05",
+      "9c883bea-d479-5cba-b6f5-62ae7c047169"
+    ],
+    "verdict": "different",
+    "reason": "Weighted vest bench-supported single-arm row vs incline chest-supported row: different support/load placement (vest + hand on bench vs chest on incline), no vest in incline row, and elbow path back vs back-and-down toward hip. Not interchangeable."
+  },
+  {
+    "ids": [
+      "1402a9a2-f4a7-5f43-abd2-5fe5ff5b7411",
+      "6bc00f1c-cb47-55e4-aae1-96668c8176b5"
+    ],
+    "verdict": "same",
+    "reason": "Both are the same weighted-vest bench squat: vest secured, flat bench behind, shoulder-width stance, squat to light bench contact, drive through feet to stand tall with chest up and knees tracking. Cues differ only in wording."
+  },
+  {
+    "ids": [
+      "15a53b3d-c557-5d39-bf67-5ef6d219f33d",
+      "59040a2d-3620-5e34-9316-702e8e5b6b04"
+    ],
+    "verdict": "same",
+    "reason": "Both are a bodyweight inverted row on rings: straight body hanging beneath chest-height rings, pulling the chest to the rings via scapular retraction, shoulder extension and elbow flexion, then lowering under control. Wording differences are cosmetic; no change in support, equipment, grip, or movement."
+  },
+  {
+    "ids": [
+      "15a53b3d-c557-5d39-bf67-5ef6d219f33d",
+      "9582ca0e-b5a4-5118-b365-9bc2343b6fa8"
+    ],
+    "verdict": "same",
+    "reason": "Both describe a bodyweight inverted/ring row: pull torso toward rings with straight body, shoulder retraction and elbow flexion; ring height and braced feet are equivalent setup details."
+  },
+  {
+    "ids": [
+      "17f3d119-d8f5-5c29-bf91-8212bf252c99",
+      "f0775c67-c295-5732-b6a1-c755881460ad"
+    ],
+    "verdict": "different",
+    "reason": "Ring Dip is a vertical support dip: arms straight at sides, feet off the ground, body lowered and pressed over rings. Ring Push-Up is a horizontal pressing movement with feet grounded and body straight; chest lowers between rings, elbows track back, then arms extend. Different support position, load placement and movement pattern."
+  },
+  {
+    "ids": [
+      "17f6e545-6fe3-5594-b6a4-39fb2c128bb1",
+      "e9f62d19-2117-5486-afd6-61116f9d5f55"
+    ],
+    "verdict": "same",
+    "reason": "Both are hip-hinge dumbbell patterns: feet hip-width, neutral spine, hips back, flat-back torso lowering, then hip drive to stand. Chest/shoulder vs side-thigh dumbbell placement is an equivalent load position, not a distinct exercise."
+  },
+  {
+    "ids": [
+      "19e2e472-0697-5950-8e4e-2a7fb90ea753",
+      "4acc0dbc-aef9-54c6-ace5-e14973a106cc"
+    ],
+    "verdict": "different",
+    "reason": "Landmine row uses a floor-anchored bar pivoting in an arc with a neutral grip and hinged torso; bent-over row uses a free barbell with a pronated grip, fixed hip-hinge torso angle, and linear pull to the lower ribs. Setup, grip, path, and load placement differ."
+  },
+  {
+    "ids": [
+      "1db35a1f-0d09-50cc-be53-fd605132cc7e",
+      "fdc36ca1-04dc-53b6-8415-37b912370d59"
+    ],
+    "verdict": "different",
+    "reason": "Nordic Hamstring Curl is a concentric-eccentric knee flexion curl with controlled hip extension; the Eccentric variant emphasizes slow knee-extension lowering under hamstring tension with controlled hip flexion and a torso-lowering phase, differing in joint action and phase emphasis."
+  },
+  {
+    "ids": [
+      "20b84ac2-b60e-5f2b-8a73-e4f21d2a142c",
+      "ec9cb3e3-2904-562a-8d17-b1f152f3fb8b"
+    ],
+    "verdict": "different",
+    "reason": "Front raise is shoulder flexion with arms in front, load raised forward; overhead triceps extension is elbow extension with elbows bent overhead and upper arms fixed. Different joint action, starting position, and movement path — not interchangeable."
+  },
+  {
+    "ids": [
+      "27b4bad9-be21-5460-845f-238c31a89eb5",
+      "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043"
+    ],
+    "verdict": "different",
+    "reason": "Ring Knee Tuck uses knee flexion to draw knees toward chest on rings with spinal curl; Hanging Leg Raise keeps legs straighter and raises them from a hang. Different contact surface, support, and leg path, so not interchangeable."
+  },
+  {
+    "ids": [
+      "2b2234dd-ffe4-58f5-af99-8d926be53417",
+      "47b61eb0-ec4d-5e27-9c04-615db3fa8b4f"
+    ],
+    "verdict": "different",
+    "reason": "Hack squat: bar gripped behind legs and lifted by knee/hip extension. Atlas stone-style lift: bar bear-hugged against torso with arms wrapped, resembling stone loading. Grip/contact and bar placement differ."
+  },
+  {
+    "ids": [
+      "302a5f53-5ff8-5483-8fb0-82d3e36d8597",
+      "9cbf46b1-8fa3-5d11-a8e7-affbf201de12"
+    ],
+    "verdict": "same",
+    "reason": "Both are standing cable hip-extension kickbacks with ankle strap, facing cable, stable support, braced trunk, glute-driven thigh drive back and neutral pelvis; wording varies only slightly, so fully interchangeable."
+  },
+  {
+    "ids": [
+      "32e5dfb3-129f-5392-95a0-1dff5d306cca",
+      "adfa040b-4a86-5fca-8c16-4a0c97e6c6ff"
+    ],
+    "verdict": "different",
+    "reason": "Incline bench dumbbell wrist curl uses an inclined bench with arms positioned differently; standard dumbbell wrist curl rests forearms on a flat bench with wrists over the edge. Different support and setup change the movement."
+  },
+  {
+    "ids": [
+      "34074cb4-7603-5c46-a1a2-32b248ea0e6c",
+      "45140d28-9083-56f1-b299-09980cafe677"
+    ],
+    "verdict": "different",
+    "reason": "Front raise is shoulder flexion in the sagittal plane, while lateral raise is glenohumeral abduction in the frontal plane; setup and movement path differ."
+  },
+  {
+    "ids": [
+      "36c06cff-959b-5345-a2ee-5e77479b267e",
+      "c5d3e409-c60c-5e6b-b9d6-f336a7e4861e"
+    ],
+    "verdict": "different",
+    "reason": "Decline push-up elevates feet on a bench (hands on floor), shifting load to upper chest/shoulders vs. standard vest push-up with feet on floor. Different body angle and load placement, so not interchangeable."
+  },
+  {
+    "ids": [
+      "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64",
+      "4d9e465f-8000-5035-a09e-8c0cf5c8213e"
+    ],
+    "verdict": "same",
+    "reason": "Both are weighted-vest rear lunge patterns: same lead-leg hip/knee drive, trailing hip extension, upright trunk, controlled lowering with rear knee toward floor, and return through the front heel. Bench use is an optional support cue, not a movement change."
+  },
+  {
+    "ids": [
+      "4ff649f9-e04f-5357-8504-6ce33695020d",
+      "7e8cd9c0-9035-56bd-8878-99ca20e7ae94"
+    ],
+    "verdict": "different",
+    "reason": "Bilateral vs single-leg stance changes support, load placement, and demand; single-leg version requires one planted foot and extended other leg, altering stability, muscle recruitment, and load placement."
+  },
+  {
+    "ids": [
+      "56f44eef-ac51-5427-b689-9410c3175303",
+      "b8d5f4ed-8bde-5338-b138-4e3317f8da1d"
+    ],
+    "verdict": "different",
+    "reason": "Preacher curl has the upper arm supported on a pad and uses a supinated grip; hammer curl is standing unsupported with a neutral grip. Different setup, support, grip, and stance."
+  },
+  {
+    "ids": [
+      "59040a2d-3620-5e34-9316-702e8e5b6b04",
+      "ee7af122-cd43-56f1-a262-b5a3b931bf5d"
+    ],
+    "verdict": "different",
+    "reason": "Ring inverted row is a horizontal, feet-supported pulling variation with ring grip; pull-up is a vertical, bodyweight-suspended pull to a fixed bar. Different body orientation, support, grip, and movement plane make them non-interchangeable despite both involving scapular retraction and elbow flexion."
+  },
+  {
+    "ids": [
+      "5af23356-b768-548a-a694-c150a07bb8be",
+      "6ab3e09c-4ed2-5f94-b140-f9081f075acb"
+    ],
+    "verdict": "different",
+    "reason": "Flat bench vs inclined bench changes torso/arm angle and contact surface, altering load line and range of scapular retraction. Not interchangeable despite matching cues and joint action."
+  },
+  {
+    "ids": [
+      "6bd3d40d-e058-59c1-9781-d936ab8b9507",
+      "92a44e83-2771-5b8b-a3d1-a2d006f170d8"
+    ],
+    "verdict": "different",
+    "reason": "Cable Deadlift starts from a flexed hip/knee position and extends both hips and knees (squat-like pull). Cable Romanian Deadlift is a hip-hinge with only slight knee flex, emphasizing hamstring stretch and hip drive, no knee-dominant start. Different start position and joint emphasis."
+  },
+  {
+    "ids": [
+      "6db89623-99c9-523a-91f1-5d3a1be768d9",
+      "e85bc6f2-ca7f-5b2f-b0e3-84dd69661c64"
+    ],
+    "verdict": "different",
+    "reason": "Feet-elevated version changes foot support, body angle, and difficulty/loading; not interchangeable with standard weighted vest ring row."
+  },
+  {
+    "ids": [
+      "7feddb90-7767-5fa3-be44-cc7ec8b58375",
+      "ec9cb3e3-2904-562a-8d17-b1f152f3fb8b"
+    ],
+    "verdict": "different",
+    "reason": "Kickback is a hinged, torso-braced bent-over position with dumbbells held at the side and upper arms alongside the body; incline overhead extension is seated on an incline bench with arms overhead, load moved vertically. Different body position, arm angle, and load line."
+  },
+  {
+    "ids": [
+      "83647d03-636c-5fbe-aa91-93b316cbe15e",
+      "b25de66d-1a21-5184-b68a-976ba1fcdcde"
+    ],
+    "verdict": "same",
+    "reason": "Both describe an inclined body rowing/pulling the chest to a rack bar using scapular retraction and elbow flexion. Setup (bar on rack, body inclined underneath) and execution (pull chest, squeeze blades, controlled lower) are equivalent; names differ only, no meaningful technique change."
+  },
+  {
+    "ids": [
+      "84c6a6fb-c0e9-5e4a-adfe-8b40a283be73",
+      "e46bb0b7-a697-5d42-b7a5-8f5b862a4878"
+    ],
+    "verdict": "different",
+    "reason": "Incline Fly uses an incline bench (shoulders elevated, upper-chest bias), while Dumbbell Fly is on a flat bench. Different support angle, arm arc orientation, and muscle emphasis, so not interchangeable."
+  },
+  {
+    "ids": [
+      "8917b709-cc44-5b04-b3a0-5cf3d42a9c65",
+      "c5d3e409-c60c-5e6b-b9d6-f336a7e4861e"
+    ],
+    "verdict": "different",
+    "reason": "Bench dip is seated on bench edge with hands behind hips, elbows flex/extend lowering torso; decline push-up is a plank with feet elevated, chest lowers to floor. Different support, body position, movement pattern, and loading."
+  },
+  {
+    "ids": [
+      "998c5861-389f-5531-8d0b-8dc7ecf7c489",
+      "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e"
+    ],
+    "verdict": "same",
+    "reason": "Both are hip-hinge barbell exercises with near-straight knees, neutral spine, similar setup and hip-driven lowering/return; main difference is bar placement, which doesn’t change the movement sufficiently to make them non-interchangeable."
+  },
+  {
+    "ids": [
+      "a8050a6e-9593-5db6-a605-59422698c115",
+      "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c"
+    ],
+    "verdict": "different",
+    "reason": "Cable Wrist Curl uses a neutral/rope or single-handle grip, while the second names a Reverse Wrist Curl yet describes palms-up flexion with a bar, indicating a distinct grip/support and likely different resistance profile."
+  },
+  {
+    "ids": [
+      "afcd9cde-5c35-50ba-997d-4ae47f9172eb",
+      "ba274325-459e-587b-95ab-ddadac873ecc"
+    ],
+    "verdict": "same",
+    "reason": "Both are cable rope presses with identical joint action, grip, pulley position, and pressing path; seated vs kneeling changes only support base, not the resistance, contact, or technique, so they are interchangeable variants of one exercise."
+  },
+  {
+    "ids": [
+      "b06dd97d-a2b3-507c-aa17-70dee2df7e66",
+      "ba5fda87-b790-5f5f-b787-b6e51f612f83"
+    ],
+    "verdict": "different",
+    "reason": "Dip hold uses locked-out support on top of rings with shoulders depressed and body pressing down; ring hang suspends body with straight arms and shoulders elevated. Contact/load role, shoulder position, and training purpose differ, so not interchangeable."
+  },
+  {
+    "ids": [
+      "b5afa63b-ff93-59cb-b646-6436e43c1439",
+      "d454b0df-1d48-5651-bf58-2ea55502ff0a"
+    ],
+    "verdict": "different",
+    "reason": "Both are stationary cycling with similar setup and hip/knee extension, but the training purpose and tempo differ: Interval alternates hard efforts with easier pedaling, while Steady-State uses continuous low-variability effort. Not interchangeable."
+  },
+  {
+    "ids": [
+      "b8d5f4ed-8bde-5338-b138-4e3317f8da1d",
+      "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f"
+    ],
+    "verdict": "different",
+    "reason": "Hammer curl uses neutral grip standing; incline curl uses supinated palm on an incline bench. Different forearm rotation, shoulder position, and support/start position, so not interchangeable."
+  },
+  {
+    "ids": [
+      "b911b17e-b35e-5cdc-95e6-2536adddfa19",
+      "dbeece2c-d785-5ac3-b533-da8fc60f4272"
+    ],
+    "verdict": "different",
+    "reason": "Close-grip bench uses a narrower grip, tucked elbows and presses to the lower chest; standard bench allows a comfortable grip and wider elbow path. Contact point, grip width and elbow position differ, making them distinct variants."
+  },
+  {
+    "ids": [
+      "bc1b4c05-250a-5cd3-a3df-2e49c1a7d043",
+      "bd7bd4bf-c995-5606-b669-2c97b9a83b2c"
+    ],
+    "verdict": "different",
+    "reason": "Leg raise lifts straight legs; knee raise flexes knees during hip flexion. Joint action and load placement differ (longer lever vs tucked), so not interchangeable despite same hanging setup and pelvic curl."
+  },
+  {
+    "ids": [
+      "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+      "e85bc6f2-ca7f-5b2f-b0e3-84dd69661c64"
+    ],
+    "verdict": "different",
+    "reason": "Both are weighted-vest ring rows with the same pull mechanics, but the first has heels on the floor while the second elevates the feet on a bench. Foot elevation changes body angle, loading, and difficulty, so they are not interchangeable."
+  },
+  {
+    "ids": [
+      "d2f5ed9b-a431-5d5f-9ccd-917543f5b277",
+      "fa20e3a3-6916-5671-ba6b-d3a529bfc10b"
+    ],
+    "verdict": "different",
+    "reason": "Clean requires explosive triple extension and dropping under to catch bar racked at shoulders; deadlift is a continuous pull to standing with bar at hips, no catch phase or drop-under."
+  },
+  {
+    "ids": [
+      "00246929-db01-5fa0-ab7d-fc8a6e6b8afe",
+      "92a44e83-2771-5b8b-a3d1-a2d006f170d8"
+    ],
+    "verdict": "different",
+    "reason": "Pull-Through faces away from the cable and uses a rope passed between the legs, with hip extension from a forward-hinged torso. Cable RDL faces the stack with a handle, soft knees, and a controlled hip-back descent to hamstring stretch. Setup orientation, attachment, and loading path differ, so not interchangeable."
+  },
+  {
+    "ids": [
+      "040b812e-b4af-5b5b-8f6a-fbe6553ea323",
+      "79e759a9-7bed-5b0c-97b2-35b143e127cd"
+    ],
+    "verdict": "same",
+    "reason": "Both are ring pull-ups: hang with extended arms, braced body, then pull elbows down toward ribs and lift chest to rings while depressing shoulder blades. Same joint motion, setup, and execution; terminology variations only."
+  },
+  {
+    "ids": [
+      "05accf28-56b0-5f2c-a30f-de23f81c5803",
+      "cc2f11e6-49a1-5775-aefa-759609b04dec"
+    ],
+    "verdict": "different",
+    "reason": "Ring Plank is on hands with feet suspended in rings, requiring ring-based instability; Incline Bench Plank uses forearms on an inclined bench with feet grounded. Contact surface, support, height, and stability demands differ."
+  },
+  {
+    "ids": [
+      "0fc8998b-5c07-598e-bd28-87c7e851093e",
+      "e85bc6f2-ca7f-5b2f-b0e3-84dd69661c64"
+    ],
+    "verdict": "different",
+    "reason": "Pull-up is a vertical pulling movement from a hang with body suspended; elevated-feet ring row is a horizontal pulling movement with body inclined and feet supported. Different joint actions, body orientation, support, and movement plane."
+  },
+  {
+    "ids": [
+      "10601db6-7156-508e-a9a9-779a94f5143f",
+      "24fd1933-173e-5699-84d2-ab504c056255"
+    ],
+    "verdict": "same",
+    "reason": "Both are a hip-dominant hinge: feet hip-width, soft knees, dumbbells at thighs, hips back with neutral spine, then hip drive to stand. Names differ but cues, range and purpose match; interchangeable."
+  },
+  {
+    "ids": [
+      "10601db6-7156-508e-a9a9-779a94f5143f",
+      "e9f62d19-2117-5486-afd6-61116f9d5f55"
+    ],
+    "verdict": "same",
+    "reason": "Both are identical standing dumbbell hip-hinge patterns: feet hip-width, slight knee bend, neutral spine, dumbbells near thighs, hips back and forward to stand. Wording differs only; no change in surface, height, load placement, grip, tempo, depth, or phases."
+  },
+  {
+    "ids": [
+      "13403b29-79ba-52c1-9799-e45bf4e108ca",
+      "15a53b3d-c557-5d39-bf67-5ef6d219f33d"
+    ],
+    "verdict": "same",
+    "reason": "Both are ring inverted rows: chest-height rings, straight-body plank, pull chest to rings via scapular retraction and elbow flexion, controlled lower. No meaningful difference in surface, height, support, or phases."
+  },
+  {
+    "ids": [
+      "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6",
+      "e2376383-4341-5c8c-95a2-4406a374f6c8"
+    ],
+    "verdict": "different",
+    "reason": "Front rack places bar at shoulders with elbows high and split stance taken before lowering; overhead lunge starts with press overhead and then steps into the lunge. They differ in support/load placement, start, and grip/upper-body demand."
+  },
+  {
+    "ids": [
+      "1e197f3b-d4f7-5c07-8a8f-5c2208680b9a",
+      "d3d7aaf9-b5e0-5e68-b778-001d24c6a935"
+    ],
+    "verdict": "different",
+    "reason": "Zercher Squat trains knee and hip flexion/extension in a squat; Zercher Good Morning trains hip flexion/extension as a hinge. Different joint action, movement pattern, and depth, though both cradle the bar in the elbows."
+  },
+  {
+    "ids": [
+      "246ef894-807d-5734-b37d-7df8c4039b9f",
+      "6db89623-99c9-523a-91f1-5d3a1be768d9"
+    ],
+    "verdict": "different",
+    "reason": "Face pull emphasizes horizontal abduction with high elbows toward the face; row emphasizes elbow flexion and shoulder extension with elbows driven past the ribs, though both share retraction and ring setup."
+  },
+  {
+    "ids": [
+      "34cc3c71-0d9f-5644-a49d-c6c72a78e5d3",
+      "6bbf4748-cead-507f-990e-2f205dcb905f"
+    ],
+    "verdict": "same",
+    "reason": "Weighted vest is an optional external load; both are goblet squats with dumbbell at chest, shoulder-width stance, hip/knee flexion, chest tall, same movement pattern and phases."
+  },
+  {
+    "ids": [
+      "3f44da01-e928-5a61-b7ef-ae515f03ceda",
+      "791a5b76-eb47-555d-8c61-81a0ce542bf8"
+    ],
+    "verdict": "different",
+    "reason": "Incline push-up elevates hands on a bench, reducing load. Decline push-up elevates feet behind on a bench, increasing shoulder load. Different body angle, load placement, and training purpose."
+  },
+  {
+    "ids": [
+      "48043555-51c5-5029-b7fd-07e071afd267",
+      "f0775c67-c295-5732-b6a1-c755881460ad"
+    ],
+    "verdict": "different",
+    "reason": "Ring Support Push-Up places body level with a bench for support; Ring Push-Up uses a straight-body feet-supported plank with rings turned out at chest level. Setup and support differ, so not interchangeable."
+  },
+  {
+    "ids": [
+      "4ef2bfaa-374b-549a-ad3f-31f4d35c4267",
+      "c4ea688e-78cf-5140-8489-b11f8052cd34"
+    ],
+    "verdict": "different",
+    "reason": "Single-leg version is unilateral on one leg, whereas the other is bilateral on both feet; contact surface and support differ, making them not interchangeable."
+  },
+  {
+    "ids": [
+      "552bf329-4648-5dc8-bcfd-486b72986be8",
+      "df275766-0c6a-568e-882b-3204110e9472"
+    ],
+    "verdict": "different",
+    "reason": "Two-arm standing or seated setup versus seated single-arm unilateral version; bilateral loading and stance differ from unilateral seated support."
+  },
+  {
+    "ids": [
+      "567d5772-3dee-5990-828e-7682a0259dbe",
+      "86f0fc21-14fe-55d2-a34a-591988e260d9"
+    ],
+    "verdict": "different",
+    "reason": "Second adds a shoulder shrug and scapular elevation/lowering after each hip extension; first is a pure single-dumbbell hinge with no shrug phase."
+  },
+  {
+    "ids": [
+      "56f558a4-f4db-5d30-81f9-5e0b1edb4b54",
+      "8e4e8414-816b-54b3-a0e7-730d6af0bba3"
+    ],
+    "verdict": "different",
+    "reason": "Front rack vs overhead: bar support shifts from shoulders/elbows high at front to locked-out arms overhead; shoulder flexion and anti-extension demand differ, as do setup press versus clean."
+  },
+  {
+    "ids": [
+      "59040a2d-3620-5e34-9316-702e8e5b6b04",
+      "6bdebd7e-b668-59fd-aefb-738074ef2264"
+    ],
+    "verdict": "different",
+    "reason": "Ring Inverted Row is a horizontal, feet-supported pull with rings and neutral grip, emphasizing scapular retraction. Chin-Up is a vertical, hanging pull on a bar with supinated grip, raising the body until the chin clears the bar."
+  },
+  {
+    "ids": [
+      "64c0861d-3eaa-5894-b591-f7c6e68816d8",
+      "6897ce54-b558-505d-b421-38c11a512030"
+    ],
+    "verdict": "different",
+    "reason": "Cossack squat uses a wide stance with the trailing leg extended laterally through asymmetric hip flexion; pistol squat is a single-leg squat with the free leg held clear and trunk upright. Stance, load mechanics, and footwork differ."
+  },
+  {
+    "ids": [
+      "6db89623-99c9-523a-91f1-5d3a1be768d9",
+      "cb31f968-3f98-50e3-a7fa-6df86570e42a"
+    ],
+    "verdict": "same",
+    "reason": "Both are weighted vest ring rows: body horizontal or leaned back, straight line, overhand grip, pull chest toward rings via elbow flexion and shoulder extension with scapular retraction. Wording and foot placement details differ, but contact surface, grip, and movement are interchangeable."
+  },
+  {
+    "ids": [
+      "7e72c445-2374-5b9c-8c4b-69cfe9b32744",
+      "d454b0df-1d48-5651-bf58-2ea55502ff0a"
+    ],
+    "verdict": "same",
+    "reason": "Both are low-intensity stationary cycling with matching posture, equipment setup, and smooth pedaling. "
+  },
+  {
+    "ids": [
+      "8917b709-cc44-5b04-b3a0-5cf3d42a9c65",
+      "d4e6a4ca-0608-58d3-b964-8ca3f0047fd9"
+    ],
+    "verdict": "different",
+    "reason": "Bench dip is closed-chain behind the body with shoulder extension, hands on bench edge; incline push-up is body angled with hands on bench, shoulder horizontal adduction, chest lowering. Different setup, leaning geometry, and shoulder action."
+  },
+  {
+    "ids": [
+      "8bd8e6c4-ae38-5755-b811-257a65b9b4ab",
+      "a348ac98-dbfc-57aa-9a57-22cbe7c5a5fe"
+    ],
+    "verdict": "different",
+    "reason": "Hollow-body version holds the trunk in a hollow position throughout; standard floor press uses knees bent and no hollow triceps-rest cue (lower until triceps rest on floor). Trunk position and lowering endpoint differ."
+  },
+  {
+    "ids": [
+      "8f234c1a-b2fb-5d81-8c06-27e96b52a086",
+      "b125f785-42eb-58d6-98c6-612bd5e08dbb"
+    ],
+    "verdict": "different",
+    "reason": "Rack L-Sit is supported on the hands on rack uprights with hands below hips and shoulders depressed; Hanging Pike Hold hangs from a pull-up bar with thigh-raised hip flexion. Support, load placement, and grip differ, so not interchangeable."
+  },
+  {
+    "ids": [
+      "8f234c1a-b2fb-5d81-8c06-27e96b52a086",
+      "c61ee965-1d40-56fc-b41c-d03c24896ca2"
+    ],
+    "verdict": "different",
+    "reason": "Rack L-Sit uses rack uprights with hands below hips and a horizontal-leg hold; Ring L-Sit hangs from rings with straight arms, adding scapular depression and spinal flexion. Support, hand placement, and stabilization demands differ."
+  },
+  {
+    "ids": [
+      "977b0aac-3ad7-5b38-840e-f93c8ed5f729",
+      "a4a139a3-e8bd-513c-8fe2-b6ec982ccbbf"
+    ],
+    "verdict": "different",
+    "reason": "Standing hinge fly vs lying chest-down on incline bench: different support and body position, plus execution emphasizes scapular squeeze in the bench version versus sweeping the arm back at chest height."
+  },
+  {
+    "ids": [
+      "ac5ca5a7-084e-5fcc-b92c-305117d8cb86",
+      "cb8603cf-5e79-56b2-baf8-a0a84c43c2bf"
+    ],
+    "verdict": "same",
+    "reason": "Both are single-hand low-pulley split-stance lunges with back-knee lowering and front-foot drive; cues differ only in wording, same contact surface, height, phases and tempo."
+  },
+  {
+    "ids": [
+      "b08e62a1-23f3-5d26-a935-41dfd3b6c692",
+      "fa20e3a3-6916-5671-ba6b-d3a529bfc10b"
+    ],
+    "verdict": "different",
+    "reason": "Snatch-grip deadlift uses a wide grip (outside the knees) and emphasizes standing tall; standard deadlift uses grip just outside the legs with the bar over midfoot and close to the body, emphasizing trunk stabilization. Grip and setup differ, so not interchangeable."
+  },
+  {
+    "ids": [
+      "bb312e1b-846e-58f3-ad82-ce7ca8e64953",
+      "ef77866d-f758-5130-9861-26a2148c9778"
+    ],
+    "verdict": "different",
+    "reason": "Pull-up is a vertical bodyweight ascent from a hang against gravity; inverted row is a horizontal pull with feet supported and body straight. Bodies are oriented differently, contact surfaces differ (overhead bar vs rack-height bar from underneath), and shoulder mechanics and loading direction differ."
+  },
+  {
+    "ids": [
+      "c1444917-ac37-58b8-b791-578726c71847",
+      "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a"
+    ],
+    "verdict": "different",
+    "reason": "Rear foot elevation changes the support surface: the Bulgarian variant places the rear foot on a bench, while the split squat keeps both feet on the floor. This alters balance, range of motion, and loading."
+  },
+  {
+    "ids": [
+      "c159efd8-7a86-5c3a-8e1e-cc00ecf2b3ec",
+      "d798450e-0fc7-5988-965b-6e80e38edffb"
+    ],
+    "verdict": "different",
+    "reason": "Both are weighted vest ring push-ups, but the second elevates the feet on a bench, shifting load onto the upper body and changing body angle and difficulty. First has feet on the floor; second has feet elevated, so not interchangeable."
+  },
+  {
+    "ids": [
+      "cdc19ba6-2add-546f-a905-8c7696a4c983",
+      "e2376383-4341-5c8c-95a2-4406a374f6c8"
+    ],
+    "verdict": "different",
+    "reason": "Reverse Lunge loads bar on upper back and steps backward to a split stance; Overhead Lunge presses bar overhead and steps forward. Different support, load placement, direction of step, and start/finish phases."
+  },
+  {
+    "ids": [
+      "ced1eca7-778d-575f-9641-fedb9660bd1c",
+      "fa20e3a3-6916-5671-ba6b-d3a529bfc10b"
+    ],
+    "verdict": "different",
+    "reason": "Deficit deadlift adds a platform/raised elevation, increasing the range of motion and depth from the floor; conventional deadlift starts with the bar on the floor at standard height. Contact surface and start position differ."
+  },
+  {
+    "ids": [
+      "01de508d-7faf-5403-99cc-8fc086177f78",
+      "5e195461-7324-5f45-afbf-07c3c9c0b938"
+    ],
+    "verdict": "same",
+    "reason": "Both are bodyweight squats with hip/knee flexion-extension and upright trunk; rings are an optional light support in one and a handhold in the other, not a different movement pattern."
+  },
+  {
+    "ids": [
+      "032e99d4-0e82-592c-af42-63a0f1fddff5",
+      "26641c20-3c79-5245-9fe9-a18d66ef59eb"
+    ],
+    "verdict": "different",
+    "reason": "Bulgarian split squat elevates the rear foot on a bench, increasing hip flexor stretch and front-leg demand; the standard split squat keeps the rear foot on the floor. Support setup, depth, and loading mechanics differ, so they are not interchangeable."
+  },
+  {
+    "ids": [
+      "040b812e-b4af-5b5b-8f6a-fbe6553ea323",
+      "ee7af122-cd43-56f1-a262-b5a3b931bf5d"
+    ],
+    "verdict": "same",
+    "reason": "Both are vertical pulling movements with the same joint actions, start hang with extended arms, and cue to drive elbows down and lift chest; ring vs bar setup is an attachment difference only, so they are interchangeable."
+  },
+  {
+    "ids": [
+      "046240bb-227d-56d3-900c-af3d2979c7dd",
+      "cddcb764-d4f9-5537-826d-53cc38d75ec6"
+    ],
+    "verdict": "same",
+    "reason": "Both are the same bent-over dumbbell rear-delt/reverse fly: hinged torso, flat back, slightly bent elbows, arms hanging below chest/shoulders, sweep dumbbells out to the sides leading with elbows, lower under control. Names are synonyms; no meaningful difference in joint action, setup, or execution."
+  },
+  {
+    "ids": [
+      "0fc8998b-5c07-598e-bd28-87c7e851093e",
+      "cb31f968-3f98-50e3-a7fa-6df86570e42a"
+    ],
+    "verdict": "different",
+    "reason": "Pull-up is vertical, hanging with body raised to rings via shoulder adduction; inverted row is horizontal with heels on floor and chest pulled to rings via shoulder extension. Different orientation, joint action, support, and setup."
+  },
+  {
+    "ids": [
+      "10601db6-7156-508e-a9a9-779a94f5143f",
+      "17f6e545-6fe3-5594-b6a4-39fb2c128bb1"
+    ],
+    "verdict": "same",
+    "reason": "Both are standing hip-hinge patterns with a flat-back forward torso lean and hip-driven return. The only difference is dumbbell placement (in front of thighs vs chest/shoulders); the movement pattern, footwork, tempo, and purpose are equivalent."
+  },
+  {
+    "ids": [
+      "13403b29-79ba-52c1-9799-e45bf4e108ca",
+      "59040a2d-3620-5e34-9316-702e8e5b6b04"
+    ],
+    "verdict": "same",
+    "reason": "Both are feet-supported ring rows: straight-body plank, chest pulled toward rings with elbows driving back and scapular retraction, controlled lowering. Setup wording (bench vs pull-up bar) and grip detail describe the same support/attachment, not a different exercise."
+  },
+  {
+    "ids": [
+      "1366da2a-06ce-54a5-abcf-24c808b96d05",
+      "28cf15a7-1afe-5167-86b5-4995ad7bf59c"
+    ],
+    "verdict": "same",
+    "reason": "Both are one-arm dumbbell rows with the same elbow/shoulder action, bench-supported setup, and pull-toward-hip execution. The weighted vest is an optional added load and does not change the movement pattern or setup."
+  },
+  {
+    "ids": [
+      "17f6e545-6fe3-5594-b6a4-39fb2c128bb1",
+      "24fd1933-173e-5699-84d2-ab504c056255"
+    ],
+    "verdict": "different",
+    "reason": "Good Morning holds dumbbells at chest/shoulders and cues hamstring-loaded hinge; Romanian Deadlift holds weights in front of thighs and slides them down the thighs. Different load placement, start position, and contact path, so not interchangeable."
+  },
+  {
+    "ids": [
+      "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6",
+      "adc03ae9-cd11-557f-99ce-2fce11b7127a"
+    ],
+    "verdict": "different",
+    "reason": "Front Rack Lunge uses a barbell in the front rack position; Barbell Split Squat places the bar on the upper back. Load placement and upper-body demand differ, so they are not fully interchangeable."
+  },
+  {
+    "ids": [
+      "1cfc2eea-6129-5ab9-b1a5-85fe87e9abf6",
+      "cdc19ba6-2add-546f-a905-8c7696a4c983"
+    ],
+    "verdict": "different",
+    "reason": "Front Rack Lunge uses an anterior/squat-rack bar position with bar supported on front delts; Reverse Lunge uses a rear step and upper-back bar position. The bar placement and stepping direction differ, so they are not interchangeable."
+  },
+  {
+    "ids": [
+      "22477711-dd08-5f27-b3b7-502b27341e61",
+      "8e4acdd5-ac30-5c46-87e5-1c34959a7320"
+    ],
+    "verdict": "different",
+    "reason": "Single-leg free-standing hip hinge vs bilateral bench-supported good morning: different base of support, bench torso support, and load placement change the movement pattern."
+  },
+  {
+    "ids": [
+      "24fd1933-173e-5699-84d2-ab504c056255",
+      "e9f62d19-2117-5486-afd6-61116f9d5f55"
+    ],
+    "verdict": "different",
+    "reason": "Romanian deadlift is a hip-hinge with a soft, nearly fixed knee bend and the weights sliding down the thighs; the dumbbell deadlift adds knee flexion, lowering the weights toward the floor from beside the thighs before extending hips and knees. Distinct joint action and depth, so not interchangeable."
+  },
+  {
+    "ids": [
+      "25165015-6722-50d2-98fa-9a89c2318b42",
+      "564be8b9-baad-5317-96d9-51491da6a30a"
+    ],
+    "verdict": "same",
+    "reason": "Both are cable elbow-flexion curls from a low pulley with upper arms fixed and controlled lowering. Reverse curl uses pronated grip on a straight bar; hammer curl uses neutral grip on rope/handles. These are the same movement pattern with grip/attachment variation, fully interchangeable."
+  },
+  {
+    "ids": [
+      "25165015-6722-50d2-98fa-9a89c2318b42",
+      "fb0a6a9c-be63-59d5-aab7-4fffb19142ef"
+    ],
+    "verdict": "different",
+    "reason": "Reverse curl uses pronated/overhand grip targeting brachioradialis; biceps curl uses supinated/underhand grip targeting biceps. Grip and forearm position differ, so not interchangeable."
+  },
+  {
+    "ids": [
+      "254272fb-9ba6-5cca-9f7d-7c891c2d5752",
+      "a3d833dc-87a4-5a24-9b7c-86b8a58eddba"
+    ],
+    "verdict": "different",
+    "reason": "Standard rope pushdown grips rope ends with palms facing/down neutral and splits at bottom; reverse pushdown uses pronated (overhand) grip, changing forearm rotation and load on triceps/forearm. Different contact orientation and emphasis."
+  },
+  {
+    "ids": [
+      "26641c20-3c79-5245-9fe9-a18d66ef59eb",
+      "89de8f96-a3fc-56a3-a05e-00af0ff8a86c"
+    ],
+    "verdict": "different",
+    "reason": "Split squat is stationary in a fixed split stance with rear foot planted; reverse lunge starts feet together, steps backward into the lunge, and returns. Training style, start/finish, and footwork differ."
+  },
+  {
+    "ids": [
+      "27b4bad9-be21-5460-845f-238c31a89eb5",
+      "bd7bd4bf-c995-5606-b669-2c97b9a83b2c"
+    ],
+    "verdict": "same",
+    "reason": "Both are hanging knee tucks on straight arms with shoulder depression: setup and execution match—curl pelvis while drawing knees to chest, then lower/extend under control. Ring vs pull-up station is only an alternate support, and both emphasize posterior pelvic tilt."
+  },
+  {
+    "ids": [
+      "28cf15a7-1afe-5167-86b5-4995ad7bf59c",
+      "9c883bea-d479-5cba-b6f5-62ae7c047169"
+    ],
+    "verdict": "different",
+    "reason": "Flat-bench single-arm row uses one hand and knee on bench with free arm hanging and unsupported torso; incline row is chest-supported on an inclined bench. Support surface, torso position, and loading angle differ, so not interchangeable."
+  },
+  {
+    "ids": [
+      "2965a536-b891-5184-a019-256ae8c74d36",
+      "aed68523-c8f0-5f3f-b768-7d174e5fb424"
+    ],
+    "verdict": "different",
+    "reason": "Squat-to-shrug uses knee/hip flexion-extension squat depth and returns fully to start; RDL-and-shrug uses a soft-knee hip hinge, then shrugs and lowers only shoulders while standing. Different joint action, depth, and phase sequencing, so not interchangeable."
+  },
+  {
+    "ids": [
+      "31183b65-b279-5f43-98b0-a227577358d9",
+      "36332455-a217-5fb5-bc0e-630d07086425"
+    ],
+    "verdict": "different",
+    "reason": "Pendlay Row uses pronated grip, horizontal torso, explosive pull to lower chest with bar returned to floor each rep. Reverse Grip Row uses supinated grip, pull to lower ribs, elbows close, no specified floor reset or explosive tempo. Different grip, target, and phase structure."
+  },
+  {
+    "ids": [
+      "31183b65-b279-5f43-98b0-a227577358d9",
+      "4acc0dbc-aef9-54c6-ace5-e14973a106cc"
+    ],
+    "verdict": "different",
+    "reason": "Pendlay row requires a parallel torso and each rep starts/ends on the floor with an explosive pull; bent-over row uses an angled torso and continuous tension without resetting the bar to the floor."
+  },
+  {
+    "ids": [
+      "32f77098-bcfe-5497-aec6-eaedce3ef099",
+      "f567fc69-ec96-567a-acff-be5dd8fc7e88"
+    ],
+    "verdict": "same",
+    "reason": "Both are standing single-arm dumbbell overhead presses: same shoulder flexion/elbow extension, upright braced trunk, dumbbell at shoulder height, overhead press path. The vest is an optional external load, not a change in movement pattern, contact, or phases."
+  },
+  {
+    "ids": [
+      "36332455-a217-5fb5-bc0e-630d07086425",
+      "4acc0dbc-aef9-54c6-ace5-e14973a106cc"
+    ],
+    "verdict": "different",
+    "reason": "Reverse grip row uses supinated palms facing up; bent-over row uses a standard grip just outside knees. Grip orientation changes contact surface and elbow path, so not interchangeable despite similar hinge and pull target."
+  },
+  {
+    "ids": [
+      "42fe952a-25c3-52ca-8ac1-eeeba8123155",
+      "cb8603cf-5e79-56b2-baf8-a0a84c43c2bf"
+    ],
+    "verdict": "different",
+    "reason": "Bulgarian split squat has rear foot elevated on bench, face away from low pulley, handle in opposite hand; standard cable split squat has both feet on floor in split stance, handle in one hand. Foot placement/support and load placement differ, despite similar hip/knee flexion-extension pattern."
+  },
+  {
+    "ids": [
+      "564be8b9-baad-5317-96d9-51491da6a30a",
+      "fb0a6a9c-be63-59d5-aab7-4fffb19142ef"
+    ],
+    "verdict": "different",
+    "reason": "Hammer curl uses a neutral, thumb-up grip, emphasizing the brachialis/brachioradialis; the biceps curl uses a supinated grip emphasizing the biceps brachii. The forearm position and grip differ, so they are not interchangeable."
+  },
+  {
+    "ids": [
+      "56ec9c75-419b-5755-b83f-6c138a85bdd7",
+      "cc9e3353-6009-5398-9ce6-dd4cb4633a62"
+    ],
+    "verdict": "different",
+    "reason": "Bent-over row is unsupported trunk hinge; incline row is chest-supported on bench with arms hanging, changing torso support, stability, and angle."
+  },
+  {
+    "ids": [
+      "56f44eef-ac51-5427-b689-9410c3175303",
+      "ef449165-faae-567d-a8b5-f645b94e39b8"
+    ],
+    "verdict": "different",
+    "reason": "Preacher curl uses the pad to fix and support the upper arm, reducing shoulder movement and changing the resistance profile; the standing curl has the arm unsupported at the side with shoulder stabilization required."
+  },
+  {
+    "ids": [
+      "581b505e-13c6-5867-b80d-2d8131cb65e2",
+      "6bc00f1c-cb47-55e4-aae1-96668c8176b5"
+    ],
+    "verdict": "different",
+    "reason": "Bench squat adds a bench contact target and depth endpoint—glutes lightly touch the bench—while the standard vest squat is a free squat with no prescribed contact surface. Setup cues differ accordingly (facing away from bench vs. open stance)."
+  },
+  {
+    "ids": [
+      "59040a2d-3620-5e34-9316-702e8e5b6b04",
+      "83647d03-636c-5fbe-aa91-93b316cbe15e"
+    ],
+    "verdict": "different",
+    "reason": "Ring Inverted Row uses hanging rings with palms facing each other and emphasizes shoulder extension plus elbow flexion; Rack Incline Row uses a fixed bar on a rack, so grip is pronated/supinated on a rigid bar and the angle/loading context differs. Ring instability and rotating grip change contact surface and demand."
+  },
+  {
+    "ids": [
+      "59040a2d-3620-5e34-9316-702e8e5b6b04",
+      "9582ca0e-b5a4-5118-b365-9bc2343b6fa8"
+    ],
+    "verdict": "same",
+    "reason": "Both are ring inverted rows: prone body under rings with feet supported/braced, grip palms facing each other, pull chest to rings by driving elbows back with scapular retraction, lower under control. The setup wording differs only in ring height description and cue phrasing, not in movement, support, grip, or execution."
+  },
+  {
+    "ids": [
+      "59040a2d-3620-5e34-9316-702e8e5b6b04",
+      "b25de66d-1a21-5184-b68a-976ba1fcdcde"
+    ],
+    "verdict": "same",
+    "reason": "Both are horizontal pull variations: inclined body under bar/rings, feet supported, pull chest toward support by driving elbows back with scapular retraction, then lower under control. Ring vs bar is an alternate attachment for the same movement pattern."
+  },
+  {
+    "ids": [
+      "6bdebd7e-b668-59fd-aefb-738074ef2264",
+      "79e759a9-7bed-5b0c-97b2-35b143e127cd"
+    ],
+    "verdict": "same",
+    "reason": "Both are supinated-grip chin-ups: shoulder extension/adduction with elbow flexion, body pulled upward until chin/chest clears. Bar vs rings is an alternate attachment for the same movement; cues and mechanics align."
+  },
+  {
+    "ids": [
+      "6bdebd7e-b668-59fd-aefb-738074ef2264",
+      "ee7af122-cd43-56f1-a262-b5a3b931bf5d"
+    ],
+    "verdict": "same",
+    "reason": "Both are the same vertical pulling exercise: hanging from a bar with arms extended, pulling elbows down to raise the body until chin clears, then lowering under control. The names and cue wording differ only, with no change in contact surface, grip distinction, height, depth, tempo, or purpose."
+  },
+  {
+    "ids": [
+      "79e759a9-7bed-5b0c-97b2-35b143e127cd",
+      "ee7af122-cd43-56f1-a262-b5a3b931bf5d"
+    ],
+    "verdict": "same",
+    "reason": "Both are vertical pulling movements: hang with arms extended, depress scapulae, pull elbows down/back driving chest toward ring or bar. Ring vs bar is an alternate attachment for the same support; no meaningful change in joint action, phases, depth, or purpose."
+  },
+  {
+    "ids": [
+      "7e72c445-2374-5b9c-8c4b-69cfe9b32744",
+      "b5afa63b-ff93-59cb-b646-6436e43c1439"
+    ],
+    "verdict": "different",
+    "reason": "Both use a stationary bike with adjusted saddle/handlebars and pedaling, but the recovery spin is continuous easy effort for recovery, while the interval ride alternates hard and easy efforts for conditioning—different intensity structure and training purpose."
+  },
+  {
+    "ids": [
+      "888ac2e9-3a10-5986-9615-adf50c5c9b6e",
+      "b54ff279-77bd-5795-ad23-9b9e593f52bd"
+    ],
+    "verdict": "different",
+    "reason": "Thruster is a squat-to-overhead press in one fluid motion; push press uses a shallow dip and leg drive without a full squat. Depth, tempo, and structural sequence differ."
+  },
+  {
+    "ids": [
+      "89de8f96-a3fc-56a3-a05e-00af0ff8a86c",
+      "8e4cdb14-89a8-516d-af89-40084be612d2"
+    ],
+    "verdict": "different",
+    "reason": "Reverse lunge steps straight back with legs in sagittal plane; curtsy lunge steps diagonally across behind, adding frontal-plane hip adduction and crossing foot placement, changing joint loading and stance."
+  },
+  {
+    "ids": [
+      "90da64a3-1b19-5e67-a9f9-67e5b5f2369a",
+      "bee658cf-bfbd-5e54-982f-df4b21d4ca1d"
+    ],
+    "verdict": "different",
+    "reason": "Reverse curl uses a pronated (palms-down) grip, shifting load to brachioradialis and wrist extensors; standard barbell curl uses a supinated grip emphasizing biceps. Different grip and muscle emphasis make them not interchangeable."
+  },
+  {
+    "ids": [
+      "934e16a1-e121-5388-928a-4803789347cd",
+      "97a1c991-64bd-53ec-8755-4795c9f6bcc6"
+    ],
+    "verdict": "same",
+    "reason": "Both are kneeling ab wheel rollouts: start with wheel under shoulders, brace trunk, roll forward resisting lumbar extension, then pull back. Joint description and cue wording differ slightly but no change in contact surface, height, support, load placement, grip, footwork, phases, depth, tempo, or purpose."
+  },
+  {
+    "ids": [
+      "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+      "ef77866d-f758-5130-9861-26a2148c9778"
+    ],
+    "verdict": "same",
+    "reason": "Both are weighted-vest inverted/rack rows: set bar at rack height, hang underneath with rigid body, pull chest to bar via elbow flexion, shoulder extension, and scapular retraction, then lower controlled. Equivalent wording only; no meaningful surface, height, grip, footwork, tempo, or phase differences."
+  },
+  {
+    "ids": [
+      "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+      "f8b21ad3-69bb-5a0c-b826-9b0b01230456"
+    ],
+    "verdict": "different",
+    "reason": "Rack Row: body rigid under bar, horizontal pull chest to bar. Rack Pull-Up: hang from bar, vertical pull until chin clears bar. Different start position, pull direction, and finish criterion."
+  },
+  {
+    "ids": [
+      "adc03ae9-cd11-557f-99ce-2fce11b7127a",
+      "cdc19ba6-2add-546f-a905-8c7696a4c983"
+    ],
+    "verdict": "same",
+    "reason": "Both are rear-foot-split barbell squats: bar on upper back, staggered stance, rear knee lowers toward floor, front foot drives to stand. The reverse lunge description omits re-stepping, so the movement is the same split-style exercise, not a walking/step-back lunge variant."
+  },
+  {
+    "ids": [
+      "ae72408f-6ded-5e27-b422-0d206e4bde0d",
+      "c654ed83-3c80-5df8-80f5-aff8ffbf0265"
+    ],
+    "verdict": "different",
+    "reason": "Glute bridge is performed lying with the trunk unsupported on the floor and heels near the glutes; hip thrust uses a bench supporting the upper back, with hips lowered and driven up to a parallel-torso top position. Support surface, unloading starting position, and movement setup differ."
+  },
+  {
+    "ids": [
+      "afcd9cde-5c35-50ba-997d-4ae47f9172eb",
+      "c5c2cedd-226c-5d2e-b0ad-bd72ceafad5f"
+    ],
+    "verdict": "different",
+    "reason": "Seated version supported by flat bench vs standing version; contact surface/body support and posture differ, changing stability and lower-body involvement."
+  },
+  {
+    "ids": [
+      "b125f785-42eb-58d6-98c6-612bd5e08dbb",
+      "c61ee965-1d40-56fc-b41c-d03c24896ca2"
+    ],
+    "verdict": "different",
+    "reason": "Hanging Pike Hold is a bar hang with thighs raised and hips flexed, legs may be bent; Ring L-Sit uses rings, straight arms, shoulder depression, and extended legs at hip-flexed L position, adding scapular and spinal demands."
+  },
+  {
+    "ids": [
+      "b8d5f4ed-8bde-5338-b138-4e3317f8da1d",
+      "ef449165-faae-567d-a8b5-f645b94e39b8"
+    ],
+    "verdict": "different",
+    "reason": "Hammer curl uses a neutral grip throughout, while the standard curl uses a supinated palm-forward grip; both are single-arm elbow flexion, but the forearm rotation/contact orientation differs."
+  },
+  {
+    "ids": [
+      "b9322d98-7a5c-5d59-bba3-30788d9a14fd",
+      "f5bc1f0a-1269-5b99-b843-2dbda592ba5f"
+    ],
+    "verdict": "different",
+    "reason": "Step-up starts on the floor and drives up onto the bench, ending standing on it; step-down starts on the bench and lowers to the floor, then steps back up. Direction, start/end position, and eccentric-concentric emphasis differ, so not interchangeable."
+  },
+  {
+    "ids": [
+      "ba274325-459e-587b-95ab-ddadac873ecc",
+      "c5c2cedd-226c-5d2e-b0ad-bd72ceafad5f"
+    ],
+    "verdict": "different",
+    "reason": "Kneeling vs standing changes base of support, lower-body engagement, and stability; not interchangeable despite identical pressing motion and cues."
+  },
+  {
+    "ids": [
+      "bb312e1b-846e-58f3-ad82-ce7ca8e64953",
+      "f8b21ad3-69bb-5a0c-b826-9b0b01230456"
+    ],
+    "verdict": "same",
+    "reason": "Both are pull-ups wearing a snug weighted vest: hang from a bar, pull elbows down to raise the body until the chin clears, lower with control. Equipment and joint actions match; the 'squat rack' label is just a support variation, not a technique change."
+  },
+  {
+    "ids": [
+      "c1444917-ac37-58b8-b791-578726c71847",
+      "f2b9b4b7-e326-5f74-abb8-6a1d1a97055f"
+    ],
+    "verdict": "different",
+    "reason": "Split squat is a stationary split stance; reverse lunge starts feet together and steps backward. Distinct footwork, start position, and phase order, so not interchangeable."
+  },
+  {
+    "ids": [
+      "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f",
+      "ef449165-faae-567d-a8b5-f645b94e39b8"
+    ],
+    "verdict": "different",
+    "reason": "Incline curl fixes torso on a bench with arm hanging, emphasizing shoulder flexion stretch; standing curl is unsupported with strict elbow flexion. Body position, start angle, and joint demand differ."
+  },
+  {
+    "ids": [
+      "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+      "ef77866d-f758-5130-9861-26a2148c9778"
+    ],
+    "verdict": "same",
+    "reason": "Both are weighted-vest horizontal pulls with straight-body setup, elbow-back drive, chest-to-handle finish, and controlled lowering; rings vs bar is an alternate attachment for the same support, not a meaningful technique change."
+  },
+  {
+    "ids": [
+      "ced1eca7-778d-575f-9641-fedb9660bd1c",
+      "efc53382-bea3-53c3-a6f5-4d4ddc93ff2e"
+    ],
+    "verdict": "different",
+    "reason": "Deficit conventional deadlift starts flexed knees/hips on a platform with knee extension and floor push; stiff-legged deadlift hinges with near-straight knees, shins vertical, and no deficit, emphasizing hip flexion/extension."
+  },
+  {
+    "ids": [
+      "d2f5ed9b-a431-5d5f-9ccd-917543f5b277",
+      "f5bec4e0-66e3-5b87-a190-63a5f1fd7f26"
+    ],
+    "verdict": "same",
+    "reason": "Both describe the same barbell power clean: bar over midfoot, flat-back hinge start, explosive hip/knee extension, then pull under to catch at shoulders with elbows high. Only wording differs; no change in depth, load, grip, footwork, or phases."
+  },
+  {
+    "ids": [
+      "dfa81ac4-2aa7-58d0-b204-a2353eb6b48a",
+      "f2b9b4b7-e326-5f74-abb8-6a1d1a97055f"
+    ],
+    "verdict": "different",
+    "reason": "Split squat keeps rear foot elevated on a bench throughout; reverse lunge steps rear foot back to the floor each rep. Different stance/support and movement pattern, not interchangeable."
+  },
+  {
+    "ids": [
+      "e85bc6f2-ca7f-5b2f-b0e3-84dd69661c64",
+      "ef77866d-f758-5130-9861-26a2148c9778"
+    ],
+    "verdict": "different",
+    "reason": "Ring row uses rings with feet elevated on a bench; inverted row uses a fixed bar without elevation. Different suspension surface, foot support, and height/loading placement, so not interchangeable despite similar pull mechanics."
+  },
+  {
+    "ids": [
+      "ef77866d-f758-5130-9861-26a2148c9778",
+      "f8b21ad3-69bb-5a0c-b826-9b0b01230456"
+    ],
+    "verdict": "different",
+    "reason": "Inverted row: body horizontal under bar, feet supported, pull chest to bar. Pull-up: body hanging vertical, feet unsupported, pull chin over bar. Different body position, support, and movement direction."
+  }
+]

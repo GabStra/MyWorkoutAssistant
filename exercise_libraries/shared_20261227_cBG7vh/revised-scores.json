@@ -1,0 +1,678 @@
+{
+  "previous": {
+    "baseline": {
+      "total": 296,
+      "statuses": {
+        "PASS": 212,
+        "REVIEW": 83,
+        "REJECT": 1
+      },
+      "detected": 60,
+      "missed": 10,
+      "falseAlarms": 14,
+      "cleared": 186,
+      "uncertainFlagged": 10,
+      "uncertainPassed": 16,
+      "precision": 0.8108108108108109,
+      "recall": 0.8571428571428571,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 9,
+        "matched": 7,
+        "directionalHits": 5,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "missed": [
+          [
+            "Ab Wheel Rollout",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Cable Rope Pushdown",
+            "Cable Reverse Rope Pushdown"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Weighted Vest Bulg...",
+            "Weighted Vest Bench Squat"
+          ]
+        ]
+      }
+    },
+    "candidate": {
+      "total": 296,
+      "statuses": {
+        "PASS": 202,
+        "REVIEW": 93,
+        "REJECT": 1
+      },
+      "detected": 60,
+      "missed": 10,
+      "falseAlarms": 22,
+      "cleared": 178,
+      "uncertainFlagged": 12,
+      "uncertainPassed": 14,
+      "precision": 0.7317073170731707,
+      "recall": 0.8571428571428571,
+      "duplicates": {
+        "expected": 13,
+        "predicted": 9,
+        "matched": 7,
+        "directionalHits": 5,
+        "reversedOnly": [
+          [
+            "Rack Incline Row",
+            "Rack Australian Pull-Up"
+          ],
+          [
+            "Weighted Vest Ring Support Hold",
+            "Weighted Vest Ring Dip Hold"
+          ]
+        ],
+        "missed": [
+          [
+            "Ab Wheel Rollout",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Barbell Hack Squat",
+            "Barbell Behind-the-Back Deadlift"
+          ],
+          [
+            "Cable Rope Pushdown",
+            "Cable Reverse Rope Pushdown"
+          ],
+          [
+            "Ring Inverted Row",
+            "Ring Row"
+          ],
+          [
+            "Weighted Vest Reverse Lunge",
+            "Weighted Vest Bench Lunge"
+          ],
+          [
+            "Weighted Vest Ring Row",
+            "Weighted Vest Ring Inverted Row"
+          ]
+        ],
+        "unmatched": [
+          [
+            "Barbell Clean",
+            "Barbell Power Clean"
+          ],
+          [
+            "Weighted Vest Bulg...",
+            "Weighted Vest Bench Squat"
+          ]
+        ]
+      }
+    },
+    "changes": [
+      {
+        "id": "4acc0dbc-aef9-54c6-ace5-e14973a106cc",
+        "name": "Barbell Bent-Over Row",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Hinged torso and elbow drive toward the ribs describe a bent-over row.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "d9825f9b-66ef-5df6-ae02-efefb9cff7d3",
+        "name": "Barbell Sumo Deadlift",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Wide stance and hands inside the knees distinguish the sumo deadlift.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "7ad867fc-5886-50c6-8c2c-5e7789f4ee56",
+        "name": "Cable Pallof Press",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A single handle held centrally transmits lateral tension while the torso resists turning.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target obliques only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "81282138-043b-5b65-a665-f4898ef3b28a",
+        "name": "Dumbbell Pullover",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Two hands share one weight for the fixed-elbow shoulder arc on a flat bench.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target upper_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "28cf15a7-1afe-5167-86b5-4995ad7bf59c",
+        "name": "Single-Arm Dumbbell Row",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Hand and knee support on the linked bench permit a unilateral row.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "36332455-a217-5fb5-bc0e-630d07086425",
+        "name": "Barbell Reverse Grip Row",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Palms up and elbows close to the torso specify a reverse-grip row.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "bfb826b3-c59e-5aac-879c-2918734129aa",
+        "name": "Cable External Rotation",
+        "verdict": "uncertain",
+        "category": "mechanics",
+        "expected": "The side facing the pulley and the working arm are unspecified. These determine whether the line resists external rotation.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target deltoids only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "7b17e75a-5a47-548c-980f-1ca7b37e8d12",
+        "name": "Cable Hip Thrust",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "The instructions place a cable across the hips but do not describe secure pelvic contact or a downward line of resistance. Only a handle and rope are available.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Verify secure pelvic contact and a downward line of pull throughout hip extension."
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Verify secure pelvic contact and a downward line of pull throughout hip extension.",
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c",
+        "name": "Cable Reverse Wrist Curl",
+        "verdict": "issue",
+        "category": "equipment",
+        "expected": "The bar is unavailable. Palms-up wrist flexion also contradicts the reverse wrist curl label.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT.",
+            "Title says Reverse Wrist Curl, which requires a pronated grip, but setupCue says palms up; palms-up grip makes it a standard wrist curl, contradicting the reverse title."
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT.",
+            "Title says Reverse Wrist Curl, which requires a pronated grip, but setupCue says palms up; palms-up grip makes it a standard wrist curl, contradicting the reverse title.",
+            "Linked equipment does not establish UPPER_ARM_PAD."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "255cabbd-fa10-5590-93c9-fc377643a120",
+        "name": "Cable Seated Row",
+        "verdict": "uncertain",
+        "category": "equipment",
+        "expected": "The row handle and bilateral grip are unspecified. A conventional double-grip row handle is not listed. Clarify whether the supplied rope is intended.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "a8050a6e-9593-5db6-a605-59422698c115",
+        "name": "Cable Wrist Curl",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Both rope ends can be gripped with forearms braced on the thighs. The rope option makes the bilateral movement feasible.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish UPPER_ARM_PAD."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "006c4e4f-d7a2-5ae3-9a72-a902aa890f0e",
+        "name": "Single-Arm Dumbbell Lying External Rotation",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "Side-lying with a pinned bent elbow permits gravity-resisted external rotation.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish UPPER_ARM_PAD."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "bfcfca2a-7ac7-5f52-abd0-3ec15cd89c83",
+        "name": "Weighted Vest Ab Wheel Rollout",
+        "verdict": "ok",
+        "category": "none",
+        "expected": "A snug vest loads the kneeling wheel rollout while the trunk stays braced.",
+        "before": {
+          "status": "REVIEW",
+          "reasons": [
+            "Foot retention on the rolling support is unconfirmed"
+          ],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Foot retention on the rolling support is unconfirmed",
+            "Incomplete physical trace review."
+          ],
+          "duplicateOf": null
+        }
+      }
+    ],
+    "newlyCaught": [],
+    "newFalseAlarms": [
+      "Barbell Bent-Over Row",
+      "Barbell Sumo Deadlift",
+      "Cable Pallof Press",
+      "Dumbbell Pullover",
+      "Single-Arm Dumbbell Row",
+      "Barbell Reverse Grip Row",
+      "Cable Wrist Curl",
+      "Single-Arm Dumbbell Lying External Rotation"
+    ],
+    "newUncertain": [
+      "Cable External Rotation",
+      "Cable Seated Row"
+    ],
+    "newlyPassed": []
+  },
+  "fresh": {
+    "baseline": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 19,
+        "PASS": 64,
+        "REJECT": 2
+      },
+      "detected": 12,
+      "missed": 7,
+      "falseAlarms": 8,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.6,
+      "recall": 0.631578947368421,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "statuses": {
+            "PASS": 13,
+            "REVIEW": 5,
+            "REJECT": 1
+          },
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 3,
+          "cleared": 11,
+          "uncertainFlagged": 1,
+          "uncertainPassed": 1,
+          "precision": 0.4,
+          "recall": 0.6666666666666666
+        },
+        "repeat": {
+          "total": 65,
+          "statuses": {
+            "REVIEW": 14,
+            "PASS": 50,
+            "REJECT": 1
+          },
+          "detected": 10,
+          "missed": 5,
+          "falseAlarms": 5,
+          "cleared": 42,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 3,
+          "precision": 0.6666666666666666,
+          "recall": 0.6666666666666666
+        },
+        "uncertain": {
+          "total": 1,
+          "statuses": {
+            "PASS": 1
+          },
+          "detected": 0,
+          "missed": 1,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": null,
+          "recall": 0.0
+        }
+      }
+    },
+    "candidate": {
+      "total": 85,
+      "statuses": {
+        "REVIEW": 23,
+        "PASS": 60,
+        "REJECT": 2
+      },
+      "detected": 16,
+      "missed": 3,
+      "falseAlarms": 8,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "precision": 0.6666666666666666,
+      "recall": 0.8421052631578947,
+      "duplicates": {
+        "expected": 4,
+        "predicted": 1,
+        "matched": 1,
+        "directionalHits": 1,
+        "reversedOnly": [],
+        "missed": [
+          [
+            "Ab Wheel Plank",
+            "Ab Wheel Kneeling Rollout"
+          ],
+          [
+            "Single Dumbbell Bench-Supported Row",
+            "Dumbbell Row"
+          ],
+          [
+            "Spin Bike Tempo Interval",
+            "Steady-State Spin Cycling"
+          ]
+        ],
+        "unmatched": []
+      },
+      "novelty": {
+        "new": {
+          "total": 19,
+          "statuses": {
+            "PASS": 13,
+            "REVIEW": 5,
+            "REJECT": 1
+          },
+          "detected": 2,
+          "missed": 1,
+          "falseAlarms": 3,
+          "cleared": 11,
+          "uncertainFlagged": 1,
+          "uncertainPassed": 1,
+          "precision": 0.4,
+          "recall": 0.6666666666666666
+        },
+        "repeat": {
+          "total": 65,
+          "statuses": {
+            "REVIEW": 17,
+            "PASS": 47,
+            "REJECT": 1
+          },
+          "detected": 13,
+          "missed": 2,
+          "falseAlarms": 5,
+          "cleared": 42,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 3,
+          "precision": 0.7222222222222222,
+          "recall": 0.8666666666666667
+        },
+        "uncertain": {
+          "total": 1,
+          "statuses": {
+            "REVIEW": 1
+          },
+          "detected": 1,
+          "missed": 0,
+          "falseAlarms": 0,
+          "cleared": 0,
+          "uncertainFlagged": 0,
+          "uncertainPassed": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      }
+    },
+    "changes": [
+      {
+        "id": "797c5104-6233-5a3c-bb7d-d2b0d12396ed",
+        "name": "Cable Standing Biceps Curl",
+        "verdict": "issue",
+        "category": "equipment",
+        "expected": "The bilateral curl calls for multiple handles but only one handle attachment is listed.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish DUAL_HANDLE_SUPPLY."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "27a0db47-f95e-5701-a55e-3f098eb26557",
+        "name": "Cable Standing Chest Press",
+        "verdict": "issue",
+        "category": "mechanics",
+        "expected": "The arms already start fully extended before the forward press and two handles are unlisted.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Linked equipment does not establish DUAL_HANDLE_SUPPLY.",
+            "The pushing phase starts and ends with straight elbows despite active elbow extension."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "5f2b3417-8b08-5436-8ab9-e4149dbb2f98",
+        "name": "Incline Bench Press",
+        "verdict": "issue",
+        "category": "mechanics",
+        "expected": "Lying back on the bench prevents lowering the chest toward unsupported hands.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "The supported torso cannot supply the stated pressing load without a resisting hand contact."
+          ],
+          "duplicateOf": null
+        }
+      },
+      {
+        "id": "217276ff-8702-5840-9b16-1bbd6b4212a6",
+        "name": "Single Dumbbell Bench-Supported Row",
+        "verdict": "issue",
+        "category": "metadata",
+        "expected": "The braced lower back is listed as a primary mover and the tucked row is tagged only transverse.",
+        "before": {
+          "status": "PASS",
+          "reasons": [],
+          "duplicateOf": null
+        },
+        "actual": {
+          "status": "REVIEW",
+          "reasons": [
+            "Primary target lower_back only stabilizes the reconstructed movement."
+          ],
+          "duplicateOf": null
+        }
+      }
+    ],
+    "newlyCaught": [
+      "Cable Standing Biceps Curl",
+      "Cable Standing Chest Press",
+      "Incline Bench Press",
+      "Single Dumbbell Bench-Supported Row"
+    ],
+    "newFalseAlarms": [],
+    "newUncertain": [],
+    "newlyPassed": []
+  }
+}

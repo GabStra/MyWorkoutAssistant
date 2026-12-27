@@ -1,0 +1,19 @@
+{
+  "name": "Ring Dip",
+  "exerciseType": "BODY_WEIGHT",
+  "equipmentId": null,
+  "bodyWeightPercentage": 80.0,
+  "requiredAccessoryEquipmentIds": [
+    "860fedac-30a1-40fa-bfff-269484fa246b"
+  ],
+  "muscleGroups": [
+    "FRONT_CHEST",
+    "FRONT_TRICEPS",
+    "FRONT_DELTOIDS"
+  ],
+  "secondaryMuscleGroups": [
+    "BACK_TRICEPS",
+    "FRONT_TRAPEZIUS"
+  ],
+  "exerciseCategory": "HEAVY_COMPOUND"
+}

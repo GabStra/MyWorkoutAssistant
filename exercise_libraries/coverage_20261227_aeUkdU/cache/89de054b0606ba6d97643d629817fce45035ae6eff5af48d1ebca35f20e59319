@@ -1,0 +1,13 @@
+{
+  "segment": "whole_body",
+  "joint": "multiple",
+  "axis": "unknown",
+  "mode": "compound",
+  "resistance": "worn",
+  "anchor": "unknown",
+  "support": "floor",
+  "working": "lift",
+  "contact": "none",
+  "timing": "same_phase",
+  "torso": "free"
+}

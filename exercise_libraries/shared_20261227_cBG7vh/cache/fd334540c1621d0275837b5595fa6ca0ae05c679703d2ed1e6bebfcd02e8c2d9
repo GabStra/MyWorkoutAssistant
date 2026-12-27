@@ -1,0 +1,58 @@
+{
+  "M0": {
+    "position": "supported",
+    "elbows": "bent",
+    "contacts": ["bench", "arm_pad"],
+    "phases": [
+      {
+        "position": "supported",
+        "elbows": "bent",
+        "action": "rotate",
+        "drivers": ["deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "prone",
+    "elbows": "straight",
+    "contacts": ["bench", "incline", "chest_pad"],
+    "phases": [
+      {
+        "position": "prone",
+        "elbows": "straight",
+        "action": "raise",
+        "drivers": ["deltoids"],
+        "braces": ["upper_back", "trapezius", "neck", "lower_back"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "seated",
+    "elbows": "bent",
+    "contacts": ["bench", "arm_pad", "free_load"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "flex",
+        "drivers": ["biceps"],
+        "braces": ["forearm", "deltoids", "abs"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "prone",
+    "elbows": "straight",
+    "contacts": ["bench", "chest_pad"],
+    "phases": [
+      {
+        "position": "prone",
+        "elbows": "straight",
+        "action": "raise",
+        "drivers": ["deltoids", "trapezius"],
+        "braces": ["upper_back", "neck", "lower_back"]
+      }
+    ]
+  }
+}

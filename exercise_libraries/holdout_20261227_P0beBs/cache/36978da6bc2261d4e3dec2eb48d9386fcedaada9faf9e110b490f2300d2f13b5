@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "workingHands": "either",
+    "supportHands": "zero",
+    "supportSite": "none",
+    "trunkTask": "bracing",
+    "connection": "strap"
+  },
+  "M1": {
+    "workingHands": "either",
+    "supportHands": "zero",
+    "supportSite": "trunk",
+    "trunkTask": "bracing",
+    "connection": "strap"
+  }
+}

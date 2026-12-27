@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "segment": "trunk",
+    "joint": "trunk",
+    "axis": "horizontal",
+    "mode": "dynamic",
+    "resistance": "held",
+    "anchor": "unknown",
+    "support": "floor",
+    "working": "lift",
+    "contact": "none",
+    "timing": "same_phase",
+    "torso": "floor"
+  }
+}

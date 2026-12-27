@@ -1,0 +1,123 @@
+{
+  "all": {
+    "execution": {
+      "n": 85,
+      "caught": 12,
+      "missed": 7,
+      "falseAlarms": 8,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "recall": 0.631578947368421,
+      "precision": 0.6
+    },
+    "catalogueReview": {
+      "n": 85,
+      "caught": 12,
+      "missed": 7,
+      "falseAlarms": 8,
+      "cleared": 53,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 4,
+      "recall": 0.631578947368421,
+      "precision": 0.6
+    }
+  },
+  "new": {
+    "execution": {
+      "n": 19,
+      "caught": 2,
+      "missed": 1,
+      "falseAlarms": 3,
+      "cleared": 11,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 1,
+      "recall": 0.6666666666666666,
+      "precision": 0.4
+    },
+    "catalogueReview": {
+      "n": 19,
+      "caught": 2,
+      "missed": 1,
+      "falseAlarms": 3,
+      "cleared": 11,
+      "uncertainFlagged": 1,
+      "uncertainPassed": 1,
+      "recall": 0.6666666666666666,
+      "precision": 0.4
+    }
+  },
+  "repeat": {
+    "execution": {
+      "n": 65,
+      "caught": 10,
+      "missed": 5,
+      "falseAlarms": 5,
+      "cleared": 42,
+      "uncertainFlagged": 0,
+      "uncertainPassed": 3,
+      "recall": 0.6666666666666666,
+      "precision": 0.6666666666666666
+    },
+    "catalogueReview": {
+      "n": 65,
+      "caught": 10,
+      "missed": 5,
+      "falseAlarms": 5,
+      "cleared": 42,
+      "uncertainFlagged": 0,
+      "uncertainPassed": 3,
+      "recall": 0.6666666666666666,
+      "precision": 0.6666666666666666
+    }
+  },
+  "uncertain": {
+    "execution": {
+      "n": 1,
+      "caught": 0,
+      "missed": 1,
+      "falseAlarms": 0,
+      "cleared": 0,
+      "uncertainFlagged": 0,
+      "uncertainPassed": 0,
+      "recall": 0.0,
+      "precision": null
+    },
+    "catalogueReview": {
+      "n": 1,
+      "caught": 0,
+      "missed": 1,
+      "falseAlarms": 0,
+      "cleared": 0,
+      "uncertainFlagged": 0,
+      "uncertainPassed": 0,
+      "recall": 0.0,
+      "precision": null
+    }
+  },
+  "sameSetupKey": 36,
+  "statuses": {
+    "REVIEW": 19,
+    "PASS": 64,
+    "REJECT": 2
+  },
+  "missed": [
+    "Chin-Up",
+    "Incline Bench Press",
+    "Cable Standing Biceps Curl",
+    "Cable Standing Chest Press",
+    "Single Dumbbell Bench-Supported Row",
+    "Spin Bike Interval Sprint",
+    "Weight Vest Burpee"
+  ],
+  "falseAlarms": [
+    "Ab Wheel Kneeling Rollout",
+    "Barbell Close-Grip Bench Press",
+    "Barbell Rear-Delt Row",
+    "Barbell Skull Crusher",
+    "Spin Bike Single-Leg Pedaling Drill",
+    "Weight Vest Bear Crawl",
+    "Weight Vest Glute Bridge",
+    "Weight Vest Mountain Climber"
+  ]
+}

@@ -1,0 +1,1 @@
+{"M0": {"purpose": "stabilization", "posture": "rigid", "translation": "horizontal", "pivot": "hands", "support": "limbs", "location": {"value": "torso", "token": "torso"}, "availableHands": "neither", "retention": "mounted", "quantities": "one", "independentLoads": "one", "sharedGrip": "no", "clearance": "open"}}

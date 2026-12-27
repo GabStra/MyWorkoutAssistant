@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "target",
+    "reason": "Cable lateral raise is frontal-plane shoulder abduction, whose prime mover is the lateral deltoid; the listed BACK_DELTOIDS are accessory extensors, not the primary target."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "target",
+    "reason": "Seated row is driven by scapular retraction and shoulder extension with a braced, nearly static trunk; BACK_LOWER_BACK is a stabilizer here, not a prime mover alongside the upper back."
+  },
+  "M4": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M5": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M6": {
+    "issue": "target",
+    "reason": "Underhand chin-up uses shoulder extension (latissimus, teres) plus elbow flexion; BACK_TRAPEZIUS is an accessory elevator/retractor rather than a co-primary target."
+  },
+  "M7": {
+    "issue": "none",
+    "reason": ""
+  }
+}

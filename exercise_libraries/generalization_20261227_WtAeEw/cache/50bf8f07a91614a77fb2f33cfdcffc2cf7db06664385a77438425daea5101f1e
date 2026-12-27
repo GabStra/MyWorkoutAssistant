@@ -1,0 +1,41 @@
+{
+  "M0": {
+    "position": "quadruped",
+    "moving": "arms",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "one",
+    "retention": "gripped",
+    "path": "vertical arc",
+    "contacts": ["ground", "hands", "feet"],
+    "features": ["none"]
+  },
+  "M1": {
+    "position": "supine",
+    "moving": "arms",
+    "torso": "supported",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "vertical arc",
+    "contacts": ["back", "hands", "feet", "ground"],
+    "features": ["none"]
+  },
+  "M2": {
+    "position": "kneeling",
+    "moving": "arms",
+    "torso": "braced",
+    "effort": "dynamic",
+    "attachment": "hands",
+    "quantity": "one",
+    "grip": "fixed",
+    "retention": "gripped",
+    "path": "cyclic",
+    "contacts": ["hands", "ground"],
+    "features": ["rolling_feet"]
+  }
+}

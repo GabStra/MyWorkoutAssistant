@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": "Hip extension with stable knee flexion and trunk matches the setup and execution; barbell and bench support a hip thrust, and the listed glute, hamstring, quadriceps, and stabilizer roles are consistent."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": "Shoulder flexion with elbow extension and trunk stabilization matches the overhead press setup and execution; the rack is preparation-only, standing support is available, and the listed deltoid, triceps, trapezius, chest, and stabilizer roles are consistent."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": "Elbow extension from a flexed elbow with the shoulder held in flexion matches the overhead triceps extension setup and execution; the barbell is loadable and the triceps are appropriate primary muscles."
+  },
+  "M3": {
+    "issue": "none",
+    "reason": "Shoulder extension and adduction with elbow flexion while the trunk stays rigid matches the Pendlay row setup and controlled lowering to the floor; the barbell is loadable and the listed upper-back, trapezius, deltoid, lower-back, biceps, and stabilizer roles are consistent."
+  }
+}

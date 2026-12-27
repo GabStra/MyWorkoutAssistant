@@ -1,0 +1,534 @@
+[
+  {
+    "group": "previous",
+    "id": "d2f5ed9b-a431-5d5f-9ccd-917543f5b277",
+    "name": "Barbell Clean",
+    "match": "matched",
+    "note": "Identifies extension during the catch instead of the drive."
+  },
+  {
+    "group": "previous",
+    "id": "f14e5087-0426-5c89-a7e4-4cdf8c1f621e",
+    "name": "Barbell Front Squat",
+    "match": "matched",
+    "note": "Flags dorsiflexion on ascent."
+  },
+  {
+    "group": "previous",
+    "id": "cdc19ba6-2add-546f-a905-8c7696a4c983",
+    "name": "Barbell Reverse Lunge",
+    "match": "matched",
+    "note": "Flags the missing leg change from split stance."
+  },
+  {
+    "group": "previous",
+    "id": "fb0a6a9c-be63-59d5-aab7-4fffb19142ef",
+    "name": "Cable Biceps Curl",
+    "match": "matched",
+    "note": "Flags the absent cable bar."
+  },
+  {
+    "group": "previous",
+    "id": "cc9e3353-6009-5398-9ce6-dd4cb4633a62",
+    "name": "Dumbbell Incline Row",
+    "match": "matched",
+    "note": "Flags the rack required in preparation."
+  },
+  {
+    "group": "previous",
+    "id": "b54ff279-77bd-5795-ad23-9b9e593f52bd",
+    "name": "Dumbbell Push Press",
+    "match": "matched",
+    "note": "Identifies missing leg-drive muscles."
+  },
+  {
+    "group": "previous",
+    "id": "cbb04369-875c-53b8-99de-697569b617d7",
+    "name": "Dumbbell Squat",
+    "match": "matched",
+    "note": "Identifies the curl omitted from the title."
+  },
+  {
+    "group": "previous",
+    "id": "ee786907-97fd-58e5-aa4c-63d280ed7dce",
+    "name": "Dumbbell Squat to Overhead Press",
+    "match": "matched",
+    "note": "Identifies unilateral pressing under a bilateral label."
+  },
+  {
+    "group": "previous",
+    "id": "11f3b2a3-c99c-5230-8eb9-965144dee717",
+    "name": "Dumbbell Turkish Get-Up",
+    "match": "matched",
+    "note": "Flags reversal before standing."
+  },
+  {
+    "group": "previous",
+    "id": "ee7af122-cd43-56f1-a262-b5a3b931bf5d",
+    "name": "Pull-Up",
+    "match": "matched",
+    "note": "Flags unsupported primary lumbar targeting."
+  },
+  {
+    "group": "previous",
+    "id": "17f3d119-d8f5-5c29-bf91-8212bf252c99",
+    "name": "Ring Dip",
+    "match": "matched",
+    "note": "Flags overhead demand during a dip."
+  },
+  {
+    "group": "previous",
+    "id": "86f0fc21-14fe-55d2-a34a-591988e260d9",
+    "name": "Single-Arm Dumbbell Romanian Deadlift",
+    "match": "unrelated",
+    "note": "Flags laterality and misses the unlabelled shrug."
+  },
+  {
+    "group": "previous",
+    "id": "61a724f1-e2e2-5925-b8be-b6b2b471ea05",
+    "name": "Single-Dumbbell Lateral Lunge",
+    "match": "matched",
+    "note": "Identifies flexion assigned to the wrong plane."
+  },
+  {
+    "group": "previous",
+    "id": "bb312e1b-846e-58f3-ad82-ce7ca8e64953",
+    "name": "Weighted Vest Pull-Up",
+    "match": "matched",
+    "note": "Flags unsupported primary lumbar targeting."
+  },
+  {
+    "group": "previous",
+    "id": "168f7cdf-2bc6-5736-9f92-3ecda8c87a1c",
+    "name": "Weighted Vest Ring Dip",
+    "match": "matched",
+    "note": "Flags overhead demand during a dip."
+  },
+  {
+    "group": "previous",
+    "id": "a2de956d-a3f0-500f-9dda-b342779c2514",
+    "name": "Ab Wheel Rollout with Bench Support",
+    "match": "matched",
+    "note": "Identifies the need for a separate contact or release when both hands are occupied."
+  },
+  {
+    "group": "previous",
+    "id": "ced1eca7-778d-575f-9641-fedb9660bd1c",
+    "name": "Barbell Conventional Deadlift with Deficit",
+    "match": "matched",
+    "note": "Flags the missing deficit platform."
+  },
+  {
+    "group": "previous",
+    "id": "adf188b5-b7f6-562e-822f-8ee5db777508",
+    "name": "Barbell Coulter Walks",
+    "match": "matched",
+    "note": "Flags the missing rack."
+  },
+  {
+    "group": "previous",
+    "id": "678b3e49-1188-531a-908e-c88499567856",
+    "name": "Barbell Landmine Press",
+    "match": "matched",
+    "note": "Flags the missing pivot attachment."
+  },
+  {
+    "group": "previous",
+    "id": "19e2e472-0697-5950-8e4e-2a7fb90ea753",
+    "name": "Barbell Landmine Row",
+    "match": "matched",
+    "note": "Flags the missing pivot attachment."
+  },
+  {
+    "group": "previous",
+    "id": "ecefba21-7a2e-5bf6-9881-adb1e8ca8db9",
+    "name": "Barbell Landmine Squat",
+    "match": "matched",
+    "note": "Flags the missing pivot attachment."
+  },
+  {
+    "group": "previous",
+    "id": "52b021ea-cd7d-5a44-baa0-42be3d3429ed",
+    "name": "Barbell Step-Up",
+    "match": "matched",
+    "note": "Flags the missing step platform."
+  },
+  {
+    "group": "previous",
+    "id": "15a53b3d-c557-5d39-bf67-5ef6d219f33d",
+    "name": "Bodyweight Inverted Row",
+    "match": "matched",
+    "note": "Identifies the duplicate ring row."
+  },
+  {
+    "group": "previous",
+    "id": "302a5f53-5ff8-5483-8fb0-82d3e36d8597",
+    "name": "Cable Glute Kickback",
+    "match": "matched",
+    "note": "Flags the missing ankle strap."
+  },
+  {
+    "group": "previous",
+    "id": "4bfa4d6d-d709-5e99-afce-537b16036b57",
+    "name": "Cable Hip Abduction",
+    "match": "matched",
+    "note": "Flags the missing ankle strap but misses the adductor target."
+  },
+  {
+    "group": "previous",
+    "id": "ccc8a937-58f1-54ff-9959-f9db8d23bf1d",
+    "name": "Cable Hip Adduction",
+    "match": "matched",
+    "note": "Flags the missing ankle strap."
+  },
+  {
+    "group": "previous",
+    "id": "9cbf46b1-8fa3-5d11-a8e7-affbf201de12",
+    "name": "Cable Kickback",
+    "match": "matched",
+    "note": "Identifies both the absent strap and the duplicate."
+  },
+  {
+    "group": "previous",
+    "id": "a8208f3f-5a0a-5011-b308-1ed535101881",
+    "name": "Cable Knee Extension",
+    "match": "matched",
+    "note": "Flags the absent strap but misses seat and cable path."
+  },
+  {
+    "group": "previous",
+    "id": "5399f106-53b2-54d1-9d75-657c579ce360",
+    "name": "Cable Leg Curl",
+    "match": "matched",
+    "note": "Flags the absent strap but misses thigh support."
+  },
+  {
+    "group": "previous",
+    "id": "0ba08b17-5550-503e-81b6-1aab294b9a2d",
+    "name": "Cable Reverse Crunch",
+    "match": "matched",
+    "note": "Questions how resistance reaches the pelvis."
+  },
+  {
+    "group": "previous",
+    "id": "25165015-6722-50d2-98fa-9a89c2318b42",
+    "name": "Cable Reverse Curl",
+    "match": "matched",
+    "note": "Flags the absent cable bar."
+  },
+  {
+    "group": "previous",
+    "id": "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c",
+    "name": "Cable Reverse Wrist Curl",
+    "match": "matched",
+    "note": "Identifies both grip mismatch and missing bar."
+  },
+  {
+    "group": "previous",
+    "id": "11aa4ae2-59fb-523f-8559-737646772c49",
+    "name": "Cable Standing Hip Flexion",
+    "match": "matched",
+    "note": "Flags the missing ankle strap but misses possible assistance."
+  },
+  {
+    "group": "previous",
+    "id": "10601db6-7156-508e-a9a9-779a94f5143f",
+    "name": "Dumbbell Hip Hinge",
+    "match": "matched",
+    "note": "Identifies the duplicate Romanian deadlift."
+  },
+  {
+    "group": "previous",
+    "id": "cddcb764-d4f9-5537-826d-53cc38d75ec6",
+    "name": "Dumbbell Reverse Fly",
+    "match": "matched",
+    "note": "Identifies the duplicate rear delt fly."
+  },
+  {
+    "group": "previous",
+    "id": "06a9a765-8599-568f-90ab-2f98f31de7b4",
+    "name": "Dumbbell Sumo Squat",
+    "match": "matched",
+    "note": "Flags the conflict between one shared weight and two loads."
+  },
+  {
+    "group": "previous",
+    "id": "fdc36ca1-04dc-53b6-8415-37b912370d59",
+    "name": "Nordic Hamstring Eccentric",
+    "match": "unrelated",
+    "note": "Incorrectly challenges knee extension during lowering and misses the hip contradiction and duplicate."
+  },
+  {
+    "group": "previous",
+    "id": "b25de66d-1a21-5184-b68a-976ba1fcdcde",
+    "name": "Rack Australian Pull-Up",
+    "match": "matched",
+    "note": "Flags the missing bar but misses the duplicate on this row."
+  },
+  {
+    "group": "previous",
+    "id": "83647d03-636c-5fbe-aa91-93b316cbe15e",
+    "name": "Rack Incline Row",
+    "match": "matched",
+    "note": "Flags the missing bar."
+  },
+  {
+    "group": "previous",
+    "id": "8f234c1a-b2fb-5d81-8c06-27e96b52a086",
+    "name": "Rack L-Sit",
+    "match": "matched",
+    "note": "Flags missing hand supports."
+  },
+  {
+    "group": "previous",
+    "id": "fb617c5c-48fc-5710-9352-69383ff678ef",
+    "name": "Ring Archer Push-Up",
+    "match": "matched",
+    "note": "Flags the overhead demand during a push-up."
+  },
+  {
+    "group": "previous",
+    "id": "e85ca409-b9fd-5658-a375-8a2fe2181c7a",
+    "name": "Ring Face Pull",
+    "match": "matched",
+    "note": "Flags the overhead demand during a face pull."
+  },
+  {
+    "group": "previous",
+    "id": "c61ee965-1d40-56fc-b41c-d03c24896ca2",
+    "name": "Ring L-Sit",
+    "match": "matched",
+    "note": "Identifies hanging versus pressing down for support."
+  },
+  {
+    "group": "previous",
+    "id": "9a43f2e8-4ca6-59d9-bf5c-738242af6acd",
+    "name": "Ring Support Hold",
+    "match": "matched",
+    "note": "Flags the overhead demand during support."
+  },
+  {
+    "group": "previous",
+    "id": "48043555-51c5-5029-b7fd-07e071afd267",
+    "name": "Ring Support Push-Up",
+    "match": "matched",
+    "note": "Identifies reversed shoulder action but misses unclear bench contact."
+  },
+  {
+    "group": "previous",
+    "id": "56f44eef-ac51-5427-b689-9410c3175303",
+    "name": "Single-Arm Dumbbell Preacher Curl",
+    "match": "matched",
+    "note": "Flags the missing preacher pad."
+  },
+  {
+    "group": "previous",
+    "id": "1d75ab42-225d-5dc7-858f-8d94ccce5ea7",
+    "name": "Single-Arm Dumbbell Prone Y-Raise",
+    "match": "matched",
+    "note": "Identifies the bench setting conflict."
+  },
+  {
+    "group": "previous",
+    "id": "a219e61d-91aa-5b75-a649-03d4ad141f58",
+    "name": "Single-Arm Dumbbell Weighted Crunch",
+    "match": "matched",
+    "note": "Flags missing decline capability."
+  },
+  {
+    "group": "previous",
+    "id": "8e4acdd5-ac30-5c46-87e5-1c34959a7320",
+    "name": "Weighted Vest Bench Good Morning",
+    "match": "partial",
+    "note": "Questions vest resistance through torso motion but misses that the torso already rests on the pad."
+  },
+  {
+    "group": "previous",
+    "id": "1402a9a2-f4a7-5f43-abd2-5fe5ff5b7411",
+    "name": "Weighted Vest Bulg...",
+    "match": "matched",
+    "note": "Flags the truncated title and two-foot squat mismatch."
+  },
+  {
+    "group": "previous",
+    "id": "ef77866d-f758-5130-9861-26a2148c9778",
+    "name": "Weighted Vest Inverted Row",
+    "match": "matched",
+    "note": "Flags the missing bar."
+  },
+  {
+    "group": "previous",
+    "id": "b06dd97d-a2b3-507c-aa17-70dee2df7e66",
+    "name": "Weighted Vest Ring Dip Hold",
+    "match": "matched",
+    "note": "Identifies hanging versus pressing down for support."
+  },
+  {
+    "group": "previous",
+    "id": "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+    "name": "Weighted Vest Ring Inverted Row",
+    "match": "unrelated",
+    "note": "Questions vest resistance and misses the duplicate weighted ring row."
+  },
+  {
+    "group": "previous",
+    "id": "9c77cfae-7940-55f3-8273-dcf3a6652a9a",
+    "name": "Weighted Vest Ring Plank",
+    "match": "matched",
+    "note": "Identifies the incorrect transverse-only tag."
+  },
+  {
+    "group": "previous",
+    "id": "d798450e-0fc7-5988-965b-6e80e38edffb",
+    "name": "Weighted Vest Ring Push-Up with Feet Elevated",
+    "match": "matched",
+    "note": "Flags the overhead demand during a push-up."
+  },
+  {
+    "group": "previous",
+    "id": "0cb43ef7-6664-59d8-9e82-69f9c56722d0",
+    "name": "Weighted Vest Ring Support Hold",
+    "match": "matched",
+    "note": "Flags the overhead demand during support."
+  },
+  {
+    "group": "previous",
+    "id": "32f77098-bcfe-5497-aec6-eaedce3ef099",
+    "name": "Weighted Vest Single-Arm Dumbbell Overhead Press",
+    "match": "matched",
+    "note": "Flags bodyweight tracking for a hand-driven press."
+  },
+  {
+    "group": "previous",
+    "id": "1366da2a-06ce-54a5-abcf-24c808b96d05",
+    "name": "Weighted Vest Single-Arm Dumbbell Row",
+    "match": "matched",
+    "note": "Flags bodyweight tracking for a hand-driven row."
+  },
+  {
+    "group": "previous",
+    "id": "f8b21ad3-69bb-5a0c-b826-9b0b01230456",
+    "name": "Weighted Vest Squat Rack Pull-Up",
+    "match": "matched",
+    "note": "Flags the missing pull-up bar."
+  },
+  {
+    "group": "previous",
+    "id": "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+    "name": "Weighted Vest Squat Rack Row",
+    "match": "matched",
+    "note": "Flags the missing bar and duplicate row."
+  },
+  {
+    "group": "fresh",
+    "id": "8f3774f8-b14b-585a-a4cd-920525380030",
+    "name": "Ab Wheel Plank",
+    "match": "unrelated",
+    "note": "Incomplete profile gives no diagnosis of rollout versus plank."
+  },
+  {
+    "group": "fresh",
+    "id": "ae84133a-c6b5-5628-a0a5-2356ffc22a85",
+    "name": "Ab Wheel Rollout",
+    "match": "matched",
+    "note": "Identifies the duplicate kneeling rollout."
+  },
+  {
+    "group": "fresh",
+    "id": "a2d7c77d-634f-5fcf-bc81-b2aec0ba4f8e",
+    "name": "Barbell Rack Pull",
+    "match": "matched",
+    "note": "Flags missing adjustable rack stops."
+  },
+  {
+    "group": "fresh",
+    "id": "c91541e5-ed32-51b3-9bd1-b826192f74bd",
+    "name": "Cable Rope Face Pull",
+    "match": "matched",
+    "note": "Flags the overhead demand during a face pull."
+  },
+  {
+    "group": "fresh",
+    "id": "797c5104-6233-5a3c-bb7d-d2b0d12396ed",
+    "name": "Cable Standing Biceps Curl",
+    "match": "matched",
+    "note": "Flags the missing second handle."
+  },
+  {
+    "group": "fresh",
+    "id": "27a0db47-f95e-5701-a55e-3f098eb26557",
+    "name": "Cable Standing Chest Press",
+    "match": "matched",
+    "note": "Flags both the straight-elbow start and missing handles."
+  },
+  {
+    "group": "fresh",
+    "id": "81faf5e1-911c-5dba-a435-e84755ef1547",
+    "name": "Cable Standing Hip Extension",
+    "match": "matched",
+    "note": "Flags the missing ankle fastening."
+  },
+  {
+    "group": "fresh",
+    "id": "bcfc90e3-a3c0-522d-a8d0-0577f32683ca",
+    "name": "Dumbbell Floor Press",
+    "match": "matched",
+    "note": "Identifies reversed press elbow action."
+  },
+  {
+    "group": "fresh",
+    "id": "6e23c777-9667-5e2e-9dac-1b2fdb53d1d7",
+    "name": "Dumbbell Row",
+    "match": "matched",
+    "note": "Identifies reversed elbow action and conflicting quantity."
+  },
+  {
+    "group": "fresh",
+    "id": "5f2b3417-8b08-5436-8ab9-e4149dbb2f98",
+    "name": "Incline Bench Press",
+    "match": "matched",
+    "note": "Identifies the lack of resisting hand contact while supine on the bench."
+  },
+  {
+    "group": "fresh",
+    "id": "c1ffbe62-8048-58f6-801a-bdc9c18095d8",
+    "name": "Nordic Hamstring Curl Reverse Nordic Raise",
+    "match": "matched",
+    "note": "Identifies two incompatible exercise names."
+  },
+  {
+    "group": "fresh",
+    "id": "c6094abe-7da5-5cd2-86f4-47530d207f67",
+    "name": "Rack Inverted Row",
+    "match": "matched",
+    "note": "Flags the absent bar."
+  },
+  {
+    "group": "fresh",
+    "id": "943a06ba-b7b1-5cc2-84a5-3efaf82d6d62",
+    "name": "Ring Dip",
+    "match": "matched",
+    "note": "Flags the overhead demand during a dip."
+  },
+  {
+    "group": "fresh",
+    "id": "c2a3ca06-77ff-555b-aba8-54b6170da9a8",
+    "name": "Single Dumbbell Back Squat",
+    "match": "unrelated",
+    "note": "Mentions chest loading but challenges torso motion and misses the goblet versus back squat mismatch."
+  },
+  {
+    "group": "fresh",
+    "id": "217276ff-8702-5840-9b16-1bbd6b4212a6",
+    "name": "Single Dumbbell Bench-Supported Row",
+    "match": "matched",
+    "note": "Flags the primary lumbar target but misses the plane error."
+  },
+  {
+    "group": "fresh",
+    "id": "c1df81f8-bf1c-50fa-b8ef-58b89f73756a",
+    "name": "Single Dumbbell Floor Press",
+    "match": "matched",
+    "note": "Identifies floor support despite the unsupported trunk tag."
+  }
+]

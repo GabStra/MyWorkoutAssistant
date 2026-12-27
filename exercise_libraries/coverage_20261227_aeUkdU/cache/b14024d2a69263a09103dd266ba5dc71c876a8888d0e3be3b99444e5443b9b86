@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "family": "Squat",
+    "patterns": ["squat", "isolation"],
+    "planes": ["sagittal"],
+    "laterality": "bilateral",
+    "focus": ["quads", "biceps"],
+    "stabilizers": ["lowerBack", "adductors"],
+    "demands": ["axial_loading", "grip", "balance"],
+    "progression": ["load", "reps", "leverage", "range_of_motion"],
+    "jointAction": "Hip and knee extension followed by elbow flexion.",
+    "setupCue": "Stand holding one dumbbell with one hand at thigh level.",
+    "executionCue": "Bend at the hips and knees, then push through the floor to rise, then curl the load to shoulder height. Lower under control to the start.",
+    "commonMistake": "Letting the torso collapse forward or swinging the dumbbell instead of controlling the curl."
+  }
+}

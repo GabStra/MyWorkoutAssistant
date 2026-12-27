@@ -1,0 +1,15 @@
+{
+  "facts": [
+    ["pelvis", "both", "throughout", "posture", "seated", "none", "perform"],
+    ["leg", "both", "throughout", "angle", "bent", "none", "perform"],
+    ["load", "left", "throughout", "load", "worn", "none", "perform"],
+    ["leg", "left", "start", "angle", "bent", "none", "perform"],
+    ["leg", "left", "effort", "joint", "extend", "none", "perform"],
+    ["leg", "left", "effort", "angle", "straight", "none", "perform"],
+    ["leg", "left", "return", "joint", "flex", "none", "perform"],
+    ["leg", "left", "return", "angle", "bent", "none", "perform"],
+    ["leg", "right", "effort", "joint", "extend", "none", "perform"],
+    ["leg", "right", "return", "joint", "flex", "none", "perform"],
+    ["leg", "left", "throughout", "hold", "none", "none", "perform"]
+  ]
+}

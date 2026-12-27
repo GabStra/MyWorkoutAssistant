@@ -1,0 +1,79 @@
+{
+  "M0": {
+    "position": "seated",
+    "elbows": "bent",
+    "contacts": ["incline", "free_load"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "flex",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["deltoids", "trapezius", "upper_back"]
+      },
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "extend",
+        "drivers": ["biceps", "triceps", "forearm"],
+        "braces": ["deltoids", "trapezius", "upper_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "supine",
+    "elbows": "bent",
+    "contacts": ["incline", "free_load"],
+    "phases": [
+      {
+        "position": "supine",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["upper_back", "trapezius", "forearm"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "plank",
+    "elbows": "straight",
+    "contacts": ["incline", "hand_floor", "foot_floor"],
+    "phases": [
+      {
+        "position": "plank",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "gluteal", "quadriceps", "upper_back"]
+      },
+      {
+        "position": "plank",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "gluteal", "quadriceps", "upper_back"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "seated",
+    "elbows": "bent",
+    "contacts": ["incline", "two_handles"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      },
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["chest", "triceps", "deltoids"],
+        "braces": ["abs", "obliques", "upper_back"]
+      }
+    ]
+  }
+}

@@ -1,0 +1,340 @@
+[
+  {
+    "group": "previous",
+    "id": "d2f5ed9b-a431-5d5f-9ccd-917543f5b277",
+    "name": "Barbell Clean",
+    "expected": "Triple extension propels the pull. The stated catch with triple extension conflicts with dropping under to receive the bar.",
+    "reasons": [
+      "The joint summary assigns extension to receiving the load while the body drops under it.",
+      "Possible duplicate of Barbell Power Clean. Both cues prescribe a barbell clean: bar over midfoot, hip hinge with flat/neutral back, straight arms or outside-knee grip, then forceful hip/knee extension and pulling under to catch or rack at the shoulders with high elbows. No material difference is stated."
+    ],
+    "duplicateOf": "f5bec4e0-66e3-5b87-a190-63a5f1fd7f26",
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "cbb04369-875c-53b8-99de-697569b617d7",
+    "name": "Dumbbell Squat",
+    "expected": "The listed squat adds a curl to the execution and joint action. The label omits a separate effort that affects loading.",
+    "reasons": [
+      "One working arm is described but laterality is bilateral.",
+      "The objection is wrong: both sides prescribe a squat followed by a curl. The left names hip/knee extension then elbow flexion; the right has rise from the squat then curl. No additional movement beyond that ordering is specified."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "ee786907-97fd-58e5-aa4c-63d280ed7dce",
+    "name": "Dumbbell Squat to Overhead Press",
+    "expected": "The squat can use an asymmetric load. The bilateral tag omits that one arm alone performs the overhead press.",
+    "reasons": [
+      "One working arm is described but laterality is bilateral."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "97a1c991-64bd-53ec-8755-4795c9f6bcc6",
+    "name": "Ab Wheel Kneeling Rollout",
+    "expected": "Same kneeling wheel rollout as 160, with no distinct range or support.",
+    "reasons": [
+      "Possible duplicate of Ab Wheel Rollout. Both prescribe a kneeling ab-wheel rollout from the shoulders, with braced trunk and aligned/neutral spine, rolling forward then pulling back. The right adds rib-stacking and anti-arch emphasis, but no material change in equipment, grip, stance, direction, range, or sequence."
+    ],
+    "duplicateOf": "934e16a1-e121-5388-928a-4803789347cd",
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "9cbf46b1-8fa3-5d11-a8e7-affbf201de12",
+    "name": "Cable Kickback",
+    "expected": "The required ankle strap is missing. This also repeats the same hip extension as Cable Glute Kickback.",
+    "reasons": [
+      "Linked equipment does not establish ANKLE_STRAP_ATTACHMENT.",
+      "Cable connection to the ankle requires an unlisted cuff or strap.",
+      "Possible duplicate of Cable Glute Kickback. Both use cable with ankle strap, facing cable, stable stance, and hip extension by glute squeeze without arching; keeping pelvis neutral and bracing trunk are interchangeable stability cues."
+    ],
+    "duplicateOf": "302a5f53-5ff8-5483-8fb0-82d3e36d8597",
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "a3d833dc-87a4-5a24-9b7c-86b8a58eddba",
+    "name": "Cable Reverse Rope Pushdown",
+    "expected": "The rope grip and elbow extension repeat the standard rope pushdown. The cue does not specify a reversed grip.",
+    "reasons": [
+      "Possible duplicate of Cable Rope Pushdown. Both use a high-pulley rope, facing the stack/machine, elbows tucked at sides, and extend the elbows fully with the rope ends separating. The names differ, but the cues show the same elbow-extension pushdown with no material difference in equipment, stance, or action."
+    ],
+    "duplicateOf": "254272fb-9ba6-5cca-9f7d-7c891c2d5752",
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "ed98a254-6adb-5c3f-b1d8-5b43d1600e4c",
+    "name": "Cable Reverse Wrist Curl",
+    "expected": "The bar is unavailable. Palms-up wrist flexion also contradicts the reverse wrist curl label.",
+    "reasons": [
+      "Linked equipment does not establish STRAIGHT_BAR_ATTACHMENT.",
+      "A reverse wrist curl requires a pronated (palms-down) grip, whereas the right record prescribes palms up, which is a standard wrist curl, not a reverse wrist curl."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "791a5b76-eb47-555d-8c61-81a0ce542bf8",
+    "name": "Decline Push-Up",
+    "expected": "Hands on bench and feet on floor describe an incline push-up like 72, opposite the name and decline setting.",
+    "reasons": [
+      "The title requires a decline push-up (feet elevated above hands), but the executed setup puts the hands on a bench and the feet on the floor, which is an incline push-up—an incompatible load location and joint angle."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "10601db6-7156-508e-a9a9-779a94f5143f",
+    "name": "Dumbbell Hip Hinge",
+    "expected": "Same paired thigh-level start, soft knees, hips back and return as the Romanian deadlift in 48.",
+    "reasons": [
+      "Possible duplicate of Dumbbell Deadlift. Both are hip-hinge movements holding dumbbells in front of the thighs, lowering by pushing hips back and returning by driving hips forward; stance is hip-width. The left's 'close to the legs' and the right's 'hinge torso forward with neutral spine' describe the same hinge mechanic, not a material difference."
+    ],
+    "duplicateOf": "e9f62d19-2117-5486-afd6-61116f9d5f55",
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "cddcb764-d4f9-5537-826d-53cc38d75ec6",
+    "name": "Dumbbell Reverse Fly",
+    "expected": "Same hinged trunk, hanging pair and elbow-led outward sweep as the rear delt fly in 8.",
+    "reasons": [
+      "Possible duplicate of Dumbbell Rear Delt Fly. Both use dumbbells, a hip hinge with flat back, and raise the arms out to the sides leading with the elbows; the elbow-bend cue is visible only on the right but does not establish a different equipment, load, trajectory, or purpose."
+    ],
+    "duplicateOf": "046240bb-227d-56d3-900c-af3d2979c7dd",
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "fdc36ca1-04dc-53b6-8415-37b912370d59",
+    "name": "Nordic Hamstring Eccentric",
+    "expected": "Joint action specifies hip flexion while the cue requires extended hips. The active return also mirrors 42.",
+    "reasons": [
+      "The left prescribes knee extension, while the Nordic lowering with hips kept extended requires controlled knee flexion under hamstring tension; the right does not include knee extension."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "83647d03-636c-5fbe-aa91-93b316cbe15e",
+    "name": "Rack Incline Row",
+    "expected": "The setup requires a bar. Only the rack is linked, and its sole capability is supporting a bar.",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR.",
+      "Possible duplicate of Rack Australian Pull-Up. Both place a bar on a squat rack and pull the inclined body toward it by scapular retraction and elbow flexion, for the same training purpose. Cue wording differs but no material distinction is identified."
+    ],
+    "duplicateOf": "b25de66d-1a21-5184-b68a-976ba1fcdcde",
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "c61ee965-1d40-56fc-b41c-d03c24896ca2",
+    "name": "Ring L-Sit",
+    "expected": "The setup describes an overhead hang with raised legs, not an L-sit supported above the rings.",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "48043555-51c5-5029-b7fd-07e071afd267",
+    "name": "Ring Support Push-Up",
+    "expected": "Bench under the rings leaves the supported body part unclear, and the joint description reverses shoulder actions during descent and press.",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "1d75ab42-225d-5dc7-858f-8d94ccce5ea7",
+    "name": "Single-Arm Dumbbell Prone Y-Raise",
+    "expected": "The flat bench cue conflicts with the incline setting. The prone raise itself is feasible on a suitable bench.",
+    "reasons": [
+      "Bench setting disagrees with the setup cue."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "1402a9a2-f4a7-5f43-abd2-5fe5ff5b7411",
+    "name": "Weighted Vest Bulg...",
+    "expected": "Truncated title and unilateral label conflict with a shoulder-width two-foot bench squat.",
+    "reasons": [
+      "The movement title appears truncated.",
+      "The title names a Bulgarian split squat, but the setup has both feet on the floor at shoulder width, with no rear foot on the bench, so the bench is not used as a support."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "d798450e-0fc7-5988-965b-6e80e38edffb",
+    "name": "Weighted Vest Ring Push-Up with Feet Elevated",
+    "expected": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "reasons": [
+      "The stated overhead stability demand conflicts with the reconstructed arm position.",
+      "Feet elevated on a bench with hands on rings means the arms extend downward/forward relative to the trunk; pressing back to support is horizontal abduction plus elbow extension, not horizontal adduction as stated."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "0cb43ef7-6664-59d8-9e82-69f9c56722d0",
+    "name": "Weighted Vest Ring Support Hold",
+    "expected": "The movement is feasible, but the overhead stability tag conflicts with the described arm positions. Ring stabilization alone does not imply overhead loading.",
+    "reasons": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "The stated overhead stability demand conflicts with the reconstructed arm position."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "f8b21ad3-69bb-5a0c-b826-9b0b01230456",
+    "name": "Weighted Vest Squat Rack Pull-Up",
+    "expected": "The linked rack only supports a racked bar. The required pull-up bar belongs to a separate unlinked station.",
+    "reasons": [
+      "Linked equipment does not establish PULL_UP_BAR.",
+      "Possible duplicate of Weighted Vest Pull-Up. Both are weighted pull-ups: hang from a bar with secure grip and snug vest, pull elbows down until chin clears or chest approaches the bar, lower with control. Chin-clears versus chest-toward is a range cue, not a material equipment, grip, stance, load, or sequence difference."
+    ],
+    "duplicateOf": "bb312e1b-846e-58f3-ad82-ce7ca8e64953",
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "previous",
+    "id": "abfc33cf-7b77-568e-9c1c-8f4dcbde191c",
+    "name": "Weighted Vest Squat Rack Row",
+    "expected": "Same vested under-bar row as 271 with the same missing bar.",
+    "reasons": [
+      "Confirm resistance from the wearable through torso motion or bracing",
+      "Linked equipment does not establish PULL_UP_BAR."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "fresh",
+    "id": "ae84133a-c6b5-5628-a0a5-2356ffc22a85",
+    "name": "Ab Wheel Rollout",
+    "expected": "The kneeling start and full wheel excursion match row 1.",
+    "reasons": [
+      "Incomplete source profile",
+      "Possible duplicate of Ab Wheel Kneeling Rollout. Both use an ab wheel from a kneel with the wheel under the shoulders, braced core and flat/neutral back, rolling forward slowly and pulling back to start. The right's grip and hip-alignment cues add detail but do not change the exercise."
+    ],
+    "duplicateOf": "d644523e-e9bd-588e-b18a-33c6d7743b39",
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "fresh",
+    "id": "bcfc90e3-a3c0-522d-a8d0-0577f32683ca",
+    "name": "Dumbbell Floor Press",
+    "expected": "The press pairs shoulder horizontal adduction with elbow extension, not flexion.",
+    "reasons": [
+      "External support under the torso conflicts with the unsupported-trunk demand."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "fresh",
+    "id": "6e23c777-9667-5e2e-9dac-1b2fdb53d1d7",
+    "name": "Dumbbell Row",
+    "expected": "A paired load is assigned to the same one-arm bench row as row 48 and elbow action is reversed.",
+    "reasons": [
+      "Resolve the conflict between the original instructions and proposed quantity",
+      "Verify that handles bearing bodyweight resist rolling and tipping.",
+      "The left explicitly prescribes elbow extension while pulling the elbow back; the right prescribes pulling the elbow toward the hip and lowering until the arm is straight, a row driven by elbow flexion. The named joint action differs."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "holdout",
+    "id": "462ab443-2e0a-556e-a7ae-8bae9b2c4d87",
+    "name": "Barbell Bulgarian Split Squat",
+    "expected": "Preparation specifies a rack for an upper-back bar, but only the rear-foot bench is linked.",
+    "reasons": [
+      "Linked equipment does not establish RACKED_BAR_SUPPORT."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "holdout",
+    "id": "dc648a11-0e71-56da-950a-d7905e521bd6",
+    "name": "Dumbbell Single-Arm Floor Press",
+    "expected": "The setup puts the back on the floor without a hollow hold or raised trunk, yet lists unsupported trunk.",
+    "reasons": [
+      "External support under the torso conflicts with the unsupported-trunk demand."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "holdout",
+    "id": "949d65a0-8226-5ec4-b128-dafda490b8b1",
+    "name": "Kneeling Ab Wheel Rollout",
+    "expected": "Same kneeling wheel rollout as 2, with no distinct support or prescribed partial range.",
+    "reasons": [
+      "Possible duplicate of Ab Wheel Rollout. Both prescribe a kneeling ab-wheel rollout with trunk bracing and controlled roll out and back; the right's under-shoulder setup and elbow position do not state a conflicting grip, range, or sequence."
+    ],
+    "duplicateOf": "14d2d664-f056-5433-b6ce-5e95beda6d65",
+    "match": "",
+    "note": ""
+  },
+  {
+    "group": "holdout",
+    "id": "d2824e97-c8be-5690-8a48-a81a69f5b502",
+    "name": "Weighted Step-Up",
+    "expected": "A stable step box is explicitly required, yet no platform is linked or listed.",
+    "reasons": [
+      "Linked equipment does not establish STANDING_RATED_PLATFORM or IMPACT_RATED_PLATFORM."
+    ],
+    "duplicateOf": null,
+    "match": "",
+    "note": ""
+  }
+]

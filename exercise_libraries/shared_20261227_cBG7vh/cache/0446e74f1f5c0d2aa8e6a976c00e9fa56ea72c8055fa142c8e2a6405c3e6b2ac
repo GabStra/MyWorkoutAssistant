@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "seated",
+    "elbows": "bent",
+    "contacts": ["cable_bar", "arm_pad"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "flex",
+        "drivers": ["forearm"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "extend",
+        "drivers": ["forearm"],
+        "braces": ["abs", "obliques"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["cable_grip", "foot_floor"],
+    "phases": [
+      {
+        "position": "hinged",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["hamstring", "gluteal", "lower_back"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["gluteal", "hamstring", "lower_back"],
+        "braces": ["abs", "obliques"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "seated",
+    "elbows": "straight",
+    "contacts": ["cable_grip", "foot_floor"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["upper_back", "trapezius", "biceps"],
+        "braces": ["abs", "obliques", "lower_back"]
+      },
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["upper_back", "trapezius", "biceps"],
+        "braces": ["abs", "obliques", "lower_back"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["cable_grip", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["obliques", "lower_back"],
+        "braces": ["abs", "gluteal", "quadriceps"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["obliques", "lower_back"],
+        "braces": ["abs", "gluteal", "quadriceps"]
+      }
+    ]
+  }
+}

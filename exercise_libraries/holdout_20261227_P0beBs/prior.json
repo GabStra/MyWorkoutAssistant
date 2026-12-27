@@ -1,0 +1,2462 @@
+[
+  {
+    "group": "previous",
+    "id": "13403b29-79ba-52c1-9799-e45bf4e108ca",
+    "name": "Elevated Ring Row",
+    "expected": "The pull describes elbow extension instead of flexion as the chest approaches the rings.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 25,
+    "setupCue": "Grip the rings, set the feet on the adjustable bench, and hold a straight plank with rings roughly chest height.",
+    "executionCue": "Keep hips and shoulders in line while pulling your chest between the rings, then lower with control.",
+    "jointAction": "Elbows extend back as shoulder blades retract and shoulders extend, drawing chest toward the rings.",
+    "accessories": [
+      "Rings",
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_TRAPEZIUS"
+    ],
+    "category": "metadata",
+    "peer": null,
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [
+            "rings",
+            "bench"
+          ],
+          "connections": [],
+          "hand_loads": "none"
+        },
+        "initial": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "variable",
+          "load": "body"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "plank",
+          "elbows": "straight",
+          "contacts": [
+            "rings",
+            "bench",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "plank",
+              "elbows": "bent",
+              "action": "pull",
+              "drivers": [
+                "chest",
+                "triceps",
+                "biceps",
+                "abs",
+                "obliques"
+              ],
+              "braces": [
+                "upper_back",
+                "trapezius"
+              ]
+            },
+            {
+              "position": "plank",
+              "elbows": "straight",
+              "action": "push",
+              "drivers": [
+                "chest",
+                "triceps",
+                "deltoids",
+                "abs",
+                "obliques"
+              ],
+              "braces": [
+                "upper_back",
+                "trapezius"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "whole_body",
+          "joint": "elbow",
+          "axis": "oblique",
+          "mode": "compound",
+          "resistance": "body",
+          "anchor": "ahead",
+          "support": "bench",
+          "working": "translate",
+          "contact": "fixed",
+          "timing": "same_phase",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "whole_body",
+          "joint": "elbow",
+          "axis": "oblique",
+          "mode": "compound",
+          "force": "unknown",
+          "coupling": "none",
+          "objectCount": 0,
+          "handSupport": "bench",
+          "handFixed": true,
+          "objectMotion": "translate",
+          "torso": "free"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "97a1c991-64bd-53ec-8755-4795c9f6bcc6",
+    "name": "Ab Wheel Kneeling Rollout",
+    "expected": "Same kneeling wheel rollout as 160, with no distinct range or support.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 163,
+    "setupCue": "Kneel on the floor, grip the ab wheel handles, and set the wheel under the shoulders.",
+    "executionCue": "Brace the trunk and roll the wheel forward while keeping the hips and spine aligned, then pull back.",
+    "jointAction": "Shoulder flexion with controlled trunk extension, then shoulder extension with trunk flexion.",
+    "accessories": [
+      "Ab Wheel"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "category": "duplicate",
+    "peer": "934e16a1-e121-5388-928a-4803789347cd",
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [],
+          "connections": [],
+          "hand_loads": "single"
+        },
+        "initial": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "forward",
+          "load": "mixed"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "kneeling",
+          "elbows": "straight",
+          "contacts": [
+            "two_handles",
+            "roller"
+          ],
+          "phases": [
+            {
+              "position": "kneeling",
+              "elbows": "straight",
+              "action": "extend",
+              "drivers": [
+                "abs",
+                "obliques"
+              ],
+              "braces": [
+                "lower_back",
+                "quadriceps"
+              ]
+            },
+            {
+              "position": "kneeling",
+              "elbows": "bent",
+              "action": "flex",
+              "drivers": [
+                "abs",
+                "obliques",
+                "biceps"
+              ],
+              "braces": [
+                "lower_back",
+                "quadriceps"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "whole_body",
+          "joint": "multiple",
+          "axis": "oblique",
+          "mode": "compound",
+          "resistance": "body",
+          "anchor": "below",
+          "support": "floor",
+          "working": "roll",
+          "contact": "unknown",
+          "timing": "unknown",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "whole_body",
+          "joint": "multiple",
+          "axis": "oblique",
+          "mode": "compound",
+          "force": "unknown",
+          "coupling": "none",
+          "objectCount": 0,
+          "handSupport": "floor",
+          "handFixed": false,
+          "objectMotion": "roll",
+          "torso": "free"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "47b61eb0-ec4d-5e27-9c04-615db3fa8b4f",
+    "name": "Barbell Atlas Stone Lift",
+    "expected": "A straight shaft offers no stone-sized surface for the specified bear hug. An elbow cradle would describe a Zercher lift.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 78,
+    "setupCue": "Stand over the barbell, hinge and squat to grip it with both arms wrapped around the bar close to the body.",
+    "executionCue": "Drive through the feet and extend the hips and knees while keeping the bar close to the torso.",
+    "jointAction": "Hip and knee extension with trunk extension, lifting the barbell in a stone-like bear hug.",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_LOWER_BACK"
+    ],
+    "category": "identity",
+    "peer": null,
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [],
+          "connections": [],
+          "hand_loads": "single"
+        },
+        "initial": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "neutral",
+          "load": "body"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "hinged",
+          "elbows": "bent",
+          "contacts": [
+            "free_bar",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "standing",
+              "elbows": "bent",
+              "action": "extend",
+              "drivers": [
+                "gluteal",
+                "quadriceps",
+                "hamstring"
+              ],
+              "braces": [
+                "abs",
+                "lower_back",
+                "upper_back",
+                "biceps",
+                "forearm"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "whole_body",
+          "joint": "multiple",
+          "axis": "horizontal",
+          "mode": "compound",
+          "resistance": "held",
+          "anchor": "unknown",
+          "support": "floor",
+          "working": "lift",
+          "contact": "none",
+          "timing": "unknown",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "whole_body",
+          "joint": "multiple",
+          "axis": "horizontal",
+          "mode": "compound",
+          "force": "down",
+          "coupling": "rigid",
+          "objectCount": 1,
+          "handSupport": "floor",
+          "handFixed": false,
+          "objectMotion": "lift",
+          "torso": "free"
+        },
+        "requirements": {
+          "barbell": true
+        }
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "2b2234dd-ffe4-58f5-af99-8d926be53417",
+    "name": "Barbell Hack Squat",
+    "expected": "The same behind-the-legs bar position and simultaneous hip and knee drive appear in 219. No distinct execution is cued.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 58,
+    "setupCue": "Stand over bar, hinge to grip, set bar behind legs before lifting.",
+    "executionCue": "Drive through feet and extend knees and hips together while keeping bar close.",
+    "jointAction": null,
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "category": "duplicate",
+    "peer": "be8fa0a9-8536-599a-84ed-726917b22206",
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [],
+          "connections": [],
+          "hand_loads": "single"
+        },
+        "initial": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "behind",
+          "load": "mixed"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "hinged",
+          "elbows": "straight",
+          "contacts": [
+            "free_bar",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "standing",
+              "elbows": "straight",
+              "action": "extend",
+              "drivers": [
+                "gluteal",
+                "quadriceps",
+                "hamstring",
+                "lower_back"
+              ],
+              "braces": [
+                "abs",
+                "obliques",
+                "upper_back"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "thigh",
+          "joint": "hip",
+          "axis": "horizontal",
+          "mode": "compound",
+          "resistance": "held",
+          "anchor": "below",
+          "support": "floor",
+          "working": "lift",
+          "contact": "none",
+          "timing": "unknown",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "thigh",
+          "joint": "hip",
+          "axis": "horizontal",
+          "mode": "compound",
+          "force": "down",
+          "coupling": "rigid",
+          "objectCount": 1,
+          "handSupport": "floor",
+          "handFixed": false,
+          "objectMotion": "lift",
+          "torso": "free"
+        },
+        "requirements": {
+          "barbell": true
+        }
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "a3d833dc-87a4-5a24-9b7c-86b8a58eddba",
+    "name": "Cable Reverse Rope Pushdown",
+    "expected": "The rope grip and elbow extension repeat the standard rope pushdown. The cue does not specify a reversed grip.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 179,
+    "setupCue": "Attach rope to high pulley, face stack, elbows tucked at sides.",
+    "executionCue": "Extend elbows fully, split rope ends at bottom, return controlled.",
+    "jointAction": "Elbow extends against cable resistance.",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_TRICEPS"
+    ],
+    "category": "duplicate",
+    "peer": "254272fb-9ba6-5cca-9f7d-7c891c2d5752",
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [],
+          "connections": [
+            "rope"
+          ],
+          "hand_loads": "pair"
+        },
+        "initial": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "neutral",
+          "load": "hand"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "standing",
+          "elbows": "bent",
+          "contacts": [
+            "rope",
+            "cable_grip",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "standing",
+              "elbows": "straight",
+              "action": "extend",
+              "drivers": [
+                "triceps"
+              ],
+              "braces": [
+                "abs",
+                "upper_back",
+                "trapezius"
+              ]
+            },
+            {
+              "position": "standing",
+              "elbows": "bent",
+              "action": "extend",
+              "drivers": [
+                "triceps"
+              ],
+              "braces": [
+                "abs",
+                "upper_back",
+                "trapezius"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "forearm",
+          "joint": "elbow",
+          "axis": "horizontal",
+          "mode": "dynamic",
+          "resistance": "cable",
+          "anchor": "above",
+          "support": "none",
+          "working": "translate",
+          "contact": "none",
+          "timing": "same_phase",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "forearm",
+          "joint": "elbow",
+          "axis": "horizontal",
+          "mode": "dynamic",
+          "force": "above",
+          "coupling": "line",
+          "objectCount": 1,
+          "handSupport": "none",
+          "handFixed": false,
+          "objectMotion": "translate",
+          "torso": "free"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "791a5b76-eb47-555d-8c61-81a0ce542bf8",
+    "name": "Decline Push-Up",
+    "expected": "Hands on bench and feet on floor describe an incline push-up like 72, opposite the name and decline setting.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 130,
+    "setupCue": "Place hands on bench edge, feet on floor behind, body straight from head to heels.",
+    "executionCue": "Lower chest toward bench by bending elbows, then press back up while keeping trunk rigid.",
+    "jointAction": "shoulder horizontal adduction and elbow extension",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_CHEST"
+    ],
+    "category": "identity",
+    "peer": null,
+    "observations": {
+      "consistency": {
+        "initial": {
+          "issue": "identity",
+          "reason": "The setup cue places hands on a bench with feet behind and lowers the chest toward the bench, which describes an incline push-up rather than the decline push-up named."
+        },
+        "verification": {
+          "issue": "joint",
+          "reason": "Setup has hands on bench and feet on floor behind, so chest lowers toward bench; pressing back up is shoulder horizontal adduction with elbow extension, matching the cue, not the named Decline Push-Up's feet-elevated orientation."
+        }
+      },
+      "contract": {
+        "requirements": {
+          "supports": [
+            "bench"
+          ],
+          "connections": [],
+          "hand_loads": "none"
+        },
+        "initial": {
+          "issue": "identity",
+          "reason": "Hands on a bench with feet on the floor is an incline push-up, which reduces load on the chest; a decline push-up elevates the feet and shifts emphasis toward the shoulders."
+        },
+        "independent": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "neutral",
+          "load": "body"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "plank",
+          "elbows": "straight",
+          "contacts": [
+            "bench",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "plank",
+              "elbows": "bent",
+              "action": "lower",
+              "drivers": [
+                "chest",
+                "triceps",
+                "deltoids"
+              ],
+              "braces": [
+                "abs",
+                "obliques",
+                "lower_back",
+                "gluteal",
+                "quadriceps"
+              ]
+            },
+            {
+              "position": "plank",
+              "elbows": "straight",
+              "action": "push",
+              "drivers": [
+                "chest",
+                "triceps",
+                "deltoids"
+              ],
+              "braces": [
+                "abs",
+                "obliques",
+                "lower_back",
+                "gluteal",
+                "quadriceps"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "upper_arm",
+          "joint": "elbow",
+          "axis": "horizontal",
+          "mode": "compound",
+          "resistance": "body",
+          "anchor": "unknown",
+          "support": "bench",
+          "working": "stationary",
+          "contact": "fixed",
+          "timing": "same_phase",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "upper_arm",
+          "joint": "elbow",
+          "axis": "horizontal",
+          "mode": "compound",
+          "force": "unknown",
+          "coupling": "none",
+          "objectCount": 0,
+          "handSupport": "bench",
+          "handFixed": true,
+          "objectMotion": "stationary",
+          "torso": "free"
+        },
+        "requirements": {
+          "BENCH": true
+        }
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "59040a2d-3620-5e34-9316-702e8e5b6b04",
+    "name": "Ring Inverted Row",
+    "expected": "Same feet-supported chest-to-rings row as 161. Specifying an anchor does not change the movement.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 103,
+    "setupCue": "Hang rings from the pull-up bar at a height allowing straight-arm hang with feet supported; grip rings with palms facing each other.",
+    "executionCue": "Pull chest toward rings by driving elbows back, then lower under control.",
+    "jointAction": "Shoulder extension with elbow flexion and scapular retraction.",
+    "accessories": [
+      "Rings",
+      "Pull-Up Station"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "category": "duplicate",
+    "peer": "9582ca0e-b5a4-5118-b365-9bc2343b6fa8",
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [
+            "bar",
+            "rings"
+          ],
+          "connections": [],
+          "hand_loads": "none"
+        },
+        "initial": {
+          "issue": "demand",
+          "reason": "The setup supports the feet, so unsupported_trunk is not required; the trunk is braced but not unsupported."
+        },
+        "independent": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "forward",
+          "load": "mixed"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "hanging",
+          "elbows": "straight",
+          "contacts": [
+            "rings",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "hanging",
+              "elbows": "bent",
+              "action": "pull",
+              "drivers": [
+                "upper_back",
+                "biceps",
+                "deltoids"
+              ],
+              "braces": [
+                "abs",
+                "forearm"
+              ]
+            },
+            {
+              "position": "hanging",
+              "elbows": "straight",
+              "action": "lower",
+              "drivers": [
+                "upper_back",
+                "biceps",
+                "deltoids"
+              ],
+              "braces": [
+                "abs",
+                "forearm"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "trunk",
+          "joint": "multiple",
+          "axis": "horizontal",
+          "mode": "compound",
+          "resistance": "body",
+          "anchor": "above",
+          "support": "floor",
+          "working": "translate",
+          "contact": "moving",
+          "timing": "same_phase",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "trunk",
+          "joint": "multiple",
+          "axis": "horizontal",
+          "mode": "compound",
+          "force": "unknown",
+          "coupling": "none",
+          "objectCount": 0,
+          "handSupport": "floor",
+          "handFixed": false,
+          "objectMotion": "translate",
+          "torso": "free"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "c7d28f99-c56a-5863-b4ff-e3b5aa5b388f",
+    "name": "Single-Arm Dumbbell Incline Curl",
+    "expected": "A hanging arm on a reclined backrest places the shoulder in extension relative to the torso, but joint action specifies flexion.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 230,
+    "setupCue": "Sit on incline bench with back supported, arm hanging down, palm facing forward.",
+    "executionCue": "Curl dumbbell toward shoulder while keeping upper arm still and elbow close to side.",
+    "jointAction": "Elbow flexion and supination with shoulder held in slight flexion.",
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_BICEPS"
+    ],
+    "category": "metadata",
+    "peer": null,
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [
+            "incline"
+          ],
+          "connections": [],
+          "hand_loads": "single"
+        },
+        "initial": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "neutral",
+          "load": "hand"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "seated",
+          "elbows": "straight",
+          "contacts": [
+            "free_bar",
+            "bench",
+            "back_pad"
+          ],
+          "phases": [
+            {
+              "position": "seated",
+              "elbows": "bent",
+              "action": "flex",
+              "drivers": [
+                "biceps",
+                "forearm"
+              ],
+              "braces": [
+                "deltoids",
+                "upper_back"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "forearm",
+          "joint": "elbow",
+          "axis": "horizontal",
+          "mode": "dynamic",
+          "resistance": "held",
+          "anchor": "below",
+          "support": "bench",
+          "working": "pivot",
+          "contact": "none",
+          "timing": "same_phase",
+          "torso": "back_pad"
+        },
+        "phase": {
+          "segment": "forearm",
+          "joint": "elbow",
+          "axis": "horizontal",
+          "mode": "dynamic",
+          "force": "down",
+          "coupling": "free",
+          "objectCount": 1,
+          "handSupport": "bench",
+          "handFixed": false,
+          "objectMotion": "pivot",
+          "torso": "back_pad"
+        },
+        "requirements": {
+          "INCLINE_BENCH": true,
+          "handheld dumbbell": true
+        }
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "4d9e465f-8000-5035-a09e-8c0cf5c8213e",
+    "name": "Weighted Vest Bench Lunge",
+    "expected": "The bench has no role in the reverse lunge described in 82.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 85,
+    "setupCue": "Wear the weighted vest securely; stand facing away from a flat or incline bench with feet hip-width apart.",
+    "executionCue": "Step back into a lunge until the rear knee lowers toward the floor, then press through the front heel to return.",
+    "jointAction": null,
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "category": "duplicate",
+    "peer": "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64",
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [
+            "bench"
+          ],
+          "connections": [],
+          "hand_loads": "none"
+        },
+        "initial": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "neutral",
+          "load": "mixed"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "standing",
+          "elbows": "unknown",
+          "contacts": [
+            "foot_floor",
+            "worn"
+          ],
+          "phases": [
+            {
+              "position": "split",
+              "elbows": "unknown",
+              "action": "lower",
+              "drivers": [
+                "quadriceps",
+                "gluteal",
+                "hamstring"
+              ],
+              "braces": [
+                "abs",
+                "obliques"
+              ]
+            },
+            {
+              "position": "standing",
+              "elbows": "unknown",
+              "action": "raise",
+              "drivers": [
+                "quadriceps",
+                "gluteal"
+              ],
+              "braces": [
+                "abs",
+                "obliques",
+                "calves"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "thigh",
+          "joint": "knee",
+          "axis": "horizontal",
+          "mode": "compound",
+          "resistance": "worn",
+          "anchor": "unknown",
+          "support": "none",
+          "working": "translate",
+          "contact": "none",
+          "timing": "unknown",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "thigh",
+          "joint": "knee",
+          "axis": "horizontal",
+          "mode": "compound",
+          "force": "down",
+          "coupling": "torso_mount",
+          "objectCount": 1,
+          "handSupport": "none",
+          "handFixed": false,
+          "objectMotion": "translate",
+          "torso": "free"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        },
+        "lever": {
+          "task": "other",
+          "torso": "moving"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "5d580897-0c0f-5c3f-94d5-8bd1156848ed",
+    "name": "Weighted Vest Farmer Carry",
+    "expected": "Arms remain relaxed with no carried implements. The instructions describe a vest walk, whereas the label implies a hand-loaded carry.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 108,
+    "setupCue": "Wear weight vest, stand tall with shoulders back, arms relaxed at sides.",
+    "executionCue": "Walk with controlled steps, keeping torso upright and core braced throughout.",
+    "jointAction": "Isometric trunk and grip stabilization during loaded walking.",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_TRAPEZIUS",
+      "FRONT_ABS"
+    ],
+    "category": "identity",
+    "peer": null,
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [],
+          "connections": [],
+          "hand_loads": "none"
+        },
+        "initial": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "neutral",
+          "load": "mixed"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "standing",
+          "elbows": "unknown",
+          "contacts": [
+            "worn"
+          ],
+          "phases": [
+            {
+              "position": "standing",
+              "elbows": "unknown",
+              "action": "step",
+              "drivers": [
+                "gluteal",
+                "quadriceps",
+                "hamstring",
+                "calves",
+                "abs"
+              ],
+              "braces": [
+                "obliques",
+                "lower_back",
+                "upper_back"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "trunk",
+          "joint": "trunk",
+          "axis": "vertical",
+          "mode": "brace",
+          "resistance": "worn",
+          "anchor": "unknown",
+          "support": "none",
+          "working": "translate",
+          "contact": "none",
+          "timing": "same_phase",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "trunk",
+          "joint": "trunk",
+          "axis": "vertical",
+          "mode": "brace",
+          "force": "down",
+          "coupling": "torso_mount",
+          "objectCount": 1,
+          "handSupport": "none",
+          "handFixed": false,
+          "objectMotion": "translate",
+          "torso": "free"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        },
+        "lever": {
+          "task": "other",
+          "torso": "upright_supported"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "86f0fc21-14fe-55d2-a34a-591988e260d9",
+    "name": "Single-Arm Dumbbell Romanian Deadlift",
+    "expected": "The named hinge includes a second, separately cued shrug. The sequence is feasible but the title omits the second movement.",
+    "status": "REVIEW",
+    "reasons": [
+      "One working arm is described but laterality is bilateral."
+    ],
+    "gaps": [],
+    "assessment": {
+      "group": "previous",
+      "id": "86f0fc21-14fe-55d2-a34a-591988e260d9",
+      "name": "Single-Arm Dumbbell Romanian Deadlift",
+      "match": "unrelated",
+      "note": "Flags laterality and misses the unlabelled shrug."
+    },
+    "n": 147,
+    "setupCue": "Stand holding one dumbbell with one hand at thigh level.",
+    "executionCue": "Hinge with soft knees to lower the load, then extend your hips to stand. Shrug your shoulders up, then lower only your shoulders while standing.",
+    "jointAction": "Hip extension followed by scapula elevation.",
+    "accessories": [],
+    "primaryMuscles": [
+      "BACK_GLUTEAL",
+      "BACK_HAMSTRING",
+      "BACK_TRAPEZIUS",
+      "FRONT_TRAPEZIUS"
+    ],
+    "category": "identity",
+    "peer": null,
+    "observations": {
+      "consistency": {
+        "initial": {
+          "issue": "identity",
+          "reason": "The named single-arm dumbbell Romanian deadlift is a hip hinge, but the execution adds a standing shoulder shrug stage not implied by the title or the main hip-extension action."
+        },
+        "verification": {
+          "issue": "none",
+          "reason": ""
+        }
+      },
+      "contract": {
+        "requirements": {
+          "supports": [],
+          "connections": [],
+          "hand_loads": "single"
+        },
+        "initial": {
+          "issue": "joint",
+          "reason": "Scapular elevation is driven by upper trapezius, yet listed primary includes BACK_TRAPEZIUS and FRONT_TRAPEZIUS; the shrug phase targets upper trapezius, and 'front trapezius' is not a standard prime mover for elevation."
+        },
+        "independent": {
+          "issue": "target",
+          "reason": "Hinge loads glutes/hamstrings, but shrug/traps movement contradicts unilateral 'Single-Arm' and 'bilateral' with one dumbbell; likely two exercises conflated."
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "neutral",
+          "load": "hand"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "standing",
+          "elbows": "straight",
+          "contacts": [
+            "free_load"
+          ],
+          "phases": [
+            {
+              "position": "hinged",
+              "elbows": "straight",
+              "action": "lower",
+              "drivers": [
+                "hamstring",
+                "gluteal",
+                "lower_back"
+              ],
+              "braces": [
+                "abs",
+                "obliques"
+              ]
+            },
+            {
+              "position": "standing",
+              "elbows": "straight",
+              "action": "extend",
+              "drivers": [
+                "gluteal",
+                "hamstring",
+                "lower_back"
+              ],
+              "braces": [
+                "abs",
+                "obliques"
+              ]
+            },
+            {
+              "position": "standing",
+              "elbows": "straight",
+              "action": "raise",
+              "drivers": [
+                "trapezius",
+                "upper_back"
+              ],
+              "braces": [
+                "abs"
+              ]
+            },
+            {
+              "position": "standing",
+              "elbows": "straight",
+              "action": "lower",
+              "drivers": [
+                "trapezius",
+                "upper_back"
+              ],
+              "braces": [
+                "abs"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "thigh",
+          "joint": "hip",
+          "axis": "horizontal",
+          "mode": "compound",
+          "resistance": "held",
+          "anchor": "below",
+          "support": "none",
+          "working": "lift",
+          "contact": "none",
+          "timing": "same_phase",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "thigh",
+          "joint": "hip",
+          "axis": "horizontal",
+          "mode": "compound",
+          "force": "down",
+          "coupling": "free",
+          "objectCount": 1,
+          "handSupport": "none",
+          "handFixed": false,
+          "objectMotion": "lift",
+          "torso": "free"
+        },
+        "requirements": {
+          "handheld dumbbell": true
+        }
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "fdc36ca1-04dc-53b6-8415-37b912370d59",
+    "name": "Nordic Hamstring Eccentric",
+    "expected": "Joint action specifies hip flexion while the cue requires extended hips. The active return also mirrors 42.",
+    "status": "REVIEW",
+    "reasons": [
+      "JointAction says 'knee extension ... under eccentric hamstring load,' but lowering the upright torso forward in a kneeling Nordic curl requires controlled knee flexion, so the stated direction contradicts the movement."
+    ],
+    "gaps": [],
+    "assessment": {
+      "group": "previous",
+      "id": "fdc36ca1-04dc-53b6-8415-37b912370d59",
+      "name": "Nordic Hamstring Eccentric",
+      "match": "unrelated",
+      "note": "Incorrectly challenges knee extension during lowering and misses the hip contradiction and duplicate."
+    },
+    "n": 291,
+    "setupCue": "Kneel on a pad with ankles secured by a Nordic curl setup, hips extended and torso upright",
+    "executionCue": "Lower the torso forward slowly under hamstring tension, keeping hips extended, then pull back to the upright start.",
+    "jointAction": "Knee extension with controlled hip flexion under eccentric hamstring load",
+    "accessories": [
+      "Nordic Curl Setup"
+    ],
+    "primaryMuscles": [
+      "BACK_HAMSTRING"
+    ],
+    "category": "metadata",
+    "peer": null,
+    "observations": {
+      "consistency": {
+        "initial": {
+          "issue": "joint",
+          "reason": "The joint statement lists knee extension, but the Nordic hamstring lowering from a tall-kneeling position requires controlled knee flexion under hamstring tension."
+        },
+        "verification": {
+          "issue": "joint",
+          "reason": "JointAction says 'knee extension ... under eccentric hamstring load,' but lowering the upright torso forward in a kneeling Nordic curl requires controlled knee flexion, so the stated direction contradicts the movement."
+        }
+      },
+      "contract": {
+        "requirements": {
+          "supports": [
+            "knee_anchor"
+          ],
+          "connections": [],
+          "hand_loads": "none"
+        },
+        "initial": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "variable",
+          "load": "body"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "kneeling",
+          "elbows": "straight",
+          "contacts": [
+            "knee_anchor"
+          ],
+          "phases": [
+            {
+              "position": "kneeling",
+              "elbows": "straight",
+              "action": "lower",
+              "drivers": [
+                "hamstring",
+                "gluteal",
+                "lower_back"
+              ],
+              "braces": [
+                "abs",
+                "obliques"
+              ]
+            },
+            {
+              "position": "kneeling",
+              "elbows": "straight",
+              "action": "hold",
+              "drivers": [
+                "hamstring",
+                "gluteal",
+                "lower_back"
+              ],
+              "braces": [
+                "abs",
+                "obliques"
+              ]
+            },
+            {
+              "position": "kneeling",
+              "elbows": "straight",
+              "action": "raise",
+              "drivers": [
+                "hamstring",
+                "gluteal",
+                "lower_back"
+              ],
+              "braces": [
+                "abs",
+                "obliques"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "shin",
+          "joint": "knee",
+          "axis": "horizontal",
+          "mode": "compound",
+          "resistance": "body",
+          "anchor": "unknown",
+          "support": "floor",
+          "working": "pivot",
+          "contact": "fixed",
+          "timing": "same_phase",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "shin",
+          "joint": "knee",
+          "axis": "horizontal",
+          "mode": "compound",
+          "force": "unknown",
+          "coupling": "none",
+          "objectCount": 0,
+          "handSupport": "floor",
+          "handFixed": true,
+          "objectMotion": "pivot",
+          "torso": "free"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "8e4acdd5-ac30-5c46-87e5-1c34959a7320",
+    "name": "Weighted Vest Bench Good Morning",
+    "expected": "Setup already rests the torso on a flat pad before asking it to hinge down toward parallel.",
+    "status": "REVIEW",
+    "reasons": [
+      "Confirm resistance from the wearable through torso motion or bracing"
+    ],
+    "gaps": [
+      "Confirm resistance from the wearable through torso motion or bracing"
+    ],
+    "assessment": {
+      "group": "previous",
+      "id": "8e4acdd5-ac30-5c46-87e5-1c34959a7320",
+      "name": "Weighted Vest Bench Good Morning",
+      "match": "partial",
+      "note": "Questions vest resistance through torso motion but misses that the torso already rests on the pad."
+    },
+    "n": 152,
+    "setupCue": "Position a flat bench, stand facing it, and hinge forward to rest torso on the pad with feet planted and vest secure.",
+    "executionCue": "Keeping spine neutral, hinge at hips until torso nears parallel, then squeeze glutes and hamstrings to return strongly.",
+    "jointAction": null,
+    "accessories": [
+      "Adjustable Bench"
+    ],
+    "primaryMuscles": [
+      "BACK_HAMSTRING",
+      "BACK_GLUTEAL"
+    ],
+    "category": "mechanics",
+    "peer": null,
+    "observations": {
+      "consistency": {
+        "initial": {
+          "issue": "identity",
+          "reason": "A bench good morning normally uses a bench to support the hips or torso while hinging, but the setup instead rests the torso on the pad, which describes a prone back extension rather than the named exercise."
+        },
+        "verification": {
+          "issue": "none",
+          "reason": ""
+        }
+      },
+      "contract": {
+        "requirements": {
+          "supports": [
+            "bench"
+          ],
+          "connections": [],
+          "hand_loads": "none"
+        },
+        "initial": {
+          "issue": "support",
+          "reason": "Torso is braced on the bench during a hip hinge, making it hip extension from a supported position rather than a freestanding good morning; bench support changes the movement's demand."
+        },
+        "independent": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "forward",
+          "load": "mixed"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "hinged",
+          "elbows": "unknown",
+          "contacts": [
+            "chest_pad",
+            "foot_floor",
+            "worn"
+          ],
+          "phases": [
+            {
+              "position": "hinged",
+              "elbows": "unknown",
+              "action": "lower",
+              "drivers": [
+                "hamstring",
+                "gluteal",
+                "lower_back"
+              ],
+              "braces": [
+                "abs",
+                "obliques"
+              ]
+            },
+            {
+              "position": "standing",
+              "elbows": "unknown",
+              "action": "raise",
+              "drivers": [
+                "gluteal",
+                "hamstring"
+              ],
+              "braces": [
+                "abs",
+                "obliques",
+                "lower_back"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "trunk",
+          "joint": "hip",
+          "axis": "horizontal",
+          "mode": "dynamic",
+          "resistance": "worn",
+          "anchor": "unknown",
+          "support": "none",
+          "working": "pivot",
+          "contact": "none",
+          "timing": "unknown",
+          "torso": "chest_pad"
+        },
+        "phase": {
+          "segment": "trunk",
+          "joint": "hip",
+          "axis": "horizontal",
+          "mode": "dynamic",
+          "force": "down",
+          "coupling": "torso_mount",
+          "objectCount": 1,
+          "handSupport": "none",
+          "handFixed": false,
+          "objectMotion": "pivot",
+          "torso": "chest_pad"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        },
+        "lever": {
+          "task": "other",
+          "torso": "moving"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "previous",
+    "id": "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+    "name": "Weighted Vest Ring Inverted Row",
+    "expected": "Same weighted, feet-supported straight-body ring pull as the weighted ring row. No distinct load or contact is described.",
+    "status": "REVIEW",
+    "reasons": [
+      "Confirm resistance from the wearable through torso motion or bracing"
+    ],
+    "gaps": [
+      "Confirm resistance from the wearable through torso motion or bracing"
+    ],
+    "assessment": {
+      "group": "previous",
+      "id": "cb31f968-3f98-50e3-a7fa-6df86570e42a",
+      "name": "Weighted Vest Ring Inverted Row",
+      "match": "unrelated",
+      "note": "Questions vest resistance and misses the duplicate weighted ring row."
+    },
+    "n": 233,
+    "setupCue": "Hold rings with body straight and heels on floor, arms extended.",
+    "executionCue": "Pull chest to rings by driving elbows back, then lower with control.",
+    "jointAction": "Horizontally pull body toward rings with elbow flexion and shoulder extension.",
+    "accessories": [
+      "Rings"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK"
+    ],
+    "category": "duplicate",
+    "peer": "6db89623-99c9-523a-91f1-5d3a1be768d9",
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [
+            "rings"
+          ],
+          "connections": [],
+          "hand_loads": "none"
+        },
+        "initial": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "forward",
+          "load": "mixed"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "plank",
+          "elbows": "straight",
+          "contacts": [
+            "rings",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "plank",
+              "elbows": "bent",
+              "action": "pull",
+              "drivers": [
+                "upper_back",
+                "biceps",
+                "forearm",
+                "abs",
+                "gluteal"
+              ],
+              "braces": [
+                "quadriceps",
+                "lower_back"
+              ]
+            },
+            {
+              "position": "plank",
+              "elbows": "straight",
+              "action": "lower",
+              "drivers": [
+                "upper_back",
+                "biceps",
+                "forearm",
+                "abs",
+                "gluteal"
+              ],
+              "braces": [
+                "quadriceps",
+                "deltoids",
+                "lower_back"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "whole_body",
+          "joint": "multiple",
+          "axis": "horizontal",
+          "mode": "compound",
+          "resistance": "worn",
+          "anchor": "ahead",
+          "support": "floor",
+          "working": "translate",
+          "contact": "moving",
+          "timing": "same_phase",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "whole_body",
+          "joint": "multiple",
+          "axis": "horizontal",
+          "mode": "compound",
+          "force": "down",
+          "coupling": "torso_mount",
+          "objectCount": 1,
+          "handSupport": "floor",
+          "handFixed": false,
+          "objectMotion": "translate",
+          "torso": "free"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        },
+        "lever": {
+          "task": "other",
+          "torso": "moving"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "fresh",
+    "id": "6e43d350-69b5-5cbb-890e-be4e82292af2",
+    "name": "Chin-Up",
+    "expected": "The lower back stabilizes the chin-up and is listed as a primary mover.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 5,
+    "setupCue": "Hang from bar with palms facing you and arms fully extended.",
+    "executionCue": "Pull chest toward bar by driving elbows down, then lower with control.",
+    "jointAction": null,
+    "accessories": [
+      "Pull-Up Station"
+    ],
+    "primaryMuscles": [
+      "BACK_UPPER_BACK",
+      "BACK_LOWER_BACK"
+    ],
+    "category": "metadata",
+    "peer": null,
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [
+            "bar",
+            "platform"
+          ],
+          "connections": [],
+          "hand_loads": "none"
+        },
+        "initial": {
+          "issue": "target",
+          "reason": "Chin-up is a vertical pull driven by lats and elbow flexors; lower back is not a primary mover, and the listed back tags omit the actual prime movers."
+        },
+        "independent": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "yes",
+          "arm": "variable",
+          "load": "body"
+        },
+        "confirmed": {
+          "necessary": []
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "hanging",
+          "elbows": "straight",
+          "contacts": [
+            "fixed_hang_bar"
+          ],
+          "phases": [
+            {
+              "position": "hanging",
+              "elbows": "bent",
+              "action": "pull",
+              "drivers": [
+                "biceps",
+                "upper_back",
+                "forearm"
+              ],
+              "braces": [
+                "abs",
+                "lower_back"
+              ]
+            },
+            {
+              "position": "hanging",
+              "elbows": "straight",
+              "action": "lower",
+              "drivers": [
+                "biceps",
+                "upper_back",
+                "forearm"
+              ],
+              "braces": [
+                "abs",
+                "lower_back"
+              ]
+            }
+          ]
+        },
+        "findings": [],
+        "verification": {
+          "position": "hanging",
+          "elbows": "straight",
+          "contacts": [
+            "fixed_hang_bar"
+          ],
+          "phases": [
+            {
+              "position": "hanging",
+              "elbows": "bent",
+              "action": "pull",
+              "drivers": [
+                "biceps",
+                "upper_back",
+                "forearm"
+              ],
+              "braces": [
+                "abs",
+                "gluteal"
+              ]
+            },
+            {
+              "position": "hanging",
+              "elbows": "straight",
+              "action": "lower",
+              "drivers": [
+                "biceps",
+                "upper_back",
+                "forearm"
+              ],
+              "braces": [
+                "abs",
+                "gluteal"
+              ]
+            }
+          ]
+        }
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "whole_body",
+          "joint": "elbow",
+          "axis": "horizontal",
+          "mode": "dynamic",
+          "resistance": "body",
+          "anchor": "above",
+          "support": "none",
+          "working": "translate",
+          "contact": "fixed",
+          "timing": "same_phase",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "whole_body",
+          "joint": "elbow",
+          "axis": "horizontal",
+          "mode": "dynamic",
+          "force": "unknown",
+          "coupling": "none",
+          "objectCount": 0,
+          "handSupport": "none",
+          "handFixed": true,
+          "objectMotion": "translate",
+          "torso": "free"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "fresh",
+    "id": "d9322510-a50d-5b49-91c0-2957f4d389b3",
+    "name": "Spin Bike Interval Sprint",
+    "expected": "The steady pedaling cue gives no sprint effort or acceleration target.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 69,
+    "setupCue": "Adjust saddle and handlebar height; secure feet in pedals; grip bars lightly",
+    "executionCue": "Drive pedals in smooth circles; maintain steady cadence and upright trunk",
+    "jointAction": "Hip and knee flexion and extension with ankle plantarflexion",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS"
+    ],
+    "category": "identity",
+    "peer": null,
+    "observations": {
+      "consistency": {
+        "initial": {
+          "issue": "identity",
+          "reason": "The title 'Spin Bike Interval Sprint' promises high-effort intervals, while the execution cue says to 'maintain steady cadence,' which contradicts sprinting intervals."
+        },
+        "verification": {
+          "issue": "none",
+          "reason": ""
+        }
+      },
+      "contract": {
+        "requirements": {
+          "supports": [],
+          "connections": [],
+          "hand_loads": "none"
+        },
+        "initial": {
+          "issue": "demand",
+          "reason": "Stationary machine with secured feet and light bar grip does not demand balance; rocking is a form error, not an external stability challenge."
+        },
+        "independent": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "forward",
+          "load": "body"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "seated",
+          "elbows": "unknown",
+          "contacts": [
+            "pedals"
+          ],
+          "phases": [
+            {
+              "position": "seated",
+              "elbows": "unknown",
+              "action": "cycle",
+              "drivers": [
+                "quadriceps",
+                "hamstring",
+                "gluteal",
+                "calves"
+              ],
+              "braces": [
+                "abs",
+                "obliques"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "thigh",
+          "joint": "multiple",
+          "axis": "changing",
+          "mode": "compound",
+          "resistance": "body",
+          "anchor": "unknown",
+          "support": "none",
+          "working": "pivot",
+          "contact": "none",
+          "timing": "same_phase",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "thigh",
+          "joint": "multiple",
+          "axis": "changing",
+          "mode": "compound",
+          "force": "unknown",
+          "coupling": "constrained",
+          "objectCount": 1,
+          "handSupport": "none",
+          "handFixed": false,
+          "objectMotion": "pivot",
+          "torso": "free"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "fresh",
+    "id": "4c4daf5a-cf93-54e5-b580-cdb382f1516a",
+    "name": "Weight Vest Burpee",
+    "expected": "The squat thrust omits a press despite listing chest and triceps as primary movers.",
+    "status": "PASS",
+    "reasons": [],
+    "gaps": [],
+    "n": 77,
+    "setupCue": "Wear vest securely; stand with feet hip-width and space to place hands and feet on floor.",
+    "executionCue": "Squat and place hands down, kick feet back, return feet forward, then stand tall with controlled trunk.",
+    "jointAction": "Squat, shoulder flexion and extension, hip extension, and trunk bracing in sequence.",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_CHEST",
+      "FRONT_TRICEPS",
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL",
+      "FRONT_ABS"
+    ],
+    "category": "metadata",
+    "peer": null,
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [],
+          "connections": [],
+          "hand_loads": "none"
+        },
+        "initial": {
+          "issue": "target",
+          "reason": "Front abs are listed as primary but the described burpee has no dedicated trunk flexion/anti-extension demand; they act as stabilizers during the plank and squat phases."
+        },
+        "independent": {
+          "issue": "tracking",
+          "reason": "Tracking BODY_WEIGHT conflicts with loaded vest; load-bearing progression and axial_loading indicate external resistance."
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "variable",
+          "load": "body"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "standing",
+          "elbows": "straight",
+          "contacts": [
+            "worn"
+          ],
+          "phases": [
+            {
+              "position": "squat",
+              "elbows": "straight",
+              "action": "flex",
+              "drivers": [
+                "quadriceps",
+                "gluteal",
+                "hamstring",
+                "abs",
+                "lower_back"
+              ],
+              "braces": []
+            },
+            {
+              "position": "plank",
+              "elbows": "straight",
+              "action": "other",
+              "drivers": [
+                "abs",
+                "obliques",
+                "deltoids",
+                "chest",
+                "quadriceps"
+              ],
+              "braces": []
+            },
+            {
+              "position": "squat",
+              "elbows": "straight",
+              "action": "other",
+              "drivers": [
+                "abs",
+                "obliques",
+                "deltoids",
+                "quadriceps"
+              ],
+              "braces": []
+            },
+            {
+              "position": "standing",
+              "elbows": "straight",
+              "action": "extend",
+              "drivers": [
+                "quadriceps",
+                "gluteal",
+                "abs",
+                "lower_back"
+              ],
+              "braces": []
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "whole_body",
+          "joint": "multiple",
+          "axis": "changing",
+          "mode": "compound",
+          "resistance": "worn",
+          "anchor": "unknown",
+          "support": "floor",
+          "working": "translate",
+          "contact": "released",
+          "timing": "separate",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "whole_body",
+          "joint": "multiple",
+          "axis": "changing",
+          "mode": "compound",
+          "force": "down",
+          "coupling": "torso_mount",
+          "objectCount": 1,
+          "handSupport": "floor",
+          "handFixed": false,
+          "objectMotion": "translate",
+          "torso": "free"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        },
+        "lever": {
+          "task": "other",
+          "torso": "moving"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "fresh",
+    "id": "8f3774f8-b14b-585a-a4cd-920525380030",
+    "name": "Ab Wheel Plank",
+    "expected": "The plank cues prescribe a complete kneeling rollout instead of a hold.",
+    "status": "REVIEW",
+    "reasons": [
+      "Incomplete source profile"
+    ],
+    "gaps": [
+      "Incomplete source profile"
+    ],
+    "assessment": {
+      "group": "fresh",
+      "id": "8f3774f8-b14b-585a-a4cd-920525380030",
+      "name": "Ab Wheel Plank",
+      "match": "unrelated",
+      "note": "Incomplete profile gives no diagnosis of rollout versus plank."
+    },
+    "n": 2,
+    "setupCue": "Kneel with hands gripping the wheel beneath shoulders, body straight and core braced.",
+    "executionCue": "Roll the wheel forward while keeping the body straight, then pull back with the abs to return.",
+    "jointAction": null,
+    "accessories": [
+      "Ab Wheel"
+    ],
+    "primaryMuscles": [
+      "FRONT_ABS"
+    ],
+    "category": "identity",
+    "peer": "d644523e-e9bd-588e-b18a-33c6d7743b39",
+    "observations": {
+      "consistency": {
+        "initial": {
+          "issue": "identity",
+          "reason": "The name 'Ab Wheel Plank' promises a static plank hold, but the execution describes a dynamic rollout and pull-back."
+        },
+        "verification": {
+          "issue": "none",
+          "reason": ""
+        }
+      },
+      "contract": {
+        "requirements": {
+          "supports": [],
+          "connections": [],
+          "hand_loads": "single"
+        },
+        "initial": {
+          "issue": "identity",
+          "reason": "Name and countdown tracking indicate a static plank, but the execution cue describes a full rollout and return, so the record is internally inconsistent."
+        },
+        "independent": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "forward",
+          "load": "body"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "kneeling",
+          "elbows": "straight",
+          "contacts": [
+            "free_load"
+          ],
+          "phases": [
+            {
+              "position": "kneeling",
+              "elbows": "bent",
+              "action": "extend",
+              "drivers": [
+                "abs",
+                "obliques",
+                "deltoids",
+                "triceps",
+                "gluteal"
+              ],
+              "braces": [
+                "lower_back",
+                "quadriceps"
+              ]
+            },
+            {
+              "position": "kneeling",
+              "elbows": "straight",
+              "action": "flex",
+              "drivers": [
+                "abs",
+                "obliques",
+                "deltoids",
+                "triceps",
+                "gluteal"
+              ],
+              "braces": [
+                "lower_back",
+                "quadriceps"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "whole_body",
+          "joint": "multiple",
+          "axis": "changing",
+          "mode": "compound",
+          "resistance": "body",
+          "anchor": "unknown",
+          "support": "implement",
+          "working": "roll",
+          "contact": "moving",
+          "timing": "same_phase",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "whole_body",
+          "joint": "multiple",
+          "axis": "changing",
+          "mode": "compound",
+          "force": "unknown",
+          "coupling": "none",
+          "objectCount": 0,
+          "handSupport": "implement",
+          "handFixed": false,
+          "objectMotion": "roll",
+          "torso": "free"
+        },
+        "requirements": {}
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  },
+  {
+    "group": "fresh",
+    "id": "c2a3ca06-77ff-555b-aba8-54b6170da9a8",
+    "name": "Single Dumbbell Back Squat",
+    "expected": "Holding one weight at the chest with both feet planted describes a bilateral goblet squat.",
+    "status": "REVIEW",
+    "reasons": [
+      "The dumbbell is held at the chest while the feet support the body, so the squat action and load direction are plausible; the claim that a rigid torso stays upright while the chest lowers and rises vertically contradicts normal hip-and-knee squat mechanics."
+    ],
+    "gaps": [],
+    "assessment": {
+      "group": "fresh",
+      "id": "c2a3ca06-77ff-555b-aba8-54b6170da9a8",
+      "name": "Single Dumbbell Back Squat",
+      "match": "unrelated",
+      "note": "Mentions chest loading but challenges torso motion and misses the goblet versus back squat mismatch."
+    },
+    "n": 47,
+    "setupCue": "Hold one dumbbell vertically at the chest, feet shoulder-width, and brace the trunk.",
+    "executionCue": "Sit hips down and back, keep chest tall, then drive through the whole foot to stand.",
+    "jointAction": "Hip and knee flexion followed by extension while holding a dumbbell at the chest.",
+    "accessories": [],
+    "primaryMuscles": [
+      "FRONT_QUADRICEPS",
+      "BACK_GLUTEAL"
+    ],
+    "category": "identity",
+    "peer": null,
+    "observations": {
+      "consistency": null,
+      "contract": {
+        "requirements": {
+          "supports": [],
+          "connections": [],
+          "hand_loads": "single"
+        },
+        "initial": {
+          "issue": "none",
+          "reason": ""
+        },
+        "geometry": {
+          "overhead": "no",
+          "arm": "forward",
+          "load": "mixed"
+        }
+      },
+      "movementTrace": {
+        "trace": {
+          "position": "standing",
+          "elbows": "bent",
+          "contacts": [
+            "free_load",
+            "foot_floor"
+          ],
+          "phases": [
+            {
+              "position": "squat",
+              "elbows": "bent",
+              "action": "lower",
+              "drivers": [
+                "quadriceps",
+                "gluteal",
+                "hamstring"
+              ],
+              "braces": [
+                "abs",
+                "lower_back"
+              ]
+            },
+            {
+              "position": "standing",
+              "elbows": "bent",
+              "action": "extend",
+              "drivers": [
+                "quadriceps",
+                "gluteal",
+                "hamstring"
+              ],
+              "braces": [
+                "abs",
+                "lower_back"
+              ]
+            }
+          ]
+        },
+        "findings": []
+      },
+      "physicalModel": {
+        "observation": {
+          "segment": "whole_body",
+          "joint": "multiple",
+          "axis": "horizontal",
+          "mode": "compound",
+          "resistance": "held",
+          "anchor": "ahead",
+          "support": "floor",
+          "working": "lift",
+          "contact": "fixed",
+          "timing": "same_phase",
+          "torso": "free"
+        },
+        "phase": {
+          "segment": "whole_body",
+          "joint": "multiple",
+          "axis": "horizontal",
+          "mode": "compound",
+          "force": "down",
+          "coupling": "free",
+          "objectCount": 1,
+          "handSupport": "floor",
+          "handFixed": true,
+          "objectMotion": "lift",
+          "torso": "free"
+        },
+        "requirements": {
+          "handheld dumbbell": true
+        }
+      },
+      "definitionEvidence": {
+        "phase": {
+          "transition": "other"
+        }
+      },
+      "physicalClaims": null
+    }
+  }
+]

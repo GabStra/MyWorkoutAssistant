@@ -1,0 +1,6 @@
+{
+  "M0": {
+    "setupCue": "ok",
+    "executionCue": "Reject: load direction contradicts Weight Vest hardware. A weight vest loads the torso and cannot be pressed upward; no external load moves in shoulder flexion/adduction or elbow extension."
+  }
+}

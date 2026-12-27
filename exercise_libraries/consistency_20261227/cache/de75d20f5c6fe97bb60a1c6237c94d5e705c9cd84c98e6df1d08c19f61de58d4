@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "purpose": "strength",
+    "posture": "articulating",
+    "translation": "vertical",
+    "pivot": "hips",
+    "support": "surface",
+    "location": "hands",
+    "availableHands": "both",
+    "retention": "grip",
+    "quantities": "either",
+    "independentLoads": "one",
+    "sharedGrip": "unknown",
+    "clearance": "unknown"
+  }
+}

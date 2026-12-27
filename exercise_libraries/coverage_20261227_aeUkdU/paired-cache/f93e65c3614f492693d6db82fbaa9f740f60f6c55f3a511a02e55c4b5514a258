@@ -1,0 +1,6 @@
+{
+  "M0": {
+    "setupCue": "Reject: rope attachment at hip height on a single high-pulley plate-loaded cable is not supported by the declared gear.",
+    "executionCue": "Reject: 'sweep the leg away from the midline' with a rope handle at the hip contradicts the declared cable setup and assumes unsupported hardware."
+  }
+}

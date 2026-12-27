@@ -1,0 +1,16 @@
+{
+  "M0": {
+    "purpose": "strength",
+    "posture": "rigid",
+    "translation": "horizontal",
+    "pivot": "hands",
+    "support": "suspended",
+    "location": "torso",
+    "availableHands": "both",
+    "retention": "grip",
+    "quantities": "either",
+    "independentLoads": "none",
+    "sharedGrip": "unknown",
+    "clearance": "open"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "joint",
+    "reason": "The joint action states 'Elbow extension with shoulder stabilization,' but the execution describes elbow flexion to lower the bar and extension to press up; describing the exercise only as elbow extension reverses the lowering phase."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  }
+}

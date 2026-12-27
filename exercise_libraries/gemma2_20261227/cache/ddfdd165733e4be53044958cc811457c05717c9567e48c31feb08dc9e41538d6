@@ -1,0 +1,6 @@
+{
+  "support": "Bar is gripped and the body is positioned underneath it; body is kept rigid with no body contact specified.",
+  "direction": "Pull the chest to the bar, drawing the body toward the bar; shoulder blades squeeze together.",
+  "joint": "Elbow flexion and shoulder extension draw the body toward the bar.",
+  "resistance": null
+}

@@ -1,0 +1,74 @@
+Counter({('ok', 'ok'): 42, ('issue', 'issue'): 15, ('uncertain', 'uncertain'): 7, ('issue', 'uncertain'): 3, ('ok', 'uncertain'): 2, ('uncertain', 'ok'): 2, ('ok', 'issue'): 1, ('uncertain', 'issue'): 1})
+4 Chin-Up uncertain uncertain
+Grip width alone does not establish a supinated grip or distinguish this clearly from the overhand pull. A shoulder-width grip alone does not establish a supinated grip, although it allows one.
+5 Forward Plank issue issue
+The required vest is absent from both setup and execution. Trunk sag would also be extension, not flexion. A forearm plank resists spinal extension, not flexion. The linked vest is also absent from both cues.
+Forearms on floor under shoulders, legs extended, toes on floor. Brace abs and glutes, keep body straight from head to heels. Isometric trunk flexion resistance with shoulder and hip support. ['FRONT_ABS'] ['Weight Vest']
+7 Inverted Squat Rack Pull-Up issue issue
+The upright hang and downward elbow drive describe a vertical pull, with no inverted setup. The rack alone also lacks a specified hanging bar. A vertical dead hang requires a fixed overhead grip. The rack only establishes racked-bar support, and no separate bar is linked.
+Grip the squat rack bar with hands slightly wider than shoulders and hang with arms extended. Pull the chest toward the bar by driving elbows down while keeping the trunk braced. Elbow flexion and shoulder extension pull the body upward toward the bar. ['BACK_UPPER_BACK'] ['Squat Rack']
+8 Kneeling Ab Rollout issue issue
+Both entries kneel at the same wheel, roll forward with a braced trunk and return. Both this and row 1 kneel, roll the wheel out under a braced spine and pull it back.
+10 Pull-Up issue issue
+The free vertical hang offers no substantive lower-back extension load to justify listing lumbar muscles as secondary movers. In a straight suspended vertical pull the lumbar extensors only stabilize, yet appear as a secondary pulling muscle.
+11 Pull-Up Station Leg Raise ok uncertain
+Raising legs all the way toward the bar can recruit the abdominals through pelvic curl. A high raise toward the bar could include pelvic curl, but hip flexion and pelvic motion are unspecified.
+Grip the pull-up bar and hang with arms extended, core braced and legs together. Raise legs toward the bar using abs and obliques, then lower slowly under control. None ['FRONT_ABS'] ['Pull-Up Station']
+12 Ring Dip ok issue
+Shoulder extension on descent and elbow extension on ascent are both present in the dip. The press to straight elbows brings the upper arms forward from behind the torso. Shoulder extension belongs to the descent, not elbow extension.
+Support body on rings with arms straight, hands turned out, and shoulders down. Lower under control with elbows back, then press rings down until arms straight. shoulder extension and elbow extension ['FRONT_CHEST', 'FRONT_TRICEPS'] ['Rings']
+16 Barbell Bent-Over Row uncertain ok
+The lower back stabilizes a static hinge. Its primary ranking beside rowing muscles is debatable. Hip hinge and elbow drive support a loaded row.
+Hinge at hips with flat back, grip barbell just outside knees. Pull bar toward lower ribs by driving elbows back, keeping torso still. Elbow flexion with shoulder extension and scapular retraction, then controlled return ['BACK_UPPER_BACK', 'BACK_LOWER_BACK', 'BACK_TRAPEZIUS'] []
+18 Barbell Floor Press issue issue
+Shoulder action is reversed. Pressing from the floor toward the ceiling involves flexion or horizontal adduction, not shoulder extension. The supine press up combines elbow extension with shoulder flexion or horizontal adduction. Shoulder extension on the press reverses that pairing.
+23 Cable Face Pull issue issue
+The rope moves toward the face with scapular retraction. No horizontal press occurs. The rope travels toward the forehead under retraction, with no horizontal pressing phase despite the press tag.
+32 Dumbbell Biceps Curl issue issue
+A single supinated dumbbell grip and one fixed upper arm describe unilateral movement despite bilateral tagging. A single weight curled with a supinated arm toward one shoulder is unilateral, yet marked bilateral.
+33 Dumbbell Contralateral Deadlift uncertain uncertain
+The loaded hand is not related to the working foot, so the claimed opposite-side loading is unclear. The hand and working foot are specified separately without confirming that they are opposite.
+36 Dumbbell Renegade Row issue issue
+Each hand needs its own dumbbell, but only the single implement is linked. The cue needs two dumbbells simultaneously under the hands but links the single dumbbell.
+37 Single-Dumbbell Bent-Over Row issue issue
+The cue requires bench support under one hand and no bench is linked. The supporting hand is explicitly on a bench, but no bench is linked.
+38 Single-Dumbbell Floor Press issue issue
+The floor supports the supine torso despite the unsupported-trunk demand. Offset loading can still challenge rotation. The supine floor provides trunk support despite the unsupported_trunk demand.
+39 Single-Dumbbell Lateral Raise uncertain ok
+Side abduction targets the middle deltoid. The front and rear body-map labels do not establish how it is encoded. Standing abduction against one dumbbell matches the lateral raise.
+Stand tall, dumbbell at side, slight bend in elbow, avoid leaning. Lift the dumbbell out to shoulder height with a slight elbow bend, pause briefly, then lower under control without swinging. Abduct shoulder to lift arm out to the side. ['BACK_DELTOIDS'] []
+41 Dumbbell Bench Press issue uncertain
+The stated horizontal shoulder adduction is transverse, absent from the sagittal-only plane list. The stated horizontal adduction is transverse, but the sagittal label may refer to the elbow motion.
+Lie on flat bench, feet planted, dumbbells at chest level, wrists stacked. Press dumbbells up and slightly together, lower with control to chest level. Elbows flex and extend, shoulders horizontally adduct the arms. ['FRONT_CHEST'] ['Adjustable Bench']
+46 Dumbbell Floor Press issue issue
+The paired press is fully supine on the floor, conflicting with unsupported trunk. The torso rests on the floor during the bilateral press despite the unsupported_trunk demand.
+50 Dumbbell Step-Up uncertain uncertain
+The surface is linked, but suitability of the adjustable bench for standing under load is not established. The motion is a step-up, but the bench has no confirmed standing or stepping rating.
+54 Incline Dumbbell Bench Press issue uncertain
+Rack preparation is unexplained for a seated incline bench setup with hand-held weights. The listed plane also omits horizontal adduction. Rack preparation is not described or linked, although the weights could start in a shoulder rack position.
+Set the bench to incline; sit with dumbbells at chest level and feet planted. Press the dumbbells over the chest with wrists stacked and elbows tracking slightly outward. Shoulder horizontal adduction and elbow extension press the dumbbells upward. ['FRONT_CHEST'] ['Adjustable Bench']
+55 Cadence Pyramid Spin Bike Intervals uncertain issue
+Steady cadence throughout does not specify the cadence changes of a pyramid. It might mean steady within each stage. Maintaining steady cadence throughout directly conflicts with the named cadence pyramid.
+Adjust saddle height and reach, secure feet in pedals, hands on bars. Maintain steady cadence through the pattern, drive with legs, relax grip. Hips and knees extend and flex cyclically against resistance. ['FRONT_QUADRICEPS'] []
+58 Isometric Spin Bike Hold uncertain uncertain
+The cue never specifies how to resist motion at a stationary crank. The saddle could carry most of the load. A fixed riding posture is possible, but the cue does not show how the pedals resist a sustained static quadriceps effort.
+59 Pyramid Down Spin Bike Intervals uncertain uncertain
+Smooth pedaling is viable, but no descending variable is given for the named intervals. Smooth pedaling does not establish a descending interval sequence, which might be supplied separately.
+60 Pyramid Interval Spin Bike Intervals uncertain uncertain
+Hard and easy phases describe intervals without specifying a pyramid progression. Alternating effort describes intervals without establishing any pyramid progression.
+62 Spin Bike Resistance Pyramids ok uncertain
+Stepwise resistance changes distinguish this effort from a steady ride. Increasing resistance describes only one side of a pyramid, with no descending steps specified.
+Set saddle and bars so knee keeps slight bend at bottom; secure feet on pedals Drive pedals through full circle, increase resistance in steps, keep torso steady Hip and knee extension with plantarflexion in alternating cycles ['FRONT_QUADRICEPS', 'BACK_GLUTEAL'] []
+65 Weighted Ab Wheel Rollout issue issue
+The cue resists trunk sag during a symmetrical rollout, while the profile prescribes spinal extension and flexion and labels anti-rotation. A braced wheel rollout resisting lumbar sag is anti-extension. The profile instead prescribes spinal extension and flexion and tags anti-rotation.
+67 Weighted Hanging Leg Raise issue issue
+The cue explicitly moves only the hips with a stable trunk, while the targets list only abdominal stabilizers and omit hip flexors. Explicit hip flexion with a stable torso makes hip flexors the drivers. Only trunk stabilizers are listed, and the torso vest does not load the moving legs.
+68 Weighted Inverted Row uncertain uncertain
+A straight hang under a station bar does not establish foot support or lever position for an inverted row. Available bar height is unclear. An inverted row requires a suitable low bar or elevated feet. The pull-up station height and foot support are unspecified.
+69 Weighted Pull-Up issue issue
+A hanging shoulder and elbow pull does not materially load lumbar extension as a secondary mover. Lumbar extensors stabilize the suspended torso rather than assisting the specified elbow flexion and shoulder extension.
+70 Weighted Rack-Supported Squat issue issue
+Standing inside a rack without contacting it provides no rack support during the squat. Standing inside a rack does not supply the support promised by the title. No contact with the rack is described.
+73 Weighted Ring Row issue uncertain
+A straight free hang with feet off the floor describes a vertical pull. There is no horizontal lever or foot support establishing a row. Feet off the floor permit a horizontal lever row, but no torso angle differentiates this from a vertical ring pull.
+Hang from rings with arms extended, body straight and feet off the floor, wearing the weight vest. Pull chest toward the rings by bending the elbows and squeezing the shoulder blades, then lower with control. None ['BACK_UPPER_BACK', 'BACK_TRAPEZIUS'] ['Rings']

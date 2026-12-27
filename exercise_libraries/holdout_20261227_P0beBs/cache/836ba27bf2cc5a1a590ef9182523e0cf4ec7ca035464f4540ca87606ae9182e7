@@ -1,0 +1,80 @@
+{
+  "M0": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "changing",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "below",
+    "support": "implement",
+    "working": "pivot",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "unknown"
+  },
+  "M1": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "changing",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "below",
+    "support": "implement",
+    "working": "pivot",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "unknown"
+  },
+  "M2": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "changing",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "below",
+    "support": "implement",
+    "working": "pivot",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "unknown"
+  },
+  "M3": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "changing",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "below",
+    "support": "implement",
+    "working": "pivot",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "unknown"
+  },
+  "M4": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "changing",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "below",
+    "support": "implement",
+    "working": "pivot",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "unknown"
+  },
+  "M5": {
+    "segment": "whole_body",
+    "joint": "multiple",
+    "axis": "changing",
+    "mode": "compound",
+    "resistance": "worn",
+    "anchor": "below",
+    "support": "implement",
+    "working": "pivot",
+    "contact": "fixed",
+    "timing": "same_phase",
+    "torso": "unknown"
+  }
+}

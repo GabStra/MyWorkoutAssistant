@@ -1,0 +1,1 @@
+{"issue":"target","reason":"Frontal-plane glenohumeral abduction during a dumbbell lateral raise is primarily produced by the middle deltoid, not the front deltoid. Listing FRONT_DELTOIDS as primary while omitting the middle deltoid and assigning BACK_DELTOIDS as secondary misidentifies the target musculature for the stated joint action."}

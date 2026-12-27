@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "kneeling",
+    "elbows": "unknown",
+    "contacts": ["worn", "two_handles"],
+    "phases": [
+      {
+        "position": "other",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["abs", "obliques"],
+        "braces": ["gluteal", "quadriceps", "lower_back"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["abs", "obliques", "upper_back"],
+        "braces": ["gluteal", "quadriceps", "lower_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "seated",
+    "elbows": "straight",
+    "contacts": ["worn", "bench", "foot_floor"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["triceps", "deltoids"],
+        "braces": ["abs", "upper_back", "trapezius"]
+      },
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["triceps", "deltoids", "chest"],
+        "braces": ["abs", "upper_back", "trapezius"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "hanging",
+    "elbows": "straight",
+    "contacts": ["fixed_hang_bar", "worn"],
+    "phases": [
+      {
+        "position": "hanging",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["abs", "quadriceps"],
+        "braces": ["obliques", "upper_back", "forearm"]
+      },
+      {
+        "position": "hanging",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["abs", "quadriceps"],
+        "braces": ["obliques", "upper_back", "forearm"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "hanging",
+    "elbows": "straight",
+    "contacts": ["fixed_hang_bar", "worn"],
+    "phases": [
+      {
+        "position": "hanging",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["biceps", "upper_back", "deltoids"],
+        "braces": ["abs", "forearm", "trapezius"]
+      },
+      {
+        "position": "hanging",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["biceps", "upper_back", "deltoids"],
+        "braces": ["abs", "forearm", "trapezius"]
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "M0": {
+    "segment": "upper_arm",
+    "joint": "multiple",
+    "axis": "oblique",
+    "mode": "compound",
+    "resistance": "implement",
+    "anchor": "below",
+    "support": "none",
+    "working": "lift",
+    "contact": "none",
+    "timing": "unknown",
+    "torso": "free"
+  }
+}

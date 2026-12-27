@@ -1,0 +1,34 @@
+{
+  "M0": {
+    "issue": "support",
+    "reason": "Setup says flat bench, but lie face down with chest supported and arm hanging contradicts the defining prone chest-supported Y-raise."
+  },
+  "M1": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M3": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M4": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M5": {
+    "issue": "resistance",
+    "reason": "Setup places the dumbbell over the hip, yet cues drive through the planted foot; the load is not resisted by the working leg. Mounted load is misassigned."
+  },
+  "M6": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M7": {
+    "issue": "none",
+    "reason": ""
+  }
+}

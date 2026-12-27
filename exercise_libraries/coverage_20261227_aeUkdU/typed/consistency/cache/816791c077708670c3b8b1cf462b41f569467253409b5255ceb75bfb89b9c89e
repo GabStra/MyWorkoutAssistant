@@ -1,0 +1,14 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "joint",
+    "reason": "The execution describes extending the hips and knees to pull the bar and then dropping under to rack, while the joint statement places triple extension after the pull-under catch rather than at the pulling phase."
+  },
+  "M2": {
+    "issue": "none",
+    "reason": ""
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "P7": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "flexed"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal", "start": "straight_level", "end": "bent_level", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "neutral"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal", "start": "bent_level", "end": "straight_level", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal", "start": "straight_down", "end": "bent_down", "pivot": "fixed_above"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal", "start": "bent_down", "end": "straight_down", "pivot": "fixed_above"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P8": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "knee", "motion": "flex", "plane": "sagittal", "start": "straight_level", "end": "bent_level", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "knee", "motion": "extend", "plane": "sagittal", "start": "bent_level", "end": "straight_level", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "flexed"},
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal", "start": "bent_level", "end": "straight_up", "pivot": "fixed_above"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "shoulder", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "neutral"},
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal", "start": "straight_up", "end": "bent_level", "pivot": "fixed_above"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P9": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "flexed"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal", "start": "straight_level", "end": "bent_level", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "neutral"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal", "start": "bent_level", "end": "straight_level", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "scapula", "motion": "elevate", "plane": "frontal", "start": "depressed", "end": "elevated"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "scapula", "motion": "depress", "plane": "frontal", "start": "elevated", "end": "depressed"}
+        ]
+      }
+    ],
+    "conflict": null
+  },
+  "P10": {
+    "position": "standing",
+    "contact": "grip",
+    "anchor": "none",
+    "gripHands": 1,
+    "supportHands": 0,
+    "supports": [],
+    "phases": [
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "flex", "plane": "sagittal", "start": "neutral", "end": "flexed"},
+          {"joint": "knee", "motion": "flex", "plane": "sagittal", "start": "straight_level", "end": "bent_level", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "hip", "motion": "extend", "plane": "sagittal", "start": "flexed", "end": "neutral"},
+          {"joint": "knee", "motion": "extend", "plane": "sagittal", "start": "bent_level", "end": "straight_level", "pivot": "moving"}
+        ]
+      },
+      {
+        "mode": "effort",
+        "travel": "up",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "elbow", "motion": "flex", "plane": "sagittal", "start": "straight_down", "end": "bent_down", "pivot": "fixed_above"}
+        ]
+      },
+      {
+        "mode": "eccentric",
+        "travel": "down",
+        "connection": "maintained",
+        "actions": [
+          {"joint": "elbow", "motion": "extend", "plane": "sagittal", "start": "bent_down", "end": "straight_down", "pivot": "fixed_above"}
+        ]
+      }
+    ],
+    "conflict": null
+  }
+}

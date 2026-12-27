@@ -1,0 +1,1165 @@
+{
+  "previous": {
+    "changes": [
+      {
+        "id": "dd9ad448-63e6-5a56-8441-2b8fa8473afd",
+        "verdict": "ok",
+        "reasons": [
+          "both load travel during effort — perform down vs perform up."
+        ]
+      },
+      {
+        "id": "e9f62d19-2117-5486-afd6-61116f9d5f55",
+        "verdict": "ok",
+        "reasons": [
+          "pelvis travel during effort — perform backward vs perform forward.",
+          "pelvis joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "9f948d7b-b523-59c4-bb00-3f74e2efb391",
+        "verdict": "ok",
+        "reasons": [
+          "both body joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "fcf6c685-8d55-5b77-80a8-ab0859fa6009",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during effort — perform flex vs perform extend.",
+          "knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "dca9d2e7-2f23-5b36-9160-2c146b6f85e6",
+        "verdict": "ok",
+        "reasons": [
+          "body joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "2965a536-b891-5184-a019-256ae8c74d36",
+        "verdict": "ok",
+        "reasons": [
+          "pelvis joint during effort — perform flex vs perform extend.",
+          "knee joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1",
+        "verdict": "ok",
+        "reasons": [
+          "both load travel during effort — perform down vs avoid down."
+        ]
+      },
+      {
+        "id": "77f9bdc0-fc0e-5bdf-aa8e-243aa3380372",
+        "verdict": "ok",
+        "reasons": [
+          "both load travel during return — perform down vs resist down."
+        ]
+      },
+      {
+        "id": "040b812e-b4af-5b5b-8f6a-fbe6553ea323",
+        "verdict": "ok",
+        "reasons": [
+          "trunk joint during throughout — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "67dddbd8-4639-517c-b441-941e6632df2c",
+        "verdict": "ok",
+        "reasons": [
+          "hip joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "4a8ab0a5-9ad4-57a6-bd4a-7f8ac5d64f64",
+        "verdict": "ok",
+        "reasons": [
+          "single leg joint during start — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "0f6c9254-a933-5900-babf-334c8a0b9a27",
+        "verdict": "ok",
+        "reasons": [
+          "body posture during hold — perform standing vs avoid standing."
+        ]
+      },
+      {
+        "id": "42fe952a-25c3-52ca-8ac1-eeeba8123155",
+        "verdict": "ok",
+        "reasons": [
+          "left knee joint during effort — perform flex vs perform extend.",
+          "left hip joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "6bd3d40d-e058-59c1-9781-d936ab8b9507",
+        "verdict": "ok",
+        "reasons": [
+          "pelvis joint during effort — perform extend vs perform flex.",
+          "knee joint during effort — perform extend vs perform flex."
+        ]
+      },
+      {
+        "id": "6763fcbb-ecb2-5ad5-939f-3578b170eea4",
+        "verdict": "uncertain",
+        "reasons": [
+          "trunk joint during effort — perform flex vs resist flex."
+        ]
+      },
+      {
+        "id": "ad9d115c-34ae-563f-a220-8a5e1f65f7de",
+        "verdict": "ok",
+        "reasons": [
+          "single body travel during effort — perform down vs resist down."
+        ]
+      },
+      {
+        "id": "246ef894-807d-5734-b37d-7df8c4039b9f",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow joint during effort — perform extend vs perform flex."
+        ]
+      },
+      {
+        "id": "0fc8998b-5c07-598e-bd28-87c7e851093e",
+        "verdict": "ok",
+        "reasons": [
+          "single elbow joint during effort — perform extend vs perform flex."
+        ]
+      }
+    ],
+    "vetoes": []
+  },
+  "blind": [
+    {
+      "id": "G01",
+      "relation": "support",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G02",
+      "relation": "support",
+      "falseVeto": null,
+      "foil": [
+        "both foot support during start — perform box vs perform floor.",
+        "both foot support during effort — perform box vs perform floor."
+      ],
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G03",
+      "relation": "support",
+      "falseVeto": null,
+      "foil": null,
+      "direct": [],
+      "unresolved": true,
+      "error": true
+    },
+    {
+      "id": "G04",
+      "relation": "support",
+      "falseVeto": [],
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G05",
+      "relation": "support",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G06",
+      "relation": "support",
+      "falseVeto": null,
+      "foil": null,
+      "direct": [],
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G07",
+      "relation": "direction",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G08",
+      "relation": "direction",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": true
+    },
+    {
+      "id": "G09",
+      "relation": "direction",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G10",
+      "relation": "direction",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G11",
+      "relation": "direction",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G12",
+      "relation": "direction",
+      "falseVeto": null,
+      "foil": null,
+      "direct": [
+        "both load travel during effort — perform forward vs perform lateral."
+      ],
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G13",
+      "relation": "joint",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G14",
+      "relation": "joint",
+      "falseVeto": null,
+      "foil": null,
+      "direct": [],
+      "unresolved": true,
+      "error": true
+    },
+    {
+      "id": "G15",
+      "relation": "joint",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G16",
+      "relation": "joint",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G17",
+      "relation": "joint",
+      "falseVeto": null,
+      "foil": [],
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G18",
+      "relation": "joint",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [
+        "leg angle during throughout — perform straight vs perform bent."
+      ],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "G19",
+      "relation": "resistance",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G20",
+      "relation": "resistance",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G21",
+      "relation": "resistance",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G22",
+      "relation": "resistance",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "G23",
+      "relation": "resistance",
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": true
+    },
+    {
+      "id": "G24",
+      "relation": "resistance",
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    }
+  ],
+  "wording": [
+    {
+      "id": "a2",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [
+        "both hand placement relative to hip during throughout — perform behind vs perform front."
+      ],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a5",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a6",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": [],
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a7",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a13",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a16",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": true
+    },
+    {
+      "id": "a18",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a19",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a23",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a25",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a32",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a36",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a37",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a38",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a39",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": true
+    },
+    {
+      "id": "a44",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a45",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a46",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": [],
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a53",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a54",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "a56",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a65",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a67",
+      "relation": null,
+      "falseVeto": null,
+      "foil": [],
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "a70",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b2",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": [],
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b5",
+      "relation": null,
+      "falseVeto": null,
+      "foil": [
+        "both shoulder support during throughout — perform free vs perform floor."
+      ],
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b6",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": [],
+      "unresolved": true,
+      "error": true
+    },
+    {
+      "id": "b7",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b13",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b16",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": true
+    },
+    {
+      "id": "b18",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b19",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b23",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b25",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b32",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b36",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b37",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b38",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b39",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": true
+    },
+    {
+      "id": "b44",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b45",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b46",
+      "relation": null,
+      "falseVeto": [],
+      "foil": [],
+      "direct": [],
+      "unresolved": false,
+      "error": false
+    },
+    {
+      "id": "b53",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b54",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": [],
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b56",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b65",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b67",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "b70",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c2",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": [],
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c5",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c6",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": [],
+      "unresolved": true,
+      "error": true
+    },
+    {
+      "id": "c7",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c13",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c16",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c18",
+      "relation": null,
+      "falseVeto": null,
+      "foil": [],
+      "direct": null,
+      "unresolved": true,
+      "error": true
+    },
+    {
+      "id": "c19",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c23",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c25",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c32",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": true
+    },
+    {
+      "id": "c36",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c37",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c38",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c39",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c44",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c45",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c46",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": [],
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c53",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c54",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": [],
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c56",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c65",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c67",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    },
+    {
+      "id": "c70",
+      "relation": null,
+      "falseVeto": null,
+      "foil": null,
+      "direct": null,
+      "unresolved": true,
+      "error": false
+    }
+  ],
+  "internal": [
+    {
+      "id": "I01",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I02",
+      "valid": [
+        "left elbow angle during effort — perform bent vs perform straight."
+      ],
+      "invalid": []
+    },
+    {
+      "id": "I03",
+      "valid": [],
+      "invalid": null
+    },
+    {
+      "id": "I04",
+      "valid": [],
+      "invalid": null
+    },
+    {
+      "id": "I05",
+      "valid": [],
+      "invalid": null
+    },
+    {
+      "id": "I06",
+      "valid": [],
+      "invalid": []
+    },
+    {
+      "id": "I07",
+      "valid": null,
+      "invalid": null
+    },
+    {
+      "id": "I08",
+      "valid": null,
+      "invalid": null
+    },
+    {
+      "id": "I09",
+      "valid": null,
+      "invalid": null
+    },
+    {
+      "id": "I10",
+      "valid": [],
+      "invalid": null
+    },
+    {
+      "id": "I11",
+      "valid": null,
+      "invalid": null
+    },
+    {
+      "id": "I12",
+      "valid": null,
+      "invalid": []
+    },
+    {
+      "id": "I13",
+      "valid": null,
+      "invalid": []
+    },
+    {
+      "id": "I14",
+      "valid": null,
+      "invalid": null
+    },
+    {
+      "id": "I15",
+      "valid": null,
+      "invalid": null
+    },
+    {
+      "id": "I16",
+      "valid": null,
+      "invalid": null
+    }
+  ],
+  "fresh": {
+    "changes": [],
+    "vetoes": []
+  },
+  "holdout": {
+    "changes": [
+      {
+        "id": "13a1b47d-9391-51f9-8266-936211d20d7b",
+        "verdict": "ok",
+        "reasons": [
+          "both pelvis travel during effort — perform backward vs perform forward."
+        ]
+      },
+      {
+        "id": "13a07a9b-68dc-5e0c-a340-ea64c868adac",
+        "verdict": "ok",
+        "reasons": [
+          "single hip joint during effort — perform flex vs perform extend.",
+          "single hip joint during return — perform extend vs perform flex.",
+          "single hip joint during throughout — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "f0f7541e-275a-501b-a8ab-8e7d7fbd82f5",
+        "verdict": "ok",
+        "reasons": [
+          "trunk posture during throughout — perform seated vs perform standing.",
+          "hip joint during effort — perform extend vs resist extend.",
+          "knee joint during effort — perform extend vs resist extend."
+        ]
+      }
+    ],
+    "vetoes": []
+  },
+  "live": {
+    "changes": [
+      {
+        "id": "b5c3d1ab-fcd7-537f-8b84-92b518359d04",
+        "verdict": "ok",
+        "reasons": [
+          "both body travel during effort — perform down vs perform up.",
+          "both shoulder joint during effort — perform flex vs perform extend.",
+          "both elbow joint during effort — perform flex vs perform extend."
+        ]
+      },
+      {
+        "id": "b3b157cb-b580-549d-964e-cabb745ff985",
+        "verdict": "ok",
+        "reasons": [
+          "both elbow joint during effort — perform flex vs perform extend.",
+          "both shoulder joint during effort — perform extend vs perform flex."
+        ]
+      },
+      {
+        "id": "d46558c6-0cce-543f-ae80-faf0e945795c",
+        "verdict": "ok",
+        "reasons": [
+          "trunk travel during effort — perform down vs perform up.",
+          "both leg joint during effort — perform flex vs perform extend."
+        ]
+      }
+    ],
+    "vetoes": []
+  }
+}

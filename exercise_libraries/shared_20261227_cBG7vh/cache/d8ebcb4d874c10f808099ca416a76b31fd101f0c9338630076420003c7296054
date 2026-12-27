@@ -1,0 +1,72 @@
+{
+  "M0": {
+    "position": "hinged",
+    "elbows": "straight",
+    "contacts": ["free_bar", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "upper_back", "trapezius"],
+        "braces": ["abs", "lower_back"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "supine",
+    "elbows": "straight",
+    "contacts": ["bench", "free_bar"],
+    "phases": [
+      {
+        "position": "supine",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["triceps", "chest", "deltoids"],
+        "braces": ["abs", "upper_back"]
+      },
+      {
+        "position": "supine",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["chest", "deltoids", "triceps"],
+        "braces": ["abs", "upper_back"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["free_bar", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["abs"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["abs"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "hinged",
+    "elbows": "straight",
+    "contacts": ["free_bar", "foot_floor"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal", "hamstring", "upper_back"],
+        "braces": ["abs", "lower_back"]
+      }
+    ]
+  }
+}

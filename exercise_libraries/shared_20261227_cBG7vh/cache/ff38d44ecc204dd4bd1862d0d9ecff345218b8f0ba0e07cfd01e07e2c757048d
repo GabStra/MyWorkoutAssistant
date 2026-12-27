@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "kneeling",
+    "elbows": "straight",
+    "contacts": ["knee_anchor"],
+    "phases": [
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["hamstring", "gluteal", "lower_back"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "hold",
+        "drivers": ["hamstring", "gluteal", "lower_back"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "kneeling",
+        "elbows": "straight",
+        "action": "raise",
+        "drivers": ["hamstring", "gluteal", "lower_back"],
+        "braces": ["abs", "obliques"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "hanging",
+    "elbows": "straight",
+    "contacts": ["fixed_hang_bar"],
+    "phases": [
+      {
+        "position": "hanging",
+        "elbows": "straight",
+        "action": "hold",
+        "drivers": ["forearm"],
+        "braces": ["abs", "obliques", "upper_back", "trapezius"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "other",
+    "elbows": "straight",
+    "contacts": ["rack"],
+    "phases": [
+      {
+        "position": "other",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["biceps", "upper_back", "trapezius"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "other",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["biceps", "upper_back", "trapezius"],
+        "braces": ["abs", "obliques"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "other",
+    "elbows": "straight",
+    "contacts": ["rack"],
+    "phases": [
+      {
+        "position": "other",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["biceps", "upper_back", "trapezius"],
+        "braces": ["abs", "obliques"]
+      },
+      {
+        "position": "other",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["biceps", "upper_back", "trapezius"],
+        "braces": ["abs", "obliques"]
+      }
+    ]
+  }
+}

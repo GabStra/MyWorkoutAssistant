@@ -1,0 +1,259 @@
+{
+  "exercises": [
+    {
+      "name": "Cable Lat Pulldown",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-lat-pulldown",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Standing Chest Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-standing-chest-press",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "ADJUSTABLE_PULLEY",
+        "SINGLE_HANDLE_ATTACHMENT",
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Seated Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-seated-row",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY",
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Rope Face Pull",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-rope-face-pull",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Cable Triceps Rope Pushdown",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-triceps-rope-pushdown",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Cable Single-Arm Lateral Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-single-arm-lateral-raise",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY",
+        "SINGLE_HANDLE_ATTACHMENT",
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Cable Standing Biceps Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-standing-biceps-curl",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY",
+        "SINGLE_HANDLE_ATTACHMENT",
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    },
+    {
+      "name": "Cable Romanian Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-romanian-deadlift",
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "requiredCapabilities": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY",
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "HIGH",
+      "warmupDemand": "HIGH"
+    },
+    {
+      "name": "Cable Pull-Through",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-pull-through",
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "requiredCapabilities": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY",
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "MULTI_JOINT",
+      "loadingDemand": "MODERATE",
+      "warmupDemand": "MODERATE"
+    },
+    {
+      "name": "Cable Standing Hip Extension",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "executionMode": "REPETITIONS",
+      "resistanceMode": "EXTERNAL_LOAD",
+      "movementKey": "cable-standing-hip-extension",
+      "exerciseCategory": "ISOLATION",
+      "requiredCapabilities": [
+        "ADJUSTABLE_PULLEY",
+        "LOW_PULLEY",
+        "SINGLE_HANDLE_ATTACHMENT",
+        "USE_EQUIPMENT:653678c3-70bf-4425-b6b7-14bf6b752c87"
+      ],
+      "implementUsage": [
+        {
+          "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+          "quantity": 1
+        }
+      ],
+      "jointDemand": "SINGLE_JOINT",
+      "loadingDemand": "LOW",
+      "warmupDemand": "LOW"
+    }
+  ]
+}

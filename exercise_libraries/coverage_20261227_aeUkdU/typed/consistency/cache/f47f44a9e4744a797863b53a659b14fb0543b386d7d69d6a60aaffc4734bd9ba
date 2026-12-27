@@ -1,0 +1,1 @@
+{"issue":"joint","reason":"Setup/execution describe a standard push-up (lower chest, then press to support), but jointAction specifies only pressing away via horizontal adduction and elbow extension, omitting the lowering phase and giving an incomplete cyclic action."}

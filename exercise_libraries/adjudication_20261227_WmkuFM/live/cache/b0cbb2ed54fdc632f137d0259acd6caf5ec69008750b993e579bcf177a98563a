@@ -1,0 +1,25 @@
+{
+  "M0": {
+    "spacing": "unknown",
+    "clearance": "unknown",
+    "impact": "unknown"
+  },
+  "M1": {
+    "spacing": "no_grip",
+    "clearance": "unknown"
+  },
+  "M2": {
+    "spacing": "unknown",
+    "clearance": "unknown"
+  },
+  "M3": {
+    "spacing": "unknown",
+    "clearance": "unknown",
+    "impact": "unknown"
+  },
+  "M4": {
+    "spacing": "parallel",
+    "clearance": "unknown",
+    "impact": "unknown"
+  }
+}

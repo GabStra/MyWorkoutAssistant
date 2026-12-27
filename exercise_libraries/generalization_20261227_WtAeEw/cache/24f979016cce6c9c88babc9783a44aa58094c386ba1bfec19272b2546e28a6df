@@ -1,0 +1,14 @@
+{
+  "name": "Dead Hang",
+  "exerciseType": "COUNTDOWN",
+  "equipmentId": null,
+  "bodyWeightPercentage": null,
+  "requiredAccessoryEquipmentIds": [
+    "49405aae-8e6d-4364-8bd5-cb551fb97631"
+  ],
+  "muscleGroups": [],
+  "secondaryMuscleGroups": [
+    "FRONT_FOREARM"
+  ],
+  "exerciseCategory": null
+}

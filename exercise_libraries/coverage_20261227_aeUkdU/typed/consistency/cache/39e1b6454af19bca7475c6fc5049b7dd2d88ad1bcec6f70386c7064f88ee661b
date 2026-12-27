@@ -1,0 +1,18 @@
+{
+  "M0": {
+    "issue": "none",
+    "reason": ""
+  },
+  "M1": {
+    "issue": "support",
+    "reason": "Setup requires a decline bench with secured feet, but the only listed gear is an adjustable bench, which cannot supply the stated decline support."
+  },
+  "M2": {
+    "issue": "joint",
+    "reason": "The setup places the opposite foot on the bench, so the top bench leg performs the lift while the standing leg leaves the floor; the listed hip and knee extension does not account for the standing leg's required hip extension."
+  },
+  "M3": {
+    "issue": "tracking",
+    "reason": "The execution describes stepping onto a bench after a hip hinge, but the bench is the only support; before stepping on, the lifter is on the floor in a single-leg hinge and cannot simultaneously perform the listed unsupported trunk and balance demand without that support."
+  }
+}

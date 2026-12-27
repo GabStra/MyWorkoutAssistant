@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "compatible",
+    "left": "Dumbbell Sumo Squat",
+    "right": "holding a dumbbell between the legs.",
+    "reason": "Both describe a dumbbell sumo squat with the weight held between the legs. The objection concerns a support-label inference, not an incompatible movement prescription."
+  }
+}

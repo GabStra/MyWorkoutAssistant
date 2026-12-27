@@ -1,0 +1,8 @@
+{
+  "M0": {
+    "verdict": "different",
+    "left": "Raise your arms in front of you, moving the load up, then return with control.",
+    "right": "Straighten your elbows without moving your upper arms, moving the load up, then return with control.",
+    "reason": "Left raises the arms in front of the body, changing shoulder angle and moving the upper arms. Right isolates elbow extension while keeping the upper arms still. The joint action and path differ materially."
+  }
+}

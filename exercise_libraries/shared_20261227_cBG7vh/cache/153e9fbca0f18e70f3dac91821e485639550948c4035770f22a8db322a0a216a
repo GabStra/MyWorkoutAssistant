@@ -1,0 +1,86 @@
+{
+  "M0": {
+    "position": "seated",
+    "elbows": "bent",
+    "contacts": ["bench", "hand_floor"],
+    "phases": [
+      {
+        "position": "seated",
+        "elbows": "bent",
+        "action": "lower",
+        "drivers": ["triceps"],
+        "braces": ["chest", "deltoids", "abs"]
+      },
+      {
+        "position": "seated",
+        "elbows": "straight",
+        "action": "push",
+        "drivers": ["triceps"],
+        "braces": ["chest", "deltoids", "abs"]
+      }
+    ]
+  },
+  "M1": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["rings"],
+    "phases": [
+      {
+        "position": "squat",
+        "elbows": "straight",
+        "action": "flex",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["hamstring", "lower_back", "abs"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["hamstring", "lower_back", "abs"]
+      }
+    ]
+  },
+  "M2": {
+    "position": "split",
+    "elbows": "straight",
+    "contacts": ["bench", "foot_floor"],
+    "phases": [
+      {
+        "position": "split",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["hamstring", "calves", "abs"]
+      },
+      {
+        "position": "split",
+        "elbows": "straight",
+        "action": "extend",
+        "drivers": ["quadriceps", "gluteal"],
+        "braces": ["hamstring", "calves", "abs"]
+      }
+    ]
+  },
+  "M3": {
+    "position": "standing",
+    "elbows": "straight",
+    "contacts": ["straight_bar"],
+    "phases": [
+      {
+        "position": "standing",
+        "elbows": "bent",
+        "action": "pull",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["deltoids", "abs"]
+      },
+      {
+        "position": "standing",
+        "elbows": "straight",
+        "action": "lower",
+        "drivers": ["biceps", "forearm"],
+        "braces": ["deltoids", "abs"]
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "n": 16,
+    "variant": "a",
+    "field": "setupCue",
+    "problem": "Beyond can mean forward of the knees, losing the explicit grip width.",
+    "suggestion": "Fold at the hips, back flat. Grasp the barbell with each hand just outside its corresponding knee."
+  },
+  {
+    "n": 39,
+    "variant": "a",
+    "field": "setupCue",
+    "problem": "Upright can be seated. Standing was explicit in the original.",
+    "suggestion": "Stand upright without leaning. Hold the dumbbell by your side with the elbow slightly bent."
+  }
+]

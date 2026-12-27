@@ -1,0 +1,7 @@
+{
+  "P24": {"closest": "N1", "difference": "repeat"},
+  "P25": {"closest": "N10", "difference": "repeat"},
+  "P26": {"closest": "N0", "difference": "support"},
+  "P27": {"closest": "N0", "difference": "support"},
+  "P28": {"closest": "N0", "difference": "limb"}
+}

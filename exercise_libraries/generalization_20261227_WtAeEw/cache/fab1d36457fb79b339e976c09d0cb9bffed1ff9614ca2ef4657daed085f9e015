@@ -1,0 +1,14 @@
+{
+  "name": "Weight Vest Jumping Jack",
+  "exerciseType": "COUNTDOWN",
+  "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+  "bodyWeightPercentage": null,
+  "requiredAccessoryEquipmentIds": [],
+  "muscleGroups": [],
+  "secondaryMuscleGroups": [
+    "FRONT_DELTOIDS",
+    "FRONT_CALVES",
+    "FRONT_QUADRICEPS"
+  ],
+  "exerciseCategory": null
+}

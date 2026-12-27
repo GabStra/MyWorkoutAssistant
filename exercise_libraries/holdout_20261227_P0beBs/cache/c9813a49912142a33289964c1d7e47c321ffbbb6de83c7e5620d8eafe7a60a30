@@ -1,0 +1,17 @@
+{
+  "name": "Ring Plank",
+  "exerciseType": "COUNTDOWN",
+  "equipmentId": null,
+  "bodyWeightPercentage": null,
+  "requiredAccessoryEquipmentIds": [
+    "860fedac-30a1-40fa-bfff-269484fa246b"
+  ],
+  "muscleGroups": [
+    "FRONT_ABS"
+  ],
+  "secondaryMuscleGroups": [
+    "FRONT_DELTOIDS",
+    "FRONT_OBLIQUES"
+  ],
+  "exerciseCategory": null
+}

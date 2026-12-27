@@ -1,0 +1,14 @@
+{
+  "M0": {"supports": [], "connections": [], "hand_loads": "pair"},
+  "M1": {"supports": ["bench"], "connections": [], "hand_loads": "pair"},
+  "M2": {"supports": [], "connections": [], "hand_loads": "pair"},
+  "M3": {"supports": [], "connections": [], "hand_loads": "single"},
+  "M4": {"supports": [], "connections": [], "hand_loads": "single"},
+  "M5": {"supports": ["platform"], "connections": [], "hand_loads": "single"},
+  "M6": {"supports": ["rack"], "connections": [], "hand_loads": "single"},
+  "M7": {"supports": [], "connections": [], "hand_loads": "single"},
+  "M8": {"supports": ["rack"], "connections": [], "hand_loads": "single"},
+  "M9": {"supports": ["rack"], "connections": [], "hand_loads": "single"},
+  "M10": {"supports": [], "connections": [], "hand_loads": "single"},
+  "M11": {"supports": [], "connections": [], "hand_loads": "single"}
+}

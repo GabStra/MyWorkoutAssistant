@@ -1,0 +1,7 @@
+{
+  "M0": ["family", "jointAction", "setupCue", "executionCue", "commonMistake", "patterns", "planes", "support", "laterality", "stabilizers", "focus", "progression"],
+  "M1": ["family", "jointAction", "executionCue", "commonMistake", "patterns", "planes", "support", "laterality", "stabilizers", "focus", "progression"],
+  "M2": ["family", "jointAction", "executionCue", "commonMistake", "patterns", "planes", "support", "laterality", "stabilizers", "focus", "progression"],
+  "M3": ["family", "jointAction", "setupCue", "executionCue", "commonMistake", "patterns", "planes", "support", "laterality", "stabilizers", "focus", "progression"],
+  "M4": ["family", "jointAction", "commonMistake", "patterns", "planes", "laterality", "demands", "stabilizers", "focus"]
+}

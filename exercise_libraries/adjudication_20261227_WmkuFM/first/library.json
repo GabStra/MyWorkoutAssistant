@@ -1,0 +1,5227 @@
+{
+  "format": "myworkoutassistant.exercise-library",
+  "schemaVersion": 2,
+  "exerciseDefinitions": [
+    {
+      "name": "Ab Wheel Rollout",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 65,
+      "requiredAccessoryEquipmentIds": [
+        "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+      ],
+      "muscleGroups": [
+        "FRONT_ABS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_OBLIQUES",
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "ae84133a-c6b5-5628-a0a5-2356ffc22a85",
+      "planningProfile": {
+        "version": 1,
+        "binding": "74f316ea558463efbd24e5e8daa5af54197eae3e1e85060beab07610a00bdb8d",
+        "derived": {
+          "name": "Ab Wheel Rollout",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "abs"
+            ],
+            "secondary": [
+              "lowerBack",
+              "obliques"
+            ]
+          },
+          "implement": null,
+          "accessories": [
+            "Ab Wheel"
+          ]
+        },
+        "sourced": {},
+        "inferred": {
+          "setupCue": "Kneel behind the wheel with hands gripping the handles, arms straight, shoulders over hands and core braced.",
+          "executionCue": "Roll the wheel forward while keeping the torso and hips aligned, then pull back with the abs to return."
+        },
+        "unresolved": [
+          "bench",
+          "commonMistake",
+          "demands",
+          "family",
+          "focus",
+          "jointAction",
+          "laterality",
+          "patterns",
+          "planes",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Barbell Back Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_ADDUCTORS",
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "8b3c14a0-812b-53ab-88e3-0b0c558e5ec8",
+      "planningProfile": {
+        "version": 1,
+        "binding": "53c4e971ddc67fd08d50ad70179bf8abeeffb39cfc3418c4d6b532662b18856d",
+        "derived": {
+          "name": "Barbell Back Squat",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "adductors",
+              "lowerBack"
+            ]
+          },
+          "implement": "Barbell",
+          "accessories": [
+            "Squat Rack"
+          ],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "squat",
+          "patterns": [
+            "squat"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "glutes",
+            "quads"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "preparation": "rack",
+          "jointAction": "Hips and knees flex to lower body, then extend to stand with load on back.",
+          "setupCue": "Place barbell across upper back, feet shoulder-width, brace trunk before descent.",
+          "executionCue": "Sit hips down and back, keep chest up, drive through feet to stand.",
+          "commonMistake": "Knees caving inward or heels lifting during descent.",
+          "stabilizers": [
+            "abs"
+          ],
+          "demands": [
+            "axial_loading"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Barbell Bent-Over Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_LOWER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_BICEPS",
+        "BACK_DELTOIDS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "ee6e6061-1ee4-593a-8f52-5bb53a4d2692",
+      "planningProfile": {
+        "version": 1,
+        "binding": "d08392240bd11c71be9286c3fc1f078b3eec24daa263b6321d9aa0d947b83d03",
+        "derived": {
+          "name": "Barbell Bent-Over Row",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "back",
+              "lowerBack"
+            ],
+            "secondary": [
+              "biceps",
+              "shoulders"
+            ]
+          },
+          "implement": "Barbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "row",
+          "patterns": [
+            "row"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "back",
+            "lowerBack"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "setupCue": "Hinge at hips with flat back, grip barbell slightly wider than shoulders.",
+          "executionCue": "Pull bar to lower ribs, squeeze shoulder blades, lower with control.",
+          "commonMistake": "Using momentum or rounding lower back to lift weight.",
+          "stabilizers": [
+            "abs",
+            "forearms"
+          ],
+          "demands": [
+            "grip",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "jointAction",
+          "preparation",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Barbell Conventional Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING",
+        "BACK_LOWER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_ADDUCTORS",
+        "BACK_UPPER_BACK"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "bd53cc1f-10fe-562c-bc35-767ad3a28e22",
+      "planningProfile": {
+        "version": 1,
+        "binding": "b318258096f60df3106433c1c0ab1dbbfc7a07f9d11fb979d3c3bf22d110e22c",
+        "derived": {
+          "name": "Barbell Conventional Deadlift",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "hamstrings",
+              "lowerBack"
+            ],
+            "secondary": [
+              "adductors",
+              "back",
+              "quads"
+            ]
+          },
+          "implement": "Barbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "hinge",
+          "patterns": [
+            "hinge"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "glutes",
+            "hamstrings",
+            "lowerBack"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "setupCue": "Stand with feet hip-width, bar over midfoot, hinge to grip bar with flat back.",
+          "executionCue": "Push floor away, extend hips and knees together, keep bar close to body.",
+          "commonMistake": "Rounding lower back or letting bar drift away from legs.",
+          "stabilizers": [
+            "abs",
+            "forearms"
+          ],
+          "demands": [
+            "axial_loading",
+            "grip"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "jointAction",
+          "preparation",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Barbell Flat Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "6a1e8dd6-7032-5ff5-ae14-c14715cda1b8",
+      "planningProfile": {
+        "version": 1,
+        "binding": "5b7b326dc6f3bcac143510bc1b2aec9eb0c448c0148bb247b1038abe62d9f2d9",
+        "derived": {
+          "name": "Barbell Flat Bench Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "chest"
+            ],
+            "secondary": [
+              "shoulders",
+              "triceps"
+            ]
+          },
+          "implement": "Barbell",
+          "accessories": [
+            "Adjustable Bench",
+            "Squat Rack"
+          ],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "horizontal_press",
+          "patterns": [
+            "horizontal_press"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "chest"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "bench": "flat",
+          "preparation": "rack",
+          "jointAction": "Elbows and shoulders extend to press bar away from chest while lying on bench.",
+          "setupCue": "Lie flat on bench, eyes under bar, grip slightly wider than shoulders, feet planted.",
+          "executionCue": "Lower bar to chest with control, press up until arms extend, keep shoulders set.",
+          "commonMistake": "Flaring elbows excessively or bouncing bar off chest.",
+          "stabilizers": [
+            "abs"
+          ],
+          "demands": [
+            "axial_loading"
+          ]
+        },
+        "unresolved": [
+          "planes",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Barbell Floor Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "9431b5c2-a22b-5311-8581-80f4a95f7e64",
+      "planningProfile": {
+        "version": 1,
+        "binding": "9e6564d7536e9ab5677c42b68a7115771592b0300fd4dcd5cab3830f6c4ec2fd",
+        "derived": {
+          "name": "Barbell Floor Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "chest"
+            ],
+            "secondary": [
+              "shoulders",
+              "triceps"
+            ]
+          },
+          "implement": "Barbell",
+          "accessories": [
+            "Squat Rack"
+          ],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "horizontal_press",
+          "patterns": [
+            "horizontal_press"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "floor",
+          "laterality": "bilateral",
+          "focus": [
+            "chest"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "leverage"
+          ],
+          "jointAction": "Elbows flex then extend, driving the barbell upward as the shoulders move into horizontal flexion.",
+          "setupCue": "Lie on the floor with knees bent, grip the bar slightly wider than shoulders, and set it over the chest.",
+          "executionCue": "Lower until the upper arms touch the floor, pause briefly, then press the bar up without bouncing.",
+          "commonMistake": "Bouncing the elbows off the floor or letting the wrists bend back under the bar.",
+          "demands": [
+            "grip"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "preparation",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Barbell Front Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_ADDUCTORS",
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "f14e5087-0426-5c89-a7e4-4cdf8c1f621e",
+      "planningProfile": {
+        "version": 1,
+        "binding": "121443c024180b3420e929ca1fb1c8cdbf1650cffe28f1b06798733f5c4063a2",
+        "derived": {
+          "name": "Barbell Front Squat",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "adductors",
+              "lowerBack"
+            ]
+          },
+          "implement": "Barbell",
+          "accessories": [
+            "Squat Rack"
+          ],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "squat",
+          "patterns": [
+            "squat"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "unsupported",
+          "laterality": "bilateral",
+          "focus": [
+            "glutes",
+            "quads"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "preparation": "rack",
+          "jointAction": "Hips and knees flex then extend while the trunk stays upright through the squat.",
+          "setupCue": "Set the bar on the front of the shoulders with elbows high, feet shoulder-width, and brace the trunk.",
+          "executionCue": "Squat down between the feet keeping the chest tall, then drive through the whole foot to stand.",
+          "commonMistake": "Letting the elbows drop so the bar rolls forward and the chest collapses.",
+          "demands": [
+            "axial_loading",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Barbell Hip Thrust",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_HAMSTRING"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "a4a8dc45-7ddb-5044-9834-e25fc60507c4",
+      "planningProfile": {
+        "version": 1,
+        "binding": "0eb1a43c21841f3f5443626245a9fd289b2a753212e261de50fb843d5171978d",
+        "derived": {
+          "name": "Barbell Hip Thrust",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes"
+            ],
+            "secondary": [
+              "hamstrings"
+            ]
+          },
+          "implement": "Barbell",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {
+          "reviewedExerciseFamily": {
+            "exerciseFamilyId": "51c86f37-60f5-5e90-9d07-737427bf0a3f",
+            "source": "https://doi.org/10.1519/SSC.0b013e31822fa09d",
+            "basis": "The NSCA describes the hip thrust as a loaded hip-extension pattern with the upper back supported on a bench; this is distinct from a standing hinge."
+          },
+          "reviewedExecution": {
+            "setupConfiguration": [
+              {
+                "resourceId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+                "state": {
+                  "preparationSupport": "floor"
+                },
+                "source": "https://bretcontreras.com/wp-content/uploads/Barbell-Hip-Thrust.pdf",
+                "basis": "The original NSCA hip-thrust technique article describes a barbell raised from and returned to the ground with the upper back against a secured bench (printed pages 59-60). This records the documented ground-supported barbell preparation only. Plate diameter, entry clearance, bench adjustment or placement, personal load and retained setup remain unknown."
+              }
+            ]
+          },
+          "programmingDemands": {
+            "unsupported_trunk": {
+              "present": false,
+              "source": "https://doi.org/10.1519/SSC.0b013e31822fa09d"
+            }
+          }
+        },
+        "inferred": {
+          "family": "hinge",
+          "patterns": [
+            "hinge"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "bench",
+          "laterality": "bilateral",
+          "focus": [
+            "glutes"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "Hips extend to lift the pelvis while the knees stay bent and the trunk stays neutral.",
+          "setupCue": "Rest the upper back against the bench edge, bar across the hips, feet flat and shoulder-width apart.",
+          "executionCue": "Drive the hips up until the trunk and thighs align, squeeze the glutes, then lower under control.",
+          "commonMistake": "Overarching the lower back or pushing through the toes instead of the heels.",
+          "demands": [
+            "axial_loading"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Barbell Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_ADDUCTORS",
+        "FRONT_CALVES"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "bd9500b5-5cda-5063-b776-179bbb2e77e3",
+      "planningProfile": {
+        "version": 1,
+        "binding": "7b7ee654f78729a825d67dfbf523e9c0baaf044a7bb8498f0a716182f47e28ed",
+        "derived": {
+          "name": "Barbell Lunge",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "adductors",
+              "calves"
+            ]
+          },
+          "implement": "Barbell",
+          "accessories": [
+            "Squat Rack"
+          ],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "lunge",
+          "patterns": [
+            "lunge",
+            "step"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "unsupported",
+          "laterality": "unilateral",
+          "focus": [
+            "glutes",
+            "quads"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "preparation": "rack",
+          "jointAction": "Lead hip and knee flex then extend as the hip travels down and forward over the front foot.",
+          "setupCue": "Set the bar across the upper back, stand tall, and place one foot forward in a split stance.",
+          "executionCue": "Lower the back knee toward the floor keeping the torso upright, then push through the front foot to rise.",
+          "commonMistake": "Letting the front knee cave inward or leaning the torso too far forward.",
+          "stabilizers": [
+            "abs"
+          ],
+          "demands": [
+            "axial_loading",
+            "balance",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Barbell Overhead Carry",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_TRAPEZIUS",
+        "BACK_TRAPEZIUS",
+        "FRONT_TRICEPS",
+        "BACK_TRICEPS",
+        "FRONT_ABS"
+      ],
+      "exerciseCategory": null,
+      "id": "917f8556-4e27-5f43-a527-d59cd930677c",
+      "planningProfile": {
+        "version": 1,
+        "binding": "5dfd80ff49d8fa4658f5c72e2ddd817429c4b2e2465293d54714cc4fa7674ecf",
+        "derived": {
+          "name": "Barbell Overhead Carry",
+          "type": "COUNTUP",
+          "muscles": {
+            "primary": [
+              "shoulders"
+            ],
+            "secondary": [
+              "abs",
+              "traps",
+              "triceps"
+            ]
+          },
+          "implement": "Barbell",
+          "accessories": [
+            "Squat Rack"
+          ],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "carry",
+          "patterns": [
+            "carry"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "unsupported",
+          "laterality": "bilateral",
+          "focus": [
+            "shoulders"
+          ],
+          "progression": [
+            "load",
+            "duration",
+            "distance"
+          ],
+          "preparation": "rack",
+          "jointAction": "Shoulders hold the arms overhead while the trunk resists extension during walking.",
+          "setupCue": "Rack the bar and press it overhead to a stable lockout with hands just outside shoulder width.",
+          "executionCue": "Walk with short controlled steps, keeping the bar stacked over the shoulders and the ribs down.",
+          "commonMistake": "Letting the lower back arch and the bar drift behind the head.",
+          "demands": [
+            "grip",
+            "overhead_stability",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Barbell Romanian Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_HAMSTRING",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK",
+        "BACK_ADDUCTORS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "cd1ef8e4-4f67-5279-aba3-52cbf0c44cb6",
+      "planningProfile": {
+        "version": 1,
+        "binding": "0eca39d752e4604e05d46e97819d4d8db6b47049c90057d1d5f2c2dc87920cfa",
+        "derived": {
+          "name": "Barbell Romanian Deadlift",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "hamstrings"
+            ],
+            "secondary": [
+              "adductors",
+              "lowerBack"
+            ]
+          },
+          "implement": "Barbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "hip hinge",
+          "patterns": [
+            "hinge"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "unsupported",
+          "laterality": "bilateral",
+          "focus": [
+            "glutes",
+            "hamstrings"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "Hip extension with slight knee flexion; controlled hip flexion lowers the bar.",
+          "setupCue": "Stand tall holding a barbell against the thighs with a shoulder-width grip and soft knees.",
+          "executionCue": "Push hips back to lower the bar along the legs, then squeeze glutes to return to standing.",
+          "commonMistake": "Rounding the lower back or letting the bar drift away from the legs.",
+          "stabilizers": [
+            "abs",
+            "forearms",
+            "traps"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Bench Dip",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 75,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_CHEST",
+        "FRONT_DELTOIDS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "c0ba8a60-17ea-54b4-bc30-011ea80c9ebe",
+      "planningProfile": {
+        "version": 1,
+        "binding": "20961c983cebdd2c14ba14b107f2fe3c9d9baa56e8be1b2e76379cac8afe415b",
+        "derived": {
+          "name": "Bench Dip",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "triceps"
+            ],
+            "secondary": [
+              "chest",
+              "shoulders"
+            ]
+          },
+          "implement": null,
+          "accessories": [
+            "Adjustable Bench"
+          ]
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "triceps dip",
+          "patterns": [
+            "horizontal_press",
+            "isolation"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "bench",
+          "laterality": "bilateral",
+          "focus": [
+            "triceps"
+          ],
+          "progression": [
+            "reps",
+            "leverage",
+            "range_of_motion",
+            "assistance"
+          ],
+          "bench": "flat",
+          "preparation": "elevated",
+          "setupCue": "Place hands on the bench edge behind the hips with fingers forward and legs extended.",
+          "executionCue": "Bend elbows to lower the hips, then press through the palms to extend the elbows.",
+          "commonMistake": "Shrugging shoulders or flaring elbows excessively during the descent.",
+          "stabilizers": [
+            "abs"
+          ]
+        },
+        "unresolved": [
+          "demands",
+          "jointAction"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Cable Biceps Curl",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_BICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_FOREARM"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "fb0a6a9c-be63-59d5-aab7-4fffb19142ef",
+      "planningProfile": {
+        "version": 1,
+        "binding": "6b4206bd0a60c3d84a888e3d10a6149a56f3dfc53e2c03c2553ab2e95ebb5be5",
+        "derived": {
+          "name": "Cable Biceps Curl",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "biceps"
+            ],
+            "secondary": [
+              "forearms"
+            ]
+          },
+          "implement": "Cable",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "biceps curl",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "standing_supported",
+          "laterality": "bilateral",
+          "focus": [
+            "biceps"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "Elbow flexion with forearm supination.",
+          "setupCue": "Stand facing the cable stack with elbows close to the sides and hands gripping the handle.",
+          "executionCue": "Curl the handle toward the shoulders by flexing the elbows, then lower under control.",
+          "commonMistake": "Swinging the torso or letting elbows drift forward to lift the load.",
+          "stabilizers": [
+            "shoulders"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Cable Chest Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "c50303c6-c610-5189-9f94-470ed6b15264",
+      "planningProfile": {
+        "version": 1,
+        "binding": "0cf21344320cc0fc239c97913ece567728ef3946f0db041a46de0770f9ac1a6d",
+        "derived": {
+          "name": "Cable Chest Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "chest"
+            ],
+            "secondary": [
+              "shoulders",
+              "triceps"
+            ]
+          },
+          "implement": "Cable",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "horizontal press",
+          "patterns": [
+            "horizontal_press"
+          ],
+          "planes": [
+            "transverse",
+            "sagittal"
+          ],
+          "support": "bench",
+          "laterality": "bilateral",
+          "focus": [
+            "chest"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion",
+            "leverage"
+          ],
+          "preparation": "seated",
+          "setupCue": "Sit on the bench facing away from the cable stack with handles at chest height.",
+          "executionCue": "Press the handles forward until arms extend, then return with controlled elbow bend.",
+          "commonMistake": "Letting shoulders roll forward or pressing with an uneven path.",
+          "stabilizers": [
+            "abs"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "jointAction"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Cable Face Pull",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_DELTOIDS",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "df1b766b-fe5a-5634-bd4b-1d0d53add35f",
+      "planningProfile": {
+        "version": 1,
+        "binding": "01668db73929980142e4e9d9e3218aff488e57e589916212f1e13861730d2cb5",
+        "derived": {
+          "name": "Cable Face Pull",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "back",
+              "deltoid_posterior",
+              "shoulders",
+              "traps",
+              "upper_back"
+            ],
+            "secondary": []
+          },
+          "implement": "Cable",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "face pull",
+          "patterns": [
+            "row"
+          ],
+          "planes": [
+            "transverse",
+            "frontal"
+          ],
+          "support": "standing_supported",
+          "laterality": "bilateral",
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "Shoulder horizontal abduction and external rotation with elbow flexion.",
+          "setupCue": "Stand facing the cable stack with the rope attachment at upper-chest height.",
+          "executionCue": "Pull the rope toward the face while spreading hands and rotating thumbs back.",
+          "commonMistake": "Using too much elbow bend or leaning back to jerk the load.",
+          "stabilizers": [
+            "abs",
+            "forearms",
+            "lowerBack"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "focus",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Cable Kneeling Crunch",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_ABS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "93b610ed-d513-5643-9f68-d8a81919a42d",
+      "planningProfile": {
+        "version": 1,
+        "binding": "5e13b42c234d80551d98fe1328910439f033479795ba14b91a7c88bf719b5a6f",
+        "derived": {
+          "name": "Cable Kneeling Crunch",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "abs"
+            ],
+            "secondary": []
+          },
+          "implement": "Cable",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "Cable Crunch",
+          "patterns": [
+            "flexion"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "abs"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "Spinal flexion against cable resistance",
+          "setupCue": "Kneel facing the cable with the rope held beside the head and hips extended",
+          "executionCue": "Curl the ribcage toward the pelvis, keeping the hips fixed",
+          "commonMistake": "Hinging at the hips instead of flexing the spine",
+          "stabilizers": [
+            "lowerBack",
+            "obliques"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Cable Lat Pulldown",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_BICEPS",
+        "BACK_DELTOIDS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "f0a57d33-c365-5d8f-9a46-e3736c17a6d1",
+      "planningProfile": {
+        "version": 1,
+        "binding": "dffc8db4852a069a87c46d2f5faa95ef2106251c0c3f49b333f311f0fc3f3532",
+        "derived": {
+          "name": "Cable Lat Pulldown",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "back"
+            ],
+            "secondary": [
+              "biceps",
+              "shoulders"
+            ]
+          },
+          "implement": "Cable",
+          "accessories": [
+            "Pull-Up Station"
+          ],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "Lat Pulldown",
+          "patterns": [
+            "vertical_pull"
+          ],
+          "planes": [
+            "frontal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "back"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion",
+            "assistance"
+          ],
+          "jointAction": "Shoulder adduction and elbow flexion",
+          "executionCue": "Drive the elbows down toward the ribs, bringing the bar toward the upper chest",
+          "commonMistake": "Leaning back excessively and pulling with momentum",
+          "setupCue": "Kneel or sit facing the high pulley, thighs secured, and grip the attachment with arms extended overhead.",
+          "stabilizers": [
+            "abs"
+          ],
+          "demands": [
+            "grip"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "preparation",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Cable Lateral Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_TRAPEZIUS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "ef796f4c-e82a-5a26-8f56-7b01198f479d",
+      "planningProfile": {
+        "version": 1,
+        "binding": "5643afe016fcbea2a47994fa35a50a9a8f95693ec01d23a9548d01764e2a52ad",
+        "derived": {
+          "name": "Cable Lateral Raise",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "shoulders"
+            ],
+            "secondary": [
+              "traps"
+            ]
+          },
+          "implement": "Cable",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "Cable Lateral Raise",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "frontal"
+          ],
+          "support": "standing_supported",
+          "laterality": "unilateral",
+          "focus": [
+            "shoulders"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "Shoulder abduction in the frontal plane",
+          "setupCue": "Stand side-on to the cable with the handle beside the hip and the arm slightly bent",
+          "executionCue": "Raise the arm out to the side, leading with the elbow and keeping the torso still",
+          "commonMistake": "Shrugging the traps or swinging the torso to lift the weight",
+          "stabilizers": [
+            "abs"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Cable Pull-Through",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "0a0c3e05-6a89-5ebe-b1f5-cea39cddb15c",
+      "planningProfile": {
+        "version": 1,
+        "binding": "6b1e0bc7b2d98ec2d237424d59ad12d86bd7852814621ea09383b5fce8641a37",
+        "derived": {
+          "name": "Cable Pull-Through",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "hamstrings"
+            ],
+            "secondary": [
+              "lowerBack"
+            ]
+          },
+          "implement": "Cable",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "Hip Hinge",
+          "patterns": [
+            "hinge"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "standing_supported",
+          "laterality": "bilateral",
+          "focus": [
+            "glutes",
+            "hamstrings"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "Hip extension from a flexed hip position",
+          "setupCue": "Face away from the cable with the rope between the legs and the feet set wide",
+          "executionCue": "Hinge at the hips, then drive them forward to stand tall with the glutes squeezed",
+          "commonMistake": "Squatting at the knees instead of hinging at the hips",
+          "stabilizers": [
+            "abs"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Cable Seated Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_LOWER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_BICEPS",
+        "BACK_DELTOIDS",
+        "BACK_TRAPEZIUS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "24573e0c-8072-59a9-b3c1-b056bb5225a3",
+      "planningProfile": {
+        "version": 1,
+        "binding": "3d12ee1884475d71fb4eb73515066dacaa81cbf96f34bdfee3c642c14a1218d5",
+        "derived": {
+          "name": "Cable Seated Row",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "back",
+              "lowerBack"
+            ],
+            "secondary": [
+              "biceps",
+              "shoulders",
+              "traps"
+            ]
+          },
+          "implement": "Cable",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "Seated Row",
+          "patterns": [
+            "row"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "back",
+            "lowerBack"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "Shoulder extension and elbow flexion",
+          "executionCue": "Pull the handle to the abdomen, drawing the shoulder blades back and down",
+          "commonMistake": "Rocking the torso backward to move the weight",
+          "setupCue": "Sit on the adjustable bench facing the cable stack, feet braced and knees slightly bent, grasp the handle, and set the torso tall before starting.",
+          "stabilizers": [
+            "abs"
+          ],
+          "demands": [
+            "grip"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "preparation",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Cable Triceps Pushdown",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "bfa6f4e4-231a-574e-8564-20db6531bdf2",
+      "planningProfile": {
+        "version": 1,
+        "binding": "e3b1b31ed893d31136c15bf90a89f2768e6adf92df27a02069cef4bcaf5ef5ad",
+        "derived": {
+          "name": "Cable Triceps Pushdown",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "triceps"
+            ],
+            "secondary": []
+          },
+          "implement": "Cable",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "elbow extension",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "triceps"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "elbow extension",
+          "setupCue": "Stand facing cable, grip attachment with elbows tucked to sides",
+          "executionCue": "Extend elbows fully, keep upper arms stationary",
+          "commonMistake": "Letting elbows drift forward or using torso to push",
+          "stabilizers": [
+            "abs",
+            "back"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Cable Woodchop",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_OBLIQUES",
+        "FRONT_ABS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "f98613c2-ac45-5d2a-a59c-a48a11d2f29f",
+      "planningProfile": {
+        "version": 1,
+        "binding": "34f327eec425d8b49f0d3f60011c62ef540f51768d5d0d21b2098b1ea44de24c",
+        "derived": {
+          "name": "Cable Woodchop",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "abs",
+              "obliques"
+            ],
+            "secondary": []
+          },
+          "implement": "Cable",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.25,
+            "maxKg": 47.5,
+            "selectableCount": 181,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "rotation",
+          "patterns": [
+            "rotation"
+          ],
+          "support": "standing_supported",
+          "focus": [
+            "abs",
+            "obliques"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "setupCue": "Stand side-on to cable, grip handle with both hands at shoulder height",
+          "executionCue": "Rotate torso across body, keep hips stable and arms extended",
+          "commonMistake": "Pulling with arms instead of rotating through trunk",
+          "stabilizers": [
+            "shoulders"
+          ],
+          "demands": [
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "jointAction",
+          "laterality",
+          "planes",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Chin-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 95,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_BICEPS",
+        "BACK_FOREARM"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "7391500f-062f-5862-a065-0f8d7b56d4a9",
+      "planningProfile": {
+        "version": 1,
+        "binding": "e6254ea8c395fc7829ce9d8ae208bb5e7c466fcfd94c785b37a7ee0dce006805",
+        "derived": {
+          "name": "Chin-Up",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "back",
+              "traps"
+            ],
+            "secondary": [
+              "biceps",
+              "forearms"
+            ]
+          },
+          "implement": null,
+          "accessories": [
+            "Pull-Up Station"
+          ]
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "vertical pull",
+          "patterns": [
+            "vertical_pull"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "suspended",
+          "laterality": "bilateral",
+          "focus": [
+            "back",
+            "traps"
+          ],
+          "progression": [
+            "reps",
+            "assistance",
+            "range_of_motion"
+          ],
+          "preparation": "hanging",
+          "jointAction": "shoulder extension and elbow flexion",
+          "setupCue": "Hang from bar with underhand grip, hands shoulder-width apart",
+          "executionCue": "Pull chest toward bar, drive elbows down and back",
+          "commonMistake": "Swinging or using momentum to complete the pull",
+          "stabilizers": [
+            "abs"
+          ],
+          "demands": [
+            "grip",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Decline Push-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 75,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "c16d5f6d-725e-54ef-a5c9-917dd190fbba",
+      "planningProfile": {
+        "version": 1,
+        "binding": "00c7ac27c90a772fa41ca5a4487156b1851bcb562b55d7fa5be3ef141375b2a2",
+        "derived": {
+          "name": "Decline Push-Up",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "chest"
+            ],
+            "secondary": [
+              "shoulders",
+              "triceps"
+            ]
+          },
+          "implement": null,
+          "accessories": [
+            "Adjustable Bench"
+          ]
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "horizontal press",
+          "patterns": [
+            "horizontal_press"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "focus": [
+            "chest"
+          ],
+          "progression": [
+            "reps",
+            "leverage",
+            "range_of_motion"
+          ],
+          "bench": "decline",
+          "preparation": "elevated",
+          "jointAction": "shoulder flexion and elbow extension",
+          "setupCue": "Place feet on bench, hands on floor shoulder-width apart",
+          "executionCue": "Lower chest toward floor, press up keeping body straight",
+          "commonMistake": "Sagging hips or flaring elbows excessively",
+          "stabilizers": [
+            "abs"
+          ],
+          "demands": [
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "fd6c57ee-69c4-5459-b1ec-0f915793bc83",
+      "planningProfile": {
+        "version": 1,
+        "binding": "c34ada22da9e1d8dba78345cfbb33e38dd5e15fc8d2170f68322caa32420f4cc",
+        "derived": {
+          "name": "Dumbbell Bench Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "chest"
+            ],
+            "secondary": [
+              "shoulders",
+              "triceps"
+            ]
+          },
+          "implement": "Dumbbell Pair",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 5.0,
+            "maxKg": 50.0,
+            "selectableCount": 54,
+            "accounting": "pair_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "horizontal press",
+          "patterns": [
+            "horizontal_press"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "bench",
+          "laterality": "bilateral",
+          "focus": [
+            "chest"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "shoulder flexion and elbow extension",
+          "setupCue": "Lie on bench with dumbbells at chest level, feet flat",
+          "executionCue": "Press dumbbells up over chest, lower with control",
+          "commonMistake": "Letting dumbbells drift apart or bouncing at bottom",
+          "demands": [
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "preparation",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Bench-Supported Chest-Supported Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS",
+        "FRONT_BICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "a19070de-1ccf-5d4d-8518-1958f3840637",
+      "planningProfile": {
+        "version": 1,
+        "binding": "63ddbf6c4124f297192d3f1f0249ecf0d0d24d8edf0150bf208fe3dab919731d",
+        "derived": {
+          "name": "Dumbbell Bench-Supported Chest-Supported Row",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "back",
+              "traps"
+            ],
+            "secondary": [
+              "biceps",
+              "shoulders"
+            ]
+          },
+          "implement": "Dumbbell Pair",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 5.0,
+            "maxKg": 50.0,
+            "selectableCount": 54,
+            "accounting": "pair_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "chest-supported row",
+          "patterns": [
+            "row"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "bench",
+          "laterality": "bilateral",
+          "focus": [
+            "back",
+            "traps"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "leverage",
+            "range_of_motion"
+          ],
+          "preparation": "rack",
+          "jointAction": "Elbow flexion with scapular retraction and shoulder extension",
+          "setupCue": "Set bench to incline or flat, lie chest-supported, let arms hang with dumbbells",
+          "executionCue": "Pull dumbbells toward ribs by driving elbows back, squeeze shoulder blades, lower with control",
+          "commonMistake": "Lifting chest off bench or shrugging shoulders instead of retracting scapulae",
+          "stabilizers": [
+            "abs"
+          ],
+          "demands": [
+            "grip"
+          ]
+        },
+        "unresolved": [
+          "bench"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Bent-Over Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_TRAPEZIUS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS",
+        "FRONT_BICEPS",
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "23b990e1-3776-55ae-8559-50db15f67d8a",
+      "planningProfile": {
+        "version": 1,
+        "binding": "60f8169f19637caba406bcd1e7581df51c2e5c0225df1da924b155c5161c9f5c",
+        "derived": {
+          "name": "Dumbbell Bent-Over Row",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "back",
+              "traps"
+            ],
+            "secondary": [
+              "biceps",
+              "lowerBack",
+              "shoulders"
+            ]
+          },
+          "implement": "Dumbbell Pair",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 5.0,
+            "maxKg": 50.0,
+            "selectableCount": 54,
+            "accounting": "pair_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "bent-over row",
+          "patterns": [
+            "row"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "unsupported",
+          "laterality": "bilateral",
+          "focus": [
+            "back",
+            "traps"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "preparation": "floor",
+          "jointAction": "Elbow flexion with scapular retraction and shoulder extension",
+          "setupCue": "Hinge at hips with flat back, knees soft, dumbbells hanging below shoulders",
+          "executionCue": "Pull dumbbells toward ribs keeping torso still, pause, lower with control",
+          "commonMistake": "Using torso momentum or rounding lower back to lift the weight",
+          "stabilizers": [
+            "abs",
+            "glutes",
+            "hamstrings"
+          ],
+          "demands": [
+            "grip",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Lateral Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_DELTOIDS",
+        "BACK_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_TRAPEZIUS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "6275aa75-a690-5e22-a502-16ad7f205677",
+      "planningProfile": {
+        "version": 1,
+        "binding": "f0d73ef5b520cdb7335b00ecd426127b1d98166e2042738a94e56f66a370a8de",
+        "derived": {
+          "name": "Dumbbell Lateral Raise",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "shoulders"
+            ],
+            "secondary": [
+              "traps"
+            ]
+          },
+          "implement": "Dumbbell Pair",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 5.0,
+            "maxKg": 50.0,
+            "selectableCount": 54,
+            "accounting": "pair_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "lateral raise",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "frontal"
+          ],
+          "support": "unsupported",
+          "laterality": "bilateral",
+          "focus": [
+            "shoulders"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "preparation": "floor",
+          "jointAction": "Shoulder abduction in the frontal plane",
+          "setupCue": "Stand upright, dumbbells at sides, slight elbow bend, shoulders down",
+          "executionCue": "Raise arms out to sides leading with elbows, stop near shoulder height, lower slowly",
+          "commonMistake": "Shrugging traps or swinging weights with torso momentum",
+          "stabilizers": [
+            "abs"
+          ],
+          "demands": [
+            "grip"
+          ]
+        },
+        "unresolved": [
+          "bench"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_ADDUCTORS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "d00f3d26-10c4-5468-af6b-36af48db2ce1",
+      "planningProfile": {
+        "version": 1,
+        "binding": "caff53c5362b1b40ee1945702dca848e0432079a79d97cb778d84a40bf2fd7ee",
+        "derived": {
+          "name": "Dumbbell Lunge",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "adductors"
+            ]
+          },
+          "implement": "Dumbbell Pair",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 5.0,
+            "maxKg": 50.0,
+            "selectableCount": 54,
+            "accounting": "pair_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "lunge",
+          "patterns": [
+            "lunge"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "unsupported",
+          "laterality": "alternating",
+          "focus": [
+            "glutes",
+            "quads"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "Simultaneous hip and knee flexion then extension with ankle dorsiflexion and plantarflexion.",
+          "setupCue": "Stand tall holding a dumbbell in each hand at your sides, feet hip-width apart.",
+          "executionCue": "Step forward and lower until both knees are bent, then push through the front foot to return.",
+          "commonMistake": "Front knee caving inward or torso leaning excessively forward.",
+          "stabilizers": [
+            "abs",
+            "calves",
+            "obliques"
+          ],
+          "demands": [
+            "balance",
+            "grip"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Overhead Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_TRICEPS",
+        "FRONT_TRAPEZIUS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "3a3a635d-9d79-5014-b4e9-60ca81463cf2",
+      "planningProfile": {
+        "version": 1,
+        "binding": "0519ed3a17f4b4dd023ffba5bdf94ac4208c4123cc3a1db8b86dfa12a01ae4c4",
+        "derived": {
+          "name": "Dumbbell Overhead Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "shoulders"
+            ],
+            "secondary": [
+              "traps",
+              "triceps"
+            ]
+          },
+          "implement": "Dumbbell Pair",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 5.0,
+            "maxKg": 50.0,
+            "selectableCount": 54,
+            "accounting": "pair_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "vertical press",
+          "patterns": [
+            "vertical_press"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "unsupported",
+          "laterality": "bilateral",
+          "focus": [
+            "shoulders"
+          ],
+          "progression": [
+            "load",
+            "reps"
+          ],
+          "jointAction": "Shoulder flexion and elbow extension to press overhead, then controlled lowering.",
+          "setupCue": "Stand tall holding dumbbells at shoulder height with elbows slightly forward of the torso.",
+          "executionCue": "Press the dumbbells overhead until arms are extended, then lower with control.",
+          "commonMistake": "Arching the lower back or flaring elbows excessively outward.",
+          "stabilizers": [
+            "abs",
+            "lowerBack",
+            "obliques"
+          ],
+          "demands": [
+            "grip",
+            "overhead_stability"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Reverse Lunge",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_ADDUCTORS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "046e2293-c0a6-5d4b-8460-d0a562eb73f6",
+      "planningProfile": {
+        "version": 1,
+        "binding": "ad47d80e1b48391c03ecdaf50f9dca27ec0b4a5f061ce12b9da807713dcebbf2",
+        "derived": {
+          "name": "Dumbbell Reverse Lunge",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "adductors"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "lunge",
+          "patterns": [
+            "lunge"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "unsupported",
+          "laterality": "alternating",
+          "focus": [
+            "glutes",
+            "quads"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "Hip and knee flexion of the lead leg with controlled extension while stepping backward.",
+          "setupCue": "Stand tall holding a dumbbell at your side, feet hip-width apart.",
+          "executionCue": "Step backward and lower under control, then push through the front foot to return.",
+          "commonMistake": "Losing balance or allowing the front knee to collapse inward.",
+          "stabilizers": [
+            "abs",
+            "calves",
+            "obliques"
+          ],
+          "demands": [
+            "balance",
+            "grip"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Romanian Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_HAMSTRING"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK",
+        "BACK_ADDUCTORS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "f1f4c9d9-bd10-5bc2-8383-234c75078ad2",
+      "planningProfile": {
+        "version": 1,
+        "binding": "2644f5cb13e1e6dbd0cfabbe694f37a399d5f71027ce329716391ab2b81be364",
+        "derived": {
+          "name": "Dumbbell Romanian Deadlift",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "hamstrings"
+            ],
+            "secondary": [
+              "adductors",
+              "lowerBack"
+            ]
+          },
+          "implement": "Dumbbell Pair",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 5.0,
+            "maxKg": 50.0,
+            "selectableCount": 54,
+            "accounting": "pair_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "hinge",
+          "patterns": [
+            "hinge"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "unsupported",
+          "laterality": "bilateral",
+          "focus": [
+            "glutes",
+            "hamstrings"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "jointAction": "Hip flexion with knee slightly bent followed by hip extension to return upright.",
+          "setupCue": "Stand tall holding dumbbells in front of thighs with feet hip-width apart.",
+          "executionCue": "Push hips back and lower dumbbells along the legs while keeping the back neutral.",
+          "commonMistake": "Rounding the lower back or bending knees excessively like a squat.",
+          "stabilizers": [
+            "abs",
+            "obliques"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Dumbbell Russian Twist",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": 45,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_ABS",
+        "FRONT_OBLIQUES"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "dd561744-5d9a-523d-90ac-1f8950645bf6",
+      "planningProfile": {
+        "version": 1,
+        "binding": "784154539ae3c1588652ad92238122ee8394dd9046ab72b6a6fdef2afc3b3bcd",
+        "derived": {
+          "name": "Dumbbell Russian Twist",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "abs",
+              "obliques"
+            ],
+            "secondary": []
+          },
+          "implement": "Dumbbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 25.0,
+            "selectableCount": 55,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "rotation",
+          "patterns": [
+            "rotation",
+            "flexion"
+          ],
+          "planes": [
+            "transverse",
+            "sagittal"
+          ],
+          "support": "floor",
+          "laterality": "alternating",
+          "focus": [
+            "abs",
+            "obliques"
+          ],
+          "jointAction": "Rotate trunk through transverse plane while flexing spine.",
+          "setupCue": "Sit on floor, knees bent, hold dumbbell at chest, lean back slightly.",
+          "executionCue": "Rotate torso side to side, keeping dumbbell close and core braced.",
+          "commonMistake": "Using momentum and swinging the dumbbell instead of controlled trunk rotation.",
+          "preparation": "floor",
+          "demands": [
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "progression",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Goblet Squat",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_ADDUCTORS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "34cc3c71-0d9f-5644-a49d-c6c72a78e5d3",
+      "planningProfile": {
+        "version": 1,
+        "binding": "d10f9112a0b089c3a9f8b669dd247bb5a760d7dfc48d107cf97744989d90acbf",
+        "derived": {
+          "name": "Goblet Squat",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "adductors"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "squat",
+          "patterns": [
+            "squat"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "unsupported",
+          "laterality": "bilateral",
+          "focus": [
+            "glutes",
+            "quads"
+          ],
+          "jointAction": "Flex and extend hips and knees in sagittal plane.",
+          "setupCue": "Hold dumbbell vertically at chest, feet shoulder-width, toes slightly out.",
+          "executionCue": "Squat down keeping chest up and knees tracking over toes, then drive up.",
+          "commonMistake": "Letting heels lift or rounding the lower back at the bottom.",
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "preparation": "floor",
+          "stabilizers": [
+            "abs",
+            "lowerBack"
+          ],
+          "demands": [
+            "axial_loading",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Hanging Leg Raise",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 55,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "muscleGroups": [
+        "FRONT_ABS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_OBLIQUES"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "b465dda5-1410-51cd-86b4-e59d35b4f3ee",
+      "planningProfile": {
+        "version": 1,
+        "binding": "6933e93f7166f016cec26e28ee6de5dbe9af804daf24788eaed7582624af37d2",
+        "derived": {
+          "name": "Hanging Leg Raise",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "abs"
+            ],
+            "secondary": [
+              "obliques"
+            ]
+          },
+          "implement": null,
+          "accessories": [
+            "Pull-Up Station"
+          ]
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "flexion",
+          "patterns": [
+            "flexion"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "suspended",
+          "laterality": "bilateral",
+          "focus": [
+            "abs"
+          ],
+          "jointAction": "Flex hips and spine to raise legs against gravity.",
+          "setupCue": "Hang from pull-up station with arms extended and shoulders engaged.",
+          "executionCue": "Raise legs by flexing hips and curling pelvis, then lower with control.",
+          "commonMistake": "Swinging legs and using momentum instead of controlled flexion.",
+          "progression": [
+            "reps",
+            "range_of_motion",
+            "leverage"
+          ],
+          "preparation": "hanging",
+          "stabilizers": [
+            "forearms"
+          ],
+          "demands": [
+            "grip",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Incline Barbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "c8abcc3e-6a8b-5bc1-924e-43dae6cf5eb1",
+      "planningProfile": {
+        "version": 1,
+        "binding": "93d030c37d0c2e716ccdfa1d3af17402d4095ec7e7cdda788934509b9e8d490f",
+        "derived": {
+          "name": "Incline Barbell Bench Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "chest"
+            ],
+            "secondary": [
+              "shoulders",
+              "triceps"
+            ]
+          },
+          "implement": "Barbell",
+          "accessories": [
+            "Adjustable Bench",
+            "Squat Rack"
+          ],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "horizontal_press",
+          "patterns": [
+            "horizontal_press"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "bench",
+          "laterality": "bilateral",
+          "focus": [
+            "chest"
+          ],
+          "jointAction": "Flex and extend elbows and shoulders in sagittal plane.",
+          "setupCue": "Lie on incline bench, grip barbell slightly wider than shoulders, racked.",
+          "executionCue": "Lower bar to upper chest with control, then press up without bouncing.",
+          "commonMistake": "Flaring elbows too wide or bouncing bar off the chest.",
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "bench": "incline",
+          "preparation": "rack",
+          "stabilizers": [
+            "abs"
+          ],
+          "demands": [
+            "axial_loading"
+          ]
+        },
+        "unresolved": [],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Incline Dumbbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "871b6fc4-2077-5a12-8f08-141c8d72df2e",
+      "planningProfile": {
+        "version": 1,
+        "binding": "b65351f76844daffd5e1399aa33a3aead0627a19cbc78e120fbc1e5aad0a0589",
+        "derived": {
+          "name": "Incline Dumbbell Bench Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "chest"
+            ],
+            "secondary": [
+              "shoulders",
+              "triceps"
+            ]
+          },
+          "implement": "Dumbbell Pair",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 5.0,
+            "maxKg": 50.0,
+            "selectableCount": 54,
+            "accounting": "pair_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "horizontal_press",
+          "patterns": [
+            "horizontal_press"
+          ],
+          "support": "bench",
+          "laterality": "bilateral",
+          "jointAction": "Shoulder flexion and horizontal adduction with elbow extension at an incline.",
+          "executionCue": "Press the dumbbells upward and slightly inward, then lower them under control with stable shoulders.",
+          "commonMistake": "Letting the dumbbells drift out of alignment or flaring elbows excessively.",
+          "setupCue": "Set the bench to a low incline, sit with feet planted, and bring the dumbbells to shoulder height with palms forward."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "focus",
+          "planes",
+          "preparation",
+          "progression",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Inverted Row",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 85,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS",
+        "BACK_TRAPEZIUS",
+        "FRONT_BICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "46cff568-6a9d-59c9-bfd1-b226856d1561",
+      "planningProfile": {
+        "version": 1,
+        "binding": "44b900a4b723af577dd5b883b5b9d0f48b9dc560778fba19c72c282c8ce48252",
+        "derived": {
+          "name": "Inverted Row",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "back"
+            ],
+            "secondary": [
+              "biceps",
+              "shoulders",
+              "traps"
+            ]
+          },
+          "implement": null,
+          "accessories": [
+            "Squat Rack"
+          ]
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "row",
+          "patterns": [
+            "row"
+          ],
+          "support": "suspended",
+          "laterality": "bilateral",
+          "jointAction": "Elbow flexion with shoulder extension, pulling the torso toward the bar.",
+          "setupCue": "Set a bar in a squat rack and hang beneath it with a secure grip and straight body alignment.",
+          "executionCue": "Pull the chest toward the bar by driving elbows back, keeping the body rigid throughout.",
+          "commonMistake": "Sagging the hips or using momentum to jerk the torso upward."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "focus",
+          "planes",
+          "preparation",
+          "progression",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Nordic Hamstring Curl",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 70,
+      "requiredAccessoryEquipmentIds": [
+        "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+      ],
+      "muscleGroups": [
+        "BACK_HAMSTRING"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": "ISOLATION",
+      "id": "09acceab-62ad-5851-9307-2d169a814295",
+      "planningProfile": {
+        "version": 1,
+        "binding": "1e7cd3eb3835e32c5acd808ccfd018612a500539a96d89cd33c3a8d08e950308",
+        "derived": {
+          "name": "Nordic Hamstring Curl",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "hamstrings"
+            ],
+            "secondary": []
+          },
+          "implement": null,
+          "accessories": [
+            "Nordic Curl Setup"
+          ]
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "isolation",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "laterality": "bilateral",
+          "jointAction": "Knee flexion with controlled hip extension while the lower legs anchor.",
+          "setupCue": "Kneel with ankles secured in the Nordic curl setup and align hips with knees and shoulders.",
+          "executionCue": "Lower the torso forward under control by extending the knees, then return by flexing them.",
+          "commonMistake": "Breaking at the hips or dropping abruptly instead of controlling the descent."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "focus",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Pull-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 95,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS",
+        "BACK_TRAPEZIUS",
+        "FRONT_BICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "f7b0b5f9-b91a-5300-85c4-6c3c9ff8b871",
+      "planningProfile": {
+        "version": 1,
+        "binding": "e4b81b5bf941bac4909836842f58f5dcba9d17856333f56cc14cd29ef49e8de0",
+        "derived": {
+          "name": "Pull-Up",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "back"
+            ],
+            "secondary": [
+              "biceps",
+              "shoulders",
+              "traps"
+            ]
+          },
+          "implement": null,
+          "accessories": [
+            "Pull-Up Station"
+          ]
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "vertical_pull",
+          "patterns": [
+            "vertical_pull"
+          ],
+          "planes": [
+            "sagittal",
+            "frontal"
+          ],
+          "laterality": "bilateral",
+          "jointAction": "Elbow flexion with shoulder extension, lifting the body toward the bar.",
+          "setupCue": "Hang from the pull-up station with a secure grip and stable shoulder position.",
+          "executionCue": "Pull the chest toward the bar by driving elbows down, then lower under control.",
+          "commonMistake": "Kipping or swinging the legs to gain momentum."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "focus",
+          "preparation",
+          "progression",
+          "stabilizers",
+          "support"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Ring Dip",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 90,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST",
+        "FRONT_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "b5c3d1ab-fcd7-537f-8b84-92b518359d04",
+      "planningProfile": {
+        "version": 1,
+        "binding": "a8ad3f1e6630bdcbc3af3170c4ed9dca3103e9b3a0cbf28e6e77424140bfc63d",
+        "derived": {
+          "name": "Ring Dip",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "chest",
+              "triceps"
+            ],
+            "secondary": [
+              "shoulders"
+            ]
+          },
+          "implement": null,
+          "accessories": [
+            "Rings"
+          ]
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "ring dip",
+          "patterns": [
+            "vertical_press"
+          ],
+          "planes": [
+            "sagittal",
+            "frontal"
+          ],
+          "support": "suspended",
+          "laterality": "bilateral",
+          "focus": [
+            "chest",
+            "triceps"
+          ],
+          "jointAction": "shoulder flexion and extension, elbow flexion and extension",
+          "setupCue": "Support on rings with arms straight, rings turned out, shoulders down.",
+          "executionCue": "Lower with control, keep rings close, press up without shrugging.",
+          "commonMistake": "Flaring elbows or letting shoulders shrug toward ears.",
+          "stabilizers": [
+            "abs",
+            "obliques"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "progression"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Ring Pull-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": null,
+      "bodyWeightPercentage": 95,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS",
+        "BACK_TRAPEZIUS",
+        "FRONT_BICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "eab0af12-591f-5732-8d59-3ef930be1162",
+      "planningProfile": {
+        "version": 1,
+        "binding": "747b989106458a34d467253ee9857cd8aa6ad09ccab0d9a0183268deb961851f",
+        "derived": {
+          "name": "Ring Pull-Up",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "back"
+            ],
+            "secondary": [
+              "biceps",
+              "shoulders",
+              "traps"
+            ]
+          },
+          "implement": null,
+          "accessories": [
+            "Rings"
+          ]
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "ring pull-up",
+          "patterns": [
+            "vertical_pull"
+          ],
+          "planes": [
+            "sagittal",
+            "frontal"
+          ],
+          "support": "suspended",
+          "laterality": "bilateral",
+          "focus": [
+            "back"
+          ],
+          "jointAction": "shoulder extension and adduction, elbow flexion",
+          "setupCue": "Hang from rings with active shoulders and rings turned out.",
+          "executionCue": "Pull chest toward rings, keep rings close, lower with control.",
+          "commonMistake": "Swinging or losing shoulder control at the bottom.",
+          "stabilizers": [
+            "abs",
+            "forearms",
+            "obliques"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "progression"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Ring Support Hold",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": null,
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "muscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "exerciseCategory": null,
+      "id": "dcc27e40-b947-511a-bfaa-9070bbe2cb1e",
+      "planningProfile": {
+        "version": 1,
+        "binding": "cf96724cb033beb4d1aeb0f7b29b94d4495f02579186b346c3e906f045be6805",
+        "derived": {
+          "name": "Ring Support Hold",
+          "type": "COUNTDOWN",
+          "muscles": {
+            "primary": [
+              "shoulders",
+              "triceps"
+            ],
+            "secondary": [
+              "chest"
+            ]
+          },
+          "implement": null,
+          "accessories": [
+            "Rings"
+          ]
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "ring support hold",
+          "patterns": [
+            "isometric"
+          ],
+          "planes": [
+            "sagittal",
+            "frontal"
+          ],
+          "support": "suspended",
+          "laterality": "bilateral",
+          "focus": [
+            "shoulders",
+            "triceps"
+          ],
+          "progression": [
+            "duration",
+            "leverage",
+            "range_of_motion",
+            "assistance"
+          ],
+          "jointAction": "isometric shoulder extension and elbow extension",
+          "setupCue": "Support on rings with arms straight, rings turned out, shoulders down.",
+          "executionCue": "Hold steady, keep rings close, maintain shoulder depression.",
+          "commonMistake": "Shrugging shoulders or letting rings drift apart.",
+          "stabilizers": [
+            "abs",
+            "obliques"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Single-Arm Dumbbell Row",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS",
+        "BACK_TRAPEZIUS",
+        "FRONT_BICEPS",
+        "BACK_LOWER_BACK"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "856fc7d9-0726-5845-aff8-17001f35a821",
+      "planningProfile": {
+        "version": 1,
+        "binding": "6d3f23871ffe45e97c007cd81b0407a38c4d157e5edd04fc8b844622273ef005",
+        "derived": {
+          "name": "Single-Arm Dumbbell Row",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "back"
+            ],
+            "secondary": [
+              "biceps",
+              "lowerBack",
+              "shoulders",
+              "traps"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "single-arm row",
+          "patterns": [
+            "row"
+          ],
+          "planes": [
+            "sagittal",
+            "transverse"
+          ],
+          "support": "bench",
+          "laterality": "unilateral",
+          "focus": [
+            "back"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion",
+            "leverage"
+          ],
+          "jointAction": "shoulder extension and retraction, elbow flexion",
+          "setupCue": "Brace one hand and knee on bench, let dumbbell hang under shoulder.",
+          "executionCue": "Pull elbow toward hip, keep torso square, lower with control.",
+          "commonMistake": "Rotating torso or shrugging the shoulder.",
+          "stabilizers": [
+            "abs",
+            "obliques"
+          ],
+          "demands": [
+            "grip",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Single-Dumbbell Bench Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "78dde96a-9973-53ce-ab21-66fd33652760",
+      "planningProfile": {
+        "version": 1,
+        "binding": "5a9ab4503fd403aaac6edcd88c465644b703c5e5390673a3586f6ccf37038993",
+        "derived": {
+          "name": "Single-Dumbbell Bench Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "chest"
+            ],
+            "secondary": [
+              "shoulders",
+              "triceps"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "single-dumbbell bench press",
+          "patterns": [
+            "horizontal_press"
+          ],
+          "planes": [
+            "sagittal",
+            "transverse"
+          ],
+          "support": "bench",
+          "laterality": "unilateral",
+          "focus": [
+            "chest"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion",
+            "leverage"
+          ],
+          "jointAction": "shoulder flexion and horizontal adduction, elbow extension",
+          "setupCue": "Lie on bench, hold dumbbell over chest, brace free side.",
+          "executionCue": "Press dumbbell up over chest, keep wrist stacked, lower with control.",
+          "commonMistake": "Letting torso rotate or dumbbell drift over face.",
+          "stabilizers": [
+            "abs",
+            "obliques"
+          ],
+          "demands": [
+            "grip",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Single-Dumbbell Lateral Raise",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_TRAPEZIUS"
+      ],
+      "exerciseCategory": "ISOLATION",
+      "id": "5009b201-630f-5dff-9698-0f6fc51b7ad3",
+      "planningProfile": {
+        "version": 1,
+        "binding": "effdca0635dc3e37a4ffdb1515f32e791e905ead9176660712557777fcf00eb9",
+        "derived": {
+          "name": "Single-Dumbbell Lateral Raise",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "shoulders"
+            ],
+            "secondary": [
+              "traps"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "lateral raise",
+          "patterns": [
+            "isolation"
+          ],
+          "planes": [
+            "frontal"
+          ],
+          "support": "unsupported",
+          "laterality": "unilateral",
+          "focus": [
+            "shoulders"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "leverage",
+            "range_of_motion"
+          ],
+          "jointAction": "Shoulder abduction in the frontal plane.",
+          "setupCue": "Stand upright holding a dumbbell at your side with a neutral grip.",
+          "executionCue": "Raise the dumbbell out to the side with a slight elbow bend, then lower under control.",
+          "commonMistake": "Shrugging the traps or swinging the weight with momentum."
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Single-Dumbbell Overhead Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "d7798a30-aaa9-56c5-b6f3-3174d00536e4",
+      "planningProfile": {
+        "version": 1,
+        "binding": "74ae137f8b6f3d1ef64f3c6b9762ca1a4b796fb0dbd8c4388cbb09a894a4f565",
+        "derived": {
+          "name": "Single-Dumbbell Overhead Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "shoulders"
+            ],
+            "secondary": [
+              "triceps"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "overhead press",
+          "patterns": [
+            "vertical_press"
+          ],
+          "support": "bench",
+          "laterality": "unilateral",
+          "focus": [
+            "shoulders"
+          ],
+          "bench": "upright",
+          "jointAction": "Shoulder flexion and elbow extension in the sagittal plane.",
+          "setupCue": "Sit upright on the bench holding one dumbbell at shoulder height.",
+          "executionCue": "Press the dumbbell overhead until the arm is extended, then lower to shoulder height.",
+          "commonMistake": "Arching the lower back excessively or pressing behind the head.",
+          "demands": [
+            "overhead_stability",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "planes",
+          "preparation",
+          "progression",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Single-Dumbbell Romanian Deadlift",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "BACK_HAMSTRING",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_LOWER_BACK",
+        "BACK_ADDUCTORS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "567d5772-3dee-5990-828e-7682a0259dbe",
+      "planningProfile": {
+        "version": 1,
+        "binding": "89177467c7188bb7afec784559996bdcf6f59f85e529f3e8eda6ed2dd6f87235",
+        "derived": {
+          "name": "Single-Dumbbell Romanian Deadlift",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "hamstrings"
+            ],
+            "secondary": [
+              "adductors",
+              "lowerBack"
+            ]
+          },
+          "implement": "Dumbbell",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 2.5,
+            "maxKg": 25.0,
+            "selectableCount": 54,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "Romanian deadlift",
+          "patterns": [
+            "hinge"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "unsupported",
+          "laterality": "unilateral",
+          "focus": [
+            "glutes",
+            "hamstrings"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion",
+            "leverage"
+          ],
+          "jointAction": "Hip flexion and extension with a nearly straight knee.",
+          "setupCue": "Stand on one leg holding a dumbbell in the opposite hand.",
+          "executionCue": "Hinge at the hip, lowering the dumbbell while keeping the back flat and hips square.",
+          "commonMistake": "Rounding the lower back or letting the hips rotate open.",
+          "stabilizers": [
+            "abs",
+            "obliques"
+          ],
+          "demands": [
+            "balance",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Spin Bike Alternate-Leg Drive",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_CALVES"
+      ],
+      "exerciseCategory": null,
+      "id": "c47bad1e-3b69-51b3-8185-b6b960ce8cd1",
+      "planningProfile": {
+        "version": 1,
+        "binding": "3640d66b8ef997f1c1a4bc9ff5d71f1c6d306f41cf889a52ef8d5f0c5e789d34",
+        "derived": {
+          "name": "Spin Bike Alternate-Leg Drive",
+          "type": "COUNTUP",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "calves"
+            ]
+          },
+          "implement": "Spin Bike",
+          "accessories": [],
+          "selectableLoad": null
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "spin bike leg drive",
+          "patterns": [
+            "locomotion"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "machine",
+          "laterality": "alternating",
+          "focus": [
+            "glutes",
+            "quads"
+          ],
+          "progression": [
+            "duration",
+            "distance",
+            "reps"
+          ],
+          "jointAction": "Alternating hip and knee extension in the sagittal plane.",
+          "setupCue": "Sit on the spin bike with feet secured and hands on the handlebars.",
+          "executionCue": "Drive each pedal down through the ball of the foot in an alternating rhythm.",
+          "commonMistake": "Rocking the hips or pulling up on the pedals excessively.",
+          "stabilizers": [
+            "abs",
+            "obliques"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Spin Bike Heavy-Resistance Climb",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_CALVES"
+      ],
+      "exerciseCategory": null,
+      "id": "e46caa66-04bb-5f3a-a1b6-8721161277ab",
+      "planningProfile": {
+        "version": 1,
+        "binding": "0bed36a6dee47938adfedd9afaee49578fa48095d37132bf7785600172ffe502",
+        "derived": {
+          "name": "Spin Bike Heavy-Resistance Climb",
+          "type": "COUNTUP",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "calves"
+            ]
+          },
+          "implement": "Spin Bike",
+          "accessories": [],
+          "selectableLoad": null
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "spin bike leg drive",
+          "patterns": [
+            "locomotion"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "machine",
+          "laterality": "alternating",
+          "focus": [
+            "glutes",
+            "quads"
+          ],
+          "progression": [
+            "duration",
+            "distance",
+            "reps"
+          ],
+          "jointAction": "Alternating hip and knee extension in the sagittal plane against heavy resistance.",
+          "setupCue": "Sit on the spin bike with feet secured, hands on the handlebars, and resistance set high.",
+          "executionCue": "Drive the pedals steadily through the full stroke while maintaining a stable trunk.",
+          "commonMistake": "Using excessive upper-body rocking or bouncing in the saddle.",
+          "stabilizers": [
+            "abs",
+            "obliques"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Spin Bike High-Cadence Tempo Ride",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_CALVES"
+      ],
+      "exerciseCategory": null,
+      "id": "93605b95-fd13-5475-ac4d-d98bdc07354c",
+      "planningProfile": {
+        "version": 1,
+        "binding": "81c6e4e80336b773e05423ae1d19ea6bdd5332cb128d2a7ad70cebf988cf2601",
+        "derived": {
+          "name": "Spin Bike High-Cadence Tempo Ride",
+          "type": "COUNTDOWN",
+          "muscles": {
+            "primary": [
+              "quads"
+            ],
+            "secondary": [
+              "calves"
+            ]
+          },
+          "implement": "Spin Bike",
+          "accessories": [],
+          "selectableLoad": null
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "cycling",
+          "planes": [
+            "sagittal"
+          ],
+          "support": "machine",
+          "laterality": "bilateral",
+          "focus": [
+            "quads"
+          ],
+          "setupCue": "Adjust saddle height and handlebar reach; secure feet in pedals.",
+          "executionCue": "Maintain quick, smooth pedal strokes while keeping trunk steady.",
+          "commonMistake": "Bouncing in saddle or rocking hips due to excessive cadence.",
+          "stabilizers": [
+            "abs",
+            "lowerBack"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "jointAction",
+          "patterns",
+          "preparation",
+          "progression"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Spin Bike Recovery Spin",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": null,
+      "id": "d671d78b-ecef-5f46-93f4-bd062c59cc6d",
+      "planningProfile": {
+        "version": 1,
+        "binding": "0dddd251b0dcd345ac41dbb8f207c8a99e105cc4dfd2e8399a7d42a942cce79f",
+        "derived": {
+          "name": "Spin Bike Recovery Spin",
+          "type": "COUNTDOWN",
+          "muscles": {
+            "primary": [
+              "quads"
+            ],
+            "secondary": []
+          },
+          "implement": "Spin Bike",
+          "accessories": [],
+          "selectableLoad": null
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "cycling",
+          "planes": [
+            "sagittal"
+          ],
+          "support": "machine",
+          "laterality": "bilateral",
+          "focus": [
+            "quads"
+          ],
+          "setupCue": "Set saddle and handlebars for comfortable upright posture.",
+          "executionCue": "Pedal smoothly at low resistance with relaxed shoulders.",
+          "commonMistake": "Using too much resistance or tense grip during recovery.",
+          "stabilizers": [
+            "abs",
+            "lowerBack"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "jointAction",
+          "patterns",
+          "preparation",
+          "progression"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Spin Bike Timed Interval Sprint",
+      "exerciseType": "COUNTDOWN",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_CALVES"
+      ],
+      "exerciseCategory": null,
+      "id": "9c9d67ac-ad27-5414-b89c-c62226723dc3",
+      "planningProfile": {
+        "version": 1,
+        "binding": "4a9ce326cf2678e1160bdb965e6bf0f3c977a62ebf4808f5ba56d570c99b9ef1",
+        "derived": {
+          "name": "Spin Bike Timed Interval Sprint",
+          "type": "COUNTDOWN",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "calves"
+            ]
+          },
+          "implement": "Spin Bike",
+          "accessories": [],
+          "selectableLoad": null
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "cycling",
+          "planes": [
+            "sagittal"
+          ],
+          "support": "machine",
+          "laterality": "bilateral",
+          "focus": [
+            "glutes",
+            "quads"
+          ],
+          "setupCue": "Adjust bike fit; position hands securely on handlebars.",
+          "executionCue": "Drive pedals hard while keeping trunk stable and smooth.",
+          "commonMistake": "Excessive rocking or jerky pedal strokes during sprint.",
+          "stabilizers": [
+            "abs",
+            "lowerBack"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "jointAction",
+          "patterns",
+          "preparation",
+          "progression"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Standing Barbell Overhead Press",
+      "exerciseType": "WEIGHT",
+      "equipmentId": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [
+        "31159650-e64d-47ba-95b3-a63ce301dbac"
+      ],
+      "muscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_TRICEPS",
+        "BACK_UPPER_BACK"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "52bb470f-8968-5de6-a523-d08b4dc6b00e",
+      "planningProfile": {
+        "version": 1,
+        "binding": "2b5e2f7ee3215eeb46b909571a02f8098d027c1907b96720686148e6a505e712",
+        "derived": {
+          "name": "Standing Barbell Overhead Press",
+          "type": "WEIGHT",
+          "muscles": {
+            "primary": [
+              "shoulders"
+            ],
+            "secondary": [
+              "back",
+              "triceps"
+            ]
+          },
+          "implement": "Barbell",
+          "accessories": [
+            "Squat Rack"
+          ],
+          "selectableLoad": {
+            "minKg": 10.0,
+            "maxKg": 111.0,
+            "selectableCount": 203,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "vertical_press",
+          "patterns": [
+            "vertical_press"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "standing_supported",
+          "laterality": "bilateral",
+          "focus": [
+            "shoulders"
+          ],
+          "progression": [
+            "load",
+            "reps",
+            "range_of_motion"
+          ],
+          "preparation": "rack",
+          "jointAction": "Shoulder flexion with elbow extension while pressing bar overhead.",
+          "setupCue": "Set bar on rack at upper chest height; grip just outside shoulders.",
+          "executionCue": "Brace trunk and press bar vertically, keeping ribs down.",
+          "commonMistake": "Arching lower back or pressing bar forward of the head.",
+          "stabilizers": [
+            "abs",
+            "glutes",
+            "lowerBack"
+          ],
+          "demands": [
+            "axial_loading",
+            "overhead_stability",
+            "unsupported_trunk"
+          ]
+        },
+        "unresolved": [
+          "bench"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Steady-State Spin Bike Ride",
+      "exerciseType": "COUNTUP",
+      "equipmentId": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "bodyWeightPercentage": null,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS"
+      ],
+      "secondaryMuscleGroups": [],
+      "exerciseCategory": null,
+      "id": "1ce4cd3b-034e-5d52-98ae-f612a456ca08",
+      "planningProfile": {
+        "version": 1,
+        "binding": "b302a5f8edb4551a1ad98fcfb40a7cc69c8948beca2c1badf385b411d208f526",
+        "derived": {
+          "name": "Steady-State Spin Bike Ride",
+          "type": "COUNTUP",
+          "muscles": {
+            "primary": [
+              "quads"
+            ],
+            "secondary": []
+          },
+          "implement": "Spin Bike",
+          "accessories": [],
+          "selectableLoad": null
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "cycling",
+          "planes": [
+            "sagittal"
+          ],
+          "support": "machine",
+          "laterality": "bilateral",
+          "focus": [
+            "quads"
+          ],
+          "setupCue": "Adjust saddle and handlebars for stable, comfortable riding position.",
+          "executionCue": "Maintain steady cadence and smooth pedal stroke throughout.",
+          "commonMistake": "Slumping shoulders or gripping handlebars too tightly.",
+          "stabilizers": [
+            "abs",
+            "lowerBack"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "jointAction",
+          "patterns",
+          "preparation",
+          "progression"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Vest Squat",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 85,
+      "requiredAccessoryEquipmentIds": [],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_ADDUCTORS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "73c8f229-76e9-5e05-9b91-b83c173e7f9e",
+      "planningProfile": {
+        "version": 1,
+        "binding": "6ecfdb38e4a48754eb50947b631414ba353d54bb6732e7ba5e5c92e2c3a2cc28",
+        "derived": {
+          "name": "Vest Squat",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "adductors"
+            ]
+          },
+          "implement": "Weight Vest",
+          "accessories": [],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 20.0,
+            "selectableCount": 21,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "squat",
+          "patterns": [
+            "squat"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "unsupported",
+          "laterality": "bilateral",
+          "focus": [
+            "quads",
+            "glutes"
+          ],
+          "jointAction": "Hip and knee flexion then extension with ankle dorsiflexion",
+          "setupCue": "Stand feet shoulder-width with toes slightly out, vest snug, chest tall",
+          "executionCue": "Sit hips down and back, keep knees tracking over toes, drive through whole foot",
+          "commonMistake": "Knees collapsing inward or heels lifting off the floor",
+          "stabilizers": [
+            "abs",
+            "calves",
+            "lowerBack"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "preparation",
+          "progression"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Ab Wheel Rollout",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 70,
+      "requiredAccessoryEquipmentIds": [
+        "0150cff2-cce4-4c45-8d8a-631f915b80fe"
+      ],
+      "muscleGroups": [
+        "FRONT_ABS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_OBLIQUES"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "2c31ea44-f2f9-5e8f-9e2a-f70baeaa4129",
+      "planningProfile": {
+        "version": 1,
+        "binding": "e09a59352c5f021814d193375170393c758e260a3500fb51baa9b440d14bb48a",
+        "derived": {
+          "name": "Weighted Ab Wheel Rollout",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "abs"
+            ],
+            "secondary": [
+              "obliques"
+            ]
+          },
+          "implement": "Weight Vest",
+          "accessories": [
+            "Ab Wheel"
+          ],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 20.0,
+            "selectableCount": 21,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "flexion",
+          "planes": [
+            "sagittal",
+            "transverse"
+          ],
+          "support": "kneeling_supported",
+          "laterality": "bilateral",
+          "jointAction": "Shoulder flexion and extension while spine resists extension",
+          "setupCue": "Kneel with ab wheel under shoulders, vest snug, brace trunk before rolling",
+          "executionCue": "Roll wheel forward keeping ribs down and hips fixed, pull back with abs",
+          "commonMistake": "Letting lower back sag or hips pike as the wheel rolls out"
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "focus",
+          "patterns",
+          "preparation",
+          "progression",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Bench Dip",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 65,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "BACK_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_CHEST",
+        "FRONT_DELTOIDS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "b3b157cb-b580-549d-964e-cabb745ff985",
+      "planningProfile": {
+        "version": 1,
+        "binding": "6a72d36305f650612f723156502c4948d32be62460b76bc79abdfa42a686ea53",
+        "derived": {
+          "name": "Weighted Bench Dip",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "triceps"
+            ],
+            "secondary": [
+              "chest",
+              "shoulders"
+            ]
+          },
+          "implement": "Weight Vest",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 20.0,
+            "selectableCount": 21,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "horizontal_press",
+          "planes": [
+            "sagittal"
+          ],
+          "support": "bench",
+          "laterality": "bilateral",
+          "focus": [
+            "triceps"
+          ],
+          "bench": "flat",
+          "jointAction": "Elbow flexion and extension with shoulder extension and flexion",
+          "setupCue": "Hands on bench edge behind hips, legs extended, vest snug, shoulders down",
+          "executionCue": "Lower until elbows near right angles, press through palms to straighten arms",
+          "commonMistake": "Shrugging shoulders toward ears or flaring elbows wide"
+        },
+        "unresolved": [
+          "demands",
+          "patterns",
+          "preparation",
+          "progression",
+          "stabilizers"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Bulgarian Split Squat",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 85,
+      "requiredAccessoryEquipmentIds": [
+        "e3f0e0ee-3433-4435-bed9-c926e23a8468"
+      ],
+      "muscleGroups": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_ADDUCTORS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "69efae2b-8af9-58c8-a9b6-8dbaf27f7a66",
+      "planningProfile": {
+        "version": 1,
+        "binding": "eb9d2fc438483d12d59f0efa47cc0f3331cd89388dad95dfdd69dbfb435ebaec",
+        "derived": {
+          "name": "Weighted Bulgarian Split Squat",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "glutes",
+              "quads"
+            ],
+            "secondary": [
+              "adductors"
+            ]
+          },
+          "implement": "Weight Vest",
+          "accessories": [
+            "Adjustable Bench"
+          ],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 20.0,
+            "selectableCount": 21,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "lunge",
+          "patterns": [
+            "lunge"
+          ],
+          "planes": [
+            "sagittal"
+          ],
+          "support": "bench",
+          "laterality": "unilateral",
+          "focus": [
+            "quads",
+            "glutes"
+          ],
+          "bench": "flat",
+          "jointAction": "Front hip and knee flexion then extension with rear hip extension",
+          "setupCue": "Rear foot on bench, front foot forward, vest snug, torso upright",
+          "executionCue": "Lower front thigh toward parallel, keep front knee over toes, drive up through front foot",
+          "commonMistake": "Front knee caving inward or torso leaning too far forward",
+          "stabilizers": [
+            "abs",
+            "calves",
+            "lowerBack"
+          ]
+        },
+        "unresolved": [
+          "demands",
+          "preparation",
+          "progression"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Nordic Hamstring Curl",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 80,
+      "requiredAccessoryEquipmentIds": [
+        "ef01a523-f4f3-4aa9-8e85-68fc08b73a49"
+      ],
+      "muscleGroups": [
+        "BACK_HAMSTRING"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_GLUTEAL",
+        "BACK_CALVES"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "d46558c6-0cce-543f-ae80-faf0e945795c",
+      "planningProfile": {
+        "version": 1,
+        "binding": "2943ea68fa33cfcc30206b4669fe2fd9527964b979070eb7aa18e06107a15aef",
+        "derived": {
+          "name": "Weighted Nordic Hamstring Curl",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "hamstrings"
+            ],
+            "secondary": [
+              "calves",
+              "glutes"
+            ]
+          },
+          "implement": "Weight Vest",
+          "accessories": [
+            "Nordic Curl Setup"
+          ],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 20.0,
+            "selectableCount": 21,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "isolation",
+          "planes": [
+            "sagittal"
+          ],
+          "support": "kneeling_supported",
+          "laterality": "bilateral",
+          "focus": [
+            "hamstrings"
+          ],
+          "jointAction": "Knee flexion and extension with hip held extended",
+          "setupCue": "Kneel with ankles secured, vest snug, hips extended and torso straight",
+          "commonMistake": "Hinging at hips or dropping quickly without controlling the descent",
+          "executionCue": "Lower torso slowly under control, then pull back up using hamstrings while keeping hips extended",
+          "stabilizers": [
+            "abs",
+            "lowerBack"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "patterns",
+          "preparation",
+          "progression"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Pull-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 95,
+      "requiredAccessoryEquipmentIds": [
+        "49405aae-8e6d-4364-8bd5-cb551fb97631"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK",
+        "BACK_LOWER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS",
+        "FRONT_BICEPS",
+        "FRONT_FOREARM"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "312de29d-cefe-5184-907c-c32c690be5c9",
+      "planningProfile": {
+        "version": 1,
+        "binding": "95adf1f603c445be782d69bb7edf4f87c1e9bade6cf80ee9e6d2d5bc5a79855d",
+        "derived": {
+          "name": "Weighted Pull-Up",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "back",
+              "lowerBack"
+            ],
+            "secondary": [
+              "biceps",
+              "forearms",
+              "shoulders"
+            ]
+          },
+          "implement": "Weight Vest",
+          "accessories": [
+            "Pull-Up Station"
+          ],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 20.0,
+            "selectableCount": 21,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "vertical pull",
+          "patterns": [
+            "vertical_pull"
+          ],
+          "support": "suspended",
+          "laterality": "bilateral",
+          "preparation": "hanging",
+          "jointAction": "Shoulder extension and adduction with elbow flexion, lifting the body toward the bar.",
+          "setupCue": "Hang from the pull-up station with a secure grip and the weight vest fitted close to the torso.",
+          "executionCue": "Drive elbows down and back, pull chest toward the bar, then lower under control.",
+          "commonMistake": "Using momentum or shrugging shoulders instead of initiating the pull with the back.",
+          "stabilizers": [
+            "abs"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "focus",
+          "planes",
+          "progression"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Ring Dip",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 90,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST",
+        "FRONT_TRICEPS"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS"
+      ],
+      "exerciseCategory": "HEAVY_COMPOUND",
+      "id": "5d3e81a4-4798-5ef4-9fde-2c0a7e37db1a",
+      "planningProfile": {
+        "version": 1,
+        "binding": "40776a9760cb0fdf76eeebfebedd142a78dcd70a8ca42dcb91077f8b7d838e57",
+        "derived": {
+          "name": "Weighted Ring Dip",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "chest",
+              "triceps"
+            ],
+            "secondary": [
+              "shoulders"
+            ]
+          },
+          "implement": "Weight Vest",
+          "accessories": [
+            "Rings"
+          ],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 20.0,
+            "selectableCount": 21,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "vertical press",
+          "patterns": [
+            "vertical_press"
+          ],
+          "support": "suspended",
+          "laterality": "bilateral",
+          "preparation": "hanging",
+          "setupCue": "Support on the rings with arms locked and the weight vest secure before lowering.",
+          "executionCue": "Lower with control until elbows are bent, then press through the palms to lock out.",
+          "commonMistake": "Letting shoulders roll forward or flaring elbows excessively during the press.",
+          "stabilizers": [
+            "abs"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "focus",
+          "jointAction",
+          "planes",
+          "progression"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Ring Push-Up",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 75,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "muscleGroups": [
+        "FRONT_CHEST"
+      ],
+      "secondaryMuscleGroups": [
+        "FRONT_DELTOIDS",
+        "FRONT_TRICEPS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "df6434d6-2702-57f9-ab49-996723509ef5",
+      "planningProfile": {
+        "version": 1,
+        "binding": "f5d2ea7526b6cec9f37129f1bfa950ec057994c69c9eb6cbf274561e4379eab8",
+        "derived": {
+          "name": "Weighted Ring Push-Up",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "chest"
+            ],
+            "secondary": [
+              "shoulders",
+              "triceps"
+            ]
+          },
+          "implement": "Weight Vest",
+          "accessories": [
+            "Rings"
+          ],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 20.0,
+            "selectableCount": 21,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "horizontal press",
+          "patterns": [
+            "horizontal_press"
+          ],
+          "support": "suspended",
+          "laterality": "bilateral",
+          "preparation": "floor",
+          "progression": [
+            "load",
+            "reps",
+            "leverage",
+            "range_of_motion",
+            "assistance"
+          ],
+          "jointAction": "Shoulder horizontal adduction with elbow extension, pressing the body away from the rings.",
+          "setupCue": "Set the rings low, place hands on them, and brace the body in a rigid plank with the vest secure.",
+          "executionCue": "Lower chest between the rings with elbows tracking back, then press to full support.",
+          "commonMistake": "Sagging the hips or letting the rings drift wide, reducing control and chest tension.",
+          "stabilizers": [
+            "abs"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "focus",
+          "planes"
+        ],
+        "review": "independent_pass"
+      }
+    },
+    {
+      "name": "Weighted Ring Row",
+      "exerciseType": "BODY_WEIGHT",
+      "equipmentId": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "bodyWeightPercentage": 80,
+      "requiredAccessoryEquipmentIds": [
+        "860fedac-30a1-40fa-bfff-269484fa246b"
+      ],
+      "muscleGroups": [
+        "BACK_UPPER_BACK"
+      ],
+      "secondaryMuscleGroups": [
+        "BACK_DELTOIDS",
+        "FRONT_BICEPS",
+        "BACK_TRAPEZIUS"
+      ],
+      "exerciseCategory": "MODERATE_COMPOUND",
+      "id": "35f08846-7302-593c-8476-ff49974aea6b",
+      "planningProfile": {
+        "version": 1,
+        "binding": "35fde31551b99d5cf7902168dc1ac6dc92d4a4457d76e0ffb36b11393dba757d",
+        "derived": {
+          "name": "Weighted Ring Row",
+          "type": "BODY_WEIGHT",
+          "muscles": {
+            "primary": [
+              "back"
+            ],
+            "secondary": [
+              "biceps",
+              "shoulders",
+              "traps"
+            ]
+          },
+          "implement": "Weight Vest",
+          "accessories": [
+            "Rings"
+          ],
+          "selectableLoad": {
+            "minKg": 0.0,
+            "maxKg": 20.0,
+            "selectableCount": 21,
+            "accounting": "equipment_total"
+          }
+        },
+        "sourced": {},
+        "inferred": {
+          "family": "horizontal row",
+          "patterns": [
+            "row"
+          ],
+          "support": "suspended",
+          "laterality": "bilateral",
+          "preparation": "hanging",
+          "jointAction": "Shoulder extension and horizontal abduction with elbow flexion, pulling the chest toward the rings.",
+          "setupCue": "Grip the rings with body extended and heels supported, weight vest secure and trunk braced.",
+          "executionCue": "Retract shoulder blades and pull elbows back until chest nears the rings, then lower slowly.",
+          "commonMistake": "Hunching shoulders or using hip bounce instead of pulling with the back.",
+          "stabilizers": [
+            "abs",
+            "forearms"
+          ]
+        },
+        "unresolved": [
+          "bench",
+          "demands",
+          "focus",
+          "planes",
+          "progression"
+        ],
+        "review": "independent_pass"
+      }
+    }
+  ],
+  "exerciseMovements": [],
+  "equipments": [
+    {
+      "id": "a247d19d-e625-4c84-af6a-f643bb1d076c",
+      "type": "BARBELL",
+      "name": "Barbell",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        }
+      ],
+      "barWeight": 10.0,
+      "sleeveLength": 270,
+      "capabilities": [
+        "LOADABLE_BAR",
+        "LOADABLE_PLATES"
+      ]
+    },
+    {
+      "id": "fcecd1f6-25e1-4d8b-a3d1-58cdffd6b86c",
+      "type": "DUMBBELLS",
+      "name": "Dumbbell Pair",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "e95fb928-2fc9-49b3-8dc9-2c60f5f48cd0",
+      "type": "WEIGHTVEST",
+      "name": "Weight Vest",
+      "availableWeights": [
+        {
+          "weight": 1.0
+        },
+        {
+          "weight": 2.0
+        },
+        {
+          "weight": 3.0
+        },
+        {
+          "weight": 4.0
+        },
+        {
+          "weight": 5.0
+        },
+        {
+          "weight": 6.0
+        },
+        {
+          "weight": 7.0
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.0
+        },
+        {
+          "weight": 12.0
+        },
+        {
+          "weight": 13.0
+        },
+        {
+          "weight": 14.0
+        },
+        {
+          "weight": 15.0
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 17.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 19.0
+        },
+        {
+          "weight": 20.0
+        }
+      ]
+    },
+    {
+      "id": "653678c3-70bf-4425-b6b7-14bf6b752c87",
+      "type": "PLATELOADEDCABLE",
+      "name": "Cable",
+      "availablePlates": [
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 33.0,
+          "weight": 10.0
+        },
+        {
+          "thickness": 42.0,
+          "weight": 20.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 25.0,
+          "weight": 5.0
+        },
+        {
+          "thickness": 10.0,
+          "weight": 0.25
+        },
+        {
+          "thickness": 15.0,
+          "weight": 0.5
+        },
+        {
+          "thickness": 16.0,
+          "weight": 1.0
+        },
+        {
+          "thickness": 20.0,
+          "weight": 1.25
+        },
+        {
+          "thickness": 20.0,
+          "weight": 2.5
+        }
+      ],
+      "sleeveLength": 170,
+      "capabilities": [
+        "LOADABLE_PLATES",
+        "ADJUSTABLE_PULLEY",
+        "HIGH_PULLEY",
+        "ROPE_ATTACHMENT",
+        "SINGLE_HANDLE_ATTACHMENT"
+      ]
+    },
+    {
+      "id": "f145a180-eaae-4fe1-b7b4-5527ec8adb04",
+      "type": "DUMBBELL",
+      "name": "Dumbbell",
+      "maxExtraWeightsPerLoadingPoint": 1,
+      "extraWeights": [
+        {
+          "weight": 0.25
+        },
+        {
+          "weight": 0.5
+        },
+        {
+          "weight": 1.0
+        }
+      ],
+      "dumbbells": [
+        {
+          "weight": 2.5
+        },
+        {
+          "weight": 3.5
+        },
+        {
+          "weight": 4.5
+        },
+        {
+          "weight": 5.5
+        },
+        {
+          "weight": 6.5
+        },
+        {
+          "weight": 8.0
+        },
+        {
+          "weight": 9.0
+        },
+        {
+          "weight": 10.0
+        },
+        {
+          "weight": 11.5
+        },
+        {
+          "weight": 13.5
+        },
+        {
+          "weight": 16.0
+        },
+        {
+          "weight": 18.0
+        },
+        {
+          "weight": 20.5
+        },
+        {
+          "weight": 22.5
+        },
+        {
+          "weight": 24.0
+        }
+      ]
+    },
+    {
+      "id": "567028fe-e672-41af-bc6d-bb1fc3089d10",
+      "type": "CARDIO_MACHINE",
+      "name": "Spin Bike",
+      "capabilities": [
+        "CARDIO_STATIONARY"
+      ]
+    }
+  ],
+  "accessoryEquipments": [
+    {
+      "id": "ef01a523-f4f3-4aa9-8e85-68fc08b73a49",
+      "type": "ACCESSORY",
+      "name": "Nordic Curl Setup",
+      "capabilities": [
+        "NORDIC_CURL_SUPPORT"
+      ]
+    },
+    {
+      "id": "0150cff2-cce4-4c45-8d8a-631f915b80fe",
+      "type": "ACCESSORY",
+      "name": "Ab Wheel",
+      "capabilities": [
+        "CORE_ROLLER"
+      ]
+    },
+    {
+      "id": "49405aae-8e6d-4364-8bd5-cb551fb97631",
+      "type": "ACCESSORY",
+      "name": "Pull-Up Station",
+      "capabilities": [
+        "PULL_UP_BAR"
+      ]
+    },
+    {
+      "id": "860fedac-30a1-40fa-bfff-269484fa246b",
+      "type": "ACCESSORY",
+      "name": "Rings",
+      "capabilities": [
+        "GYMNASTIC_RINGS"
+      ]
+    },
+    {
+      "id": "e3f0e0ee-3433-4435-bed9-c926e23a8468",
+      "type": "ACCESSORY",
+      "name": "Adjustable Bench",
+      "capabilities": [
+        "ADJUSTABLE_BENCH",
+        "BENCH",
+        "INCLINE_BENCH",
+        "FLAT_BENCH"
+      ]
+    },
+    {
+      "id": "31159650-e64d-47ba-95b3-a63ce301dbac",
+      "type": "ACCESSORY",
+      "name": "Squat Rack",
+      "capabilities": [
+        "RACKED_BAR_SUPPORT"
+      ]
+    }
+  ],
+  "generationFailures": [],
+  "semanticDiscards": [
+    "Dumbbell Biceps Curl: Instructions describe two dumbbells but the linked load is a single dumbbell.",
+    "Dumbbell Farmer Carry: Instructions describe two dumbbells but the linked load is a single dumbbell.",
+    "Dumbbell Renegade Row: Instructions describe two dumbbells but the linked load is a single dumbbell.",
+    "Dumbbell Thruster: Instructions describe two dumbbells but the linked load is a single dumbbell.",
+    "Incline Bench Press: executionCue not confirmed: Reject: load direction contradicts Weight Vest hardware. A weight vest loads the torso and cannot be pressed upward; no external load moves in shoulder flexion/adduction or elbow extension."
+  ],
+  "planningReview": {
+    "version": 1,
+    "conflicts": []
+  }
+}
