@@ -1,12 +1,21 @@
 # Motion v2 replacement plan
 
-Updated 2026-12-22 · Branch `motion-v2-rewrite`, last commit `5ba044f4e`, later work uncommitted · **V2 is opt-in and is not a replacement. Legacy stays the default.**
+Updated 2026-12-28 · **V2 is the default generator; `MWA_MOTION_ENGINE=legacy` switches back.** The dated sections below keep their original wording.
 
-Current status for every session. Details and cutover conditions are in [replacement.md](replacement.md). History is in the [roadmap](../exercise_motion_roadmap.md) and [pair receipt](technique_evidence.json).
+Current status for every session. Details, what stays on legacy and what is open are in [replacement.md](replacement.md). History is in the [roadmap](../exercise_motion_roadmap.md) and [pair receipt](technique_evidence.json).
+
+## Default switch (2026-12-28)
+
+- Both launchers and the adapter use v2 by default. generate-plan drafts and approves missing definitions, or takes a plan's `movementDefinition`, and writes the progress files and incremental package.
+- Fixed on the way: the legacy workout-plan launcher could not start since the 2026-12-21 refactor (policy constants read from the wrong file); the bake launcher's default arguments sent every adapter request to legacy.
+- Drafting: state sentences that were position names are now rejected, a barbell is held by the hands and carried in them when lying, self-contacts are dropped, and the prompt limits seated positions to a seat. Redrafted with the model: squat, pull-up, row, bench and good morning had sentences and plausible positions; bench still lacks feet on the floor. Drafting inside generate-plan ran on lateral raise only.
+- Real legacy, one retained incline press job (copy): switch-back (`legacy`) and the per-exercise fallback (`--retained-only` path) both ran legacy to its own revalidation gate, which refused the copied selection (`retained_selection_artifacts_missing`). No discovery, reconstruction or new movement was run.
+- Not run: a whole plan through the new launcher; a plan with both v2 and legacy movements from real runs; the adapter by default on real inputs; MCP worker with v2; device playback.
+- Checks: `tests/motion_v2` 1 failure that predates this change (`render/equipment.py` imports physics). The launcher test files fail the same tests before and after; `test_shared_llama_server.py` hangs both ways and `test_warm_worker_retention.py` cannot import; `test_exercise_motion_pkg.py` was not run.
 
 ## Standing rules
 
-- Goal: a demonstrably safe replacement. Keep v2 opt-in and legacy executable as reference and fallback until the evidence exists.
+- Goal: a demonstrably safe replacement. V2 is the default; keep legacy executable as fallback and switch-back.
 - No commit, deletion, push or publish without authorization.
 - Fix root causes, backed by a measurement or controlled replay. Never hardcode exercises or relax gates silently.
 - Movements are best attempts at the core of the exercise, with deliberate polishing, not exact copies of the video.

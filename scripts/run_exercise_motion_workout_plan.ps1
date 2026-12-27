@@ -241,40 +241,54 @@ if ($IsLinux -and (Test-Path "$env:XDG_RUNTIME_DIR/systemd/private") -and
     exit $LASTEXITCODE
 }
 
-# Opt-in v2 engine (generate-plan). Exercises it rejects or blocks go to legacy one by one and share one
-# package. A request it cannot serve at all continues below with legacy and the original parameters.
-if ($env:MWA_MOTION_ENGINE -eq 'v2') {
-    $v2Parameters = @("WorkoutPlanJson", "WorkspaceRoot", "MobilePackageOutputJson", "OnlyExerciseName",
-        "PythonCommand", "LlamaCppBaseUrl", "SpeedProfile")
+# v2 (generate-plan) is the default engine; MWA_MOTION_ENGINE=legacy switches back. Exercises v2 rejects or
+# blocks go to legacy one by one and share one package. A request v2 cannot serve at all continues below with
+# legacy and the original parameters.
+if ($env:MWA_MOTION_ENGINE -and $env:MWA_MOTION_ENGINE -notin @("v2", "legacy")) {
+    throw "Unknown MWA_MOTION_ENGINE value '$($env:MWA_MOTION_ENGINE)'; use v2 or legacy."
+}
+if ($env:MWA_MOTION_ENGINE -ne 'legacy') {
+    # AllowDirtyWorktree, SpeedProfile and the progress log settings tune legacy only; v2 always resumes.
+    $v2Parameters = @("WorkoutPlanJson", "WorkspaceRoot", "MobilePackageOutputJson",
+        "IncrementalMobilePackageOutputJson", "OnlyExerciseName", "OnlyExerciseId", "OnlyExerciseSlug",
+        "InvocationRunId", "ReuseExistingSelected", "RetainedSelectionsOnly", "PythonCommand", "LlamaCppBaseUrl",
+        "SpeedProfile", "AllowDirtyWorktree", "ProgressIntervalSeconds", "DetailedProgressLogs")
+    if ($RetainedSelectionsOnly) { $v2Parameters += "RequireReconstructionCache" }
     $v2Unsupported = @($PSBoundParameters.Keys | Where-Object { $_ -notin $v2Parameters } | Sort-Object)
     if ($v2Unsupported.Count -gt 0) {
         Write-Host "v2 not used, running legacy: no v2 equivalent for $($v2Unsupported -join ', ')"
-    } elseif ([string]::IsNullOrWhiteSpace($env:MWA_MOTION_CONTRACTS_DIR)) {
-        Write-Host "v2 not used, running legacy: MWA_MOTION_CONTRACTS_DIR (approved contracts) is not set"
     } else {
         $v2Root = Split-Path -Parent $PSScriptRoot
         $v2Path = { param($path) $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($path) }
         $v2Python = if ($PythonCommand) { $PythonCommand } elseif ($env:EXERCISE_MOTION_PYTHON) { $env:EXERCISE_MOTION_PYTHON } `
             elseif ($IsLinux) { Join-Path $v2Root ".venv-linux/bin/python" } else { "python" }
-        $v2Out = Join-Path (& $v2Path $WorkspaceRoot) "v2"
-        $v2Args = @("-m", "exercise_motion_v2.orchestrate", "generate-plan", "--plan", (& $v2Path $WorkoutPlanJson),
-            "--contracts-dir", (& $v2Path $env:MWA_MOTION_CONTRACTS_DIR), "--discover", "--out-dir", $v2Out)
-        foreach ($map in @(@("--video-map", $env:MWA_MOTION_VIDEO_MAP), @("--accessory-map", $env:MWA_MOTION_ACCESSORY_MAP),
-                @("--acting-side-map", $env:MWA_MOTION_ACTING_SIDE_MAP))) {
+        $v2Workspace = & $v2Path $WorkspaceRoot
+        $v2Out = Join-Path $v2Workspace "v2"
+        $v2Plan = & $v2Path $WorkoutPlanJson
+        $v2RunId = if ($InvocationRunId) { $InvocationRunId } else { [guid]::NewGuid().ToString() }
+        $v2Only = @()
+        foreach ($value in @($OnlyExerciseName) + @($OnlyExerciseId) + @($OnlyExerciseSlug)) {
+            if ($value) { $v2Only += @("--only", $value) }
+        }
+        $v2Args = @("-m", "exercise_motion_v2.orchestrate", "generate-plan", "--plan", $v2Plan,
+            "--discover", "--out-dir", $v2Out, "--report-dir", $v2Workspace, "--run-id", $v2RunId) + $v2Only
+        foreach ($map in @(@("--contracts-dir", $env:MWA_MOTION_CONTRACTS_DIR), @("--video-map", $env:MWA_MOTION_VIDEO_MAP),
+                @("--accessory-map", $env:MWA_MOTION_ACCESSORY_MAP), @("--acting-side-map", $env:MWA_MOTION_ACTING_SIDE_MAP))) {
             if ($map[1]) { $v2Args += @($map[0], (& $v2Path $map[1])) }
         }
-        foreach ($name in $OnlyExerciseName) { $v2Args += @("--only", $name) }
+        $v2Incremental = if ($IncrementalMobilePackageOutputJson) { & $v2Path $IncrementalMobilePackageOutputJson } else { $null }
+        if ($v2Incremental) { $v2Args += @("--incremental-package", $v2Incremental) }
+        if ($RetainedSelectionsOnly) { $v2Args += "--retained-only" }
         if ($PSBoundParameters.ContainsKey("LlamaCppBaseUrl")) { $v2Args += @("--llama-url", $LlamaCppBaseUrl) }
         $v2Package = if ($MobilePackageOutputJson) { & $v2Path $MobilePackageOutputJson } else { $null }
+        $v2Status = Join-Path $v2Out "plan_status.json"
         Push-Location $v2Root
         try { & $v2Python @v2Args; $v2Exit = $LASTEXITCODE } finally { Pop-Location }
         if ($v2Exit -in @(75, 130)) { exit $v2Exit }
-        $v2Status = Join-Path $v2Out "plan_status.json"
         if ($v2Exit -in @(0, 1) -and (Test-Path -LiteralPath $v2Status)) {
             # Fallback is per exercise: accepted v2 movements are kept and legacy runs only for the rest.
             $v2Merge = @("-m", "exercise_motion_v2.orchestrate.plan_merge")
-            $v2Selection = @("--plan", (& $v2Path $WorkoutPlanJson), "--status", $v2Status)
-            foreach ($name in $OnlyExerciseName) { $v2Selection += @("--only", $name) }
+            $v2Selection = @("--plan", $v2Plan, "--status", $v2Status) + $v2Only
             Push-Location $v2Root
             try {
                 $v2Pending = @(& $v2Python @v2Merge pending @v2Selection | Where-Object { $_ })
@@ -289,18 +303,28 @@ if ($env:MWA_MOTION_ENGINE -eq 'v2') {
                     Write-Host "Running legacy for: $($v2Pending -join ', ')"
                     $legacyParameters = @{}
                     foreach ($pair in $PSBoundParameters.GetEnumerator()) { $legacyParameters[$pair.Key] = $pair.Value }
-                    $legacyParameters.Remove("MobilePackageOutputJson")
+                    foreach ($name in @("MobilePackageOutputJson", "OnlyExerciseId", "OnlyExerciseSlug")) {
+                        $legacyParameters.Remove($name)
+                    }
                     $legacyParameters["OnlyExerciseName"] = [string[]]$v2Pending
                     $legacyParameters["IncrementalMobilePackageOutputJson"] = $v2Legacy
-                    $env:MWA_MOTION_ENGINE = $null
+                    $legacyParameters["InvocationRunId"] = $v2RunId
+                    $v2Engine = $env:MWA_MOTION_ENGINE
+                    $env:MWA_MOTION_ENGINE = 'legacy'
                     try { & $PSCommandPath @legacyParameters; $legacyExit = $LASTEXITCODE }
-                    catch { Write-Warning "legacy did not finish every exercise: $($_.Exception.Message)" }
-                    finally { $env:MWA_MOTION_ENGINE = 'v2' }
+                    catch {
+                        $legacyExit = 1
+                        Write-Warning "legacy did not finish every exercise: $($_.Exception.Message)"
+                    } finally { $env:MWA_MOTION_ENGINE = $v2Engine }
                 }
                 $v2Merged = Join-Path $v2Out "workout_plan_with_movements.json"
+                $v2MergeArgs = @("--legacy", $v2Legacy, "--out", $v2Merged, "--report-dir", $v2Workspace,
+                    "--run-id", $v2RunId, "--legacy-exit", "$legacyExit")
+                if ($v2Incremental) { $v2MergeArgs += @("--incremental-package", $v2Incremental) }
+                Remove-Item -LiteralPath $v2Merged -Force -ErrorAction SilentlyContinue
                 Push-Location $v2Root
                 try {
-                    & $v2Python @v2Merge merge @v2Selection --legacy $v2Legacy --out $v2Merged
+                    & $v2Python @v2Merge merge @v2Selection @v2MergeArgs
                     $v2MergeExit = $LASTEXITCODE
                 } finally { Pop-Location }
                 if ($v2Package -and (Test-Path -LiteralPath $v2Merged)) {
@@ -352,9 +376,9 @@ if ($IsLinux -and $LlamaCppBackend -eq "gpu" -and -not $SkipVisionRanking -and
 
 . (Join-Path $PSScriptRoot "motion_validation_policy.ps1")
 $SelectionValidationPolicyVersion = Get-MotionSelectionValidationPolicyVersion
-$SourceSelectionPolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'SOURCE_SELECTION_POLICY_VERSION'
-$ExactSourcePhaseValidationPolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION'
-$SourceSelectionClearancePolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'SOURCE_SELECTION_CLEARANCE_POLICY_VERSION'
+$SourceSelectionPolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'SOURCE_SELECTION_POLICY_VERSION' -Module 'source_validation/source_metrics.py'
+$ExactSourcePhaseValidationPolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'EXACT_SOURCE_PHASE_VALIDATION_POLICY_VERSION' -Module 'contracts/phase_receipt.py'
+$SourceSelectionClearancePolicyVersion = Get-MotionPythonValidationPolicyConstant -Name 'SOURCE_SELECTION_CLEARANCE_POLICY_VERSION' -Module 'source_validation/source_metrics.py'
 $RetainedSelectedRevalidationVersion = Get-MotionRetainedSelectedRevalidationVersion
 $StagedWaveAmbiguousRecoveryExitCode = 76
 $StagedWaveAmbiguousRecoveryStatus = "ambiguous_recovery"

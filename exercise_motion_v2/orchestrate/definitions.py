@@ -52,6 +52,11 @@ def draft_contract(exercise: dict, client: JsonModel) -> dict:
             error = exc
     else:
         raise definition.DefinitionError(f"no usable draft: {error}")
+    return critiqued(contract, client)
+
+
+def critiqued(contract: dict, client: JsonModel) -> dict:
+    """``contract`` with the contradiction critic's patches, unless they would make it inconsistent."""
     patched, applied = critique(contract, client, DRAFT_TIMEOUT_S)
     if not applied:
         return contract

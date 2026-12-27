@@ -191,8 +191,11 @@ def draft_prompt(exercise: Mapping) -> str:
             "different targets of the same part separately. Never say left or right. completionMode 'return_to_start' when a repetition ends where it began, "
             "'stable_hold' for a static hold such as an isometric position.\n"
             "startPosition/endPosition are the body position at the start and end of the demonstration; for a "
-            "hold both are the held position, not how it is entered. Use seated for an upright torso and seated_hinged "
-            "for a forward lean from the hips, even if the torso stays still. definingAction is one or two short complete "
+            "hold both are the held position, not how it is entered. The seated positions are only for a body whose "
+            "weight rests on a seat: seated for an upright torso, seated_hinged for a forward lean from the hips. A "
+            "forward lean on the feet is standing_hinged, and a body carried by the hands from above is hanging. "
+            "validStartState and validEndState are each a sentence describing the posture in words, never a "
+            "position name. definingAction is one or two short complete "
             "sentences under 220 characters that never describe the same limb two ways. planCues, when given, are the "
             "plan's own instructions for this exercise: every choice must agree with them.\n"
             + (BAR_PROMPT if _uses_barbell(exercise["primaryEquipment"]) else "")
@@ -230,6 +233,9 @@ def _checked(reply: Mapping, barbell: bool, cable: bool = False, pair: bool = Fa
         out[key] = _sentence(key, reply.get(key))
     if not out["definingAction"].endswith((".", "!", "?")):
         raise DefinitionError("definingAction is cut off: write shorter complete sentences ending with a period")
+    for key in ("validStartState", "validEndState"):
+        if " " not in out[key]:
+            raise DefinitionError(f"{key} must be a sentence describing the posture, not the name '{out[key]}'")
     phases = reply.get("requiredPhases")
     if not isinstance(phases, list) or not 1 <= len(phases) <= MAX_PHASES:
         raise DefinitionError("requiredPhases must list 1 to 8 phases")
@@ -239,7 +245,8 @@ def _checked(reply: Mapping, barbell: bool, cable: bool = False, pair: bool = Fa
             not isinstance(row, Mapping) or set(row) != set(CONTACT_FIELDS)
             or any(row[k] not in allowed for k, allowed in CONTACT_FIELDS.items()) for row in rows):
         raise DefinitionError(f"contacts must be a list of at most {MAX_CONTACTS} rows of {tuple(CONTACT_FIELDS)}")
-    out["contacts"] = [dict(row) for row in {tuple(sorted(row.items())): row for row in rows}.values()]
+    out["contacts"] = [dict(row) for row in {tuple(sorted(row.items())): row for row in rows}.values()
+                       if not _self_contact(row)]
     for key in ("primaryMovingRegions", "referenceRegions"):
         values = reply.get(key, [])  # not asked: measured from the selected cut (movement.py)
         if not isinstance(values, list) or any(v not in REGIONS for v in values):
@@ -254,6 +261,10 @@ def _checked(reply: Mapping, barbell: bool, cable: bool = False, pair: bool = Fa
             raise DefinitionError(f"{key} must choose every pose constraint")
         out[key] = _pose(position, pose)
     start, end = reply["startPosition"], reply["endPosition"]
+    if barbell and reply.get("barPosition") != "other" and not any(
+            row["part"] == "hand" and row["on"] == "bar" for row in out["contacts"]):  # a barbell is held
+        out["contacts"].append({"part": "hand", "count": "both", "on": "bar", "onBodyPart": "none",
+                                "role": "grips", "when": "throughout"})
     if barbell or pair or (cable and reply.get("cableHandle") == "single"):  # hands holding the load cannot also carry the body
         out["contacts"] = [row for row in out["contacts"] if not (row["part"] == "hand" and row["role"] == "bears"
                                                                  and row["on"] in ("floor", "body"))]
@@ -265,6 +276,8 @@ def _checked(reply: Mapping, barbell: bool, cable: bool = False, pair: bool = Fa
         if reply.get("barPosition") not in BAR_POSITIONS:
             raise DefinitionError(f"barPosition must be one of {BAR_POSITIONS}, got {reply.get('barPosition')!r}")
         out["barPosition"] = reply["barPosition"]
+        if out["barPosition"] != "other" and {start, end} & {"lying_on_back", "lying_inclined"}:
+            out["barPosition"] = "in_hands"  # a lying body cannot carry the bar on its shoulders
     for key, allowed in CABLE_CHOICES.items() if cable else ():
         if key == "cableHandle" and key not in reply:  # definitions approved before it was asked
             continue
@@ -277,6 +290,12 @@ def _checked(reply: Mapping, barbell: bool, cable: bool = False, pair: bool = Fa
                 raise DefinitionError(f"{key} must be one of {allowed}, got {reply[key]!r}")
             out[key] = reply[key]
     return out
+
+
+def _self_contact(row: Mapping) -> bool:
+    """A part resting on nothing but itself: it says nothing about what touches what."""
+    return row["on"] == "body" and (row["onBodyPart"] == "none"
+                                    or (row["onBodyPart"] == row["part"] and row["count"] == "both"))
 
 
 def _pose(position: str, chosen: Mapping) -> dict:

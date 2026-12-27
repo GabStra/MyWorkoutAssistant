@@ -1,9 +1,12 @@
 function Get-MotionPythonValidationPolicyConstant {
-    param([Parameter(Mandatory = $true)][string]$Name)
+    param(
+        [Parameter(Mandatory = $true)][string]$Name,
+        [string]$Module = 'orchestration/bake_and_rank.py'  # the package file that assigns the constant
+    )
 
     # Read authoritative validator constants without importing its heavy
     # Python dependencies or keeping manually synchronized copies.
-    $validatorPath = Join-Path $PSScriptRoot '..\exercise_motion_pkg\orchestration\bake_and_rank.py'
+    $validatorPath = Join-Path (Join-Path $PSScriptRoot '../exercise_motion_pkg') $Module
     $validatorSource = Get-Content -LiteralPath $validatorPath -Raw -ErrorAction Stop
     $versionMatches = [regex]::Matches(
         $validatorSource,

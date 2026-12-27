@@ -262,7 +262,11 @@ def test_bake_adapter_forwards_the_untouched_arguments_when_v2_cannot_serve(tmp_
     assert reason in json.loads((tmp_path / "w" / bake_adapter.ADAPTER_RECEIPT).read_text())["fallbackReason"]
     monkeypatch.delenv(bake_adapter.ENGINE_ENV, raising=False)
     args.engine = None
-    assert bake_adapter.command(args) == 7 and len(calls) == 2
+    assert bake_adapter.command(args) == 7 and len(calls) == 2  # v2 is the default and still falls back
+    (tmp_path / "w" / bake_adapter.ADAPTER_RECEIPT).unlink()
+    monkeypatch.setenv(bake_adapter.ENGINE_ENV, "legacy")
+    assert bake_adapter.command(args) == 7 and len(calls) == 3
+    assert not (tmp_path / "w" / bake_adapter.ADAPTER_RECEIPT).exists()  # the switch-back runs no v2 code
 
 
 def test_generation_gaps_follow_supported_equipment():

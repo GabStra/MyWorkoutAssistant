@@ -1,6 +1,6 @@
 # Replacement and migration inventory
 
-Updated 2026-12-22. **V2 is not a replacement. Legacy stays the default. No legacy code is removed and zero replaced lines are claimed.** "Code" means a v2 owner exists, not parity. Measured results are in [progress.md](progress.md).
+Updated 2026-12-27. **V2 is the default movement generator; legacy is the per-exercise fallback and the switch-back. No legacy code is removed and zero replaced lines are claimed.** "Code" means a v2 owner exists, not parity. Measured results are in [progress.md](progress.md).
 
 ## Size
 
@@ -24,30 +24,40 @@ No v2 function exceeds 300 lines. The legacy package is unchanged in the working
 | Browser launch, baked frame capture, preview page | `render/legacy.py` |
 | GVHMR container scripts `gvhmr_inference.py`, `gvhmr_pkl_export.py` | `generate --bridge-dir` |
 
-## Opt-in adapter
+## Default and switch-back
+
+v2 is the default in `run_exercise_motion_workout_plan.ps1`, `run_exercise_motion_bake_and_rank.ps1` and the adapter. `MWA_MOTION_ENGINE=legacy` restores legacy behaviour with no file changes; the launchers refuse any other value than `v2` and `legacy`. The user judges quality by reviewing videos; the side-by-side and equal-timing cutover requirements were dropped (2026-12-27).
+
+## Bake-and-rank adapter
 
 `python -m exercise_motion_v2.orchestrate bake-and-rank [options] -- <legacy bake-and-rank arguments>`
 
 | Behaviour | Rule |
 |---|---|
-| Default and rollback | Legacy. v2 needs `--engine v2` or `MWA_MOTION_ENGINE=v2`; unset to roll back. |
-| Inputs | One exercise, approved `exerciseMotionContract` and `motionContext`, a prepared `v2Clip` per candidate. |
+| Engine | v2 unless `--engine legacy` or `MWA_MOTION_ENGINE=legacy`. |
+| Inputs | One exercise, approved `exerciseMotionContract` and `motionContext`, candidates with a `v2Clip` or a video path or id. |
 | Fallback | Unsupported flag, missing input, v2 error, rejection, failed review or low score runs legacy with the same arguments. Exit 75 and 130 pass through. |
 | Output | `<workspace>/v2/output`, `selection_manifest.json`, one backup of the legacy manifest, receipt `v2_adapter.json`. |
 
-`run_exercise_motion_bake_and_rank.ps1` calls the adapter when `MWA_MOTION_ENGINE=v2`; `run_exercise_motion_workout_plan.ps1` uses `generate-plan` instead (below); other launchers do not. The adapter builds `v2Clip` from legacy candidate files (one cached hammer curl run); real download, review, GVHMR and FECO through this route are unverified. Merge: `motion-v2-rewrite` is a fast-forward of `master`.
+The adapter builds `v2Clip` from legacy candidate files (one cached hammer curl run); real download, review, GVHMR and FECO through this route are unverified.
 
-## Opt-in workout-plan launcher
+## Workout-plan launcher
 
-`MWA_MOTION_ENGINE=v2` with `MWA_MOTION_CONTRACTS_DIR` (approved contracts) runs `generate-plan --discover` into `<WorkspaceRoot>/v2` and copies the package to `-MobilePackageOutputJson`. Optional maps: `MWA_MOTION_VIDEO_MAP`, `MWA_MOTION_ACCESSORY_MAP`, `MWA_MOTION_ACTING_SIDE_MAP`. Without the engine variable the launcher behaves as before. The adapter is not used here: the launcher's packaging requires legacy `artifactState` and review identity, which v2 does not produce.
+Runs `generate-plan --discover` into `<WorkspaceRoot>/v2`. No input from the user is needed.
 
-Served parameters: `WorkoutPlanJson`, `WorkspaceRoot`, `MobilePackageOutputJson`, `OnlyExerciseName`, `PythonCommand`, `LlamaCppBaseUrl`, `SpeedProfile` (ignored).
+Definitions, per exercise: a contract from `MWA_MOTION_CONTRACTS_DIR` when given; else drafted and approved automatically into `<WorkspaceRoot>/v2/definitions` (`orchestrate/contracts_draft.py`). A plan's own `movementDefinition` (the `draft_schema` reply) replaces the model draft under the same validation and critic; an invalid one is reported and drafted. An approved `motionContext.exerciseDefinition` in the plan wins over either. Optional maps: `MWA_MOTION_VIDEO_MAP`, `MWA_MOTION_ACCESSORY_MAP`, `MWA_MOTION_ACTING_SIDE_MAP`.
 
-Fallback is per exercise. Accepted v2 movements are kept; legacy runs once with `OnlyExerciseName` set to the rejected, blocked or failed ones, writing an incremental package so its successes survive another exercise's failure. `orchestrate/plan_merge.py` puts both in one package; legacy entries stay as legacy wrote them. If an exercise has no movement from either engine, the package is still written and the exit code is 1.
+Served parameters: `WorkoutPlanJson`, `WorkspaceRoot`, `MobilePackageOutputJson`, `IncrementalMobilePackageOutputJson`, `OnlyExerciseName`, `OnlyExerciseId`, `OnlyExerciseSlug` (v2 slug of the definition name), `InvocationRunId`, `ReuseExistingSelected` (v2 always resumes), `RetainedSelectionsOnly` (v2 generates nothing and packages what already passed; legacy handles the rest), `PythonCommand`, `LlamaCppBaseUrl`. Ignored by v2: `SpeedProfile`, `AllowDirtyWorktree`, `ProgressIntervalSeconds`, `DetailedProgressLogs`, `RequireReconstructionCache` with `RetainedSelectionsOnly`. These are the parameters of `workout_movement_jobs.py` (MCP).
 
-The whole request goes to legacy when any other parameter is given (equipment JSON, slug or id filters, exclusions, prepared candidates, definitions and source mappings, run identity, incremental package, model server, search and tuning settings), when contracts are not set, or when `generate-plan` produces no status file. Exit 75 and 130 pass through.
+Progress: `workout_motion_generation_checkpoint.json` and `_summary.json` in `WorkspaceRoot` with the run id, counts and one row per finished exercise; the incremental package is rewritten after each one. During the legacy fallback those two files hold legacy's rows only; they are combined when it ends.
 
-Not served by v2 on this path: waves and staged service, resume of legacy workspaces, progress and terminal summaries, per-exercise `selected` folders and preview pages, incremental mobile package. Checked with a stubbed v2 and legacy run (the merge is real and the app reader accepts its output); not with real legacy.
+Fallback is per exercise. Accepted v2 movements are kept; legacy runs once, in the same workspace, with `OnlyExerciseName` set to the rejected, blocked or failed ones. `orchestrate/plan_merge.py` puts both in one package; legacy entries stay as legacy wrote them. If an exercise has no movement from either engine, the package is still written and the exit code is 1. Legacy only generates for definitions approved in the plan, so for a plan without them the fallback reports them as needing definition review.
+
+### Still on legacy
+
+The whole request goes to legacy when any other parameter is given: `EquipmentJson`, `ApprovedExerciseDefinitionsJson`, `SourceReferenceMappingJson`, exclusions, prepared candidates, `LibraryRunId`, `InputIdentitySha256`, shared or tuned model server, waves and staged service, search, tuning and worker settings. So the library launcher, retry with exclusions, the retained-replay and speed harnesses stay on legacy. Also legacy: a plan without top-level `exerciseDefinitions`, or with two definitions of the same name slug. Per exercise: unsupported completion mode or equipment, unknown accessory geometry, a single dumbbell with no acting side. Exit 75 and 130 pass through.
+
+Not served by v2: per-exercise `selected` folders and preview pages, waves, resume of legacy discovery state for exercises v2 delivers.
 
 `physics-bundle` and `physics-sim`: no script or app calls them (only the legacy CLI and its README), so v2 needs no equivalent.
 
@@ -67,7 +77,7 @@ Not served by v2 on this path: waves and staged service, resume of legacy worksp
 
 ## Production entry points
 
-Except the two launchers above, all `scripts/run_exercise_motion_*.ps1`, `run_exercise_segment_detection.ps1`, `run_motion_wave_linux.py`, `workout_movement_jobs.py` and `build_workout_plan_movement_package.py` still use legacy only. `generate-plan` writes `movementRef` and backups the app reader accepts, but no multi-exercise run has been verified here.
+Except the two launchers above (and `run_workout_plan_motion_bake_and_rank.ps1`, which forwards to the first), all `scripts/run_exercise_motion_*.ps1`, `run_exercise_segment_detection.ps1`, `run_motion_wave_linux.py` and `build_workout_plan_movement_package.py` use legacy only. `movementId` is `exercise-motion:<definition id>`, as the legacy packager writes it.
 
 ## Capabilities not ported
 
@@ -75,15 +85,12 @@ Subject stitching and identity review, waves and source cursor, body-support hin
 
 FECO is CC BY-NC. The user states the project is non-commercial.
 
-## Cutover conditions
+## Open before legacy can be removed
 
-| # | Condition | State |
-|---|---|---|
-| 1 | App reader accepts every supported equipment family | Passes: dumbbell, barbell, rings, cable, plan. |
-| 2 | Tests pass | 269 of 269. |
-| 3 | No unexplained fidelity regression against legacy on equal exposures | Not met: hammer arms, RDL arms, incline legs, lateral feet. |
-| 4 | New video to accepted package for the plan's exercises | Two exercises on cached video. |
-| 5 | Visual review rejects deliberately wrong output | Not verified here. |
-| 6 | Equal cold and warm runs against legacy | Not done; legacy not rerun. |
-| 7 | Playback of v2 output on a device | Not done. |
-| 8 | Launchers behind the engine switch, rollback rehearsed against real legacy | Not done. |
+| Condition | State |
+|---|---|
+| App reader accepts every supported equipment family | Passes: dumbbell, barbell, rings, cable, plan. |
+| New video to accepted package for the plan's exercises | Not shown for a whole plan. |
+| Visual review rejects deliberately wrong output | Not verified here. |
+| Playback of v2 output on a device | Not done. |
+| Legacy switch-back and fallback rehearsed against real legacy | Partly: see [progress.md](progress.md). No movement was generated by legacy. |

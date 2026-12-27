@@ -1,4 +1,4 @@
-"""``python -m exercise_motion_v2.orchestrate`` -- opt-in; legacy launchers/defaults are untouched.
+"""``python -m exercise_motion_v2.orchestrate`` -- the default generator behind the two motion launchers.
 
   run    --clips-json F --stages pkg.mod:factory --cache-dir D --out-dir O [--legacy-fallback -- <legacy args>]
   review --payload P --three-module T --out-dir O

@@ -10,7 +10,8 @@ import json
 import sys
 from pathlib import Path
 
-from .plan import _read, _write, attach_movements
+from . import report
+from .plan import _read, _write, attach_movements, selected_definitions
 
 
 def accepted(definitions: list[dict], rows: dict) -> dict[str, dict]:
@@ -41,9 +42,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--legacy", type=Path)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--only", action="append", default=[])
+    parser.add_argument("--report-dir", type=Path, help="rewrite the progress files to cover both engines")
+    parser.add_argument("--run-id", default="")
+    parser.add_argument("--incremental-package", type=Path)
+    parser.add_argument("--legacy-exit", type=int, default=0)
     a = parser.parse_args(argv)
     plan, rows = _read(a.plan), _read(a.status)
-    definitions = [d for d in plan["exerciseDefinitions"] if not a.only or d["name"] in a.only]
+    definitions = selected_definitions(plan, a.only)
     done = accepted(definitions, rows)
     pending = [d for d in definitions if d["id"] not in done]
     if a.command == "pending":
@@ -53,6 +58,11 @@ def main(argv: list[str] | None = None) -> int:
     base = _read(a.legacy) if a.legacy and a.legacy.is_file() else plan
     enriched, attached = attach_movements(base, done, True)
     _write(a.out, enriched)
+    if a.incremental_package:
+        a.incremental_package.parent.mkdir(parents=True, exist_ok=True)
+        _write(a.incremental_package, enriched)
+    if a.report_dir:
+        report.combine(a.report_dir, a.run_id, definitions, rows, a.status.parent, set(done), a.legacy_exit)
     after = movement_hashes(enriched, {})
     missing = [d["name"] for d in pending if not after.get(d["id"], set()) - before.get(d["id"], set())]
     print(f"wrote {a.out}: {len(attached)} v2 movements, {len(pending) - len(missing)} legacy")
