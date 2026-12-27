@@ -204,6 +204,11 @@ def response_summary(evidence, previous):
     return dict(scope=scope, trends=trends, counts=dict(counts), repeated_limits=repeated)
 
 
+def attended(completed, expected):
+    """A block counts as complete at 80% of its planned sessions."""
+    return (completed or 0) * 5 >= expected * 4
+
+
 def recommend(feedback, evidence, expected):
     """Conservative policy, not a diagnosis. Missing records do not mean missed training."""
     trends = evidence.get('same_load_rep_trends', {})
@@ -212,7 +217,7 @@ def recommend(feedback, evidence, expected):
         return 'recover', 'High reported fatigue: propose a short lower-demand block.'
     if feedback.external_load == 'elevated':
         return 'maintain', 'Limit added demand while outside training is elevated.'
-    if count is None or count < expected:
+    if count is None or not attended(count, expected):
         return 'maintain', 'Incomplete or unmatched training evidence; do not infer a plateau.'
     response = evidence.get('response', {})
     if response.get('scope') == 'widespread_decline':
@@ -244,6 +249,16 @@ GUIDANCE = {
 }
 
 
+def hold_reduced_volume(review):
+    """Reasons to keep lower volume after recovery or taper. Unknown feedback is not one."""
+    evidence = review['evidence']
+    return (review['fatigue'] == 'high' or review['performance'] == 'declining'
+            or review['external_load'] == 'elevated'
+            or not attended(evidence['completed_sessions'], review['expected_sessions'])
+            or bool(evidence.get('response', {}).get('counts', {}).get('down'))
+            or bool(evidence.get('same_load_rep_trends', {}).get('down')))
+
+
 def next_block(plan):
     spec = plan['spec']
     last = plan['blocks'][-1] if plan['blocks'] else None
@@ -261,31 +276,36 @@ def next_block(plan):
                 mode, why = 'maintain', decision['reason']
     if (last and last['mode'] == 'recover' and decision['fatigue'] == 'normal'
             and decision['performance'] in ('stable', 'improving')
-            and decision['external_load'] != 'elevated'
-            and (decision['evidence']['completed_sessions'] or 0) >= decision['expected_sessions']
-            and not decision['evidence'].get('response', {}).get('counts', {}).get('down')
-            and not decision['evidence'].get('same_load_rep_trends', {}).get('down')
+            and not hold_reduced_volume(decision)
             and phase['mode'] not in ('recover', 'taper')):
         mode, why = phase['mode'], 'Return to the scheduled focus after a completed recovery block.'
     weeks = 1 if mode == 'recover' else spec['block_weeks']
     end = min(date.fromisoformat(phase['end']), start + timedelta(weeks=weeks) - timedelta(days=1))
-    normal = next((b for b in reversed(plan['blocks']) if b['mode'] not in ('recover', 'taper')), last)
+    normal = next((b for b in reversed(plan['blocks'])
+                   if b['mode'] not in ('recover', 'taper') and not b.get('reduced_volume')), last)
+    reduced = bool(last) and (last['mode'] in ('recover', 'taper') or bool(last.get('reduced_volume')))
+    resuming = reduced and mode not in ('recover', 'taper')
+    hold = resuming and hold_reduced_volume(decision)
+    if hold:
+        why += ' Keep the reduced volume for now.'
+    elif resuming and normal is not last:
+        why += ' Restore the volume from before the reduction.'
 
     def suggested(field):
         requested = phase.get(field)
         baseline = normal['prescription'][field] if normal else None
         if not baseline:
             return requested
-        if last['mode'] in ('recover', 'taper') and mode in ('recover', 'maintain', 'taper'):
+        if hold or (reduced and mode in ('recover', 'taper')):
             baseline = last['prescription'][field]
         elif mode in ('recover', 'taper'):
             baseline = max(1, round(spec['recovery_volume_percent'] * baseline / 100))
         if requested is None:
             return baseline
         # A planned increase is not automatic authority to override recovery feedback.
-        return min(requested, baseline) if mode in ('maintain', 'recover', 'taper') else requested
+        return min(requested, baseline) if hold or mode in ('maintain', 'recover', 'taper') else requested
 
-    return dict(number=len(plan['blocks'])+1, start=start.isoformat(), end=end.isoformat(), mode=mode,
+    block = dict(number=len(plan['blocks'])+1, start=start.isoformat(), end=end.isoformat(), mode=mode,
                 workload_priority=spec.get('workload_priority', 'balanced'),
                 external_sessions=spec.get('external_sessions', []),
                 external_load=last['review']['external_load'] if last else 'unknown',
@@ -293,6 +313,9 @@ def next_block(plan):
                 suggested_weekly_strength_sets=suggested('weekly_strength_sets'),
                 suggested_weekly_timed_seconds=suggested('weekly_timed_seconds'),
                 sessions_per_week=spec['sessions_per_week'])
+    if hold:
+        block['reduced_volume'] = True  # not a baseline for later blocks
+    return block
 
 
 def generation_request(plan):
@@ -342,7 +365,7 @@ def review_block(plan, prescription, feedback, backup=None):
         evidence['review_movements'] = [d['name'] for d in backup.get('WorkoutStore', {}).get('exerciseDefinitions', [])
                                         if d.get('name') and d.get('id') in limited]
     action, reason = recommend(feedback, evidence, expected)
-    complete = (evidence['completed_sessions'] or 0) >= expected
+    complete = attended(evidence['completed_sessions'], expected)
     evidence['dose_response'] = ('recovery_requested' if action == 'recover' else
         'uncertain' if not complete or not evidence.get('sets_per_completion') else
         'review' if feedback.performance == 'declining' or evidence['response']['counts'].get('down') else

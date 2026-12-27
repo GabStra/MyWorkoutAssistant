@@ -107,6 +107,40 @@ def test_version_and_date_scoped_evidence_and_no_unmatched_inference(isolated):
         server.generate_next_block(pid, 5)
 
 
+def reviewed_blocks(feedbacks):
+    """Run reviews over a 3-session, 60-set plan, following each proposed volume."""
+    s = spec(weeks=24, block_weeks=4, sessions_per_week=3)
+    plan = dict(spec=s.model_dump(mode='json'), roadmap=p.roadmap(s), blocks=[])
+    proposed = []
+    for feedback in feedbacks:
+        block = p.next_block(plan)
+        sets = block['suggested_weekly_strength_sets'] or 60
+        proposed.append((block['mode'], sets))
+        plan['active'] = block
+        rx = dict(sessions=[], frequency=3, weekly_strength_sets=sets, weekly_timed_seconds=0)
+        days = (date.fromisoformat(block['end']) - date.fromisoformat(block['start'])).days + 1
+        feedback = dict(feedback)
+        done = days * 3 // 7 - feedback.pop('missed', 0)
+        plan['blocks'].append(p.review_block(
+            plan, rx, p.Feedback(through=block['end'], completed_sessions=done, **feedback)))
+    return proposed + [(p.next_block(plan)['mode'], p.next_block(plan)['suggested_weekly_strength_sets'])]
+
+
+def test_volume_returns_after_recovery_unless_there_is_a_reason_to_hold():
+    tired = dict(fatigue='high')
+    assert reviewed_blocks([{}, tired, {}, {}])[2:] == [('recover', 42), ('maintain', 60), ('maintain', 60)]
+    for reason in (dict(performance='declining'), dict(external_load='elevated'), dict(missed=1)):
+        # Held while the reason lasts, across several blocks, then restored.
+        result = reviewed_blocks([{}, tired, reason, dict(external_load='elevated'), {}])
+        assert [sets for _, sets in result[2:]] == [42, 42, 42, 60], reason
+
+
+def test_eighty_percent_attendance_counts_as_complete():
+    improving = dict(fatigue='normal', performance='improving')
+    assert reviewed_blocks([improving, dict(improving, missed=2)])[-1][0] == 'develop'  # 10 of 12
+    assert reviewed_blocks([improving, dict(improving, missed=3)])[-1][0] == 'maintain'  # 9 of 12
+
+
 def test_missing_or_conflicting_feedback_does_not_increase_demand():
     for feedback, count in [(dict(external_load='elevated'), 6), (dict(performance='declining'), 6),
                             (dict(performance='improving'), 2)]:

@@ -100,7 +100,7 @@ def test_response_does_not_pool_changed_gear_or_count_one_movement_twice():
     old['response'] = response
     evidence['response'] = rolling.response_summary(new, old)
     assert rolling.recommend(feedback, evidence, 8)[0] == 'recover'
-    assert rolling.recommend(feedback, evidence, 9)[0] == 'maintain'
+    assert rolling.recommend(feedback, evidence, 11)[0] == 'maintain'  # 8 of 11 is below 80%
 
 
 def test_exact_user_change_replaces_only_automatic_membership_not_the_approved_limits():
