@@ -219,3 +219,50 @@ def drawn_checks(payload: Mapping) -> tuple[Check, ...]:
         checks += tuple(Check(name, gap >= 0., gap, 0., OWNER) for name, gap in
                         (("rack_body_clearance_m", athlete), ("rack_bar_clearance_m", implement)))
     return checks
+
+
+# the drawn parts that rest, for each region a definition may require on a support
+REGION_PARTS = {"hand": CARRIED["wrist"], "foot": CARRIED["ankle"], "knee": CARRIED["knee"],
+                "forearm": ("forearm", "elbow"), "hips": ("hips",), "torso": ("torso", "hips")}
+SUPPORT_REACH_M = .03    # a required part further than this from its support, most of the time, does not rest on it
+
+
+def required_support_checks(payload: Mapping, supports) -> tuple[Check, ...]:
+    """Every support the approved definition requires, met by the movement as drawn: the part lies on the floor or
+    on the top of a drawn pad. ``supports``: (region, side, surface) rows; "either" is judged on the better side.
+    The value is the median distance, 1 m where the part is mostly not even over a support."""
+    if not supports:
+        return ()
+    body, floor_y, pads = load_movement(payload)
+    frames = [body.frame(t) for t in range(len(body))]
+
+    def distance(names, floor: bool) -> float:
+        out = np.full(len(frames), np.inf)
+        for t, frame in enumerate(frames):
+            for name in names:
+                if name not in frame:
+                    continue
+                vertices, faces = frame[name]
+                if floor:
+                    out[t] = min(out[t], abs(float(vertices[:, 1].min()) - (floor_y or 0.)))
+                    continue
+                for pad in pads:
+                    points = _surface_samples(((vertices - pad.center[t]) @ pad.axes[t])[faces])
+                    over = points[(points[:, 0] > pad.low[0]) & (points[:, 0] < pad.high[0])
+                                  & (points[:, 2] > pad.low[2]) & (points[:, 2] < pad.high[2])]
+                    if len(over):
+                        out[t] = min(out[t], abs(float(over[:, 1].min() - pad.high[1])))
+        return float(min(np.median(out), 1.))
+
+    checks = []
+    for region, side, surface in supports:
+        parts = REGION_PARTS.get(region)
+        if not parts:
+            continue
+        sides = [""] if region in AXIAL or region == "torso" else \
+            ["left_", "right_"] if side in ("both", "either") else [f"{side}_"]
+        found = [distance([s + p for p in parts], surface == "floor") for s in sides]
+        value = min(found) if side == "either" else max(found)
+        checks.append(Check(f"required_support_m:{side}_{region}:{surface}", value <= SUPPORT_REACH_M, value,
+                            SUPPORT_REACH_M, OWNER))
+    return tuple(checks)

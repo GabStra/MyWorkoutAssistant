@@ -675,7 +675,8 @@ def build_stages(inputs: Mapping[str, str], *, fit: FitFn | None = None, evidenc
         measures = {"output": posture(made.joints), "smooth": posture(made.smooth)}
         gaps = pad_gaps(payload)
         _, playback = measure_playback(payload, PLAYBACK_METHOD)
-        own = output_checks(clip, pose, made.joints, payload, made) + tuple(seam_checks(
+        own = output_checks(clip, pose, made.joints, payload, made) + physics_pkg.required_support_checks(
+            payload, clip.required_supports) + tuple(seam_checks(
             to_artifact(pose, fit_result, cyclic, made.floor_y), playback["endpoints"]))
         if cyclic:
             own += (source_loop_check(pose.joints),)

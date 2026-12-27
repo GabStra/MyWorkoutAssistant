@@ -141,6 +141,9 @@ def _bind_contract(entry: dict) -> None:
         entry["equipment"] = kinds
         entry["contract_sha"] = sha(contract)
         entry["ground_contact"] = contract.get("groundContactMode")
+        entry["required_supports"] = tuple(
+            (row["region"], row["side"], row["surface"])
+            for row in (contract.get("bodySupportDiscoveryHints") or {}).get("required", ()))
         entry["moving_regions"] = tuple(contract.get("primaryMovingRegions") or ())
         entry["required_phases"] = tuple(contract.get("requiredPhases") or ())
         entry["motion_pattern"] = (contract.get("observableMotionSpec") or {}).get("motionPattern")

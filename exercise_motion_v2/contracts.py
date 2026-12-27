@@ -105,6 +105,7 @@ class SourceClip:
     load_kg: float | None = None          # planned weight held; None: an assumed default, reported
     bar_kg: float | None = None           # planned empty bar weight
     required_phases: tuple[str, ...] = ()
+    required_supports: tuple = ()         # contract (region, side, surface) rows the body must be seen to rest on
 
     @property
     def lateral_step(self):
