@@ -20,6 +20,7 @@ import argparse
 import base64
 import concurrent.futures
 import contextlib
+import copy
 import fcntl
 import gzip
 import hashlib
@@ -33,11 +34,13 @@ import time
 from pathlib import Path
 
 from ..discovery.llama_server import PEER_ENV, drained, healthy, movable, peer_url, serving
+from ..discovery.definition import slug as definition_slug
 from ..discovery.model import ClientError
 from .. import resources
 from ..implements import accessory_kind, equipment_kinds, primary_kind
 from .emit import slugify
-from . import generate, offload
+from . import generate, offload, report
+from .contracts_draft import draft_missing
 from .generate import add_review_arguments, current_review
 from .policy import EXIT_INTERRUPTED, EXIT_OK, EXIT_REJECTED, EXIT_USAGE
 from .windows import MAX_ALTERNATIVES
@@ -52,13 +55,14 @@ _STOPPING = threading.Event()
 def register_parser(subparsers) -> None:
     parser = subparsers.add_parser("generate-plan", help="generate and package every exercise of a workout plan")
     parser.add_argument("--plan", required=True, type=Path, help="workout plan with exerciseDefinitions")
-    parser.add_argument("--contracts-dir", required=True, type=Path, help="approved contract JSON files")
+    parser.add_argument("--contracts-dir", type=Path,
+                        help="approved contract JSON files; exercises without one are drafted and approved here")
     parser.add_argument("--video-map", type=Path,
                         help='JSON {exercise name: path | [paths] | {"video", "start", "end", "staticCamera"}}')
     parser.add_argument("--discover", action="store_true", help="search and download for exercises without a video")
     parser.add_argument("--accessory-map", type=Path, help="JSON {accessory id: geometry kind}")
     parser.add_argument("--acting-side-map", type=Path, help="JSON {exercise name: left|right}")
-    parser.add_argument("--only", action="append", default=[], help="limit to these exercise names")
+    parser.add_argument("--only", action="append", default=[], help="limit to these exercise names, ids or slugs")
     parser.add_argument("--timeout-s", type=float, default=3600.0, help="per exercise; the process group is killed")
     parser.add_argument("--retry-failed", action="store_true")
     parser.add_argument("--prepare-jobs", type=int, default=resources.batch_jobs()[0],
@@ -68,7 +72,26 @@ def register_parser(subparsers) -> None:
     add_review_arguments(parser)
     parser.add_argument("--llama-url", default="http://127.0.0.1:8090")
     parser.add_argument("--replace-movements", action="store_true", help="overwrite existing movement references")
+    parser.add_argument("--report-dir", type=Path, help="write the workout_motion_generation progress files here")
+    parser.add_argument("--run-id", default="", help="runId of the progress files")
+    parser.add_argument("--incremental-package", type=Path, help="package rewritten after each completed exercise")
+    parser.add_argument("--retained-only", action="store_true", help="generate nothing; package what already passed")
     parser.add_argument("--out-dir", required=True, type=Path)
+
+
+def selected_definitions(plan: dict, only: list[str]) -> list[dict]:
+    """The plan's exercise definitions, limited to ``only`` (names, ids or slugs). Unknown entries are errors."""
+    definitions = plan["exerciseDefinitions"]
+    names = [d["name"] for d in definitions]
+    if len(set(map(slugify, names))) != len(names):
+        raise ValueError("exercise definition names must use distinct output slugs")
+    if not only:
+        return definitions
+    keys = {d["id"]: {d["id"], d["name"], definition_slug(d["name"])} for d in definitions}
+    unknown = set(only) - set().union(*keys.values()) if keys else set(only)
+    if unknown:
+        raise ValueError(f"not in the plan: {', '.join(sorted(unknown))}")
+    return [d for d in definitions if keys[d["id"]] & set(only)]
 
 
 def _read(path: Path | None) -> dict:
@@ -84,6 +107,8 @@ def load_contracts(directory: Path) -> dict[str, tuple[bytes, dict]]:
     found: dict[str, tuple[bytes, dict]] = {}
     for path in sorted(directory.glob("*.json")):
         doc = _read(path)
+        if isinstance(doc, dict) and doc.get("status") == "pending_review":
+            continue  # the review document ``definition draft`` writes beside its approved contract
         contract = doc.get("contract", doc) if isinstance(doc, dict) else None
         if not isinstance(contract, dict) or "motionContext" not in contract:
             continue
@@ -297,7 +322,7 @@ def attach_movements(plan: dict, rows: dict[str, dict], replace_existing: bool) 
         data = Path(row["skeleton"]).read_bytes()
         if _sha(data) != row["skeletonSha256"]:
             raise ValueError(f"skeleton changed since it was accepted: {row['skeleton']}")
-        ref = {"movementId": f"generated:{definition_id}", "contentHash": _sha(data),
+        ref = {"movementId": f"exercise-motion:{definition_id}", "contentHash": _sha(data),
                "format": MOVEMENT_FORMAT, "version": 1}
         refs[definition_id] = ref
         backups[(ref["movementId"], ref["contentHash"])] = {
@@ -417,17 +442,21 @@ def planned_loads(plan: dict) -> dict[str, list[str]]:
     return loads
 
 
-def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a, phased: bool = False) -> None:
+def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a, phased: bool = False,
+             progress=lambda: None) -> None:
     queue = []
     for definition in definitions:
         key = definition["id"]
         data, contract = contracts.get(definition["name"], (b"", None))
         status, reason, arguments = preflight(definition, contract, a, maps)
+        if contract is None:
+            reason = maps.get("draft_errors", {}).get(key, reason)
         if status == "ready":
             arguments += maps.get("load", {}).get(key, [])
         identity = _sha(data + json.dumps(arguments).encode())
         previous = rows.get(key, {})
         if status == "ready" and _still_complete(previous, identity, a.accept_no_visual_review):
+            previous["reused"] = True
             continue
         same_failure = previous.get("identity") == identity and previous.get("status") in ("failed", "timeout")
         if status == "ready" and same_failure and not a.retry_failed:
@@ -448,6 +477,7 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
         with lock:
             rows[key].update(values)
             _write(a.out_dir / STATUS, rows)
+            progress()
 
     def add_times(key: str, times: dict) -> None:
         total = spent.setdefault(key, {})
@@ -496,6 +526,7 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
         return False
 
     _write(a.out_dir / STATUS, rows)
+    progress()
     backends: dict = {}
     _STOPPING.clear()
     pool = concurrent.futures.ThreadPoolExecutor(max(1, a.jobs))
@@ -628,48 +659,65 @@ def _run_all(definitions: list[dict], contracts: dict, maps: dict, rows: dict, a
         reviews.shutdown()
 
 
+def _deliverable(definitions: list[dict], rows: dict, a) -> dict:
+    """Status rows that may be attached: a row left over from an opted-out run is not once reviews are required."""
+    return {d["id"]: rows[d["id"]] for d in definitions
+            if d["id"] in rows and (a.accept_no_visual_review or rows[d["id"]].get("visualReview") == "passed")}
+
+
 def command(a: argparse.Namespace) -> int:
     a.out_dir.mkdir(parents=True, exist_ok=True)
     try:
         plan = _read(a.plan)
-        definitions = [d for d in plan["exerciseDefinitions"] if not a.only or d["name"] in a.only]
-        unknown = set(a.only) - {d["name"] for d in definitions}
-        if unknown:
-            raise ValueError(f"not in the plan: {', '.join(sorted(unknown))}")
-        contracts = load_contracts(a.contracts_dir)
+        definitions = selected_definitions(plan, a.only)
+        contracts = load_contracts(a.contracts_dir) if a.contracts_dir else {}
         maps = {"video": _read(a.video_map), "accessory": _read(a.accessory_map), "side": _read(a.acting_side_map),
                 "load": planned_loads(plan)}
         rows = _read(a.out_dir / STATUS) if (a.out_dir / STATUS).exists() else {}
         lock = (a.out_dir / "plan.lock").open("w")
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         a.out_dir, a.three_module = a.out_dir.resolve(), a.three_module.resolve()
+        for name in ("report_dir", "incremental_package"):
+            if getattr(a, name):
+                setattr(a, name, getattr(a, name).resolve())
         os.chdir(REPOSITORY)  # the lane resolves relative model paths as the CPU processes do
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"usage/config error: {exc}", file=sys.stderr)
         return EXIT_USAGE
+    def progress(outcome: str = "running") -> None:
+        if a.report_dir:
+            report.write(a.report_dir, a.run_id, outcome, report.entries(definitions, rows, a.out_dir))
+        if a.incremental_package:
+            enriched, _ = attach_movements(copy.deepcopy(plan), _deliverable(definitions, rows, a),
+                                           a.replace_movements)
+            a.incremental_package.parent.mkdir(parents=True, exist_ok=True)
+            _write(a.incremental_package, enriched)
+
     with lock:
         try:
-            # One server for the whole batch; a fully resumed plan starts none it does not need.
-            # A phased batch starts and stops the server itself, on the reconstruction card: only asked for, and
-            # only safe when no other run uses the machine.
-            phased = (os.environ.get("MWA_LLAMA_PHASED") == "1" and not a.accept_no_visual_review and {0, 1} <= set(resources.visible_cards())
-                      and movable(a.llama_url))
-            with offload.workers(), contextlib.nullcontext() if phased else serving(a.llama_url):
-                _run_all(definitions, contracts, maps, rows, a, phased)
+            if not a.retained_only:
+                # One server for the whole batch; a fully resumed plan starts none it does not need.
+                # A phased batch starts and stops the server itself, on the reconstruction card: only asked for, and
+                # only safe when no other run uses the machine.
+                phased = (os.environ.get("MWA_LLAMA_PHASED") == "1" and not a.accept_no_visual_review
+                          and {0, 1} <= set(resources.visible_cards()) and movable(a.llama_url))
+                with offload.workers(), contextlib.nullcontext() if phased else serving(a.llama_url):
+                    maps["draft_errors"] = draft_missing(plan, definitions, contracts, a)
+                    _run_all(definitions, contracts, maps, rows, a, phased, progress)
         except KeyboardInterrupt:
+            progress("stopped")
             return EXIT_INTERRUPTED
         except (ClientError, OSError, ValueError, KeyError, RuntimeError) as exc:
             print(exc, file=sys.stderr)
+            progress("failed")
             return EXIT_REJECTED
         selected = {d["id"]: rows[d["id"]] for d in definitions if d["id"] in rows}
         counts: dict[str, int] = {}
         for row in selected.values():
             counts[row["status"]] = counts.get(row["status"], 0) + 1
         print(f"{len(definitions)} exercises: {counts}")
-        # A row left over from an opted-out run is not attached once reviews are required again.
-        if not a.accept_no_visual_review:
-            selected = {k: v for k, v in selected.items() if v.get("visualReview") == "passed"}
-        enriched, attached = attach_movements(plan, selected, a.replace_movements)
+        progress("completed")
+        enriched, attached = attach_movements(plan, _deliverable(definitions, rows, a), a.replace_movements)
         _write(a.out_dir / PACKAGE, enriched)
         print(f"wrote {a.out_dir / PACKAGE} with {len(attached)} movements")
     return EXIT_OK if counts.get("completed", 0) == len(definitions) else EXIT_REJECTED

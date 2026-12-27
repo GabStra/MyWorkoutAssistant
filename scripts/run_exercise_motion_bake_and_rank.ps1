@@ -447,8 +447,9 @@ if ($NoExerciseMotionContract) {
     $argsList += "--no-exercise-motion-contract"
 }
 
-# Opt-in v2 engine; it runs legacy with these same arguments whenever it cannot serve the request.
-if ($env:MWA_MOTION_ENGINE -eq 'v2') {
+# v2 is the default engine (MWA_MOTION_ENGINE=legacy switches back); it runs legacy with these same arguments
+# whenever it cannot serve the request, and refuses an unknown engine value.
+if ($env:MWA_MOTION_ENGINE -ne 'legacy') {
     $argsList = @("-m", "exercise_motion_v2.orchestrate", "bake-and-rank", "--") + $argsList[2..($argsList.Count - 1)]
 }
 & $pythonCommand @argsList

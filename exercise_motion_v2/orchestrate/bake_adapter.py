@@ -1,7 +1,7 @@
-"""Opt-in ``bake-and-rank`` front door: legacy arguments in, v2 when fully supported, legacy otherwise.
+"""``bake-and-rank`` front door: legacy arguments in, v2 when fully supported, legacy otherwise.
 
-Legacy stays the default. v2 runs only with ``--engine v2`` or ``MWA_MOTION_ENGINE=v2``; unsetting it
-restores legacy behaviour with no file changes. Anything v2 cannot honour forwards the untouched
+v2 is the default. ``--engine legacy`` or ``MWA_MOTION_ENGINE=legacy`` restores legacy behaviour with no
+file changes. Anything v2 cannot honour forwards the untouched
 argument list to the legacy CLI. A candidate with a ``v2Clip`` object (a ``clips.load_clips`` entry
 without the definition fields) is used as is, paths relative to the candidates file. A legacy candidate
 (video id or path plus its source window) is prepared here through ``generate.prepare``: cut, review,
@@ -47,7 +47,9 @@ INERT = {"--keep-llama-cpp-server", "--shared-llama-server", "--shared-llama-ser
          "--exercise-motion-contract-cache-dir", "--pre-reconstruction-source-validation", "--source-outcome-index",
          "--candidate-timeout-seconds", "--exercise-timeout-seconds", "--final-review-timeout-seconds",
          "--source-review-timeout-seconds", "--motion-reconstructor", "--use-reconstruction-docker",
-         "--warm-gvhmr-worker", "--skip-spinepose", "--no-spinepose-cache"}
+         "--warm-gvhmr-worker", "--skip-spinepose", "--no-spinepose-cache",
+         # Sent by the launcher by default; they tune legacy's preview and support stages only.
+         "--adaptive-preview-settings", "--max-adaptive-preview-settings", "--no-classify-support-dominance"}
 # Everything else (wave manifests, variants, resume, SMPL preview export, SpinePose
 # enablement, unknown flags) changes what is asked for, so it goes to legacy.
 
@@ -317,7 +319,7 @@ def _record(flags: dict[str, str | None], receipt: dict) -> None:
 
 def register_parser(subparsers) -> None:
     """Legacy arguments go after ``--`` so the legacy list is forwarded byte for byte."""
-    parser = subparsers.add_parser("bake-and-rank", help="opt-in v2 bake-and-rank with legacy fallback")
+    parser = subparsers.add_parser("bake-and-rank", help="v2 bake-and-rank with legacy fallback")
     parser.add_argument("--engine", choices=("legacy", "v2"), default=None)
     parser.add_argument("--v2-backend", help="module:factory for video_path candidates")
     parser.add_argument("--llama-url", default="http://127.0.0.1:8090")
@@ -330,7 +332,7 @@ def command(args) -> int:
     argv = list(args.legacy_args)
     if argv[:1] != ["bake-and-rank"]:
         argv.insert(0, "bake-and-rank")
-    engine = args.engine or os.environ.get(ENGINE_ENV) or "legacy"
+    engine = args.engine or os.environ.get(ENGINE_ENV) or "v2"
     if engine == "legacy":
         return run_legacy(argv)
     if engine != "v2":
