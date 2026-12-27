@@ -22,9 +22,9 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": list(FIEL
 # behind the near one, and "how many hands are empty" then came back as 1.
 ASK = ("Count only what is visible in the picture. sideView: the person is seen from the side, so one side "
        "of the body largely covers the other. held: what the person's hands hold (a bar or grip attached "
-       "to a cable is cable_handle; rings or straps hanging from above are rings_or_straps; a bar, handlebar or "
-       "rail that stays still while the person holds it, such as a pull-up bar or an exercise bike's, is "
-       "fixed_grip). dumbbells: how many "
+       "to a cable is cable_handle; rings or straps hanging from above are rings_or_straps; a bar with weight plates on it, "
+       "or any bar the person lifts or carries, is barbell; fixed_grip is only a bar, handlebar or rail bolted to "
+       "a frame or machine, which the person cannot lift, such as a pull-up bar or an exercise bike's). dumbbells: how many "
        "separate dumbbells are there in the person's hands. A dumbbell has a weight at each end; one that both "
        "hands hold together counts once. handsSeen: how many of the person's hands can you actually "
        "see. emptyHandsSeen: how many of those hold nothing. sharedWeight: true only if both "
