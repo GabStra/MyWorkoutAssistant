@@ -1,9 +1,0 @@
-{
-  "M0": {"overhead": "no", "arm": "neutral", "load": "hand"},
-  "M1": {"overhead": "no", "arm": "forward", "load": "hand"},
-  "M2": {"overhead": "no", "arm": "variable", "load": "hand"},
-  "M3": {"overhead": "yes", "arm": "variable", "load": "hand"},
-  "M4": {"overhead": "no", "arm": "forward", "load": "hand"},
-  "M5": {"overhead": "no", "arm": "forward", "load": "hand"},
-  "M6": {"overhead": "no", "arm": "forward", "load": "hand"}
-}

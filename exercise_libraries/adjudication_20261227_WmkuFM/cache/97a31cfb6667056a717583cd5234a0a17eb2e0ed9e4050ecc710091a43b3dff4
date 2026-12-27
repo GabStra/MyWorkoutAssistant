@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "different",
-    "left": "place rear foot on bench",
-    "right": "lower the rear knee toward the floor",
-    "reason": "The left uses bench-supported rear-foot elevation, so the rear foot is supported and the lowering is controlled by the front knee/hip. The right performs a floor lunge with the rear knee descending toward the floor, changing support height and rear-leg demand."
-  }
-}

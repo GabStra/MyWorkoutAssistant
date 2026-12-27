@@ -1,1 +1,0 @@
-{"slots":{"M0":{"issue":"joint","reason":"Execution cue instructs keeping hips high while rolling forward and pulling hips back to pike over shoulders, but jointAction says hips extend during the rollout; piking requires hips flex, and setup has knees over hips with braced trunk, so hip action is internally inconsistent."}}}

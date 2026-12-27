@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "conflict",
-    "left": "Single-Arm Dumbbell Prone Y-Raise",
-    "right": "Lie face down on a flat bench with the chest supported and the working arm hanging down",
-    "reason": "The left prescribes a prone Y-raise, but the right's face-down chest-supported arm-hanging setup is tagged incline; an incline bench does not permit that face-down hanging position, so the setup is incompatible."
-  }
-}

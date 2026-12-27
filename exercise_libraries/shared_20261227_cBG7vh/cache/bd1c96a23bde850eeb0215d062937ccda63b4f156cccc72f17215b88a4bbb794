@@ -1,1 +1,0 @@
-{"M0":{"position":"supine","elbows":"straight","contacts":["hand_floor","free_load"],"phases":[{"position":"supine","elbows":"straight","action":"raise","drivers":["abs","obliques"],"braces":["lower_back","chest"]},{"position":"supine","elbows":"straight","action":"lower","drivers":["abs","obliques"],"braces":["lower_back","chest"]}]}}

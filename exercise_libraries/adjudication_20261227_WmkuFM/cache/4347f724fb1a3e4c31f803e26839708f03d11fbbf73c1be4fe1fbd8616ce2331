@@ -1,1 +1,0 @@
-{"M0":{"verdict":"conflict","left":"Ring Plank","right":"Start in a plank on your hands on the floor with both feet suspended in rings.","reason":"Left specifies a ring plank, whose rings provide the support; right specifies hands on the floor with feet in rings, i.e. a different inverted hold, so the prescribed support/contact is incompatible."}}

@@ -325,3 +325,15 @@ Only the first revision tested C blind. The current revision used C to diagnose 
 - For C record 32 one reader counted a pair while the linked gear, execution profile and active arm established a single non-shared load. The count from the linked inventory now participates directly in checking the bilateral demand.
 - [Retrieval](../../exercise_libraries/consistency_20261227/similarity.json) found 44/48 sources with either individual method and 47/48 with both. The combined score still tied or preferred a physically changed cue 9/48 times, including reversed shoulder motion. This experiment has no production authority.
 - [Batch replay](../../exercise_libraries/consistency_20261227/batch.json) compares the original 73 records at the catalogue boundary with unchanged upstream decisions. Detection improved from 8 to 14 of 17 issues with five false alarms in both runs. Eleven uncertain labels stay outside the rates. [Four historical sets](../../exercise_libraries/consistency_20261227/historical/scores.json) retained 112/119 detected, 16 false alarms and 97 matched explanations.
+
+## Local response caches
+
+Keep generated response caches and process logs out of Git. The benchmark scripts, reports and frozen JSON inputs remain tracked. Some offline replays need the original model responses. From the repository root in a clone with the December 27 snapshot, restore missing responses without overwriting local work.
+
+```bash
+git archive 65a0442dd1d28ee58409c62ed51067b6876f9b31 -- \
+  ':(glob)exercise_libraries/**/cache/*' \
+  ':(glob)exercise_libraries/**/*-cache/*' | tar --extract --skip-old-files
+```
+
+This restores only the repository's historical response caches. Runs that used temporary inputs outside the repository still require those inputs.

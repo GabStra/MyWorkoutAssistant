@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "different",
-    "left": "grip bar with arms extended, elbows close to sides.",
-    "right": "stand facing stack with overhand grip",
-    "reason": "Left specifies only gripping the bar with elbows close while right literally requires an overhand grip; in the context, left is a standard curl with supination and right is a reverse curl with pronated forearm, so grip and action differ."
-  }
-}

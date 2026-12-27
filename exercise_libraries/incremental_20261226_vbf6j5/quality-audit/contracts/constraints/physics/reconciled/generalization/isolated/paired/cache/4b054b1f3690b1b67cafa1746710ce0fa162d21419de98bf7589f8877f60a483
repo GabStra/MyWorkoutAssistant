@@ -1,6 +1,0 @@
-{
-  "M0": { "paths": "separate" },
-  "M1": { "paths": "shared", "impact": "continuous" },
-  "M2": { "paths": "separate", "impact": "continuous" },
-  "M3": { "paths": "separate" }
-}

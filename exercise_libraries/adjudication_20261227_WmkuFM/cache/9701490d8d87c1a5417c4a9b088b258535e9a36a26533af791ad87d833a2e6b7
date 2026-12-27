@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "compatible",
-    "left": "Rack Incline Row",
-    "right": "Place a bar on the squat rack and position the body at an incline with feet forward and hands gripping the bar",
-    "reason": "Both describe an incline body position at a rack bar; the right's feet-forward setup is consistent with an inclined body beneath a rack bar, not an upright standing row. No joint, contact, or phase conflict is stated."
-  }
-}

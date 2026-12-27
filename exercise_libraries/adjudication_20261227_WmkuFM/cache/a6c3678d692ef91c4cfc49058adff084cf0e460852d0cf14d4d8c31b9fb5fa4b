@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "different",
-    "left": "place feet on bench with hands on floor",
-    "right": "Hands under or slightly wider than shoulders on the floor",
-    "reason": "Left elevates the feet on a bench (decline push-up), shifting load toward the upper chest/shoulders; right is a floor push-up with both hands and feet on the floor (no elevation), changing body angle and loading despite both using a weight vest."
-  }
-}

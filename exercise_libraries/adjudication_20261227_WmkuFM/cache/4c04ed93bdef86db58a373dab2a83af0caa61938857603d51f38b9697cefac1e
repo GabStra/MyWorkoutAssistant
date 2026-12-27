@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "compatible",
-    "left": "support: standing_supported",
-    "right": "Stand tall holding bar with arms straight and feet close together.",
-    "reason": "The left tag describes the standing posture with feet together and the bar held at arm's length; the right prescribes the same standing setup and rolling hinge. No external-support action is required or contradicted by the quoted execution."
-  }
-}

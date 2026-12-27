@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "compatible",
-    "left": "Knee flexion with hip extension held, resisting knee extension.",
-    "right": "Lower torso forward slowly under control, then pull back up using hamstrings, not hip pike.",
-    "reason": "Both describe a Nordic hamstring curl with hips extended: eccentric torso lowering resists knee extension, then concentric pull-up returns via knee flexion. The objection confuses the return phase with the resisted effort."
-  }
-}

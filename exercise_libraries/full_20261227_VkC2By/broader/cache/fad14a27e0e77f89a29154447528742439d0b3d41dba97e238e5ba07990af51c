@@ -1,6 +1,0 @@
-{
-  "M0": {
-    "issue": "resistance",
-    "reason": "Chest-height cable pulls forward, adding a horizontal/forward resistance demand; the cue warns against it. Unsupported trunk is implied, so demand is compatible."
-  }
-}

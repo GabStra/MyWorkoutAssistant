@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "different",
-    "left": "Hang from the pull-up station with arms extended and shoulders set.",
-    "right": "Hang from rings with arms extended and rings roughly shoulder width, body long.",
-    "reason": "Fixed pull-up station vs free-hanging rings that move independently; rings add instability and a different grip surface, so the movements are not interchangeable despite similar shoulder and elbow actions."
-  }
-}

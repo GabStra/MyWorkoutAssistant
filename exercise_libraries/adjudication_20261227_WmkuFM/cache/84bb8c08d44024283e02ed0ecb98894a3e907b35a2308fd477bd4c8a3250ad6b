@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "different",
-    "left": "Raise both dumbbells forward to shoulder height",
-    "right": "Raise dumbbells out to shoulder height",
-    "reason": "Left specifies a forward raise; right says 'out,' indicating a lateral raise. The arm path and shoulder motion differ materially despite otherwise similar stance, load, and tempo."
-  }
-}

@@ -1,1 +1,0 @@
-{"M0":{"position":"hanging","elbows":"straight","contacts":["fixed_hang_bar"],"phases":[{"position":"hanging","elbows":"bent","action":"pull","drivers":["upper_back","biceps","forearm","abs"],"braces":["trapezius","lower_back"]},{"position":"hanging","elbows":"straight","action":"lower","drivers":["upper_back","biceps","forearm","abs"],"braces":["trapezius","lower_back"]}]}}

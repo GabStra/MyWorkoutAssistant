@@ -1,1 +1,0 @@
-{"segment":"trunk","joint":"trunk","axis":"vertical","mode":"brace","resistance":"cable","anchor":"lateral","support":"none","working":"translate","contact":"fixed","timing":"same_phase","torso":"free","anchor_detail":"cable pulls laterally to the side","notes":"Loaded segment is the trunk resisting rotation; hands push the handle forward while the chest stays square."}

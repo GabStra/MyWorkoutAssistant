@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "compatible",
-    "left": "Single Dumbbell Romanian Deadlift",
-    "right": "Stand on one leg holding dumbbell, slight knee bend, hinge hips back",
-    "reason": "The right describes a single-leg hip hinge with a dumbbell: slight knee bend, hips back, neutral back. This matches the RDL movement pattern; no joint or phase conflict appears. The added balance requirement is an execution detail, not an incompatible prescription."
-  }
-}

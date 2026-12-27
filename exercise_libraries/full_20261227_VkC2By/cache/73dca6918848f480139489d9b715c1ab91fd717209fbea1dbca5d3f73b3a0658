@@ -1,1 +1,0 @@
-{"M0":{"position":"standing","moving":"legs","torso":"fixed","effort":"dynamic","attachment":"hands","quantity":"two","grip":"fixed","retention":"gripped","path":"vertical","contacts":["ground","feet","other"],"features":["impact_on_support"]}}

@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "different",
-    "left": "Lie face down on a flat bench",
-    "right": "Lie face down on an inclined bench",
-    "reason": "The support surface differs: flat bench versus inclined bench, which changes torso angle and the path/range of the arm movement despite otherwise identical execution cues."
-  }
-}

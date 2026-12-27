@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "different",
-    "left": "Hold the dumbbell vertically at chest height with elbows pointing down",
-    "right": "hold dumbbell at chest",
-    "reason": "Left specifies a vertical dumbbell orientation and elbows pointing down, changing grip and upper-body position; right only holds the dumbbell at chest and adds a vest. The loading, grip, and limb position materially differ."
-  }
-}

@@ -1,8 +1,0 @@
-Loading weights:   0%|          | 0/1376 [00:00<?, ?it/s]Loading weights: 100%|██████████| 1376/1376 [00:00<00:00, 33083.57it/s]
-Traceback (most recent call last):
-  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/benchmarks/exercise_generalization/score_embeddings.py", line 82, in <module>
-    save(OUT/'gemma2.json',evaluate(encode))
-                           ^^^^^^^^^^^^^^^^
-  File "/home/gabriele/Documents/Cursor Migrated/Windows-C/Users/gabri/Documents/MyWorkoutAssistant/benchmarks/exercise_generalization/score_embeddings.py", line 45, in evaluate
-    raise ValueError('Invalid embeddings')
-ValueError: Invalid embeddings

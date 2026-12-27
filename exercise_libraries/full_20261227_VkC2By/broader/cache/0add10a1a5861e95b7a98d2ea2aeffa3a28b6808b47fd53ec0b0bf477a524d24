@@ -1,1 +1,0 @@
-{"M0":{"issue":"demand","reason":"Stationary cycling is non-weight-bearing; listing axial_loading as a demand conflicts with the support (saddle/pedals) and seated recovery, so demands cannot fit."}}

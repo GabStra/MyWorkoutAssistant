@@ -1,9 +1,0 @@
-{
-  "M0": { "impact": "continuous" },
-  "M1": { "impact": "continuous", "roller": "feet" },
-  "M2": { "impact": "continuous" },
-  "M3": { "impact": "continuous" },
-  "M4": { "impact": "continuous" },
-  "M5": { "impact": "continuous" },
-  "M6": { "impact": "continuous" }
-}

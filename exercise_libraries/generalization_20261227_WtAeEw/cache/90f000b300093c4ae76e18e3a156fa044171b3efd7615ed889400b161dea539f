@@ -1,1 +1,0 @@
-{"patches":[{"index":0,"patch":[{"op":"replace","path":"/requiredCapabilities","value":["PULL_UP_BAR","RACKED_BAR_SUPPORT","USE_EQUIPMENT:31159650-e64d-47ba-95b3-a63ce301dbac"]}]}]}

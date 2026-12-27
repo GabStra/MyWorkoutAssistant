@@ -1,6 +1,0 @@
-{
-  "M0": {
-    "setupCue": "Stand side-on to the low pulley, rope or single handle secured at the ankle, and shift weight onto the support leg.",
-    "executionCue": "Unsupported: movement name is Cable Rope Hip Adduction, but setupCue prescribes a low pulley while the declared cable equipment lists HIGH_PULLEY only; no assumed pulley height, rope or single-handle choice is declared as fixed, and the cue prescribes body position without confirming the declared support leg or load count."
-  }
-}

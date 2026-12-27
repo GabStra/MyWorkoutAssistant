@@ -1,8 +1,0 @@
-{
-  "P0": {"closest": "N3", "difference": "action"},
-  "P1": {"closest": "N4", "difference": "action"},
-  "P2": {"closest": "N4", "difference": "action"},
-  "P3": {"closest": "N7", "difference": "action"},
-  "P4": {"closest": "N0", "difference": "repeat"},
-  "P5": {"closest": "N2", "difference": "action"}
-}

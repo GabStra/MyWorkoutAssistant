@@ -1,1 +1,0 @@
-{"slots":{"M0":{"issue":"tracking","reason":"Tracking is WEIGHT, but the load is a cable: cutting resistance by moving the pulley or letting the bench slide changes the demand. Mass/angular load tracking should reflect what the cable resists, not a weight setting."}}}

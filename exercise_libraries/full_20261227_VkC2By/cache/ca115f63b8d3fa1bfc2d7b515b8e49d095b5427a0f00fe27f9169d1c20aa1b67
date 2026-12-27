@@ -1,1 +1,0 @@
-{"reviews":[{"reference":"DEFINITION_1","decision":"KEEP","missingCapabilities":[],"reason":"Pull-Up requires only a pull-up bar, which is declared and available as PULL_UP_BAR. The movement starts from a hanging position and returns to it, so no rack, handoff, or transition clearance is required."}]}

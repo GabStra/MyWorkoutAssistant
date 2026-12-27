@@ -1,1 +1,0 @@
-{"type":"json_object","issues":{"M0":{"issue":"joint","reason":"The joint action states hip and knee extension of the front leg, but during the lowering phase the front leg undergoes hip and knee flexion before extending to return; the summary omits this phase but does not explicitly reverse it."}}}

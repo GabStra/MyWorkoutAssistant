@@ -1,1 +1,0 @@
-{"issue":"joint","reason":"jointAction says shoulders flex while lowering and extend while pulling, but the executionCue says pull toward lower ribs and squeeze blades, which uses shoulder extension; lowering uses flexion reversed. The stated sequence/direction contradicts the row pull."}

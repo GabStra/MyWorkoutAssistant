@@ -1,8 +1,0 @@
-{
-  "M0": {"task": "other", "torso": "moving"},
-  "M1": {"task": "other", "torso": "moving"},
-  "M2": {"task": "other", "torso": "upright_supported"},
-  "M3": {"task": "other", "torso": "upright_supported"},
-  "M4": {"task": "other", "torso": "moving"},
-  "M5": {"task": "other", "torso": "moving"}
-}

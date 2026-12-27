@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "different",
-    "left": "hold dumbbell over chest with one arm, opposite arm by side",
-    "right": "one dumbbell held at chest, elbow tucked and wrist stacked over elbow",
-    "reason": "Left starts with the dumbbell held over the chest and the opposite arm by the side; right starts at the chest with a tucked elbow and stacked wrist. Different starting positions and arm setup indicate different execution."
-  }
-}

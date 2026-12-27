@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "conflict",
-    "left": "Seated Cable Lat Pulldown",
-    "right": "Sit on a flat bench gripping the cable rope with both hands overhead and the pulley high.",
-    "reason": "Left requires a seated cable lat pulldown station/seat for torso and hip support; right specifies sitting on a flat bench, which changes the required support and pulley geometry. The prescriptions are physically incompatible."
-  }
-}

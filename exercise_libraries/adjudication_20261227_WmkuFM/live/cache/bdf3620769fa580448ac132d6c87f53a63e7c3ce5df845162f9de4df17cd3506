@@ -1,1 +1,0 @@
-{"M0":{"issue":"tracking","reason":"COUNTDOWN implies timed duration, but a static isometric hold fits a duration/timer mode, not a countdown target; mode conflicts with isometric hold."}}

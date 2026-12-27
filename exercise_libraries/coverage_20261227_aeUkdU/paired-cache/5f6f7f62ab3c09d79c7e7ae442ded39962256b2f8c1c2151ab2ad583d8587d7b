@@ -1,6 +1,0 @@
-{
-  "M0": {
-    "setupCue": "Reject: setup says low pulley, but execution requires shoulder abduction to shoulder height; declared cable supports adjustable/high pulley, so low pulley contradicts the movement unless justified.",
-    "executionCue": "Reject: cue omits required contact/handle and load count/direction verification; declared single-handle attachment is not referenced, and 'raise' lacks direction relative to pulley."
-  }
-}

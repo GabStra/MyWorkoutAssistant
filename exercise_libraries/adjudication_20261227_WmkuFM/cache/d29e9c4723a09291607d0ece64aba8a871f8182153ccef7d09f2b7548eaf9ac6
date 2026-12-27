@@ -1,8 +1,0 @@
-{
-  "M0": {
-    "verdict": "conflict",
-    "left": "bench: incline",
-    "right": "Lie face down on a flat bench with the chest supported and the working arm hanging down",
-    "reason": "The left prescribes an incline bench, while the right requires a flat bench for a face-down chest-supported setup with the arm hanging. A flat and incline bench are incompatible support surfaces for the same prone position."
-  }
-}

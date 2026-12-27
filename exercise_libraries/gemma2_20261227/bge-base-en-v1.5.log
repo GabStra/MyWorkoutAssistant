@@ -1,2 +1,0 @@
-Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2365.67it/s]
-{'whole': {'hits': 71, 'errors': {'previous': 8, 'blind': 9, 'wording': 9}}, 'relations': {'hits': 70, 'errors': {'previous': 10, 'blind': 11, 'wording': 24}}, 'combined': {'hits': 71, 'errors': {'previous': 6, 'blind': 10, 'wording': 20}}, 'hybrid': {'hits': 71, 'errors': {'previous': 8, 'blind': 8, 'wording': 8}}}

@@ -1,8 +1,0 @@
-{
-  "P0": {
-    "name": "Spin Bike Standing Pedaling",
-    "setupCue": "Stand with feet over the pedals, hips above the saddle, torso braced, and hands on the handlebars only for balance.",
-    "executionCue": "Pedal continuously through the full stroke, alternating legs without changing pedal contact, and keep the torso braced.",
-    "jointAction": "Alternating hip extension and knee extension drive each pedal stroke, then knee flexion and hip flexion return each leg while the ankles cycle."
-  }
-}

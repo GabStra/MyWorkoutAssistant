@@ -1,7 +1,0 @@
-Loaded 6 equipment item(s) and 6 accessory item(s).
-Loaded 17 explicit equipment capability declaration(s).
-LLM model: deepseek-v4.1-flash (thinking inventory/audits; non-thinking chat emitters).
-The reasoner will enumerate practical distinct exercises and audit for omissions.
-Testing connection to https://opencode.ai/zen/go/v1...
-Testing API connection | (0s)                                                  Testing API connection / (0s)                                                  Testing API connection - (0s)                                                                                                                                 ✗ Connection test failed: Error code: 400 - Request is missing x-opencode-session and cannot be routed efficiently. Please see https://opencode.ai/docs/console/go/#where-can-i-use-it
-Connection test failed: Connection test failed: Error code: 400 - Request is missing x-opencode-session and cannot be routed efficiently. Please see https://opencode.ai/docs/console/go/#where-can-i-use-it

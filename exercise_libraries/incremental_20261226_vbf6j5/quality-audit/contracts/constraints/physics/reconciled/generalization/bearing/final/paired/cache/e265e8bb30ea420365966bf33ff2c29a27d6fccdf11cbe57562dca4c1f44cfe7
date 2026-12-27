@@ -1,1 +1,0 @@
-{"M0": {"supportHands": "none", "otherHands": "both", "timing": "sequential", "torso": "free", "workingArm": "both", "assistance": "absent", "driver": "multiple"}, "M1": {"supportHands": "one", "otherHands": "none", "timing": "simultaneous", "torso": "free", "workingArm": "neither", "assistance": "hand", "driver": "ankle"}}

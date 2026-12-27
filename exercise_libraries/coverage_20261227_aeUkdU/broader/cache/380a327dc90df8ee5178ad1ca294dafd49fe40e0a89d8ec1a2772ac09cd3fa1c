@@ -1,6 +1,0 @@
-{
-  "M0": {
-    "issue": "tracking",
-    "reason": "Hang isometric with static support is not a COUNTDOWN (repetition-count) task; tracking should be duration-based/isometric, not countdown."
-  }
-}

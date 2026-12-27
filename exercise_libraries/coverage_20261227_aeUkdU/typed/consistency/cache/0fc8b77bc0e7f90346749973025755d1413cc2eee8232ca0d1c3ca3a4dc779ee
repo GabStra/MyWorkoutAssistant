@@ -1,1 +1,0 @@
-{"issue":"joint","reason":"Execution says keep hips extended while lowering torso and pulling back, but jointAction specifies controlled hip flexion; hip stays extended in the kneel, movement is at the knees."}

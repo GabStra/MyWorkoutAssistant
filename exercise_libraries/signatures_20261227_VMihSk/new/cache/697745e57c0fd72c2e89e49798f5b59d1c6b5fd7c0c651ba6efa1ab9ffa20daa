@@ -1,1 +1,0 @@
-{"M0":{"issue":"resistance","reason":"A weighted ring row cannot be BODY_WEIGHT tracking while wearing a weight vest; resistance depends on external vest load, so the tracking mode is incompatible with the loaded setup."}}

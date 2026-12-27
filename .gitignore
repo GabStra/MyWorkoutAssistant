@@ -76,6 +76,11 @@ tmp*.tmp*
 exercise_libraries/exercise_library_*.json
 !exercise_libraries/exercise_library_2026-08-06_094524.json
 exercise_libraries/review_checkpoints/
+
+# Local benchmark response caches and process logs (see benchmarks/exercise_generalization)
+/exercise_libraries/**/cache/
+/exercise_libraries/**/*-cache/
+/exercise_libraries/**/*.log
 equipment_capabilities/equipment_capabilities_*.json
 !equipment_capabilities/equipment_capabilities_2026-08-04_160832.json
 
