@@ -1,0 +1,338 @@
+[
+  {
+    "id": "F01",
+    "valid": {
+      "setupCue": "Lie face down with a light band running from an anchor beyond your feet to your right ankle. Start with both legs long.",
+      "executionCue": "Keep the right thigh pressed into the mat as you draw that heel toward your seat. Let the band take the foot back slowly.",
+      "jointAction": "The right knee flexes against the band and extends as the band shortens."
+    },
+    "invalid": {
+      "setupCue": "Lie face down with a light band running from an anchor beyond your feet to your right ankle. Start with both legs long.",
+      "executionCue": "Keep the right thigh pressed into the mat as you draw that heel toward your seat. Let the band take the foot back slowly.",
+      "jointAction": "The right knee extends against the band and flexes as the band shortens."
+    },
+    "reason": "With the thigh fixed, bringing the heel toward the seat closes the knee angle."
+  },
+  {
+    "id": "F02",
+    "valid": {
+      "setupCue": "Stand with your left hand on a rail, both feet on the floor, and your right knee straight.",
+      "executionCue": "Bring the right thigh up in front until it is horizontal, letting the shin hang. Set that foot back down without leaning.",
+      "jointAction": "The right hip flexes as the thigh comes up."
+    },
+    "invalid": {
+      "setupCue": "Stand with your left hand on a rail, both feet on the floor, and your right knee straight.",
+      "executionCue": "Bring the right thigh up in front until it is horizontal, letting the shin hang. Set that foot back down without leaning.",
+      "jointAction": "The right hip extends as the thigh comes up."
+    },
+    "reason": "Raising the thigh in front of an upright trunk requires hip flexion."
+  },
+  {
+    "id": "F03",
+    "valid": {
+      "setupCue": "Lie on your right side with your legs straight and a small gap between your ankles. Keep your top kneecap facing forward.",
+      "executionCue": "Lead with the left heel to open the gap farther without rolling your pelvis. Slowly close the gap to its starting width.",
+      "jointAction": "The left leg abducts as the ankles separate."
+    },
+    "invalid": {
+      "setupCue": "Lie on your right side with your legs straight and a small gap between your ankles. Keep your top kneecap facing forward.",
+      "executionCue": "Lead with the left heel to open the gap farther without rolling your pelvis. Slowly close the gap to its starting width.",
+      "jointAction": "The left leg adducts as the ankles separate."
+    },
+    "reason": "The upper leg travels away from the midline in the frontal plane."
+  },
+  {
+    "id": "F04",
+    "valid": {
+      "setupCue": "Stand with a cable cuff on your left ankle and the low pulley off to your left. Start with the left leg held out to the side.",
+      "executionCue": "Stay tall on the right leg and draw the cuff in until your ankles are next to one another. Control the outward pull of the cable.",
+      "jointAction": "The left leg adducts as the cuff approaches the supporting ankle."
+    },
+    "invalid": {
+      "setupCue": "Stand with a cable cuff on your left ankle and the low pulley off to your left. Start with the left leg held out to the side.",
+      "executionCue": "Stay tall on the right leg and draw the cuff in until your ankles are next to one another. Control the outward pull of the cable.",
+      "jointAction": "The left leg abducts as the cuff approaches the supporting ankle."
+    },
+    "reason": "Closing the lateral gap moves the limb toward the midline."
+  },
+  {
+    "id": "F05",
+    "valid": {
+      "setupCue": "Sit with your right elbow pinned to your side, bent to a square angle. Hold a band in that hand with your forearm pointing straight ahead. The anchor is to your left.",
+      "executionCue": "Keeping the elbow tucked, swing the right hand out to the right in a level arc. Ease it back to center.",
+      "jointAction": "The right shoulder rotates externally on the outward sweep."
+    },
+    "invalid": {
+      "setupCue": "Sit with your right elbow pinned to your side, bent to a square angle. Hold a band in that hand with your forearm pointing straight ahead. The anchor is to your left.",
+      "executionCue": "Keeping the elbow tucked, swing the right hand out to the right in a level arc. Ease it back to center.",
+      "jointAction": "The right shoulder rotates internally on the outward sweep."
+    },
+    "reason": "The tucked upper arm turns outward as the forearm swings away from the abdomen."
+  },
+  {
+    "id": "F06",
+    "valid": {
+      "setupCue": "Lie on your left side with your hips and knees bent, one knee directly above the other and your heels together.",
+      "executionCue": "Leave the feet touching and peel the right knee up toward the ceiling. Bring the knees together again without rolling your waist back.",
+      "jointAction": "The right hip rotates outward as the knees part."
+    },
+    "invalid": {
+      "setupCue": "Lie on your left side with your hips and knees bent, one knee directly above the other and your heels together.",
+      "executionCue": "Leave the feet touching and peel the right knee up toward the ceiling. Bring the knees together again without rolling your waist back.",
+      "jointAction": "The right hip rotates inward as the knees part."
+    },
+    "reason": "With the pelvis still and the feet together the upper thigh turns outward."
+  },
+  {
+    "id": "F07",
+    "valid": {
+      "setupCue": "Lie on your back with knees bent and feet flat. Rest your fingertips behind your ears.",
+      "executionCue": "Shorten the space between ribs and pubic bone to curl your shoulder blades clear of the mat. Unroll slowly.",
+      "jointAction": "The trunk flexes as the shoulder blades lift."
+    },
+    "invalid": {
+      "setupCue": "Lie on your back with knees bent and feet flat. Rest your fingertips behind your ears.",
+      "executionCue": "Shorten the space between ribs and pubic bone to curl your shoulder blades clear of the mat. Unroll slowly.",
+      "jointAction": "The trunk extends as the shoulder blades lift."
+    },
+    "reason": "The spine rounds forward as the front of the torso shortens."
+  },
+  {
+    "id": "F08",
+    "valid": {
+      "setupCue": "Lie face down with your forehead on a folded towel, arms alongside your body and pelvis heavy on the mat.",
+      "executionCue": "Lengthen through the crown of the head and lift the breastbone a few inches, keeping your neck aligned. Settle back onto the towel.",
+      "jointAction": "The trunk extends on the lift and flexes back toward neutral on the descent."
+    },
+    "invalid": {
+      "setupCue": "Lie face down with your forehead on a folded towel, arms alongside your body and pelvis heavy on the mat.",
+      "executionCue": "Lengthen through the crown of the head and lift the breastbone a few inches, keeping your neck aligned. Settle back onto the towel.",
+      "jointAction": "The trunk flexes on the lift and extends back toward neutral on the descent."
+    },
+    "reason": "The upper spine arches away from the floor and then returns toward its starting curve."
+  },
+  {
+    "id": "F09",
+    "valid": {
+      "setupCue": "Rest your left forearm palm up along your thigh, hand beyond the knee and fingers curled around a light dumbbell. Begin with the wrist straight.",
+      "executionCue": "Keep the forearm down as you bring the palm toward its inner surface. Lower the hand back into line with the forearm.",
+      "jointAction": "The left wrist flexes when the dumbbell rises."
+    },
+    "invalid": {
+      "setupCue": "Rest your left forearm palm up along your thigh, hand beyond the knee and fingers curled around a light dumbbell. Begin with the wrist straight.",
+      "executionCue": "Keep the forearm down as you bring the palm toward its inner surface. Lower the hand back into line with the forearm.",
+      "jointAction": "The left wrist extends when the dumbbell rises."
+    },
+    "reason": "A palm-up hand curling toward the inside of the forearm moves into wrist flexion."
+  },
+  {
+    "id": "F10",
+    "valid": {
+      "setupCue": "Take a shoulder-width underhand grip on a high bar. Hang with arms long and feet clear of the floor.",
+      "executionCue": "Pull until your chin clears the bar without kicking, then lower to the original hang.",
+      "jointAction": "Both elbows flex on the way up and extend on the way down."
+    },
+    "invalid": {
+      "setupCue": "Take a shoulder-width underhand grip on a high bar. Hang with arms long and feet clear of the floor.",
+      "executionCue": "Pull until your chin clears the bar without kicking, then lower to the original hang.",
+      "jointAction": "Both elbows extend on the way up and flex on the way down."
+    },
+    "reason": "Pulling the torso up to the fixed hands closes the elbow angles, and the long-arm hang opens them."
+  },
+  {
+    "id": "F11",
+    "valid": {
+      "setupCue": "Hold one light dumbbell behind your head with both hands. Point your upper arms toward the ceiling and keep them there.",
+      "executionCue": "Send the weight straight overhead until your arms form one long line, then guide it behind your head again.",
+      "jointAction": "Both elbows extend on the way up and flex on the way back."
+    },
+    "invalid": {
+      "setupCue": "Hold one light dumbbell behind your head with both hands. Point your upper arms toward the ceiling and keep them there.",
+      "executionCue": "Send the weight straight overhead until your arms form one long line, then guide it behind your head again.",
+      "jointAction": "Both elbows flex on the way up and extend on the way back."
+    },
+    "reason": "The forearms straighten in line with the stationary upper arms before folding back."
+  },
+  {
+    "id": "F12",
+    "valid": {
+      "setupCue": "Kneel facing a high cable with a rope in both hands, arms reaching diagonally overhead. Keep a small, unchanging bend at each elbow.",
+      "executionCue": "Sweep the rope down in a wide arc to the fronts of the thighs. Let it rise back along the same arc without rocking.",
+      "jointAction": "The shoulders extend as the rope descends."
+    },
+    "invalid": {
+      "setupCue": "Kneel facing a high cable with a rope in both hands, arms reaching diagonally overhead. Keep a small, unchanging bend at each elbow.",
+      "executionCue": "Sweep the rope down in a wide arc to the fronts of the thighs. Let it rise back along the same arc without rocking.",
+      "jointAction": "The shoulders flex as the rope descends."
+    },
+    "reason": "The upper arms move from in front of the head toward the sides of the torso in the sagittal plane."
+  },
+  {
+    "id": "F13",
+    "valid": {
+      "setupCue": "Lie on your back with knees bent, heels planted and a padded sandbag across your hips.",
+      "executionCue": "Press the heels down until your shoulders, pelvis and knees line up. Ease your seat all the way back to the floor.",
+      "jointAction": "The sandbag rises as the hips extend and descends on the return."
+    },
+    "invalid": {
+      "setupCue": "Lie on your back with knees bent, heels planted and a padded sandbag across your hips.",
+      "executionCue": "Press the heels down until your shoulders, pelvis and knees line up. Ease your seat all the way back to the floor.",
+      "jointAction": "The sandbag rises as the hips extend and rises again on the return."
+    },
+    "reason": "The bag follows the pelvis from the floor to the bridge and back down."
+  },
+  {
+    "id": "F14",
+    "valid": {
+      "setupCue": "Stand tall facing a wall, palms resting against it at chest level. Place a towel under your right palm.",
+      "executionCue": "Slide the towel straight up the wall until the right arm reaches overhead. Follow the same track back to chest level.",
+      "jointAction": "The right hand descends on the return."
+    },
+    "invalid": {
+      "setupCue": "Stand tall facing a wall, palms resting against it at chest level. Place a towel under your right palm.",
+      "executionCue": "Slide the towel straight up the wall until the right arm reaches overhead. Follow the same track back to chest level.",
+      "jointAction": "The right hand rises on the return."
+    },
+    "reason": "The starting point on the wall is lower than the overhead endpoint."
+  },
+  {
+    "id": "F15",
+    "valid": {
+      "setupCue": "Start in a high plank with hands under shoulders and feet set wide.",
+      "executionCue": "Touch the left shoulder with your right fingertips, then put the right palm back on its original mark. Keep your chest facing the floor.",
+      "jointAction": "The right hand loses contact with the floor on the reach and regains it on the return."
+    },
+    "invalid": {
+      "setupCue": "Start in a high plank with hands under shoulders and feet set wide.",
+      "executionCue": "Touch the left shoulder with your right fingertips, then put the right palm back on its original mark. Keep your chest facing the floor.",
+      "jointAction": "The right hand stays in contact with the floor on the reach and return."
+    },
+    "reason": "The reaching hand has to leave the floor to touch the opposite shoulder."
+  },
+  {
+    "id": "F16",
+    "valid": {
+      "setupCue": "Balance on the left forearm and the outer edge of the left foot in a side plank, with your right arm pointing up.",
+      "executionCue": "Thread the right hand under your ribs and then reach back toward the ceiling. Maintain the same two points of support.",
+      "jointAction": "The left forearm supports the body throughout the turn."
+    },
+    "invalid": {
+      "setupCue": "Balance on the left forearm and the outer edge of the left foot in a side plank, with your right arm pointing up.",
+      "executionCue": "Thread the right hand under your ribs and then reach back toward the ceiling. Maintain the same two points of support.",
+      "jointAction": "The left forearm leaves the floor during the turn."
+    },
+    "reason": "The lower forearm is one of the two uninterrupted supports."
+  },
+  {
+    "id": "F17",
+    "valid": {
+      "setupCue": "Stand with feet together and a small marker on the floor one stride in front of your left foot.",
+      "executionCue": "Balance on the right leg while you reach the left toes forward to tap the marker. Bring the left foot back alongside the right.",
+      "jointAction": "The right foot stays planted as the left foot reaches forward."
+    },
+    "invalid": {
+      "setupCue": "Stand with feet together and a small marker on the floor one stride in front of your left foot.",
+      "executionCue": "Balance on the right leg while you reach the left toes forward to tap the marker. Bring the left foot back alongside the right.",
+      "jointAction": "The right foot lifts off the ground as the left foot reaches forward."
+    },
+    "reason": "The right leg supports the balance while the left toes travel to the target."
+  },
+  {
+    "id": "F18",
+    "valid": {
+      "setupCue": "Begin seated on the front half of a sturdy chair with your feet flat and arms folded.",
+      "executionCue": "Lean slightly forward and push the ground away until you are fully upright. Sit back on the chair under control.",
+      "jointAction": "The pelvis leaves the seat as you stand and contacts it again as you sit."
+    },
+    "invalid": {
+      "setupCue": "Begin seated on the front half of a sturdy chair with your feet flat and arms folded.",
+      "executionCue": "Lean slightly forward and push the ground away until you are fully upright. Sit back on the chair under control.",
+      "jointAction": "The pelvis stays in contact with the seat as you stand and sit."
+    },
+    "reason": "Standing fully takes the pelvis off the horizontal chair seat."
+  },
+  {
+    "id": "F19",
+    "valid": {
+      "setupCue": "Start on your hands and knees with your toes tucked under and hands directly below your shoulders.",
+      "executionCue": "Press through hands and toes so both knees hover an inch above the ground. Hold for three breaths before putting them down.",
+      "jointAction": "Both knees lose contact with the floor during the lift."
+    },
+    "invalid": {
+      "setupCue": "Start on your hands and knees with your toes tucked under and hands directly below your shoulders.",
+      "executionCue": "Press through hands and toes so both knees hover an inch above the ground. Hold for three breaths before putting them down.",
+      "jointAction": "Both knees remain in contact with the floor during the lift."
+    },
+    "reason": "The gap beneath the knees rules out weight-bearing contact there."
+  },
+  {
+    "id": "F20",
+    "valid": {
+      "setupCue": "Stand in chest-deep water holding a rail, legs together and knees straight.",
+      "executionCue": "Keeping the knees straight throughout, sweep both legs apart to form a wide V and then bring them back together.",
+      "jointAction": "Both knees stay extended while the legs spread."
+    },
+    "invalid": {
+      "setupCue": "Stand in chest-deep water holding a rail, legs together and knees straight.",
+      "executionCue": "Keeping the knees straight throughout, sweep both legs apart to form a wide V and then bring them back together.",
+      "jointAction": "Both knees flex while the legs spread."
+    },
+    "reason": "The leg separation comes from the hips with an unchanged straight-knee position."
+  },
+  {
+    "id": "F21",
+    "valid": {
+      "setupCue": "Sit on the floor with your legs together in front, knees straight and palms on blocks beside your hips.",
+      "executionCue": "Keep your seat on the floor and lift both straight legs just enough to clear your heels from the mat. Lower them together.",
+      "jointAction": "Both heels rise during the lift while the pelvis stays supported."
+    },
+    "invalid": {
+      "setupCue": "Sit on the floor with your legs together in front, knees straight and palms on blocks beside your hips.",
+      "executionCue": "Keep your seat on the floor and lift both straight legs just enough to clear your heels from the mat. Lower them together.",
+      "jointAction": "Both heels rise during the lift while the pelvis leaves the floor."
+    },
+    "reason": "The seated base stays down even though the legs lift."
+  },
+  {
+    "id": "F22",
+    "valid": {
+      "setupCue": "Stand with a cable handle at your breastbone, pulley directly to your right and both hands around the handle.",
+      "executionCue": "Reach directly forward until the arms are long, then draw the handle back to the sternum. Keep the breastbone facing forward against the sideways pull.",
+      "jointAction": "The hands move away from the chest on the press and closer on the return."
+    },
+    "invalid": {
+      "setupCue": "Stand with a cable handle at your breastbone, pulley directly to your right and both hands around the handle.",
+      "executionCue": "Reach directly forward until the arms are long, then draw the handle back to the sternum. Keep the breastbone facing forward against the sideways pull.",
+      "jointAction": "The hands move away from the chest on the press and farther away on the return."
+    },
+    "reason": "The handle starts at the sternum and finishes there after the outward reach."
+  },
+  {
+    "id": "F23",
+    "valid": {
+      "setupCue": "Stand a short step behind a low platform with your right foot on top and your left foot on the floor.",
+      "executionCue": "Drive through the right sole to stand tall on the platform, leaving the left foot in the air. Lower back until the left foot touches the floor.",
+      "jointAction": "The right knee extends to lift the body and flexes to lower it."
+    },
+    "invalid": {
+      "setupCue": "Stand a short step behind a low platform with your right foot on top and your left foot on the floor.",
+      "executionCue": "Drive through the right sole to stand tall on the platform, leaving the left foot in the air. Lower back until the left foot touches the floor.",
+      "jointAction": "The right knee flexes to lift the body and extends to lower it."
+    },
+    "reason": "The supporting leg lengthens under load on the ascent and bends on the way down."
+  },
+  {
+    "id": "F24",
+    "valid": {
+      "setupCue": "Start in a staggered stance with the right foot back, toes pointing ahead and both hands resting on a wall.",
+      "executionCue": "Keep the back heel planted while you lean toward the wall until you feel a gentle stretch in the right calf. Ease away from the wall.",
+      "jointAction": "The right heel keeps contact with the floor during the forward lean."
+    },
+    "invalid": {
+      "setupCue": "Start in a staggered stance with the right foot back, toes pointing ahead and both hands resting on a wall.",
+      "executionCue": "Keep the back heel planted while you lean toward the wall until you feel a gentle stretch in the right calf. Ease away from the wall.",
+      "jointAction": "The right heel loses contact with the floor during the forward lean."
+    },
+    "reason": "The rear heel is explicitly grounded throughout the calf stretch."
+  }
+]
