@@ -1,6 +1,5 @@
 import copy
 import json
-from pathlib import Path
 
 import pytest
 from jsonschema import validate
@@ -162,16 +161,26 @@ def test_later_valid_current_payload_supersedes_an_invalid_earlier_payload():
 
 
 def retained_case():
-    root = Path(__file__).parents[1] / 'build/workout_initial_requirements_e2e_20261028/fresh_e2e'
-    meta = json.loads((root / 'conversation_meta.json').read_text())
-    messages = json.loads((root / 'workouts/conversation_sessions' / meta['active_conversation_id']
-                          / 'messages.json').read_text(encoding='utf-8'))
-    candidate = json.loads(messages[5]['content'])
+    # Recreate the review through the production intake instead of relying on a local build log.
+    equipment, requirements, _ = intake_case()
+    equipment['exerciseDefinitions'].append({**equipment['exerciseDefinitions'][0], 'id': 'cable', 'name': 'Cable Press'})
+    requirements['exerciseRestrictions'] = {'excludeNameTerms': ['Cable'], 'exceptNameTerms': []}
+    messages = [{'role': 'user', 'content': 'Prefer 3 direct calf sets.\n'
+        + STRUCTURED_REQUIREMENTS_MARKER + '\n' + json.dumps(requirements)}]
+    candidate = planning_tools.set_workout_requirements({}, messages, equipment)
     candidate['resolvedDecisions'] = copy.deepcopy(candidate.get('proposedDecisions', {}))
-    findings = copy.deepcopy(candidate['sourceReview']['findings'])
-    for key in ('sourceReview', 'errors', 'passed', 'requirementsReviewQuestion', 'userQuestion'):
-        candidate.pop(key, None)
-    return candidate, messages[:5], findings
+    findings = [{'severity': 'blocking', 'path': '/requirements/' + field,
+        'message': question, 'repair': 'Confirm the intended scope with the user.',
+        'basis': 'uncertainty' if field == 'exerciseRestrictions' else 'established_violation',
+        'action': 'clarify' if field == 'exerciseRestrictions' else 'repair',
+        'evidencePaths': ['/sourceMessages/SOURCE_0', '/requirements/' + field]}
+        for field, question in [
+            ('sessionsPerWeek', 'Did the user supply the session count?'),
+            ('exerciseRestrictions', 'Does the cable exclusion also apply to combination machines?'),
+            ('auditTargets', 'Did the user supply the volume limits?'),
+            ('auditTargets', 'Does the audit report regional estimates?'),
+            ('auditTargets', 'Does the audit check direct coverage?')]]
+    return candidate, messages, findings
 
 
 def reviewed(monkeypatch, candidate, messages, findings):
@@ -200,7 +209,7 @@ def test_saved_false_authorization_and_code_verification_findings_are_answered_b
     assert 'requirementsReviewQuestion' not in result
     assert not planning_tools.requirements_approved(messages, result)
     context = json.loads(call[0][1][-1]['content'])
-    assert 'Structured values loaded by Python' in context['sourceMessages']['SOURCE_0']['content']
+    assert 'Structured values loaded and verified by Python' in context['sourceMessages']['SOURCE_0']['content']
     assert 'Prefer 3 direct calf sets' in context['sourceMessages']['SOURCE_0']['content']
     assert result['structuredAuthority']['sha256']
     assert 'plan audit still pending' in result['requirementsPreview']

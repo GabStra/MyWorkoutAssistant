@@ -4,7 +4,7 @@ import pytest
 
 from workout_generator_pkg.allocation import allocate_workout_sets, allocation_slots
 from workout_generator_pkg.planning_tools import audit_workout_plan
-from test_workout_generator_planning_tools import planning_case, requirement_messages
+from test_workout_generator_planning_tools import planning_case, requirement_messages, capability_requirement_messages
 
 
 def test_optional_preparation_checks_feasibility_with_a_finite_deadline(monkeypatch):
@@ -13,7 +13,7 @@ def test_optional_preparation_checks_feasibility_with_a_finite_deadline(monkeypa
     calls = []
     def record(objective, **kwargs):
         assert not any(objective)
-        assert 0 < kwargs['options']['time_limit'] <= 30
+        assert kwargs['options']['time_limit'] == 60
         calls.append(True)
         return solve(objective, **kwargs)
     monkeypatch.setattr(allocation, 'milp', record)
@@ -231,7 +231,10 @@ def test_infeasible_count_problem_blocks_repeat_with_different_soft_preferences(
 
 
 def _audited_messages(equipment, stored, draft):
-    messages = requirement_messages(stored)
+    definition = equipment['exerciseDefinitions'][0]
+    messages = (capability_requirement_messages(stored, equipment)
+                if definition['exerciseType'] == 'BODY_WEIGHT' and definition['name'] == 'Push-Up'
+                else requirement_messages(stored))
     result = audit_workout_plan(draft, equipment, messages)
     messages.extend([
         {"role": "assistant", "tool_calls": [{"id": "audit", "function": {
@@ -293,31 +296,37 @@ def test_soft_count_preferences_steer_design_without_requiring_a_numeric_failure
     equipment, requirements, _, draft = planning_case()
     requirements['requiredCoverage'] = [
         {'key': key, 'description': key, 'scope': 'weekly'} for key in ('role_a', 'role_b')]
-    requirements['executionRules'] = [{'kind': 'workSets', 'coverageKey': None, 'minimumSets': 1, 'maximumSets': 4}]
-    stored = set_workout_requirements(requirements, [])
+    requirements['executionRules'] = [{'kind': 'workSets', 'coverageKey': None, 'minimumSets': 2, 'maximumSets': 4}]
+    # The per-exercise session maximum also applies across repeated blocks.
+    equipment['equipments'] = [{'id': 'EQUIPMENT_0', 'name': 'Barbell', 'type': 'BARBELL',
+                                'barWeight': 10, 'sleeveLength': 100, 'availablePlates': []}]
+    equipment['exerciseDefinitions'].append({**equipment['exerciseDefinitions'][0],
+        'id': 'second', 'name': 'Barbell Floor Press', 'exerciseType': 'WEIGHT', 'equipmentId': 'EQUIPMENT_0',
+        'bodyWeightPercentage': None})
+    stored = set_workout_requirements(requirements, [], equipment)
     draft['requirementsId'] = stored['requirementsId']
     template = draft['workouts'][0]['exercises'][0]
     draft['workouts'][0]['exercises'] = [
-        {**copy.deepcopy(template), 'numWorkSets': 3, 'allocationBounds': {'minimum': 1, 'maximum': 4},
-         'satisfiesCoverage': [key]} for key in ('role_a', 'role_b')]
+        {**copy.deepcopy(template), 'numWorkSets': 3, 'allocationBounds': {'minimum': 2, 'maximum': 4},
+         'definition_id': f'LIBRARY_{i}', 'satisfiesCoverage': [key]} for i, key in enumerate(('role_a', 'role_b'))]
     messages, current = _audited_messages(equipment, stored, draft)
     assert current['passed']
     request = {'requirementsId': stored['requirementsId'], 'baseDraftId': current['currentDraftId'],
-        'boundsBySlot': {slot: {'minimum': 1, 'maximum': 4} for slot in ('SLOT_0', 'SLOT_1')},
-        'preferredSetsBySlot': {'SLOT_0': 1, 'SLOT_1': 4}}
+        'boundsBySlot': {slot: {'minimum': 2, 'maximum': 4} for slot in ('SLOT_0', 'SLOT_1')},
+        'preferredSetsBySlot': {'SLOT_0': 2, 'SLOT_1': 4}}
     proposed = allocate_workout_sets(request, equipment, messages)
     assert proposed['feasible']
     assert proposed['patch'] == [
-        {'op': 'replace', 'path': '/workouts/0/exercises/0/numWorkSets', 'value': 1},
+        {'op': 'replace', 'path': '/workouts/0/exercises/0/numWorkSets', 'value': 2},
         {'op': 'replace', 'path': '/workouts/0/exercises/1/numWorkSets', 'value': 4}]
-    assert proposed['summary']['weeklyCoverageSets'] == {'role_a': 1, 'role_b': 4}
+    assert proposed['summary']['weeklyCoverageSets'] == {'role_a': 2, 'role_b': 4}
     assert not proposed['summary']['preferenceDifferences']
     request['preferredSetsBySlot'] = {'SLOT_0': 20, 'SLOT_1': 20}
     constrained = allocate_workout_sets(request, equipment, messages)
     assert constrained['feasible']
     assert not constrained['preferencesSatisfied'] and 'NOT achieved' in constrained['nextStep']
     assert constrained['summary']['weeklyEffectiveSets']['chest'] == 6
-    assert all(1 <= item['allocated'] <= 4 for item in constrained['summary']['preferenceDifferences'].values())
+    assert all(2 <= item['allocated'] <= 4 for item in constrained['summary']['preferenceDifferences'].values())
     assert [e['numWorkSets'] for e in draft['workouts'][0]['exercises']] == [3, 3]
 
 
@@ -334,13 +343,9 @@ def test_soft_preferences_reject_invalid_references_and_counts(preferences):
 @pytest.mark.parametrize('shown_preview', [False, True])
 def test_automatic_allocation_balances_only_before_a_preview_is_shown(monkeypatch, shown_preview):
     from workout_generator_pkg import allocation, joint_planning
-    from test_workout_generator_planning_tools import capability_requirement_messages
     equipment, requirements, stored, draft = planning_case()
     draft['workouts'][0]['exercises'][0].update(numWorkSets=7, allocationBounds={'minimum': 1, 'maximum': 7})
     messages, result = _audited_messages(equipment, stored, draft)
-    messages = capability_requirement_messages(stored, equipment) + messages[len(requirement_messages(stored)):]
-    result = audit_workout_plan(draft, equipment, messages)
-    messages[-1]['content'] = json.dumps(result)
     if shown_preview:
         messages.append({'role': 'assistant', 'content': 'Reviewed plan', 'canonicalDraftPreview': 'previous'})
     calls = []
@@ -444,7 +449,11 @@ def test_cached_joint_allocation_is_recomputed_when_solver_policy_changes(monkey
 
 def test_automatic_allocation_repairs_numeric_counts_without_mutating_source():
     from workout_generator_pkg.allocation import auto_allocate_workout
-    equipment, _, stored, draft = planning_case()
+    from workout_generator_pkg.planning_tools import set_workout_requirements
+    equipment, requirements, _, draft = planning_case()
+    requirements['objectiveOrder'] = ['workload_economy']
+    stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Minimize weekly working sets.'}], equipment)
+    draft['requirementsId'] = stored['requirementsId']
     first = draft['workouts'][0]['exercises'][0]
     first.update(numWorkSets=2, allocationBounds={'minimum': 2, 'maximum': 5})
     second = copy.deepcopy(first)
@@ -604,8 +613,9 @@ def test_uniform_template_allows_bounded_count_allocation_and_exact_materializat
     item.update(numWorkSets=initial, allocationBounds={'minimum': 3, 'maximum': 7},
                 workSetTemplate={'reps': 9, load_field: load})
     from workout_generator_pkg.planning_tools import set_workout_requirements
-    explicit = {**stored['requirements'], 'executionRules': [{'kind': 'workSets', 'coverageKey': None, 'minimumSets': 3, 'maximumSets': 7}]}
-    stored = set_workout_requirements(explicit, [{'role': 'user', 'content': 'Use 3-7 working sets per exercise.'}], equipment)
+    item.pop('placementNotes')  # Legacy notes are stripped from submitted drafts.
+    explicit = {**stored['requirements'], 'objectiveOrder': ['workload_economy'], 'executionRules': [{'kind': 'workSets', 'coverageKey': None, 'minimumSets': 3, 'maximumSets': 7}]}
+    stored = set_workout_requirements(explicit, [{'role': 'user', 'content': 'Use 3-7 working sets per exercise, minimizing weekly working sets.'}], equipment)
     draft['requirementsId'] = stored['requirementsId']
     messages, result = _audited_messages(equipment, stored, draft)
     before = copy.deepcopy(result)
@@ -634,8 +644,9 @@ def test_uniform_template_allows_bounded_count_allocation_and_exact_materializat
 def test_coupled_infeasibility_identifies_conflicting_targets_without_relaxing_them():
     from workout_generator_pkg.planning_tools import set_workout_requirements
     equipment, requirements, _, draft = planning_case()
+    # At the two-set floor, either target plus the other floor fits, but both do not.
     requirements['auditTargets'] = {'weeklyEffectiveSets': {
-        muscle: {'minimum': 5, 'maximum': 6} for muscle in ('quads', 'hamstrings', 'glutes')},
+        muscle: {'minimum': 5, 'maximum': 7} for muscle in ('quads', 'hamstrings', 'glutes')},
         'perSessionEffectiveSets': {}}
     stored = set_workout_requirements(requirements, [])
     draft['requirementsId'] = stored['requirementsId']
@@ -651,9 +662,9 @@ def test_coupled_infeasibility_identifies_conflicting_targets_without_relaxing_t
         'boundsBySlot': {slot: {'minimum': 1, 'maximum': 10} for slot in ('SLOT_0', 'SLOT_1')}}, equipment, messages)
     assert not proposal['feasible'] and 'patch' not in proposal
     assert {item['target'] for item in proposal['conflictingTargets']} == {'weekly:quads', 'weekly:hamstrings', 'weekly:glutes'}
-    assert all(item['minimum'] == 5 and item['maximum'] == 6 for item in proposal['conflictingTargets'])
+    assert all(item['minimum'] == 5 and item['maximum'] == 7 for item in proposal['conflictingTargets'])
     assert {item['target']: item['rangeWithinSlotBounds'] for item in proposal['conflictingTargets']} == {
-        'weekly:quads': [1, 20], 'weekly:hamstrings': [1, 20], 'weekly:glutes': [2, 40]}
+        'weekly:quads': [2, 20], 'weekly:hamstrings': [2, 20], 'weekly:glutes': [4, 40]}
     assert draft == before
 
 
@@ -696,7 +707,7 @@ def test_conflicts_report_all_unreachable_bounds_and_remaining_coupled_targets()
     assert (variables, features) == before
 
 
-@pytest.mark.parametrize('omitted_sets', [1, 2])
+@pytest.mark.parametrize('omitted_sets', [2, 3])
 def test_legacy_omitted_slots_do_not_create_false_locks(omitted_sets):
     equipment, requirements, stored, draft = planning_case()
     requirements["auditTargets"]["weeklyEffectiveSets"] = {
@@ -842,3 +853,16 @@ def test_slot_references_are_deterministic_occurrence_ids():
     slots = allocation_slots(draft)
     assert list(slots) == ["SLOT_0", "SLOT_1"]
     assert slots["SLOT_1"]["path"] == "/workouts/1/exercises/0"
+
+
+@pytest.mark.parametrize('lineage', [None, [[]]])
+def test_prescription_schedule_patch_round_trips_optional_training_days(lineage):
+    from workout_generator_pkg.joint_planning import prescription_patch
+    from workout_generator_pkg.json_patching import apply_json_patch
+
+    initial = {'workouts': [{'name': 'A', 'exercises': [], 'timesCompletedInAWeek': 1}]}
+    scheduled = {'workouts': [{**initial['workouts'][0], 'trainingDays': [0]}]}
+    moved = {'workouts': [{**initial['workouts'][0], 'trainingDays': [2]}]}
+    for old, new in ((initial, scheduled), (scheduled, moved), (moved, initial)):
+        patch = prescription_patch(old['workouts'], new['workouts'], lineage)
+        assert apply_json_patch(old, patch) == new

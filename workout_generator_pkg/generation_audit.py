@@ -8,7 +8,7 @@ from .api_client import json_call_reasoner_only_with_loading
 from .domain_ops import build_workout_structure
 from .plan_contract import ContractValidationError, validate_plan_index_contract
 from .muscle_roles import (MUSCLE_LABELS, REGIONAL_MUSCLE_LABELS, AGGREGATE_MUSCLE_TAGS,
-    REGIONAL_MUSCLE_PARENT, muscle_credits_per_set)
+    REGIONAL_MUSCLE_PARENT, muscle_credits_per_set, shared_primary_contribution, split_direct_totals)
 from .repair_capabilities import RECOVERY_ADJUSTMENT_GUIDANCE
 
 
@@ -102,6 +102,17 @@ def render_plan_disclosures(report, muscles=None, source_draft=None, coverage_ru
             'Physiological equivalence is unknown. The sensitivity below omits one definition’s assigned credits while '
             'holding the plan fixed; it is not a proposed reclassification, substitute, or feasibility result.')
         for item in reliance.get('weeklyTargets', []):
+            comparison = item.get('directCoverageComparison', {})
+            if comparison.get('additionalPrimarySetsToMinimum'):
+                label = MUSCLE_LABELS.get(item['muscle'], item['muscle'])
+                needed = comparison['additionalPrimarySetsToMinimum']
+                constraint = (' The weekly cap requires reallocating existing work.'
+                    if comparison['requiresReallocation'] else '')
+                lines.append(f"{label} has {comparison['directSets']:g} primary sets "
+                    f"({comparison['splitDirectSets']} after splitting shared work) and "
+                    f"{comparison['weightedIndirectSets']:g} weighted secondary sets. "
+                    f"Matching the effective minimum with primary work alone would require "
+                    f"{needed} more primary set{'s' if needed != 1 else ''}.{constraint}")
             dependencies = item.get('singleDefinitionDependencies', [])
             if dependencies:
                 sources = '; '.join(f"{dependency['exerciseName']} contributes {dependency['effectiveCredit']:g}; "
@@ -449,12 +460,14 @@ def _development_source_budget_text(source_budget):
 
 def render_program_guidance(report, muscles=None, source_draft=None, coverage_rules=(), *, priority_execution=None):
     """Render requirement exceptions and code-computed disclosures for the final artifact."""
+    from .history_relevance import return_guidance
+    reentry = return_guidance(report.get('returnToTraining'))
     overrides = report.get('requirementOverrides', {})
     exceptions = '\n'.join(f"{overrides['status'].capitalize()} requirement exception: {change['path']} "
         f"{change['from']} to {change['to']}. All unlisted requirements remain binding."
         for change in overrides.get('changes', []))
     optimization = render_optimization_disclosure(priority_execution or report.get('priorityExecution'))
-    return (exceptions + '\n\n' if exceptions else '') + RECOVERY_ADJUSTMENT_GUIDANCE + ('\n\n' + optimization if optimization else '') + '\n\n' + render_plan_disclosures(
+    return (exceptions + '\n\n' if exceptions else '') + (reentry + '\n\n' if reentry else '') + RECOVERY_ADJUSTMENT_GUIDANCE + ('\n\n' + optimization if optimization else '') + '\n\n' + render_plan_disclosures(
         report, muscles, source_draft, coverage_rules)
 
 
@@ -1427,6 +1440,25 @@ def validate_audit_targets(targets):
 def volume_target_bounds(bounds):
     """Return numeric solver bounds for an explicit volume floor and optional cap."""
     return bounds['minimum'], math.inf if bounds['maximum'] is None else bounds['maximum']
+
+
+def verified_session_volume_summary(audit):
+    """Render only complete, in-range session evidence from the audited artifact."""
+    targets = (audit.get('targets') or {}).get('perSessionEffectiveSets') or {}
+    days = audit.get('workouts')
+    if not targets or not days or audit.get('errors') or audit.get('issues'):
+        return ''
+    rows = []
+    for muscle, bounds in targets.items():
+        values = [day.get('volume', {}).get(muscle, {}).get('effective') for day in days]
+        if not isinstance(bounds, dict) or not {'minimum', 'maximum'} <= bounds.keys():
+            return ''
+        low, high = volume_target_bounds(bounds)
+        if any(type(v) not in (int, float) or not math.isfinite(v) or not low <= v <= high for v in values):
+            return ''
+        interval = f'{low}–{high}' if math.isfinite(high) else f'at least {low}'
+        rows.append(f"{muscle} {', '.join(map(str, values))} (allowed {interval})")
+    return 'Verified effective sets in session order. ' + '. '.join(rows) + '.'
 
 
 def preferred_volume_target_bounds(bounds):
@@ -2544,6 +2576,8 @@ def _volume_target_status(value, bounds):
 
 def muscle_credit_reliance_sensitivity(package, report):
     """Show which approved volume bounds depend on one definition's assigned credits."""
+    weekly = report.get('targets', {}).get('weeklyEffectiveSets', {})
+    shared = {}
     definition_credits = {}
     session_credits = {}
     unmapped = []
@@ -2552,6 +2586,13 @@ def muscle_credit_reliance_sensitivity(package, report):
     for session_index, (workout, audited_day) in enumerate(zip(active_workouts, report.get('workouts', []), strict=True)):
         frequency = audited_day['timesCompletedInAWeek']
         contributions = {item['exerciseId']: item for item in audited_day['contributions']}
+        # Match the audited occurrences, including frequency and executable
+        # superset rounds. Identity resolution is separate from role evidence.
+        if weekly:
+            for index, item in enumerate(audited_day['contributions']):
+                row = shared_primary_contribution(item['credits'], weekly, item['workingSets'] * frequency)
+                if row:
+                    shared[session_index, index] = row
         for component in workout.get('workoutComponents', []):
             if component.get('enabled') is False:
                 continue
@@ -2589,7 +2630,9 @@ def muscle_credit_reliance_sensitivity(package, report):
                     session_values['weightedIndirect'] += parts.get('indirect', 0)
 
     weekly_targets = []
-    for muscle, bounds in report.get('targets', {}).get('weeklyEffectiveSets', {}).items():
+    direct = {m: report['weeklyVolume'][m]['direct'] for m in weekly}
+    split = split_direct_totals(direct, shared, weekly)
+    for muscle, bounds in weekly.items():
         if muscle in REGIONAL_MUSCLE_LABELS:
             continue
         if bounds['minimum'] == 0 and bounds['maximum'] is None:
@@ -2618,6 +2661,22 @@ def muscle_credit_reliance_sensitivity(package, report):
             'auditedEffectiveSets': actual, 'status': status,
             'identityComplete': identity_complete,
             'singleDefinitionDependencies': dependencies})
+        if muscle in split:
+            weekly_targets[-1]['directCoverageComparison'] = {
+                'directSets': direct[muscle],
+                'weightedIndirectSets': report['weeklyVolume'][muscle]['indirect'],
+                'indirectCreditNeeded': max(0, bounds['minimum'] - direct[muscle]),
+                'splitDirectSets': str(split[muscle])}
+            if status == 'within_target' and direct[muscle] < bounds['minimum']:
+                # Each added primary set also consumes one effective set. This
+                # necessary weekly bound cannot certify session feasibility.
+                needed = math.ceil(bounds['minimum'] - direct[muscle])
+                maximum = bounds['maximum']
+                weekly_room = None if maximum is None else math.floor(maximum - actual)
+                weekly_targets[-1]['directCoverageComparison'].update({
+                    'additionalPrimarySetsToMinimum': needed,
+                    'weeklyCapRoomInWholeSets': weekly_room,
+                    'requiresReallocation': weekly_room is not None and weekly_room < needed})
 
     per_session_minimums = []
     for muscle, bounds in report.get('targets', {}).get('perSessionEffectiveSets', {}).items():
@@ -2654,7 +2713,9 @@ def muscle_credit_reliance_sensitivity(package, report):
     return {'source': 'canonical exercise definition muscleGroups and secondaryMuscleGroups fields',
         'accountingRule': 'primary=1.0; secondary=0.5; primary takes precedence',
         'physiologicalEquivalence': 'unknown',
-        'interpretation': ('Single-definition omission is a sensitivity diagnostic with the plan held fixed. '
+        'interpretation': ('For comparison only, splitDirectSets divides each physical set equally across '
+            'its primary broad targets with positive minimums. Audited credits are unchanged. '
+            'Single-definition omission is a sensitivity diagnostic with the plan held fixed. '
             'It does not propose changing library roles, establish a feasible replacement, or prove stimulus equivalence.'),
         'unmappedCreditOccurrences': unmapped,
         'weeklyTargets': weekly_targets, 'perSessionMinimums': per_session_minimums}

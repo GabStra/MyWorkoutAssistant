@@ -41,12 +41,11 @@ def test_accounting_must_cover_every_user_source_and_cannot_cite_assistant_text(
 
 def test_local_cue_budget_excludes_generated_working_set_guidance():
     item = {'placementNotes': 'x' * 500,
-            'progressionPlan': {'kind': 'reps', 'nextDefinitionId': None, 'nextDefinitionName': None,
-                                'atCeilingAction': 're_audit_higher_reps'}}
+            'effortAcceptance': {'kind': 'rir_range', 'minimumRIR': 1, 'maximumRIR': 2}}
     contract = planning_tools.placement_notes_text_contract(item)
     assert contract['maximumCharacters'] == 500 and contract['charactersToRemove'] == 0
-    assert contract['exportMaximumCharacters'] > 500
-    assert 'maxLength' not in planning_tools.JSON_SCHEMA['$defs']['Exercise']['properties']['placementNotes']
+    assert contract['exportMaximumCharacters'] == 500 + len('1–2 RIR')
+    assert 'placementNotes' not in planning_tools.JSON_SCHEMA['$defs']['Exercise']['properties']
     assert 'calibration' not in contract['generatedText'].lower()
     assert not {'requiresEffortCalibration', 'calibrationAttempts'} & set(
         planning_tools._DRAFT_SCHEMA['properties'].get('workouts', {}).get(
@@ -60,18 +59,25 @@ def test_local_cue_budget_excludes_generated_working_set_guidance():
 ])
 def test_effort_acceptance_does_not_emit_loading_or_progression_advice(acceptance):
     text = planning_tools.effort_acceptance_guidance(acceptance)
-    assert 'Working-set acceptance' in text
+    if acceptance['kind'] == 'rir_range':
+        assert text == '1–2 RIR'
+    else:
+        assert text == acceptance['acceptanceCriterion'] + ' ' + acceptance['terminationCriterion']
     assert 're-audit' not in text and 'change load' not in text
     assert 'maximum selectable load' not in text
 
 
 
-def test_local_notes_cannot_restate_typed_effort_or_progression():
-    draft = {'workouts': [{'exercises': [{'placementNotes': '8-12 reps at 1-2 RIR; next selectable load at ceiling.',
-        'progressionPlan': {'kind': 'load'}, 'effortAcceptance': {'kind': 'rir_range',
-            'minimumRIR': 1, 'maximumRIR': 2, 'acceptanceCriterion': None, 'terminationCriterion': None}}]}]}
-    with pytest.raises(planning_tools.PlanningInputError, match='duplicate typed effort acceptance'):
-        planning_tools._bind_effort_acceptance(draft, {'minimum': 1, 'maximum': 2})
+def test_legacy_notes_cannot_restate_typed_effort_or_progression():
+    from test_workout_generator_planning_tools import planning_case
+    _, _, _, draft = planning_case()
+    exercise = draft['workouts'][0]['exercises'][0]
+    exercise.update(placementNotes='8-12 reps at 1-2 RIR; next selectable load at ceiling.',
+                    progressionPlan={'kind': 'load'}, effortAcceptance={
+                        'kind': 'rir_range', 'minimumRIR': 1, 'maximumRIR': 2})
+    planning_tools._validate_draft_schema(draft, {'minimum': 1, 'maximum': 2})
+    assert 'placementNotes' not in exercise and 'progressionPlan' not in exercise
+    assert planning_tools.exercise_coaching_notes(exercise, {}) == '1–2 RIR'
 
 
 def test_latest_assessment_is_bound_to_the_current_draft_and_valid_receipt():
@@ -153,8 +159,13 @@ def test_metadata_only_refresh_inherits_approval_but_priority_and_target_changes
 
     refreshed = refresh([{**entry, 'sourceReferences': ['SOURCE_0'], 'reason': 'Traceability wording updated.'}])
     assert planning_tools.requirements_approved(messages, refreshed)
-    with pytest.raises(planning_tools.PlanningInputError, match='source-authorized relaxationDirection'):
-        refresh([{**entry, 'priority': 'negotiable'}])
+    changed_priority = refresh([{**entry, 'priority': 'negotiable'}])
+    assert not planning_tools.requirements_approved(messages, changed_priority)
+    assert not relaxation_paths(changed_priority['requirements'])
+    legacy = copy.deepcopy(changed_priority['requirements'])
+    legacy.pop('relaxationPermissions')
+    with pytest.raises(ValueError, match='source-authorized relaxationDirection'):
+        validate_accounting(legacy, {'SOURCE_0': {'role': 'user', 'content': 'Plan 5-6 chest sets'}})
 
     changed_objective_order = copy.deepcopy(refreshed)
     changed_objective_order['requirements']['objectiveOrder'] = ['preservation']
@@ -236,7 +247,7 @@ def test_numeric_pass_does_not_claim_complete_feasibility():
     assert 'candidate-menu expansion' in result['reason']
 
 
-def test_review_continues_retained_analysis_without_accepting_partial_output(monkeypatch):
+def test_review_propagates_truncated_analysis_without_automatic_resubmission(monkeypatch):
     from workout_generator_pkg import plan_review
     from workout_generator_pkg.api_client import TruncatedResponseError
     error = TruncatedResponseError.__new__(TruncatedResponseError)
@@ -251,10 +262,10 @@ def test_review_continues_retained_analysis_without_accepting_partial_output(mon
             raise error
         return '{"findings":[]}', None, None
     monkeypatch.setattr(plan_review, 'chat_call', reply)
-    result = plan_review._review_call(None, [{'role': 'user', 'content': 'Original source facts'}],
-                                    max_tokens=1000, reasoning_effort='low', output_schema={'type': 'object'})
-    assert result[0] == '{"findings":[]}' and len(calls) == 2
-    assert calls[1][1]['reasoning_effort'] is None
-    assert calls[0][1]['timeout'] is calls[1][1]['timeout'] is None
-    assert 'Completed review analysis.' in calls[1][0][-1]['content']
-    assert 'Original source facts' in calls[1][0][0]['content']
+    with pytest.raises(TruncatedResponseError) as rejected:
+        plan_review._review_call(None, [{'role': 'user', 'content': 'Original source facts'}],
+                                 max_tokens=1000, reasoning_effort='low', output_schema={'type': 'object'})
+    assert rejected.value is error and len(calls) == 1
+    assert calls[0][1]['timeout'] is None
+    assert calls[0][1]['max_tokens'] == 1000
+    assert calls[0][0] == [{'role': 'user', 'content': 'Original source facts'}]

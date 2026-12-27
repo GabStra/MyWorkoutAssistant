@@ -151,6 +151,27 @@ def test_confirmed_recipe_exports_native_schema_and_audit_without_provider_calls
     assert Path(outcome['guidance_filepath']).is_file()
 
 
+def test_sparse_strength_library_category_is_consistent_through_review_and_export(tmp_path, monkeypatch):
+    from test_workout_generator_planning_tools import planning_case
+
+    def sparse_case():
+        equipment, requirements, stored, draft = planning_case()
+        equipment['exerciseDefinitions'][0].pop('exerciseCategory', None)
+        return equipment, requirements, stored, draft
+
+    monkeypatch.setattr('test_workout_generator_planning_tools.planning_case', sparse_case)
+    equipment, messages = confirmed_recipe(monkeypatch)
+    approved = json.loads(messages[-3]['content'])['planIndex']['exercises'][0]
+    assert approved['exerciseCategory'] == 'MODERATE_COMPOUND'
+    outcome = pipeline.execute_workout_generation(None, messages, provided_equipment=equipment,
+        script_dir=str(tmp_path))
+    assert outcome['success'], outcome['error']
+    package = json.loads(Path(outcome['filepath']).read_text(encoding='utf-8'))
+    assert package['exerciseDefinitions'][0]['exerciseCategory'] == approved['exerciseCategory']
+    assert package['workouts'][0]['workoutComponents'][0]['exerciseCategory'] == approved['exerciseCategory']
+    assert 'exerciseCategory' not in equipment['exerciseDefinitions'][0]
+
+
 def test_export_without_a_confirmed_plan_returns_to_planning(tmp_path):
     outcome = pipeline.execute_workout_generation(None, [], script_dir=str(tmp_path))
     assert not outcome['success']

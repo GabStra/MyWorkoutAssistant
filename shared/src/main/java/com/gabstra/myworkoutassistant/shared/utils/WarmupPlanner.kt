@@ -2,12 +2,12 @@ package com.gabstra.myworkoutassistant.shared.utils
 
 import android.util.Log
 import com.gabstra.myworkoutassistant.shared.ExerciseCategory
+import com.gabstra.myworkoutassistant.shared.ExerciseType
 import com.gabstra.myworkoutassistant.shared.equipments.Barbell
 import com.gabstra.myworkoutassistant.shared.equipments.Equipment
 import com.gabstra.myworkoutassistant.shared.equipments.EquipmentType
 import com.gabstra.myworkoutassistant.shared.workoutcomponents.Exercise
 import kotlin.math.abs
-import kotlin.math.max
 
 object WarmupPlanner {
     private const val TAG = "WarmupPlanner"
@@ -18,179 +18,64 @@ object WarmupPlanner {
         val reps: Int,
     )
 
-    private data class WarmupProfile(
-        val steps: List<WarmupStep>,
-    )
-
-    private fun resolveWarmupProfile(
+    // Low-volume, lift-specific preparation (PMID 39593476, PMCID PMC7558980).
+    // The exact fractions, rep caps and rests are app defaults, not validated cutoffs.
+    // Scheduled prior exercises can include unperformed superset partners.
+    private fun resolveWarmupSteps(
         workReps: Int,
         maxWarmups: Int,
         exercise: Exercise,
-        priorExercises: List<Exercise>,
         equipment: Equipment?,
-    ): WarmupProfile {
-        // Category-driven profiles (NSCA/ACSM). When set, use evidence-based volume; otherwise fall back to legacy heuristics.
-        val category = exercise.exerciseCategory
-        if (category != null) {
-            return resolveWarmupProfileByCategory(
-                category = category,
-                workReps = workReps,
-                maxWarmups = maxWarmups,
-                equipment = equipment,
-            )
-        }
-
-        // Fallback: legacy logic (workReps + equipment + repeated lift) for exercises without exerciseCategory
-        val baseCount = when {
-            workReps >= 12 -> 2
-            workReps >= 8 -> 2
-            workReps >= 5 -> 3
-            else -> 3
-        }
-
-        var count = baseCount.coerceAtMost(maxWarmups)
-
-        if (equipment != null) {
-            val isIsolation = equipment.type == EquipmentType.MACHINE ||
-                    equipment.type == EquipmentType.DUMBBELL ||
-                    equipment.type == EquipmentType.DUMBBELLS
-            if (isIsolation) {
-                count -= 1
-            }
-        }
-
-        val isRepeatedLift = priorExercises.any { it.id == exercise.id }
-        if (isRepeatedLift) {
-            count = max(2, count)
-        }
-
-        count = count.coerceIn(2, maxWarmups)
-
-        val steps = when (count) {
-            4 -> listOf(
-                WarmupStep(0.0, 6),
-                WarmupStep(0.40, 4),
-                WarmupStep(0.60, 2),
-                WarmupStep(0.85, 1),
-            )
-            3 -> listOf(
-                WarmupStep(0.0, 6),
-                WarmupStep(0.50, 3),
-                WarmupStep(0.75, 1),
-            )
-            else -> listOf(
-                WarmupStep(0.50, 5),
-                WarmupStep(0.70, 2),
-            )
-        }
-
-        return WarmupProfile(capPreservingLast(steps, maxWarmups))
-    }
-
-    /**
-     * Evidence-based warm-up profile by exercise category (NSCA/ACSM).
-     * Heavy: low-volume ramp with optional primer. Moderate: 1-2 sets, 3-6 reps. Isolation: 0-1 sets, 4-6 reps.
-     */
-    private fun resolveWarmupProfileByCategory(
-        category: ExerciseCategory,
-        workReps: Int,
-        maxWarmups: Int,
-        equipment: Equipment?,
-    ): WarmupProfile {
-
-        val includeEmptyBar = equipment is Barbell
-
-        return when (category) {
-
-            ExerciseCategory.HEAVY_COMPOUND -> {
-                /*
-                * Canonical heavy compound warm-up
-                * Low volume, monotonic load, optional high-load primer
-                *
-                * Base:
-                *   0.0 × 5   (empty bar)
-                *   0.50 × 5
-                *   0.70 × 3
-                * Optional:
-                *   0.85 × 1  (only if workReps < 8)
-                */
-
-                val includePrimer = workReps < 8
-                val base = buildList {
-                    if (includeEmptyBar) add(WarmupStep(0.0, 5))
-                    add(WarmupStep(0.50, 5))
-                    add(WarmupStep(0.70, 3))
-                    if (includePrimer) add(WarmupStep(0.85, 1))
-                }
-
-                WarmupProfile(
-                    steps = capHeavyCompoundSteps(base, maxWarmups)
-                )
-            }
-
-            ExerciseCategory.MODERATE_COMPOUND -> {
-                /*
-                * Moderate compound
-                * 4–6 total warm-up reps
-                *
-                * Base:
-                *   0.0 × 3
-                *   0.70 × 3
-                */
-
-                val base = buildList {
-                    if (includeEmptyBar) add(WarmupStep(0.0, 3))
-                    add(WarmupStep(0.70, 3))
-                }
-
-                WarmupProfile(
-                    steps = capPreservingLast(base, maxWarmups)
-                )
-            }
-
-            ExerciseCategory.ISOLATION -> {
-                /*
-                * Isolation
-                * Minimal neural rehearsal
-                *
-                * Base:
-                *   0.65 × 4
-                */
-
-                WarmupProfile(
-                    steps = capPreservingLast(
-                        listOf(WarmupStep(0.65, if (workReps >= 10) 6 else 4)),
-                        maxWarmups
-                    )
-                )
-            }
-        }
-    }
-
-    private fun capHeavyCompoundSteps(
-        steps: List<WarmupStep>,
-        maxWarmups: Int,
     ): List<WarmupStep> {
-        if (maxWarmups <= 0) return emptyList()
-        if (steps.size <= maxWarmups) return steps
-
-        val hasPrimer = steps.any { it.targetFraction >= 0.80 }
-        val hasEmptyBar = steps.firstOrNull()?.targetFraction?.let { abs(it) < EPS } == true
-        if (hasPrimer && maxWarmups == 3 && hasEmptyBar) {
-            return listOf(
-                WarmupStep(0.0, 5),
-                WarmupStep(0.60, 3),
-                steps.last(),
-            )
+        val steps = when (exercise.exerciseCategory) {
+            ExerciseCategory.HEAVY_COMPOUND -> when {
+                workReps <= 5 -> {
+                    val primer = WarmupStep(0.85, 1)
+                    val middle = WarmupStep(0.60, 3)
+                    when (maxWarmups) {
+                        2 -> listOf(middle, primer)
+                        3 -> listOf(WarmupStep(0.40, 5), middle, primer)
+                        else -> listOf(WarmupStep(0.40, 5), middle, WarmupStep(0.75, 2), primer)
+                    }
+                }
+                workReps <= 10 -> listOf(WarmupStep(0.40, 5), WarmupStep(0.60, 3), WarmupStep(0.80, 1))
+                else -> listOf(WarmupStep(0.45, 5), WarmupStep(0.70, 3))
+            }
+            ExerciseCategory.MODERATE_COMPOUND -> listOf(WarmupStep(0.50, 5), WarmupStep(0.75, 2))
+            ExerciseCategory.ISOLATION -> listOf(WarmupStep(0.60, 5))
+            null -> {
+                // Preserve the shorter legacy profile for uncategorized machines and dumbbells.
+                val short = workReps >= 8 || equipment?.type in setOf(
+                    EquipmentType.MACHINE, EquipmentType.DUMBBELL, EquipmentType.DUMBBELLS
+                )
+                if (short) listOf(WarmupStep(0.50, 5), WarmupStep(0.70, 2))
+                else listOf(WarmupStep(0.0, 6), WarmupStep(0.50, 3), WarmupStep(0.75, 1))
+            }
         }
-        if (hasPrimer && maxWarmups == 2) {
-            return listOf(
-                WarmupStep(0.60, 3),
-                steps.last(),
-            )
-        }
-
         return capPreservingLast(steps, maxWarmups)
+    }
+
+    fun restSeconds(total: Double, workWeight: Double, workReps: Int, isLast: Boolean): Int {
+        val fraction = total / workWeight
+        return when {
+            isLast && workReps <= 5 && fraction >= 0.75 -> 120
+            isLast && fraction >= 0.75 -> 90
+            fraction >= 0.55 -> 60
+            else -> 45
+        }
+    }
+
+    // Apply after rounding and plate optimization, including when several steps hit the same load.
+    private fun guardedSet(total: Double, reps: Int, workWeight: Double): Pair<Double, Int>? {
+        val fraction = total / workWeight
+        val limit = when {
+            total <= 0.0 || fraction > 0.90 + EPS -> return null
+            fraction >= 0.80 -> 1
+            fraction >= 0.70 -> 3
+            fraction >= 0.65 -> 4
+            else -> reps
+        }
+        return total to minOf(reps, limit)
     }
 
     private fun capPreservingLast(
@@ -204,23 +89,7 @@ object WarmupPlanner {
         return steps.take(maxWarmups - 1) + steps.last()
     }
 
-    /**
-     * Gap-based warm-up planner (device-agnostic) with optional barbell-style convenience filtering.
-     *
-     * Inputs are TOTALS (already include bar/handles or BW for bodyweight work):
-     * - availableTotals: feasible totals for the implement, sorted (e.g., [BW, BW+1, ...] or [20, 25, 30, ...]).
-     * - workWeight: planned working total (already BW+extra, or bar+plates, etc.).
-     * - workReps: target reps of the working set.
-     *
-     * Options:
-     * - convenienceStepKgTotal: if set (e.g., 5.0 for barbells = 2.5/side), keep only totals aligned to this step from the anchor.
-     * - baseAnchorTotal: anchor to compute convenience steps from (e.g., 20.0 empty bar). Defaults to the minimal feasible total < work.
-     *
-     * Policy:
-     * - Choose up to [maxWarmups] checkpoints strictly below work, at ~40-50%, 60-70%, 75-80% (and optional 90%) of the gap.
-     * - Snap each checkpoint DOWN to the nearest feasible total.
-     * - Use fixed rep counts that scale only with warmup step order, not work reps.
-     */
+    /** All loads include the bar or effective body weight. Fractions use the full work load. */
     fun buildWarmupSets(
         availableTotals: Collection<Double>,
         workWeight: Double,
@@ -228,7 +97,7 @@ object WarmupPlanner {
         exercise: Exercise,
         priorExercises: List<Exercise>,
         equipment: Equipment?,
-        maxWarmups: Int = 3,
+        maxWarmups: Int = 4,
         baseAnchorTotal: Double? = null,
         convenienceStepKgTotal: Double? = null,
     ): List<Pair<Double, Int>> {
@@ -251,28 +120,19 @@ object WarmupPlanner {
             choicesRaw
         }
 
-        val minVal = choices.first()
-        val gap = (workWeight - minVal).coerceAtLeast(0.0)
+        val steps = resolveWarmupSteps(workReps, maxWarmups, exercise, equipment)
+        if (steps.isEmpty()) return emptyList()
 
-        // Resolve warmup profile with new logic
-        val profile = resolveWarmupProfile(
-            workReps = workReps,
-            maxWarmups = maxWarmups,
-            exercise = exercise,
-            priorExercises = priorExercises,
-            equipment = equipment,
-        )
+        // With small added loads, rehearse unloaded once instead of doing near-work doubles.
+        val minimum = choices.first()
+        if (exercise.exerciseType == ExerciseType.BODY_WEIGHT && minimum > 0.90 * workWeight) {
+            return if (workReps > 1) listOf(minimum to 1) else emptyList()
+        }
 
-        if (profile.steps.isEmpty()) return emptyList()
-
-        return profile.steps
-            .mapNotNull { step ->
-                val target = minVal + gap * step.targetFraction
-                val total = floorToChoice(choices, target) ?: minVal
-                if (total < workWeight) total to step.reps else null
-            }
-            .dedupeAdjacentWarmupTotals()
-            .take(maxWarmups.coerceAtLeast(0))
+        return steps.mapNotNull { step ->
+            val total = floorToChoice(choices, workWeight * step.targetFraction) ?: minimum
+            guardedSet(total, step.reps, workWeight)
+        }.dedupeAdjacentWarmupTotals()
     }
 
     private fun isMultipleOfStep(anchor: Double, value: Double, step: Double, tol: Double): Boolean {
@@ -323,7 +183,7 @@ object WarmupPlanner {
         exercise: Exercise,
         priorExercises: List<Exercise>,
         initialSetup: List<Double> = emptyList(),
-        maxWarmups: Int = 3,
+        maxWarmups: Int = 4,
         baseAnchorTotal: Double? = null,
         convenienceStepKgTotal: Double? = null,
         additionalWorkWeights: List<Double> = emptyList(),
@@ -336,16 +196,7 @@ object WarmupPlanner {
         }) { "Work weights must be achievable barbell totals" }
         if (workWeight == barbell.barWeight) return emptyList()
 
-        // Resolve warmup profile with new logic
-        val profile = resolveWarmupProfile(
-            workReps = workReps,
-            maxWarmups = maxWarmups,
-            exercise = exercise,
-            priorExercises = priorExercises,
-            equipment = barbell,
-        )
-
-        val steps = profile.steps
+        val steps = resolveWarmupSteps(workReps, maxWarmups, exercise, barbell)
         if (steps.isEmpty()) return emptyList()
 
         // Filter out 0.0 (empty bar) to get work weight percentages
@@ -387,9 +238,10 @@ object WarmupPlanner {
                     }
 
                     val warmups = optimizedWarmups
-                        .filter { (weight, _) -> weight < workWeight }
+                        .mapNotNull { (weight, reps) -> guardedSet(weight, reps, workWeight) }
                         .dedupeAdjacentWarmupTotals()
                         .take(maxWarmups.coerceAtLeast(0))
+                    if (warmups.isEmpty() && barbell.barWeight > 0.90 * workWeight) return emptyList()
                     if (warmups.isNotEmpty() &&
                         warmups.all { (weight, _) -> availableTotals.any { abs(it - weight) < EPS } } &&
                         warmups.zipWithNext().all { (previous, next) -> previous.first < next.first }

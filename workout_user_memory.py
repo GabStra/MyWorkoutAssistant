@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 from workout_generator_pkg.json_io import write_json_atomic
 
 
-KINDS = ('shared_station', 'setup_access', 'standing_restriction', 'standing_preference')
+KINDS = ('shared_station', 'setup_access', 'straight_setup', 'standing_restriction', 'standing_preference')
 _DEFINITION_PROPERTIES = ('exerciseType', 'equipmentId', 'requiredAccessoryEquipmentIds')
 
 
@@ -107,9 +107,21 @@ def _source(source):
             _text(message['content'])
 
 
+def straight_setup_ids(value):
+    """The predecessor is directional. Null confirms only individual clearance."""
+    if not isinstance(value, dict) or set(value) != {'definitionId', 'afterDefinitionId'}:
+        raise ValueError('Straight setup requires definitionId and afterDefinitionId.')
+    identifiers = [value['definitionId']]
+    if value['afterDefinitionId'] is not None:
+        identifiers.append(value['afterDefinitionId'])
+    return _ids(identifiers, 1)
+
+
 def _value(kind, value):
     if kind == 'shared_station':
         _ids(value, 2)
+    elif kind == 'straight_setup':
+        straight_setup_ids(value)
     elif kind == 'setup_access':
         if not isinstance(value, dict) or set(value) != {'independentDefinitionIds', 'retainedResourceIds'}:
             raise ValueError('Setup access requires independentDefinitionIds and retainedResourceIds.')
@@ -156,7 +168,7 @@ def _fact(fact):
     _timestamp(fact.get('confirmedAt'))
     if fact.get('scope') is not None:
         _scope(fact['scope'])
-    if fact['kind'] in ('shared_station', 'setup_access'):
+    if fact['kind'] in ('shared_station', 'setup_access', 'straight_setup'):
         if fact.get('scope') is None:
             raise ValueError('Physical facts require dependency snapshots.')
         resources = {item['id'] for item in fact['scope']['resources']}
@@ -164,6 +176,8 @@ def _fact(fact):
         value = fact['value']
         if fact['kind'] == 'shared_station':
             covered = set(value) <= resources
+        elif fact['kind'] == 'straight_setup':
+            covered = set(straight_setup_ids(value)) == definitions
         else:
             covered = (set(value['retainedResourceIds']) <= resources
                        and set(value['independentDefinitionIds']) <= definitions)
@@ -415,6 +429,8 @@ def main(argv=None):
                 resources = value if args.kind == 'shared_station' else (
                     value['retainedResourceIds'] if args.kind == 'setup_access' else [])
                 definitions = value['independentDefinitionIds'] if args.kind == 'setup_access' else []
+                if args.kind == 'straight_setup':
+                    definitions = straight_setup_ids(value)
                 scope = capture_scope(_read(args.library), resources, definitions)
             source = {'role': 'user', 'statement': args.source}
             if args.conversation_id:

@@ -10,10 +10,12 @@ from workout_generator_pkg.review_assessment import assessment_hash, validate_as
 
 
 def _assessment(review, version):
+    from workout_generator_pkg.review_assessment import VERSION
+    dimension = 'session_labels' if version == VERSION else 'guidance'
     assessment = {'version': version,
         'inputHash': assessment_hash(review),
         'groups': ([{'findingIndexes': list(range(len(review.get('findings', [])))),
-                    'disposition': 'repair', 'repairDimensions': ['guidance'],
+                    'disposition': 'repair', 'repairDimensions': [dimension],
                     'reason': 'Repair the saved guidance finding.'}]
                    if review.get('findings') else []),
         'repairPlan': 'Repair the saved guidance finding.'}
@@ -39,7 +41,7 @@ def test_resume_refreshes_only_saved_alternative_assessment_without_rediagnosing
     except ValueError:
         pass
     else:
-        raise AssertionError('the saved old-version assessment must be stale')
+        raise AssertionError('the retired guidance dimension must be stale')
 
     candidate = {'repairCandidateId': 'REVISION_123', 'originalRequirementsId': 'REQ_ORIGINAL',
         'originalRequirementsHash': 'requirements-hash', 'sourceDraftId': 'DRAFT_7',
@@ -53,6 +55,7 @@ def test_resume_refreshes_only_saved_alternative_assessment_without_rediagnosing
         'findingsAssessment': copy.deepcopy(old_review['assessment']),
         'diagnosisDeadlineUTC': (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=5)).isoformat().replace('+00:00', 'Z')}
     from workout_generator_pkg.conflict_resolution import CONFLICT_RESOLUTION_VERSION
+    # Legacy snapshots stored the version only on the parent diagnosis.
     diagnosis = {'outcome': 'unresolved', 'requirementsId': 'REQ_ORIGINAL', 'baseDraftId': 'DRAFT_7',
         'diagnosisVersion': CONFLICT_RESOLUTION_VERSION, 'diagnosisDeadlineUTC': candidate['diagnosisDeadlineUTC'],
         'jointPlanningStopped': True, 'errors': [{'code': 'joint_diagnosis_unresolved'}],
@@ -192,12 +195,13 @@ def test_planner_routes_stale_assessment_to_exact_candidate_refresh_task(review_
     from workout_generator_pkg.plan_review import REVIEW_VERSION
     from workout_generator_pkg.review_assessment import VERSION as ASSESSMENT_VERSION
     from test_workout_generator_planner_context import _state, _tool
-    from test_workout_generator_planning_tools import planning_case, requirement_messages
+    from test_workout_generator_planning_tools import planning_case, capability_requirement_messages
 
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     audited = audit_workout_plan(draft, equipment, messages)
     audited['reviewVersion'] = REVIEW_VERSION
+    audited['reviewInputHash'] = 'source-review-input'
     _tool(messages, 'audit_workout_plan', draft, audited, 'base-audit')
     review = {'version': REVIEW_VERSION, 'inputHash': 'saved-review', 'instructionBoundary': 1,
         'findings': [{'severity': 'warning', 'message': 'Saved finding.'}]}
@@ -213,7 +217,7 @@ def test_planner_routes_stale_assessment_to_exact_candidate_refresh_task(review_
         'requirements': copy.deepcopy(stored['requirements']), 'workouts': copy.deepcopy(draft['workouts']),
         'diagnosisVersion': CONFLICT_RESOLUTION_VERSION,
         'libraryFingerprint': library_fingerprint(equipment), 'trainingHistoryFingerprint': None,
-        'resolvedDecisions': {}, 'sourceMenuFingerprint': candidate_menu_fingerprint(draft['workouts']),
+        'resolvedDecisions': audited['resolvedDecisions'], 'sourceMenuFingerprint': candidate_menu_fingerprint(draft['workouts']),
         'candidateMenuFingerprint': candidate_menu_fingerprint(draft['workouts']),
         'audit': {'errors': []}, 'review': review,
         'diagnosisDeadlineUTC': (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=10)).isoformat().replace('+00:00', 'Z'),
@@ -273,12 +277,13 @@ def test_review_timeout_resumes_only_a_fresh_review_after_explicit_continue(monk
     from workout_generator_pkg.restriction_policy import effective_restrictions
     from workout_generator_pkg.review_assessment import VERSION as ASSESSMENT_VERSION
     from test_workout_generator_planner_context import _state, _tool
-    from test_workout_generator_planning_tools import planning_case, requirement_messages
+    from test_workout_generator_planning_tools import planning_case, capability_requirement_messages
 
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     audited = audit_workout_plan(draft, equipment, messages)
     audited['reviewVersion'] = REVIEW_VERSION
+    audited['reviewInputHash'] = 'source-review-input'
     _tool(messages, 'audit_workout_plan', draft, audited, 'timeout-source-audit')
     menu = candidate_menu_fingerprint(draft['workouts'])
     candidate = {'repairCandidateId': 'ALT_TIMEOUT_SOURCE',
@@ -292,7 +297,7 @@ def test_review_timeout_resumes_only_a_fresh_review_after_explicit_continue(monk
         'workouts': copy.deepcopy(draft['workouts']), 'candidateName': 'Timeout alternative',
         'restrictionPolicy': effective_restrictions(stored, equipment),
         'libraryFingerprint': library_fingerprint(equipment), 'trainingHistoryFingerprint': None,
-        'resolvedDecisions': {}, 'sourceMenuFingerprint': menu, 'candidateMenuFingerprint': menu,
+        'resolvedDecisions': audited['resolvedDecisions'], 'sourceMenuFingerprint': menu, 'candidateMenuFingerprint': menu,
         'audit': {'errors': []}, 'review': {'version': REVIEW_VERSION, 'findings': []}}
     _tool(messages, 'propose_workout_alternatives', {}, {'outcome': 'candidate_feasible_pending_review',
         'requirementsId': stored['requirementsId'], 'baseDraftId': audited['currentDraftId'],
@@ -384,16 +389,18 @@ def test_decision_mismatch_routes_bound_alternative_to_targeted_assessment_refre
     from workout_generator_pkg.restriction_policy import effective_restrictions
     from workout_generator_pkg.review_assessment import VERSION as ASSESSMENT_VERSION
     from test_workout_generator_planner_context import _state, _tool
-    from test_workout_generator_planning_tools import planning_case, requirement_messages
+    from test_workout_generator_planning_tools import planning_case, capability_requirement_messages
 
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
-    current_decisions = {'DECISION_0': {'topic': 'session layout', 'choice': 'Use the approved layout',
+    messages = capability_requirement_messages(stored, equipment)
+    from workout_generator_pkg.planning_decisions import resolved_decisions
+    current_decisions = {**resolved_decisions(messages), 'DECISION_1': {'topic': 'session layout', 'choice': 'Use the approved layout',
         'sourceReferences': ['SOURCE_0']}}
     _tool(messages, 'record_planning_decisions', {}, {'passed': True, 'decisions': current_decisions,
         'decisionReview': {'passed': True}}, 'current-decision')
     audited = audit_workout_plan(draft, equipment, messages)
     audited['reviewVersion'] = REVIEW_VERSION
+    audited['reviewInputHash'] = 'source-review-input'
     _tool(messages, 'audit_workout_plan', draft, audited, 'base-audit-current-decision')
 
     review = {'version': REVIEW_VERSION, 'inputHash': 'old-decision-review',
@@ -404,7 +411,7 @@ def test_decision_mismatch_routes_bound_alternative_to_targeted_assessment_refre
         'originalRequirementsId': stored['requirementsId'],
         'originalRequirementsHash': _fingerprint(stored['requirements']),
         'baseDraftId': audited['currentDraftId'], 'sourceDraftId': audited['currentDraftId'],
-        'requirementsId': 'ALT_REQUIREMENTS_DECISION_MISMATCH',
+        'requirementsId': 'ALT_REQUIREMENTS_DECISION_MISMATCH', 'changes': [],
         'requirements': copy.deepcopy(stored['requirements']), 'workouts': copy.deepcopy(draft['workouts']),
         'restrictionPolicy': effective_restrictions(stored, equipment),
         'libraryFingerprint': library_fingerprint(equipment), 'trainingHistoryFingerprint': None,
@@ -432,11 +439,16 @@ def test_decision_mismatch_routes_bound_alternative_to_targeted_assessment_refre
     assert state['conflictDiagnosisTask']['repairCandidateId'] == candidate['repairCandidateId']
     assert 'alternativeRepairTask' not in state
 
+    # The refresh owner binds current decisions before auditing and submitting
+    # the candidate to independent review. Only replace that final model call.
+    from workout_generator_pkg import plan_review
     seen = {}
-    def refresh(saved_candidate, *_args):
-        seen['candidate'] = copy.deepcopy(saved_candidate)
-        return {'status': 'refreshed', 'candidate': copy.deepcopy(saved_candidate)}
-    monkeypatch.setattr(alternative_repair, 'refresh_candidate_assessment', refresh)
+    def review_candidate(_client, snapshot, *_args):
+        seen['candidate'] = copy.deepcopy(snapshot)
+        current = {**review, 'inputHash': 'current-decision-review'}
+        current['assessment'] = _assessment(current, ASSESSMENT_VERSION)
+        return {'passed': False, 'review': current, 'errors': []}
+    monkeypatch.setattr(plan_review, 'review_draft', review_candidate)
     import workout_generator_pkg.conflict_resolution as conflict_resolution
     monkeypatch.setattr(conflict_resolution, 'diagnose_conflict_and_propose',
         lambda **_kwargs: (_ for _ in ()).throw(AssertionError('stale assessment must not rerun diagnosis')))
@@ -447,6 +459,7 @@ def test_decision_mismatch_routes_bound_alternative_to_targeted_assessment_refre
         provided_equipment=equipment)
     refreshed_result = json.loads(response['result'])
     assert seen['candidate']['resolvedDecisions'] == current_decisions
+    assert refreshed_result['alternativeRepairCandidates'][0]['resolvedDecisions'] == current_decisions
     assert refreshed_result['assessmentRefresh']['status'] == 'refreshed'
 
 
@@ -557,12 +570,13 @@ def test_newer_diagnosis_assessment_wins_over_older_failed_repair_snapshot():
     from workout_generator_pkg.plan_review import REVIEW_VERSION
     from workout_generator_pkg.review_assessment import VERSION as ASSESSMENT_VERSION
     from test_workout_generator_planner_context import _state, _tool
-    from test_workout_generator_planning_tools import planning_case, requirement_messages
+    from test_workout_generator_planning_tools import planning_case, capability_requirement_messages
 
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     audited = audit_workout_plan(draft, equipment, messages)
     audited['reviewVersion'] = REVIEW_VERSION
+    audited['reviewInputHash'] = 'source-review-input'
     _tool(messages, 'audit_workout_plan', draft, audited, 'base-audit-newer-diagnosis')
     now = dt.datetime.now(dt.timezone.utc)
     deadline = (now + dt.timedelta(minutes=5)).isoformat().replace('+00:00', 'Z')
@@ -580,7 +594,7 @@ def test_newer_diagnosis_assessment_wins_over_older_failed_repair_snapshot():
         'requirements': copy.deepcopy(stored['requirements']), 'workouts': copy.deepcopy(draft['workouts']),
         'diagnosisVersion': CONFLICT_RESOLUTION_VERSION,
         'libraryFingerprint': library_fingerprint(equipment), 'trainingHistoryFingerprint': None,
-        'resolvedDecisions': {}, 'sourceMenuFingerprint': candidate_menu_fingerprint(draft['workouts']),
+        'resolvedDecisions': audited['resolvedDecisions'], 'sourceMenuFingerprint': candidate_menu_fingerprint(draft['workouts']),
         'candidateMenuFingerprint': candidate_menu_fingerprint(draft['workouts']),
         'audit': {'errors': []}, 'review': current_review, 'reviewVersion': REVIEW_VERSION,
         'diagnosisDeadlineUTC': deadline}
@@ -619,12 +633,13 @@ def test_stale_refresh_uses_newer_authority_bound_materialized_revision(monkeypa
     from workout_generator_pkg.review_assessment import VERSION as ASSESSMENT_VERSION
     from workout_generator_pkg.restriction_policy import effective_restrictions
     from test_workout_generator_planner_context import _state, _tool
-    from test_workout_generator_planning_tools import planning_case, requirement_messages
+    from test_workout_generator_planning_tools import planning_case, capability_requirement_messages
 
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     audited = audit_workout_plan(draft, equipment, messages)
     audited['reviewVersion'] = REVIEW_VERSION
+    audited['reviewInputHash'] = 'source-review-input'
     _tool(messages, 'audit_workout_plan', draft, audited, 'base-audit-materialized-refresh')
     review = {'version': REVIEW_VERSION - 1, 'inputHash': 'stale-review', 'instructionBoundary': 1,
         'findings': [{'severity': 'warning', 'message': 'Saved finding.'}]}
@@ -637,7 +652,7 @@ def test_stale_refresh_uses_newer_authority_bound_materialized_revision(monkeypa
         'workouts': copy.deepcopy(draft['workouts']), 'candidateName': 'Saved alternative',
         'changes': [], 'restrictionPolicy': effective_restrictions(stored, equipment),
         'libraryFingerprint': library_fingerprint(equipment), 'trainingHistoryFingerprint': None,
-        'resolvedDecisions': {}, 'sourceMenuFingerprint': candidate_menu_fingerprint(draft['workouts']),
+        'resolvedDecisions': audited['resolvedDecisions'], 'sourceMenuFingerprint': candidate_menu_fingerprint(draft['workouts']),
         'candidateMenuFingerprint': candidate_menu_fingerprint(draft['workouts']),
         'diagnosisVersion': CONFLICT_RESOLUTION_VERSION, 'reviewVersion': REVIEW_VERSION - 1,
         'audit': {'errors': []}, 'review': review,
@@ -712,12 +727,13 @@ def test_failed_repair_snapshot_resumes_without_legacy_deadlines_on_explicit_con
     from workout_generator_pkg.plan_review import REVIEW_VERSION
     from workout_generator_pkg.review_assessment import VERSION as ASSESSMENT_VERSION
     from test_workout_generator_planner_context import _state, _tool
-    from test_workout_generator_planning_tools import planning_case, requirement_messages
+    from test_workout_generator_planning_tools import planning_case, capability_requirement_messages
 
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     audited = audit_workout_plan(draft, equipment, messages)
     audited['reviewVersion'] = REVIEW_VERSION
+    audited['reviewInputHash'] = 'source-review-input'
     _tool(messages, 'audit_workout_plan', draft, audited, 'base-audit')
     review = {'version': REVIEW_VERSION, 'inputHash': 'saved-review', 'instructionBoundary': 1,
         'findings': [{'severity': 'warning', 'message': 'Saved finding.'}]}
@@ -729,7 +745,7 @@ def test_failed_repair_snapshot_resumes_without_legacy_deadlines_on_explicit_con
         'requirements': copy.deepcopy(stored['requirements']), 'workouts': copy.deepcopy(draft['workouts']),
         'diagnosisVersion': CONFLICT_RESOLUTION_VERSION,
         'libraryFingerprint': library_fingerprint(equipment), 'trainingHistoryFingerprint': None,
-        'resolvedDecisions': {}, 'sourceMenuFingerprint': candidate_menu_fingerprint(draft['workouts']),
+        'resolvedDecisions': audited['resolvedDecisions'], 'sourceMenuFingerprint': candidate_menu_fingerprint(draft['workouts']),
         'candidateMenuFingerprint': candidate_menu_fingerprint(draft['workouts']),
         'audit': {'errors': []}, 'review': review, 'diagnosisDeadlineUTC': '2000-01-01T00:00:00Z'}
     _tool(messages, 'propose_workout_alternatives', {}, {'outcome': 'unresolved',

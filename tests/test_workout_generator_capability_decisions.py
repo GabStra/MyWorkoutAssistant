@@ -126,3 +126,29 @@ def test_capability_reuse_proves_original_audited_configuration_after_metadata_c
         original_audit['libraryFingerprint'] = 'unrelated_snapshot'
         messages[-3]['content'] = json.dumps(original_audit)
     assert confirmed_capability_references(messages, current) == expected
+
+
+def test_first_intake_capability_binds_offered_library_before_review():
+    from workout_generator_pkg.training_history import confirmed_capability_references
+    equipment, _, _, _ = planning_case()
+    messages = [{'role': 'user', 'content': 'I can perform the unweighted Push-Up.'}]
+    args = {'decisions': [{'topic': 'Ability', 'choice': 'Can perform the unweighted Push-Up.',
+        'sourceReferences': ['SOURCE_0'], 'confirmedCapabilityReference': 'LIBRARY_0'}]}
+    proposal = propose_decisions(args, messages, equipment)
+    assert proposal['decisions']['DECISION_0']['capabilityLibraryFingerprint'] == library_fingerprint(equipment)
+    assert proposal['newDecisionIds'] == ['DECISION_0']
+    assert not confirmed_capability_references(messages, equipment)
+    with pytest.raises(ValidationError):
+        propose_decisions(args, messages, None)
+
+
+def test_explicit_capability_answer_keeps_the_users_loading_conditions():
+    from workout_generator_pkg.planning_decisions import capability_proposal
+    equipment, messages = capability_question()
+    messages[-1]['content'] = 'I can perform the unassisted Push-Up for 3 sets of 8 with no added weight.'
+    args = capability_proposal(['Push-Up'], messages, equipment)
+    decision = args['decisions'][0]
+    assert decision['sourceReferences'] == ['SOURCE_1']
+    assert decision['choice'] == 'Can currently perform Push-Up under the conditions stated in the cited answer.'
+    proposal = propose_decisions(args, messages, equipment)
+    assert proposal['sourceMessages']['SOURCE_1']['content'] == messages[-1]['content']

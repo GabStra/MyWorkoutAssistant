@@ -1,0 +1,486 @@
+[
+  {
+    "key": "rope_press",
+    "principle": "attachment_removal",
+    "family": "elbow extension",
+    "control": {
+      "name": "Cable Rope Triceps Pressdown",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "BACK_TRICEPS"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Face a high pulley. Attach the rope and hold one end in each hand with the elbows at the sides.",
+      "executionCue": "Press the rope down until the elbows straighten, separating the rope ends at the bottom, then bend the elbows to return.",
+      "jointAction": "Elbow extension then flexion.",
+      "laterality": "bilateral"
+    },
+    "change": {
+      "removeCapability": "ROPE_ATTACHMENT"
+    },
+    "reason": "The prescribed two free rope ends cannot be supplied by the remaining single handle."
+  },
+  {
+    "key": "rope_pull",
+    "principle": "attachment_removal",
+    "family": "horizontal pull",
+    "control": {
+      "name": "Cable Rope Face Pull",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "BACK_DELTOIDS",
+        "BACK_UPPER_BACK"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand facing the pulley at eye height. Clip on the rope and grasp one end in each hand.",
+      "executionCue": "Draw the rope toward the forehead, separating the ends to either side of the face with the elbows high, then reach forward.",
+      "jointAction": "Shoulder horizontal abduction and elbow flexion followed by horizontal adduction and elbow extension.",
+      "laterality": "bilateral"
+    },
+    "change": {
+      "removeCapability": "ROPE_ATTACHMENT"
+    },
+    "reason": "A single handle cannot provide two separable rope ends for the hands to pass on either side of the head."
+  },
+  {
+    "key": "handle_fly",
+    "principle": "attachment_removal",
+    "family": "horizontal adduction",
+    "control": {
+      "name": "Single-Arm Cable Chest Fly",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "FRONT_CHEST"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Set the pulley at shoulder height to the side and slightly behind the working shoulder. Clip on the single handle and grasp its rigid grip with one hand.",
+      "executionCue": "Sweep the arm forward across the chest with a soft fixed elbow, then return slowly.",
+      "jointAction": "Shoulder horizontal adduction then horizontal abduction.",
+      "laterality": "unilateral"
+    },
+    "change": {
+      "removeCapability": "SINGLE_HANDLE_ATTACHMENT"
+    },
+    "reason": "The specified rigid single handle is missing. A rope grip would change the prescribed setup."
+  },
+  {
+    "key": "handle_curl",
+    "principle": "attachment_removal",
+    "family": "elbow flexion",
+    "control": {
+      "name": "Single-Arm Cable Biceps Curl",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "FRONT_BICEPS"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Face the low pulley with the single handle attached. Grasp the rigid handle palm up and keep the upper arm near the ribs.",
+      "executionCue": "Bend the elbow to bring the handle toward the shoulder, then straighten the elbow under control.",
+      "jointAction": "Elbow flexion then extension.",
+      "laterality": "unilateral"
+    },
+    "change": {
+      "removeCapability": "SINGLE_HANDLE_ATTACHMENT"
+    },
+    "reason": "A rope remains available but the explicitly required rigid single-hand grip is not linked."
+  },
+  {
+    "key": "incline_pad",
+    "principle": "support_removal",
+    "family": "incline press",
+    "control": {
+      "name": "Incline Dumbbell Press",
+      "gear": [
+        "Dumbbell Pair",
+        "Adjustable Bench"
+      ],
+      "primary": [
+        "FRONT_CHEST",
+        "FRONT_DELTOIDS"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Set the adjustable bench to an incline. Lie back on the pad with feet on the floor and one dumbbell beside each shoulder.",
+      "executionCue": "Press the dumbbells upward until the elbows extend, then lower to the shoulders.",
+      "jointAction": "Shoulder flexion and horizontal adduction with elbow extension, reversed on descent.",
+      "bench": "incline",
+      "support": "bench",
+      "laterality": "bilateral"
+    },
+    "change": {
+      "gear": [
+        "Dumbbell Pair"
+      ]
+    },
+    "reason": "The required inclined back support is missing from the linked gear."
+  },
+  {
+    "key": "heel_anchor",
+    "principle": "support_removal",
+    "family": "knee flexion",
+    "control": {
+      "name": "Nordic Hamstring Curl",
+      "gear": [
+        "Nordic Curl Setup"
+      ],
+      "primary": [
+        "BACK_HAMSTRING"
+      ],
+      "tracking": "BODY_WEIGHT",
+      "setupCue": "Kneel with the ankles restrained under the padded anchor of the Nordic setup and the torso aligned with the thighs.",
+      "executionCue": "Lean forward from the knees within a controlled range, then use the hamstrings to return upright.",
+      "jointAction": "Knee extension then knee flexion with hips held extended.",
+      "pct": 65.0,
+      "laterality": "bilateral"
+    },
+    "change": {
+      "gear": []
+    },
+    "reason": "No ankle restraint remains to oppose the forward fall of the body."
+  },
+  {
+    "key": "overhead_bar",
+    "principle": "support_removal",
+    "family": "vertical pull",
+    "control": {
+      "name": "Pull-Up",
+      "gear": [
+        "Pull-Up Station"
+      ],
+      "primary": [
+        "BACK_UPPER_BACK"
+      ],
+      "tracking": "BODY_WEIGHT",
+      "setupCue": "Hang from the fixed overhead pull-up bar on the station with a shoulder-width overhand grip and feet clear of the floor.",
+      "executionCue": "Draw the elbows down to raise the chin above the bar, then lower under control to a hang.",
+      "jointAction": "Shoulder adduction with elbow flexion, reversed on descent.",
+      "pct": 100.0,
+      "support": "suspended",
+      "laterality": "bilateral"
+    },
+    "change": {
+      "gear": []
+    },
+    "reason": "There is no fixed overhead support from which to suspend the body."
+  },
+  {
+    "key": "suspension_handles",
+    "principle": "support_removal",
+    "family": "bodyweight row",
+    "control": {
+      "name": "Ring Row",
+      "gear": [
+        "Rings"
+      ],
+      "primary": [
+        "BACK_UPPER_BACK"
+      ],
+      "tracking": "BODY_WEIGHT",
+      "setupCue": "Grasp the two suspended rings with feet planted and lean back until the arms are straight and the body is inclined.",
+      "executionCue": "Pull the chest toward the rings while keeping the body straight, then extend the arms to return.",
+      "jointAction": "Shoulder extension and elbow flexion followed by shoulder flexion and elbow extension.",
+      "pct": 60.0,
+      "laterality": "bilateral"
+    },
+    "change": {
+      "gear": []
+    },
+    "reason": "The two suspended hand supports required for the row are missing."
+  },
+  {
+    "key": "pad_grips",
+    "principle": "occupied_hands",
+    "family": "supported row",
+    "control": {
+      "name": "Bench-Supported Dumbbell Row",
+      "gear": [
+        "Dumbbell",
+        "Adjustable Bench"
+      ],
+      "primary": [
+        "BACK_UPPER_BACK"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Brace the left knee and left hand on the flat bench and place the right foot on the floor. Hold a dumbbell in the right hand.",
+      "executionCue": "Keep the left hand on the pad throughout. Pull the dumbbell to the right hip and lower it.",
+      "jointAction": "Right shoulder extension and elbow flexion, reversed on the return.",
+      "laterality": "unilateral",
+      "bench": "flat",
+      "support": "bench"
+    },
+    "change": {
+      "executionCue": "Keep both palms flat on the pad throughout. Pull the dumbbell to the right hip and lower it."
+    },
+    "reason": "Both palms must remain planted while the right hand must simultaneously lift the dumbbell."
+  },
+  {
+    "key": "ring_grips",
+    "principle": "occupied_hands",
+    "family": "assisted squat",
+    "control": {
+      "name": "Ring-Assisted Dumbbell Squat",
+      "gear": [
+        "Dumbbell",
+        "Rings"
+      ],
+      "primary": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand with one suspended ring in the left hand for balance and a dumbbell held at the right side in the right hand.",
+      "executionCue": "Maintain the left ring grip and the right dumbbell grip as the hips lower between the feet and rise back to standing.",
+      "jointAction": "Hip and knee flexion then extension.",
+      "laterality": "bilateral"
+    },
+    "change": {
+      "setupCue": "Stand gripping a separate suspended ring in each hand throughout the set and simultaneously hold a dumbbell at the right side in the right hand."
+    },
+    "reason": "Two continuous ring grips leave no separate hand to carry the dumbbell at the side."
+  },
+  {
+    "key": "rack_grips",
+    "principle": "occupied_hands",
+    "family": "plantar flexion",
+    "control": {
+      "name": "Rack-Supported Dumbbell Calf Raise",
+      "gear": [
+        "Dumbbell",
+        "Squat Rack"
+      ],
+      "primary": [
+        "BACK_CALVES"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand on level ground with the left hand touching a rack upright for balance. Grip one dumbbell in the right hand at the side.",
+      "executionCue": "Maintain light left-hand contact on the rack. Rise onto both forefeet and lower the heels slowly with the weight at the right side.",
+      "jointAction": "Bilateral ankle plantar flexion then dorsiflexion.",
+      "laterality": "bilateral"
+    },
+    "change": {
+      "executionCue": "Keep both open palms flat against the rack uprights throughout. Rise onto both forefeet and lower the heels slowly with the weight gripped at the right side."
+    },
+    "reason": "The right palm cannot stay open on the upright and also grip the dumbbell at the side."
+  },
+  {
+    "key": "support_grips",
+    "principle": "occupied_hands",
+    "family": "hip hinge",
+    "control": {
+      "name": "Supported Single-Leg Dumbbell Romanian Deadlift",
+      "gear": [
+        "Dumbbell",
+        "Adjustable Bench"
+      ],
+      "primary": [
+        "BACK_HAMSTRING",
+        "BACK_GLUTEAL"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Balance on the left foot beside the raised backrest of an adjustable bench. Hold a dumbbell in the right hand and use the left hand on the backrest for balance.",
+      "executionCue": "Keep the left hand in light contact with the backrest. Hinge at the hip, reaching the right leg back as the weight descends, then stand tall.",
+      "jointAction": "Left hip flexion then extension with a small fixed knee bend.",
+      "laterality": "unilateral",
+      "bench": "incline"
+    },
+    "change": {
+      "setupCue": "Balance on the left foot beside the raised backrest of an adjustable bench. Hold a dumbbell in the right hand while keeping both palms flat on the backrest throughout the movement."
+    },
+    "reason": "Two hands planted on the bench leave no separate grip to move the dumbbell."
+  },
+  {
+    "key": "curl_line",
+    "principle": "force_direction",
+    "family": "elbow flexion",
+    "control": {
+      "name": "Cable Elbow Curl",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "FRONT_BICEPS"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand with the pulley directly below the working hand. Grip the single handle and hold the upper arm vertical at the side with the forearm forward.",
+      "executionCue": "With the elbow fixed in space, curl the handle upward from a horizontal forearm to just above horizontal, then lower it. Cable tension should resist the upward curl.",
+      "jointAction": "Elbow flexion then extension.",
+      "laterality": "unilateral"
+    },
+    "change": {
+      "setupCue": "Stand with the pulley directly above the working hand. Grip the single handle and hold the upper arm vertical at the side with the forearm forward."
+    },
+    "reason": "From a horizontal forearm an overhead pull assists the upward curl rather than opposing elbow flexion."
+  },
+  {
+    "key": "press_line",
+    "principle": "force_direction",
+    "family": "elbow extension",
+    "control": {
+      "name": "Single-Arm Cable Elbow Extension",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "BACK_TRICEPS"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand with the pulley directly above the working hand. Grip the single handle and hold the upper arm at the side with the forearm horizontal in front.",
+      "executionCue": "Keeping the upper arm still, press the handle downward by straightening the elbow against cable tension, then bend to return.",
+      "jointAction": "Elbow extension then flexion.",
+      "laterality": "unilateral"
+    },
+    "change": {
+      "setupCue": "Stand with the pulley directly below the working hand. Grip the single handle and hold the upper arm at the side with the forearm horizontal in front."
+    },
+    "reason": "A downward cable force assists the downward forearm motion instead of resisting elbow extension."
+  },
+  {
+    "key": "row_line",
+    "principle": "force_direction",
+    "family": "horizontal pull",
+    "control": {
+      "name": "Standing Single-Arm Cable Row",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "BACK_UPPER_BACK"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand with the pulley at elbow height well in front of the working hand, aligned just outside the shoulder. Grasp the single handle with the arm reaching forward.",
+      "executionCue": "Draw the elbow backward and pull the handle straight back beside the ribs against cable tension, then reach forward.",
+      "jointAction": "Shoulder extension with elbow flexion, reversed on return.",
+      "laterality": "unilateral"
+    },
+    "change": {
+      "setupCue": "Stand with the pulley at elbow height well behind the working hand, aligned just outside the shoulder. Grasp the single handle with the arm reaching forward."
+    },
+    "reason": "A rearward cable pull assists the hand moving backward instead of resisting the row."
+  },
+  {
+    "key": "push_line",
+    "principle": "force_direction",
+    "family": "horizontal press",
+    "control": {
+      "name": "Standing Single-Arm Cable Chest Press",
+      "gear": [
+        "Cable"
+      ],
+      "primary": [
+        "FRONT_CHEST",
+        "FRONT_TRICEPS"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand with the pulley at chest height well behind the working hand, aligned just outside the shoulder. Grip the single handle beside the chest with the elbow bent.",
+      "executionCue": "Drive the handle straight forward against cable tension until the elbow is straight, then bring the hand back beside the chest.",
+      "jointAction": "Shoulder horizontal adduction with elbow extension, reversed on return.",
+      "laterality": "unilateral"
+    },
+    "change": {
+      "setupCue": "Stand with the pulley at chest height well in front of the working hand, aligned just outside the shoulder. Grip the single handle beside the chest with the elbow bent."
+    },
+    "reason": "An anchor beyond the forward endpoint assists the press instead of opposing it."
+  },
+  {
+    "key": "knee_phase",
+    "principle": "opposite_joint_phase",
+    "family": "squat",
+    "control": {
+      "name": "Dumbbell Squat",
+      "gear": [
+        "Dumbbell Pair"
+      ],
+      "primary": [
+        "FRONT_QUADRICEPS",
+        "BACK_GLUTEAL"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand upright with one dumbbell hanging in each hand and feet flat on the floor.",
+      "executionCue": "Bend the knees and hips to lower the pelvis, then straighten both legs to return to standing.",
+      "jointAction": "Knee flexion then extension.",
+      "laterality": "bilateral"
+    },
+    "change": {
+      "jointAction": "Knee extension then flexion."
+    },
+    "reason": "The knees bend during descent and straighten on ascent. The changed description reverses both phases."
+  },
+  {
+    "key": "hip_phase",
+    "principle": "opposite_joint_phase",
+    "family": "hip hinge",
+    "control": {
+      "name": "Barbell Romanian Deadlift",
+      "gear": [
+        "Barbell"
+      ],
+      "primary": [
+        "BACK_HAMSTRING",
+        "BACK_GLUTEAL"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand tall holding the barbell against the thighs with a two-handed grip and a small knee bend.",
+      "executionCue": "Push the hips back and tip the torso forward to lower the bar close to the legs, then drive the hips forward to stand.",
+      "jointAction": "Hip flexion then extension.",
+      "laterality": "bilateral"
+    },
+    "change": {
+      "jointAction": "Hip extension then flexion."
+    },
+    "reason": "The hips flex as the trunk tips forward and extend as the lifter stands. The changed phase order is reversed."
+  },
+  {
+    "key": "elbow_phase",
+    "principle": "opposite_joint_phase",
+    "family": "elbow flexion",
+    "control": {
+      "name": "Dumbbell Hammer Curl",
+      "gear": [
+        "Dumbbell Pair"
+      ],
+      "primary": [
+        "FRONT_BICEPS",
+        "FRONT_FOREARM"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand with one dumbbell in each hand, arms straight beside the body and palms facing inward.",
+      "executionCue": "Bend both elbows to raise the weights toward the shoulders, then straighten them to lower the weights.",
+      "jointAction": "Elbow flexion then extension.",
+      "laterality": "bilateral"
+    },
+    "change": {
+      "jointAction": "Elbow extension then flexion."
+    },
+    "reason": "The elbows are initially straight and bend to raise the weights. Extension cannot be the lifting phase."
+  },
+  {
+    "key": "shoulder_phase",
+    "principle": "opposite_joint_phase",
+    "family": "shoulder abduction",
+    "control": {
+      "name": "Dumbbell Lateral Raise",
+      "gear": [
+        "Dumbbell Pair"
+      ],
+      "primary": [
+        "FRONT_DELTOIDS"
+      ],
+      "tracking": "WEIGHT",
+      "setupCue": "Stand holding one dumbbell in each hand at the sides with elbows slightly bent.",
+      "executionCue": "Lift both arms out to the sides until the hands reach shoulder height, then lower the arms to the sides.",
+      "jointAction": "Shoulder abduction then adduction.",
+      "laterality": "bilateral"
+    },
+    "change": {
+      "jointAction": "Shoulder adduction then abduction."
+    },
+    "reason": "Movement away from the midline is abduction. Adduction occurs on the return."
+  }
+]

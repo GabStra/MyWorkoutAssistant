@@ -9,8 +9,10 @@ from workout_generator_pkg.planning_tools import PlanningInputError, planning_to
 from test_workout_generator_planning_tools import planning_case, capability_requirement_messages
 
 
-def shortlist_case():
+def shortlist_case(*, explicit_tradeoffs=False):
     equipment, requirements, _, _ = planning_case()
+    if explicit_tradeoffs:
+        requirements['preferenceResolution'] = 'explicit_tradeoffs'
     requirements.update(sessionsPerWeek=3, minimumRestDaysBetweenSessions=1)
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 15, 'maximum': 15}
     requirements['executionRules'] = [
@@ -27,7 +29,7 @@ def test_weekly_shortlist_wire_shape_is_only_selection():
     tool = session_drafting.prepare_workout_sessions_tool(messages, equipment,
         selection_options={'admissibleDefinitionIds': ['LIBRARY_0']})
     schema = tool['function']['parameters']
-    assert set(schema['properties']) == {'selectionMode', 'definition_ids', 'alternative_definition_ids'}
+    assert set(schema['properties']) == {'selectionMode', 'definition_ids'}
     validator = Draft7Validator(schema)
     arguments = {'definition_ids': arguments['definition_ids'], 'selectionMode': 'selected_menu'}
     validator.validate(arguments)
@@ -141,3 +143,63 @@ def test_weekly_shortlist_capability_failure_does_not_create_a_selection_retry(m
         {'code': 'training_load_suitability_unresolved', 'path': '/sessions/0/exercises/0'}]}
     store_preparation(messages, arguments, failure)
     assert session_drafting.preparation_repair_task(messages, equipment) is None
+
+
+def test_model_weekly_menu_deduplicates_before_validation_without_changing_membership():
+    from workout_generator_pkg.interactive_shell import handle_function_call
+    equipment, messages, _ = shortlist_case()
+    raw = {'selectionMode': 'selected_menu', 'definition_ids': ['LIBRARY_0', 'LIBRARY_0']}
+    reply = handle_function_call(None, messages, 'prepare_workout_sessions', raw, equipment)
+    prepared = json.loads(reply['result'])
+    assert prepared['preparationArguments']['definition_ids'] == ['LIBRARY_0']
+    assert prepared['setAllocation']['feasible']
+    assert raw['definition_ids'] == ['LIBRARY_0', 'LIBRARY_0']
+    both = {**raw, 'alternative_definition_ids': ['LIBRARY_1', 'LIBRARY_0', 'LIBRARY_1']}
+    assert session_drafting.normalize_weekly_menu(both)['alternative_definition_ids'] == ['LIBRARY_1', 'LIBRARY_0']
+    for other in ({**raw, 'sessions': []}, {**raw, 'definition_ids': ['LIBRARY_0'] * 101},
+                  {**raw, 'definition_ids': [None, None]}, {'definition_ids': raw['definition_ids']}):
+        assert session_drafting.normalize_weekly_menu(other) == other
+    with pytest.raises(PlanningInputError):
+        handle_function_call(None, messages, 'prepare_workout_sessions',
+                             {**raw, 'definition_ids': ['LIBRARY_42'] * 2}, equipment)
+
+
+def test_alternative_repair_preserves_the_valid_primary_menu(monkeypatch):
+    equipment, messages, arguments = shortlist_case(explicit_tradeoffs=True)
+    arguments.update(selectionMode='selected_menu', alternative_definition_ids=['LIBRARY_99'])
+    failure = {'preparationArguments': arguments, 'errors': [
+        {'code': 'invalid_arguments', 'path': '/alternative_definition_ids/0'}]}
+    store_preparation(messages, arguments, failure)
+    monkeypatch.setattr(session_drafting, 'preparation_selection_options',
+        lambda *_: {'admissibleDefinitionIds': ['LIBRARY_0', 'LIBRARY_1']})
+    task = session_drafting.preparation_repair_task(messages, equipment)
+    assert task['permittedPaths'] == ['/alternative_definition_ids']
+    correction = {'basePreparationId': task['basePreparationId'], 'selectionMode': 'selected_menu',
+                  'alternative_definition_ids': ['LIBRARY_1']}
+    assert session_drafting.resolve_preparation_patch(correction, messages, equipment) == {
+        **arguments, 'alternative_definition_ids': ['LIBRARY_1']}
+    with pytest.raises(PlanningInputError):
+        session_drafting.resolve_preparation_patch({**correction, 'definition_ids': ['LIBRARY_1']}, messages, equipment)
+
+
+def test_strict_order_retains_selected_menu_when_solver_finds_an_omission():
+    joint = {'completeCandidateRefinement': {'semanticMenuAlternative': {
+        'semanticSelection': {'definitionIds': ['press'], 'fixedWorkouts': []},
+        'omittedDefinitionIds': ['row']}}}
+    prepared = {'semanticSelection': {'definitionIds': ['press', 'row'], 'fixedWorkouts': []}}
+    assert session_drafting._fresh_semantic_menu_tradeoff(
+        {}, joint, prepared, {'requirements': {'objectiveOrder': ['workload_economy']}},
+        {}, [], None, {}, True) is None
+    assert prepared['semanticSelection']['definitionIds'] == ['press', 'row']
+
+
+def test_explicit_tradeoff_fetches_history_for_both_menus_before_drafting():
+    from workout_generator_pkg.planner_context import _focus_session_preparation
+    state = {'requirements': {'preferenceResolution': 'explicit_tradeoffs'},
+             'constructionTask': {'instruction': '', 'remainingWeeklySessions': 3},
+             'exerciseCandidates': {}, 'parallelPreparation': {'preparationId': 'primary',
+                 'definition_ids': ['LIBRARY_0'], 'alternativePreparation': {
+                     'definition_ids': ['LIBRARY_0', 'LIBRARY_1']}}}
+    _focus_session_preparation(state, {}, {}, True)
+    assert state['constructionTask']['missingEvidence'] == ['LIBRARY_0', 'LIBRARY_1']
+    assert state['constructionTask']['definition_ids'] == ['LIBRARY_0']

@@ -111,6 +111,73 @@ def _timestamp_now() -> str:
     return datetime.now().astimezone().isoformat()
 
 
+def _weekly_menu_retry(state, messages, tools, equipment, history, screens):
+    """Retry a numerical rejection through the regular preparation patch contract."""
+    task = state.get('preparationRepairTask') or {}
+    args = task.get('arguments') or {}
+    errors = task.get('errors') or []
+    if (not state.get('requirementsApproved') or not errors
+            or args.get('selectionMode') != 'selected_menu' or args.get('baseDraftId') is not None
+            or 'alternative_definition_ids' in args or 'sessions' in args
+            or task.get('permittedPaths') != ['/definition_ids']
+            or [t['function']['name'] for t in tools] != ['prepare_workout_sessions']
+            or any(e.get('code') != 'infeasible_set_allocation' for e in errors)
+            or not isinstance(args.get('definition_ids'), list)
+            or not all(isinstance(ref, str) for ref in args['definition_ids'])):
+        return None, None
+
+    # A rejected patch can retain an earlier menu. Compare membership, not the
+    # order of IDs or the changing PREPARATION_n reference.
+    receipt_index, receipt = _latest_result(messages, 'set_workout_requirements')
+    authority = args.get('requirementsId')
+    if not authority or authority != receipt.get('requirementsId'):
+        return None, None
+    rejected = {frozenset(args['definition_ids'])}
+    first = None
+    model_repair_failed = False
+    for i in range(receipt_index + 1, len(messages)):
+        message = messages[i]
+        if message.get('role') == 'user':
+            model_repair_failed = False
+        for call in message.get('tool_calls', []):
+            function = call.get('function', {})
+            if function.get('name') != 'prepare_workout_sessions':
+                continue
+            if first is not None and not call.get('id', '').startswith('screened_menu_'):
+                model_repair_failed = True
+            try:
+                submitted = json.loads(function.get('arguments'))
+            except (TypeError, ValueError):
+                continue
+            refs = submitted.get('definition_ids') if isinstance(submitted, dict) else None
+            if not isinstance(refs, list) or not all(isinstance(r, str) for r in refs):
+                continue
+            if first is None and 'basePreparationId' not in submitted:
+                first = i
+            rejected.add(frozenset(refs))
+
+    if first is None:
+        return None, None
+    if authority not in screens:
+        # Resume from the original selection state, with current evidence.
+        original = _messages_for_api(messages[:first], True, history, equipment)
+        initial = request_planning_state(compact_planner_request(original, equipment))
+        if initial.get('requirementsId') != authority:
+            return None, None
+        screens[authority] = initial.get('menuComparison', {}).get('options', [])
+    current = (state.get('preparationSelectionOptions') or {}).get('admissibleDefinitionIds', [])
+    allowed = set(task.get('allowedDefinitionIds', [])) & set(current)
+    for option in screens[authority]:
+        refs = option['definition_ids']
+        if frozenset(refs) not in rejected and set(refs) <= allowed:
+            return {'basePreparationId': task['basePreparationId'], 'selectionMode': 'selected_menu',
+                    'definition_ids': refs}, None
+    if model_repair_failed:
+        return None, ('Weekly selection remains infeasible after a correction. No untried screened menu '
+                      'remains for the current requirements. The rejected choices and allocation details are saved.')
+    return None, None
+
+
 def _preparation_repair_tools(task, messages=None, equipment=None):
     """Keep free-form questions out of candidate-owned repairs unless evidence needs the user."""
     errors = task.get('errors') or []
@@ -130,7 +197,10 @@ def _preparation_repair_tools(task, messages=None, equipment=None):
         or error.get('code') in ('training_evidence_required', 'training_load_suitability_unresolved')
         or error.get('sourceCode') in ('training_evidence_required', 'training_load_suitability_unresolved')
         for error in errors if isinstance(error, dict))
-    tools = [preparation_patch_tool(task)]
+    patch_tool = preparation_patch_tool(task)
+    if patch_tool is None:
+        return [ASK_USER_TOOL]
+    tools = [patch_tool]
     if not candidate_owned or user_evidence_needed:
         tools.append(ASK_USER_TOOL)
     if user_evidence_needed and messages is not None:
@@ -158,6 +228,88 @@ def _structured_requirements_amendment(messages):
             (source['messageIndex'] for source in base.get('sourceMessages', [])), default=-1)):
         return {'updates': {}}
     return None
+
+
+def _volume_intake_tools(tools):
+    """Offer a small, lossless subset alongside full intake for ordinary volume requests."""
+    full = next((t['function'] for t in tools if t['function']['name'] == 'set_workout_requirements'), None)
+    if not full:
+        return tools
+    schema = full['parameters']
+    fields = schema.get('properties', {})
+    keys = ('sessionsPerWeek', 'trainingDays', 'minimumRestDaysBetweenSessions', 'workingSetRIR',
+            'auditTargets', 'exerciseRestrictions', 'objectiveOrder', 'directWorkAllowance', 'executionRules')
+    if not all(key in fields for key in keys) or schema.get('required'):
+        return tools  # Never project a scoped update or source-owned submission.
+    properties = {key: copy.deepcopy(fields[key]) for key in keys}
+    for scope in properties['auditTargets']['properties'].values():
+        for bounds in scope['properties'].values():
+            for field in bounds['properties'].values():
+                field.pop('description', None)
+    rules = properties['executionRules']
+    rules['items']['oneOf'] = [rule for rule in rules['items']['oneOf']
+        if rule['properties']['kind'].get('const') in ('workSets', 'rest')]
+    rules['description'] = ('Use one workSets rule for a common range per exercise, one rest rule for '
+                            'a common rest range. Set coverageKey to null for general rules.')
+    compact = {'type': 'function', 'function': {
+        'name': 'set_volume_requirements',
+        'description': 'Prefer this for a new plan with effective-set targets, schedule, RIR, work sets, rest, '
+            'exercise exclusions and objectives. Include only requested targets. For additional constraints, '
+            'direct coverage, named selections or decisions, use set_workout_requirements instead.',
+        'parameters': {**schema, 'properties': properties, 'required': ['auditTargets']}}}
+    return [compact, *tools]
+
+
+def _initial_structured_intake(messages):
+    """Only a standalone policy has no additional intent for the model to extract."""
+    from .planning_tools import standalone_structured_policy
+    sources = requirement_sources(messages)
+    if not standalone_structured_policy(sources) or sources[0]['messageIndex'] != len(messages) - 1:
+        return None
+    # set_workout_requirements seeds the exact numbers. The normal source review
+    # and user confirmation still apply before any preparation can run.
+    return {}
+
+
+def _required_menu(state, equipment, tools):
+    """Skip selection only when the approved names exhaust the eligible library."""
+    from .programming_policy import resolve_exercise_choices
+    from .recipe_contracts import library_definitions_by_reference
+
+    task = state.get('constructionTask') or {}
+    options = state.get('preparationSelectionOptions') or {}
+    requirements = state.get('requirements') or {}
+    if (not state.get('requirementsApproved') or not state.get('requirementsId')
+            or task.get('stage') != 'choose_movements' or task.get('action') != 'create_first_session'
+            or state.get('currentDraftId') or state.get('preparationRepairTask')
+            or state.get('planningDecisionNeeded') or state.get('newInstructionPending')
+            or options.get('unresolvedConfigurations') or not task.get('remainingWeeklySessions')
+            or not (requirements.get('exerciseSelection') or {}).get('requiredNames')):
+        return None
+    weekly = task['remainingWeeklySessions'] >= 2
+    name = 'prepare_workout_sessions' if weekly else 'prepare_workout_session'
+    schema = next((t['function']['parameters'] for t in tools if t['function']['name'] == name), None)
+    if not schema:
+        return None
+    definitions = library_definitions_by_reference(equipment)
+    if not definitions or set(definitions) != set(options.get('admissibleDefinitionIds') or []):
+        return None
+    try:
+        required = resolve_exercise_choices(requirements, equipment)['required']
+    except PlanningInputError:
+        return None
+    if len(required) != len(definitions) or required != {d['id'] for d in definitions.values()}:
+        return None
+    args = {'definition_ids': list(definitions)}
+    if weekly:
+        args['selectionMode'] = 'selected_menu'
+    else:
+        args.update(requirementsId=state['requirementsId'], baseDraftId=None)
+    try:
+        validate(args, schema)
+    except ValidationError:
+        return None
+    return name, args
 
 
 def _requirements_review_retry_arguments(messages, user_input, equipment=None):
@@ -1065,7 +1217,7 @@ def _messages_for_api(messages: List[Dict[str, Any]], planning_enabled=False, tr
             compact['findingsAssessment'] = assessment
             if isinstance(payload.get('review', {}).get('assessment'), dict):
                 compact['review'] = {key: copy.deepcopy(payload['review'][key]) for key in
-                    ('version', 'inputHash', 'findings', 'assessment')
+                    ('version', 'inputHash', 'findings', 'assessment', 'requirementAssessments')
                     if key in payload['review']}
             compact['assessmentDraftId'] = (payload.get('assessmentDraftId') or
                 (payload.get('currentDraftId') if assessment else None))
@@ -1365,7 +1517,7 @@ def handle_function_call(
 
     if function_name == 'propose_workout_alternatives':
         if function_args.get('staleAlternativeAssessment'):
-            from .conflict_resolution import latest_candidate_diagnosis
+            from .conflict_resolution import CONFLICT_RESOLUTION_VERSION, latest_candidate_diagnosis
             _, previous = latest_candidate_diagnosis(
                 messages, function_args.get('requirementsId'), function_args.get('baseDraftId'))
             requested_candidate_id = function_args.get('repairCandidateId')
@@ -1382,6 +1534,11 @@ def handle_function_call(
                     continue
                 if not isinstance(saved, dict):
                     continue
+                # Failed admission and infeasible solves retain the rejected
+                # proposal for correction, never as the input to review.
+                if (calls[message['tool_call_id']] == 'repair_workout_alternative'
+                        and saved.get('attemptStatus') not in ('repair_review_failed', 'review_timeout', 'review_pending')):
+                    continue
                 snapshots = [saved.get('candidateSnapshot'), *saved.get('alternativeRepairCandidates', [])]
                 candidate = next((item for item in snapshots if isinstance(item, dict)
                     and item.get('repairCandidateId') == requested_candidate_id), None)
@@ -1394,6 +1551,14 @@ def handle_function_call(
                 source_candidate_id = candidate.get('diagnosisCandidateId') or requested_candidate_id
                 from .alternative_repair import refresh_candidate_assessment
                 candidate = copy.deepcopy(candidate)
+                # Legacy candidates inherit authority only from their own current diagnosis.
+                if (candidate.get('diagnosisVersion') is None
+                        and previous.get('diagnosisVersion') == CONFLICT_RESOLUTION_VERSION
+                        and previous.get('requirementsId') == function_args.get('requirementsId')
+                        and previous.get('baseDraftId') == function_args.get('baseDraftId')
+                        and source_candidate_id and any(item.get('repairCandidateId') == source_candidate_id
+                            for item in previous.get('alternativeRepairCandidates', []))):
+                    candidate['diagnosisVersion'] = previous['diagnosisVersion']
                 refreshed = refresh_candidate_assessment(candidate, messages, provided_equipment or {},
                     training_history, allow_educated_load_guesses, client, logger, progress)
                 refreshed_candidate = copy.deepcopy(refreshed['candidate'])
@@ -2399,6 +2564,10 @@ def handle_function_call(
             error.setdefault('owner', 'rendering' if is_metadata_error(error) else 'review' if error.get('code') in ('independent_review_finding', 'review_execution_failed') else 'candidate')
         if not result.get('passed'):
             result.pop('planIndex', None)
+            from .user_interaction import review_clarification
+            question = review_clarification(result, provided_equipment)
+            if question:
+                result['userQuestion'] = question
         return {"result": json.dumps(result, ensure_ascii=False), "draft_preview": None if result.get("cached") else result.get("preview"),
                 'waiting_for_user': bool(result.get('userQuestion')),
                 "draft_id": result.get("draftId", result["requirementsId"]), "should_exit": False, "generation_result": None}
@@ -2413,6 +2582,8 @@ def handle_function_call(
                 'should_exit': False, 'generation_result': None}
 
     if function_name == 'prepare_workout_sessions':
+        from .session_drafting import normalize_weekly_menu
+        function_args = normalize_weekly_menu(function_args)
         active_messages = _sanitize_stale_history_receipts(messages,
             getattr(training_history, 'fingerprint', None), True)
         return {'result': json.dumps(prepare_workout_sessions(function_args, active_messages, provided_equipment or {},
@@ -3371,6 +3542,7 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
             requires_plan_revision = False
             failed_draft_signatures = set()
             failed_tool_signatures = set()
+            weekly_screens = {}
             if user_input == '/continue':
                 _, previous_audit = _latest_result(state['messages'], 'audit_workout_plan')
                 if (previous_audit.get('submittedDraft') and previous_audit.get('errors')
@@ -3542,7 +3714,7 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
                         if tool.get('function', {}).get('name') != 'record_planning_decisions':
                             continue
                         item_schema = tool['function']['parameters']['properties']['decisions']['items']
-                        typed_fields = [field for field in ('confirmedSetupAccess', 'executionPrescription',
+                        typed_fields = [field for field in ('confirmedSetupAccess', 'confirmedStraightSetup', 'executionPrescription',
                             'confirmedCapabilityReference') if field in item_schema['properties']]
                         if typed_fields:
                             item_schema['anyOf'] = [{'required': [field]} for field in typed_fields]
@@ -3661,6 +3833,13 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
                     if tool_round == 0 else None)
                 requirements_retry = requirements_amendment or (_requirements_review_retry_arguments(state['messages'], user_input, provided_equipment)
                     if tool_round == 0 else None)
+                initial_intake = None
+                if (tool_round == 0 and requirements_retry is None and exercise_definitions
+                        and not planning_state.get('requirementsId')
+                        and any(t['function']['name'] == 'set_workout_requirements' for t in request_tools)):
+                    initial_intake = _initial_structured_intake(state['messages'])
+                fixed_menu = (_required_menu(planning_state, provided_equipment, request_tools)
+                              if tool_round == 0 and user_input == 'CONFIRM REQUIREMENTS' else None)
                 execution_decision = (answered_execution_decision(state['messages'], provided_equipment,
                     getattr(training_history, 'fingerprint', None)) if tool_round == 0 and exercise_definitions else None)
                 programming_decision = (answered_programming_decision(state['messages'], provided_equipment,
@@ -3668,6 +3847,11 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
                 alternative_approval = (next((tool for tool in request_tools
                     if tool.get('function', {}).get('name') == 'accept_workout_alternative'), None)
                     if tool_round == 0 and user_input.startswith('APPROVE ALTERNATIVE ') else None)
+                screened_retry, selection_pause = _weekly_menu_retry(
+                    planning_state, state['messages'], request_tools, provided_equipment, training_history, weekly_screens)
+                if selection_pause:
+                    planning_pause = selection_pause
+                    break
                 if confirmed_capabilities and tool_round == 0 and turn_reader and planning_state.get('requirementsApproved'):
                     from .planning_decisions import capability_proposal
                     proposal = capability_proposal(confirmed_capabilities, state['messages'], provided_equipment)
@@ -3687,13 +3871,15 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
                     tool_calls = [SimpleNamespace(id='programming_choice_' + uuid.uuid4().hex[:12], type='function',
                         function=SimpleNamespace(name='record_planning_decisions',
                             arguments=json.dumps(programming_decision, ensure_ascii=False)))]
-                elif requirements_retry is not None:
+                elif initial_intake is not None or requirements_retry is not None:
                     logger.log_print('Applying explicit structured requirements or retrying the saved source review before draft work.')
                     content, reasoning_content = None, None
-                    prefix = 'requirements_amendment_' if requirements_amendment else 'requirements_review_'
+                    prefix = ('requirements_intake_' if initial_intake is not None else
+                              'requirements_amendment_' if requirements_amendment else 'requirements_review_')
+                    intake_args = initial_intake if initial_intake is not None else requirements_retry
                     tool_calls = [SimpleNamespace(id=prefix + uuid.uuid4().hex[:12], type='function',
                         function=SimpleNamespace(name='set_workout_requirements',
-                            arguments=json.dumps(requirements_retry, ensure_ascii=False)))]
+                            arguments=json.dumps(intake_args, ensure_ascii=False)))]
                 elif alternative_approval is not None:
                     logger.log_print('Checking your explicitly approved alternative against the saved proposal...')
                     content, reasoning_content = None, None
@@ -3739,6 +3925,18 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
                     tool_calls = [SimpleNamespace(id='reaudit_' + uuid.uuid4().hex[:12], type='function', function=SimpleNamespace(
                         name='audit_workout_plan', arguments=json.dumps({key: value for key, value in saved_reaudit.items()
                             if key != '_internalAuditAction'})))]
+                elif fixed_menu:
+                    name, arguments = fixed_menu
+                    logger.log_print('Preparing the exact approved exercise list for validation.')
+                    content, reasoning_content = None, None
+                    tool_calls = [SimpleNamespace(id='required_menu_' + uuid.uuid4().hex[:12], type='function',
+                        function=SimpleNamespace(name=name, arguments=json.dumps(arguments)))]
+                elif screened_retry:
+                    logger.log_print('Checking another screened weekly menu against the approved requirements...')
+                    content, reasoning_content = None, None
+                    tool_calls = [SimpleNamespace(id='screened_menu_' + uuid.uuid4().hex[:12], type='function',
+                        function=SimpleNamespace(name='prepare_workout_sessions',
+                            arguments=json.dumps(screened_retry)))]
                 elif (construction_task and construction_task.get('stage') == 'draft_sessions'
                       and (not construction_task.get('reviewAllocationBeforeDrafting')
                            or (execution_preparation_id and (planning_state.get('parallelPreparation') or {}).get('preparationId') == execution_preparation_id))):
@@ -3758,12 +3956,42 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
                     model_messages = (focus_alternative_repair_request(api_messages, planning_state)
                                       if alternative_repair_task else api_messages)
                     if exercise_definitions:
-                        model_messages = compact_planner_request(model_messages)
+                        model_messages = compact_planner_request(model_messages, provided_equipment,
+                            weekly_selection=request_options.get('activity') == 'Selecting weekly movements')
                     if exercise_definitions:
                         logger.log(f"Planner context: {len(state['messages'])} saved messages -> {len(api_messages)} request messages; "
                                    f"{len(json.dumps(model_messages, ensure_ascii=False))} serialized model characters")
+                    menu_choices = {}
+                    if exercise_definitions and request_options.get('activity') == 'Selecting weekly movements':
+                        from .menu_screening import menu_choice_tools, expand_menu_choices
+                        comparison = request_planning_state(model_messages).get('menuComparison', {})
+                        from .menu_tradeoffs import selection_review
+                        from .planning_tools import standalone_structured_policy
+                        tradeoffs = (selection_review(comparison, planning_state)
+                                     if standalone_structured_policy(requirement_sources(state['messages'])) else None)
+                        request_tools, menu_choices = menu_choice_tools(request_tools, comparison, review=tradeoffs)
+                        weekly_screens[planning_state.get('requirementsId')] = comparison.get('options', [])
+                        # A delegated weekly choice still needs a structured action
+                        # when no comparison menu fits. Keep the question gate available.
+                        names = {tool['function']['name'] for tool in request_tools}
+                        if ((menu_choices and comparison.get('completeCatalog'))
+                                or (planning_state.get('requirementsApproved')
+                                    and (construction_task or {}).get('stage') == 'choose_movements'
+                                    and {'prepare_workout_sessions', 'ask_user'} <= names)):
+                            request_options.setdefault('tool_choice', 'required')
+                    if request_options.get('activity') == 'Extracting workout requirements':
+                        request_tools = _volume_intake_tools(request_tools)
                     with api_metrics_scope(logger, request_options.get('activity', 'Planning')):
                         content, tool_calls, reasoning_content = chat_call_with_loading(client, model_messages, request_tools, logger, **request_options)
+                    if menu_choices:
+                        expand_menu_choices(tool_calls, menu_choices, review=tradeoffs, state=planning_state,
+                                            equipment=provided_equipment, logger=logger)
+                    # Persist only the canonical call. Its complete schema, independent
+                    # source review and confirmation gate run unchanged below.
+                    if any(t['function']['name'] == 'set_volume_requirements' for t in request_tools):
+                        for call in tool_calls or []:
+                            if call.function.name == 'set_volume_requirements':
+                                call.function.name = 'set_workout_requirements'
 
                 # A structured replacement may name a real library definition
                 # that has not yet had its authoritative metadata retrieved. Fetch
@@ -4014,7 +4242,8 @@ def main(deps=None, *, turn_reader=None, resume_id=None, session_root=None, conf
                                 validate_construction_submission(function_args, construction_task)
                             if (function_name == 'record_planning_decisions' and planning_state.get('requirementsApproved')
                                     and not planning_state.get('planningDecisionNeeded') and not planning_state.get('newInstructionPending')
-                                    and not any(item.get('confirmedSetupAccess') or item.get('executionPrescription')
+                                    and not any(item.get('confirmedSetupAccess') or item.get('confirmedStraightSetup')
+                                        or item.get('executionPrescription')
                                         or item.get('confirmedCapabilityReference') for item in function_args.get('decisions', []))):
                                 raise PlanningInputError('planning_decision_not_needed', 'No pending user authorization or requirement interpretation needs recording.', '/',
                                     'Apply ordinary exercise substitutions and prescriptions through a draft patch and audit. Ask about genuine new ambiguity instead of inventing a requirement decision.')

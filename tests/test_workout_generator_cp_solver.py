@@ -135,8 +135,8 @@ def test_cap_pruned_sequence_preserves_every_admissible_selected_order(cap):
 def test_exact_fractional_auxiliary_and_unsupported_quantity_are_distinct_from_infeasibility():
     variables = [{'lower': 0, 'upper': 1, 'integer': True, 'objectiveCost': 0},
         {'lower': 0, 'upper': 2, 'integer': False, 'objectiveCost': 1,
-         'domainIdentity': {'kind': 'duration_balance_excess'}}]
-    rows = [(('fixed',), 1, 1, 0, {0: 1}), (('duration',), 0.5, math.inf, 0, {1: 1, 0: -0.5})]
+         'domainIdentity': {'kind': 'volume_target_deviation'}}]
+    rows = [(('fixed',), 1, 1, 0, {0: 1}), (('volume',), 0.5, math.inf, 0, {1: 1, 0: -0.5})]
     status, chosen = cp_solver.solve(variables, rows)
     assert status == 'optimal' and chosen == [1, 1]
     diagnostics = {}
@@ -146,15 +146,14 @@ def test_exact_fractional_auxiliary_and_unsupported_quantity_are_distinct_from_i
     assert diagnostics['returnReason'] == 'unsupported_exact_model'
 
 
-def test_production_cp_preserves_hard_frequency_bounds_and_soft_budget_count():
+def test_production_cp_preserves_hard_frequency_bounds_and_soft_exercise_count():
     from test_workout_generator_planning_tools import planning_case
     equipment, requirements, _, draft = planning_case()
-    requirements.update(sessionsPerWeek=2, preferredSessionSeconds=500,
+    requirements.update(sessionsPerWeek=2,
         exerciseSelection={'preferredMinimum': 2, 'preferredMaximum': 3, 'muscles': ['chest']},
-        objectiveOrder=['time_budget', 'exercise_count', 'duration_economy'])
+        objectiveOrder=['exercise_count', 'workload_economy'])
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 12, 'maximum': 12}
     requirements['auditTargets']['perSessionEffectiveSets']['chest'] = {'minimum': 6, 'maximum': 6}
-    requirements['auditTargets']['maximumSessionSeconds'] = 2000
     day = copy.deepcopy(draft['workouts'][0])
     day.update(timesCompletedInAWeek=2, trainingDays=[0, 3])
     day['exercises'][0].pop('placementNotes', None)
@@ -164,13 +163,12 @@ def test_production_cp_preserves_hard_frequency_bounds_and_soft_budget_count():
     assert result['solverBackend'] == 'ortools_cp_sat'
     assert result['audit']['weeklyVolume']['chest']['effective'] == 12
     assert result['sessions'][0]['exercises'][0]['numWorkSets'] == 6
-    assert result['audit']['workouts'][0]['estimatedSeconds'] <= 2000
     stages = {stage['goal']: stage for stage in result['objectiveProgress']}
     assert stages['exercise_count']['value'] == 1
     context = {'setupDefinitions': {'LIBRARY_0': equipment['exerciseDefinitions'][0]}, 'fixedWorkouts': []}
     costs = joint_planning._joint_candidate_objective_costs(
         {'workouts': result['sessions'], 'audit': result['audit']}, requirements, context)
-    assert stages['time_budget']['value'] == pytest.approx(costs['time_budget'])
+    assert stages['workload_economy']['value'] == costs['workload_economy'] == 12
     assert stages['exercise_count']['value'] == costs['exercise_count']
 
 
@@ -181,7 +179,6 @@ def test_native_prescription_warm_start_does_not_freeze_its_count():
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {
         'minimum': 0, 'maximum': 8, 'preferredMinimum': 6, 'preferredMaximum': 6}
     requirements['auditTargets']['perSessionEffectiveSets']['chest'] = {'minimum': 0, 'maximum': 8}
-    requirements['auditTargets']['maximumSessionSeconds'] = 2000
     day = copy.deepcopy(draft['workouts'][0])
     day['exercises'][0].pop('placementNotes', None)
     day['exercises'][0]['allocationBounds'] = {'minimum': 2, 'maximum': 8}
@@ -220,13 +217,13 @@ def test_changed_menu_retains_partial_hints_without_fixing_missing_or_unmatched_
     assert {item['definition_id'] for item in result['sessions'][0]['exercises']} == {'LIBRARY_0', 'LIBRARY_1'}
 
 
-def test_preferred_time_budget_includes_fixed_workouts_in_its_audited_score():
+def test_preferred_session_volume_includes_fixed_workouts_in_its_audited_score():
     from test_workout_generator_planning_tools import planning_case
     equipment, requirements, _, draft = planning_case()
-    requirements.update(sessionsPerWeek=2, preferredSessionSeconds=500, objectiveOrder=['time_budget'])
+    requirements.update(sessionsPerWeek=2, objectiveOrder=['volume_target'])
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 6, 'maximum': 6}
-    requirements['auditTargets']['perSessionEffectiveSets']['chest'] = {'minimum': 3, 'maximum': 3}
-    requirements['auditTargets']['maximumSessionSeconds'] = 2000
+    requirements['auditTargets']['perSessionEffectiveSets']['chest'] = {
+        'minimum': 3, 'maximum': 4, 'preferredMinimum': 4, 'preferredMaximum': 4}
     fixed = copy.deepcopy(draft['workouts'][0])
     fixed.update(name='Fixed', trainingDays=[0])
     fixed['exercises'][0].pop('placementNotes', None)
@@ -236,16 +233,34 @@ def test_preferred_time_budget_includes_fixed_workouts_in_its_audited_score():
     result = joint_planning.solve_prescribed_week([variable], requirements, equipment,
         existing={'name': 'Existing', 'workouts': [fixed]})
     assert result['feasible'], result
-    score = sum(max(0, day['estimatedSeconds'] - 500) for day in result['audit']['workouts'])
-    assert result['objectiveProgress'][0]['value'] == score > 0
+    score = sum(4 - day['volume']['chest']['effective'] for day in result['audit']['workouts'])
+    assert result['objectiveProgress'][0]['value'] == score == 2
 
 
-def test_unknown_execution_evidence_keeps_its_place_before_cheaper_duration():
-    requirements = {'objectiveOrder': ['execution_order', 'duration_economy'],
+@pytest.mark.parametrize('objective', ['duration_economy', 'time_budget'])
+def test_retired_duration_objectives_cannot_claim_optimality(objective):
+    from test_workout_generator_planning_tools import planning_case
+    equipment, requirements, _, draft = planning_case()
+    requirements['objectiveOrder'] = [objective]
+    with pytest.raises(ValueError, match='Invalid objectiveOrder'):
+        joint_planning.solve_prescribed_week(draft['workouts'], requirements, equipment)
+
+
+def test_unknown_execution_evidence_keeps_its_place_before_lower_workload():
+    from test_workout_generator_joint_candidate_comparison import _candidate, _context, _requirements
+    requirements = {**_requirements(['execution_order', 'workload_economy']),
         'orderingPreferences': {'protectionOrder': ['heavy_direct']}}
     ordered = joint_planning._ordered_joint_objective_names(requirements,
-        {'execution_order': True, 'ordering_heavy_direct': False, 'duration_economy': True})
-    assert ordered == ['ordering_heavy_direct', 'duration_economy']
+        {'execution_order': True, 'ordering_heavy_direct': False, 'ordering_heavy_direct_total': False,
+         'workload_economy': True})
+    assert ordered == ['ordering_heavy_direct', 'ordering_heavy_direct_total', 'workload_economy']
+    comparison = joint_planning.compare_audited_joint_candidates(
+        _candidate([2]), _candidate([1]), requirements=requirements, context=_context())
+    assert comparison['decision'] == 'incomparable'
+    assert comparison['reason'] == 'execution_order_requires_same_selected_session_work'
+    same_work = joint_planning.compare_audited_joint_candidates(
+        _candidate([2]), _candidate([2]), requirements=requirements, context=_context())
+    assert same_work['reason'] == 'objective_evidence_unavailable:ordering_heavy_direct'
 
 
 def test_missing_approved_regional_count_metric_preserves_feasibility_without_claiming_optimality():
@@ -268,24 +283,27 @@ def test_physical_quotient_preserves_every_variant_source_and_cap_regime(cap, pr
     from test_workout_generator_planning_tools import planning_case
     from workout_generator_pkg.allocation import _audit_raw
     equipment, requirements, _, draft = planning_case()
-    requirements.update(objectiveOrder=['duration_economy'], executionRules=[{
+    requirements.update(objectiveOrder=['workload_economy'], executionRules=[{
         'kind': 'workSets', 'coverageKey': None, 'minimumSets': 2, 'maximumSets': cap}])
-    requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 2, 'maximum': 2}
-    requirements['auditTargets']['perSessionEffectiveSets']['chest'] = {'minimum': 2, 'maximum': 2}
+    requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 2, 'maximum': 3}
+    requirements['auditTargets']['perSessionEffectiveSets']['chest'] = {'minimum': 2, 'maximum': 3}
     day = copy.deepcopy(draft['workouts'][0])
     first = day['exercises'][0]
     first.pop('placementNotes', None)
-    first.update(numWorkSets=2, setupSeconds=300, restBetweenSetsSeconds=30,
+    first.update(numWorkSets=2, restBetweenSetsSeconds=30,
         allocationBounds={'minimum': 2, 'maximum': 3})
     second = copy.deepcopy(first)
-    second.update(setupSeconds=0, restBetweenSetsSeconds=90)
+    # Both variants are feasible, but only the second can deliver two sets.
+    first.update(numWorkSets=3, targetSetPrescriptions=[
+        {'workSetIndex': index, 'reps': 8, 'additionalWeight': 0} for index in range(3)])
+    second.update(restBetweenSetsSeconds=90)
     day['exercises'].append(second)
     result = joint_planning.solve_prescribed_week([day], requirements, equipment,
         preserve_source_selection=preserve)
     assert result['feasible'] is feasible, result
     assert result['physicalBlockCount'] == node_count
     assert result['physicalVisitQuotient']['unmergedSourceVariantCount'] == 2
-    assert result['optionCount'] == 2 * (cap - 1)
+    assert result['optionCount'] == 1 + (cap - 1)  # Exact source plus the approved 2..cap range.
     if not feasible:
         assert result['status'] == 'infeasible'
         return
@@ -294,7 +312,8 @@ def test_physical_quotient_preserves_every_variant_source_and_cap_regime(cap, pr
         candidate = {'name': 'Exhaustive variant', 'workouts': [{**day, 'exercises': [variant]}]}
         _, audit = _audit_raw(candidate, equipment, requirements, None, True)
         assert not audit['errors']
-        costs.append(audit['workouts'][0]['estimatedSeconds'])
-    assert result['audit']['workouts'][0]['estimatedSeconds'] == min(costs)
-    assert result['sessions'][0]['exercises'][0]['setupSeconds'] == 0
+        costs.append(audit['weeklyVolume']['chest']['effective'])
+    selected = result['sessions'][0]['exercises'][0]
+    assert selected['numWorkSets'] == min(costs) == 2
+    assert selected['restBetweenSetsSeconds'] == 90
     assert result['occurrenceLineage'] == [[[0, 1]]]

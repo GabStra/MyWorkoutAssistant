@@ -187,7 +187,7 @@ def capability_proposal(names, messages, equipment):
         if unique.get(name) not in refs:
             raise ValueError(f'Expected a unique bodyweight exercise configuration: {name}')
         decisions.append({'topic': f'Current capability: {name}',
-                          'choice': f'Can currently perform {name}. No specific load is confirmed.',
+                          'choice': f'Can currently perform {name} under the conditions stated in the cited answer.',
                           'confirmedCapabilityReference': refs[unique[name]],
                           'sourceReferences': [f'SOURCE_{len(sources) - 1}']})
     return {'decisions': decisions}
@@ -241,6 +241,13 @@ def record_planning_decisions_tool(messages, equipment=None):
                 'required': ['independentExercises', 'retainedResources'], 'additionalProperties': False,
                 'description': 'Select exact exercise and resource names. Confirm clear-space access to these exercises while only the named retained station resources remain set up; exclude the equipment used by the independent exercises. Cite the explicit physical user statement; delegation and equipment possession do not establish access.'}
         if definitions:
+            properties['confirmedStraightSetup'] = {'type': 'object', 'properties': {
+                'exercise': {'type': 'string', 'enum': definitions},
+                'afterExercise': {'type': ['string', 'null'], 'enum': [None, *definitions]}},
+                'required': ['exercise', 'afterExercise'], 'additionalProperties': False,
+                'description': 'Only explicit user-confirmed floor clearance. Null afterExercise means individual '
+                    'clearance. Name the predecessor only if the user confirms this exact sequential changeover '
+                    'including any repositioning. Never infer from ownership, history or simultaneous access.'}
             properties['executionPrescription'] = {'type': 'object', 'properties': {
                 'exercise': {'type': 'string', 'enum': definitions},
                 'setMode': {'type': 'string', 'enum': ['single_sequence', 'paired_sides']}},
@@ -284,8 +291,23 @@ def confirmed_setup_access(messages, equipment, requirements):
         if decision.get('factualContextLibraryFingerprint') == fingerprint
         and (decision.get('confirmedSetupAccess') or decision.get('confirmedSharedStation'))]
     validate_setup_conflicts(requirements, equipment, confirmations)
-    return bind_confirmed_superset_access(requirements, equipment, confirmations,
-        source_message_context(requirement_sources(messages)))
+    sources = source_message_context(requirement_sources(messages))
+    result = bind_confirmed_superset_access(requirements, equipment, confirmations, sources)
+    straight = [c for c in confirmations if 'afterDefinitionId' in c]
+    straight.extend({**decision['confirmedStraightSetup'], 'sourceReferences': decision['sourceReferences']}
+        for decision in resolved_decisions(messages).values()
+        if decision.get('factualContextLibraryFingerprint') == fingerprint and decision.get('confirmedStraightSetup'))
+    if straight:
+        from workout_user_memory import straight_setup_ids
+        known = {item['id'] for item in equipment.get('exerciseDefinitions', [])}
+        for binding in straight:
+            refs = binding['sourceReferences']
+            ids = straight_setup_ids({key: binding[key] for key in ('definitionId', 'afterDefinitionId')})
+            if (not set(ids) <= known or not refs or any(ref not in sources for ref in refs)
+                    or not any(sources[ref].get('role') == 'user' for ref in refs)):
+                raise ValueError('Straight setup needs a current configuration and original user source.')
+        result['straightBindings'] = [binding for i, binding in enumerate(straight) if binding not in straight[:i]]
+    return result
 
 
 def execution_decision_definitions(messages, equipment):
@@ -374,7 +396,7 @@ def _active_reusable_decision_state(decisions):
             continue
         state[identifier] = {key: decision[key] for key in (
             'topic', 'choice', 'sourceReferences', 'supersedes', 'supersededBy',
-            'confirmedSetupAccess', 'confirmedSharedStation', 'executionPrescription', 'factualContextLibraryFingerprint') if key in decision and decision[key] is not None
+            'confirmedSetupAccess', 'confirmedSharedStation', 'confirmedStraightSetup', 'executionPrescription', 'factualContextLibraryFingerprint') if key in decision and decision[key] is not None
             and not (key == 'supersededBy' and decision[key] in scoped_ids)}
     return state
 
@@ -553,6 +575,10 @@ def candidate_acceptance_scope(audit):
 
 
 def _setup_value_key(value):
+    if (isinstance(value, dict) and set(value) == {'exercise', 'afterExercise'}
+            and isinstance(value['exercise'], str) and (value['afterExercise'] is None
+            or isinstance(value['afterExercise'], str))):
+        return value['exercise'], value['afterExercise']
     if isinstance(value, list) and all(isinstance(item, str) for item in value):
         return tuple(sorted(value))
     if isinstance(value, dict) and all(isinstance(items, list) and all(isinstance(item, str) for item in items)
@@ -566,11 +592,12 @@ def propose_decisions(arguments, messages, equipment=None):
     sources = source_message_context(requirement_sources(messages))
     memory_setup_sources = {key for key, source in sources.items()
         if source.get('origin') == 'user_memory' and source.get('confirmedFact', {}).get('available')
-        and source['confirmedFact'].get('kind') in ('shared_station', 'setup_access')}
-    known_setup = {'confirmedSharedStation': [], 'confirmedSetupAccess': []}
+        and source['confirmedFact'].get('kind') in ('shared_station', 'setup_access', 'straight_setup')}
+    known_setup = {'confirmedSharedStation': [], 'confirmedSetupAccess': [], 'confirmedStraightSetup': []}
     for reference in memory_setup_sources:
         fact = sources[reference]['confirmedFact']
-        field = 'confirmedSharedStation' if fact['kind'] == 'shared_station' else 'confirmedSetupAccess'
+        field = {'shared_station': 'confirmedSharedStation', 'setup_access': 'confirmedSetupAccess',
+                 'straight_setup': 'confirmedStraightSetup'}[fact['kind']]
         known_setup[field].append(_setup_value_key(fact['value']))
     reused_setup = 0
     if isinstance(arguments, dict) and isinstance(arguments.get('decisions'), list):
@@ -585,7 +612,7 @@ def propose_decisions(arguments, messages, equipment=None):
                     and any(sources[reference]['role'] == 'user' for reference in references)
                     and (matches_memory or fields and all(reference in memory_setup_sources for reference in references))
                     and set(item) <= {'topic', 'choice', 'sourceReferences', 'supersedes', 'reason',
-                                     'confirmedSharedStation', 'confirmedSetupAccess'}):
+                                     'confirmedSharedStation', 'confirmedSetupAccess', 'confirmedStraightSetup'}):
                 # Stored typed facts apply natively; model restatements cannot replace their identities or prose.
                 reused_setup += 1
                 continue
@@ -635,6 +662,17 @@ def propose_decisions(arguments, messages, equipment=None):
             item['confirmedSetupAccess'] = {
                 'independentDefinitionIds': sorted(definition_ids[name] for name in selection['independentExercises']),
                 'retainedResourceIds': sorted(resource_ids[name] for name in selection['retainedResources'])}
+        if item.get('confirmedStraightSetup'):
+            selection = item['confirmedStraightSetup']
+            if not any(sources.get(ref, {}).get('role') == 'user'
+                    and sources[ref].get('origin') != 'user_memory' for ref in item['sourceReferences']):
+                raise PlanningInputError('invalid_decision_source', 'New floor clearance requires a current user statement.',
+                    '/decisions/confirmedStraightSetup', 'Reuse saved facts directly or cite a new explicit user statement.')
+            if selection['exercise'] == selection['afterExercise']:
+                raise PlanningInputError('invalid_setup_confirmation', 'Select two distinct exercises.',
+                    '/decisions/confirmedStraightSetup', 'Use null for individual floor clearance.')
+            item['confirmedStraightSetup'] = {'definitionId': definition_ids[selection['exercise']],
+                'afterDefinitionId': definition_ids.get(selection['afterExercise'])}
         if item.get('executionPrescription'):
             selection = item['executionPrescription']
             item['executionPrescription'] = {'definitionId': definition_ids[selection['exercise']],
@@ -643,6 +681,11 @@ def propose_decisions(arguments, messages, equipment=None):
     from .planning_tools import latest_requirement_candidate
     _, requirements_record = latest_requirement_candidate(messages)
     capability_library = requirements_record.get('libraryFingerprint')
+    # Joint intake can offer capability choices before the first requirements
+    # receipt exists. Bind them to the same library used to validate the enum.
+    if not requirements_record and equipment and equipment.get('exerciseDefinitions'):
+        from .planning_tools import library_fingerprint
+        capability_library = library_fingerprint(equipment)
     decisions = saved_decisions(messages)
     acceptance_scope = None
     if any(item.get('acceptedConcernGroupId') and item['acceptedConcernGroupId'] not in programming_choices
@@ -663,7 +706,7 @@ def propose_decisions(arguments, messages, equipment=None):
                 '/decisions/confirmedCapabilityReference',
                 'Resolve the current requirements and library before recording the factual answer.')
         structured_context = (item.get('confirmedSetupAccess') or item.get('confirmedSharedStation')
-            or item.get('executionPrescription'))
+            or item.get('confirmedStraightSetup') or item.get('executionPrescription'))
         if structured_context:
             from .planning_tools import library_fingerprint
             context_library = library_fingerprint(equipment)
@@ -703,6 +746,7 @@ def propose_decisions(arguments, messages, equipment=None):
                           and value.get('acceptedConcernGroupId') == concern_id
                           and value.get('confirmedCapabilityReference') == capability_reference
                           and value.get('confirmedSetupAccess') == item.get('confirmedSetupAccess')
+                          and value.get('confirmedStraightSetup') == item.get('confirmedStraightSetup')
                           and value.get('confirmedSharedStation') == item.get('confirmedSharedStation')
                           and value.get('executionPrescription') == item.get('executionPrescription')
                           and (normalize(value['topic']) == normalize(item['topic']) or item.get('supersedes') == key)
@@ -729,7 +773,7 @@ def propose_decisions(arguments, messages, equipment=None):
             raise PlanningInputError('settled_decision', 'The existing choice cannot be silently replaced.', '/decisions',
                 'Reuse the settled choice. To replace it, copy its DECISION_n into supersedes and explain the new instruction or concrete conflict in reason.')
         binding_fields = ('confirmedCapabilityReference', 'confirmedSetupAccess',
-            'confirmedSharedStation', 'executionPrescription')
+            'confirmedSharedStation', 'confirmedStraightSetup', 'executionPrescription')
         adds_binding = previous and any(item.get(field) is not None
             and active[previous].get(field) is None for field in binding_fields)
         preserves_choice = (previous
@@ -775,6 +819,8 @@ def propose_decisions(arguments, messages, equipment=None):
         selected_definitions.update(setup.get('independentDefinitionIds', []))
         selected_resources.update(setup.get('retainedResourceIds', []))
         selected_resources.update(decision.get('confirmedSharedStation', []))
+        if decision.get('confirmedStraightSetup'):
+            selected_definitions.update(v for v in decision['confirmedStraightSetup'].values() if v)
         if decision.get('executionPrescription'):
             selected_definitions.add(decision['executionPrescription']['definitionId'])
     if selected_definitions or selected_resources:

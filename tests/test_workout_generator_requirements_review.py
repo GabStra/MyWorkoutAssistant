@@ -1,6 +1,5 @@
 import copy
 import json
-from pathlib import Path
 
 import pytest
 
@@ -44,6 +43,19 @@ def test_minimum_policy_reaches_extraction_and_independent_review():
     assert 'Do not require or reconstruct a prose ledger' in review._REQUIREMENTS_PROMPT
     assert 'exercise_distribution means spreading prescribed working-set exposure' in review._REQUIREMENTS_PROMPT
     assert 'Verify requirementAccounting covers EVERY explicit instruction' not in review._REQUIREMENTS_PROMPT
+
+
+def test_effective_volume_scope_reaches_intake_and_independent_source_review():
+    from workout_generator_pkg.requirement_accounting import REQUIREMENT_INTAKE_POLICY
+    from workout_generator_pkg.planning_tools import workout_requirements_tool
+    equipment, _, _, _ = planning_case()
+    request = [{'role': 'user', 'content': 'Back and biceps: 8 and 5 effective sets weekly, up to 5 per muscle per session.'}]
+    tool = workout_requirements_tool(equipment, request)
+    assert 'effective-set bounds in auditTargets only' in REQUIREMENT_INTAKE_POLICY
+    assert 'separate source support for direct requiredCoverage' in REQUIREMENT_INTAKE_POLICY
+    assert 'Preserve explicit all-muscle and regional limits' in REQUIREMENT_INTAKE_POLICY
+    assert REQUIREMENT_INTAKE_POLICY in tool['function']['description']
+    assert REQUIREMENT_INTAKE_POLICY in review._REQUIREMENTS_PROMPT
 
 
 def _record(messages, result):
@@ -177,12 +189,13 @@ def test_rejected_decision_proposal_does_not_hide_a_new_user_edit_or_changed_req
 
 
 def test_planner_and_requirements_reviewer_share_actual_numerical_capabilities(monkeypatch):
-    from workout_generator_pkg.generation_audit import MUSCLES, audit_policy, available_muscle_targets
+    from workout_generator_pkg.generation_audit import MUSCLES, REGIONAL_MUSCLE_LABELS, audit_policy, available_muscle_targets
     from workout_generator_pkg.planning_tools import workout_requirements_tool
     equipment, arguments, _, _ = planning_case()
     messages = [{'role': 'user', 'content': 'Audit lats and upper back separately at 15-18 sets each.'}]
     policy = audit_policy()
-    assert policy['supportedMuscleTargets'] == {muscle: sorted(tags) for muscle, tags in MUSCLES.items()}
+    assert policy['supportedMuscleTargets'] == {muscle: sorted(tags) for muscle, tags in MUSCLES.items()
+                                                if muscle not in REGIONAL_MUSCLE_LABELS}
     policy = audit_policy(available_muscle_targets(equipment))
     schema = workout_requirements_tool(equipment)['function']['parameters']['properties']['auditTargets']
     for field in ('weeklyEffectiveSets', 'perSessionEffectiveSets'):
@@ -247,7 +260,9 @@ def test_extraction_preserves_originals_and_never_promotes_model_notes():
     assert 'Invented' not in result['requirementsPreview']
     assert not requirements_approved(messages, result)
     outgoing = _messages_for_api(messages, True)
-    assert any('generalWarmupSeconds' in m.get('content', '') and 'Application auditPolicy' in m['content'] for m in outgoing)
+    assert any('supportedMuscleTargets' in m.get('content', '') and 'Application auditPolicy' in m['content']
+               for m in outgoing)
+    assert 'generalWarmupSeconds' in SET_WORKOUT_REQUIREMENTS_TOOL['function']['parameters']['properties']
 
 
 def test_coverage_role_schema_uses_code_owned_keys_and_labels_without_variant_text():
@@ -381,45 +396,45 @@ def test_automatic_requirement_correction_is_not_repeated_or_used_for_relaxation
 
 
 def test_saved_scoped_warmup_repair_routes_to_typed_update_but_mixed_clarification_stops(monkeypatch):
-    session = (Path(__file__).parents[1] / 'build' / 'workout_single_review_20261023' / 'warmup_owner_continuation3'
-        / 'workouts' / 'conversation_sessions' / '20deca57-14c9-4f60-b74b-f9b669028801' / 'messages.json')
-    messages = json.loads(session.read_text(encoding='utf-8'))
-    result_index = next(index for index in range(len(messages) - 1, -1, -1)
-        if messages[index].get('role') == 'tool'
-        and json.loads(messages[index].get('content', '{}')).get('reviewScope', {}).get('newSourceMessageIds') == ['SOURCE_4'])
-    saved = json.loads(messages[result_index]['content'])
-    source4 = next(message['content'] for message in messages[:result_index]
-        if message.get('role') == 'user' and 'APPROVE SCOPED: Resolve the native warm-up capability conflict' in message.get('content', ''))
-    assert 'hip_dominant' in source4 and len(saved['sourceReview']['findings']) == 1
-    assert saved['sourceReview']['findings'][0]['basis'] == 'established_violation'
-    assert saved['sourceReview']['findings'][0]['action'] == 'repair'
-
-    candidate = copy.deepcopy(saved)
-    for key in ('sourceReview', 'passed', 'errors', 'instruction', 'requirementsReviewQuestion', 'userQuestion'):
-        candidate.pop(key, None)
-    source_messages = copy.deepcopy(messages[:result_index])
+    equipment, _, approved, _ = planning_case()
+    source_messages = requirement_messages(approved)
+    source_messages.append({'role': 'user', 'content':
+        'APPROVE SCOPED: Require a native warm-up only for hip_dominant work. Preserve all other requirements.'})
+    candidate = set_workout_requirements({'baseRequirementsId': approved['requirementsId'], 'updates': {}},
+                                         source_messages, equipment)
+    finding = {'severity': 'blocking', 'basis': 'established_violation', 'action': 'repair',
+        'path': '/requirements/executionRules', 'decisionId': None,
+        'message': 'The scoped hip_dominant warm-up was omitted.',
+        'evidencePaths': ['/sourceMessages/SOURCE_1/content', '/requirements/executionRules'],
+        'repair': 'Add the requested warm-up rule for hip_dominant work.'}
 
     def review_with(findings):
         monkeypatch.setattr(review, '_review_call', lambda *args, **kwargs:
             (json.dumps({'findings': copy.deepcopy(findings)}), None, None))
         return review.review_requirements(None, copy.deepcopy(candidate), copy.deepcopy(source_messages))
 
-    repaired = review_with(saved['sourceReview']['findings'])
+    repaired = review_with([finding])
     assert repaired['passed'] is False
     assert 'requirementsReviewQuestion' not in repaired
     assert 'One scoped correction attempt' in repaired['instruction']
     assert 'fresh user confirmation' in repaired['instruction']
     assert 'requirementsPreview' not in repaired
 
-    clarification = copy.deepcopy(saved['sourceReview']['findings'][0])
+    clarification = copy.deepcopy(finding)
     clarification.update(basis='uncertainty', action='clarify', message='Confirm whether this warm-up rule should also cover other exercise roles.')
-    mixed = review_with([saved['sourceReview']['findings'][0], clarification])
+    mixed = review_with([finding, clarification])
     assert mixed['passed'] is False
     assert mixed['requirementsReviewQuestion']['kind'] == 'clarification'
     assert mixed['requirements']['executionRules'] == candidate['requirements']['executionRules']
 
     from workout_generator_pkg.planner_context import focus_planner_context
-    equipment, _, _, _ = planning_case()
+
+    # Legacy checkpoints attached an open question even to a repairable mismatch.
+    saved = copy.deepcopy(repaired)
+    saved['requirementsReviewQuestion'] = {'kind': 'clarification', 'question': finding['message']}
+    messages = copy.deepcopy(source_messages)
+    _record(messages, saved)
+    result_index = len(messages) - 1
 
     def continued_state(transcript):
         continued = copy.deepcopy(transcript)
@@ -612,13 +627,14 @@ def test_informational_source_finding_does_not_block_or_request_reconstruction(m
     assert 'Recovery capacity is not known.' in payload['requirementsPreview']
 
 
-def test_clarification_request_cannot_be_downgraded_to_a_warning(monkeypatch):
+def test_source_conflict_clarification_cannot_be_downgraded_to_a_warning(monkeypatch):
     equipment, arguments, _, _ = planning_case()
     messages = [{'role': 'user', 'content': 'Plan 5-6 chest sets.'}]
-    finding = {'severity': 'warning', 'basis': 'uncertainty', 'action': 'clarify',
-        'path': '/sourceMessages/SOURCE_0/content', 'message': 'Recovery capacity needs clarification.',
-        'evidencePaths': ['/sourceMessages/SOURCE_0/content'],
-        'repair': 'Ask the user about recovery capacity.'}
+    messages.append({'role': 'user', 'content': 'Chest training is prohibited until I recover.'})
+    finding = {'severity': 'warning', 'basis': 'established_violation', 'action': 'clarify',
+        'path': '/sourceMessages/SOURCE_1/content', 'message': 'The requested chest volume conflicts with recovery.',
+        'evidencePaths': ['/sourceMessages/SOURCE_0/content', '/sourceMessages/SOURCE_1/content'],
+        'repair': 'Ask whether the chest target still applies.'}
     monkeypatch.setattr(review, 'chat_call', lambda *a, **k: (json.dumps({'findings': [finding]}), None, None))
     result = handle_function_call(None, messages, 'set_workout_requirements', arguments, equipment)
     payload = json.loads(result['result'])
@@ -651,7 +667,6 @@ def test_invalid_source_references_fail_closed_and_execution_failure_waits_for_e
     finding = {'severity': 'blocking', 'path': '/sourceMessages/999', 'message': 'Unsupported.',
                'evidencePaths': ['/sourceMessages/999'], 'repair': 'Ask.'}
     def malformed_once(*a, **kwargs):
-        assert kwargs['retry'] is False
         calls.append(1)
         return json.dumps({'findings': [finding]}), None, None
     monkeypatch.setattr(review, 'chat_call', malformed_once)
@@ -766,7 +781,7 @@ def test_missing_optional_restrictions_have_a_valid_review_target_without_mutati
     def check(client, request, **kwargs):
         context = json.loads(request[-1]['content'])
         assert _without_review_refs(context['requirements']['exerciseRestrictions']) == {'excludeNameTerms': [], 'exceptNameTerms': []}
-        assert 'A missing field is cited by its containing object FACT_n' in request[0]['content']
+        assert 'A missing field is cited by its containing object reference' in request[0]['content']
         assert 'When the user explicitly delegates a decision' in request[0]['content']
         finding = {'severity': 'blocking', 'path': '/requirements/exerciseRestrictions/excludeNameTerms',
                    'message': 'The conventional deadlift exclusion is missing.',

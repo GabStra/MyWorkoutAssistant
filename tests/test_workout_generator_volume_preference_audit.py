@@ -146,5 +146,6 @@ def test_reported_muscles_do_not_acquire_targets_and_zero_exposure_stays_visible
     assert report['weeklyVolume']['abs']['effective'] == 0
     preview = render_draft(plan, requirements, report, source_draft=draft)
     assert '| Calves | 0 | 0 | 0 | — | Reported | — | — |' in preview
-    assert '| Abdominals | 0 | 0 | 0 | — | Reported | — | — |' in preview
+    assert 'calves' not in selected and 'abs' in selected
+    assert '| Abdominals | 0 | 0 | 0 | — | No hard volume bound | ≥ 9 | Below preferred range |' in preview
     assert 'Reporting creates no volume target or claim of adequacy' in preview

@@ -32,6 +32,36 @@ def reviewed_structure(monkeypatch):
     monkeypatch.setattr(plan_review, 'review_week_structure', lambda *a, **k: {'passed': True, 'findings': []})
 
 
+def prescription_choices(options, exercise):
+    """Reply to the current recipe schema without echoing any code-owned fields."""
+    choices = {ref: {key: copy.deepcopy(value) for key, value in exercise.items() if key in schema['properties']}
+               for ref, schema in options['output_schema']['properties'].items()}
+    return json.dumps(choices), None, None
+
+
+def edit_expanded_session(monkeypatch, edit):
+    """Inject corrupt local proposals at the preflight boundary, after valid model output."""
+    from workout_generator_pkg import prescription_choices as prescriptions
+    expand = prescriptions.expand_recipe_choices
+
+    def edited(*args):
+        sessions = expand(*args)
+        edit(sessions)
+        return sessions
+
+    monkeypatch.setattr(prescriptions, 'expand_recipe_choices', edited)
+
+
+def two_variant_messages(stored, equipment):
+    messages = capability_requirement_messages(stored, equipment)
+    decision = json.loads(messages[-1]['content'])
+    decision['decisions']['DECISION_1'] = {**decision['decisions']['DECISION_0'],
+        'confirmedCapabilityReference': 'LIBRARY_1', 'choice': 'I can also perform this exact optional variant.'}
+    messages[-1]['content'] = json.dumps(decision)
+    messages[-3]['content'] += ' I can also perform this exact optional variant.'
+    return messages
+
+
 def structure(count=5, occurrences=1):
     return [{'definition_id': 'LIBRARY_0', 'numWorkSets': count, 'allocationBounds': {'minimum': 1, 'maximum': 6}, 'superset': None}
             for _ in range(occurrences)]
@@ -315,7 +345,7 @@ def test_joint_week_is_solved_before_any_semantic_review(monkeypatch):
         return solve_week(*args, **kwargs)
     monkeypatch.setattr(joint_planning, 'solve_prescribed_week', solve_with_recorded_calibration)
     def draft(client, request, **options):
-        return json.dumps({'exercises': copy.deepcopy(exercises)}), None, None
+        return prescription_choices(options, exercises[0])
     monkeypatch.setattr(session_drafting, 'chat_call', draft)
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']}, messages,
         equipment, state, allow_educated_load_guesses=False)
@@ -430,12 +460,11 @@ def test_auto_allocator_carries_coordinated_proof_across_source_refresh_without_
     from workout_generator_pkg.restriction_policy import effective_restrictions
 
     equipment, requirements, _, template = planning_case()
-    requirements.update(sessionsPerWeek=3, objectiveOrder=['duration_balance'],
-        durationBalanceToleranceSeconds=300)
+    requirements.update(sessionsPerWeek=3, objectiveOrder=['session_set_balance'])
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 15, 'maximum': 18}
     stored = set_workout_requirements(requirements,
-        [{'role': 'user', 'content': 'Three sessions with balanced estimated duration.'}], equipment)
-    messages = requirement_messages(stored)
+        [{'role': 'user', 'content': 'Three sessions with balanced set counts.'}], equipment)
+    messages = capability_requirement_messages(stored, equipment)
     workouts = []
     for index in range(3):
         day = copy.deepcopy(template['workouts'][0])
@@ -451,7 +480,7 @@ def test_auto_allocator_carries_coordinated_proof_across_source_refresh_without_
     receipt = {
         'feasible': True, 'status': 'optimal',
         'selectionPolicyVersion': joint_planning.SELECTION_POLICY_VERSION,
-        'objectivePolicy': 'approved', 'approvedObjectiveOrder': ['duration_balance'],
+        'objectiveProgress': [], 'objectiveOrderUsed': [], 'objectivePolicy': 'approved', 'approvedObjectiveOrder': ['session_set_balance'],
         'preserveSourceSelection': False,
         'sourceWorkingSetBudget': joint_planning._source_working_set_budget_identity(workouts, None),
         'objectiveInputFingerprint': joint_planning.joint_objective_input_fingerprint(
@@ -464,11 +493,8 @@ def test_auto_allocator_carries_coordinated_proof_across_source_refresh_without_
     assert allocation.reusable_joint_receipt(prior, stored['requirementsId'], workouts,
         stored['requirements'], equipment, messages, restriction_policy=restrictions) is not None
 
-    # Force the allocator down the duration-balance reuse path while keeping the
-    # proof bound to the unchanged, production-audited prescription.
+    # Keep the proof bound to the unchanged, production-audited prescription.
     current = copy.deepcopy(audit)
-    for day, seconds in zip(current['audit']['workouts'], (300, 700, 800), strict=True):
-        day['estimatedSeconds'] = seconds
     monkeypatch.setattr(joint_planning, 'solve_prescribed_week',
         lambda *_args, **_kwargs: pytest.fail('A matching saved proof must prevent another solve.'))
 
@@ -495,18 +521,17 @@ def test_auto_allocator_carries_coordinated_proof_across_source_refresh_without_
 
 
 def test_final_menu_selection_keeps_required_coverage_and_fixed_dose(monkeypatch):
-    from workout_generator_pkg import joint_planning
-
     equipment, requirements, _, draft = planning_case()
     optional = copy.deepcopy(equipment['exerciseDefinitions'][0])
     optional.update(id='zz_optional_push', name='Optional Push-Up Variant')
     equipment['exerciseDefinitions'].append(optional)
     requirements.update(sessionsPerWeek=2, objectiveOrder=['progression'])
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 10, 'maximum': 12}
+    requirements['executionRules'] = [{'kind': 'workSets', 'coverageKey': 'push', 'minimumSets': 5, 'maximumSets': 5}]
     requirements['requiredCoverage'] = [{'key': 'push', 'description': 'Pressing movement', 'scope': 'eachSession'}]
     stored = set_workout_requirements(requirements,
         [{'role': 'user', 'content': 'Two sessions; include pressing each session and prefer the better progression route.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = two_variant_messages(stored, equipment)
     source = {'definition_id': 'LIBRARY_0', 'numWorkSets': 5,
               'allocationBounds': {'minimum': 1, 'maximum': 6},
               'superset': None, 'satisfiesCoverage': ['push']}
@@ -522,23 +547,13 @@ def test_final_menu_selection_keeps_required_coverage_and_fixed_dose(monkeypatch
     prepared = session_drafting.prepare_workout_sessions(arguments, messages, equipment)
     store_tool(messages, 'prepare_workout_sessions', arguments, prepared)
     state = request_planning_state(shell._messages_for_api(messages, True, provided_equipment=equipment))
-    monkeypatch.setattr(joint_planning, 'progression_margin', lambda item, capability: {
-        'penalty': 100 if item['definition_id'] == 'LIBRARY_0' else 0})
+    # Selection is bound to independently qualified coverage, not an invented headroom penalty.
+    monkeypatch.setattr('workout_generator_pkg.recipe_contracts.qualify_recipe_contracts',
+        lambda *a, **k: {'contracts': [{'definition_id': 'LIBRARY_0', 'satisfiesCoverage': []},
+            {'definition_id': 'LIBRARY_1', 'satisfiesCoverage': ['push']}], 'capabilities': {}})
 
     def draft(client, request, **options):
-        payload = json.loads(request[-1]['content'])
-        if 'session' not in payload:
-            raise AssertionError('Unexpected repair call')
-        selection = payload['session']
-        values = []
-        for structure in selection['exercises']:
-            exercise = copy.deepcopy(template)
-            exercise.update({key: copy.deepcopy(structure[key]) for key in
-                ('definition_id', 'numWorkSets', 'allocationBounds', 'superset', 'satisfiesCoverage')
-                if key in structure})
-            values.append(exercise)
-        return json.dumps({key: copy.deepcopy(selection[key]) for key in
-            ('name', 'description', 'timesCompletedInAWeek', 'trainingDays')} | {'exercises': values}), None, None
+        return prescription_choices(options, template)
 
     monkeypatch.setattr(session_drafting, 'chat_call', draft)
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']},
@@ -568,18 +583,16 @@ def test_session_drafting_does_not_require_or_request_app_owned_progression_meth
 
     def draft_session(_, request, **__):
         payload = json.loads(request[-1]['content'])
-        response_schemas.append(payload['responseSchema'])
+        response_schemas.append(__['output_schema'])
         assert 'progressionMethod' not in payload['recipeContracts']['LIBRARY_0']
-        return json.dumps({'name': payload['session']['name'], 'description': payload['session']['description'],
-            'timesCompletedInAWeek': 1, 'trainingDays': payload['session']['trainingDays'],
-            'exercises': copy.deepcopy(exercises)}), None, None
+        return prescription_choices(__, exercises[0])
 
     monkeypatch.setattr(session_drafting, 'chat_call', draft_session)
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']}, messages,
         equipment, state)
 
     assert result['jointPlanning']['feasible'], result
-    exercise_schema = response_schemas[0]['properties']['exercises']['items']
+    exercise_schema = response_schemas[0]['properties']['RECIPE_0']
     assert 'progressionMethod' not in exercise_schema['properties']
     assert 'progressionMethod' not in exercise_schema['required']
     assert all('progressionMethod' not in item
@@ -591,7 +604,7 @@ def test_qualified_missing_coverage_returns_to_selection_before_workers(monkeypa
 
     equipment, messages, prepared, _ = week_case(coverage=[{
         'key': 'press', 'description': 'Pressing movement', 'scope': 'weekly'}])
-    history = SimpleNamespace(fingerprint='current-history', context=lambda: {})
+    history = SimpleNamespace(fingerprint='current-history', context=lambda: {}, evidence=lambda *_: {'exercises': []})
     prepared['historyFingerprint'] = history.fingerprint
     messages[-1]['content'] = json.dumps(prepared)
     monkeypatch.setattr('workout_generator_pkg.recipe_contracts.qualify_recipe_contracts',
@@ -661,21 +674,15 @@ def test_unsupported_load_suitability_returns_to_scoped_candidate_selection():
     affected = '/sessions/1/exercises/0'
     assert contract['editableOccurrences'] == [affected]
 
-    blocks = []
-    for index in range(len(selected[1]['exercises'])):
-        member = ({'replaces': f'/sessions/1/exercises/{index}', 'definition_id': 'LIBRARY_999',
-                   'satisfiesCoverage': []} if index == 0 else f'/sessions/1/exercises/{index}')
-        blocks.append({'exercises': [member]})
+    replacements = [{'replaces': affected, 'definition_id': 'LIBRARY_999', 'satisfiesCoverage': []}]
     repaired = session_drafting.resolve_preparation_patch({'basePreparationId': task['basePreparationId'],
-        'sessionBlocks': [{'sessionReference': 'SESSION_1', 'blocks': blocks}]}, messages)
+        'sessionBlocks': [{'sessionReference': 'SESSION_1', 'replacements': replacements}]}, messages)
     assert repaired['sessions'][1]['exercises'][0]['definition_id'] == 'LIBRARY_999'
     assert repaired['sessions'][0] == selected[0] and repaired['sessions'][2] == selected[2]
-    no_op_blocks = copy.deepcopy(blocks)
-    no_op_blocks[0]['exercises'][0]['definition_id'] = selected[1]['exercises'][0]['definition_id']
-    no_op_blocks[0], no_op_blocks[1] = no_op_blocks[1], no_op_blocks[0]
-    with pytest.raises(ValueError, match='same movement'):
+    no_op = [{**replacements[0], 'definition_id': selected[1]['exercises'][0]['definition_id']}]
+    with pytest.raises(ValueError, match='must replace or add'):
         session_drafting.resolve_preparation_patch({'basePreparationId': task['basePreparationId'],
-            'sessionBlocks': [{'sessionReference': 'SESSION_1', 'blocks': no_op_blocks}]}, messages)
+            'sessionBlocks': [{'sessionReference': 'SESSION_1', 'replacements': no_op}]}, messages)
 
 
 def test_unmarked_history_finding_does_not_reopen_selection():
@@ -749,8 +756,7 @@ def test_initial_preparation_omitted_revision_is_null_without_mutating_request()
         session_drafting.prepare_workout_sessions(arguments, messages, equipment)
 
 
-def test_shared_selection_requires_coverage_before_worker_calls():
-    from workout_generator_pkg.planning_tools import PlanningInputError
+def test_shared_selection_requires_coverage_before_worker_calls(monkeypatch):
     equipment, requirements, _, draft = planning_case()
     requirements['sessionsPerWeek'] = 3
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 15, 'maximum': 18}
@@ -758,30 +764,35 @@ def test_shared_selection_requires_coverage_before_worker_calls():
         {'key': 'chest', 'description': 'Chest in every session', 'scope': 'eachSession'},
         {'key': 'push', 'description': 'Upper push weekly', 'scope': 'weekly'}]
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Chest every session and upper push weekly.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     arguments = {'requirementsId': stored['requirementsId'], 'baseDraftId': None, 'name': 'Week',
         'sessions': [{'name': f'Day {index}', 'description': 'Full body', 'timesCompletedInAWeek': 1,
                       'exercises': structure()} for index in range(3)]}
     arguments['sessions'][0].update(description='Full body', trainingDays=[0])
-    with pytest.raises(PlanningInputError) as failure:
-        session_drafting.prepare_workout_sessions(arguments, messages, equipment)
-    assert {error['coverageKey'] for error in failure.value.errors if 'coverageKey' in error} == {'chest', 'push'}
-    assert {error['path'] for error in failure.value.errors} == {
-        '/sessions', '/sessions/0/exercises', '/sessions/1/exercises', '/sessions/2/exercises'}
-    arguments['sessions'][0]['description'] = 'Full body'
+    prepared = session_drafting.prepare_workout_sessions(arguments, messages, equipment)
+    store_tool(messages, 'prepare_workout_sessions', arguments, prepared)
+    state = request_planning_state(shell._messages_for_api(messages, True, provided_equipment=equipment))
+    monkeypatch.setattr(session_drafting, 'chat_call', lambda *a, **k: pytest.fail('Unqualified coverage reached workers'))
+    result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']},
+        messages, equipment, state)
+    errors = result['preparationErrors']
+    assert [error['coverageKey'] for error in errors] == ['chest', 'chest', 'chest', 'push']
+    assert all(error['path'] == '/sessions' for error in errors)
     for day in arguments['sessions']:
         day['exercises'][0]['satisfiesCoverage'] = ['chest', 'push']
     prepared = session_drafting.prepare_workout_sessions(arguments, messages, equipment)
     assert all(day['exercises'][0]['satisfiesCoverage'] == ['chest', 'push'] for day in prepared['sessions'])
 
 
-def test_session_preparation_preserves_description_with_schedule():
+def test_session_preparation_canonicalizes_generic_description_and_preserves_schedule():
     equipment, messages, prepared, _ = week_case()
     arguments = copy.deepcopy({key: prepared[key] for key in ('requirementsId', 'baseDraftId', 'name', 'sessions')})
     for day in arguments['sessions']:
         day['description'] = 'Full body'
     result = session_drafting.prepare_workout_sessions(arguments, messages, equipment)
-    assert [day['description'] for day in result['sessions']] == [day['description'] for day in arguments['sessions']]
+    assert [day['description'] for day in result['sessions']] == ['Workout'] * 3
+    assert [day['trainingDays'] for day in result['sessions']] == [[0], [2], [4]]
+    assert all(day['description'] == 'Full body' for day in arguments['sessions'])
 
 
 def test_open_ended_weekly_target_projects_without_inventing_shared_session_ceiling():
@@ -790,7 +801,7 @@ def test_open_ended_weekly_target_projects_without_inventing_shared_session_ceil
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 15, 'maximum': None}
     requirements['auditTargets']['perSessionEffectiveSets']['chest'] = {'minimum': 5, 'maximum': None}
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Three sessions, at least 15 chest sets weekly.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     base = {key: value for key, value in draft['workouts'][0].items() if key != 'exercises'}
     arguments = {'requirementsId': stored['requirementsId'], 'baseDraftId': None, 'name': 'Program',
         'sessions': [{**base, 'name': f'Session {index}', 'trainingDays': [index * 2],
@@ -815,7 +826,7 @@ def test_preparation_rejects_coupled_volume_conflict_before_session_workers():
         'sessions':[{**{k:v for k,v in draft['workouts'][0].items() if k != 'exercises'},
                      'name':f'Day {i}','exercises': structure()} for i in range(3)]}
     with pytest.raises(PlanningInputError) as error:
-        session_drafting.prepare_workout_sessions(arguments,requirement_messages(stored),equipment)
+        session_drafting.prepare_workout_sessions(arguments,capability_requirement_messages(stored, equipment),equipment)
     assert error.value.code == 'infeasible_set_allocation'
     assert {c['target'] for c in error.value.errors[0]['conflictingTargets']} == {'weekly:chest','weekly:shoulders'}
 
@@ -824,30 +835,35 @@ def test_sessions_draft_concurrently_then_merge_once_and_audit_complete_week(mon
     equipment, messages, prepared, exercises = week_case()
     state = request_planning_state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     assert state['constructionTask']['stage'] == 'draft_sessions'
-    assert pending_evidence(state) == ['LIBRARY_0']  # Retrieved automatically when a history backup is loaded.
-    warnings = [{'path': '/draft/workouts/0', 'evidencePaths': [], 'severity': 'warning', 'message': 'Calibrate session A effort.'},
-                {'path': '/draft', 'evidencePaths': [], 'severity': 'warning', 'message': 'Manage weekly recovery.'}]
-    monkeypatch.setattr(plan_review, 'review_week_structure', lambda *a, **k: {'passed': True, 'findings': warnings})
+    assert pending_evidence(state) == []  # No training history was loaded.
     barrier = threading.Barrier(3)
+    canonical = session_drafting._canonical_worker_session
+    workers = []
+
+    def synchronize(selection, *args, **kwargs):
+        if selection['name'] not in workers:
+            workers.append(selection['name'])
+            barrier.wait(timeout=3)
+        return canonical(selection, *args, **kwargs)
+
+    monkeypatch.setattr(session_drafting, '_canonical_worker_session', synchronize)
     def draft(client, request, **options):
         from workout_generator_pkg.training_history import PRESCRIPTION_EVIDENCE_INSTRUCTION
         assert PRESCRIPTION_EVIDENCE_INSTRUCTION in request[0]['content']
-        assert PRESCRIPTION_EVIDENCE_INSTRUCTION in shell.CANONICAL_PLANNING_INSTRUCTION
         payload = json.loads(request[-1]['content'])
-        assert payload['sharedSessionTargets']['chest'] == {'minimum': 5, 'maximum': 6}
-        assert len(payload['sharedWeek']) == 3
-        assert 'structureReviewFindings' not in payload  # Review follows the complete executable week.
+        assert payload['requirements']['auditTargets']['perSessionEffectiveSets']['chest'] == {'minimum': 5, 'maximum': 6}
+        assert len(payload['recipes']) == 1
+        assert 'structureReviewFindings' not in payload
         assert payload['programmingGuidelines'] == session_drafting.GUIDELINE_POLICY
-        barrier.wait(timeout=3)
-        selection = payload['session']
-        return json.dumps({**{k: v for k, v in selection.items() if k not in ('definition_ids', 'structure', 'coverageAssignments')},
-                           'exercises': exercises}), None, None
+        return prescription_choices(options, exercises[0])
     monkeypatch.setattr(session_drafting, 'chat_call', draft)
     before = copy.deepcopy(messages)
     checkpoints = []
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']}, messages,
         equipment, state, checkpoint=lambda result: checkpoints.append(copy.deepcopy(result)))
-    assert messages == before and len(checkpoints) == 4
+    assert messages == before and sorted(workers) == ['Session 0', 'Session 1', 'Session 2']
+    counts = [len(row['workerResults']) for row in checkpoints if row.get('workerResults') and row.get('inProgress')]
+    assert counts == sorted(counts) and set(counts) == {1, 2, 3}
     assert [day['name'] for day in result['proposedSubmission']['workouts']] == ['Session 0', 'Session 1', 'Session 2']
     store_tool(messages, 'draft_workout_sessions', {}, result)
     pending = request_planning_state(shell._messages_for_api(messages, True, provided_equipment=equipment))
@@ -863,12 +879,9 @@ def test_worker_cannot_undo_preallocated_counts(monkeypatch):
     equipment, messages, prepared, exercises = week_case()
     state = request_planning_state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     def draft(client, request, **options):
-        payload = json.loads(request[-1]['content'])
-        assert 'allocationBounds' in payload['responseSchema']['properties']['exercises']['items']['required']
-        values = copy.deepcopy(exercises)
-        for exercise in values:
-            exercise.update(numWorkSets=4, allocationBounds={'minimum': 1, 'maximum': 6})
-        return json.dumps({**{k:v for k,v in payload['session'].items() if k not in ('definition_ids', 'structure', 'coverageAssignments')}, 'exercises': values}),None,None
+        fields = options['output_schema']['properties']['RECIPE_0']['properties']
+        assert {'allocationBounds', 'numWorkSets'}.isdisjoint(fields)
+        return prescription_choices(options, {**exercises[0], 'numWorkSets': 4})
     monkeypatch.setattr(session_drafting, 'chat_call', draft)
     workers = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']}, messages, equipment, state)
     initial = audit_workout_plan(workers['proposedSubmission'], equipment, messages)
@@ -883,7 +896,7 @@ def test_worker_cannot_undo_preallocated_counts(monkeypatch):
 def test_metadata_only_preparation_reuses_prescription_workers(monkeypatch):
     equipment, messages, prepared, exercises = week_case()
     state = request_planning_state(shell._messages_for_api(messages, True, provided_equipment=equipment))
-    monkeypatch.setattr(session_drafting, 'chat_call', lambda *a, **k: (json.dumps({'exercises': copy.deepcopy(exercises)}), None, None))
+    monkeypatch.setattr(session_drafting, 'chat_call', lambda *a, **k: prescription_choices(k, exercises[0]))
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']}, messages, equipment, state)
     store_tool(messages, 'draft_workout_sessions', {}, result)
     renamed = copy.deepcopy(prepared)
@@ -906,11 +919,12 @@ def test_workers_materialize_committed_metadata_and_coverage_without_model_repai
     calls=[]
     def respond(client,request,**options):
         calls.append(1)
-        return json.dumps({'name':'Changed','description':'Hip thrust focus','trainingDays':[6],
-            'timesCompletedInAWeek':7,'exercises':exercises}),None,None
+        for schema in options['output_schema']['properties'].values():
+            assert {'name', 'trainingDays', 'satisfiesCoverage', 'numWorkSets'}.isdisjoint(schema['properties'])
+        return prescription_choices(options, exercises[0])
     monkeypatch.setattr(session_drafting,'chat_call',respond)
     result=session_drafting.draft_workout_sessions(None,{'preparationId':prepared['preparationId']},messages,equipment,state)
-    assert len(calls)==3
+    assert len(calls) == 1
     for expected,actual in zip(prepared['sessions'],result['proposedSubmission']['workouts']):
         assert actual['name']==expected['name'] and actual['trainingDays']==expected['trainingDays']
         assert actual['description'] == 'Workout'
@@ -986,9 +1000,9 @@ def test_worker_movement_mismatch_enters_bounded_preflight_repair(monkeypatch):
         if 'permittedPaths' in payload:
             repairs.append(payload)
             return json.dumps({'patch':[{'op':'replace','path':'/workouts/0/exercises/0/definition_id','value':'LIBRARY_0'}]}),None,None
-        values=copy.deepcopy(exercises)
-        if payload['session']['name']=='Session 1': values[0]['definition_id']='LIBRARY_999'
-        return json.dumps({'exercises':values}),None,None
+        return prescription_choices(options, exercises[0])
+    edit_expanded_session(monkeypatch, lambda sessions:
+        sessions['1']['exercises'][0].update(definition_id='LIBRARY_999'))
     monkeypatch.setattr(session_drafting,'chat_call',respond)
     result=session_drafting.draft_workout_sessions(None,{'preparationId':prepared['preparationId']},messages,equipment,state)
     assert len(repairs)==1 and repairs[0]['permittedPaths']==['/workouts/0/exercises/0']
@@ -1011,7 +1025,7 @@ def test_worker_subset_is_bound_by_reference_and_pool_completeness_is_checked_be
     requirements['requiredCoverage'] = [{'key': 'push', 'description': 'Pressing movement', 'scope': 'eachSession'}]
     stored = set_workout_requirements(requirements,
         [{'role': 'user', 'content': 'Two sessions; include pressing each session and prefer the better progression route.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = two_variant_messages(stored, equipment)
     source = {'definition_id': 'LIBRARY_0', 'numWorkSets': 5,
               'allocationBounds': {'minimum': 1, 'maximum': 6},
               'superset': None, 'satisfiesCoverage': ['push']}
@@ -1037,35 +1051,30 @@ def test_worker_subset_is_bound_by_reference_and_pool_completeness_is_checked_be
 
     monkeypatch.setattr(joint_planning, 'solve_prescribed_week', solve)
 
-    def draft_session(_, request, **__):
+    def draft_session(_, request, **options):
         payload = json.loads(request[-1]['content'])
         if 'permittedPaths' in payload:
             repairs.append(payload)
             raise AssertionError(json.dumps(payload.get('errors'), indent=2))
-        selection = payload['session']
-        calls.append(selection['name'])
-        recipe_refs = [item['definition_id'] for item in selection['exercises']]
-        drafted_recipe_refs.append(recipe_refs)
-        drafted_tasks.append((payload['sessionReference'], recipe_refs))
-        if (fail_scoped_recovery_once and payload['sessionReference'] == 'SESSION_0'
-                and recipe_refs == ['LIBRARY_1'] and recovery_failures_remaining[0]):
-            recovery_failures_remaining[0] -= 1
-            raise RuntimeError('controlled first scoped-recovery failure')
-        structures = (selection['exercises'][:1] if payload['sessionReference'] == 'SESSION_0'
-                      or not complete_union else selection['exercises'])
-        values = []
-        for structure in structures:
-            exercise = copy.deepcopy(template)
-            for field in ('numWorkSets', 'allocationBounds', 'satisfiesCoverage', 'setupSeconds',
-                          'intraSetRestInSeconds', 'generateWarmUpSets'):
-                exercise.pop(field, None)
-            exercise['definition_id'] = structure['definition_id']
-            exercise['superset'] = None
-            values.append(exercise)
-        return json.dumps({'name': selection['name'], 'description': selection['description'],
-            'timesCompletedInAWeek': selection['timesCompletedInAWeek'],
-            'trainingDays': selection['trainingDays'], 'exercises': values}), None, None
+        return prescription_choices(options, template)
 
+    # The model now prescribes a single union. Exercise omissions can only arise
+    # after expansion, so simulate them at the worker boundary.
+    canonical = session_drafting._canonical_worker_session
+    def subset(selection, session, *args, **kwargs):
+        if not kwargs.get('preserve_group_fields'):
+            recipe_refs = [item['definition_id'] for item in selection['exercises']]
+            calls.append(selection['name'])
+            drafted_recipe_refs.append(recipe_refs)
+            drafted_tasks.append(('SESSION_' + selection['name'].split()[-1], recipe_refs))
+            if recipe_refs == ['LIBRARY_1'] and recovery_failures_remaining[0]:
+                recovery_failures_remaining[0] -= 1
+                raise RuntimeError('controlled first scoped-recovery failure')
+            if selection['name'] == 'Day 0' or not complete_union:
+                session['exercises'] = session['exercises'][:1]
+        return canonical(selection, session, *args, **kwargs)
+
+    monkeypatch.setattr(session_drafting, '_canonical_worker_session', subset)
     monkeypatch.setattr(session_drafting, 'chat_call', draft_session)
     checkpoints = []
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']},
@@ -1077,7 +1086,7 @@ def test_worker_subset_is_bound_by_reference_and_pool_completeness_is_checked_be
         assert result.get('executionFailure')
         assert result['errors'][0]['code'] == 'recipe_pool_incomplete'
         assert not solver_calls
-        assert drafted_tasks == [
+        assert sorted(drafted_tasks[:2]) + drafted_tasks[2:] == [
             ('SESSION_0', ['LIBRARY_0', 'LIBRARY_1']),
             ('SESSION_1', ['LIBRARY_0', 'LIBRARY_1']),
             ('SESSION_0', ['LIBRARY_1']),
@@ -1192,8 +1201,9 @@ def test_retained_worker_candidate_pool_requires_complete_bound_receipt(monkeypa
 
     equipment, messages, prepared, exercises = week_case()
     refs = prepared['definition_ids']
+    _, stored = session_drafting._latest_result(messages, 'set_workout_requirements')
     input_hashes = {ref: hashlib.sha256(json.dumps(
-        recipe_contracts._recipe_context(prepared, _latest_requirements(messages), ref),
+        recipe_contracts._recipe_context(prepared, stored['requirements'], ref, source_messages=stored['sourceMessages']),
         sort_keys=True).encode()).hexdigest() for ref in refs}
     qualification = {'inputHash': hashlib.sha256(json.dumps(
         input_hashes, sort_keys=True).encode()).hexdigest(), 'inputHashes': input_hashes,
@@ -1203,17 +1213,7 @@ def test_retained_worker_candidate_pool_requires_complete_bound_receipt(monkeypa
     template = copy.deepcopy(exercises[0])
 
     def draft(_, request, **__):
-        payload = json.loads(request[-1]['content'])
-        selection = payload['session']
-        values = []
-        for item in selection['exercises']:
-            exercise = copy.deepcopy(template)
-            exercise.update({key: copy.deepcopy(item[key]) for key in
-                ('definition_id', 'numWorkSets', 'allocationBounds', 'superset', 'satisfiesCoverage')
-                if key in item})
-            values.append(exercise)
-        return json.dumps({key: copy.deepcopy(selection[key]) for key in
-            ('name', 'description', 'timesCompletedInAWeek', 'trainingDays')} | {'exercises': values}), None, None
+        return prescription_choices(__, template)
 
     monkeypatch.setattr(session_drafting, 'chat_call', draft)
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']},
@@ -1237,12 +1237,6 @@ def test_retained_worker_candidate_pool_requires_complete_bound_receipt(monkeypa
     store_tool(messages, 'draft_workout_sessions', {'preparationId': prepared['preparationId']}, incomplete)
     assert session_drafting.retained_worker_candidate_pool(
         messages, incomplete['proposedSubmission'], equipment) is None
-
-
-def _latest_requirements(messages):
-    from workout_generator_pkg.planning_tools import _latest_result
-    _, result = _latest_result(messages, 'set_workout_requirements')
-    return result['requirements']
 
 
 @pytest.mark.parametrize(('returned', 'error_code'), [
@@ -1274,7 +1268,7 @@ def test_worker_binding_restores_canonical_fields_before_validation_and_is_repea
     _DRAFT_VALIDATOR.validate({'name': draft['name'], 'requirementsId': draft['requirementsId'], 'workouts': [session]})
     canonical = copy.deepcopy(session)
     exercise = session['exercises'][0]
-    assert exercise['numWorkSets'] == 5 and exercise['setupSeconds'] == 60
+    assert exercise['numWorkSets'] == 5 and 'setupSeconds' not in exercise
     assert 0 < exercise['intraSetRestInSeconds'] < 999
     assert exercise['generateWarmUpSets'] is False
     assert 'effortAcceptance' not in exercise
@@ -1282,7 +1276,7 @@ def test_worker_binding_restores_canonical_fields_before_validation_and_is_repea
     session_drafting._canonical_worker_session(selection, session, equipment, requirements)
     assert session == canonical
     for field in ('setupSeconds', 'intraSetRestInSeconds'):
-        exercise.pop(field)
+        exercise.pop(field, None)
     session_drafting._canonical_worker_session(selection, session, equipment, requirements,
         preserve_group_fields=True)
     assert session == canonical
@@ -1293,16 +1287,20 @@ def test_failed_session_preserves_completed_workers_and_retries_only_unfinished(
     state = request_planning_state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     ready = threading.Event()
     calls = []
-    def draft(client, request, **options):
-        selection = json.loads(request[-1]['content'])['session']
+    canonical = session_drafting._canonical_worker_session
+
+    def fail_one(selection, *args, **kwargs):
+        if kwargs.get('preserve_group_fields'):
+            return canonical(selection, *args, **kwargs)
         calls.append(selection['name'])
         if selection['name'] == 'Session 1' and calls.count('Session 1') == 1:
             assert ready.wait(3)
             raise RuntimeError('Worker failed')
-        return json.dumps({**{k: v for k, v in selection.items() if k not in ('definition_ids', 'structure', 'coverageAssignments')}, 'exercises': exercises}), None, None
-    monkeypatch.setattr(session_drafting, 'chat_call', draft)
+        return canonical(selection, *args, **kwargs)
+    monkeypatch.setattr(session_drafting, '_canonical_worker_session', fail_one)
+    monkeypatch.setattr(session_drafting, 'chat_call', lambda *args, **options: prescription_choices(options, exercises[0]))
     def checkpoint(result):
-        if len(result['workerResults']) == 2:
+        if len(result.get('workerResults', {})) == 2:
             ready.set()
     arguments = {'preparationId': prepared['preparationId']}
     failed = session_drafting.draft_workout_sessions(None, arguments, messages, equipment, state, checkpoint=checkpoint)
@@ -1331,10 +1329,8 @@ def test_joint_solver_internal_error_reuses_workers_without_exposing_unsolved_su
     worker_calls = []
 
     def draft(client, request, **options):
-        selection = json.loads(request[-1]['content'])['session']
-        worker_calls.append(selection['name'])
-        return json.dumps({**{key: value for key, value in selection.items()
-            if key not in ('definition_ids', 'structure', 'coverageAssignments')}, 'exercises': exercises}), None, None
+        worker_calls.append(list(options['output_schema']['properties']))
+        return prescription_choices(options, exercises[0])
 
     solver = joint_planning.solve_prescribed_week
     solver_calls = []
@@ -1369,14 +1365,14 @@ def test_joint_solver_internal_error_reuses_workers_without_exposing_unsolved_su
     resumed = session_drafting.draft_workout_sessions(None, arguments, messages, equipment, state)
     assert 'proposedSubmission' in resumed
     assert len(solver_calls) == 2
-    assert all(worker_calls.count(name) == 1 for name in ('Session 0', 'Session 1', 'Session 2'))
+    assert worker_calls == [['RECIPE_0']]
     store_tool(messages, 'draft_workout_sessions', arguments, resumed)
     completed = request_planning_state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     assert completed['parallelSubmission'] == resumed['proposedSubmission']
 
 
 @pytest.mark.parametrize('escape_scope', [False, True])
-def test_worker_preflight_repairs_only_invalid_note_before_week_submission(monkeypatch, escape_scope):
+def test_worker_preflight_repairs_only_invalid_criterion_before_week_submission(monkeypatch, escape_scope):
     equipment, messages, prepared, exercises = week_case()
     state = request_planning_state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     repairs = []
@@ -1384,18 +1380,17 @@ def test_worker_preflight_repairs_only_invalid_note_before_week_submission(monke
         payload = json.loads(request[-1]['content'])
         if 'permittedPaths' in payload:
             repairs.append(payload)
-            path = '/workouts/0/exercises/0/' + ('numWorkSets' if escape_scope else 'placementNotes')
-            assert options['reasoning_effort'] is None
+            path = '/workouts/0/exercises/0/' + ('numWorkSets' if escape_scope else 'effortAcceptance/acceptanceCriterion')
+            assert options['reasoning_effort'] == 'low'
             return json.dumps({'patch': [{'op': 'replace', 'path': path, 'value': 1 if escape_scope else 'Controlled execution.'}]}), None, None
-        selection = payload['session']
-        values = copy.deepcopy(exercises)
-        if selection['name'] == 'Session 0':
-            values[0]['placementNotes'] = 'x' * 501
-        return json.dumps({**{k:v for k,v in selection.items() if k not in ('definition_ids', 'structure', 'coverageAssignments')}, 'exercises': values}), None, None
+        return prescription_choices(options, exercises[0])
+    edit_expanded_session(monkeypatch, lambda sessions:
+        sessions['0']['exercises'][0]['effortAcceptance'].update(acceptanceCriterion='x' * 241))
     monkeypatch.setattr(session_drafting, 'chat_call', respond)
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']}, messages, equipment, state)
     assert len(repairs) == 1
-    assert repairs[0]['permittedPaths'] == ['/workouts/0/exercises/0/placementNotes']
+    assert repairs[0]['permittedPaths'] == ['/workouts/0/exercises/0/effortAcceptance',
+        '/workouts/0/exercises/0/effortAcceptance/acceptanceCriterion']
     assert ('proposedSubmission' in result) is not escape_scope
     if not escape_scope:
         assert result['proposedSubmission']['workouts'][0]['exercises'][0]['numWorkSets'] == exercises[0]['numWorkSets']
@@ -1418,14 +1413,9 @@ def test_worker_repairs_grouping_and_non_group_finding_together(monkeypatch):
                 {'op': 'replace', 'path': '/workouts/0/exercises/0/effortAcceptance/acceptanceCriterion', 'value': 'Controlled execution.'},
                 {'op': 'replace', 'path': '/workouts/0/exercises/0/superset', 'value': None},
             ]}), None, None
-        values = copy.deepcopy(exercises)
-        if payload['session']['name'] == 'Session 0':
-            values[0].update(superset='singleton', effortAcceptance={
-                'kind': 'technical_criteria', 'acceptanceCriterion': 'x' * 241,
-                'terminationCriterion': 'Stop before technique degrades.'})
-        return json.dumps({**{key: value for key, value in payload['session'].items()
-                              if key not in ('definition_ids', 'structure', 'coverageAssignments')},
-                           'exercises': values}), None, None
+        return prescription_choices(options, exercises[0])
+    edit_expanded_session(monkeypatch, lambda sessions:
+        sessions['0']['exercises'][0]['effortAcceptance'].update(acceptanceCriterion='x' * 241))
     monkeypatch.setattr(session_drafting, 'chat_call', respond)
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']},
         messages, equipment, state)
@@ -1456,12 +1446,10 @@ def test_worker_applies_native_load_calibration_before_history_suitability(monke
         if 'permittedPaths' in payload:
             repairs.append(payload)
             pytest.fail(json.dumps(payload['errors'], indent=2))
-        selection = payload['session']
-        values=copy.deepcopy(exercises)
-        return json.dumps({**{k:v for k,v in selection.items() if k not in ('definition_ids', 'structure', 'coverageAssignments')}, 'exercises': values}),None,None
+        return prescription_choices(options, exercises[0])
     monkeypatch.setattr(session_drafting, 'chat_call', respond)
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']}, messages, equipment, state,
-        training_history=SimpleNamespace(load_suitability_errors=suitability))
+        training_history=SimpleNamespace(load_suitability_errors=suitability, evidence=lambda *_: {'exercises': []}))
     assert 'proposedSubmission' in result, result.get('errors')
     assert repairs == []
 
@@ -1570,7 +1558,6 @@ def test_mixed_group_repair_rejects_unreported_sibling_and_array_replacement():
 
 
 def test_worker_response_omits_code_owned_session_fields_and_restores_prepared_values(monkeypatch):
-    from workout_generator_pkg.planning_tools import ASSUMPTIONS
     original_case = planning_case
     def calibratable_case():
         equipment, requirements, stored, draft = original_case()
@@ -1588,40 +1575,35 @@ def test_worker_response_omits_code_owned_session_fields_and_restores_prepared_v
     def respond(client, request, **options):
         payload = json.loads(request[-1]['content'])
         assert 'permittedPaths' not in payload
-        session_schema = payload['responseSchema']
-        assert not {'name', 'description', 'timesCompletedInAWeek', 'trainingDays'} & session_schema['properties'].keys()
-        exercise_schema = session_schema['properties']['exercises']['items']
-        assert not {'numWorkSets', 'allocationBounds', 'satisfiesCoverage'} & exercise_schema['properties'].keys()
-        assert not {'setupSeconds', 'intraSetRestInSeconds', 'generateWarmUpSets',
-                    'effortAcceptance'} & exercise_schema['properties'].keys()
-        assert {'workSetTemplate', 'targetSetPrescriptions'} <= exercise_schema['properties'].keys()
-        target_schema = exercise_schema['properties']['targetSetPrescriptions']['items']
-        assert 'workSetIndex' not in target_schema['properties']
-        assert 'workSetIndex' not in target_schema['required']
-        values = [copy.deepcopy(exercises[0]) for _ in payload['session']['exercises']]
-        for index, value in enumerate(values):
-            for field in ('numWorkSets', 'allocationBounds', 'satisfiesCoverage'):
-                value.pop(field, None)
-            value.pop('repDurationSeconds', None)
-            value.update(setupSeconds=999, intraSetRestInSeconds=20, generateWarmUpSets=True,
-                         effortAcceptance={'kind': 'rir_range', 'minimumRIR': 10, 'maximumRIR': 10})
-            value.pop('workSetTemplate', None)
-            value.pop('targetSetPrescriptions', None)
-            if payload['sessionReference'] == 'SESSION_0' and index == 0:
-                value['workSetTemplate'] = {'reps': 100, 'additionalWeight': 200}
-            elif index == 1:
-                value['targetSetPrescriptions'] = [
-                    {'workSetIndex': 999, 'reps': 8}, {'workSetIndex': 999, 'reps': 8}]
-            value.update(superset='Invented' if index in (0, 2) else None)
-        return json.dumps({'exercises': values}), None, None
+        for key, schema in options['output_schema']['properties'].items():
+            fields = schema['properties']
+            assert not {'name', 'trainingDays', 'allocationBounds', 'numWorkSets', 'definition_id',
+                        'setupSeconds', 'intraSetRestInSeconds', 'generateWarmUpSets', 'effortAcceptance'} & fields.keys()
+            if 'workSetTemplate' in payload['recipes'][key]:
+                assert 'workSetTemplate' not in fields
+            else:
+                assert 'workSetTemplate' in fields
+            target_schema = fields['targetSetPrescriptions']['items']
+            assert 'workSetIndex' not in target_schema['properties']
+        return prescription_choices(options, {k: v for k, v in exercises[0].items() if k != 'repDurationSeconds'})
+
+    def corrupt(sessions):
+        for day in sessions.values():
+            for value in day['exercises']:
+                value.update(setupSeconds=999, intraSetRestInSeconds=20, generateWarmUpSets=True,
+                             effortAcceptance={'kind': 'rir_range', 'minimumRIR': 10, 'maximumRIR': 10},
+                             superset='Invented')
+            day['exercises'][1]['targetSetPrescriptions'] = [
+                {'workSetIndex': 999, 'reps': 8}, {'workSetIndex': 999, 'reps': 8}]
+        sessions['0']['exercises'][0]['workSetTemplate'] = {'reps': 100, 'additionalWeight': 200}
+    edit_expanded_session(monkeypatch, corrupt)
     monkeypatch.setattr(session_drafting, 'chat_call', respond)
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']}, messages, equipment, state)
     assert 'proposedSubmission' in result, result.get('errors')
     for index, expected in enumerate(prepared['recipeSessions']):
         day = result['workerResults'][str(index)]
         assert [item['numWorkSets'] for item in day['exercises']] == [item['numWorkSets'] for item in expected['exercises']]
-        assert all(item['effortAcceptance']['minimumRIR'] == 1 and
-                   item['effortAcceptance']['maximumRIR'] == 2 for item in day['exercises'])
+        assert all('effortAcceptance' not in item for item in day['exercises'])
         if index == 0:
             assert day['exercises'][0]['workSetTemplate'] == {'reps': 8}
         else:
@@ -1631,8 +1613,7 @@ def test_worker_response_omits_code_owned_session_fields_and_restores_prepared_v
         assert all(item['generateWarmUpSets'] is False and item['intraSetRestInSeconds'] is None
                    for item in day['exercises'])
         assert all('repDurationSeconds' not in item for item in day['exercises'])
-        assert all(item['setupSeconds'] == ASSUMPTIONS['transitionSeconds']
-                   for item in day['exercises'])
+        assert all('setupSeconds' not in item for item in day['exercises'])
         assert all(item['superset'] is None for item in day['exercises'])
     assert result['jointPlanning']['feasible']
 
@@ -1670,7 +1651,7 @@ def test_partial_recipe_qualification_is_checkpointed_and_reused_after_resume(mo
         return copy.deepcopy(complete)
 
     def draft(_, request, **__):
-        return json.dumps({'exercises': copy.deepcopy(exercises)}), None, None
+        return prescription_choices(__, exercises[0])
 
     monkeypatch.setattr('workout_generator_pkg.recipe_contracts.qualify_recipe_contracts', qualify)
     monkeypatch.setattr(session_drafting, 'chat_call', draft)
@@ -1693,7 +1674,7 @@ def test_partial_recipe_qualification_is_checkpointed_and_reused_after_resume(mo
     assert resumed['recipeQualification'] == complete
 
 
-def test_worker_repairs_local_rest_and_oversized_note_together(monkeypatch):
+def test_worker_repairs_local_rest_and_oversized_criterion_together(monkeypatch):
     rules = [{'kind': 'rest', 'coverageKey': None, 'context': 'straightSets', 'minimumSeconds': 90, 'maximumSeconds': 150}]
     equipment, messages, prepared, exercises = week_case(execution_rules=rules)
     state = request_planning_state(shell._messages_for_api(messages, True, provided_equipment=equipment))
@@ -1703,16 +1684,16 @@ def test_worker_repairs_local_rest_and_oversized_note_together(monkeypatch):
         if 'permittedPaths' in payload:
             repairs.append(payload)
             assert any(error.get('code') == 'execution_rest' for error in payload['errors'])
-            assert any(error.get('code') == 'export_notes_too_long' for error in payload['errors'])
+            assert any(error.get('path', '').endswith('/effortAcceptance/acceptanceCriterion') for error in payload['errors'])
             return json.dumps({'patch': [
                 {'op': 'replace', 'path': '/workouts/0/exercises/0/restBetweenSetsSeconds', 'value': 120},
-                {'op': 'replace', 'path': '/workouts/0/exercises/0/placementNotes', 'value': 'Controlled execution.'}]}), None, None
-        values = copy.deepcopy(exercises)
-        for exercise in values:
-            exercise['restBetweenSetsSeconds'] = 120
-        if payload['session']['name'] == 'Session 0':
-            values[0].update(restBetweenSetsSeconds=75, placementNotes='x' * 501)
-        return json.dumps({**{k: v for k, v in payload['session'].items() if k not in ('definition_ids', 'structure', 'coverageAssignments')}, 'exercises': values}), None, None
+                {'op': 'replace', 'path': '/workouts/0/exercises/0/effortAcceptance/acceptanceCriterion', 'value': 'Controlled execution.'}]}), None, None
+        return prescription_choices(options, {**exercises[0], 'restBetweenSetsSeconds': 120})
+    def corrupt(sessions):
+        exercise = sessions['0']['exercises'][0]
+        exercise['restBetweenSetsSeconds'] = 75
+        exercise['effortAcceptance']['acceptanceCriterion'] = 'x' * 241
+    edit_expanded_session(monkeypatch, corrupt)
     monkeypatch.setattr(session_drafting, 'chat_call', respond)
     result = session_drafting.draft_workout_sessions(None, {'preparationId': prepared['preparationId']}, messages, equipment, state)
     assert 'proposedSubmission' in result, result.get('errors')
@@ -1722,19 +1703,25 @@ def test_worker_repairs_local_rest_and_oversized_note_together(monkeypatch):
 
 
 def test_missing_muscle_metadata_is_warning_but_supported_violation_remains_blocking(monkeypatch):
-    equipment, _, stored, draft = planning_case()
-    findings = [{'severity': 'blocking', 'basis': 'established_violation', 'path': '/draft/exercises/0',
-                 'evidencePaths': ['/draft/libraryDefinitions/LIBRARY_0'],
-                 'message': 'The claimed regional work is not represented.', 'repair': 'Find another regional exercise.',
-                 'muscleTargets': ['lateralDelts']},
-                {'severity': 'blocking', 'basis': 'established_violation', 'path': '/draft/exercises/0',
-                 'evidencePaths': ['/sourceMessages/SOURCE_0'],
-                 'message': 'The execution contradicts an explicit instruction.', 'repair': 'Correct the instruction.',
-                 'muscleTargets': []}]
-    monkeypatch.setattr(plan_review, 'chat_call', lambda *a, **k: (json.dumps({'findings': findings}), None, None))
-    result = json.loads(shell.handle_function_call(None, requirement_messages(stored), 'audit_workout_plan', draft, equipment)['result'])
-    assert [item['severity'] for item in result['review']['findings']] == ['warning', 'blocking']
-    assert len(result['errors']) == 1 and result['errors'][0]['message'] == findings[1]['message']
+    equipment, messages, prepared, _ = week_case()
+    context = plan_review._week_structure_context(prepared['sessions'], messages, equipment)
+    assert 'lateralDelts' not in context['auditPolicy']['supportedMuscleTargets']
+
+    def review(client, request, **options):
+        data = json.loads(request[-1]['content'])
+        ref = data['draft']['workouts'][0]['_reviewRef']
+        warning = {'severity': 'warning', 'basis': 'uncertainty', 'check': 'movement_coverage',
+            'action': 'clarify', 'path': ref, 'evidencePaths': [ref], 'muscleTargets': ['lateralDelts'],
+            'message': 'The claimed regional work is not represented.', 'repair': 'Confirm the regional goal.'}
+        blocker = {**warning, 'severity': 'blocking', 'basis': 'established_violation', 'check': 'source_constraint',
+            'action': 'repair', 'muscleTargets': [], 'message': 'The execution contradicts an explicit instruction.',
+            'repair': 'Correct the instruction.'}
+        return json.dumps({'findings': [warning, blocker]}), None, None
+    monkeypatch.setattr(plan_review, '_review_call', review)
+    result = plan_review._review_structure_part(None, context, messages, 'week', None)
+    assert [item['severity'] for item in result['findings']] == ['warning', 'blocking']
+    assert result['findings'][0]['unavailableMuscleTargets'] == ['lateralDelts']
+    assert not result['passed']
 
 
 def test_execution_repair_keeps_history_summaries_and_retrieves_details_only_on_demand():
@@ -1804,106 +1791,86 @@ def test_failed_independent_job_keeps_other_inflight_results():
     assert saved==[('good','valid proposal')]
 
 
-def test_execution_and_evidence_reviews_run_concurrently_and_fail_closed(monkeypatch):
-    equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
-    raw = audit_workout_plan(draft, equipment, messages)
-    context = plan_review._context(raw, messages, equipment, None, len(messages) - 1)
+def test_combined_execution_and_evidence_review_fails_closed_and_resumes(monkeypatch):
+    from test_workout_generator_single_review import setup_case, request_data, response_for
+
+    equipment, messages, raw, context = setup_case()
     context['history'] = {'LIBRARY_0': {'sessions': [{'reps': 8}], 'reference': 'LIBRARY_0'}}
     monkeypatch.setattr(plan_review, '_context', lambda *a: copy.deepcopy(context))
-    barrier = threading.Barrier(2)
-    scopes = []
-    execution_done = threading.Event()
-    def review(client, request, **kwargs):
-        payload = json.loads(request[-1]['content'])
-        scope = 'evidence' if 'history' in payload else 'execution'
-        scopes.append(scope)
-        assert payload['requirements'] and payload['sourceMessages']
-        assert len(payload['draft']['exercises']) == len(context['draft']['exercises'])
-        if scope == 'execution':
-            assert 'weeklyVolume' not in payload['audit']
-            assert all('muscleGroups' not in definition for definition in payload['draft']['libraryDefinitions'].values())
-        else:
-            assert 'weeklyVolume' not in payload['audit']  # Evidence scopes do not depend on global arithmetic.
-            assert any('muscleGroups' in definition for definition in payload['draft']['libraryDefinitions'].values())
-        barrier.wait(3)
-        if scope == 'evidence':
-            assert execution_done.wait(3)
-            raise RuntimeError('Evidence review unavailable')
-        return '{"findings":[]}', None, None
-    monkeypatch.setattr(plan_review, 'chat_call', review)
-    result = plan_review.review_draft(None, raw, messages, equipment,
-        progress=lambda text: execution_done.set() if text == 'Independent review: execution complete' else None)
-    assert sorted(scopes) == ['evidence', 'execution']
-    assert not result['passed'] and 'preview' not in result
-    assert result['errors'][-1]['code'] == 'review_execution_failed'
-    assert 'execution' in result['review']['scopeResults']
-    store_tool(messages, 'audit_workout_plan', draft, result)
-    messages.append({'role': 'user', 'content': '/continue'})
-    retried = []
-    def retry(client, request, **kwargs):
-        retried.append(json.loads(request[-1]['content']))
-        return '{"findings":[]}', None, None
-    monkeypatch.setattr(plan_review, 'chat_call', retry)
-    approved = plan_review.review_draft(None, raw, messages, equipment)
-    assert approved['passed'] and len(retried) == 1 and 'history' in retried[0]
-
-
-def test_evidence_batches_cover_every_occurrence_once_and_retain_comparison_context(monkeypatch):
-    equipment, _, stored, draft = planning_case()
-    definition = equipment['exerciseDefinitions'][0]
-    equipment['exerciseDefinitions'] = [{**copy.deepcopy(definition), 'id': f'd{index}'} for index in range(6)]
-    exercise = draft['workouts'][0]['exercises'][0]
-    draft['workouts'][0]['exercises'] = [{**copy.deepcopy(exercise), 'definition_id': f'LIBRARY_{index}',
-                                         'numWorkSets': 1} for index in range(6)]
-    messages = requirement_messages(stored)
-    raw = audit_workout_plan(draft, equipment, messages)
-    assert raw['passed']
-    context = plan_review._context(raw, messages, equipment, None, len(messages) - 1)
-    context['history'] = {f'LIBRARY_{index}': {'sessions': [{'reps': 8}], 'reference': f'LIBRARY_{index}'} for index in range(6)}
-    monkeypatch.setattr(plan_review, '_context', lambda *a: copy.deepcopy(context))
-    barrier = threading.Barrier(3, timeout=3)
     requests = []
+
     def review(client, request, **options):
-        payload = json.loads(request[-1]['content'])
-        requests.append(payload)
-        barrier.wait()
-        return '{"findings":[]}', None, None
-    monkeypatch.setattr(plan_review, 'chat_call', review)
+        data = request_data(request)
+        requests.append(data)
+        assert data['history']['LIBRARY_0']['sessions'] == [{'reps': 8}]
+        assert data['sourceMessages'] and data['requirements'] and data['reviewExecutionFacts']
+        if len(requests) == 1:
+            raise RuntimeError('Evidence review unavailable')
+        return json.dumps(response_for(data, options['output_schema'])), None, None
+
+    monkeypatch.setattr(plan_review, '_review_call', review)
     result = plan_review.review_draft(None, raw, messages, equipment)
-    assert result['passed'] and len(requests) == 3
-    batches = [payload for payload in requests if payload.get('reviewedExerciseIds')]
-    assert len(batches) == 2
-    reviewed = [identifier for batch in batches for identifier in batch['reviewedExerciseIds']]
-    assert len(reviewed) == len(set(reviewed)) == 6
-    assert set(reviewed) == {exercise['id'] for exercise in context['draft']['exercises']}
-    assert all(len(batch['draft']['exercises']) == 6 for batch in batches)  # Canonical citation indices are stable.
-    for batch in batches:
-        selected = set(batch['reviewedExerciseIds'])
-        assert set(batch['requiredChecks']) == selected
-        assert all(checks == ['history_and_load', 'stop_rule']
-                   for checks in batch['requiredChecks'].values())
-        assert len({e['libraryDefinitionId'] for e in batch['draft']['exercises'] if e['id'] in selected}) <= 4
-        assert set(batch['history']) == {e['libraryDefinitionId'] for e in batch['draft']['exercises'] if e['id'] in selected}
-        assert all(('detailsOmitted' in e) == (e['id'] not in selected) for e in batch['draft']['exercises'])
-    original = copy.deepcopy(context)
+    assert not result['passed'] and 'preview' not in result and 'planIndex' not in result
+    assert result['errors'][-1]['code'] == 'review_execution_failed'
+    store_tool(messages, 'audit_workout_plan', raw['submittedDraft'], result)
+    assert not plan_review.review_draft(None, raw, messages, equipment)['passed']
+    assert len(requests) == 1
+    messages.append({'role': 'user', 'content': '/continue'})
+    approved = plan_review.review_draft(None, raw, messages, equipment)
+    assert approved['passed'] and len(requests) == 2, approved.get('errors')
+    assert requests[0]['finalArtifact'] == requests[1]['finalArtifact']
+
+
+def test_single_review_covers_every_occurrence_and_rechecks_changed_execution(monkeypatch):
+    from test_workout_generator_single_review import request_data, response_for
+
+    equipment, requirements, _, draft = planning_case()
+    definition = equipment['exerciseDefinitions'][0]
+    equipment['exerciseDefinitions'] = [{**copy.deepcopy(definition), 'id': f'd{i}', 'name': f'Press {i}'}
+                                        for i in range(6)]
+    for bounds in requirements['auditTargets'].values():
+        bounds['chest'] = {'minimum': 12, 'maximum': 12}
+    stored = set_workout_requirements(requirements, [{'role': 'user', 'content': '12 chest sets.'}], equipment)
+    draft['requirementsId'] = stored['requirementsId']
+    exercise = draft['workouts'][0]['exercises'][0]
+    draft['workouts'][0]['exercises'] = [{**copy.deepcopy(exercise), 'definition_id': f'LIBRARY_{i}',
+                                         'numWorkSets': 2} for i in range(6)]
+    messages = capability_requirement_messages(stored, equipment)
+    receipt = json.loads(messages[-1]['content'])
+    decision = receipt['decisions']['DECISION_0']
+    receipt['decisions'] = {f'DECISION_{i}': {**decision, 'topic': f'Press {i} capability',
+        'confirmedCapabilityReference': f'LIBRARY_{i}'} for i in range(6)}
+    messages[-1]['content'] = json.dumps(receipt)
+    raw = audit_workout_plan(draft, equipment, messages)
+    assert raw['passed'], raw['errors']
+    context = plan_review._context(raw, messages, equipment, None, len(messages) - 1)
+    context['history'] = {f'LIBRARY_{i}': {'sessions': [{'reps': 8}], 'reference': f'LIBRARY_{i}'} for i in range(6)}
+    monkeypatch.setattr(plan_review, '_context', lambda *a: copy.deepcopy(context))
+    requests = []
+
+    def review(client, request, **options):
+        data = request_data(request)
+        requests.append(data)
+        return json.dumps(response_for(data, options['output_schema'])), None, None
+
+    monkeypatch.setattr(plan_review, '_review_call', review)
+    result = plan_review.review_draft(None, raw, messages, equipment)
+    assert result['passed'] and len(requests) == 1
+    assert set(requests[0]['history']) == set(context['history'])
+    ids = [row['id'] for row in requests[0]['draft']['exercises']]
+    assert len(ids) == len(set(ids)) == 6
+    assert set(ids) <= requests[0]['reviewSubjects'].keys()
     store_tool(messages, 'audit_workout_plan', draft, result)
     context['draft']['exercises'][0]['placementNotes'] = 'Changed execution cue.'
-    requests.clear()
-    def recheck(client, request, **options):
-        requests.append(json.loads(request[-1]['content']))
-        return '{"findings":[]}', None, None
-    monkeypatch.setattr(plan_review, 'chat_call', recheck)
     revised = plan_review.review_draft(None, raw, messages, equipment)
-    assert revised['passed'] and len(requests) == 2  # Whole-week execution + affected evidence batch only.
-    assert sum('history' in payload for payload in requests) == 1
-    assert all(e == original['draft']['exercises'][i] for i,e in enumerate(context['draft']['exercises']) if i)
+    assert revised['passed'] and len(requests) == 2
+    assert requests[1]['draft']['exercises'][1:] == requests[0]['draft']['exercises'][1:]
 
 
 def test_numerical_draft_is_checkpointed_before_an_interrupted_review(monkeypatch):
     from workout_generator_pkg.planner_context import pending_reaudit
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     initial = audit_workout_plan(draft, equipment, messages)
     store_tool(messages, 'audit_workout_plan', draft, initial)
     proposal = {'requirementsId': stored['requirementsId'], 'baseDraftId': initial['currentDraftId'], 'patch': [
@@ -1921,87 +1888,82 @@ def test_numerical_draft_is_checkpointed_before_an_interrupted_review(monkeypatc
     assert pending_reaudit(state, '/continue') == {'requirementsId': stored['requirementsId'], 'baseDraftId': saved[0]['currentDraftId'], 'patch': []}
 
 
-def test_interrupted_review_keeps_finished_scopes_without_approving_incomplete_review(monkeypatch):
-    equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
-    raw = audit_workout_plan(draft, equipment, messages)
-    context = plan_review._context(raw, messages, equipment, None, len(messages) - 1)
-    context['history'] = {'LIBRARY_0': {'sessions': [{'reps': 8}], 'reference': 'LIBRARY_0'}}
-    monkeypatch.setattr(plan_review, '_context', lambda *a: copy.deepcopy(context))
-    completed = threading.Event()
+def test_interrupted_single_review_never_approves_incomplete_work(monkeypatch):
+    from test_workout_generator_single_review import setup_case, request_data, response_for
+
+    equipment, messages, raw, _ = setup_case()
+    saved = [plan_review.pending_review_checkpoint(raw)]
+    calls = []
+
     def review(client, request, **options):
-        if 'history' in json.loads(request[-1]['content']):
-            assert completed.wait(3)
+        data = request_data(request)
+        calls.append(data['finalArtifact'])
+        if len(calls) == 1:
             raise KeyboardInterrupt
-        return '{"findings":[]}', None, None
-    monkeypatch.setattr(plan_review, 'chat_call', review)
-    saved = []
-    def checkpoint(payload):
-        saved.append(payload)
-        completed.set()
+        return json.dumps(response_for(data, options['output_schema'])), None, None
+
+    monkeypatch.setattr(plan_review, '_review_call', review)
     with pytest.raises(KeyboardInterrupt):
-        plan_review.review_draft(None, raw, messages, equipment, on_checkpoint=checkpoint)
-    assert not saved[-1]['passed'] and saved[-1]['review']['inProgress']
-    with pytest.raises(ValueError, match='missing or stale'):
-        plan_review._require_review_receipt({**raw, 'review': saved[-1]['review']}, messages, equipment)
-    store_tool(messages, 'audit_workout_plan', draft, saved[-1])
+        plan_review.review_draft(None, raw, messages, equipment, on_checkpoint=saved.append)
+    assert len(saved) == 1 and not saved[0]['passed'] and saved[0]['reviewPending']
+    with pytest.raises(ValueError):
+        plan_review._require_review_receipt(saved[0], messages, equipment)
+    store_tool(messages, 'audit_workout_plan', raw['submittedDraft'], saved[0])
     messages.append({'role': 'user', 'content': '/continue'})
-    requests = []
-    monkeypatch.setattr(plan_review, 'chat_call', lambda client, request, **options: (
-        requests.append(json.loads(request[-1]['content'])) or '{"findings":[]}', None, None))
     resumed = plan_review.review_draft(None, raw, messages, equipment)
-    assert resumed['passed'] and len(requests) == 1 and 'history' in requests[0]
+    assert resumed['passed'] and len(calls) == 2 and calls[0] == calls[1]
 
 
 def test_shell_prepares_parallel_sessions_and_audits_combined_proposal_after_menu_choice(monkeypatch, tmp_path):
     from test_workout_generator_conversation_sessions import make_shell_deps, FakeToolCall, FakeFunction
     from test_workout_generator_single_review import response_for, request_data
     from workout_generator_pkg.conversation_store import load_active_conversation_record
-    equipment, messages, prepared, exercises = week_case(working_set_rir={'minimum': 1, 'maximum': 2})
+    from test_workout_generator_training_history import history_case
+    from workout_generator_pkg.training_history import TrainingHistory
+
+    history = TrainingHistory(history_case()[-1])
+    monkeypatch.setattr(TrainingHistory, 'from_file', lambda path: history)
+    equipment, messages, _, exercises = week_case(working_set_rir={'minimum': 1, 'maximum': 2})
     stored = json.loads(next(m['content'] for m in messages if m.get('tool_call_id') == 'requirements'))
     stored['requirements'].pop('notes', None)
     path = tmp_path / 'library.json'
     path.write_text(json.dumps(equipment), encoding='utf-8')
-    arguments = {key: prepared[key] for key in ('requirementsId', 'baseDraftId', 'name', 'sessions')}
+    arguments = {'selectionMode': 'selected_menu', 'definition_ids': ['LIBRARY_0']}
     def tool(name, args, key):
         return None, [FakeToolCall(key, 'function', FakeFunction(name, json.dumps(args)))]
     deps = make_shell_deps(tmp_path, chat_results=[
         tool('set_workout_requirements', stored['requirements'], 'requirements'),
-        tool('search_exercise_library', {'queries': ['Push-Up']}, 'search'),
-        tool('prepare_workout_sessions', arguments, 'prepare'),
-        tool('draft_workout_sessions', {'preparationId': prepared['preparationId']}, 'draft')],
+        tool('prepare_workout_sessions', arguments, 'prepare')],
         generation_results=[], generation_calls=[])
     chat = deps.chat_call_with_loading
     requests = []
     def capture(client, messages, tools, logger, **options):
         state = request_planning_state(messages)
         requests.append(state.get('constructionTask', {}).get('stage'))
-        result = chat(client, messages, tools, logger, **options)
-        for call in result[1] or []:
-            if call.function.name == 'prepare_workout_sessions':
-                assert 'prepare_workout_sessions' in [tool['function']['name'] for tool in tools]
-                args = json.loads(call.function.arguments)
-                args['requirementsId'] = state['requirementsId']
-                call.function.arguments = json.dumps(args)
-            elif call.function.name == 'draft_workout_sessions':
-                call.function.arguments = json.dumps({'preparationId': state['parallelPreparation']['preparationId']})
-        return result
+        if requests[-1] == 'choose_movements':
+            assert 'prepare_workout_sessions' in [tool['function']['name'] for tool in tools]
+        return chat(client, messages, tools, logger, **options)
     deps.chat_call_with_loading = capture
     def worker(client, request, **kwargs):
-        selection = json.loads(request[-1]['content'])['session']
-        return json.dumps({**{key: value for key, value in selection.items() if key not in ('definition_ids', 'structure', 'coverageAssignments')},
-                           'exercises': exercises}), None, None
+        return prescription_choices(kwargs, exercises[0])
     monkeypatch.setattr(session_drafting, 'chat_call', worker)
+    monkeypatch.setattr('workout_generator_pkg.recipe_contracts.qualify_recipe_contracts',
+        lambda *a, **k: {'inputHash': 'qualified-fixture', 'contracts': [
+            {'definition_id': 'LIBRARY_0', 'satisfiesCoverage': []}]})
     monkeypatch.setattr(plan_review, '_review_call', lambda client, request, **options:
         (json.dumps(response_for(request_data(request), options['output_schema'])
                     if 'sourceCoverage' in options['output_schema']['properties'] else {'findings': []}), None, None))
-    monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(path)])
+    monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(path), '--history-backup-file', 'backup.json'])
     monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
     inputs = iter(['Plan three sessions, 5-6 chest sets each and 15-18 weekly, at 1-2 RIR.', 'CONFIRM REQUIREMENTS', '/exit'])
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
     shell.main(deps=deps)
     saved = load_active_conversation_record(str(tmp_path))['messages']
     audits = [json.loads(m['content']) for m in saved if m.get('role') == 'tool' and '"auditVersion"' in m.get('content', '')]
-    assert len(requests) == 4
+    assert [call['function']['name'] for message in saved for call in message.get('tool_calls', [])] == [
+        'set_workout_requirements', 'prepare_workout_sessions', 'get_training_evidence',
+        'draft_workout_sessions', 'audit_workout_plan']
+    assert requests == [None, 'choose_movements']
     assert len(audits) == 1 and audits[0]['passed']
     assert len(audits[0]['submittedDraft']['workouts']) == 3
+    assert audits[0]['historyFingerprint'] == history.fingerprint

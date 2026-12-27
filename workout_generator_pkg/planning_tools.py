@@ -34,7 +34,7 @@ from .repair_capabilities import (has_unresolved_capabilities,
     repair_group_dimensions)
 
 REQUIREMENTS_CONFIRMATION = "CONFIRM REQUIREMENTS"
-AUDIT_VERSION = 44
+AUDIT_VERSION = 45
 REQUIREMENTS_VERSION = 10
 # Bound model-written cues; deterministic guidance is not squeezed into this allowance.
 _NOTES_SCHEMA = {'type': 'string', 'maxLength': 500}
@@ -175,6 +175,15 @@ def planning_tool_failure(tool_name, error, arguments=None):
                 "validator": validation_error.validator, "expected": validation_error.validator_value,
                 "actual": validation_error.instance if not isinstance(validation_error.instance, (dict, list)) else None,
                 "repair": item_repair}
+            if (tool_name == 'set_workout_requirements' and path == '/executionRules'
+                    and validation_error.validator == 'maxItems'):
+                # Keep the submission in the transcript. Echoing hundreds of repeated
+                # rules in model feedback can trigger the same oversized list again.
+                diagnostic.update(actualCount=len(validation_error.instance),
+                    message=f"Received {len(validation_error.instance)} execution rules. "
+                            f"The limit is {validation_error.validator_value}, including defaults.",
+                    repair='Submit each source-backed rule once. Use workSets for the per-exercise '
+                           'set range. Use exerciseExposure only for an explicit weekly exposure cap.')
             if schema_root is not None and validation_error.validator == 'additionalProperties':
                 correction = _schema_sibling_correction(validation_error, schema_root,
                     getattr(error, 'validation_arguments', arguments))
@@ -364,6 +373,12 @@ def rejected_metadata_patch(result, arguments):
 
 
 def planning_failure_signature(tool_name, arguments, feedback, messages):
+    # Both validation stages reject an oversized rule list. Changing the
+    # repeated values or crowding out mandatory defaults is the same failure.
+    if tool_name == 'set_workout_requirements' and any(
+            error.get('path') == '/executionRules' and (error.get('code') == 'execution_rule_limit'
+            or error.get('validator') == 'maxItems') for error in feedback.get('errors') or []):
+        return json.dumps([tool_name, 'execution_rule_limit'])
     candidate = feedback.get('preparationArguments') or feedback.get('submittedDraft')
     if candidate is None and feedback.get('preparationRepairTask'):
         candidate = feedback['preparationRepairTask']['arguments']
@@ -416,6 +431,11 @@ _REQUIREMENTS = {"type": "object", "properties": {
         'description': 'Explicit code-owned general warm-up timer at the start of each session, with no prescribed rest before the first exercise. Omission adds no general warm-up timer.'},
     'generalWarmupDefinitionId': {'type': 'string', 'minLength': 1,
         'description': 'Source-approved supplied COUNTDOWN library definition for general warm-up preparation. Code resolves its immutable identity and equipment; a positive explicit warm-up duration requires this selection.'},
+    'directWorkAllowance': {'type': 'integer', 'minimum': 1, 'maximum': 2,
+        'description': 'Only when explicitly authorized for a fresh plan, allow up to this many weekly working '
+            'sets above the selected menu minimum for improved direct muscle coverage. Requires workload_economy '
+            'first, optionally followed by session set or exercise balance, without goal tiers. Preserve all hard '
+            'bounds. Omit for strict workload minimization.'},
     'objectiveTiers': OBJECTIVE_TIERS_SCHEMA,
     'goalAggregation': GOAL_AGGREGATION_SCHEMA,
     'familySetBounds': _FAMILY_SET_BOUNDS,
@@ -426,7 +446,41 @@ _REQUIREMENTS = {"type": "object", "properties": {
         'session_heavy_exercise_balance', 'session_heavy_set_balance', 'exercise_preference', 'source_balance', 'exercise_distribution',
         'execution_order', 'exercise_count', 'volume_target', 'workload_economy', 'heavy_workload_economy', 'role_concentration', 'relative_role_concentration', 'relative_distribution', 'movement_overlap', 'execution_complementarity', 'balance_control', 'setup_economy', 'distribution', 'development_emphasis', 'development_exposure',
         'progression', 'preservation', *[f'goal_tier_{index}' for index in range(8)]]},
-        'description': 'objectiveOrder is authoritative. List supported preferences in execution order. An optional goal_tier_N marker places existing objectiveTiers[N] at that point. Unmarked tiers run first. A goal tier before workload_economy may jointly compare dose, session balance, sourced interference and setup. Explicit tiers after workload_economy conserve the settled weekly dose. Omitted preferences do not run. volume_target minimizes summed shortfall and excess outside explicitly supplied preferredMinimum/preferredMaximum muscle-set ranges; there is no reward for adding sets within a preferred range. These preferences never fail native volume validation or override hard limits. demand_distribution reduces per-session peaks of working-set exposure for sourced library demand properties; missing classifications are unknown, never zero demand. It is exposure distribution, not a fatigue score or tolerance limit. session_exercise_balance minimizes the difference between the largest and smallest per-session exercise counts; superset members count separately, general warm-up is excluded, and repeated weekly sessions do not multiply the per-session count. It is a soft preference, not an equality constraint or a reason to add filler. session_set_balance minimizes the largest minus smallest per-session physical working-set total, counting each superset member and excluding general and ramp-up warm-ups. It is a soft arrangement preference and does not multiply counts by weekly session frequency or add training work for equality. session_heavy_exercise_balance and session_heavy_set_balance apply the same per-session spread comparison to HEAVY_COMPOUND occurrences and working sets using the current library categories. Unknown categories leave the metric unavailable. They are soft distribution preferences without physiological fatigue weights or hard caps. source_balance explicitly minimizes raw set-count differences for balanced coverage pairs and one-sided undershoot for first_not_less_than_second comparisons. Omit it when balance is qualitative: audited exposures and semantic review do not infer an equality ideal, ratio or quota. When volume or workload has already settled a dose, Python conserves the combined attained exposure within each connected set of these comparison roles while redistributing between them; shrinking both roles is not a balance improvement. exercise_distribution spreads working-set exposure across sourced movement families within completely classified qualified-role pools; variants in one reviewed family count together, and unknown pools are omitted rather than treated as diverse. heavy_workload_economy minimizes frequency-scaled HEAVY_COMPOUND working sets after earlier approved preferences. Unknown categories make it unavailable. It is a soft category-exposure preference without fatigue weights, dose floors or hard caps. workload_economy minimizes total physical working sets across the week; frequency is counted and supersets do not double-count a physical set. It is a soft preference after the earlier approved priorities and cannot change user-owned counts, hard floors, or other constraints. role_concentration retains the legacy raw frequency-scaled set-surplus measure. relative_role_concentration minimizes the worst qualified-role fraction max(0,max(F*s-W))/((F-1)*W); no additional profile refinement is implied. relative_distribution averages sum(f*abs(F*s-W))/(2*(F-1)*W) across the fixed targeted muscles, with F=sum(f) and W=sum(f*s). Each relative value is rounded upward to a thousandth before averaging; this is computational precision, not a physiological threshold. Zero dose or one weekly session contributes zero distribution cost, not adequacy; independent dose and coverage preferences still assess omissions. Proportional dose changes preserve relative scores. Missing evidence stays unknown. Explicit shared-tier relative metrics can participate in joint dose, selection and placement; standalone relative metrics remain conditional arrangement of a settled dose; their explicit names and scale-one units do not reinterpret legacy raw objectives. Movement and code-derived primary-muscle roles count as qualified exposure, without physiological fatigue weights or tolerance thresholds. Each objective must be explicitly ranked. movement_overlap compares documented same-family and same-limb-form overlap. Reviewed bilateral/unilateral complements are exempt, and missing evidence remains unknown. This soft proxy does not establish redundant stimulus or personal fatigue. execution_complementarity prefers a less concentrated mix of explicitly reviewed bilateral and unilateral exercise forms only within targeted movement or muscle doses that already require multiple exercises; unknown limb modes do not count as evidence, and it adds no sets. balance_control prefers weekly presence of an already-required qualified exercise explicitly reviewed as balance-control work; it is a binary presence preference, not a volume or frequency target, unknown evidence is omitted, and presence does not prove adequacy. execution_order uses the explicitly approved orderingPreferences.protectionOrder to rank cumulative prior direct/supporting exposure; phaseOrder states which categories may interleave. There is no implicit universal category rank. exercise_count minimizes deviation outside exerciseSelection preferred distinct weekly exercise counts using direct or substantial secondary credit; repeated definitions count once. Counts do not prove ROM or muscle-length complementarity. Development intent controls dose, not execution precedence. setup_economy minimizes physical inventory activations and known required configuration changes, using reviewed resource roles and confirmed shared inventory. Independent ready resources retain state; missing configurations are explicit unknowns, not zero burden. Physical setup comparison does not infer measured seconds. The shared-tier execution_blocks metric counts each straight-set block or compatible superset once, excluding warm-ups, to prefer useful grouping. Raw inventory handoffs remain separate facts and late tie-breakers when not explicitly grouped. Code may enumerate compatible pairs from eligible singleton candidates. distribution reduces muscle-set concentration after settling physical, muscle and movement doses while keeping exercise identities selectable; exact recipe conservation belongs to explicit scoped preservation or redistribution constraints. requiredCoverage.intent=development describes a source-backed purpose; only its explicit minimumWeeklySets/minimumSessions fields create hard floors. Development intent never inserts extra-exposure objectives. development_emphasis and development_exposure are optional preferences, used only when explicitly supported and ranked in objectiveOrder; they maximize role exposure without creating floors or proving adequacy. The app owns progression and load calibration; this generator does not define their policy. preservation minimizes changes to the CURRENT CANDIDATE, never user requirements. Safety, equipment, volume and explicit exercise bounds remain constraints, not optimization preferences. Do not invent qualitative rankings, ratios, fatigue thresholds, or numeric requirements.'},
+        'description': (
+            'objectiveOrder is authoritative. Rank only explicit preferences, in execution order. Omitted goals do not run. '
+            'Never invent priorities, ratios, thresholds or quantities. Safety, equipment, volume and explicit exercise limits stay binding. '
+            'Soft scores imply no adequacy, fatigue, tolerance or physiological weights. Missing evidence stays unknown. '
+            'goal_tier_N places objectiveTiers[N] here. Unmarked tiers run first. Tiers before workload_economy may jointly optimize dose, balance, sourced interference and setup. Later tiers conserve weekly dose.\n'
+            'volume_target minimizes total deviation outside explicit preferredMinimum/preferredMaximum muscle-set ranges. No within-range reward or hard violation.\n'
+            'demand_distribution minimizes session peaks of documented working-set demands. Unclassified demand is unknown.\n'
+            'session_exercise_balance and session_set_balance minimize max-minus-min session exercise and physical working-set counts respectively. '
+            'Count superset members separately. Exclude general and ramp-up warm-ups. Ignore weekly frequency. Never add filler or require equality. '
+            'session_heavy_exercise_balance and session_heavy_set_balance restrict these measures to HEAVY_COMPOUND. Unknown library categories disable heavy metrics.\n'
+            'exercise_preference minimizes distinct definitions outside the approved alternatives for each role.\n'
+            'source_balance minimizes raw set differences for balanced coverage pairs or one-sided shortfall for first_not_less_than_second. '
+            'Omit for qualitative balance. Preserve previously settled combined dose per connected role group when redistributing.\n'
+            'exercise_distribution spreads sets across reviewed movement families in fully classified qualified-role pools. Combine same-family variants, and '
+            'unknown pools are omitted rather than treated as diverse.\n'
+            'workload_economy minimizes weekly physical working sets including frequency, counting each set once even in supersets. '
+            'heavy_workload_economy counts only HEAVY_COMPOUND. Neither adds floors or caps.\n'
+            'role_concentration uses legacy raw frequency-weighted set surplus. relative_role_concentration minimizes worst qualified-role max(0,max(F*s-W))/((F-1)*W). '
+            'relative_distribution averages sum(f*abs(F*s-W))/(2*(F-1)*W) over fixed targeted muscles. F=sum(f), W=sum(f*s). '
+            'Round each relative score upward to 0.001 before averaging. Zero dose or one session costs zero. Proportional scaling preserves scores. '
+            'Count movement and code-derived primary-muscle roles. Shared tiers may jointly choose dose, selection and placement. '
+            'Standalone relative goals rearrange settled dose only. Scale-one relative units leave raw goals unchanged.\n'
+            'movement_overlap compares documented same-family, same-limb-form overlap. Exempt reviewed bilateral/unilateral complements. '
+            'execution_complementarity favors mixing reviewed bilateral and unilateral forms only where targeted movement or muscle dose already requires multiple exercises. No added sets. '
+            'balance_control prefers weekly presence of an already-required qualified exercise reviewed for balance control. Binary, no dose target.\n'
+            'execution_order follows explicit orderingPreferences.protectionOrder for cumulative prior direct/supporting exposure and phaseOrder for interleaving. No default category rank. '
+            'exercise_count minimizes deviation from exerciseSelection preferred weekly counts per muscle. Count distinct definitions with direct or substantial secondary credit once. Counts imply no ROM or length complementarity.\n'
+            'setup_economy minimizes physical inventory activations and known configuration changes using reviewed resource roles and confirmed shared inventory. '
+            'Independent ready resources retain state. Unknown setup is not free. No timing inferred. '
+            'Shared-tier execution_blocks counts each straight-set block or compatible superset once, excluding warm-ups. Code may pair eligible singletons. Ungrouped inventory handoffs remain separate late tie-breakers.\n'
+            'distribution minimizes worst then overall session muscle-set imbalance after physical, muscle and movement doses settle. Exercise identities remain selectable. '
+            'Only explicit preservation or redistribution constraints lock recipes. '
+            'requiredCoverage.intent=development denotes dose purpose, never execution precedence. Only explicit minimumWeeklySets/minimumSessions impose floors. '
+            'Development intent never inserts extra-exposure objectives. development_emphasis maximizes the least-exposed development role, development_exposure the total. '
+            'The app owns progression and load calibration. preservation minimizes changes to the CURRENT CANDIDATE, never user requirements.')},
     'exerciseSelection': {'type': 'object', 'properties': {
         'requiredNames': {'type': 'array', 'uniqueItems': True,
             'items': {'type': 'string', 'minLength': 1},
@@ -548,6 +602,13 @@ def _family_set_bounds_schema(equipment):
 
 def _execution_rules_schema(supported_muscles, equipment=None):
     schema = copy.deepcopy(EXECUTION_RULES_SCHEMA)
+    # Strict tool transport does not carry maxItems. Keep the real limit and
+    # the distinction between occurrence and weekly caps visible on the wire.
+    schema['description'] = (
+        f"At most {schema['maxItems']} rules including app defaults. Emit each source rule once. "
+        "Use one workSets rule with coverageKey null for a common per-exercise set range. "
+        "Use exerciseExposure only for an explicit weekly cap per exercise. "
+        + schema['description'])
     keys = _coverage_role_schema(supported_muscles)['items']['properties']['key']['enum']
     for rule in schema['items']['oneOf']:
         for field in ('first', 'second', 'before', 'after', 'coverageKey'):
@@ -1438,14 +1499,31 @@ def coordinated_repair_tool(task=None, *, for_compilation=False):
             exercise for workout in workouts for exercise in workout.get('exercises', []))}
         members = [{'type': 'string', 'enum': editable}]
         allowed_by_occurrence = task.get('replacementDefinitionReferencesByExercise') or {}
+        coverage = copy.deepcopy(_EXERCISE['properties']['satisfiesCoverage'])
+        requirements = task.get('requirements') or {}
+        if 'requiredCoverage' in requirements:
+            keys = sorted({entry['key'] for entry in requirements['requiredCoverage']})
+            if keys:
+                coverage['items']['enum'] = keys
+            else:
+                coverage['maxItems'] = 0
+        definitions = task.get('recipeDefinitions') or {}
+        types = task.get('replacementDefinitionTypes') or {}
+
+        def exercise_type(ref):
+            return definitions.get(ref, {}).get('exerciseType') or types.get(ref)
+
         for reference in editable:
-            choices = sorted(set(allowed_by_occurrence.get(reference, available_definition_references))
-                - {sources[reference].get('definition_id')})
+            source_id = sources[reference].get('definition_id')
+            source_type = exercise_type(source_id)
+            choices = sorted(ref for ref in set(allowed_by_occurrence.get(reference, available_definition_references))
+                             if ref != source_id and (not source_type or not exercise_type(ref)
+                                or _replacement_types_compatible(source_type, exercise_type(ref))))
             if choices:
                 members.append({'type': 'object', 'properties': {
                     'replaces': {'const': reference},
                     'definition_id': {'type': 'string', 'enum': choices},
-                    'satisfiesCoverage': copy.deepcopy(_EXERCISE['properties']['satisfiesCoverage'])},
+                    'satisfiesCoverage': copy.deepcopy(coverage)},
                     'required': ['replaces', 'definition_id', 'satisfiesCoverage'],
                     'additionalProperties': False})
         properties = {key: copy.deepcopy(value) for key, value in parameters['properties'].items()
@@ -1830,12 +1908,13 @@ def _normalize_replacement_exercise(item, source, reference, task, *, error_path
             if isinstance(target, dict):
                 target.pop('weight', None)
                 target.pop('additionalWeight', None)
-    acceptance = item.get('effortAcceptance') or {}
-    if acceptance.get('kind') == 'rir_range':
-        item['effortAcceptance'] = {key: acceptance[key] for key in
-            ('kind', 'minimumRIR', 'maximumRIR') if key in acceptance}
-    else:
-        item.pop('effortAcceptance', None)
+    if 'effortAcceptance' not in explicit_fields:
+        acceptance = item.get('effortAcceptance') or {}
+        if acceptance.get('kind') == 'rir_range':
+            item['effortAcceptance'] = {key: acceptance[key] for key in
+                ('kind', 'minimumRIR', 'maximumRIR') if key in acceptance}
+        else:
+            item.pop('effortAcceptance', None)
 
 
 def _menu_selection_edits(arguments, task, current_draft):
@@ -3073,6 +3152,14 @@ def construction_workout_tool(task):
                 'op': {'const': 'add'}, 'path': {'const': '/workouts/-'},
                 'value': copy.deepcopy(_DRAFT_SCHEMA['properties']['workouts']['items']),
             }, 'required': ['op', 'path', 'value'], 'additionalProperties': False})
+    if 'coverageKeys' in task:
+        day = (schema['properties']['workouts']['items'] if task['action'] == 'create_first_session'
+               else schema['properties']['patch']['items']['properties']['value'])
+        coverage = day['properties']['exercises']['items']['properties']['satisfiesCoverage']
+        if task['coverageKeys']:
+            coverage['items']['enum'] = list(task['coverageKeys'])
+        else:
+            coverage.update(maxItems=0, description='No coverage roles were requested. Omit this field or supply [].')
     tool['function'].update(parameters=schema, description=task['instruction'])
     return tool
 
@@ -3193,7 +3280,10 @@ def accepted_menu_preparation(messages, requirements_id, base_draft_id, library_
                 or prepared.get('historyFingerprint') != history_fp
                 or prepared.get('draftingVersion') != drafting_version
                 or not isinstance(source_budget, dict)
-                or source_budget.get('preparationId') != prepared.get('preparationId')):
+                # An uncapped preparation has no budget back-reference. The gate
+                # still has to identify the exact preparation and source below.
+                or (source_budget != {'source': 'unbounded_by_user', 'variableWeeklyWorkingSets': None}
+                    and source_budget.get('preparationId') != prepared.get('preparationId'))):
             continue
         calls_before_preparation = [message for message in messages[:prep_index]
                                     if message.get('role') != 'assistant' or not message.get('tool_calls')]
@@ -3486,6 +3576,23 @@ def _structured_requirement_source(sources):
             'Correct the explicitly marked user structured requirements; no supplied values were changed.') from error
 
 
+def standalone_structured_policy(sources):
+    from .requirement_accounting import STRUCTURED_REQUIREMENTS_MARKER
+
+    if len(sources) != 1 or sources[0]['role'] != 'user' or sources[0].get('imageAttachments'):
+        return False
+    source = sources[0]
+    authority = _structured_requirement_source(sources)
+    if (not authority or not authority['requirements'].get('sessionsPerWeek')
+            or authority['requirements'].get('notes')):
+        return False
+    text = source['content']
+    if (text[:authority['start']].strip() != STRUCTURED_REQUIREMENTS_MARKER
+            or text[authority['end']:].strip()):
+        return False
+    return True
+
+
 def render_requirements(requirements, restriction_policy=None, confirmation=False, intake=None):
     lines = ["## Program requirements", "", "### Schedule", "",
              f"- Sessions per week: **{requirements['sessionsPerWeek'] or 'unspecified'}**"]
@@ -3623,6 +3730,11 @@ def render_requirements(requirements, restriction_policy=None, confirmation=Fals
             'progression': 'consider app-supported progression configuration during exercise selection',
             'preservation': 'preserve the current candidate',
         }
+        if allowance := requirements.get('directWorkAllowance'):
+            objective_labels['workload_economy'] = (
+                f"minimize weekly work with up to {allowance} additional working set{'s' if allowance != 1 else ''} "
+                "above the selected menu minimum for better direct muscle coverage in a new plan, "
+                "within all approved limits")
         effective_order = expand_goal_tiers(requirements, requirements['objectiveOrder'])
         for index in range(len(requirements.get('objectiveTiers', []))):
             objective_labels[f'goal_tier_{index}_total'] = f'compare the combined normalized goals of tier {index + 1}'
@@ -3791,6 +3903,21 @@ def set_workout_requirements(arguments, messages, equipment=None, client=None, p
             intake_defaults.append(dict(path='/preferenceResolution', value='explicit_tradeoffs'))
         previous_rules = len(arguments.get('executionRules', [])) if isinstance(arguments.get('executionRules', []), list) else 0
         _ensure_application_execution_rules(arguments)
+        # Collapse only identical model-generated bounds before assigning default
+        # paths. Structured sources and accounting can refer to rules by index.
+        rules = arguments.get('executionRules')
+        if (not authority and 'requirementAccounting' not in arguments and isinstance(rules, list)):
+            unique = []
+            seen = set()
+            for rule in rules[:previous_rules]:
+                if isinstance(rule, dict) and rule.get('kind') in ('workSets', 'rest'):
+                    signature = json.dumps(rule, sort_keys=True)
+                    if signature in seen:
+                        continue
+                    seen.add(signature)
+                unique.append(rule)
+            rules[:previous_rules] = unique
+            previous_rules = len(unique)
         if isinstance(arguments.get('executionRules'), list):
             intake_defaults.extend({'path': f'/executionRules/{index}', 'value': copy.deepcopy(rule)}
                 for index, rule in enumerate(arguments['executionRules']) if index >= previous_rules)
@@ -4556,6 +4683,9 @@ def audit_workout_plan(arguments, equipment, messages, allow_educated_load_guess
     report = audit_workout_package(plan_audit_package(plan, allow_educated_load_guesses), requirements["auditTargets"],
         coverage_by_exercise=draft_coverage_assignments(plan, arguments),
         **family_set_audit_options(requirements, equipment))
+    from .history_relevance import return_to_training
+    if check := return_to_training(plan, requirements, getattr(training_history, 'exposure', None)):
+        report['returnToTraining'] = check
     audit_programming_preferences(report, plan, requirements)
     from .generation_audit import audit_required_exercises
     audit_required_exercises(report, plan, requirements, equipment)

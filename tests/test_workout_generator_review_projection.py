@@ -112,3 +112,22 @@ def test_review_projection_deduplicates_across_roots_without_hiding_history_chan
     expanded = _expand_links(projected, projected)
     expanded.pop('factsRefMeaning')
     assert expanded == original
+
+
+def test_review_receives_native_side_rest_semantics_without_changing_the_prescription():
+    from test_workout_generator_single_review import setup_case
+    from workout_generator_pkg import plan_review
+
+    equipment, messages, audited, original = setup_case()
+    original_behaviors = original['repairCapabilityContract']['codeOwnedBehaviors']
+    assert 'paired_side_rest' not in original_behaviors
+    boundary = max(i for i, m in enumerate(messages) if m['role'] == 'user')
+    audited['submittedDraft']['workouts'][0]['exercises'][0]['intraSetRestInSeconds'] = 0
+    before = copy.deepcopy(audited)
+    context = plan_review._context(audited, messages, equipment, None, boundary)
+    contract = compact_review_request(context)['repairCapabilityContract']
+    explanation = contract['codeOwnedBehaviors']['paired_side_rest']
+    assert 'between the first and second sides' in explanation
+    assert '0 means no pause' in explanation
+    assert audited == before
+    assert 'paired_side_rest' not in original_behaviors

@@ -27,6 +27,11 @@ from workout_generator_pkg.progress import list_available_progress, delete_progr
 from workout_generator_pkg import interactive_shell
 
 
+@pytest.fixture(autouse=True)
+def shell_test_credentials(monkeypatch):
+    monkeypatch.setenv('LLM_API_KEY', 'test-key')
+
+
 @pytest.mark.parametrize("terminal", [True, False])
 def test_markdown_renderer_preserves_logs_and_plain_redirected_output(monkeypatch, terminal):
     from rich.console import Console
@@ -208,7 +213,6 @@ def test_malformed_tool_arguments_are_reported_without_executing_empty_arguments
     invalid = FakeToolCall('malformed', 'function', FakeFunction('set_workout_requirements', '{"sessionsPerWeek":3}}'))
     deps = make_shell_deps(tmp_path, chat_results=[(None, [invalid]), ('Please retry the corrected request.', None)],
                            generation_results=[], generation_calls=[])
-    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
     monkeypatch.setattr('sys.argv', ['workout_generator.py'])
     inputs = iter(['Create a workout', '/exit'])
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
@@ -218,6 +222,31 @@ def test_malformed_tool_arguments_are_reported_without_executing_empty_arguments
     assert feedback['errors'][0]['code'] == 'invalid_tool_json'
     assert 'Extra data' in feedback['errors'][0]['message']
     assert 'no arguments were executed' in feedback['errors'][0]['repair']
+
+
+def shell_planning_case():
+    from test_workout_generator_planning_tools import planning_case
+    from workout_generator_pkg.recipe_contracts import apply_reviewed_exercise_annotations
+    from workout_generator_pkg.planning_tools import set_workout_requirements
+
+    equipment, requirements, _, draft = planning_case()
+    equipment = apply_reviewed_exercise_annotations(equipment)
+    # Model intake no longer accepts free-text notes.
+    requirements.pop('notes')
+    stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Plan 5-6 chest sets'}], equipment)
+    draft['requirementsId'] = stored['requirementsId']
+    return equipment, requirements, stored, draft
+
+
+def run_with_capability(deps, tmp_path, equipment):
+    from test_workout_generator_planning_tools import capability_requirement_messages
+
+    # Start with a reviewed fact for the exact bodyweight configuration. The
+    # shell must still obtain and approve the requirements for this request.
+    _, _, stored, _ = shell_planning_case()
+    messages = capability_requirement_messages(stored, equipment)[-3:]
+    conversation_id = save_conversation(messages, script_dir=str(tmp_path), migrate=False)
+    interactive_shell.main(deps=deps, resume_id=conversation_id)
 
 
 def make_shell_deps(tmp_path: Path, *, chat_results, generation_results, generation_calls) -> SimpleNamespace:
@@ -302,7 +331,6 @@ def make_shell_deps(tmp_path: Path, *, chat_results, generation_results, generat
 
 def run_shell(monkeypatch: pytest.MonkeyPatch, deps: SimpleNamespace, inputs: list[str]) -> None:
     values = iter(inputs)
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key")
     monkeypatch.setattr("builtins.input", lambda prompt="": next(values))
     monkeypatch.setattr("sys.argv", ["workout_generator.py"])
     interactive_shell.main(deps=deps)
@@ -329,7 +357,6 @@ def test_ctrl_c_returns_to_prompt_without_losing_tool_history(monkeypatch, tmp_p
             raise value
         return value
 
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key")
     monkeypatch.setattr("builtins.input", input_value)
     monkeypatch.setattr("sys.argv", ["workout_generator.py"])
     interactive_shell.main(deps=deps)
@@ -353,8 +380,7 @@ def test_shell_combines_independent_search_calls_and_preserves_tool_responses(mo
     monkeypatch.setattr(interactive_shell, "execute_library_searches", search_group)
     tools = [FakeToolCall(name, "function", FakeFunction("search_exercise_library", json.dumps({"queries": [name]})))
              for name in ("push", "pull")]
-    from test_workout_generator_planning_tools import planning_case
-    requirements = planning_case()[1]
+    requirements = shell_planning_case()[1]
     initial = [FakeToolCall('requirements', 'function', FakeFunction('set_workout_requirements', json.dumps(requirements)))]
     deps = make_shell_deps(tmp_path, chat_results=[(None, initial), (None, tools), ("Ready to plan.", None)],
                            generation_results=[], generation_calls=[])
@@ -368,8 +394,7 @@ def test_shell_combines_independent_search_calls_and_preserves_tool_responses(mo
 
 @pytest.mark.parametrize('batch_kind', ['mixed', 'combined_search'])
 def test_completed_lookup_is_saved_before_another_lookup_is_cancelled(monkeypatch, tmp_path, batch_kind):
-    from test_workout_generator_planning_tools import planning_case
-    equipment, requirements, _, _ = planning_case()
+    equipment, requirements, _, _ = shell_planning_case()
     path = tmp_path / 'library.json'
     path.write_text(json.dumps(equipment), encoding='utf-8')
     checkpointed = threading.Event()
@@ -412,7 +437,6 @@ def test_completed_lookup_is_saved_before_another_lookup_is_cancelled(monkeypatc
 
     deps.save_conversation = save_and_check
     inputs = iter(['Plan a workout', 'CONFIRM REQUIREMENTS', '/exit'])
-    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
     monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(path)])
     interactive_shell.main(deps=deps)
@@ -472,7 +496,7 @@ def test_draft_bound_tool_schemas_advertise_only_the_exact_current_revision():
     from workout_generator_pkg.session_drafting import PREPARE_WORKOUT_SESSIONS_TOOL
 
     for original in (AUDIT_WORKOUT_PLAN_TOOL, PREPARE_WORKOUT_SESSION_TOOL,
-                    PREPARE_WORKOUT_SESSIONS_TOOL, REPAIR_WORKOUT_PLAN_TOOL):
+                    REPAIR_WORKOUT_PLAN_TOOL):
         bound = interactive_shell._bind_current_draft_id(original, 'REVISION_1')
         def find_base(schema):
             if isinstance(schema, dict):
@@ -494,7 +518,9 @@ def test_draft_bound_tool_schemas_advertise_only_the_exact_current_revision():
         assert base_schema and base_schema['enum'] == ['REVISION_1']
         assert 'exactly REVISION_1' in bound['function']['description']
 
-    initial = interactive_shell._bind_current_draft_id(PREPARE_WORKOUT_SESSIONS_TOOL, None)
+    # The weekly selector now takes only a menu. The server attaches the revision.
+    assert interactive_shell._bind_current_draft_id(PREPARE_WORKOUT_SESSIONS_TOOL, 'REVISION_1') == PREPARE_WORKOUT_SESSIONS_TOOL
+    initial = interactive_shell._bind_current_draft_id(PREPARE_WORKOUT_SESSION_TOOL, None)
     assert initial['function']['parameters']['properties']['baseDraftId']['enum'] == [None]
     assert 'use null exactly' in initial['function']['parameters']['properties']['baseDraftId']['description']
 
@@ -559,9 +585,8 @@ def test_messages_for_api_preserves_compact_candidate_menu_expansion_proof():
 
 
 def test_internal_lookup_failure_pauses_once_and_keeps_completed_parallel_search(monkeypatch, tmp_path, capsys):
-    from test_workout_generator_planning_tools import planning_case
     from workout_generator_pkg.planning_tools import planning_tool_failure
-    requirements = planning_case()[1]
+    requirements = shell_planning_case()[1]
     failure = planning_tool_failure('get_training_evidence', RuntimeError('Invalid backend similarity score'))
     success = {'results': [{'query': 'quad isolation', 'exercises': []}], 'errors': []}
     batch = [FakeToolCall('history', 'function', FakeFunction('get_training_evidence', '{"definition_ids":["LIBRARY_0"]}')),
@@ -680,9 +705,8 @@ def test_review_output_failure_pauses_immediately_and_preserves_feedback(monkeyp
 
 @pytest.mark.parametrize('attempt_full_rewrite', [False, True])
 def test_shell_repairs_one_rep_with_patch_then_previews_and_exports(monkeypatch, tmp_path, capsys, attempt_full_rewrite):
-    from test_workout_generator_planning_tools import planning_case
     from workout_generator_pkg.planning_tools import confirmed_draft
-    equipment, requirements, _, draft = planning_case()
+    equipment, requirements, _, draft = shell_planning_case()
     path = tmp_path / 'library.json'
     path.write_text(json.dumps(equipment), encoding='utf-8')
     draft['workouts'][0]['exercises'][0]['targetSetPrescriptions'] = [
@@ -695,7 +719,7 @@ def test_shell_repairs_one_rep_with_patch_then_previews_and_exports(monkeypatch,
         return (None, [FakeToolCall(key, 'function', FakeFunction(name, json.dumps(arguments)))])
     generated = []
     responses = [tool('set_workout_requirements', requirements, 'requirements'),
-                 tool('audit_workout_plan', draft, 'initial')]
+                 tool('audit_workout_plan', draft, 'initial'), ('The last set is outside the rep range.', None)]
     if attempt_full_rewrite:
         replacement = copy.deepcopy(draft)
         replacement['name'] = 'UNREQUESTED REWRITE'
@@ -709,11 +733,10 @@ def test_shell_repairs_one_rep_with_patch_then_previews_and_exports(monkeypatch,
         requests.append((copy.deepcopy(tools), options))
         return original_chat(client, messages, tools, logger, **options)
     deps.chat_call_with_loading = capture
-    inputs = iter(['Plan 5-6 chest sets', 'CONFIRM REQUIREMENTS', 'CONFIRM GENERATE', '/exit'])
-    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
+    inputs = iter(['Plan 5-6 chest sets', 'CONFIRM REQUIREMENTS', 'Set the final set to 8 reps.', 'CONFIRM GENERATE', '/exit'])
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
     monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(path)])
-    interactive_shell.main(deps=deps)
+    run_with_capability(deps, tmp_path, equipment)
     messages = load_active_conversation_record(str(tmp_path))['messages']
     snapshot = confirmed_draft(messages, equipment)
     assert snapshot['currentDraftId'] == 'REVISION_1' and len(generated) == 1
@@ -722,12 +745,13 @@ def test_shell_repairs_one_rep_with_patch_then_previews_and_exports(monkeypatch,
     assert sum(bool(m.get('canonicalDraftPreview')) for m in messages) == 1
     stored_patch = next(c['function'] for m in messages for c in m.get('tool_calls', []) if c['id'] == 'repair')
     assert 'workouts' not in json.loads(stored_patch['arguments'])
-    repair_tools, repair_options = requests[2]
-    assert repair_options == {'reasoning_effort': 'low', 'activity': 'Repairing draft', 'max_tokens': 16384, 'timeout': None}
+    repair_tools, repair_options = requests[3]
+    assert requests[2][1] == {'reasoning_effort': 'low', 'activity': 'Repairing draft', 'max_tokens': 16384, 'timeout': None}
+    assert repair_options == {'reasoning_effort': None, 'activity': 'Editing workout', 'max_tokens': 16384, 'timeout': None}
     schema = next(t['function']['parameters'] for t in repair_tools if t.get('function', {}).get('name') == 'audit_workout_plan')
     assert 'edits' in schema['required'] and 'workouts' not in schema['properties']
     assert requests[1][1] == {'reasoning_effort': 'low', 'activity': 'Drafting session', 'max_tokens': 16384, 'timeout': None}
-    assert requests[-1][1] == {'reasoning_effort': 'low', 'activity': 'Repairing draft', 'max_tokens': 16384, 'timeout': None}
+    assert requests[-1][1] == repair_options
     if attempt_full_rewrite:
         failure = next(json.loads(m['content']) for m in messages if m.get('tool_call_id') == 'rewrite')
         assert failure['errors'][0]['code'] == 'repair_edit_contract_required'
@@ -739,9 +763,7 @@ def test_shell_repairs_one_rep_with_patch_then_previews_and_exports(monkeypatch,
 @pytest.mark.parametrize('stale_review', [False, True])
 @pytest.mark.parametrize('numbered_choice', [False, True])
 def test_exact_confirmation_routes_directly_to_guarded_export(monkeypatch, tmp_path, stale_review, numbered_choice):
-    from test_workout_generator_planning_tools import planning_case
-    from workout_generator_pkg.plan_review import REVIEW_VERSION
-    equipment, requirements, _, draft = planning_case()
+    equipment, requirements, _, draft = shell_planning_case()
     path = tmp_path / 'library.json'
     path.write_text(json.dumps(equipment), encoding='utf-8')
     calls = [FakeToolCall('requirements', 'function', FakeFunction('set_workout_requirements', json.dumps(requirements))),
@@ -759,17 +781,18 @@ def test_exact_confirmation_routes_directly_to_guarded_export(monkeypatch, tmp_p
         if stale_review and name == 'generate_workout':
             result = next(m for m in reversed(messages) if m.get('tool_call_id') == 'draft')
             snapshot = json.loads(result['content'])
-            snapshot['review']['version'] = REVIEW_VERSION - 1
+            # Review validity is bound to the reviewed inputs, not the display version.
+            snapshot['review'].pop('inputHash')
+            snapshot['review'].pop('reviewBaseHash')
             result['content'] = json.dumps(snapshot)
         return handle(client, messages, name, *args, **kwargs)
 
     deps.chat_call_with_loading, deps.handle_function_call = count_chat, handle_with_review_change
     inputs = iter(['Plan 5-6 chest sets', '1' if numbered_choice else 'CONFIRM REQUIREMENTS',
                    '1' if numbered_choice else 'CONFIRM GENERATE', '/exit'])
-    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
     monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(path)])
-    interactive_shell.main(deps=deps)
+    run_with_capability(deps, tmp_path, equipment)
     assert len(generated) == (0 if stale_review else 1)
     assert len(model_calls) == 2
     saved = load_active_conversation_record(str(tmp_path))['messages']
@@ -793,7 +816,6 @@ def test_generate_with_instructions_enters_planning_instead_of_exporting(monkeyp
         tool('audit_workout_plan', draft, 'draft'),
         ('I need to revise the draft to avoid push-ups.', None)], generation_results=[], generation_calls=calls)
     inputs = iter(['Plan 5-6 chest sets', 'CONFIRM REQUIREMENTS', '/generate Avoid push-ups', '/exit'])
-    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
     monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(path)])
     interactive_shell.main(deps=deps)
@@ -817,15 +839,15 @@ def test_preview_history_gate_uses_current_audit_not_old_diagnostics():
 
 
 def test_passing_automatic_review_returns_to_pending_followup_before_preview(monkeypatch, tmp_path, capsys):
-    from test_workout_generator_planning_tools import planning_case, requirement_messages
+    from test_workout_generator_planning_tools import capability_requirement_messages
     from test_workout_generator_planner_context import _tool
     from workout_generator_pkg.planning_tools import audit_workout_plan, confirmed_draft
     from workout_generator_pkg.plan_review import REVIEW_VERSION
     from workout_generator_pkg.planning_tools import _latest_result
-    equipment, requirements, stored, draft = planning_case()
+    equipment, requirements, stored, draft = shell_planning_case()
     path = tmp_path / 'library.json'
     path.write_text(json.dumps(equipment), encoding='utf-8')
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     initial_audit = audit_workout_plan(draft, equipment, messages)
     initial_audit['reviewVersion'] = REVIEW_VERSION
     initial_audit['review'] = {'version': REVIEW_VERSION, 'findings': []}
@@ -858,7 +880,6 @@ def test_passing_automatic_review_returns_to_pending_followup_before_preview(mon
     rendered = []
     monkeypatch.setattr(interactive_shell, 'print_markdown', lambda text, logger, paged=False: rendered.append(text))
     inputs = iter([f'/resume-conversation {conversation_id}', '/continue', '/exit'])
-    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
     monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(path)])
     interactive_shell.main(deps=deps)
@@ -934,7 +955,6 @@ def test_continue_retries_only_saved_requirements_source_review_without_reextrac
     deps = make_shell_deps(tmp_path, chat_results=[], generation_results=[], generation_calls=[])
     deps.load_equipment_from_file = lambda _path: equipment
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
-    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
     monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(library)])
     rendered = []
     monkeypatch.setattr(interactive_shell, 'print_markdown', lambda text, logger, paged=False: rendered.append(text))
@@ -1008,10 +1028,9 @@ def test_saved_requirements_review_retry_requires_normal_path_for_new_marked_ame
 
 
 def test_requirements_reapproval_repairs_saved_draft_against_current_revision(monkeypatch, tmp_path, capsys):
-    from test_workout_generator_planning_tools import planning_case
     from workout_generator_pkg.planning_tools import confirmed_draft
     monkeypatch.setattr(interactive_shell, 'auto_allocate_workout', lambda result, *args, **kwargs: result)
-    equipment, requirements, _, draft = planning_case()
+    equipment, requirements, _, draft = shell_planning_case()
     path = tmp_path / 'library.json'
     path.write_text(json.dumps(equipment), encoding='utf-8')
     draft['workouts'][0]['exercises'][0]['numWorkSets'] = 3
@@ -1023,7 +1042,7 @@ def test_requirements_reapproval_repairs_saved_draft_against_current_revision(mo
     deps = make_shell_deps(tmp_path, chat_results=[
         tool('set_workout_requirements', requirements, 'initial-requirements'),
         tool('audit_workout_plan', draft, 'initial-draft'), ('The draft is saved.', None),
-        tool('set_workout_requirements', requirements, 'refreshed-requirements'),
+        tool('set_workout_requirements', {'updates': {}}, 'refreshed-requirements'), ('The draft still needs more sets.', None),
         tool('audit_workout_plan', repair, 'repair'), tool('generate_workout', {}, 'export')],
         generation_results=[{'success': True, 'filepath': 'generated.json', 'error': None}], generation_calls=generated)
     original_chat = deps.chat_call_with_loading
@@ -1033,11 +1052,10 @@ def test_requirements_reapproval_repairs_saved_draft_against_current_revision(mo
         return original_chat(client, messages, tools, logger, **options)
     deps.chat_call_with_loading = capture
     inputs = iter(['Plan 5-6 chest sets', 'CONFIRM REQUIREMENTS', 'Refresh the unchanged requirements',
-                   'CONFIRM REQUIREMENTS', 'CONFIRM GENERATE', '/exit'])
-    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
+                   'CONFIRM REQUIREMENTS', 'Set the push-ups to five sets.', 'CONFIRM GENERATE', '/exit'])
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
     monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(path)])
-    interactive_shell.main(deps=deps)
+    run_with_capability(deps, tmp_path, equipment)
     messages = load_active_conversation_record(str(tmp_path))['messages']
     repair_call = next(c for m in messages for c in m.get('tool_calls', [])
                        if c['function']['name'] == 'audit_workout_plan'
@@ -1152,7 +1170,6 @@ def test_cli_routes_assessed_model_patch_through_coordinated_repair(monkeypatch,
 
 @pytest.mark.parametrize("first_sets", [5, 3, "invalid"])
 def test_canonical_draft_repairs_and_displays_before_confirmation(monkeypatch, tmp_path, capsys, first_sets):
-    from test_workout_generator_planning_tools import planning_case
     from workout_generator_pkg.planning_tools import confirmed_draft
     monkeypatch.setattr(interactive_shell, 'auto_allocate_workout', lambda result, *args, **kwargs: result)
 
@@ -1167,7 +1184,7 @@ def test_canonical_draft_repairs_and_displays_before_confirmation(monkeypatch, t
         def update(self, label):
             loading_events.append((label, 'update'))
     monkeypatch.setattr(interactive_shell, "LoadingIndicator", RecordingLoading)
-    equipment, requirements, stored, draft = planning_case()
+    equipment, requirements, stored, draft = shell_planning_case()
     path = tmp_path / "library.json"
     path.write_text(json.dumps(equipment), encoding="utf-8")
 
@@ -1179,6 +1196,8 @@ def test_canonical_draft_repairs_and_displays_before_confirmation(monkeypatch, t
         failing = copy.deepcopy(draft)
         failing["workouts"][0]["exercises"][0]["numWorkSets"] = first_sets
         results.append(tool("audit_workout_plan", failing, "failed"))
+        if first_sets == 3:
+            results.append(("The plan needs more sets.", None))
     repair = {'requirementsId': draft['requirementsId'], 'baseDraftId': 'REVISION_0', 'edits': {
         'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'numWorkSets': 5}}]}} if first_sets == 3 else draft
     results.append(tool("audit_workout_plan", repair, "draft"))
@@ -1188,25 +1207,26 @@ def test_canonical_draft_repairs_and_displays_before_confirmation(monkeypatch, t
     calls = []
     deps = make_shell_deps(tmp_path, chat_results=results,
         generation_results=[{"success": True, "filepath": "generated.json", "error": None}], generation_calls=calls)
-    inputs = iter(["Plan 5-6 effective chest sets", "CONFIRM REQUIREMENTS", *(["What is RIR?"] if first_sets == 5 else []),
+    followup = {5: ["What is RIR?"], 3: ["Set the push-ups to five sets."]}.get(first_sets, [])
+    inputs = iter(["Plan 5-6 effective chest sets", "CONFIRM REQUIREMENTS", *followup,
                    '1' if first_sets == 5 else EXACT_GENERATION_CONFIRMATION, "/exit"])
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key")
     monkeypatch.setattr("builtins.input", lambda prompt="": next(inputs))
     monkeypatch.setattr("sys.argv", ["workout_generator.py", "--exercise-library-file", str(path)])
-    interactive_shell.main(deps=deps)
+    run_with_capability(deps, tmp_path, equipment)
     output = capsys.readouterr().out
     assert "| 1 | Push-Up | 5 | 8–10 |" in output
     assert "| 1 | Push-Up | 3 |" not in output
-    assert "Estimated duration: 13.5 min" in output
+    assert "Estimated duration:" not in output
+    assert "| 90s | 0s |" in output
     assert len(calls) == 1
     record = load_active_conversation_record(str(tmp_path))
     assert sum(bool(message.get("canonicalDraftPreview")) for message in record["messages"]) == 1
     tool_turns = [message for message in record["messages"] if message.get("tool_calls")
-                  and not message['tool_calls'][0]['id'].startswith('confirm_')]
+                  and not message['tool_calls'][0]['id'].startswith(('confirm_', 'capability'))]
     assert tool_turns and all(message["reasoning_content"] == "test reasoning" for message in tool_turns)
     assert all(message["reasoning_content"] == "test reasoning"
                for message in interactive_shell._messages_for_api(record["messages"])
-               if message.get("tool_calls") and not message['tool_calls'][0]['id'].startswith('confirm_'))
+               if message.get("tool_calls") and not message['tool_calls'][0]['id'].startswith(('confirm_', 'capability')))
     snapshot = confirmed_draft(record["messages"], equipment)
     assert snapshot["planIndex"]["exercises"][0]["numWorkSets"] == 5
     if first_sets != 5:
@@ -1222,9 +1242,7 @@ def test_canonical_draft_repairs_and_displays_before_confirmation(monkeypatch, t
 
 
 def test_missing_draft_returns_repair_feedback_then_requires_fresh_confirmation(monkeypatch, tmp_path, capsys):
-    from test_workout_generator_planning_tools import planning_case
-
-    equipment, requirements, _, draft = planning_case()
+    equipment, requirements, _, draft = shell_planning_case()
     path = tmp_path / "library.json"
     path.write_text(json.dumps(equipment), encoding="utf-8")
 
@@ -1238,10 +1256,9 @@ def test_missing_draft_returns_repair_feedback_then_requires_fresh_confirmation(
         tool("audit_workout_plan", draft, "draft"),
     ], generation_results=[{"success": True, "filepath": "generated.json", "error": None}], generation_calls=calls)
     inputs = iter(["Plan 5-6 chest sets", EXACT_GENERATION_CONFIRMATION, "CONFIRM REQUIREMENTS", EXACT_GENERATION_CONFIRMATION, "/exit"])
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key")
     monkeypatch.setattr("builtins.input", lambda prompt="": next(inputs))
     monkeypatch.setattr("sys.argv", ["workout_generator.py", "--exercise-library-file", str(path)])
-    interactive_shell.main(deps=deps)
+    run_with_capability(deps, tmp_path, equipment)
     assert len(calls) == 1
     messages = load_active_conversation_record(str(tmp_path))["messages"]
     failed = next(json.loads(m["content"]) for m in messages if m.get("role") == 'tool'
@@ -1677,10 +1694,10 @@ def test_fresh_resume_dispatches_saved_draft_reaudit_before_model_tool_bookkeepi
 ) -> None:
     from workout_generator_pkg.plan_review import REVIEW_VERSION
     from workout_generator_pkg.planning_tools import audit_workout_plan
-    from test_workout_generator_planning_tools import planning_case, requirement_messages
+    from test_workout_generator_planning_tools import capability_requirement_messages
 
-    equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    equipment, _, stored, draft = shell_planning_case()
+    messages = capability_requirement_messages(stored, equipment)
     audit = audit_workout_plan(draft, equipment, messages)
     audit['review'] = {'version': REVIEW_VERSION - 1, 'findings': []}
     messages.extend([
@@ -1710,7 +1727,6 @@ def test_fresh_resume_dispatches_saved_draft_reaudit_before_model_tool_bookkeepi
 
     deps.handle_function_call = stop_after_audit
     inputs = iter([f'/resume-conversation {conversation_id}', '/continue', '/exit'])
-    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
     monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(library_path)])
 
@@ -1999,9 +2015,8 @@ def test_shell_does_not_resume_previous_conversation_by_default(
 
 @pytest.mark.parametrize('interrupt', [False, True])
 def test_shell_blocked_submission_never_becomes_a_saved_draft(monkeypatch, tmp_path, interrupt):
-    from test_workout_generator_planning_tools import planning_case
     from workout_generator_pkg.planning_tools import set_workout_requirements, latest_draft_submission
-    equipment, requirements, _, draft = planning_case()
+    equipment, requirements, _, draft = shell_planning_case()
     requirements['sessionsPerWeek'] = 3
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 15, 'maximum': 18}
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Three sessions with 5-6 chest sets each.'}], equipment)
@@ -2031,10 +2046,9 @@ def test_shell_blocked_submission_never_becomes_a_saved_draft(monkeypatch, tmp_p
     deps.chat_call_with_loading = capture
     inputs = iter(['Three sessions with 5-6 chest sets each.', 'CONFIRM REQUIREMENTS',
                    *(['/continue'] if interrupt else []), '/exit'])
-    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
     monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(path)])
-    interactive_shell.main(deps=deps)
+    run_with_capability(deps, tmp_path, equipment)
     messages = load_active_conversation_record(str(tmp_path))['messages']
     assert not generated and latest_draft_submission(messages, equipment) == (None, None)
     results = {m['tool_call_id']: json.loads(m['content']) for m in messages if m.get('tool_call_id') == 'first'}
@@ -2046,28 +2060,26 @@ def test_shell_blocked_submission_never_becomes_a_saved_draft(monkeypatch, tmp_p
 
 
 def test_combined_search_failure_keeps_tool_responses_and_preserves_approved_requirements(monkeypatch, tmp_path):
-    from test_workout_generator_planning_tools import planning_case
-    equipment, requirements, _, _ = planning_case()
+    equipment, requirements, _, _ = shell_planning_case()
     path = tmp_path / 'library.json'
     path.write_text(json.dumps(equipment), encoding='utf-8')
     calls = [FakeToolCall(identifier, 'function', FakeFunction(name, json.dumps(arguments)))
              for identifier, name, arguments in [
                  ('one', 'search_exercise_library', {'queries': ['push']}),
                  ('two', 'search_exercise_library', {'queries': ['pull']}),
-                 ('requirements', 'set_workout_requirements', requirements)]]
+                 ('requirements', 'set_workout_requirements', {'updates': {}})]]
     deps = make_shell_deps(tmp_path, chat_results=[(None, [FakeToolCall('requirements-initial', 'function', FakeFunction('set_workout_requirements', json.dumps(requirements)))]), (None, calls), ('The library lookup failed; your requirements are saved.', None)],
                            generation_results=[], generation_calls=[])
     def fail(*args, **kwargs):
         raise ValueError('Semantic ranking response truncated')
     monkeypatch.setattr(interactive_shell, 'execute_library_searches', fail)
     inputs = iter(['Plan a workout', 'CONFIRM REQUIREMENTS', '/exit'])
-    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
     monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(path)])
-    interactive_shell.main(deps=deps)
+    run_with_capability(deps, tmp_path, equipment)
     messages = load_active_conversation_record(str(tmp_path))['messages']
     results = {message['tool_call_id']: json.loads(message['content']) for message in messages if message.get('role') == 'tool'}
-    assert set(results) == {'one', 'two', 'requirements', 'requirements-initial'}
+    assert set(results) == {'one', 'two', 'requirements', 'requirements-initial', 'capability'}
     assert results['requirements-initial']['requirementsId']
     assert results['requirements']['errors'][0]['code'] == 'construction_stage_required'
     from workout_generator_pkg.planning_tools import _latest_result

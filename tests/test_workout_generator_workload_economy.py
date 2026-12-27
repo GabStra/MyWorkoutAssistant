@@ -81,7 +81,7 @@ def test_audited_candidate_comparison_uses_the_same_physical_workload_cost():
     context['sourceWorkingSetBudget'] = {'source': 'unbounded_by_user', 'variableWeeklyWorkingSets': None}
     result = joint_planning.compare_audited_joint_candidates(
         _candidate([3, 3]), _candidate([2, 2]),
-        requirements=_requirements(['duration_balance', 'workload_economy']), context=context)
+        requirements=_requirements(['session_set_balance', 'workload_economy']), context=context)
 
     assert result['decision'] == 'promote_candidate', result
     assert result['firstDifferingObjective'] == 'workload_economy'

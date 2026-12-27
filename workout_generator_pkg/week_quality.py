@@ -168,7 +168,8 @@ def review_week(draft, audit, policy, equipment, history, durations=None):
             sets += n
             ramps += int(item['generateWarmUpSets'])
             heavy += n * (d.get('exerciseCategory') == 'HEAVY_COMPOUND')
-            paired += n * bool(item.get('intraSetRestInSeconds'))
+            if item.get('intraSetRestInSeconds') is not None:
+                paired += n
             current = (d.get('equipmentId'), tuple(sorted(d.get('requiredAccessoryEquipmentIds') or [])))
             resources.add(current)
             changes += int(previous is not None and previous != current)
@@ -237,7 +238,7 @@ def portfolio_goals(model, strategy, days, templates, definitions, counts, prese
             repeated = model.new_bool_var('')
             model.add(sum(present[i, ref] for i in range(len(days))) < len(days)).only_enforce_if(repeated.Not())
             family_cost.append(3 * repeated)
-        if item.get('intraSetRestInSeconds'):
+        if item.get('intraSetRestInSeconds') is not None:
             paired.append(weekly[ref])
         family = (definitions[ref].get('reviewedExerciseFamily') or {}).get('exerciseFamilyId')
         if family:
@@ -394,7 +395,7 @@ def _redistributions(draft, policy, equipment, history, *, budgets=None):
         if len(refs) != len(items) or not needs <= {role for item in items for role in item['satisfiesCoverage']}:
             return None
         work = sum(item['numWorkSets'] for item in items)
-        side = sum(item['numWorkSets'] for item in items if item.get('intraSetRestInSeconds'))
+        side = sum(item['numWorkSets'] for item in items if item.get('intraSetRestInSeconds') is not None)
         heavy = sum(item['numWorkSets'] for item in items
             if definitions[item['definition_id']].get('exerciseCategory') == 'HEAVY_COMPOUND')
         loads = Counter()

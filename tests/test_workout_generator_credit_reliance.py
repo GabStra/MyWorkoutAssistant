@@ -99,3 +99,26 @@ def test_session_sensitivity_keeps_duplicate_session_names_distinct():
     assert [item['sessionIndex'] for item in sessions] == [0, 1]
     assert [item['singleDefinitionDependencies'][0]['effectiveCredit'] for item in sessions] == [2, 2]
     assert [item['singleDefinitionDependencies'][0]['shortfallBelowMinimum'] for item in sessions] == [1, 1]
+
+
+def test_primary_work_comparison_respects_weighted_credit_and_whole_set_room():
+    package = {'workouts': [{'name': 'A', 'timesCompletedInAWeek': 1,
+        'workoutComponents': [
+            _exercise('a', 'a', 'Curl', primary=['BACK_HAMSTRING']),
+            _exercise('b', 'b', 'Combo', primary=['FRONT_QUADRICEPS'],
+                      secondary=['BACK_HAMSTRING'], sets=3)]}]}
+    for maximum, room, reallocate in [(4, 0, True), (5, 1, False), (None, None, False)]:
+        targets = {'weeklyEffectiveSets': {'hamstrings': {'minimum': 3, 'maximum': maximum}},
+            'perSessionEffectiveSets': {}, 'maximumSessionSeconds': None}
+        report = audit.audit_workout_package(package, targets)
+        target = report['muscleCreditReliance']['weeklyTargets'][0]
+        assert target['status'] == 'within_target'
+        comparison = target['directCoverageComparison']
+        assert comparison['directSets'] == 2
+        assert comparison['weightedIndirectSets'] == 1.5
+        assert comparison['additionalPrimarySetsToMinimum'] == 1
+        assert comparison['weeklyCapRoomInWholeSets'] == room
+        assert comparison['requiresReallocation'] is reallocate
+        disclosure = audit.render_plan_disclosures(report)
+        assert 'would require 1 more primary set.' in disclosure
+        assert ('weekly cap requires reallocating' in disclosure) is reallocate

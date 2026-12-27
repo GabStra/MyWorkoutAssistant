@@ -20,7 +20,7 @@ def test_load_exercise_definitions_accepts_store_and_backup_wrapper(tmp_path):
     path = tmp_path / "library.json"
     path.write_text(json.dumps({"WorkoutStore": {"schemaVersion": 2, "exerciseDefinitions": [definition]}}))
 
-    assert _load_exercise_definitions(str(path)) == [definition]
+    assert _load_exercise_definitions(str(path)) == [{**definition, "trainingMuscles": {"primary": [], "secondary": []}}]
 
 
 def test_load_exercise_library_payload_carries_store_equipment_and_movement_assets(tmp_path):
@@ -40,7 +40,7 @@ def test_load_exercise_library_payload_carries_store_equipment_and_movement_asse
 
     payload = _load_exercise_library_payload(str(path))
 
-    assert payload["exerciseDefinitions"] == [definition]
+    assert payload["exerciseDefinitions"] == [{**definition, "trainingMuscles": {"primary": [], "secondary": []}}]
     assert payload["equipments"] == [equipment]
     assert payload["exerciseMovements"] == [movement]
 

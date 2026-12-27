@@ -14,7 +14,7 @@ from workout_generator_pkg.planning_tools import (
     construction_workout_tool, latest_draft_submission, planning_tool_failure, set_workout_requirements,
 )
 from workout_generator_pkg.training_history import TrainingHistory
-from test_workout_generator_planning_tools import planning_case, requirement_messages
+from test_workout_generator_planning_tools import planning_case, requirement_messages, capability_requirement_messages
 from test_workout_generator_planner_context import _state, _tool
 from test_workout_generator_training_history import history_case
 
@@ -24,9 +24,11 @@ def test_append_schema_rejects_incomplete_sessions_without_losing_saved_draft(ma
     from jsonschema import validate, ValidationError
     equipment, requirements, _, draft = planning_case()
     requirements['sessionsPerWeek'] = 3
-    stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Three sessions.'}], equipment)
+    requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 15, 'maximum': 18}
+    stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Three sessions, 5–6 chest sets each.'}], equipment)
     draft['requirementsId'] = stored['requirementsId']
-    messages = requirement_messages(stored)
+    draft['workouts'][0]['exercises'][0].pop('placementNotes')
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     _tool(messages, 'audit_workout_plan', draft, result, 'first')
     task = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))['constructionTask']
@@ -209,7 +211,9 @@ def test_one_large_history_call_preserves_completed_chunk_when_cancelled():
 
 def test_shell_prepares_fetches_and_submits_without_another_lookup_round(monkeypatch, tmp_path):
     from test_workout_generator_conversation_sessions import make_shell_deps, FakeToolCall, FakeFunction
-    equipment, _, stored, draft = planning_case()
+    equipment, requirements, stored, draft = planning_case()
+    requirements.pop('notes')
+    requirements['workingSetRIR'] = {'minimum': 1, 'maximum': 2}
     _, _, _, backup = history_case()
     history = TrainingHistory(backup)
     path = tmp_path / 'library.json'
@@ -224,7 +228,7 @@ def test_shell_prepares_fetches_and_submits_without_another_lookup_round(monkeyp
     def tool(name, args, key):
         return (None, [FakeToolCall(key, 'function', FakeFunction(name, json.dumps(args)))])
     deps = make_shell_deps(tmp_path, chat_results=[
-        tool('set_workout_requirements', stored['requirements'], 'requirements'),
+        tool('set_workout_requirements', requirements, 'requirements'),
         tool('search_exercise_library', {'queries': ['Push-Up']}, 'search'),
         tool('prepare_workout_session', {'requirementsId': stored['requirementsId'], 'baseDraftId': None, 'definition_ids': ['LIBRARY_0']}, 'prepare'),
         tool('audit_workout_plan', draft, 'submit')], generation_results=[], generation_calls=[])
@@ -245,7 +249,36 @@ def test_shell_prepares_fetches_and_submits_without_another_lookup_round(monkeyp
     inputs = iter(['Plan chest training', 'CONFIRM REQUIREMENTS', '/exit'])
     monkeypatch.setattr('builtins.input', lambda prompt='': next(inputs))
     shell.main(deps=deps)
-    assert [stage for stage, _ in requests[1:]] == ['discover_movements', 'choose_movements', 'submit_session']
-    # The search summary is separate from the single full evidence dependency.
-    assert len(calls) == 2 and sum(full for _, full in calls) == 1
+    assert [stage for stage, _ in requests[1:]] == ['choose_movements', 'choose_movements', 'submit_session']
+    # Capability checks also read history locally. Only one full lookup should reach the conversation.
+    assert [query for query, full in calls if full] == [{'definition_ids': ['LIBRARY_0']}]
+    transcript = next(tmp_path.glob('workouts/conversation_sessions/*/messages.json'))
+    messages = json.loads(transcript.read_text(encoding='utf-8'))
+    assert [call['function']['name'] for message in messages for call in message.get('tool_calls', [])] == [
+        'set_workout_requirements', 'search_exercise_library', 'prepare_workout_session',
+        'get_training_evidence', 'audit_workout_plan']
+    assert not json.loads(next(m['content'] for m in messages if m.get('tool_call_id') == 'submit'))['errors']
     assert set(requests[-1][1]) == {'audit_workout_plan', 'ask_user'}
+
+
+@pytest.mark.parametrize('action', ['create_first_session', 'append_session'])
+def test_construction_offers_only_approved_coverage_keys(action):
+    from jsonschema import Draft7Validator
+    from workout_generator_pkg.planner_context import _focus_construction
+    state = {'requirementsApproved': True, 'requirements': {'sessionsPerWeek': 1}}
+    _focus_construction(state)
+    task = state['constructionTask']
+    assert task['coverageKeys'] == []
+    task['action'] = action
+
+    def coverage_schema():
+        schema = construction_workout_tool(task)['function']['parameters']['properties']
+        day = (schema['workouts']['items'] if action == 'create_first_session'
+               else schema['patch']['items']['properties']['value'])
+        return Draft7Validator(day['properties']['exercises']['items']['properties']['satisfiesCoverage'])
+
+    assert coverage_schema().is_valid([])
+    assert not coverage_schema().is_valid(['chest'])
+    task['coverageKeys'] = ['horizontal_push']
+    assert coverage_schema().is_valid(['horizontal_push'])
+    assert not coverage_schema().is_valid(['chest'])

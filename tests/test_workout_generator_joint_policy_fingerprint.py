@@ -22,10 +22,15 @@ def test_joint_fingerprints_include_code_owned_policy_descriptor(monkeypatch, po
     assert joint_planning.joint_objective_input_fingerprint(sessions, requirements, equipment) != objective_before
 
 
-def test_joint_fingerprints_include_code_owned_source_working_set_budget():
+def test_joint_fingerprints_distinguish_approved_budgets_but_ignore_preparation_seeds():
     equipment, requirements, sessions = two_recipe_order_case()
     first = {'source': 'code_preparation_hard_feasible_set_allocation_plus_existing_source_sessions',
              'variableWeeklyWorkingSets': 6, 'preparationId': 'PREP_1'}
+    for fingerprint in (joint_planning.joint_problem_fingerprint, joint_planning.joint_objective_input_fingerprint):
+        assert fingerprint(sessions, requirements, equipment, source_working_set_budget=first) == fingerprint(
+            sessions, requirements, equipment, source_working_set_budget={**first, 'variableWeeklyWorkingSets': 8})
+
+    first = {**first, 'source': 'approved_weekly_working_sets'}
     changed = {**first, 'variableWeeklyWorkingSets': 8}
 
     assert joint_planning.joint_problem_fingerprint(sessions, requirements, equipment,

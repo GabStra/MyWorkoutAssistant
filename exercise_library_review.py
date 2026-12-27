@@ -9,6 +9,7 @@ from pathlib import Path
 import httpx
 
 from exercise_library_generator_pkg.planning_profiles import enrich_library
+from exercise_library_generator_pkg.physical_requirements import require_supported
 from exercise_library_generator_pkg.generator import (
     _save_library_atomic,
     review_library_deterministic_validation,
@@ -110,9 +111,10 @@ def main() -> None:
                     checkpoint['exerciseDefinitions'] = saved['exerciseDefinitions']
                 with httpx.Client(timeout=httpx.Timeout(args.request_timeout_seconds, connect=60.0)) as http:
                     client = build_llm_client(http_client=http)
-                    enriched = enrich_library(checkpoint, client=client, batch_size=args.batch_size,
+                    enriched = enrich_library(checkpoint, client=client, batch_size=args.batch_size, max_workers=args.max_workers,
                         calls=(json_call_chat_max_with_loading, json_call_reasoner_only_with_loading),
                         progress=lambda snapshot: _save_library_atomic(snapshot, progress))
+            require_supported(enriched['exerciseDefinitions'], enriched)
             _save_library_atomic(enriched, destination)
             print(f"Saved {len(enriched['exerciseDefinitions'])} planning profiles to: {destination}")
         except (ValueError, KeyError, RuntimeError) as error:
@@ -227,6 +229,11 @@ def main() -> None:
                 print(f"Review failed: {error}", file=sys.stderr)
                 raise SystemExit(1) from error
 
+    if completed:
+        try:
+            require_supported(result['exerciseDefinitions'], result)
+        except ValueError as error:
+            raise SystemExit(f"Review requires a setup correction: {error}") from error
     _save_library_atomic(result, checkpoint_path)
     if not completed:
         print(

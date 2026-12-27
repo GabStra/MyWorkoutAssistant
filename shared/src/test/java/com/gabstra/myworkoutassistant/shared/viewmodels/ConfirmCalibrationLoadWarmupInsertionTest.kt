@@ -59,6 +59,7 @@ class ConfirmCalibrationLoadWarmupInsertionTest {
         Dispatchers.setMain(testDispatcher)
         context = ApplicationProvider.getApplicationContext()
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .setQueryExecutor { it.run() }
             .allowMainThreadQueries().build()
 
         val tempDir = File(context.cacheDir, "test_workout_store")
@@ -144,7 +145,8 @@ class ConfirmCalibrationLoadWarmupInsertionTest {
 
         val calibrationSetId = UUID.randomUUID()
         val workSetId = UUID.randomUUID()
-        val selectedWeight = 100.0
+        val selectedWeight = 90.0
+        viewModel.updateWorkoutStore(viewModel.workoutStore.copy(equipments = listOf(barbell)))
 
         val exercise = Exercise(
             id = exerciseId,
@@ -162,6 +164,7 @@ class ConfirmCalibrationLoadWarmupInsertionTest {
             equipmentId = equipmentId,
             bodyWeightPercentage = null,
             generateWarmUpSets = true,
+            exerciseCategory = com.gabstra.myworkoutassistant.shared.ExerciseCategory.HEAVY_COMPOUND,
             progressionMode = com.gabstra.myworkoutassistant.shared.ProgressionMode.OFF,
             keepScreenOn = false,
             showCountDownTimer = false,
@@ -282,56 +285,15 @@ class ConfirmCalibrationLoadWarmupInsertionTest {
         val warmupIndices = statesAfterConfirm.mapIndexedNotNull { idx, state ->
             if (state is WorkoutState.Set && state.isWarmupSet) idx else null
         }
-        if (warmupIndices.isNotEmpty()) {
-            assertTrue(
-                "Calibration execution should be after generated warmups",
-                calibrationExecutionIndex > warmupIndices.max()
-            )
-
-            val calibrationExecutionIndexInAllStates = allStatesAfterConfirm.indexOfFirst {
-                it is WorkoutState.Set && it.isCalibrationSet
-            }
-            val lastWarmupIndexInAllStates = allStatesAfterConfirm.indexOfLast {
-                it is WorkoutState.Set && it.isWarmupSet
-            }
-            assertTrue(
-                "Calibration execution and warmup states should both exist",
-                calibrationExecutionIndexInAllStates > 0 && lastWarmupIndexInAllStates >= 0
-            )
-            val stateAfterLastWarmup = allStatesAfterConfirm.getOrNull(lastWarmupIndexInAllStates + 1)
-            assertTrue(
-                "Rest should exist between the last generated warmup and calibration execution set",
-                stateAfterLastWarmup is WorkoutState.Rest
-            )
-            assertTrue(
-                "Calibration execution should come immediately after that rest",
-                calibrationExecutionIndexInAllStates == lastWarmupIndexInAllStates + 2
-            )
-
-            val expectedRestSeconds = allStatesAfterConfirm
-                .windowed(size = 3, step = 1, partialWindows = false)
-                .firstOrNull { window ->
-                    val first = window[0]
-                    val middle = window[1]
-                    val third = window[2]
-                    first is WorkoutState.Set &&
-                        first.isWarmupSet &&
-                        middle is WorkoutState.Rest &&
-                        third is WorkoutState.Set &&
-                        third.isWarmupSet
-                }
-                ?.let { (it[1] as WorkoutState.Rest).set as? RestSet }
-                ?.timeInSeconds
-                ?: 60
-
-            val trailingWarmupRestSeconds = ((stateAfterLastWarmup as WorkoutState.Rest).set as? RestSet)
-                ?.timeInSeconds
-            assertEquals(
-                "Rest between last warmup and calibration execution should match warmup rest duration",
-                expectedRestSeconds,
-                trailingWarmupRestSeconds
-            )
-        }
+        assertEquals(3, warmupIndices.size)
+        assertTrue(calibrationExecutionIndex > warmupIndices.max())
+        val calibrationIndex = allStatesAfterConfirm.indexOfFirst { it is WorkoutState.Set && it.isCalibrationSet }
+        val preparation = allStatesAfterConfirm.take(calibrationIndex).drop(1)
+        assertEquals(6, preparation.size)
+        assertEquals(listOf(45, 60, 90), preparation.chunked(2).map { (warmup, rest) ->
+            assertTrue(warmup is WorkoutState.Set && warmup.isWarmupSet)
+            ((rest as WorkoutState.Rest).set as RestSet).timeInSeconds
+        })
 
         val workSetIndex = statesAfterConfirm.indexOfFirst {
             it is WorkoutState.Set && !it.isWarmupSet && !it.isCalibrationSet && it.set.id == workSetId

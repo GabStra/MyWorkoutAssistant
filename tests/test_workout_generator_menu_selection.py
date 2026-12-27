@@ -28,6 +28,13 @@ def menu_case():
     return draft, task
 
 
+def assessed_selection_case():
+    draft, task = menu_case()
+    task['findingsAssessment'] = {'groups': [{'findingIndexes': [0], 'disposition': 'repair',
+                                             'repairDimensions': ['exercise_selection']}]}
+    return draft, task
+
+
 def arguments(task, edits):
     return {'requirementsId': task['requirementsId'], 'baseDraftId': task['baseDraftId'], 'edits': edits}
 
@@ -35,6 +42,7 @@ def arguments(task, edits):
 def test_atomic_update_then_removal_preserves_survivor_identity():
     draft, task = menu_case()
     task.pop('candidateMenuExpansionTask')
+    task['preferSparseEdits'] = True
     original = copy.deepcopy(draft)
     compiled, _ = compile_coordinated_repair(arguments(task, {
         'exerciseUpdates': [
@@ -62,7 +70,7 @@ def test_definition_substitution_drops_inherited_load_but_keeps_explicit_replace
          'bodyWeightPercentage': None, 'requiredAccessoryEquipmentIds': [], 'muscleGroups': ['BACK_LATS'],
          'secondaryMuscleGroups': [], 'exerciseCategory': 'MODERATE_COMPOUND'},
     ]
-    requirements['auditTargets'].update(weeklyEffectiveSets={}, perSessionEffectiveSets={}, maximumSessionSeconds=2000)
+    requirements['auditTargets'].update(weeklyEffectiveSets={}, perSessionEffectiveSets={})
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Create a general strength plan.'}], equipment)
     draft['requirementsId'] = stored['requirementsId']
     source = draft['workouts'][0]['exercises'][0]
@@ -73,7 +81,7 @@ def test_definition_substitution_drops_inherited_load_but_keeps_explicit_replace
             'equipmentIds': [equipment_id], 'requirements': stored['requirements'],
             'recipeDefinitions': {'LIBRARY_0': equipment['exerciseDefinitions'][0],
                                   'LIBRARY_1': equipment['exerciseDefinitions'][1]},
-            'replacementDefinitionReferences': ['LIBRARY_1']}
+            'preferSparseEdits': True, 'replacementDefinitionReferences': ['LIBRARY_1']}
     update = {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': {'definition_id': 'LIBRARY_1'}}]}
 
     compiled, _ = compile_coordinated_repair(arguments(task, update), task, draft)
@@ -100,6 +108,7 @@ def test_definition_substitution_drops_inherited_load_but_keeps_explicit_replace
 def test_atomic_order_projects_away_explicitly_removed_occurrences(ordered):
     draft, task = menu_case()
     task.pop('candidateMenuExpansionTask')
+    task['preferSparseEdits'] = True
     compiled, _ = compile_coordinated_repair(arguments(task, {
         'exerciseRemovals': ['EXERCISE_0'],
         'exerciseOrders': [{'workoutRef': 'WORKOUT_0', 'exerciseRefs': ordered}],
@@ -117,10 +126,14 @@ def test_atomic_order_projects_away_explicitly_removed_occurrences(ordered):
                                   {'definition_id': 'LIBRARY_1', 'minReps': 20}])
 def test_menu_stage_excludes_model_prescriptions_but_general_repair_keeps_them(fields):
     draft, task = menu_case()
+    task['recipeDefinitions'] = {ref: {'exerciseType': 'BODY_WEIGHT'} for ref in ('LIBRARY_0', 'LIBRARY_1')}
     submission = arguments(task, {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': fields}]})
+    with pytest.raises(ValidationError):
+        validate(submission, coordinated_repair_tool(task)['function']['parameters'])
     with pytest.raises(ValidationError):
         compile_coordinated_repair(submission, task, draft)
     generic = {key: value for key, value in task.items() if key != 'candidateMenuExpansionTask'}
+    generic['preferSparseEdits'] = True
     validate(submission, coordinated_repair_tool(generic)['function']['parameters'])
 
 
@@ -157,7 +170,8 @@ def test_assessed_menu_repair_owns_choices_not_prescriptions():
 
 
 def test_menu_selection_orders_from_code_owned_recipe_definitions():
-    draft, task = menu_case()
+    draft, task = assessed_selection_case()
+    task['requirements'] = {'orderingPreferences': {'phaseOrder': [['HEAVY_COMPOUND'], ['ISOLATION']]}}
     task['recipeDefinitions'] = {
         'LIBRARY_0': {'id': 'a-isolation', 'name': 'Lateral Raise', 'exerciseType': 'WEIGHT',
             'exerciseCategory': 'ISOLATION'},
@@ -176,7 +190,7 @@ def test_menu_repair_can_correct_labels_without_reopening_prescription_edits():
     draft, task = menu_case()
     task.pop('candidateMenuExpansionTask')
     task['findingsAssessment'] = {'groups': [
-        {'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['ordering']},
+        {'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['exercise_selection', 'ordering']},
         {'findingIndexes': [1], 'disposition': 'repair', 'repairDimensions': ['session_labels']}]}
     request = selection(task, ['EXERCISE_1', 'EXERCISE_0'])
     request['workoutUpdates'] = [{'workoutRef': 'WORKOUT_0', 'setFields': {'description': 'Push and pull'}}]
@@ -195,16 +209,21 @@ def test_menu_repair_can_correct_labels_without_reopening_prescription_edits():
     (['prescription'], []), (['session_labels'], []),
     (['exercise_selection'], [{'kind': 'redistribute_work', 'exerciseRefs': ['EXERCISE_0'],
                               'minimumSessions': 1}])])
-def test_non_menu_repairs_keep_their_existing_typed_surface(dimensions, objectives):
+def test_repair_surface_reserves_redistribution_sources_for_code(dimensions, objectives):
     draft, task = menu_case()
     task.pop('candidateMenuExpansionTask')
     task['findingsAssessment'] = {'groups': [{'findingIndexes': [0], 'disposition': 'repair',
         'repairDimensions': dimensions, 'repairObjectives': objectives}]}
-    assert 'sessionBlocks' not in coordinated_repair_tool(task)['function']['parameters']['properties']
+    properties = coordinated_repair_tool(task)['function']['parameters']['properties']
+    if objectives:
+        assert 'sessionBlocks' in properties
+        assert set(properties['edits']['properties']) == {'redistributionTargets'}
+    else:
+        assert 'sessionBlocks' not in properties
 
 
 def test_menu_replacement_copies_known_recipe_without_transferring_old_targets():
-    draft, task = menu_case()
+    draft, task = assessed_selection_case()
     original = copy.deepcopy(draft)
     compiled, _ = compile_coordinated_repair(selection(task, ['EXERCISE_1']), task, draft)
     candidate = apply_json_patch(draft, compiled['patch'])
@@ -213,7 +232,7 @@ def test_menu_replacement_copies_known_recipe_without_transferring_old_targets()
 
 
 def test_complete_menu_selection_supersedes_pending_edits_without_changing_session_metadata():
-    draft, task = menu_case()
+    draft, task = assessed_selection_case()
     task['rejectedCoordinatedRepair'] = {'status': 'rejected_before_materialization',
         'requirementsId': task['requirementsId'], 'baseDraftId': task['baseDraftId'],
         'currentDraftId': task['baseDraftId'], 'assessmentInputHash': None,
@@ -227,17 +246,20 @@ def test_complete_menu_selection_supersedes_pending_edits_without_changing_sessi
 
 
 def test_menu_noop_rejected_before_any_candidate_is_applied():
-    draft, task = menu_case()
+    from workout_generator_pkg.programming_guidelines import canonical_execution_order_draft
+    draft, task = assessed_selection_case()
+    draft = canonical_execution_order_draft(draft, {}, {'exerciseDefinitions': []})
+    task['currentDraft'] = draft
     with pytest.raises(PlanningInputError) as rejected:
         compile_coordinated_repair(selection(task, ['EXERCISE_0', 'EXERCISE_1']), task, draft)
     assert rejected.value.code == 'empty_coordinated_edits'
 
 
 def test_menu_selection_retains_identity_and_clones_only_additional_occurrences():
-    draft, task = menu_case()
+    draft, task = assessed_selection_case()
     draft['workouts'].append({**copy.deepcopy(draft['workouts'][0]), 'name': 'Day B', 'exercises': []})
     request = {'requirementsId': task['requirementsId'], 'baseDraftId': task['baseDraftId'],
-        'sessionBlocks': [
+        'addressedFindingIndexes': [0], 'sessionBlocks': [
             {'sessionReference': 'WORKOUT_0', 'blocks': [{'exercises': ['EXERCISE_0']}]},
             {'sessionReference': 'WORKOUT_1', 'blocks': [
                 {'exercises': ['EXERCISE_0']}, {'exercises': ['EXERCISE_1']}]}]}
@@ -248,17 +270,20 @@ def test_menu_selection_retains_identity_and_clones_only_additional_occurrences(
     assert edits['exerciseMoves'] == [{'exerciseRef': 'EXERCISE_1', 'workoutRef': 'WORKOUT_1'}]
     final = apply_json_patch(draft, compiled['patch'])
     assert [e['definition_id'] for e in final['workouts'][0]['exercises']] == ['LIBRARY_0']
-    assert [e['definition_id'] for e in final['workouts'][1]['exercises']] == ['LIBRARY_0', 'LIBRARY_1']
+    from workout_generator_pkg.programming_guidelines import canonical_execution_order_draft
+    expected = canonical_execution_order_draft(draft, {}, {'exerciseDefinitions': []})
+    assert final['workouts'][1]['exercises'] == expected['workouts'][0]['exercises']
 
 
-def test_menu_replacement_is_bound_to_retrieved_recipe_and_drops_inherited_targets():
-    draft, task = menu_case()
+def test_menu_replacement_is_bound_to_retrieved_recipe_and_drops_inherited_loads():
+    draft, task = assessed_selection_case()
     source = draft['workouts'][0]['exercises'][0]
+    source.pop('workSetTemplate')
     source['targetSetPrescriptions'] = [{'workSetIndex': index, 'reps': 8, 'additionalWeight': 0}
                                        for index in range(source['numWorkSets'])]
     task.update(replacementDefinitionReferences=['LIBRARY_1'], requirements={'requiredCoverage': []},
-        recipeDefinitions={'LIBRARY_0': {'exerciseType': 'BODY_WEIGHT', 'exerciseCategory': 'MODERATE_COMPOUND'},
-                           'LIBRARY_1': {'exerciseType': 'WEIGHT', 'exerciseCategory': 'MODERATE_COMPOUND'}})
+        recipeDefinitions={'LIBRARY_0': {'id': 'a', 'exerciseType': 'BODY_WEIGHT', 'exerciseCategory': 'MODERATE_COMPOUND'},
+                           'LIBRARY_1': {'id': 'b', 'exerciseType': 'WEIGHT', 'exerciseCategory': 'MODERATE_COMPOUND'}})
     request = selection(task, [{'replaces': 'EXERCISE_0', 'definition_id': 'LIBRARY_1', 'satisfiesCoverage': []}])
     schema = coordinated_repair_tool(task)['function']['parameters']
     validate(request, schema)
@@ -268,7 +293,8 @@ def test_menu_replacement_is_bound_to_retrieved_recipe_and_drops_inherited_targe
     replacement = next(item for item in final if item['definition_id'] == 'LIBRARY_1')
     assert replacement['numWorkSets'] == source['numWorkSets']
     assert 'workSetTemplate' not in replacement
-    assert 'targetSetPrescriptions' not in replacement
+    assert replacement['targetSetPrescriptions'] == [
+        {'workSetIndex': index, 'reps': 8} for index in range(source['numWorkSets'])]
 
     for invalid in (
         {'replaces': 'EXERCISE_0', 'definition_id': 'LIBRARY_99', 'satisfiesCoverage': []},
@@ -280,8 +306,9 @@ def test_menu_replacement_is_bound_to_retrieved_recipe_and_drops_inherited_targe
     same_definition = selection(task, [
         {'replaces': 'EXERCISE_0', 'definition_id': 'LIBRARY_0', 'satisfiesCoverage': []},
         'EXERCISE_1'])
-    validate(same_definition, schema)
-    with pytest.raises(PlanningInputError, match='selection leaves the exercise menu unchanged'):
+    with pytest.raises(ValidationError):
+        validate(same_definition, schema)
+    with pytest.raises(ValidationError):
         compile_coordinated_repair(same_definition, task, draft)
 
 
@@ -301,24 +328,24 @@ def test_replacement_menu_includes_current_eligible_cached_candidates():
     assert _retrieved_replacement_definition_references(state) == [
         'LIBRARY_178', 'LIBRARY_2', 'LIBRARY_239', 'LIBRARY_295', 'LIBRARY_82']
 
-    draft, task = menu_case()
+    draft, task = assessed_selection_case()
     task.update(replacementDefinitionReferences=_retrieved_replacement_definition_references(state),
         requirements={'requiredCoverage': []},
-        recipeDefinitions={'LIBRARY_0': {'exerciseType': 'BODY_WEIGHT', 'exerciseCategory': 'MODERATE_COMPOUND'},
-            'LIBRARY_1': {'exerciseType': 'BODY_WEIGHT', 'exerciseCategory': 'MODERATE_COMPOUND'},
-            'LIBRARY_82': {'exerciseType': 'WEIGHT', 'exerciseCategory': 'MODERATE_COMPOUND'}})
+        recipeDefinitions={'LIBRARY_0': {'id': 'a', 'exerciseType': 'BODY_WEIGHT', 'exerciseCategory': 'MODERATE_COMPOUND'},
+            'LIBRARY_1': {'id': 'b', 'exerciseType': 'BODY_WEIGHT', 'exerciseCategory': 'MODERATE_COMPOUND'},
+            'LIBRARY_82': {'id': 'c', 'exerciseType': 'WEIGHT', 'exerciseCategory': 'MODERATE_COMPOUND'}})
     request = selection(task, [{'replaces': 'EXERCISE_0', 'definition_id': 'LIBRARY_82', 'satisfiesCoverage': []}])
     schema = coordinated_repair_tool(task)['function']['parameters']
     validate(request, schema)
     compiled, _ = compile_coordinated_repair(request, task, draft)
     selected = apply_json_patch(draft, compiled['patch'])['workouts'][0]['exercises']
     assert [item['definition_id'] for item in selected] == ['LIBRARY_82']
-    assert 'workSetTemplate' not in selected[0]
+    assert selected[0]['workSetTemplate'] == {'reps': 8}
     assert 'targetSetPrescriptions' not in selected[0]
 
 
 def test_replacement_menu_limits_choices_to_prescription_compatible_types():
-    draft, task = menu_case()
+    draft, task = assessed_selection_case()
     task.update(replacementDefinitionReferences=['LIBRARY_1', 'LIBRARY_2'],
         replacementDefinitionTypes={'LIBRARY_0': 'WEIGHT', 'LIBRARY_1': 'BODY_WEIGHT',
                                     'LIBRARY_2': 'COUNTDOWN'},
@@ -378,7 +405,7 @@ def test_unilateral_replacements_get_code_owned_rest_before_plan_preflight():
 
 
 def test_selected_superset_uses_approved_rests_without_model_prescriptions():
-    draft, task = menu_case()
+    draft, task = assessed_selection_case()
     task['requirements'] = {'executionRules': [
         {'kind': 'rest', 'context': context, 'coverageKey': None, 'minimumSeconds': lower, 'maximumSeconds': upper}
         for context, lower, upper in [('supersetTransition', 15, 30), ('supersetRound', 90, 120)]]}
@@ -403,8 +430,9 @@ def test_solver_menu_selection_copies_only_code_owned_candidate():
     assert draft == original
     with pytest.raises(ValidationError):
         compile_coordinated_repair({**request, 'sessionBlocks': []}, task, draft)
-    with pytest.raises(ValidationError):
+    with pytest.raises(PlanningInputError) as error:
         compile_coordinated_repair({**request, 'useSolverMenu': False}, task, draft)
+    assert error.value.code == 'solver_menu_declined'
 
 
 def test_numeric_menu_repair_selects_code_candidate_without_reconstructing_blocks():
@@ -446,6 +474,7 @@ def test_numeric_menu_repair_does_not_take_over_semantic_choice_or_admit_a_noop(
     assert error.value.code == 'empty_coordinated_edits'
     task['reviewFindings'] = [{'action': 'repair'}]
     assert not numeric_menu_repair(task)
+    task['findingsAssessment'] = assessed_selection_case()[1]['findingsAssessment']
     assert 'sessionBlocks' in coordinated_repair_tool(task)['function']['parameters']['properties']
 
 
@@ -501,17 +530,19 @@ def test_stable_replacement_rebinds_definition_fields_and_orders_without_losing_
     from workout_generator_pkg.planning_tools import build_draft_plan
 
     equipment, requirements, draft, task = _loaded_replacement_case()
+    task['preferSparseEdits'] = True
+    requirements['orderingPreferences'] = {'phaseOrder': [['HEAVY_COMPOUND'], ['MODERATE_COMPOUND']]}
     request = arguments(task, {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0',
         'setFields': {'definition_id': 'LIBRARY_3'}}]})
     compiled, _ = compile_coordinated_repair(request, task, draft)
     candidate = apply_json_patch(draft, compiled['patch'])
     items = candidate['workouts'][0]['exercises']
 
-    assert [item['definition_id'] for item in items] == ['LIBRARY_2', 'LIBRARY_3', 'LIBRARY_1']
-    assert items[1]['numWorkSets'] == draft['workouts'][0]['exercises'][0]['numWorkSets']
-    assert items[1]['generateWarmUpSets'] is True and items[1]['intraSetRestInSeconds'] == 30
-    assert items[1]['workSetTemplate'] == {'reps': 8}
-    assert 'effortAcceptance' not in items[1]
+    assert [item['definition_id'] for item in items] == ['LIBRARY_2', 'LIBRARY_1', 'LIBRARY_3']
+    assert items[2]['numWorkSets'] == draft['workouts'][0]['exercises'][0]['numWorkSets']
+    assert items[2]['generateWarmUpSets'] is True and items[2]['intraSetRestInSeconds'] == 30
+    assert items[2]['workSetTemplate'] == {'reps': 8}
+    assert 'effortAcceptance' not in items[2]
     assert next(item for item in items if item['definition_id'] == 'LIBRARY_1')['numWorkSets'] == 2
     plan = build_draft_plan(candidate, equipment, requirements)
     replacement = next(item for item in plan['exercises'] if item['libraryDefinitionId'] == 'd-split')
@@ -561,7 +592,7 @@ def test_capability_scoped_preparation_keeps_unweighted_replacement_without_nati
     assert replacement['intraSetRestInSeconds'] == 0
 
 
-def test_feasible_solver_menu_does_not_remove_semantic_choice_without_a_blocker():
+def test_unassessed_solver_menu_does_not_authorize_manual_selection():
     draft, task = menu_case()
     task['solverMenu'] = {'feasible': True, 'sessions': copy.deepcopy(draft['workouts'])}
     schema = coordinated_repair_tool(task)['function']['parameters']
@@ -569,9 +600,8 @@ def test_feasible_solver_menu_does_not_remove_semantic_choice_without_a_blocker(
                'useSolverMenu': True}
 
     validate(request, schema)
-    validate(selection(task, ['EXERCISE_0']), schema)
-    compiled, _ = compile_coordinated_repair(selection(task, ['EXERCISE_0']), task, draft)
-    assert len(apply_json_patch(draft, compiled['patch'])['workouts'][0]['exercises']) == 1
+    with pytest.raises(ValidationError):
+        validate(selection(task, ['EXERCISE_0']), schema)
     with pytest.raises(ValidationError):
         validate({**selection(task, ['EXERCISE_0']), 'useSolverMenu': True}, schema)
 
@@ -582,7 +612,7 @@ def test_feasible_solver_menu_does_not_remove_semantic_choice_without_a_blocker(
      [{'action': 'repair', 'draftPath': '/draft/workouts/0/exercises/0', 'message': 'Replace movement.'}]),
     (None, [{'action': 'repair'}]),
 ])
-def test_actionable_review_repair_preserves_semantic_menu_choice(assessment, review_findings):
+def test_only_assessed_exercise_selection_authorizes_semantic_repair(assessment, review_findings):
     draft, task = menu_case()
     task.update(solverMenu={'feasible': True, 'sessions': copy.deepcopy(draft['workouts'])},
                 findingsAssessment=assessment, reviewFindings=review_findings)
@@ -590,20 +620,22 @@ def test_actionable_review_repair_preserves_semantic_menu_choice(assessment, rev
         task.pop('findingsAssessment')
     schema = coordinated_repair_tool(task)['function']['parameters']
 
-    validate(selection(task, ['EXERCISE_1']), schema)
     solver_selection = {'requirementsId': task['requirementsId'], 'baseDraftId': task['baseDraftId'],
                         'useSolverMenu': True}
     if assessment is not None:
         solver_selection['addressedFindingIndexes'] = [0]
-    validate(solver_selection, schema)
-    assert 'sessionBlocks' in schema['properties']
-    if assessment is not None:
+        with pytest.raises(ValidationError):
+            validate(solver_selection, schema)
         compiled, _ = compile_coordinated_repair(selection(task, ['EXERCISE_1']), task, draft)
         assert compiled['addressedFindingIndexes'] == [0]
+    else:
+        validate(solver_selection, schema)
+        with pytest.raises(ValidationError):
+            validate(selection(task, ['EXERCISE_1']), schema)
 
 
 def test_numerical_fallback_does_not_force_planner_to_abandon_selected_recipe():
-    draft, task = menu_case()
+    draft, task = assessed_selection_case()
     original = copy.deepcopy(draft)
     solved = copy.deepcopy(draft['workouts'])
     solved[0]['exercises'] = [solved[0]['exercises'][0]]
@@ -643,7 +675,9 @@ def test_solver_menu_admission_uses_full_candidate_but_manual_edits_still_requir
     admitted = _admit_repair_scope(arguments, task, draft, messages, 0, 2, equipment)
     assert admitted['patch']
     candidate = apply_json_patch(draft, admitted['patch'])
-    assert candidate['workouts'][1:] == solved[1:]
+    from workout_generator_pkg.programming_guidelines import canonical_execution_order_draft
+    expected = canonical_execution_order_draft({'workouts': solved}, {}, {'exerciseDefinitions': []})
+    assert candidate['workouts'] == expected['workouts']
     with pytest.raises(PlanningInputError, match='Read omitted sessions') as error:
         validate_repair_scope({'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_0',
             'patch': [{'op': 'replace', 'path': '/workouts/1/name', 'value': 'Changed'}]},
@@ -678,7 +712,7 @@ def test_superset_group_rename_and_recovery_edits_do_not_count_as_membership_rep
         validate_repair_scope(request, task, current)
 
 
-def test_superset_repair_credits_actual_membership_change_and_recovery_only_remains_timing():
+def test_superset_repair_credits_actual_membership_change_and_counts_rest_as_prescription():
     current, task = _superset_repair_case(['superset'])
     regroup = {'requirementsId': 'REQ', 'baseDraftId': 'REVISION_1',
         'addressedFindingIndexes': [0], 'patch': [
@@ -690,7 +724,7 @@ def test_superset_repair_credits_actual_membership_change_and_recovery_only_rema
     validate_repair_scope(regroup, task, current)
 
     timing_only_task = copy.deepcopy(task)
-    timing_only_task['findingsAssessment']['groups'][0]['repairDimensions'] = ['session_timing']
+    timing_only_task['findingsAssessment']['groups'][0]['repairDimensions'] = ['prescription']
     timing_only_task['reviewFindings'][0]['draftPath'] = (
         '/workouts/0/exercises/0/restAfterSupersetExerciseSeconds')
     timing_only = {'requirementsId': 'REQ', 'baseDraftId': 'REVISION_1',
@@ -698,6 +732,11 @@ def test_superset_repair_credits_actual_membership_change_and_recovery_only_rema
         {'op': 'replace', 'path': '/workouts/0/exercises/0/restAfterSupersetExerciseSeconds', 'value': 30},
     ]}
     validate_repair_scope(timing_only, timing_only_task, current)
+    with pytest.raises(PlanningInputError, match='matching structured field'):
+        validate_repair_scope(timing_only, task, current)
+    timing_only['patch'][0]['value'] = 20
+    with pytest.raises(PlanningInputError, match='matching structured field'):
+        validate_repair_scope(timing_only, timing_only_task, current)
 
 
 def test_cross_session_move_counts_when_it_changes_cited_superset_membership():

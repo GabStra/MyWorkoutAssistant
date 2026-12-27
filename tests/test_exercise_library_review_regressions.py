@@ -289,7 +289,7 @@ def test_accessory_variants_survive_parser_audits_and_final_output(monkeypatch, 
     monkeypatch.setattr(g, "_emit_definition", emitter)
     monkeypatch.setattr(g, "review_library_muscle_semantics", lambda _client, payload, **k: payload)
     monkeypatch.setattr(g, "review_library_feasibility", lambda _client, payload, **k: payload)
-    result = g.generate_exercise_library(None, equipment, audit_passes=1, max_workers=2)
+    result = g.generate_exercise_library(None, equipment, audit_passes=1, max_workers=2, use_catalogue=False)
     definitions = result["exerciseDefinitions"]
     assert len(definitions) == 2
     assert len({definition["id"] for definition in definitions}) == 2

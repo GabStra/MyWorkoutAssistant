@@ -227,9 +227,9 @@ def test_retained_order_escapes_pair_swap_minimum_and_admission_does_not_call_op
     keys = [rules.execution_block_order_key([lookup[item['definition_id']] for item in block],
         [item['numWorkSets'] for item in block]) for block in blocks]
     original = list(range(len(blocks)))
-    assert rules.execution_interference_score(original, profiles) == (0, 0, 2, 8, 10, 15, 0, 4)
+    assert rules.execution_interference_score(original, profiles) == (0, 0, 2, 8, 8, 12, 0, 4)
     selected = rules.execution_order_indices(roles, keys, requirements, interference_profiles=profiles)
-    assert rules.execution_interference_score(selected, profiles) == (0, 0, 2, 8, 8, 13, 0, 8)
+    assert rules.execution_interference_score(selected, profiles) == (0, 0, 2, 8, 6, 10, 0, 0)
     assert selected[0] == 0
     draft = {'workouts': [{'name': 'Day', 'exercises': [item for index in selected for item in blocks[index]]}]}
     equipment = {'exerciseDefinitions': definitions}
@@ -248,14 +248,22 @@ def test_retained_order_escapes_pair_swap_minimum_and_admission_does_not_call_op
         assert not report['errors']
 
 
+def _separate_accessory_phases():
+    return {'phaseOrder': [['HEAVY_COMPOUND', 'MODERATE_COMPOUND'], ['ISOLATION'], ['CORE']],
+            'protectionOrder': []}
+
+
 def test_order_admissibility_preserves_explicit_edges_and_accessory_core_phases():
     roles = [{'main'}, {'accessory'}, {'core'}]
     keys = [(0, 'main'), (2, 'accessory'), (3, 'core')]
     requirements = {'objectiveOrder': ['movement_overlap'], 'executionRules': []}
+    requirements['orderingPreferences'] = _separate_accessory_phases()
     assert rules.execution_order_is_admissible([0, 1, 2], roles, keys, requirements)
     assert not rules.execution_order_is_admissible([1, 0, 2], roles, keys, requirements)
     assert not rules.execution_order_is_admissible([0, 2, 1], roles, keys, requirements)
     requirements['executionRules'] = [{'kind': 'order', 'before': 'core', 'after': 'main'}]
+    assert not rules.execution_order_is_admissible([1, 2, 0], roles, keys, requirements)
+    requirements.pop('orderingPreferences')
     assert rules.execution_order_is_admissible([1, 2, 0], roles, keys, requirements)
     assert not rules.execution_order_is_admissible([0, 1, 2], roles, keys, requirements)
 
@@ -266,8 +274,8 @@ def test_order_admissibility_preserves_explicit_edges_and_accessory_core_phases(
         'workouts': [{'exerciseIds': ['E' + item['definition_id'].removeprefix('LIBRARY_') for item in items]}]}
     report = {'errors': [], 'issues': []}
     rules.audit_execution_rules({'workouts': [{'name': 'Day', 'exercises': items}]},
-        {'objectiveOrder': ['movement_overlap'], 'executionRules': []}, report, plan)
-    assert [error['code'] for error in report['errors']] == ['execution_order']
+        {'objectiveOrder': ['movement_overlap'], 'orderingPreferences': _separate_accessory_phases()}, report, plan)
+    assert [error['code'] for error in report['errors']] == ['execution_superset_order_conflict', 'execution_order']
     report = {'errors': [], 'issues': []}
     rules.audit_execution_rules({'workouts': [{'name': 'Day', 'exercises': items}]},
         {'objectiveOrder': ['movement_overlap'], 'executionRules': [
@@ -510,7 +518,7 @@ def test_core_containing_accessory_superset_stays_after_other_accessories():
     assert rules.execution_block_priority([calf, core]) == 3
     assert rules.execution_block_priority([calf]) == 2
     assert rules.execution_order_indices([{'calves', 'abs'}, {'elbow_flexion'}], [(3, 0), (2, 1)],
-        {'objectiveOrder': ['movement_overlap']}) == [1, 0]
+        {'objectiveOrder': ['movement_overlap'], 'orderingPreferences': _separate_accessory_phases()}) == [1, 0]
 
 
 def test_core_and_main_work_superset_uses_existing_split_gate():
@@ -522,7 +530,7 @@ def test_core_and_main_work_superset_uses_existing_split_gate():
         'workouts': [{'exerciseIds': ['E0', 'E1']}]}
     report = {'issues': [], 'errors': []}
     rules.audit_execution_rules({'workouts': [{'name': 'Day', 'exercises': items}]},
-        {'objectiveOrder': ['movement_overlap']}, report, plan)
+        {'objectiveOrder': ['movement_overlap'], 'orderingPreferences': _separate_accessory_phases()}, report, plan)
     assert any(error['code'] == 'execution_superset_order_conflict' for error in report['errors'])
 
 
@@ -542,6 +550,7 @@ def test_joint_solver_splits_main_core_group_instead_of_delaying_main_work():
     from test_workout_generator_joint_prescriptions import two_recipe_order_case
     equipment, requirements, sessions = two_recipe_order_case()
     requirements['objectiveOrder'] = ['workload_economy', 'movement_overlap']
+    requirements['orderingPreferences'] = _separate_accessory_phases()
     requirements['auditTargets']['weeklyEffectiveSets'] = {
         'chest': {'minimum': 2, 'maximum': 2}, 'abs': {'minimum': 2, 'maximum': 2}}
     requirements['auditTargets']['perSessionEffectiveSets'] = {}
@@ -663,7 +672,8 @@ def test_setup_sequence_uses_final_prescribed_load_and_preserves_unknowns():
     sources[1]['requiresLoadCalibration'] = True
     setups[1] = [setup_resource_profile(definitions[1], sources[1])]
     assert not setups[1][0]['loadConfigurationKnown']
-    assert rules.execution_order_indices(*arguments, setup_profiles=setups, setup_rounds=[1, 2, 1, 1]) == [2, 1, 0, 3]
+    # Unresolved calibration cannot prove the previously known 20-to-10 transition.
+    assert rules.execution_order_indices(*arguments, setup_profiles=setups, setup_rounds=[1, 2, 1, 1]) == [0, 3, 1, 2]
 
 
 def test_setup_order_counts_known_physical_changes_despite_unknown_configuration_dimensions():
@@ -711,10 +721,11 @@ def test_calibrated_loads_do_not_rank_ready_resource_accesses_as_preparations():
     assert order[0] == 0
     assert original['declaredResourceSwitches'] == 2
     assert original['resourceIdentityComplete'] is True
-    assert reordered['declaredResourceSwitches'] == 2
+    assert reordered['declaredResourceSwitches'] == 1
     assert original['physicalPreparationCount'] == reordered['physicalPreparationCount'] == 2
     assert reordered['unknownConfigurationTransitions'] == 3
-    assert reordered['unknownTransitions'] == 1
+    # Grouping the three barbell visits leaves two same-resource changes unresolved.
+    assert reordered['unknownTransitions'] == 2
     assert all(item['configurationRelation'] == 'unknown_configuration' for item in reordered['transitions'])
     definitions[1]['equipmentId'] = None
     assert executable_setup_evidence({'exercises': sources}, lookup)['resourceIdentityComplete'] is False
@@ -723,7 +734,7 @@ def test_calibrated_loads_do_not_rank_ready_resource_accesses_as_preparations():
 def test_solver_prefers_splitting_lower_body_pair_at_the_same_approved_dose():
     from test_workout_generator_joint_prescriptions import two_recipe_order_case
     equipment, requirements, sessions = two_recipe_order_case()
-    requirements['objectiveOrder'] = ['workload_economy', 'movement_overlap', 'duration_economy']
+    requirements['objectiveOrder'] = ['workload_economy', 'movement_overlap']
     requirements['auditTargets']['weeklyEffectiveSets'] = {
         'quads': {'minimum': 2, 'maximum': 2}, 'hamstrings': {'minimum': 2, 'maximum': 2}}
     requirements['auditTargets']['perSessionEffectiveSets'] = {}

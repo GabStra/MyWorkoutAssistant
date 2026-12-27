@@ -2,7 +2,7 @@
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import subprocess
 import sys
 import threading
@@ -43,6 +43,20 @@ def _write(path, data):
 
 def _read(path):
     return json.loads(path.read_text(encoding='utf-8'))
+
+
+def _session_file(folder, saved):
+    """Relocate only paths anchored to this exact MCP session after moving a checkout."""
+    path = Path(saved)
+    parts = PureWindowsPath(saved).parts
+    if not path.is_relative_to(folder) and folder.name in parts:
+        index = parts.index(folder.name)
+        if index >= 2 and parts[index - 2:index] == ('workouts', 'mcp'):
+            path = folder.joinpath(*parts[index + 1:])
+    path = path.resolve(strict=True)
+    if not path.is_relative_to(folder.resolve()) or path.suffix.lower() != '.json' or not path.is_file():
+        raise ValueError('Unexpected export location')
+    return path
 
 
 def _input_file(name, extension='.json'):
@@ -331,6 +345,10 @@ def get_generation_status(session_id: str) -> dict[str, Any]:
                     status.update(status='interrupted', message='Resume from the last saved turn.')
         except Timeout:
             pass
+    if status['status'] == 'completed':
+        for key in ('filepath', 'plan_file'):
+            if status.get(key):
+                status[key] = str(_session_file(folder, status[key]))
     if status['status'] in ('failed', 'awaiting_input', 'interrupted') and (folder / 'last_review.json').is_file():
         last = _read(folder / 'last_review.json')
         status['previous_review'] = {key: last[key] for key in ('preview', 'review_version', 'turn_id')}
@@ -355,13 +373,10 @@ def resume_generation(session_id: str, turn_id: str, answer: str,
 @mcp.tool()
 def get_generated_workout(session_id: str, offset: int = 0, limit: int = 16000) -> dict[str, Any]:
     """Read the completed workout JSON in character chunks. Prefer the path for local imports."""
-    folder = _folder(session_id)
     status = get_generation_status(session_id)
     if status['status'] != 'completed' or offset < 0 or not 1 <= limit <= 32000:
         raise ValueError('Expected a completed workout, nonnegative offset and limit 1..32000')
-    path = Path(status['filepath']).resolve(strict=True)
-    if not path.is_relative_to(folder.resolve()) or path.suffix.lower() != '.json':
-        raise ValueError('Unexpected export location')
+    path = Path(status['filepath'])
     data = path.read_text(encoding='utf-8')
     return {'json': data[offset:offset + limit], 'total_characters': len(data),
             'next_offset': offset + limit if offset + limit < len(data) else None}
@@ -391,9 +406,7 @@ def _completed_prescription(session_id):
     status = get_generation_status(session_id)
     if status['status'] != 'completed':
         raise ValueError('Complete the workout review and export before reviewing training')
-    path = Path(status['filepath']).resolve(strict=True)
-    if not path.is_relative_to(_folder(session_id).resolve()) or path.suffix.lower() != '.json':
-        raise ValueError('Unexpected export location')
+    path = Path(status['filepath'])
     return rolling.summarize_export(_read(path))
 
 
@@ -595,9 +608,7 @@ def prepare_exercise_movements(plan_file: str | None = None, session_id: str | N
         result = get_generation_status(session_id)
         if result['status'] != 'completed':
             raise ValueError('Complete the workout export first')
-        path = Path(result['filepath']).resolve(strict=True)
-        if not path.is_relative_to(_folder(session_id).resolve()) or path.suffix.lower() != '.json':
-            raise ValueError('Unexpected export location')
+        path = Path(result['filepath'])
     else:
         if plan_file not in list_movement_plans()['plans']:
             raise ValueError('Choose a filename from list_movement_plans')

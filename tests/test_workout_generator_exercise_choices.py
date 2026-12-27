@@ -17,10 +17,10 @@ def choice_case():
     equipment['exerciseDefinitions'][1]['name'] = 'Preferred Protected Press'
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 4, 'maximum': 4}
     requirements['auditTargets']['perSessionEffectiveSets'] = {}
-    requirements['auditTargets']['maximumSessionSeconds'] = 5000
+    requirements['auditTargets'].pop('maximumSessionSeconds', None)
     requirements['requiredCoverage'] = [{'key': 'press', 'scope': 'weekly', 'description': 'Press work'}]
     requirements['executionRules'] = [{'kind': 'workSets', 'coverageKey': None, 'minimumSets': 2, 'maximumSets': 6}]
-    requirements['objectiveOrder'] = ['exercise_preference', 'workload_economy', 'duration_economy']
+    requirements['objectiveOrder'] = ['exercise_preference', 'workload_economy']
     requirements['exerciseSelection'] = {'preferredMinimum': 0, 'preferredMaximum': 3, 'muscles': ['chest'],
         'preferredByCoverage': {'press': ['Preferred Protected Press']}}
     for item in sessions[0]['exercises']:
@@ -31,6 +31,9 @@ def choice_case():
 @pytest.mark.parametrize('require_other', [False, True])
 def test_solver_respects_required_choice_and_preference_before_setup_cost(require_other):
     equipment, requirements, sessions = choice_case()
+    # Set count alone ties one four-set visit with two two-set visits.
+    requirements['objectiveOrder'].append('exercise_count')
+    requirements['exerciseSelection']['preferredMaximum'] = 1
     if require_other:
         requirements['exerciseSelection']['requiredNames'] = ['Low Setup Press']
     result = joint.solve_prescribed_week(sessions, requirements, equipment)

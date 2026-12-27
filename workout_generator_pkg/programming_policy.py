@@ -52,7 +52,7 @@ def normalize_programming_policy(requirements):
     return {key: copy.deepcopy(requirements[key]) for key in (
         'auditTargets', 'sessionsPerWeek', 'trainingDays', 'minimumRestDaysBetweenSessions', 'workingSetRIR',
         'requiredCoverage', 'exerciseRestrictions', 'executionRules', 'familySetBounds',
-        'objectiveOrder', 'exerciseSelection', 'orderingPreferences',
+        'objectiveOrder', 'directWorkAllowance', 'exerciseSelection', 'orderingPreferences',
         'preferenceResolution', 'objectiveTiers', 'goalAggregation',
         'generalWarmupSeconds', 'generalWarmupDefinitionId') if key in requirements}
 
@@ -664,6 +664,11 @@ def programming_policy_errors(requirements):
     errors = []
     order = requirements.get('objectiveOrder') or []
     tiers = requirements.get('objectiveTiers', [])
+    if 'directWorkAllowance' in requirements and (
+            order[:1] != ['workload_economy'] or tiers
+            or set(order[1:]) - {'session_set_balance', 'session_exercise_balance'}):
+        errors.append(('directWorkAllowance', 'A direct-work allowance requires workload_economy first, '
+            'optionally followed by session set or exercise balance, without goal tiers.'))
     grouped = {goal['metric'] for tier in tiers for goal in tier}
     markers = [name for name in order if name.startswith('goal_tier_')]
     for marker in markers:

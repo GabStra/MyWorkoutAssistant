@@ -10,6 +10,7 @@ from datetime import date
 from jsonschema import validate
 from workout_history_mcp.loader import WorkoutHistoryStore, load_backup, _is_active_set, _sort_number
 from .domain_ops import get_selectable_weights_for_exercise
+from .history_relevance import expected_reps_by_occurrence, recorded_strength_gap, strength_recency, strength_reference
 from .exercise_contracts import rep_counting_mode
 from .planning_tools import library_fingerprint
 from .cancellation import check_cancelled
@@ -135,6 +136,9 @@ EVIDENCE_FORMAT = {
     'recordedTotalResistanceKg': 'Recorded effective bodyweight plus added load; never compare this total to an added-load equipment ceiling.',
     'bodyWeightPercentage': 'Application resistance-accounting factor, not a measured cross-variant strength scale. Differing percentages do not establish that one variant is heavier, easier, or impossible by comparing derived totals alone.',
     'comparisonLimitations': 'Restrictions on permissible inference, not evidence of incapacity. Missing comparable history or changed accounting cannot alone prove that a movement is infeasible. When supported, the app handles an unknown starting load through its built-in load-calibration mode; do not prescribe separate trial sets or rests.',
+    'strengthReference': 'referenceOnly preserves familiarity and historical equipment comparisons. Calibrate loads. Do not infer current strength or a progression rate. sameLoadFirstSets describes completed straight work at the recorded load. Recorded targets are not performance.',
+    'completedReference': 'Earlier completed same-setup top set after a more recent unfinished session. Rep comparison only. Never transfer its load or infer a current progression trend.',
+    'progression': 'Historical top-set comparisons only. Same load compares best reps. Same reps compares loads using median pairwise slopes across up to ten completed matching straight-set dates. Weeks to the equipment limit assume unchanged pace from the last record, only within the observed time span. Never infer current capacity or transfer across counting modes.',
     'loadHeadroom': 'latestSessionHeaviestLoadKg describes only the latest comparable session. highestObservedComparableLoad summarizes positive-rep work sets across all comparable sessions, not just the returned page; it is an observation with a date, not a strength maximum or current capacity.',
     'equipmentContext': 'Set-time snapshots take precedence. workout_occurrence_fallback is inferred historical context, not a recorded snapshot.',
     'requiredAccessoryNames': 'Inferred from the saved occurrence or definition, not set-time accessory snapshots. Migrated identities alone do not prove setup equivalence.',
@@ -433,6 +437,120 @@ def number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+def _completed_reference(comparable, headroom, options):
+    """Use only the nearest completed session in this exact configuration, before paging."""
+    latest = headroom.get('progression') or {}
+    if (latest.get('latestEndReason') != 'FINISHED_EARLY' or latest.get('context') != 'straightSets'
+            or headroom.get('latestObservedLoadsNotSelectableNow')):
+        return
+    previous = next((s for s in comparable[1:] if s.get('endReason') == 'COMPLETED'), None)
+    if not previous:
+        return
+    try:
+        if date.fromisoformat(previous['date']) >= date.fromisoformat(comparable[0]['date']):
+            return
+    except (TypeError, ValueError, KeyError):
+        return
+    loads = [p['record'].get('loadKg') for p in previous['performances']]
+    if not loads or not all(number(load) and load > 0 for load in loads):
+        return
+    peak = max(loads)
+    if not any(abs(peak - load) < 0.001 for load in options):
+        return
+    # Reuse the same top-set and mixed-context checks. Never compute a
+    # progression rate or change the current load baseline from an older lift.
+    prior = _progression_evidence([previous], {'latestSessionHeaviestLoadKg': peak}, [])
+    if (not prior.get('topReps') or any(prior.get(k) != latest.get(k)
+            for k in ('repCountingMode', 'context', 'intraSetRestInSeconds'))):
+        return
+    return dict(date=previous['date'], loadKg=peak, latestEndReason=previous['endReason'], **{k: prior[k] for k in
+        ('topReps', 'repCountingMode', 'context', 'intraSetRestInSeconds') if k in prior})
+
+
+def _progression_evidence(comparable, headroom, higher):
+    """Describe the latest top set and up to ten matching completed training dates."""
+    from statistics import median
+
+    current = headroom.get('latestSessionHeaviestLoadKg')
+    if not comparable or not number(current) or current <= 0:
+        return {}
+
+    def valid(p):
+        record = p['record']
+        return (number(record.get('actualReps')) and record['actualReps'] > 0
+                and number(record.get('loadKg')) and record['loadKg'] > 0)
+
+    def context(p):
+        return (p.get('repCountingMode'), (p.get('executionContext') or {}).get('type'),
+                p.get('intraSetRestInSeconds'))
+
+    latest = comparable[0]
+    top = [p for p in latest['performances'] if valid(p) and p['record']['loadKg'] == current]
+    if not top or len({context(p) for p in top}) != 1:
+        return {'status': 'unverified_top_set'}
+    mode, kind, rest = context(top[0])
+    reps = max(p['record']['actualReps'] for p in top)
+    result = dict(topReps=reps, repCountingMode=mode, context=kind, latestEndReason=latest.get('endReason'))
+    if rest is not None:
+        result['intraSetRestInSeconds'] = rest
+    if latest.get('endReason') != 'COMPLETED' or not mode or kind != 'straightSets':
+        return dict(result, status='incomplete_or_unmatched_context')
+
+    observations = {}
+    for session in comparable:
+        if session.get('endReason') != 'COMPLETED':
+            continue
+        try:
+            when = date.fromisoformat(session['date'])
+        except (TypeError, ValueError, KeyError):
+            if session is latest:
+                return dict(result, status='missing_date')
+            continue
+        if when in observations:
+            continue
+        sets = [p['record'] for p in session['performances']
+                if valid(p) and context(p) == (mode, kind, rest)]
+        if sets:
+            observations[when] = max((r['loadKg'], r['actualReps']) for r in sets)
+        if len(observations) == 10:
+            break
+
+    fixed = [(day, n) for day, (load, n) in observations.items() if load == current]
+    matched = [(day, load) for day, (load, n) in observations.items() if n == reps]
+    result.update(sameLoadDates=len(fixed), sameRepDates=len(matched))
+    if len(fixed) >= 3:
+        result['sameLoadRepChange'] = reps - fixed[-1][1]
+    if len(matched) < 3:
+        return dict(result, status='insufficient_matched_dates')
+    span = (matched[0][0] - matched[-1][0]).days
+    slopes = [(load - earlier) / (day - prior).days for i, (day, load) in enumerate(matched)
+              for prior, earlier in matched[i + 1:]]
+    pace = median(slopes)
+    gains = [new - old for (_, new), (_, old) in zip(matched, matched[1:]) if new > old]
+    result.update(spanDays=span, kgPerWeekAtSameReps=round(pace * 7, 4))
+    if pace <= 0 or len(gains) < 2 or current < max(load for _, load in matched) or span < 14:
+        return dict(result, status='no_consistent_increase')
+    increment = median(gains)
+    result['medianIncreaseKg'] = increment
+    maximum = headroom.get('maximumSelectableLoadKg')
+    if not number(maximum) or current > maximum or headroom.get('latestObservedLoadsNotSelectableNow'):
+        return dict(result, status='unmatched_equipment_range')
+    # Count distinct selectable increments at least as large as the
+    # historical median. Microplates alone must not inflate this count.
+    previous, steps = current, 0
+    for load in higher:
+        if load - previous >= increment - 0.001:
+            previous = load
+            steps += 1
+    result['historicalSizeSteps'] = steps
+    # Never extrapolate beyond the actual observation window. This scenario
+    # starts at the last record, not today's date or an assumed working weight.
+    days = (maximum - current) / pace
+    if days > span:
+        return dict(result, status='beyond_observed_span')
+    return dict(result, status='within_observed_span', weeksToLimitAtHistoricalPace=round(days / 7, 1))
+
+
 def _configuration_limitations(performance, definition, selected_gear):
     """Compare the recorded configuration with the selected definition, not its sibling."""
     limitations = []
@@ -580,9 +698,16 @@ def apply_native_load_calibration_policy(plan, messages, equipment, history_fing
             or not allow_educated_load_guesses
             or bool((prior or {}).get('loadSuitabilityConcerns'))
             or recorded_rep_conflict
+            or bool(((prior or {}).get('loadHeadroom') or {}).get('strengthReference', {}).get('referenceOnly'))
             or not has_usable_comparable_load_history(prior)
         )
     return plan
+
+
+def _is_work_set(data):
+    # Legacy backups omit the category. Rest-pause and back-off sets count as
+    # activity for timing, but cannot establish a normal working load.
+    return data.get('subCategory') in (None, 'WorkSet')
 
 
 class TrainingHistory:
@@ -591,7 +716,7 @@ class TrainingHistory:
         if not isinstance(backup.get('WorkoutStore'), dict) or not isinstance(backup.get('SetHistories'), list):
             raise ValueError('Expected an AppBackup with WorkoutStore and SetHistories')
         # Invalidate saved tool results when evidence interpretation changes.
-        self.fingerprint = hashlib.sha256(json.dumps({'evidenceVersion': 8, 'backup': backup}, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+        self.fingerprint = hashlib.sha256(json.dumps({'evidenceVersion': 11, 'backup': backup}, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
         self.definitions = {d['id']: d for d in store.workout_store.get('exerciseDefinitions', [])}
         occurrences, execution_contexts = {}, {}
         for workout in store.workouts:
@@ -619,7 +744,7 @@ class TrainingHistory:
         from .history_insights import movement_patterns, training_exposure
         self.exposure = training_exposure(store)
         self.work_set_ids = {(row.get('workoutHistoryId'), row['id']) for row in store.set_histories if row.get('id')
-                             and (row.get('setData') or {}).get('subCategory') in (None, 'WorkSet')}
+                             and _is_work_set(row.get('setData') or {})}
         self.session_durations = defaultdict(list)
         by_workout = defaultdict(list)
         for (workout_id, _), exercise in occurrences.items():
@@ -642,7 +767,7 @@ class TrainingHistory:
             running = data.get('type') == 'RunningSetData'
             if not session or not (_is_active_set(record) or running) or record.get('skipped'):
                 continue
-            if data.get('hasBeenExecuted') is False:
+            if data.get('hasBeenExecuted') is False or not _is_work_set(data):
                 continue
             exercise = occurrences.get((session.get('workoutId'), record.get('exerciseId')))
             if exercise is None or exercise.get('exerciseDefinitionId') not in self.definitions:
@@ -704,6 +829,8 @@ class TrainingHistory:
                 session['performances'].sort(key=lambda item: (
                     item.get('executionSequence') is None, _sort_number(item.get('executionSequence')),
                     _sort_number(item.get('order')), item.get('startTime') or ''))
+        self.expected_reps, self.progression_inventory = expected_reps_by_occurrence(
+            backup.get('ExerciseSessionProgressions') or [])
         self.patterns = movement_patterns(self)
         self._loads = {}
         self._cache = {}
@@ -777,7 +904,9 @@ class TrainingHistory:
 
     def context(self):
         dates = [s['date'] for values in self.sessions.values() for s in values if s.get('date')]
-        return {'recordedExposure': self.exposure, 'movementPatterns': self.patterns,
+        return {'strengthRecency': strength_recency(self.sessions, date.today()),
+                'progressionInventory': self.progression_inventory,
+                'recordedExposure': self.exposure, 'movementPatterns': self.patterns,
                 'historyFingerprint': self.fingerprint, 'definitionsWithEvidence': len(self.sessions),
                 'latestRecordedDate': max(dates) if dates else None, 'unresolvedRecordsExcluded': self.unresolved_records,
                 'unreadableRecordsBySetType': dict(self.unreadable_records), 'evidenceFormat': EVIDENCE_FORMAT}
@@ -816,8 +945,8 @@ class TrainingHistory:
         from .recipe_contracts import library_definitions_by_reference
         definitions = library_definitions_by_reference(equipment)
         targets = [definitions[row['reference']] for row in rows if not row.get('totalSessions')
-                   and hints(definitions[row['reference']]) and row.get('candidateContext', {}).get(
-                       'exerciseType') == 'WEIGHT']
+                   and row.get('candidateContext', {}).get('exerciseType') == 'WEIGHT'
+                   and hints(definitions[row['reference']])]
         if not targets:
             return
         refs = [ref for ref, definition in definitions.items()
@@ -932,6 +1061,11 @@ class TrainingHistory:
             item['loadSuitabilityConcerns'] = concerns + ([setup_concern] if setup_concern else []) \
                 + ([capability_concern] if capability_concern else [])
             headroom = item.setdefault('loadHeadroom', {})
+            item['daysSinceLatestSession'] = current['daysSinceLatestSession']
+            for key in ('progression', 'completedReference', 'strengthReference'):
+                headroom.pop(key, None)
+                if key in current['loadHeadroom']:
+                    headroom[key] = current['loadHeadroom'][key]
             if 'highestObservedComparableLoad' not in headroom:
                 headroom['highestObservedComparableLoad'] = current['loadHeadroom']['highestObservedComparableLoad']
         self._add_reviewed_family_history(result, equipment)
@@ -1144,7 +1278,7 @@ class TrainingHistory:
 
     def _exact_evidence(self, arguments, equipment):
         validate(arguments, GET_TRAINING_EVIDENCE_TOOL['function']['parameters'])
-        cache_key = (json.dumps(arguments, sort_keys=True), library_fingerprint(equipment))
+        cache_key = (json.dumps(arguments, sort_keys=True), library_fingerprint(equipment), date.today())
         if cache_key in self._cache:
             return copy.deepcopy(self._cache[cache_key])
         definitions = sorted(equipment.get('exerciseDefinitions', []), key=lambda d: d['id'])
@@ -1202,6 +1336,14 @@ class TrainingHistory:
                         'nextHigherSelectableLoadKg': higher[0] if higher else None, 'higherLoadOptionCount': len(higher),
                         'observedAtCurrentEquipmentMaximum': reference_load is not None and maximum is not None and abs(reference_load - maximum) < 0.001,
                         'latestObservedLoadsNotSelectableNow': [load for load in sorted(set(loads)) if not any(abs(load - option) < 0.001 for option in options)]}
+            if definition['exerciseType'] == 'WEIGHT' and reference_load:
+                headroom['progression'] = _progression_evidence(comparable, headroom, higher)
+                if completed := _completed_reference(comparable, headroom, options):
+                    headroom['completedReference'] = completed
+            if latest and definition['exerciseType'] in ('WEIGHT', 'BODY_WEIGHT'):
+                headroom['strengthReference'] = strength_reference(comparable, headroom, self.expected_reps, date.today())
+                if gap := recorded_strength_gap(self.exposure):
+                    headroom['strengthReference']['recordedStrengthGapDays'] = gap
             offset, limit = arguments.get('session_offset', 0), arguments.get('session_limit', 1)
             page = comparable[offset:offset + limit]
             other_page = other_setups[offset:offset + limit]

@@ -12,6 +12,16 @@ from workout_generator_pkg.conversation_store import load_active_conversation_re
 @pytest.mark.parametrize('changed_draft', [False, True])
 def test_exact_alternative_approval_skips_routing_model_and_retains_shared_gates(
         tmp_path, monkeypatch, changed_draft):
+    import test_workout_generator_conflict_resolution as fixtures
+    from workout_generator_pkg.recipe_contracts import apply_reviewed_exercise_annotations
+
+    inputs = fixtures._alternative_inputs
+
+    def annotated_inputs():
+        equipment, requirements, sessions = inputs()
+        return apply_reviewed_exercise_annotations(equipment), requirements, sessions
+
+    monkeypatch.setattr(fixtures, '_alternative_inputs', annotated_inputs)
     equipment, requirements, result = _alternative_case()
     proposal = result['proposals'][0]
     messages = [{'role': 'system', 'content': 'Application'}]
@@ -56,7 +66,7 @@ def test_exact_alternative_approval_skips_routing_model_and_retains_shared_gates
         return 'The saved proposal is stale; it needs validation again.', None, None
 
     deps.chat_call_with_loading = followup_only
-    monkeypatch.setenv('DEEPSEEK_API_KEY', 'test-key')
+    monkeypatch.setenv('LLM_API_KEY', 'test-key')
     monkeypatch.setattr('sys.argv', ['workout_generator.py', '--exercise-library-file', str(library)])
     inputs = iter(['/resume-conversation ' + conversation_id,
         'APPROVE ALTERNATIVE ' + proposal['proposalId'], '/exit'])

@@ -11,7 +11,7 @@ from test_workout_generator_weekly_shortlist import shortlist_case
 
 
 def test_optional_menu_has_same_choice_domain_and_independent_preparation(monkeypatch):
-    equipment, messages, arguments = shortlist_case()
+    equipment, messages, arguments = shortlist_case(explicit_tradeoffs=True)
     alternative = copy.deepcopy(equipment['exerciseDefinitions'][0])
     alternative['id'] += '-alternative'
     equipment['exerciseDefinitions'].append(alternative)

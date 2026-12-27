@@ -32,7 +32,7 @@ FIELD_REPAIR_DIMENSIONS = {
     'repCountingMode': {'prescription'},
     'timesCompletedInAWeek': {'prescription'},
     'superset': {'superset'},
-    'restAfterSupersetExerciseSeconds': {'superset'},
+    'restAfterSupersetExerciseSeconds': {'prescription', 'superset'},
     'trainingDays': {'ordering'},
 }
 

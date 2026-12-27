@@ -45,6 +45,12 @@ def _decision_selection_projection(value, equipment):
                 and prescription['definitionId'] in definitions):
             result['executionPrescription'] = {'exercise': definitions[prescription['definitionId']],
                 'setMode': prescription['setMode']}
+        straight = result.get('confirmedStraightSetup')
+        if (isinstance(straight, dict) and set(straight) == {'definitionId', 'afterDefinitionId'}
+                and straight['definitionId'] in definitions
+                and (straight['afterDefinitionId'] is None or straight['afterDefinitionId'] in definitions)):
+            result['confirmedStraightSetup'] = {'exercise': definitions[straight['definitionId']],
+                'afterExercise': definitions.get(straight['afterDefinitionId'])}
         setup = result.get('confirmedSetupAccess')
         if (isinstance(setup, dict) and set(setup) == {'independentDefinitionIds', 'retainedResourceIds'}
                 and all(identifier in definitions for identifier in setup['independentDefinitionIds'])
@@ -483,7 +489,26 @@ def request_planning_state(messages):
 
 
 
-def compact_planner_request(messages):
+def share_candidate_facts(candidates):
+    """Reference identical regional and demand evidence once per model request."""
+    shared_facts = {}
+    for reference, entries in candidates.items():
+        for collection, entry in entries:
+            for field in ('regionalMuscleFacts', 'programmingDemandFacts'):
+                facts = entry.get(field)
+                if not isinstance(facts, dict) or 'factsRef' in facts:
+                    continue
+                key = (field, json.dumps(facts, sort_keys=True, separators=(',', ':')))
+                location = collection + '.' + reference + '.' + field
+                if key not in shared_facts:
+                    shared_facts[key] = location
+                    continue
+                replacement = {'factsRef': shared_facts[key]}
+                if len(json.dumps(replacement)) < len(json.dumps(facts)):
+                    entry[field] = replacement
+
+
+def compact_planner_request(messages, equipment=None, *, weekly_selection=False):
     """Remove duplicated receipts from the wire; backend task state stays complete."""
     focused = copy.deepcopy(messages)
     for message in focused:
@@ -492,6 +517,8 @@ def compact_planner_request(messages):
             continue
         heading, serialized = content.split('\n', 1)
         state = json.loads(serialized)
+        from .menu_screening import project_menu_comparison
+        project_menu_comparison(state, equipment)
         # Keep shared library evidence once, without discarding conflicting or extra facts.
         candidates = {}
         for collection in ('exerciseCandidates', 'cachedCandidateIndex', 'candidateAlternatives'):
@@ -510,21 +537,7 @@ def compact_planner_request(messages):
                         demand[field][reference] = {'factsRef': collection + '.' + reference
                             + ('.programmingDemandFacts' if field == 'programmingDemandFacts' else '')}
                         break
-        shared_facts = {}
-        for reference, entries in candidates.items():
-            for collection, entry in entries:
-                for field in ('regionalMuscleFacts', 'programmingDemandFacts'):
-                    facts = entry.get(field)
-                    if not isinstance(facts, dict) or 'factsRef' in facts:
-                        continue
-                    key = (field, json.dumps(facts, sort_keys=True, separators=(',', ':')))
-                    location = collection + '.' + reference + '.' + field
-                    if key not in shared_facts:
-                        shared_facts[key] = location
-                        continue
-                    replacement = {'factsRef': shared_facts[key]}
-                    if len(json.dumps(replacement)) < len(json.dumps(facts)):
-                        entry[field] = replacement
+        share_candidate_facts(candidates)
         for preparation_name in ('parallelPreparation', 'rejectedWeekPreparation'):
             authority = (state.get(preparation_name) or {}).get('sourceBudgetAuthority') or {}
             if ('sourceMessages' in authority
@@ -548,6 +561,9 @@ def compact_planner_request(messages):
             for key in ('reviewFindings', 'findingsAssessment', 'repairContract'):
                 if key in task and task[key] == audit.get(key):
                     audit.pop(key, None)
+        if weekly_selection:
+            from .selection_context import compact_selection_context
+            compact_selection_context(state)
         message['content'] = heading + '\n' + json.dumps(state, separators=(',', ':'), ensure_ascii=False)
     return focused
 
@@ -2127,9 +2143,10 @@ def _focus_construction(state, new_user_instruction=False):
         return
     state['constructionTask'] = {
         'action': 'append_session' if draft else 'create_first_session',
+        'coverageKeys': [rule['key'] for rule in state['requirements'].get('requiredCoverage', [])],
         'baseDraftId': state.get('currentDraftId'),
         'remainingWeeklySessions': max(0, target - frequency) if target else None,
-        'instruction': 'When at least two sessions remain, use prepare_workout_sessions to select the complete weekly definition_ids menu. Supply alternative_definition_ids only for one meaningful competing menu. Python owns slots, grouping, schedule and counts. Python expands groups, allocates integer counts and independently checks the weekly design before concurrent prescriptions. Otherwise build only the next workout session and submit it to audit_workout_plan. '
+        'instruction': 'When at least two sessions remain, use prepare_workout_sessions to select the complete weekly definition_ids menu. Python owns slots, grouping, schedule and counts. Python expands groups, allocates integer counts and independently checks the weekly design before concurrent prescriptions. Otherwise build only the next workout session and submit it to audit_workout_plan. '
             'For a direct single-session submission, provide name/workouts with exactly one workout initially. For later single sessions append one workout '
             'using a JSON Patch add at /workouts/-. Preserve previously saved sessions until construction is complete. '
             'Include the user-requested movement coverage and effort; use available candidates and current evidence. '
@@ -2325,6 +2342,8 @@ def _focus_session_preparation(state, preparation, evidence, history_enabled, *,
     if parallel:
         preparation = parallel
     references = set(preparation.get('definition_ids', []))
+    if (state.get('requirements') or {}).get('preferenceResolution') == 'explicit_tradeoffs':
+        references.update((preparation.get('alternativePreparation') or {}).get('definition_ids', []))
     task['stage'] = 'choose_movements' if state['exerciseCandidates'] or state.get('cachedCandidateIndex') else 'discover_movements'
     if references:
         task['definition_ids'] = preparation['definition_ids']
@@ -2347,7 +2366,7 @@ def _focus_session_preparation(state, preparation, evidence, history_enabled, *,
         task['reviewAllocationBeforeDrafting'] = False
         task['stage'] = 'retrieve_evidence' if task.get('missingEvidence') else 'draft_sessions'
     task['instruction'] = (
-        'Follow stage=' + task['stage'] + '. When two or more sessions remain, use prepare_workout_sessions with one complete weekly definition_ids menu and, for a material selection tradeoff, one alternative_definition_ids menu. Python builds the calendar and recipe pool, then solves placement, counts, ordering and compatible grouping under the approved requirements. '
+        'Follow stage=' + task['stage'] + '. When two or more sessions remain, use prepare_workout_sessions with one complete weekly definition_ids menu. Python builds the calendar and recipe pool, then solves placement, counts, ordering and compatible grouping under the approved requirements. '
         'For a single session choose its exact movements with prepare_workout_session, '
         'Before committing, check required coverage and the supplied candidate menu against approved priorities; reuse completed queries and candidates. '
         'or submit the bounded session directly if ready. Preparation returns authoritative metadata and Python retrieves '
@@ -2395,7 +2414,7 @@ def _focus_session_preparation(state, preparation, evidence, history_enabled, *,
         _movement_selection_context(state)
         task['instruction'] = (
             'Select the complete remaining weekly menu using equipment, accessories, preferences, setup and comparable or related performance evidence. '
-            'Return prepare_workout_sessions with definition_ids and optionally one alternative_definition_ids menu for a meaningful tradeoff. '
+            'Return prepare_workout_sessions with each selected ID once in definition_ids. Use an alternative only when the tool offers it for an explicit tradeoff. '
             'Python owns schedule, grouping, quantities and numerical feasibility. '
             'Compare practical loading room and increments alongside movement value and setup. '
             'Use the existing question gate for a material unknown physical fact.')
@@ -2406,7 +2425,7 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
     messages = _sanitize_stale_history_receipts(messages, history_fingerprint, history_identity_known)
     original = _sanitize_stale_history_receipts(original, history_fingerprint, history_identity_known)
     from .session_drafting import preparation_repair_task
-    task = preparation_repair_task(original, equipment)
+    task = preparation_repair_task(original, equipment, training_history)
     if task:
         from .exercise_library_tools import search_catalog
         from .session_drafting import _proven_single_add_menu_choices
@@ -2482,7 +2501,10 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
         results.append((index, function, payload))
         result_batches[index] = call_batches.get(message.get('tool_call_id'), index)
         if function['name'] == 'set_workout_requirements':
-            if message.get('tool_call_id') == active_requirements_call_id:
+            # A rejected schema correction carries no replacement requirements.
+            # Retain feedback independently of the active source-reviewed base.
+            if (message.get('tool_call_id') == active_requirements_call_id
+                    or (requirements is not None and payload.get('errors') and not payload.get('requirements'))):
                 requirements_feedback = payload
             if (message.get('tool_call_id') == active_requirements_call_id
                     and active_requirements_call_id and payload.get('requirements')):
@@ -2562,17 +2584,23 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
     preparation_index = -1
     latest_audit_index = max((i for i, f, p in results if f['name'] == 'audit_workout_plan'
                               and not p.get('staleHistory')), default=-1)
+    # A rejected rewrite produced feedback, but did not apply the requested edit.
+    # Preserve the edit route for a corrected submission against the same revision.
+    instruction_audit_index = next((i for i, f, p in reversed(results)
+        if f['name'] == 'audit_workout_plan' and not p.get('staleHistory')
+        and not any(isinstance(error, dict) and error.get('code') == 'repair_edit_contract_required'
+                    for error in p.get('errors') or [])), -1)
     _, instruction_audit = _latest_result(original, 'audit_workout_plan')
     blocking_errors = instruction_audit.get('errors') or []
     clarification_only = bool(blocking_errors) and all(
         isinstance(error, dict) and error.get('action') == 'clarify' for error in blocking_errors)
     # Recording an answer consumes a clarification; it does not imply a workout edit.
-    pending_decision_edit = (decision_index > latest_audit_index and not clarification_only
+    pending_decision_edit = (decision_index > instruction_audit_index and not clarification_only
         and _active_reusable_decision_state(decision_receipt.get('decisions'))
         != _active_reusable_decision_state(instruction_audit.get('resolvedDecisions')))
     # Recording authorization does not apply the user's requested edit to the saved candidate.
     instruction_index = last_instruction if pending_decision_edit else last_user
-    new_instruction = (instruction_index > max(latest_audit_index, requirements_index,
+    new_instruction = (instruction_index > max(instruction_audit_index, requirements_index,
             -1 if pending_decision_edit else decision_index)
         and messages[instruction_index].get('content', '').strip() not in ('/continue', 'CONFIRM REQUIREMENTS', 'CONFIRM GENERATE'))
     if accepted_menu:
@@ -2596,7 +2624,8 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
         if name == 'allocate_workout_sets':
             pass
         elif (name == 'set_workout_requirements' and state['requirementsApproved']
-                and result_batches.get(index) != result_batches.get(requirements_index)):
+                and result_batches.get(index) != result_batches.get(requirements_index)
+                and (index <= requirements_index or index <= latest_audit_index or index <= last_instruction)):
             state['otherToolResults'].pop(name, None)
         elif name == 'ask_user' and (index <= last_user or index <= latest_audit_index):
             state['otherToolResults'].pop(name, None)
@@ -2630,6 +2659,8 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
                 audit_arguments = json.loads(function.get('arguments', '{}'))
             except (TypeError, ValueError):
                 audit_arguments = {}
+            if any(error.get('code') == 'invalid_draft_patch' for error in payload.get('errors', []) if isinstance(error, dict)):
+                rejected_patch_request = (index, audit_arguments)
             owns_audited_candidate = (isinstance(payload.get('submittedDraft'), dict)
                 or isinstance(payload.get('audit'), dict) or isinstance(payload.get('planIndex'), dict)
                 or payload.get('materializedDraftId') is not None)
@@ -2675,11 +2706,6 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
                 for key in ('requirementsId', 'historyFingerprint', 'resolvedDecisions'):
                     if key in previous_audit:
                         state['lastAudit'].setdefault(key, copy.deepcopy(previous_audit[key]))
-            if any(error.get('code') == 'invalid_draft_patch' for error in payload.get('errors', []) if isinstance(error, dict)):
-                try:
-                    rejected_patch_request = (index, json.loads(function.get('arguments', '{}')))
-                except (ValueError, TypeError):
-                    pass
             followup = payload.get('followupReview')
             if followup and followup.get('readOnly') is not True:
                 state['lastAudit'].update(passed=False, errors=[{
@@ -2702,6 +2728,11 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
                 for entry in query.get('exercises', []):
                     reference = entry['id']
                     if 'name' not in entry:
+                        # The shell deduplicates repeat hits by library fingerprint and ID.
+                        # Only reuse a candidate that passed the checks below on its first hit.
+                        if reference in state['exerciseCandidates'] and index > max(latest_audit_index, last_user):
+                            active_alternatives.add(reference)
+                            fresh_references.add(reference)
                         continue
                     if catalog:
                         definition = catalog.get(reference)
@@ -2815,8 +2846,6 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
         elif name not in ('set_workout_requirements', 'record_planning_decisions', 'allocate_workout_sets',
                           'prepare_workout_sessions', 'draft_workout_sessions'):
             state['otherToolResults'][name] = payload
-    if state['requirementsApproved']:
-        state['otherToolResults'].pop('set_workout_requirements', None)
     pending_user_question = next((payload for index, function, payload in reversed(results)
         if function['name'] == 'ask_user' and isinstance(payload.get('userQuestion'), dict)
         and index > last_user and index > latest_audit_index), None)
@@ -2929,7 +2958,9 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
         except (TypeError, ValueError):
             latest_arguments = {}
         effort_contract_preflight_failure = (
-            latest_arguments.get('baseDraftId') == revision_id
+            isinstance(latest_arguments, dict)
+            and latest_arguments.get('requirementsId') == state['requirementsId']
+            and latest_arguments.get('baseDraftId') == revision_id
             and latest_arguments.get('patch') == []
             and bool(latest_payload.get('errors'))
             and all(isinstance(error, dict) and error.get('code') in effort_contract_errors
@@ -3031,6 +3062,9 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
             state['currentDraftAuditErrors'] = current_receipt.get('errors', [])
         elif effort_contract_preflight_failure:
             state['currentDraftAuditErrors'] = copy.deepcopy(latest_payload['errors'])
+            # A preflight rejection retains the draft but supersedes its stale validation result.
+            if state.get('lastAudit') is not None:
+                state['lastAudit'].update(passed=False, errors=copy.deepcopy(latest_payload['errors']))
         state['draftRequiresReaudit'] = draft.get('requirementsId') != requirements['requirementsId']
         stale_history_audit = any(index > current_receipt_index and function['name'] == 'audit_workout_plan'
             and payload.get('staleHistory') and payload.get('currentDraftId') == revision_id
@@ -3361,20 +3395,31 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
         def unmaterialized(payload):
             return _unmaterialized_menu_submission(payload, state['requirementsId'], state.get('currentDraftId'),
                 fingerprint, current_audit.get('historyFingerprint'), state['resolvedDecisions'])
-        if (not authoritative_reaudit_pending and current_joint.get('status') != 'infeasible' and latest_errors
-                and unmaterialized(current_audit)
-                and state['requirementsApproved'] and state.get('currentDraftId')):
+        if (not authoritative_reaudit_pending and state['requirementsApproved'] and state.get('currentDraftId')
+                and (current_joint.get('status') == 'infeasible' or (latest_errors and unmaterialized(current_audit)))):
             source = _latest_infeasible_source_for_draft(results, state['requirementsId'], state['currentDraftId'])
             if source:
                 source_index, source_audit = source
-                correction_count = sum(1 for index, function, payload in results
-                    if index > source_index and function['name'] == 'audit_workout_plan'
-                    and unmaterialized(payload))
-                if correction_count == 1:
+                # A rejected edit has no candidate of its own. Count it against
+                # the retained proof only when its request names the same base.
+                corrections = []
+                for index, function, payload in results:
+                    if (index <= max(source_index, last_instruction) or function['name'] != 'audit_workout_plan'
+                            or not payload.get('errors') or not unmaterialized(payload)):
+                        continue
+                    try:
+                        attempted = json.loads(function.get('arguments', '{}'))
+                    except (TypeError, ValueError):
+                        continue
+                    if (isinstance(attempted, dict) and attempted.get('requirementsId') == state['requirementsId']
+                            and attempted.get('baseDraftId') == state['currentDraftId']
+                            and ('patch' in attempted or 'edits' in attempted)):
+                        corrections.append(payload)
+                if len(corrections) == 1:
                     expansion_audit = source_audit
                     current_joint = _audit_joint_receipt(source_audit)
-                    correction_errors = copy.deepcopy(latest_errors)
-                elif correction_count > 1:
+                    correction_errors = copy.deepcopy(corrections[0]['errors'])
+                elif len(corrections) > 1:
                     state['menuExpansionUnresolved'] = {
                         'status': 'unresolved',
                         'sourceProblemFingerprint': _audit_joint_receipt(source_audit).get('problemFingerprint'),
@@ -3382,6 +3427,7 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
                         'blockers': copy.deepcopy(source_audit.get('errors', [])),
                     }
         if (not authoritative_reaudit_pending and state['requirementsApproved']
+                and not state.get('menuExpansionUnresolved')
                 and (expansion_audit.get('requirementsId') == state['requirementsId']
                     or _same_solver_requirements(original, expansion_audit.get('requirementsId'), state.get('requirements')))
                 and (current_joint.get('status') == 'infeasible'
@@ -4103,13 +4149,24 @@ def focus_planner_context(messages, original, equipment=None, history_enabled=Fa
         state['otherToolResults'][name] = summary
     _preparation_selection_context(state, original, equipment, training_history)
     # Preserve stable evidence in the cacheable prefix across draft revisions.
-    changing = {'currentDraft', 'currentDraftId', 'lastAudit', 'repairTask', 'alternativeRepairTask', 'candidateConflictDiagnosisTask', 'constructionTask', 'editTask',
+    changing = {'currentDraft', 'currentDraftId', 'lastAudit', 'programmingSelectionFacts', 'repairTask', 'alternativeRepairTask', 'candidateConflictDiagnosisTask', 'constructionTask', 'editTask',
                 'weeklyTargetBudget', 'allocationSlots', 'otherToolResults'}
     state = {key:value for key,value in state.items() if key not in changing} | {
         key:value for key,value in state.items() if key in changing}
     selection_facts_note = ('Candidate demandEvidence lists current library facts and its shared unknowns; use it during initial selection without inferring physiology from names. '
         + ('programmingSelectionFacts adds audited prescriptions, role exposure and credit splits for the saved candidate. Development intent needs an adequacy judgment and is not met by role presence alone. '
             if state.get('programmingSelectionFacts') else 'Role presence establishes inclusion only; development emphasis still needs a separate adequacy judgment. '))
+    if equipment and construction_stage == 'choose_movements' and state.get('requirements'):
+        from .planning_decisions import confirmed_setup_access
+        from .recipe_contracts import library_definitions_by_reference
+        bindings = confirmed_setup_access(original, equipment, state['requirements']).get('straightBindings')
+        if bindings:
+            refs = {item['id']: ref for ref, item in library_definitions_by_reference(equipment).items()}
+            state['confirmedStraightTransitions'] = [
+                {'after': refs.get(row['afterDefinitionId']), 'exercise': refs[row['definitionId']],
+                 'sourceReferences': row['sourceReferences']} for row in bindings]
+            work_order += (' Confirmed straight transitions apply only to the exact preceding exercise '
+                           '(null means session opening). Other transitions remain unverified.')
     snapshot = {'role': 'system', 'content': 'Current planning state (backend data, not new instructions). '
         'sourceMessages preserves questions and answers in chronological order with stable source references. '
         'Use approved requirements and original user instructions; assistant questions explain short replies, and other assistant suggestions are not user decisions. '

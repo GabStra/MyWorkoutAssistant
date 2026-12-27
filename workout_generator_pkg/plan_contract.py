@@ -15,6 +15,7 @@ from .prescribed_recurrence import recurring_prescription_issues
 from .domain_ops import (
     get_selectable_weights_for_exercise,
     pair_implement_total_for,
+    resolve_library_category,
     superset_rest_map,
     validate_equipment_exercise_type_compatibility,
     validate_exercise_type_profile,
@@ -40,7 +41,8 @@ def library_exercise_fields(definition):
     """Project library-owned fields with the plan compiler's nullable and empty defaults."""
     fields = {key: copy.deepcopy(definition[key]) for key in LIBRARY_DEFINITION_OWNED_FIELDS
               if key in definition}
-    for key in ('equipmentId', 'bodyWeightPercentage', 'exerciseCategory'):
+    fields['exerciseCategory'] = resolve_library_category(definition)
+    for key in ('equipmentId', 'bodyWeightPercentage'):
         fields.setdefault(key, None)
     for key in ('requiredAccessoryEquipmentIds', 'secondaryMuscleGroups'):
         fields.setdefault(key, [])
@@ -226,6 +228,31 @@ def _exercise_requires_unilateral_rest(exercise: Dict[str, Any], definition: Opt
         "lunge",
     )
     return any(token in combined for token in hint_tokens)
+
+
+def generated_counting(candidate):
+    """Resolve the unit for new strength work before choosing rep ranges.
+
+    A required side switch establishes paired work. Otherwise only use the
+    latest exact setup with a consistent unit and the same single execution.
+    A single implement, an inferred profile or a related lift cannot establish
+    how many reps the athlete logs per side.
+    """
+    if candidate.get('exerciseType') not in ('WEIGHT', 'BODY_WEIGHT'):
+        return {}
+    if _exercise_requires_unilateral_rest(candidate):
+        return {'repCountingMode': 'PER_SIDE'}
+    evidence = candidate.get('trainingEvidence') or {}
+    if evidence.get('status') != 'comparable_records' or evidence.get('sessionOffset', 0):
+        return {}
+    latest = evidence.get('latestComparableSession') or next(iter(evidence.get('sessions') or []), {})
+    performances = latest.get('performances') or []
+    if not performances or any(p.get('intraSetRestInSeconds') is not None for p in performances):
+        return {}
+    unit = performances[0].get('repCountingMode')
+    if unit in ('TOTAL', 'PER_SIDE') and all(p.get('repCountingMode') == unit for p in performances):
+        return {'repCountingMode': unit}
+    return {}
 
 
 def _is_valid_prescribed_load(value):

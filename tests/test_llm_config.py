@@ -46,13 +46,30 @@ def test_env_overrides_select_generic_endpoint(monkeypatch):
     assert config.api_key == "none"
 
 
-def test_key_resolution_falls_back_to_legacy_names(monkeypatch):
+@pytest.mark.parametrize("base_url,expected", [
+    ("https://opencode.ai/zen/go/v1", "oc-key"),
+    ("https://api.deepseek.com/beta", "deep-key"),
+    ("https://api.openai.com/v1", "oa-key"),
+    ("https://api.deepseek.com.example.org", "none"),
+    ("http://api.openai.com/v1", "none"),
+    ("https://opencode.ai:8443", "none"),
+    ("http://localhost:8080", "none"),
+])
+def test_key_resolution_is_scoped_to_provider(monkeypatch, base_url, expected):
+    monkeypatch.setenv("LLM_BASE_URL", base_url)
+    monkeypatch.setenv("OPENAI_API_KEY", "oa-key")
     monkeypatch.setenv("DEEPSEEK_API_KEY", "deep-key")
-    assert resolve_llm_endpoint().api_key == "deep-key"
     monkeypatch.setenv("OPENCODE_API_KEY", "oc-key")
-    assert resolve_llm_endpoint().api_key == "oc-key"
+    assert resolve_llm_endpoint().api_key == expected
     monkeypatch.setenv("LLM_API_KEY", "explicit-key")
     assert resolve_llm_endpoint().api_key == "explicit-key"
+
+
+def test_default_provider_never_uses_another_providers_key(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "oa-key")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "deep-key")
+    with pytest.raises(RuntimeError, match="Missing API key"):
+        build_llm_client()
 
 
 def test_build_llm_client_targets_configured_endpoint(monkeypatch):

@@ -897,6 +897,14 @@
     "629287dc-15fb-3e58-b197-b6d4a73e58ff": {
       "exerciseFamilyId": "bd42109b-cad5-5580-9791-488a1a52ac23",
       "source": "https://www.nasm.org/resource-center/exercise-library/push-up",
+      "muscleRoleCorrection": {
+        "exerciseType": "BODY_WEIGHT",
+        "originalPrimary": ["FRONT_CHEST", "BACK_TRICEPS", "FRONT_DELTOIDS"],
+        "originalSecondary": ["FRONT_ABS", "FRONT_QUADRICEPS", "FRONT_FOREARM", "BACK_UPPER_BACK"],
+        "primary": ["FRONT_CHEST"],
+        "secondary": ["FRONT_DELTOIDS", "BACK_TRICEPS"],
+        "basis": "NASM describes chest pressing with triceps and anterior deltoid involvement and plank stabilization. Under the library's horizontal-press convention the chest is the target, the shoulders and triceps assist, and bracing earns no working-set credit."
+      },
       "basis": "The recovered historical definition names Push-Up, uses BODY_WEIGHT accounting and identifies a weight vest. NASM documents the push-up as lowering and pressing the body from a plank position. Classified as a push-up family only; historical support height, hand placement, range of motion, assistance, vest load and accounting percentage do not establish exact current execution, transferable resistance or present capacity."
     },
     "68bc2a28-e43e-3186-975c-b06a3284bafa": {

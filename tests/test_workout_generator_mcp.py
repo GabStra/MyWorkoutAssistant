@@ -12,6 +12,30 @@ from workout_generator_pkg.conversation_store import save_conversation
 from workout_generator_pkg.recipe_contracts import apply_reviewed_exercise_annotations
 
 
+def test_moved_session_resolves_only_its_own_exports(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, 'SESSIONS', tmp_path)
+    session_id = str(uuid4())
+    folder = tmp_path / session_id
+    (folder / 'workouts').mkdir(parents=True)
+    server._write(folder / 'inputs.json', [])
+    export = folder / 'workouts' / 'plan.json'
+    server._write(export, {'workouts': []})
+    old = rf'C:\old\workouts\mcp\{session_id}\workouts\plan.json'
+    status = {'status': 'completed', 'filepath': old}
+    server._write(folder / 'status.json', status)
+    assert server.get_generation_status(session_id)['filepath'] == str(export)
+    assert json.loads(server.get_generated_workout(session_id)['json']) == {'workouts': []}
+    assert server._read(folder / 'status.json') == status
+
+    outside = tmp_path / 'plan.json'
+    server._write(outside, {})
+    for invalid in [str(outside), old.replace(session_id, str(uuid4())),
+                    rf'C:\old\workouts\mcp\{session_id}\..\plan.json']:
+        server._write(folder / 'status.json', {**status, 'filepath': invalid})
+        with pytest.raises((ValueError, FileNotFoundError)):
+            server.get_generated_workout(session_id)
+
+
 def test_resume_reviewed_workout_exports_once(tmp_path, monkeypatch):
     monkeypatch.setattr(server, 'SESSIONS', tmp_path)
     monkeypatch.setenv('LLM_BASE_URL', 'http://127.0.0.1:1/v1')

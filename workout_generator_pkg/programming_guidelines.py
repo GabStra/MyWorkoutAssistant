@@ -321,6 +321,13 @@ def superset_lower_body_pair_sets(definitions, counts):
     return sum(min(counts[first], counts[second]) for first, second in combinations(members, 2))
 
 
+def inferred_grip_demand(definition):
+    """Use reviewed hints only to break scheduling ties, never as muscle credit."""
+    profile = definition.get('planningProfile') or {}
+    return (profile.get('review') == 'independent_pass'
+            and 'grip' in ((profile.get('inferred') or {}).get('demands') or ()))
+
+
 def execution_interference_profile(definitions, counts, roles, requirements):
     primary, supporting = Counter(), Counter()
     heavy_primary, heavy_supporting = set(), set()
@@ -352,6 +359,7 @@ def execution_interference_profile(definitions, counts, roles, requirements):
             heavy_supporting.update(secondary)
     return {'primary': dict(primary), 'supporting': dict(supporting), 'primaryKnown': primary_known,
             'executionSupportEvidence': support_evidence,
+            'gripHintSets': sum(n for d, n in zip(definitions, counts, strict=True) if inferred_grip_demand(d)),
             'movementFamilies': sorted(set(roles) & {'upper_push', 'upper_pull', 'posterior_chain', 'knee_dominant'}),
             'supportingCountsMeaning': 'Library secondary tags plus documented execution support only; '
                 'counts are lower bounds on recorded overlap. Unlisted support is unknown, not absent. '

@@ -27,13 +27,12 @@ def test_source_review_concern_waits_for_user_without_losing_findings(monkeypatc
 
 
 def test_recipe_qualification_preserves_original_sources_without_accounting():
-    equipment, requirements, _, _ = planning_case()
+    _, requirements, _, _ = planning_case()
     requirements.pop('requirementAccounting', None)
     sources = {'SOURCE_0': {'role': 'user', 'content': 'Prioritize stable exercises.'},
                'SOURCE_1': {'role': 'user', 'content': 'Keep posterior-chain roles distinct.'}}
     prepared = {'sourceMessages': copy.deepcopy(sources), 'candidates': {'LIBRARY_0': {'name': 'Exercise'}}}
-    context = recipe_contracts._recipe_context(prepared, requirements, 'LIBRARY_0',
-        equipment['exerciseDefinitions'][0], {}, {})
+    context = recipe_contracts._recipe_context(prepared, requirements, 'LIBRARY_0')
     assert context['sourceMessages'] == sources and not context['semanticRequirements']
     context['sourceMessages']['SOURCE_0']['content'] = 'Changed projection'
     assert prepared['sourceMessages'] == sources
@@ -57,3 +56,38 @@ def test_unapproved_candidate_state_exposes_same_sparse_update_base_as_tool():
     assert state['requirementsUpdateBase']['requirements'] == candidate['requirements']
     assert not state['requirementsApproved']
     assert 'accountingRefreshBase' not in state
+
+
+def test_volume_intake_is_a_subset_of_full_intake_and_preserves_advanced_options():
+    from jsonschema import validate
+    from workout_generator_pkg.planning_tools import SET_WORKOUT_REQUIREMENTS_TOOL
+
+    original = copy.deepcopy(SET_WORKOUT_REQUIREMENTS_TOOL)
+    tools = shell._volume_intake_tools([SET_WORKOUT_REQUIREMENTS_TOOL])
+    compact, full = [tool['function'] for tool in tools]
+    assert compact['name'] == 'set_volume_requirements'
+    assert full == original['function']
+    assert 'requiredCoverage' in full['parameters']['properties']
+    assert 'requiredCoverage' not in compact['parameters']['properties']
+    rules = compact['parameters']['properties']['executionRules']['items']['oneOf']
+    assert {rule['properties']['kind']['const'] for rule in rules} == {'rest', 'workSets'}
+    arguments = {
+        'auditTargets': {'weeklyEffectiveSets': {'back': {'minimum': 8, 'maximum': 12}},
+                         'perSessionEffectiveSets': {'back': {'minimum': 0, 'maximum': 5}}},
+        'exerciseRestrictions': {'excludeNameTerms': ['Barbell', 'Squat Rack'], 'exceptNameTerms': []},
+        'executionRules': [{'kind': 'workSets', 'coverageKey': None, 'minimumSets': 2, 'maximumSets': 4}],
+    }
+    for tool in (compact, full):
+        validate(arguments, tool['parameters'])
+    original['function']['parameters']['required'] = ['trainingDays']
+    assert shell._volume_intake_tools([original]) == [original]
+
+
+def test_repeated_extracted_bounds_do_not_duplicate_or_replace_distinct_rules():
+    _, arguments, _, _ = planning_case()
+    rule = {'kind': 'workSets', 'minimumSets': 2, 'maximumSets': 4, 'coverageKey': None}
+    narrower = {**rule, 'maximumSets': 3}
+    arguments['executionRules'] = [rule, dict(reversed(list(rule.items()))), narrower]
+    stored = set_workout_requirements(arguments, [{'role': 'user', 'content': 'Plan chest sets'}])
+    assert stored['requirements']['executionRules'][:2] == [rule, narrower]
+    assert len(arguments['executionRules']) == 3

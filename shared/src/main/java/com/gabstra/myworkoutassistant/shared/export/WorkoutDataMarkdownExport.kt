@@ -942,7 +942,6 @@ private fun compactExpectedWarmups(
                 exercise = exercise,
                 priorExercises = emptyList(),
                 initialSetup = emptyList(),
-                maxWarmups = 3,
                 additionalWorkWeights = additionalWorkWeights
             )
         } catch (_: IllegalArgumentException) {
@@ -956,7 +955,6 @@ private fun compactExpectedWarmups(
             exercise = exercise,
             priorExercises = emptyList(),
             equipment = resolvedEquipment,
-            maxWarmups = 3
         )
     }
 

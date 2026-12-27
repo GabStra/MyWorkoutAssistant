@@ -1017,6 +1017,7 @@ def test_scoped_inventory_batches_use_worker_concurrency() -> None:
         equipment=equipment,
         audit_passes=0,
         max_workers=3,
+        use_catalogue=False,
         inventory_call=fake_inventory_call,
         reasoner_call=_generator_review_response,
         chat_call=fake_definition_call,

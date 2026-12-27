@@ -183,6 +183,225 @@ def clarification_question(arguments):
             **({'recommendation': recommendation} if recommendation else {})}
 
 
+def _review_blockers(result):
+    """Match every error to the completed assessment of this artifact."""
+    review = result.get('review') or {}
+    if (result.get('passed') is not False or result.get('userQuestion') or not result.get('errors')
+            or review.get('failure') or review.get('inProgress') or not review.get('reviewedArtifact')):
+        return []
+    findings = review.get('findings') or []
+    groups = review.get('assessment', {}).get('groups', [])
+    matched = {}
+    for error in result['errors']:
+        index = error.get('findingIndex')
+        disposition = {'unresolved_review_capability': 'unresolved_capability',
+                       'independent_review_finding': 'repair'}.get(error.get('code'))
+        if (not disposition or type(index) is not int or index in matched or not 0 <= index < len(findings)
+                or not any(group.get('disposition') == disposition and index in group.get('findingIndexes', [])
+                           for group in groups)):
+            return []
+        finding = findings[index]
+        action = 'clarify' if disposition == 'unresolved_capability' else 'repair'
+        if (finding.get('action') != action or finding.get('severity') != 'blocking'
+                or not finding.get('subjectFacts')):
+            return []
+        matched[index] = finding
+    if any(f.get('severity') == 'blocking' and i not in matched for i, f in enumerate(findings)):
+        return []
+    return list(matched.values())
+
+
+def _recovery_rows(findings):
+    rows = ['Can you recover comfortably with this order and number of working sets? '
+            'Counts in parentheses are per session.']
+    for finding in findings:
+        for subject in finding['subjectFacts']:
+            counts = ', '.join(f"{day['session']} ({day['sets']})" for day in subject['sessionWorkingSets'])
+            rows.append(f"{subject['name']} — {counts}")
+        names = {subject['name'] for subject in finding['subjectFacts']}
+        for session in finding.get('executionFacts', []):
+            order = session['workingOrder']
+            for left, right in zip(order, order[1:]):
+                if len(left) == len(right) == 1 and {left[0]['name'], right[0]['name']} <= names:
+                    rows.append(f"{session['session']} places {left[0]['name']} immediately before {right[0]['name']}.")
+    return list(dict.fromkeys(rows))
+
+
+def _setup_rows(findings, equipment):
+    from .recipe_contracts import library_definitions_by_reference
+    definitions = library_definitions_by_reference(equipment)
+    gear = {item['id']: item['name'] for key in ('equipments', 'accessoryEquipments')
+            for item in equipment.get(key, [])}
+    rows = []
+    for finding in findings:
+        if not finding.get('executionFacts'):
+            return []
+        by_session = {day['session']: [] for day in finding['executionFacts']}
+        for subject in finding['subjectFacts']:
+            definition = definitions.get(subject['definitionRef'])
+            if not definition or definition['name'] != subject['name']:
+                return []
+            resources = [definition.get('equipmentId'), *(definition.get('requiredAccessoryEquipmentIds') or [])]
+            if any(key and key not in gear for key in resources):
+                return []
+            names = ', '.join(gear[key] for key in resources if key)
+            label = subject['name'] + (f' ({names})' if names else '')
+            active = [day['session'] for day in subject['sessionWorkingSets']
+                      if day['sets'] and day['session'] in by_session]
+            if not active:
+                return []
+            for session in active:
+                by_session[session].append(label)
+        grouped = {}
+        for session, labels in by_session.items():
+            if labels:
+                grouped.setdefault(tuple(labels), []).append(session)
+        for labels, sessions in grouped.items():
+            rows.append(', '.join(sessions) + ' — ' + ', '.join(labels))
+        if finding['reviewJudgment'] == 'setup_simultaneous_access_uncertainty':
+            rows.append('Can you safely access all the equipment without moving it between superset exercises?')
+        else:
+            rows.append('Is there enough clear space for each exercise with the equipment in place? '
+                        'What needs to be moved or adjusted between exercises?')
+    return list(dict.fromkeys(rows))
+
+
+def _movement_tradeoff_rows(findings):
+    """Ask for intent only when assessment left a material movement choice open."""
+    if not any(f['basis'] == 'material_uncertainty' for f in findings):
+        return []
+    rows = []
+    for finding in findings:
+        names = ', '.join(subject['name'] for subject in finding['subjectFacts'])
+        if finding['reviewJudgment'] == 'overlap_tradeoff':
+            rows.append(f'Which exercise should take priority when these movements overlap — {names}?')
+        else:
+            rows.append(f'What variation or muscle emphasis do you want for {names}?')
+    rows.append('Current working sets per session')
+    for finding in findings:
+        for subject in finding['subjectFacts']:
+            counts = ', '.join(f"{day['session']} ({day['sets']})" for day in subject['sessionWorkingSets'])
+            rows.append(f"{subject['name']} — {counts}")
+    return list(dict.fromkeys(rows))
+
+
+def _calibrated_side_question(review, finding):
+    """A load-free prescription has no starting weight for a patch to change."""
+    refs = finding.get('subjectExerciseRefs') or []
+    if (finding.get('reviewConcern') != 'load_suitability'
+            or finding.get('reviewJudgment') != 'unsupported_behavior' or len(refs) != 1):
+        return
+    artifact = review.get('reviewedArtifact')
+    if not isinstance(artifact, dict):
+        return
+    matches = [c for day in artifact.get('workouts', [])
+               for c in day.get('components', []) if c.get('id') == refs[0]]
+    if len(matches) != 1:
+        return
+    item, = matches
+    sets = [s for s in item.get('sets', []) if s.get('subCategory') == 'WorkSet' and s.get('type') != 'RestSet']
+    if (item.get('repCountingMode') != 'PER_SIDE' or item.get('requiresLoadCalibration') is not True
+            or not sets or any(s.get('type') != 'WeightSet' or s.get('weight') != 0 for s in sets)
+            or not item.get('name') or not item.get('minReps') or not item.get('maxReps')):
+        return
+    prompt = (f"Review flagged the starting load for {item['name']}. The draft calls for "
+              f"{len(sets)} × {item['minReps']}–{item['maxReps']} reps per side with load calibration. "
+              "Should I keep that setup for reassessment or revise the exercise?")
+    if len(prompt) <= ASK_USER_TOOL['function']['parameters']['properties']['question']['maxLength']:
+        return clarification_question({'question': prompt, 'options': [
+            'Keep per-side reps and calibrate the load independently. Review again.',
+            'Revise the exercise within the approved limits and review again.']})
+
+
+def review_clarification(result, equipment=None):
+    """Ask from reviewed facts only. All errors remain open for the next audit."""
+    from .review_subjects import ACCESS_JUDGMENTS, material_recovery_tradeoff
+    from .planning_tools import library_fingerprint
+
+    recovery, setup, repairs, movement = [], [], [], []
+    blockers = _review_blockers(result)
+    if len(blockers) == 1:
+        question = _calibrated_side_question(result['review'], blockers[0])
+        if question:
+            return question
+    if (any(f['action'] == 'clarify' for f in blockers)
+            and all(f.get('reviewConcern') == 'source_compliance'
+                    and f.get('reviewJudgment') == 'source_conflict'
+                    and '/requirements/auditTargets/perSessionEffectiveSets' in f.get('evidencePaths', [])
+                    for f in blockers)):
+        from .generation_audit import verified_session_volume_summary
+        summary = verified_session_volume_summary(result.get('audit') or {})
+        if summary:
+            prompt = (summary + ' The independent review flagged a conflict involving these limits. '
+                      'The draft remains blocked. Should I keep the approved limits for a fresh review, '
+                      'or did you intend a different constraint?')
+            if len(prompt) <= ASK_USER_TOOL['function']['parameters']['properties']['question']['maxLength']:
+                return clarification_question({'question': prompt, 'options': [
+                    'Keep the approved limits and reassess the draft against the audited totals.']})
+    # Unknown physical access cannot be established by rewriting the plan.
+    # Ask once even when the reviewer proposes a repair or labels the same
+    # access judgment as practical execution. Preserve every blocking error.
+    def missing_access(finding):
+        return (finding.get('reviewConcern') in ('equipment_setup', 'practical_execution')
+                and finding.get('basis') == 'material_uncertainty'
+                and finding.get('reviewJudgment') in ACCESS_JUDGMENTS)
+
+    needs_access = any(map(missing_access, blockers))
+    for finding in blockers:
+        if missing_access(finding):
+            setup.append(finding)
+        elif needs_access and material_recovery_tradeoff(finding):
+            recovery.append(finding)
+        elif finding['action'] == 'repair':
+            if (finding.get('reviewConcern') != 'practical_execution'
+                    or finding.get('reviewJudgment') != 'unsupported_behavior'):
+                return None
+            repairs.append(finding)
+        elif (finding.get('reviewConcern') == 'movement_coverage'
+              and finding.get('basis') in ('material_uncertainty', 'established_violation')
+              and finding.get('reviewJudgment') in ('overlap_tradeoff', 'emphasis_tradeoff')):
+            movement.append(finding)
+        elif material_recovery_tradeoff(finding):
+            recovery.append(finding)
+        else:
+            return None
+
+    rows = _recovery_rows(recovery) if recovery else []
+    if movement:
+        if recovery or setup or repairs:
+            return None
+        rows = _movement_tradeoff_rows(movement)
+        if not rows:
+            return None
+        options = ['I have no preference. Revise the exercise choices or order within my existing requirements and review again.']
+    elif setup:
+        if not equipment or result.get('libraryFingerprint') != library_fingerprint(equipment):
+            return None
+        details = _setup_rows(setup, equipment)
+        if not details:
+            return None
+        rows.extend(details)
+        if repairs:
+            # A setup answer cannot close a separate execution violation.
+            affected = {s['definitionRef'] for f in setup for s in f['subjectFacts']}
+            repair_names = {s['definitionRef']: s['name'] for f in repairs for s in f['subjectFacts']}
+            if not repair_names.keys() <= affected:
+                return None
+            rows.append('How can you safely start, finish and handle a failed repetition for '
+                        + ', '.join(repair_names.values()) + '? Include any safety supports or help available.')
+        options = ['I’m unsure. Find an alternative within my existing requirements.']
+    elif recovery and not repairs:
+        options = ['I can recover comfortably with this distribution. Keep it for review.',
+                   'Change the order or spread the work more evenly within my existing requirements.',
+                   'I’m unsure. Show me a less concentrated option for review.']
+    else:
+        return None
+    prompt = '\n'.join([*rows, 'Tell me about any limits or changes you need.'])
+    if len(prompt) > ASK_USER_TOOL['function']['parameters']['properties']['question']['maxLength']:
+        return None
+    return clarification_question({'question': prompt, 'options': options})
+
+
 def pending_question(messages):
     """Only an unanswered, displayed question can interpret numbered choices."""
     closed_approvals = set()

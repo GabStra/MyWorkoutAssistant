@@ -1,5 +1,8 @@
 """Shared muscle labels and library primary/secondary assignment guidance."""
 
+from fractions import Fraction
+
+
 MUSCLE_LABELS = {
     'chest': 'Chest', 'back': 'Back', 'lowerBack': 'Lower back',
     'quads': 'Quadriceps', 'hamstrings': 'Hamstrings', 'glutes': 'Glutes',
@@ -36,6 +39,47 @@ REGIONAL_MUSCLE_PARENT = {
 }
 
 
+def direct_weekly_targets(credits, targets):
+    """Broad direct targets with a positive floor, excluding nested regions."""
+    return sorted(muscle for muscle, bounds in targets.items()
+                  if muscle in AGGREGATE_MUSCLE_TAGS and (bounds.get('minimum') or 0) > 0
+                  and credits.get(muscle, {}).get('direct'))
+
+
+def _primary_shares(primary):
+    return {muscle: Fraction(1, len(primary)) for muscle in primary}
+
+
+def split_direct_per_set(credits, targets):
+    """Advisory allocation of one physical set across requested broad primary roles."""
+    return _primary_shares(direct_weekly_targets(credits, targets))
+
+
+def shared_primary_contribution(credits, targets, sets):
+    """Direct role membership is identical for per-set and summed exercise credits."""
+    primary = direct_weekly_targets(credits, targets)
+    if len(primary) > 1:
+        return {'sets': sets, 'targets': primary}
+
+
+def split_direct_totals(direct_sets, shared_direct_sets, targets):
+    """Preserve direct totals separately from the conservative comparison."""
+    coverage = {m: Fraction(direct_sets.get(m, 0)) for m, bounds in targets.items()
+                if (bounds.get('minimum') or 0) > 0}
+    for row in shared_direct_sets.values():
+        for muscle, share in _primary_shares(row['targets']).items():
+            coverage[muscle] -= row['sets'] * (1 - share)
+    return coverage
+
+
+def direct_coverage_rank(direct_sets, shared_direct_sets, targets):
+    """Largest proportional shortfalls first, without compensating from surplus."""
+    coverage = split_direct_totals(direct_sets, shared_direct_sets, targets)
+    return tuple(sorted((1 - amount / Fraction(targets[m]['minimum'])
+                         for m, amount in coverage.items() if amount < targets[m]['minimum']),
+                        reverse=True))
+
+
 def muscle_credits_per_set(exercise):
     """Combine legacy aggregate roles and positive reviewed evidence, once per parent."""
     if exercise.get('exerciseType') is not None and exercise['exerciseType'] not in {'WEIGHT', 'BODY_WEIGHT'}:
@@ -45,8 +89,10 @@ def muscle_credits_per_set(exercise):
 
 def anatomical_muscle_roles(exercise):
     """Which muscles participate, independent of whether sets can be credited."""
-    primary = set(exercise.get('muscleGroups') or ())
-    secondary = set(exercise.get('secondaryMuscleGroups') or ())
+    from .recipe_contracts import reviewed_muscle_correction
+    correction = reviewed_muscle_correction(exercise)
+    primary = set(correction['primary'] if correction else exercise.get('muscleGroups') or ())
+    secondary = set(correction['secondary'] if correction else exercise.get('secondaryMuscleGroups') or ())
     credits = {}
     for muscle, tags in AGGREGATE_MUSCLE_TAGS.items():
         if primary & tags:
@@ -66,6 +112,11 @@ def anatomical_muscle_roles(exercise):
 
 def project_training_muscles(definition):
     """Synchronize exported roles with the same accounting used by planning and audit."""
+    from .recipe_contracts import reviewed_muscle_correction
+    correction = reviewed_muscle_correction(definition)
+    if correction:
+        definition['muscleGroups'] = list(correction['primary'])
+        definition['secondaryMuscleGroups'] = list(correction['secondary'])
     credits = muscle_credits_per_set(definition)
     primary = list(definition.get('muscleGroups') or ())
     secondary = list(definition.get('secondaryMuscleGroups') or ())

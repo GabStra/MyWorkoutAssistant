@@ -198,3 +198,20 @@ def test_connection_diagnostics_exclude_authorization_headers(tmp_path):
     payload = json.loads(Path(path).read_text(encoding='utf-8'))
     assert payload['request_info']['headers'] == {'content-type': 'application/json'}
     assert 'private-key' not in json.dumps(payload)
+
+
+@pytest.mark.parametrize('lower,upper,expected', [
+    (None, None, {}),
+    (0, None, {'preferredMinimum': 0, 'preferredMaximum': None}),
+    (3, 5, {'preferredMinimum': 3, 'preferredMaximum': 5}),
+    (None, 5, {'preferredMaximum': 5}),
+])
+def test_strict_volume_preference_placeholder_preserves_real_bounds(lower, upper, expected):
+    from test_workout_generator_planning_tools import planning_case
+    from workout_generator_pkg.planning_tools import workout_requirements_tool
+    schema = workout_requirements_tool(planning_case()[0])['function']['parameters']
+    bounds = {'minimum': 0, 'maximum': None}
+    raw = {'auditTargets': {'weeklyEffectiveSets': {'chest': {
+        **bounds, 'preferredMinimum': lower, 'preferredMaximum': upper}}}}
+    result = json.loads(api_client._normalize_strict_tool_arguments(json.dumps(raw), schema))
+    assert result['auditTargets']['weeklyEffectiveSets']['chest'] == {**bounds, **expected}

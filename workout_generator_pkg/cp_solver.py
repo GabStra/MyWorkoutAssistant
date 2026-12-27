@@ -26,7 +26,8 @@ def _rational(value):
 class SolverSession:
     """Reuse one weekly model while its rows only gain objective/dose locks."""
 
-    def __init__(self):
+    def __init__(self, *, stable_search=False):
+        self._workers = 1 if stable_search else 8
         self._model = None
         self._variables = []
         self._scales = []
@@ -219,7 +220,14 @@ class SolverSession:
         def new_solver(budget):
             solver = cp_model.CpSolver()
             solver.parameters.max_time_in_seconds = budget
-            solver.parameters.num_search_workers = 8
+            solver.parameters.num_search_workers = self._workers
+            # The single-worker menu search has no parallel LP portfolio.
+            # Include circuit cuts to tighten the workload and spread bounds.
+            if self._workers == 1 and (self._circuits or any(
+                    label[0] == 'split_direct_floor' for label, *_ in features if label)):
+                solver.parameters.linearization_level = 2
+                diagnostics['linearizationLevel'] = 2
+            diagnostics["searchWorkers"] = self._workers
             solver.parameters.random_seed = 0
             return solver
 

@@ -1196,7 +1196,8 @@ def selection_volume_conflicts(sessions, candidates, targets):
 
 def allocate_prepared_sets(sessions, candidates, requirements, existing=None, equipment=None, restriction_policy=None,
                            select_movements=False, source_working_set_budget=None, execution_definitions=None,
-                           semantic_selection=None):
+                           semantic_selection=None, *, menu_probe_familiar=None, menu_probe_required=(),
+                           menu_probe_model=False):
     """Allocate variable-session counts under a shared cap before prescriptions are locked."""
     from .joint_planning import _source_working_set_budget_identity
     try:
@@ -1342,6 +1343,38 @@ def allocate_prepared_sets(sessions, candidates, requirements, existing=None, eq
         for variable in variables:
             if any(definitions[slot['reference']]['id'] not in selected_ids for slot in variable['members']):
                 variable['upper'] = 0
+    if menu_probe_familiar is not None:
+        # Optional screening only. Never change committed membership or the final solve.
+        if not select_movements or existing or semantic_selection:
+            raise ValueError('Menu screening requires a fresh optional pool.')
+        refs = [v['members'][0]['reference'] for v in variables]
+        for muscle, bounds in targets.get('weeklyEffectiveSets', {}).items():
+            if (bounds.get('minimum') or 0) > 0:
+                direct = [candidates[ref]['creditsPerWorkingSet'].get(muscle, {}).get('direct', 0)
+                          for ref in refs]
+                roles = [rule for rule in requirements.get('requiredCoverage', [])
+                         if rule['key'] == muscle.replace('lowerBack', 'lower_back')]
+                minimum = max((rule.get('minimumWeeklySets', 1) for rule in roles), default=1)
+                features.append((('direct_carrier', muscle), minimum, math.inf, 0, direct))
+                if any(rule['scope'] == 'eachSession' or rule.get('minimumSessions') == len(sessions)
+                       for rule in roles):
+                    for day in range(len(sessions)):
+                        features.append((('direct_carrier', day, muscle), 1, math.inf, 0,
+                            [value if v['members'][0]['day'] == day else 0
+                             for value, v in zip(direct, variables)]))
+        # A complementary screen must actually use both patterns. This applies
+        # only to an advisory solve, never to the user's final constraints.
+        for required in menu_probe_required:
+            features.append((('menu_member', required), 1, math.inf, 0,
+                             [int(ref == required) for ref in refs]))
+        if menu_probe_model:
+            # Hand the exact same rows to the advisory scheduler. This is a
+            # model, never a feasibility receipt or authorization to commit.
+            return {'feasible': False, 'status': 'model_only', 'variables': variables, 'features': features}
+        # One fewer set dominates every possible history tie-break combined.
+        scale = 1 + sum(v['upper'] for v in variables)
+        for ref, variable in zip(refs, variables):
+            variable['objectiveCost'] = scale + int(ref not in menu_probe_familiar)
     hard_variables, hard_features = copy.deepcopy(variables), copy.deepcopy(features)
     candidate_variables = copy.deepcopy(variables)
     preference_details = (_prepared_selection_objectives(sessions, candidates, requirements, existing,
@@ -1378,8 +1411,11 @@ def allocate_prepared_sets(sessions, candidates, requirements, existing=None, eq
             status = 'optimal'
     else:
         status, counts = _milp_solve(variables, features, balance=not select_movements,
+            **({'timeout_seconds': 0.6} if menu_probe_familiar is not None else {}),
             preserve_current=not select_movements, presence_caps=presence_caps)
     if status not in ('optimal', 'feasible'):
+        if menu_probe_familiar is not None:
+            return {'feasible': False, 'status': status}
         return {'feasible': False, 'status': status,
                 'conflictingTargets': _conflicting_targets(hard_variables, hard_features) if status == 'infeasible' else [],
                 'instruction': ('The current candidate pool and approved count limits conflict. Supply qualifying movement alternatives; '
@@ -1418,6 +1454,8 @@ def allocate_prepared_sets(sessions, candidates, requirements, existing=None, eq
                         or indices != list(range(indices[0], indices[-1] + 1))):
                     for item in members:
                         item['superset'] = None
+    if menu_probe_familiar is not None:
+        return {'feasible': True, 'status': status, 'sessions': allocated}
     diagnostics = []
     rows, limits = [], []
     for _, minimum, maximum, intercept, coefficients in features[:diagnostic_feature_count]:

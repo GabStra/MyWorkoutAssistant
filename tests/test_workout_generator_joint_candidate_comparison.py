@@ -21,6 +21,7 @@ def _candidate(session_sets, *, errors=None, search_status='not_searched', durat
                 'id': f'EXERCISE_{index}',
                 'definition_id': (definition_ids[index] if definition_ids else definition_id),
                 'numWorkSets': count,
+                'superset': None,
                 'satisfiesCoverage': [],
             }],
         })
@@ -95,11 +96,10 @@ def test_session_exercise_balance_prefers_even_counts_and_counts_superset_member
     assert _joint_candidate_objective_costs(baseline, requirements, context)['session_exercise_balance'] == 2
 
 
-def test_session_set_balance_counts_physical_work_per_session_and_preserves_duration_priority():
-    import copy
+def test_session_set_balance_counts_physical_work_per_session_and_preserves_workload_priority():
     from workout_generator_pkg.joint_planning import _joint_candidate_objective_costs
 
-    requirements = _requirements(['duration_balance', 'session_set_balance'])
+    requirements = _requirements(['workload_economy', 'session_set_balance'])
     baseline = _candidate([6, 2])
     baseline['workouts'][0]['exercises'] = [
         {**baseline['workouts'][0]['exercises'][0], 'numWorkSets': 3, 'superset': 'PAIR'},
@@ -114,11 +114,10 @@ def test_session_set_balance_counts_physical_work_per_session_and_preserves_dura
     assert compared['objectiveCosts']['candidate']['session_set_balance'] == 0
     baseline['workouts'][0]['timesCompletedInAWeek'] = 2
     assert _joint_candidate_objective_costs(baseline, requirements, context)['session_set_balance'] == 4
-    slower = copy.deepcopy(candidate)
-    slower['audit']['workouts'][0]['estimatedSeconds'] += 60
-    compared = compare_audited_joint_candidates(candidate, slower, requirements=requirements, context=context)
+    heavier = _candidate([5, 5])
+    compared = compare_audited_joint_candidates(_candidate([6, 2]), heavier, requirements=requirements, context=context)
     assert compared['decision'] == 'retain_baseline'
-    assert compared['firstDifferingObjective'] == 'duration_balance'
+    assert compared['firstDifferingObjective'] == 'workload_economy'
 
 
 def test_distribution_cost_matches_joint_solver_formula_and_promotes_a_better_audited_plan():
@@ -140,10 +139,10 @@ def test_distribution_cost_matches_joint_solver_formula_and_promotes_a_better_au
     assert result['candidateSearchStatus'] == 'feasible'
 
 
-def test_unknown_higher_priority_demand_evidence_blocks_duration_promotion():
-    requirements = _requirements(['demand_distribution', 'duration_balance'])
-    baseline = _candidate([1, 1], durations=[300, 300])
-    candidate = _candidate([1, 1], durations=[300, 200])
+def test_unknown_higher_priority_demand_evidence_blocks_workload_promotion():
+    requirements = _requirements(['demand_distribution', 'workload_economy'])
+    baseline = _candidate([2, 2])
+    candidate = _candidate([1, 1])
 
     result = compare_audited_joint_candidates(
         baseline, candidate, requirements=requirements,
@@ -154,50 +153,52 @@ def test_unknown_higher_priority_demand_evidence_blocks_duration_promotion():
     assert result['comparisons'] == []
 
 
-def test_missing_higher_priority_setup_evidence_blocks_duration_promotion():
-    requirements = _requirements(['setup_economy', 'duration_economy'])
+def test_missing_higher_priority_setup_evidence_blocks_workload_promotion():
+    requirements = _requirements(['setup_economy', 'workload_economy'])
     result = compare_audited_joint_candidates(
-        _candidate([2, 2], durations=[300, 300]),
-        _candidate([2, 2], durations=[200, 200]),
+        _candidate([2, 2]),
+        _candidate([1, 1]),
         requirements=requirements, context=_context())
 
     assert result['decision'] == 'incomparable'
     assert result['reason'] == 'objective_evidence_unavailable:setup_economy'
-    assert result['executionEvaluation']['candidate']['weeklyEstimatedSeconds'] == 400
+    assert result['executionEvaluation']['candidate']['weeklyWorkingSets'] == 2
     assert result['executionEvaluation']['candidate']['weeklyKnownSetupChanges'] is None
 
 
 def test_complete_execution_facts_remain_visible_when_an_earlier_priority_rejects_candidate():
-    requirements = _requirements(['workload_economy', 'duration_economy'])
+    requirements = _requirements(['workload_economy', 'session_set_balance'])
     result = compare_audited_joint_candidates(
-        _candidate([2, 2], durations=[300, 300]),
-        _candidate([3, 3], durations=[200, 200]),
+        _candidate([3, 1]),
+        _candidate([3, 3]),
         requirements=requirements, context=_context())
 
     assert result['decision'] == 'retain_baseline'
     assert result['firstDifferingObjective'] == 'workload_economy'
     assert result['executionEvaluation']['baseline']['weeklyWorkingSets'] == 4
     assert result['executionEvaluation']['candidate']['weeklyWorkingSets'] == 6
-    assert result['objectiveCosts']['baseline']['duration_economy'] == 600
-    assert result['objectiveCosts']['candidate']['duration_economy'] == 400
+    assert result['objectiveCosts']['baseline']['session_set_balance'] == 2
+    assert result['objectiveCosts']['candidate']['session_set_balance'] == 0
 
 
-@pytest.mark.parametrize('candidate_seconds, decision, first_objective', [
-    (300, 'promote_candidate', 'setup_economy_resource_switches'),
-    (400, 'retain_baseline', 'duration_economy'),
+@pytest.mark.parametrize('candidate_sets, decision, first_objective', [
+    (4, 'promote_candidate', 'setup_economy_resource_switches'),
+    (5, 'retain_baseline', 'workload_economy'),
 ])
-def test_resource_switches_only_break_duration_ties_with_unknown_calibration(
-        candidate_seconds, decision, first_objective):
+def test_resource_switches_only_break_workload_ties_with_unknown_calibration(
+        candidate_sets, decision, first_objective):
     import copy
 
-    requirements = _requirements(['setup_economy', 'duration_economy'])
+    requirements = _requirements(['workload_economy', 'setup_economy'])
     baseline = _candidate([4])
     baseline['workouts'][0]['exercises'] = [{
         'definition_id': reference, 'numWorkSets': 1, 'superset': None,
         'requiresLoadCalibration': True, 'satisfiesCoverage': [],
     } for reference in ('A', 'B', 'C', 'D')]
     candidate = copy.deepcopy(baseline)
-    candidate['audit']['workouts'][0]['estimatedSeconds'] = candidate_seconds
+    candidate['workouts'][0]['exercises'][0]['numWorkSets'] += candidate_sets - 4
+    candidate['audit']['workouts'][0]['volume']['CHEST']['effective'] = candidate_sets
+    candidate['audit']['weeklyVolume']['CHEST']['effective'] = candidate_sets
     candidate['workouts'][0]['exercises'] = [candidate['workouts'][0]['exercises'][index]
         for index in (0, 2, 3, 1)]
     context = _context()
@@ -215,7 +216,10 @@ def test_resource_switches_only_break_duration_ties_with_unknown_calibration(
         result['objectiveCosts']['candidate']['setup_economy'])
     assert result['objectiveCosts']['baseline']['setup_economy_resource_switches'] == 2
     assert result['objectiveCosts']['candidate']['setup_economy_resource_switches'] == 1
-    assert result['setupTransitionEvidence']['status'] == 'not_compared_unknown_configuration'
+    evidence = result['setupTransitionEvidence']
+    assert evidence['status'] == 'compared_known_physical_requirements_with_unknown_dimensions_disclosed'
+    assert evidence['baselineUnknownEdges'] == 4
+    assert evidence['candidateUnknownEdges'] == candidate_sets
 
 
 def test_unmapped_demand_definition_ids_do_not_score_as_zero_exposure():
@@ -239,9 +243,9 @@ def test_unmapped_demand_definition_ids_do_not_score_as_zero_exposure():
     ('strict_lexicographic', 'promote_candidate'),
     ('explicit_tradeoffs', 'incomparable'),
 ])
-def test_public_comparison_distinguishes_time_switch_tradeoff_from_strict_priority(mode, decision):
+def test_public_comparison_distinguishes_workload_switch_tradeoff_from_strict_priority(mode, decision):
     import copy
-    requirements = _requirements(['setup_economy', 'duration_economy'])
+    requirements = _requirements(['workload_economy', 'setup_economy'])
     requirements['preferenceResolution'] = mode
     baseline = _candidate([4])
     items = [{'definition_id': reference, 'numWorkSets': 1, 'superset': None,
@@ -249,7 +253,9 @@ def test_public_comparison_distinguishes_time_switch_tradeoff_from_strict_priori
     baseline['workouts'][0]['exercises'] = [items[index] for index in (0, 2, 3, 1)]
     candidate = copy.deepcopy(baseline)
     candidate['workouts'][0]['exercises'] = copy.deepcopy(items)
-    candidate['audit']['workouts'][0]['estimatedSeconds'] = 270
+    baseline['workouts'][0]['exercises'][0]['numWorkSets'] = 2
+    baseline['audit']['workouts'][0]['volume']['CHEST']['effective'] = 5
+    baseline['audit']['weeklyVolume']['CHEST']['effective'] = 5
     context = _context()
     context['qualifiedRoleEvidence'] = {reference: [] for reference in ('A', 'B', 'C', 'D')}
     context['setupDefinitions'] = {reference: {'id': reference, 'exerciseType': 'WEIGHT',
@@ -261,7 +267,7 @@ def test_public_comparison_distinguishes_time_switch_tradeoff_from_strict_priori
     if mode == 'explicit_tradeoffs':
         tradeoff = result['programmingTradeoff']
         assert tradeoff['status'] == 'requires_programming_decision'
-        assert [item['objective'] for item in tradeoff['improved']] == ['duration_economy']
+        assert [item['objective'] for item in tradeoff['improved']] == ['workload_economy']
         assert [item['objective'] for item in tradeoff['worsened']] == ['setup_economy_resource_switches']
 
 
@@ -273,22 +279,22 @@ def test_public_comparison_distinguishes_time_switch_tradeoff_from_strict_priori
     ('explicit_tradeoffs', 'unknown_weekly_dose', 'retain_baseline'),
     ('strict_lexicographic', 'unknown_weekly_dose', 'incomparable'),
 ])
-def test_relocated_same_weekly_work_exposes_overlap_and_duration_tradeoff(mode, changed_work, decision):
+def test_relocated_same_weekly_work_exposes_overlap_and_set_balance_tradeoff(mode, changed_work, decision):
     import copy
 
-    requirements = _requirements(['execution_order', 'duration_balance'])
+    requirements = _requirements(['execution_order', 'session_set_balance'])
     requirements['preferenceResolution'] = mode
     requirements['orderingPreferences'] = {'protectionOrder': ['main_direct']}
-    baseline = _candidate([2, 1])
+    baseline = _candidate([2, 2])
     baseline['workouts'][0]['exercises'] = [
         {'definition_id': reference, 'numWorkSets': 1, 'superset': None, 'satisfiesCoverage': []}
         for reference in ('A', 'B')]
     baseline['workouts'][1]['exercises'] = [
-        {'definition_id': 'C', 'numWorkSets': 1, 'superset': None, 'satisfiesCoverage': []}]
+        {'definition_id': 'C', 'numWorkSets': 2, 'superset': None, 'satisfiesCoverage': []}]
     candidate = copy.deepcopy(baseline)
     candidate['workouts'][1]['exercises'].append(candidate['workouts'][0]['exercises'].pop())
-    candidate['audit']['workouts'][0]['estimatedSeconds'] = 200
-    candidate['audit']['workouts'][1]['estimatedSeconds'] = 400
+    candidate['audit']['workouts'][0]['volume']['CHEST']['effective'] = 1
+    candidate['audit']['workouts'][1]['volume']['CHEST']['effective'] = 3
     if changed_work == 'exercise_dose':
         candidate['workouts'][1]['exercises'][1]['definition_id'] = 'C'
     elif changed_work == 'unknown_weekly_dose':
@@ -308,7 +314,7 @@ def test_relocated_same_weekly_work_exposes_overlap_and_duration_tradeoff(mode, 
     assert result['objectiveCosts']['baseline']['ordering_main_direct_total'] == 1
     if mode == 'explicit_tradeoffs':
         tradeoff = result['programmingTradeoff']
-        assert [row['objective'] for row in tradeoff['worsened']] == ['duration_balance']
+        assert [row['objective'] for row in tradeoff['worsened']] == ['session_set_balance']
         if changed_work:
             assert not tradeoff['improved']
             assert all(not row['objective'].startswith('ordering_')
@@ -667,7 +673,7 @@ def test_nested_role_pool_cannot_cancel_lowering_the_containing_family_peak():
 
 def test_exercise_distribution_keeps_approved_order_without_balance_objectives():
     requirements = _requirements([
-        'demand_distribution', 'duration_balance', 'exercise_distribution', 'progression',
+        'demand_distribution', 'session_set_balance', 'exercise_distribution', 'progression',
     ])
     available = {name: True for name in requirements['objectiveOrder']}
 
@@ -676,7 +682,7 @@ def test_exercise_distribution_keeps_approved_order_without_balance_objectives()
 
 def test_development_internals_do_not_reorder_explicit_objective_order():
     requirements = _requirements([
-        'demand_distribution', 'duration_balance', 'development_emphasis', 'distribution',
+        'demand_distribution', 'session_set_balance', 'development_emphasis', 'distribution',
         'source_balance', 'exercise_distribution', 'development_exposure', 'progression',
     ])
     requirements['requiredCoverage'] = [{'key': 'LATERAL_DELT', 'intent': 'development'}]
@@ -689,7 +695,7 @@ def test_development_internals_do_not_reorder_explicit_objective_order():
 
     assert explicit == requirements['objectiveOrder']
     assert ordered == [
-        'demand_distribution', 'demand_colocation', 'duration_balance',
+        'demand_distribution', 'demand_colocation', 'session_set_balance',
         'development_emphasis', 'distribution', 'source_balance',
         'exercise_distribution', 'development_exposure', 'progression',
     ]
@@ -783,7 +789,7 @@ def test_single_qualified_definition_does_not_create_an_exercise_distribution_pe
 
 
 def test_variable_source_cap_does_not_count_approved_fixed_prefix():
-    requirements = _requirements(['duration_balance'])
+    requirements = _requirements(['session_set_balance'])
     requirements['requiredCoverage'] = [{'key': 'DEVELOPMENT', 'intent': 'development'}]
     baseline = _candidate([1, 1], durations=[300, 300])
     candidate = _candidate([1, 1], durations=[300, 300])
@@ -832,7 +838,7 @@ def test_no_development_cap_does_not_treat_source_budget_as_a_hard_quota():
 
 def test_role_concentration_cost_matches_shared_peak_and_can_resolve_a_tie():
     requirements = _requirements(['role_concentration'])
-    requirements['requiredCoverage'] = [{'key': 'LATERAL_DELT', 'intent': 'development'}]
+    requirements['requiredCoverage'] = [{'key': 'LATERAL_DELT', 'intent': 'development', 'scope': 'eachSession'}]
 
     def plan(role_counts):
         workouts = []
@@ -853,12 +859,12 @@ def test_role_concentration_cost_matches_shared_peak_and_can_resolve_a_tie():
             'errors': [],
             'targets': requirements['auditTargets'],
             'workouts': audit_days,
-            'weeklyVolume': {'CHEST': {'effective': 4}},
+            'weeklyVolume': {'CHEST': {'effective': 6}},
             'weeklyCoverageSets': {'LATERAL_DELT': sum(value[0] for value in role_counts)},
         }}
 
-    baseline = plan([(2, 0), (0, 2)])
-    candidate = plan([(1, 1), (1, 1)])
+    baseline = plan([(3, 0), (1, 2)])
+    candidate = plan([(2, 1), (2, 1)])
     context = _context()
     context['qualifiedRoleEvidence'] = {
         'LIBRARY_ROLE': ['LATERAL_DELT'], 'LIBRARY_OTHER': [],
@@ -880,7 +886,8 @@ def test_role_concentration_cost_matches_shared_peak_and_can_resolve_a_tie():
     ({'key': 'hip_dominant', 'intent': 'inclusion', 'scope': 'eachSession'}, False, False),
     ({'key': 'lateral_delt', 'intent': 'development', 'minimumSessions': 2}, False, False),
     ({'key': 'lateral_delt', 'intent': 'development', 'minimumSessions': 3}, False, True),
-    ({'key': 'abs', 'intent': 'development'}, False, True),
+    ({'key': 'abs', 'intent': 'development'}, False, False),
+    ({'key': 'abs', 'intent': 'development', 'scope': 'eachSession'}, False, True),
     ({'key': 'quads', 'intent': 'inclusion', 'scope': 'eachSession'}, True, True),
 ])
 def test_role_concentration_domain_preserves_targeted_muscles_without_expanding_inclusion_or_frequency(
@@ -909,7 +916,7 @@ def test_role_concentration_domain_preserves_targeted_muscles_without_expanding_
 
     context = _context()
     context['qualifiedRoleEvidence'] = {'ROLE': [rule['key']], 'OTHER': []}
-    result = compare_audited_joint_candidates(plan([2, 2, 2]), plan([3, 3, 0]),
+    result = compare_audited_joint_candidates(plan([2, 2, 2]), plan([3, 2, 1]),
         requirements=requirements, context=context)
 
     assert result['decision'] == 'retain_baseline'
@@ -925,33 +932,33 @@ def test_role_peak_sum_breaks_a_tie_left_by_an_immovable_role_peak():
     requirements = _requirements(['role_concentration'])
     requirements['auditTargets'] = {'weeklyEffectiveSets': {}}
     requirements['requiredCoverage'] = [
-        {'key': 'LOCKED', 'intent': 'development'},
-        {'key': 'PULL', 'intent': 'development'},
+        {'key': 'LOCKED', 'intent': 'development', 'scope': 'eachSession'},
+        {'key': 'PULL', 'intent': 'development', 'scope': 'eachSession'},
     ]
 
     def plan(pull_counts):
         workouts, audit_days = [], []
         for index, pull_count in enumerate(pull_counts):
             exercises = []
-            if index == 0:
-                exercises.append({'id': f'LOCK_{index}', 'definition_id': 'LIBRARY_LOCK',
-                    'numWorkSets': 8, 'satisfiesCoverage': ['LOCKED']})
+            locked = 9 if index == 0 else 1
+            exercises.append({'id': f'LOCK_{index}', 'definition_id': 'LIBRARY_LOCK',
+                'numWorkSets': locked, 'satisfiesCoverage': ['LOCKED']})
             if pull_count:
                 exercises.append({'id': f'PULL_{index}', 'definition_id': 'LIBRARY_PULL',
                     'numWorkSets': pull_count, 'satisfiesCoverage': ['PULL']})
             workouts.append({'name': f'Session {index}', 'timesCompletedInAWeek': 1,
                 'exercises': exercises})
             audit_days.append({'estimatedSeconds': 300,
-                'volume': {'CHEST': {'effective': 8 + pull_count}},
-                'coverageSets': {'LOCKED': 8 if index == 0 else 0, 'PULL': pull_count}})
+                'volume': {'CHEST': {'effective': locked + pull_count}},
+                'coverageSets': {'LOCKED': locked, 'PULL': pull_count}})
         return {'workouts': workouts, 'searchStatus': 'feasible', 'audit': {
             'errors': [], 'targets': requirements['auditTargets'], 'workouts': audit_days,
-            'weeklyVolume': {'CHEST': {'effective': 30}},
-            'weeklyCoverageSets': {'LOCKED': 8, 'PULL': 6},
+            'weeklyVolume': {'CHEST': {'effective': 20}},
+            'weeklyCoverageSets': {'LOCKED': 11, 'PULL': 9},
         }}
 
-    concentrated = plan([6, 0, 0])
-    spread = plan([2, 2, 2])
+    concentrated = plan([7, 1, 1])
+    spread = plan([3, 3, 3])
     context = _context()
     context['sourceWorkingSetBudget'] = None
     context['qualifiedRoleEvidence'] = {
@@ -985,14 +992,14 @@ def test_role_peak_sum_breaks_a_tie_left_by_an_immovable_role_peak():
     assert 'After preserving the worst role peak, the role-balance tie-break reduces the sum' in disclosure
 
 
-def test_candidate_comparison_prioritizes_role_concentration_before_faster_duration():
+def test_candidate_comparison_prioritizes_role_concentration_before_better_exercise_balance():
     requirements = _requirements([
         'workload_economy', 'role_concentration', 'movement_overlap',
-        'duration_economy', 'distribution',
+        'session_exercise_balance', 'distribution',
     ])
-    requirements['requiredCoverage'] = [{'key': 'PULL', 'intent': 'development'}]
+    requirements['requiredCoverage'] = [{'key': 'PULL', 'intent': 'development', 'scope': 'eachSession'}]
 
-    def plan(role_counts, durations):
+    def plan(role_counts):
         workouts, audit_days = [], []
         for index, (role_sets, other_sets) in enumerate(role_counts):
             exercises = []
@@ -1004,24 +1011,26 @@ def test_candidate_comparison_prioritizes_role_concentration_before_faster_durat
                     'numWorkSets': other_sets, 'satisfiesCoverage': []})
             workouts.append({'name': f'Session {index}', 'timesCompletedInAWeek': 1,
                 'exercises': exercises})
-            audit_days.append({'estimatedSeconds': durations[index],
+            audit_days.append({
                 'volume': {'CHEST': {'effective': role_sets + other_sets}},
                 'coverageSets': {'PULL': role_sets}})
         return {'workouts': workouts, 'searchStatus': 'feasible', 'audit': {
             'errors': [], 'targets': requirements['auditTargets'], 'workouts': audit_days,
-            'weeklyVolume': {'CHEST': {'effective': 4}},
+            'weeklyVolume': {'CHEST': {'effective': 6}},
             'weeklyCoverageSets': {'PULL': sum(role_sets for role_sets, _ in role_counts)},
         }}
 
-    baseline = plan([(1, 1), (1, 1)], [300, 300])
-    faster_but_concentrated = plan([(2, 0), (0, 2)], [200, 200])
+    baseline = plan([(2, 2), (2, 0)])
+    even_but_concentrated = plan([(3, 1), (1, 1)])
     context = _context()
     context['qualifiedRoleEvidence'] = {'LIBRARY_ROLE': ['PULL'], 'LIBRARY_OTHER': []}
 
-    result = compare_audited_joint_candidates(baseline, faster_but_concentrated,
+    result = compare_audited_joint_candidates(baseline, even_but_concentrated,
         requirements=requirements, context=context)
 
     assert result['decision'] == 'retain_baseline'
+    assert result['objectiveCosts']['baseline']['session_exercise_balance'] == 1
+    assert result['objectiveCosts']['candidate']['session_exercise_balance'] == 0
     assert result['firstDifferingObjective'] == 'role_concentration'
     assert result['comparisons'][-1] == {
         'objective': 'role_concentration', 'baselineCost': 0,

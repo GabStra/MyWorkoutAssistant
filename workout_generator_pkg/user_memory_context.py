@@ -5,7 +5,7 @@ import json
 import workout_user_memory as memory_store
 
 
-_PHYSICAL_KINDS = {'shared_station', 'setup_access'}
+_PHYSICAL_KINDS = {'shared_station', 'setup_access', 'straight_setup'}
 
 
 def memory_context(messages):
@@ -28,6 +28,9 @@ def _display_value(fact, equipment):
     value = fact['value']
     if fact['kind'] == 'shared_station':
         return [names.get(identifier, identifier) for identifier in value]
+    if fact['kind'] == 'straight_setup':
+        return {'exercise': names.get(value['definitionId'], value['definitionId']),
+                'afterExercise': names.get(value['afterDefinitionId'], value['afterDefinitionId'])}
     if fact['kind'] == 'setup_access':
         return {'independentExercises': [names.get(identifier, identifier)
                     for identifier in value['independentDefinitionIds']],
@@ -97,6 +100,8 @@ def _physical_ids(fact):
     value = fact['value']
     if fact['kind'] == 'shared_station':
         return set(value)
+    if fact['kind'] == 'straight_setup':
+        return set(memory_store.straight_setup_ids(value))
     return set(value['independentDefinitionIds']) | set(value['retainedResourceIds'])
 
 
@@ -176,7 +181,8 @@ def persist_reviewed_setup_facts(messages, result, equipment, *, root=None):
     for identifier in new_ids:
         decision = decisions.get(identifier, {})
         if decision.get('supersededBy') or not (
-                decision.get('confirmedSharedStation') or decision.get('confirmedSetupAccess')):
+                decision.get('confirmedSharedStation') or decision.get('confirmedSetupAccess')
+                or decision.get('confirmedStraightSetup')):
             continue
         references = decision.get('sourceReferences', [])
         cited = [sources[reference] for reference in references if reference in sources]
@@ -209,12 +215,16 @@ def persist_reviewed_setup_facts(messages, result, equipment, *, root=None):
         if source_context:
             source['context'] = source_context
         for field, kind in (('confirmedSharedStation', 'shared_station'),
-                            ('confirmedSetupAccess', 'setup_access')):
+                            ('confirmedSetupAccess', 'setup_access'),
+                            ('confirmedStraightSetup', 'straight_setup')):
             if not decision.get(field):
                 continue
             value = copy.deepcopy(decision[field])
-            resource_ids = value if kind == 'shared_station' else value['retainedResourceIds']
-            definition_ids = () if kind == 'shared_station' else value['independentDefinitionIds']
+            if kind == 'straight_setup':
+                resource_ids, definition_ids = (), memory_store.straight_setup_ids(value)
+            else:
+                resource_ids = value if kind == 'shared_station' else value['retainedResourceIds']
+                definition_ids = () if kind == 'shared_station' else value['independentDefinitionIds']
             scope = memory_store.capture_scope(equipment, resource_ids, definition_ids)
             pending.append({'kind': kind, 'value': value, 'source': source, 'scope': scope,
                 'references': references})

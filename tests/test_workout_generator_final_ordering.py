@@ -7,7 +7,8 @@ from workout_generator_pkg import joint_planning as joint, programming_guideline
 
 
 @pytest.mark.parametrize('preserve_placement', [False, True])
-@pytest.mark.parametrize('balance_metric', ['duration_balance', 'session_exercise_balance', 'session_set_balance'])
+@pytest.mark.parametrize('balance_metric', ['session_heavy_set_balance', 'session_heavy_exercise_balance',
+    'session_exercise_balance', 'session_set_balance'])
 @pytest.mark.parametrize('grouped', [False, True])
 def test_final_execution_balances_weekly_work_before_freezing_session_counts(preserve_placement, balance_metric, grouped):
     from test_workout_generator_joint_prescriptions import prescription_case
@@ -16,7 +17,6 @@ def test_final_execution_balances_weekly_work_before_freezing_session_counts(pre
     equipment, requirements, menu = prescription_case()
     requirements.update(sessionsPerWeek=2,
         objectiveOrder=['workload_economy', balance_metric, 'execution_order'],
-        durationBalanceToleranceSeconds=60,
         requiredCoverage=[{'key': 'press', 'scope': 'eachSession', 'description': 'Press work'}],
         executionRules=[{'kind': 'workSets', 'coverageKey': None, 'minimumSets': 2, 'maximumSets': 2}],
         orderingPreferences={'phaseOrder': [], 'protectionOrder': ['adjacent_direct']})
@@ -25,11 +25,10 @@ def test_final_execution_balances_weekly_work_before_freezing_session_counts(pre
         requirements['objectiveTiers'] = [[{'metric': balance_metric, 'target': 0, 'scale': 1}]]
     requirements['auditTargets']['weeklyEffectiveSets'] = {'chest': {'minimum': 8, 'maximum': 8}}
     requirements['auditTargets']['perSessionEffectiveSets'] = {}
-    requirements['auditTargets']['maximumSessionSeconds'] = 5000
     menu = menu[:2]
     for index in (1, 2):
         definition = copy.deepcopy(equipment['exerciseDefinitions'][0])
-        definition.update(id=f'accessory-{index}', name=f'Accessory {index}')
+        definition.update(id=f'accessory-{index}', name=f'Accessory {index}', exerciseCategory='HEAVY_COMPOUND')
         equipment['exerciseDefinitions'].append(definition)
     for day in menu:
         day['exercises'][0].update(numWorkSets=2, definition_id='LIBRARY_2', satisfiesCoverage=['press'])
@@ -43,7 +42,7 @@ def test_final_execution_balances_weekly_work_before_freezing_session_counts(pre
     seed = joint._solve_prescribed_week(menu, requirements, equipment,
         _fixed_session_work=selected, search_deadline=time.monotonic() + 10)
     assert seed['feasible'], seed
-    assert joint._needs_session_rebalancing(seed, requirements)
+    assert joint._needs_session_rebalancing(seed, requirements, equipment=equipment)
     context = {'restrictionPolicy': {}, 'libraryFingerprint': library_fingerprint(equipment),
         'historyFingerprint': None, 'sourceWorkingSetBudget': None,
         'qualifiedRoleEvidence': {ref: ['press'] for ref in definitions},
@@ -55,25 +54,28 @@ def test_final_execution_balances_weekly_work_before_freezing_session_counts(pre
     assert not result['audit']['errors']
     assert joint._selected_weekly_work(result['sessions'], definitions) == joint._selected_weekly_work(seed['sessions'], definitions)
     assert result['audit']['weeklyVolume'] == seed['audit']['weeklyVolume']
-    if balance_metric in ('session_exercise_balance', 'session_set_balance'):
-        counts = [sum(item['numWorkSets'] for item in day['exercises'])
-            if balance_metric == 'session_set_balance' else len(day['exercises']) for day in result['sessions']]
-        stage_name = 'goal_tier_0_total' if grouped else balance_metric
-        stage = next(stage for stage in result['objectiveProgress'] if stage['goal'] == stage_name)
-        native = joint._joint_candidate_objective_costs(
-            {'workouts': result['sessions'], 'audit': result['audit']}, requirements, context)
-        assert stage['value'] == native[balance_metric] == max(counts) - min(counts)
-        assert stage['value'] == native[stage_name]
-        if not preserve_placement:
-            assert stage['weeklyDosesLocked']
-        priority = next(row for row in result['priorityExecution']['approvedPriorities']
-            if row['priority'] == balance_metric)
-        assert priority['owner'] == 'joint_solver'
+    counts = []
+    for day in result['sessions']:
+        items = [item for item in day['exercises'] if not balance_metric.startswith('session_heavy_')
+            or definitions[item['definition_id']]['exerciseCategory'] == 'HEAVY_COMPOUND']
+        counts.append(sum(item['numWorkSets'] for item in items)
+            if balance_metric.endswith('set_balance') else len(items))
+    stage_name = 'goal_tier_0_total' if grouped else balance_metric
+    stage = next(stage for stage in result['objectiveProgress'] if stage['goal'] == stage_name)
+    native = joint._joint_candidate_objective_costs(
+        {'workouts': result['sessions'], 'audit': result['audit']}, requirements, context)
+    assert stage['value'] == native[balance_metric] == max(counts) - min(counts)
+    assert stage['value'] == native[stage_name]
+    if not preserve_placement:
+        assert stage['weeklyDosesLocked']
+    priority = next(row for row in result['priorityExecution']['approvedPriorities']
+        if row['priority'] == balance_metric)
+    assert priority['owner'] == 'joint_solver'
     if preserve_placement:
         assert joint._selected_session_work(result['sessions'], definitions) == selected
-        assert joint._needs_session_rebalancing(result, requirements)
+        assert joint._needs_session_rebalancing(result, requirements, equipment=equipment)
     else:
-        assert not joint._needs_session_rebalancing(result, requirements)
+        assert not joint._needs_session_rebalancing(result, requirements, equipment=equipment)
         assert sorted(day['workingSets'] for day in result['audit']['workouts']) == [4, 4]
 
 
@@ -276,18 +278,28 @@ def test_qualified_family_profiles_stay_stable_when_selected_options_expose_subs
     assert score(profiles) == 2
 
 
-def test_prefix_duration_bounds_include_exact_warmup_offset_and_terminal_recovery():
+def test_unavailable_duration_cap_cannot_be_ignored_during_selection():
+    from test_workout_generator_joint_prescriptions import two_recipe_order_case
+
+    equipment, requirements, sessions = two_recipe_order_case()
+    requirements['auditTargets']['maximumSessionSeconds'] = 5000
+    seed = joint._solve_prescribed_week(sessions, requirements, equipment, _selection_only=True)
+    assert not seed['feasible'] and seed['status'] == 'invalid_options'
+    assert any('maximumSessionSeconds' in option['message'] for option in seed['rejectedOptions'])
+
+
+def test_prefix_workload_bounds_preserve_work_and_terminal_recovery():
     from test_workout_generator_joint_prescriptions import two_recipe_order_case
     from workout_generator_pkg.planning_tools import library_fingerprint
 
     equipment, requirements, sessions = two_recipe_order_case()
-    requirements.update(objectiveOrder=['duration_economy', 'execution_order'],
+    requirements.update(objectiveOrder=['workload_economy', 'execution_order'],
         orderingPreferences={'phaseOrder': [], 'protectionOrder': ['adjacent_direct']},
         executionRules=[])
     seed = joint._solve_prescribed_week(sessions, requirements, equipment,
         _selection_only=True, search_deadline=time.monotonic() + 10)
     assert seed['feasible'], seed
-    assert seed['_selectionPrefixBounds']['duration_economy'] == seed['audit']['workouts'][0]['estimatedSeconds']
+    assert seed['_selectionPrefixBounds']['workload_economy'] == seed['audit']['weeklyWorkingSets'] == 10
     # Explicit boundary recovery uses the coupled circuit, including its final-block discount.
     requirements['executionRules'] = [{'kind': 'rest', 'coverageKey': None, 'context': 'exerciseTransition',
         'minimumSeconds': 60, 'maximumSeconds': 60}]
@@ -306,5 +318,6 @@ def test_prefix_duration_bounds_include_exact_warmup_offset_and_terminal_recover
     result = joint._polish_selected_execution(seed, sessions, requirements, equipment,
         search_deadline=time.monotonic() + 10, context=context)
     assert result['finalOrdering']['status'] == 'completed', result['finalOrdering']
-    assert result['audit']['workouts'][0]['estimatedSeconds'] <= seed['audit']['workouts'][0]['estimatedSeconds']
+    assert result['audit']['weeklyWorkingSets'] == seed['audit']['weeklyWorkingSets'] == 10
+    assert [item['restAfterExerciseSeconds'] for item in result['sessions'][0]['exercises']] == rests
     assert not result['audit']['errors']

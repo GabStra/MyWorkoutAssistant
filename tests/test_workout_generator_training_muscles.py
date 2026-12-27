@@ -319,3 +319,44 @@ def test_credit_coupling_unknown_credit_does_not_produce_a_bound(credit):
 
     assert result['status'] == 'unproven'
     assert result['profileLowerBounds'] == []
+
+
+def test_reviewed_pushup_corrects_legacy_bracing_and_assistance_across_planning_and_export():
+    import copy
+    from workout_generator_pkg.recipe_contracts import apply_reviewed_exercise_annotations
+    from workout_generator_pkg.exercise_library_tools import get_exercise_candidates
+    from workout_generator_pkg.domain_ops import apply_exercise_library_schema_v2
+    from workout_generator_pkg.library_profiles import binding, FIELDS
+
+    gear, _, stored, draft = planning_case()
+    original = gear['exerciseDefinitions'][0]
+    original.update(id='629287dc-15fb-3e58-b197-b6d4a73e58ff',
+        muscleGroups=['FRONT_CHEST', 'BACK_TRICEPS', 'FRONT_DELTOIDS'],
+        secondaryMuscleGroups=['FRONT_ABS', 'FRONT_QUADRICEPS', 'FRONT_FOREARM', 'BACK_UPPER_BACK'])
+    original['planningProfile'] = dict(version=1, binding=binding(original, {}), review='independent_pass',
+        inferred={'focus': ['chest', 'shoulders', 'triceps']}, unresolved=sorted(FIELDS - {'focus'}))
+    saved = copy.deepcopy(gear)
+    loaded = apply_reviewed_exercise_annotations(gear)
+    assert gear == saved and apply_reviewed_exercise_annotations(loaded) == loaded
+    corrected = loaded['exerciseDefinitions'][0]
+    assert 'focus' not in corrected['planningProfile']['inferred']
+    expected = {'chest': {'direct': 1, 'indirect': 0},
+                'shoulders': {'direct': 0, 'indirect': 0.5}, 'triceps': {'direct': 0, 'indirect': 0.5}}
+    assert muscle_credits_per_set(original) == muscle_credits_per_set(corrected) == expected
+    assert get_exercise_candidates({'definition_ids': ['LIBRARY_0']}, loaded)['exercises'][0]['creditsPerWorkingSet'] == expected
+    result = audit_workout_plan(draft, loaded, capability_requirement_messages(stored, loaded))
+    assert result['passed'], result['errors']
+    volume = result['audit']['weeklyVolume']
+    assert volume['chest']['effective'] == 5
+    assert volume['triceps']['effective'] == volume['shoulders']['effective'] == 2.5
+    assert not any(volume.get(m, {}).get('effective') for m in ('back', 'quads', 'forearms', 'abs'))
+    package = {'workouts': [{'workoutComponents': [dict(result['planIndex']['exercises'][0], type='Exercise', sets=[])]}]}
+    apply_exercise_library_schema_v2(package, loaded['exerciseDefinitions'])
+    for item in (package['exerciseDefinitions'][0], package['workouts'][0]['workoutComponents'][0]):
+        assert item['muscleGroups'] == ['FRONT_CHEST']
+        assert item['trainingMuscles'] == {'primary': ['chest'], 'secondary': ['shoulders', 'triceps']}
+    assert 'back' in muscle_credits_per_set({**original, 'id': 'unrelated'})
+    assert 'back' in muscle_credits_per_set({**original, 'muscleGroups': ['FRONT_CHEST']})
+    original['equipmentId'] = 'another-setup'
+    with pytest.raises(ValueError, match='Stale planning profile'):
+        apply_reviewed_exercise_annotations(gear)

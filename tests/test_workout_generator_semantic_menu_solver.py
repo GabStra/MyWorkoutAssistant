@@ -102,3 +102,17 @@ def test_semantic_audit_rejects_changed_fixed_prescriptions():
     report = {'issues': [], 'errors': []}
     audit_semantic_selection(report, package, selection, equipment)
     assert report['errors'][0]['code'] == 'semantic_fixed_prefix_changed'
+
+
+@pytest.mark.parametrize('prescribed,expected', [(150, 150), (180, 90)])
+def test_balanced_menu_preserves_valid_rest_and_recovers_out_of_bounds_rest(prescribed, expected):
+    equipment, requirements, sessions = choice_case()
+    requirements['objectiveOrder'] = ['workload_economy']
+    requirements['executionRules'].append(dict(kind='rest', context='straightSets', coverageKey=None,
+                                              minimumSeconds=90, maximumSeconds=150))
+    for item in sessions[0]['exercises']:
+        item['restBetweenSetsSeconds'] = prescribed
+    result = joint.solve_prescribed_week(sessions, requirements, equipment,
+        semantic_selection={'mode': 'selected_menu', 'definitionIds': ['press']})
+    assert result['feasible'], result
+    assert {item['restBetweenSetsSeconds'] for day in result['sessions'] for item in day['exercises']} == {expected}

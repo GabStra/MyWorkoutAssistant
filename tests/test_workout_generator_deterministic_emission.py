@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from workout_generator_pkg import cli
@@ -266,7 +268,8 @@ def test_explicit_general_warmup_requires_available_library_binding(failure):
     equipment['equipments'] = [{'id': definition['equipmentId'], 'name': 'Bike', 'type': 'CARDIO_MACHINE'}]
     equipment['exerciseDefinitions'].append(definition)
     selection = workout_requirements_tool(equipment)['function']['parameters']['properties']['generalWarmupDefinitionId']
-    assert selection['oneOf'] == [{'const': definition['id'], 'title': definition['name']}]
+    assert selection['enum'] == [definition['id']]
+    assert json.dumps({definition['id']: definition['name']}) in selection['description']
     requirements.update(generalWarmupSeconds=300, generalWarmupDefinitionId=definition['id'])
     if failure == 'missing':
         requirements.pop('generalWarmupDefinitionId')

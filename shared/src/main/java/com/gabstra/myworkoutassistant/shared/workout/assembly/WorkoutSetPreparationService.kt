@@ -109,7 +109,6 @@ class WorkoutSetPreparationService {
                     exercise = exercise,
                     priorExercises = priorExercises,
                     initialSetup = emptyList(),
-                    maxWarmups = 3,
                     additionalWorkWeights = additionalWorkWeights,
                 )
             } else {
@@ -120,13 +119,13 @@ class WorkoutSetPreparationService {
                     exercise = exercise,
                     priorExercises = priorExercises,
                     equipment = equipment,
-                    maxWarmups = 3,
                 )
             }
 
-            warmups.forEach { (total, reps) ->
+            warmups.forEachIndexed { index, (total, reps) ->
                 exerciseAllSets.add(makeWarmupSet(UUID.randomUUID(), total, reps))
-                exerciseAllSets.add(RestSet(UUID.randomUUID(), 60))
+                val rest = WarmupPlanner.restSeconds(total, workWeightTotal, workReps, index == warmups.lastIndex)
+                exerciseAllSets.add(RestSet(UUID.randomUUID(), rest))
             }
 
             exerciseAllSets.addAll(exerciseSets)

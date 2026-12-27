@@ -48,7 +48,7 @@ def _reviewed_exercise_annotations_by_definition():
     for definition_id, annotation in by_definition.items():
         UUID(definition_id)
         if not isinstance(annotation, dict) or set(annotation) - {
-                'exerciseFamilyId', 'source', 'basis', 'anatomy', 'programmingDemands', 'execution'}:
+                'exerciseFamilyId', 'source', 'basis', 'anatomy', 'programmingDemands', 'execution', 'muscleRoleCorrection'}:
             raise ValueError(f'Invalid reviewed exercise annotation for {definition_id}.')
         family_keys = {'exerciseFamilyId', 'source', 'basis'}
         present_family_keys = family_keys & set(annotation)
@@ -59,6 +59,20 @@ def _reviewed_exercise_annotations_by_definition():
             if (not isinstance(annotation['source'], str) or not annotation['source'].startswith('https://')
                     or not isinstance(annotation['basis'], str) or not annotation['basis'].strip()):
                 raise ValueError(f'Invalid reviewed exercise family evidence for {definition_id}.')
+
+        if 'muscleRoleCorrection' in annotation:
+            from .muscle_roles import AGGREGATE_MUSCLE_TAGS
+            correction = annotation['muscleRoleCorrection']
+            fields = ('originalPrimary', 'originalSecondary', 'primary', 'secondary')
+            tags = set().union(*AGGREGATE_MUSCLE_TAGS.values())
+            if (not present_family_keys or not isinstance(correction, dict)
+                    or set(correction) != {*fields, 'exerciseType', 'basis'}
+                    or correction['exerciseType'] not in ('WEIGHT', 'BODY_WEIGHT')
+                    or not isinstance(correction['basis'], str) or not correction['basis'].strip()
+                    or any(not isinstance(correction[k], list) or not all(isinstance(t, str) and t in tags for t in correction[k])
+                           or len(set(correction[k])) != len(correction[k]) for k in fields)
+                    or not correction['primary'] or set(correction['primary']) & set(correction['secondary'])):
+                raise ValueError(f'Invalid reviewed muscle correction for {definition_id}.')
 
         anatomy = annotation.get('anatomy')
         if anatomy is not None:
@@ -142,7 +156,9 @@ def canonical_qualified_roles(definition, proposed_roles, supported_roles):
     """Keep supported semantic claims and derive regional roles from reviewed primary anatomy."""
     supported_roles = set(supported_roles or ())
     roles = set(proposed_roles or ()) & supported_roles
-    credits = muscle_credits_per_set(definition)
+    # Regional qualification uses the reviewed ID below. Do not consume
+    # unrelated inline anatomy when no aggregate role was requested.
+    credits = muscle_credits_per_set(definition) if supported_roles & CODE_OWNED_DIRECT_COVERAGE_ROLES else {}
     muscle_role_keys = {name.replace('lowerBack', 'lower_back'): name for name in MUSCLE_LABELS
                         if name not in REGIONAL_MUSCLE_LABELS}
     for role, muscle in muscle_role_keys.items():
@@ -210,8 +226,29 @@ def apply_reviewed_exercise_annotations(payload):
                 'basis': annotation['basis'],
             }
     for definition in definitions:
+        correction = reviewed_muscle_correction(definition)
         project_training_muscles(definition)
+        if correction and 'planningProfile' in definition:
+            # The original binding was checked before applying reviewed evidence.
+            # Discard stale focus hints instead of certifying a new inference.
+            from .library_profiles import binding, muscle_participation
+            profile = definition['planningProfile']
+            profile['binding'] = binding(definition, inventory)
+            profile.setdefault('derived', {})['muscles'] = muscle_participation(definition)
+            if profile['inferred'].pop('focus', None) is not None:
+                profile['unresolved'] = sorted(set(profile['unresolved']) | {'focus'})
+            validate_profile(profile, definition, inventory)
     return result
+
+
+def reviewed_muscle_correction(definition):
+    # Apply reviewed corrections only to the exact historical role set, never by name.
+    identifier = definition.get('exerciseDefinitionId') or definition.get('libraryDefinitionId') or definition.get('id')
+    correction = _reviewed_exercise_annotations_by_definition().get(identifier, {}).get('muscleRoleCorrection')
+    if (correction and definition.get('exerciseType') == correction['exerciseType']
+            and set(definition.get('muscleGroups') or ()) == set(correction['originalPrimary'])
+            and set(definition.get('secondaryMuscleGroups') or ()) == set(correction['originalSecondary'])):
+        return correction
 
 
 def reviewed_execution_properties(equipment, references=None):

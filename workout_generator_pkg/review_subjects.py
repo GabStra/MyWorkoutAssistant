@@ -86,6 +86,121 @@ def superset_access_facts(context):
     return facts
 
 
+def requires_straight_clearance(previous, current):
+    """Reuse of a shared accessory across different implements and station footprints."""
+    before = set(previous.get('requiredAccessoryEquipmentIds') or ())
+    after = set(current.get('requiredAccessoryEquipmentIds') or ())
+    return bool(previous.get('equipmentId') and current.get('equipmentId')
+                and previous['equipmentId'] != current['equipmentId']
+                and before & after and before != after)
+
+
+def _straight_occurrences(context):
+    """Retain the immediate predecessor and last use of each accessory in the emitted workout."""
+    draft = context.get('draft', {})
+    definitions = draft.get('libraryDefinitions', {})
+    by_id = {item['id']: (f'EXERCISE_{i}', definitions.get(item['libraryDefinitionId'], {}))
+             for i, item in enumerate(draft.get('exercises', []))}
+    for day_index, day in enumerate(context.get('finalArtifact', {}).get('workouts', [])):
+        last_use = {}
+        previous = None
+        for index, component in enumerate(day.get('components', [])):
+            if component.get('type') == 'Rest':
+                continue
+            if component.get('type') != 'Exercise' or component.get('id') not in by_id:
+                # A non-straight predecessor is not a session opening.
+                previous = False
+                last_use.clear()
+                continue
+            ref, definition = by_id[component['id']]
+            resources = sorted(set(definition.get('requiredAccessoryEquipmentIds') or ()))
+            prior_uses = dict.fromkeys(last_use[key] for key in resources if key in last_use)
+            changes = [by_id[prior] for prior in prior_uses
+                       if requires_straight_clearance(by_id[prior][1], definition)]
+            path = f'/finalArtifact/workouts/{day_index}/components/{index}'
+            yield ref, definition, previous, changes, path
+            previous = (ref, definition)
+            for key in resources:
+                last_use[key] = component['id']
+
+
+def _straight_binding_paths(context, definition, previous, changes):
+    """A later unrelated exercise cannot certify clearance for the shared station."""
+    bindings = context.get('straightSetupBindings', [])
+    if not bindings or previous is False:
+        return []
+    predecessors = [previous[1]['id'] if previous else None, *(before['id'] for _, before in changes)]
+    paths = []
+    for identifier in dict.fromkeys(predecessors):
+        match = next((i for i, row in enumerate(bindings)
+            if row['sourceReferences'] and row['definitionId'] == definition['id']
+            and row['afterDefinitionId'] == identifier), None)
+        if match is None:
+            return []
+        paths.append(f'/straightSetupBindings/{match}')
+    return paths
+
+
+def unresolved_straight_transitions(context, findings):
+    covered = [set(item.get('subjectExerciseRefs', [])) for item in findings
+               if item.get('reviewJudgment') == 'setup_floor_clearance_uncertainty'
+               and item.get('severity') == 'blocking' and item.get('action') == 'clarify']
+    for ref, definition, previous, changes, _ in _straight_occurrences(context):
+        if not changes or _straight_binding_paths(context, definition, previous, changes):
+            continue
+        for prior, _ in changes:
+            if not any({prior, ref} <= group for group in covered):
+                yield list(dict.fromkeys([prior, previous[0], ref]))
+
+
+def session_layout_only(context, exercise_refs, evidence_paths):
+    """Distinguish a missing room map from a specific clearance requirement."""
+    if (not context.get('layoutReview') or len(set(exercise_refs)) < 2
+            or context.get('resolvedDecisions') or context.get('straightSetupBindings')
+            or any(context.get('restrictionPolicy', {}).values())):
+        return False
+    selected = set(exercise_refs)
+    by_id = {item['id']: f'EXERCISE_{i}' for i, item in enumerate(context['draft']['exercises'])}
+    sessions = context.get('programmingSummary', {}).get('sessions', [])
+    for index, day in enumerate(context.get('finalArtifact', {}).get('workouts', [])):
+        blocks = [c for c in day.get('components', []) if c.get('type') != 'Rest']
+        if not selected <= {by_id.get(c.get('id')) for c in blocks}:
+            continue
+        if index >= len(sessions) or any(c.get('type') != 'Exercise' or c.get('exerciseType') != 'WEIGHT'
+                or not c.get('equipmentId') for c in blocks):
+            return False
+        setup = sessions[index].get('setupEvidence', {})
+        if (setup.get('resourceIdentityComplete') is not True or setup.get('physicalRequiredChanges') != 0
+                or setup.get('sharedResourceRoleRestores') != 0 or setup.get('supersetGroupCount') != 0
+                or setup.get('resourceReferenceReturnCount') != 0):
+            return False
+        if any(set(pair) & selected for pair in unresolved_straight_transitions(context, [])):
+            return False
+        # A specific movement, setup, source or decision citation must retain
+        # its own review. Broad inventory and session summaries cannot show
+        # that the implements must stay in place between straight sets.
+        session_paths = {f'/finalArtifact/workouts/{index}', f'/programmingSummary/sessions/{index}'}
+        return bool(session_paths.intersection(evidence_paths)
+                    and set(evidence_paths) <= session_paths | {'/equipment', '/restrictionPolicy'})
+    return False
+
+
+def confirmed_straight_clearance(context, exercise_refs):
+    """Match every cited occurrence against its predecessor and changed accessory setups."""
+    if not context.get('straightSetupBindings') or not exercise_refs:
+        return []
+    selected = set(exercise_refs)
+    paths = []
+    for ref, definition, previous, changes, path in _straight_occurrences(context):
+        if ref in selected:
+            evidence = _straight_binding_paths(context, definition, previous, changes)
+            if not evidence:
+                return []
+            selected.remove(ref)
+            paths.extend([path, *evidence])
+    return [] if selected else paths
+
+
 def confirmed_superset_access(context, exercise_refs, *, simultaneous_only=False):
     selected = set(exercise_refs)
     facts = [fact for fact in superset_access_facts(context) if selected.intersection(fact['exerciseRefs'])]
@@ -273,6 +388,12 @@ def render_review_judgment(concern, judgment, subjects, execution_facts=None, *,
     return message, message + ' Code-owned exposure: ' + '; '.join(rows)
 
 
+def material_recovery_tradeoff(finding):
+    return (finding.get('basis') == 'material_uncertainty'
+            and finding.get('reviewConcern') == 'fatigue_recovery'
+            and finding.get('reviewJudgment') in ('concentration_tradeoff', 'overlap_tradeoff'))
+
+
 def validate_review_judgments(review):
     """Apply the same disposition semantics to live, cached and planner-consumed reviews."""
     groups = {index: group for group in review.get('assessment', {}).get('groups', [])
@@ -293,9 +414,69 @@ def validate_review_judgments(review):
             raise ValueError('A qualitative repair needs an executable outcome or human adjudication.')
 
 
+def advisory_evidence(finding, context):
+    """Compile factual advisory prose from emitted blocks and audited muscle credits."""
+    judgment = finding.get('reviewJudgment')
+    if finding.get('action') != 'advisory' or judgment not in (
+            'concentration_tradeoff', 'overlap_tradeoff', 'setup_floor_clearance_uncertainty',
+            'setup_simultaneous_access_uncertainty'):
+        return None
+    draft = context['draft']
+    definitions = draft.get('libraryDefinitions', {})
+    by_id = {e['id']: {**definitions.get(e['libraryDefinitionId'], {}), **e} for e in draft['exercises']}
+    selected = {draft['exercises'][int(ref.split('_')[-1])]['id'] for ref in finding['subjectExerciseRefs']}
+    audit = context.get('audit', {})
+    targets = context.get('requirements', {}).get('auditTargets', {}).get('weeklyEffectiveSets', {})
+    muscles = {m for day in audit.get('workouts', []) for c in day.get('contributions', [])
+               if c.get('exerciseId') in selected for m, credit in c.get('credits', {}).items()
+               if credit.get('direct') and m in targets}
+    facts = [JUDGMENTS[judgment]]
+    if judgment in ('concentration_tradeoff', 'overlap_tradeoff'):
+        for muscle in sorted(muscles):
+            distribution = [day.get('volume', {}).get(muscle, {}).get('direct') for day in audit['workouts']]
+            if distribution and None not in distribution:
+                facts.append(f"{muscle.capitalize()} direct sets in session order are "
+                             + ', '.join(map(str, distribution)) + '.')
+    for day in context['finalArtifact']['workouts']:
+        previous = None
+        for block in day.get('components', []):
+            if block.get('type') not in ('Exercise', 'Superset'):
+                continue
+            grouped = block['type'] == 'Superset'
+            members = block['exercises'] if grouped else [block]
+            names = [by_id[m['id']].get('name', m['id']) for m in members if m.get('id') in by_id]
+            if not names:
+                continue
+            label = ' + '.join(names)
+            if any(m.get('id') in selected for m in members):
+                position = 'opens the session' if previous is None else 'follows ' + previous
+                facts.append(f"In {day['name']}, {label} {position}.")
+            previous = label
+    if judgment.startswith('setup_'):
+        for day in finding['executionFacts']:
+            gear = [e['name'] for e in day['primaryEquipment']]
+            if gear:
+                facts.append(f"{day['session']} uses " + ', '.join(gear) + '.')
+    return ' '.join(facts)
+
+
+def ground_advisories(review, context):
+    """Keep verbatim reviewer observations separate from actionable facts and repair decisions."""
+    comments = []
+    for index, finding in enumerate(review['findings']):
+        rationale = advisory_evidence(finding, context)
+        if rationale is not None:
+            comments.append(dict(findingIndex=index, text=finding['qualitativeRationale']))
+            finding['qualitativeRationale'] = rationale
+    if comments:
+        review['unverifiedReviewerComments'] = comments
+
+
 def validate_review_subjects(review, context):
     """Recheck cached/exported finding premises against the current reviewed artifact."""
     validate_review_judgments(review)
+    if any(unresolved_straight_transitions(context, review.get('findings', []))):
+        raise ValueError('Missing clearance review for an unconfirmed shared accessory transition.')
     if not review.get('findings'):
         return
     catalog = review_subject_catalog(context)
@@ -304,6 +485,9 @@ def validate_review_subjects(review, context):
         if (finding.get('reviewJudgment') == 'setup_simultaneous_access_uncertainty'
                 and not superset_access_applies(context, refs)):
             raise ValueError('Simultaneous access uncertainty requires a subject in an emitted superset.')
+        if (finding.get('reviewJudgment') == 'setup_floor_clearance_uncertainty'
+                and confirmed_straight_clearance(context, refs)):
+            raise ValueError('Confirmed straight-set clearance cannot be reopened as a missing floor fact.')
         if finding.get('reviewJudgment') in ACCESS_JUDGMENTS and confirmed_superset_access(context, refs,
                 simultaneous_only=finding['reviewJudgment'] == 'setup_simultaneous_access_uncertainty'):
             raise ValueError('Confirmed simultaneous access cannot be reopened as a missing setup fact.')
@@ -318,6 +502,10 @@ def validate_review_subjects(review, context):
         execution_facts = compile_review_execution_facts(refs, context)
         if finding.get('executionFacts') != execution_facts:
             raise ValueError('Review execution facts do not match the current artifact.')
+        if review.get('version', 0) >= 78:
+            expected = advisory_evidence(finding, context)
+            if expected is not None and rationale != expected:
+                raise ValueError('Review rationale does not match the audited volume, order and equipment.')
         message, reason = render_review_judgment(
             finding['reviewConcern'], finding['reviewJudgment'], subjects, execution_facts,
             basis=finding.get('basis'))

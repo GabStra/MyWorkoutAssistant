@@ -217,7 +217,9 @@ def test_solver_timeout_and_invalid_solution_cannot_approve_selection(monkeypatc
 @pytest.mark.parametrize('candidate,accepted', [(3, True), (3.5, False), (1, False), (0, False), (21, False)])
 def test_bounded_solver_accepts_only_independently_verified_incumbents(monkeypatch, candidate, accepted):
     from types import SimpleNamespace
-    monkeypatch.setattr(allocation, 'milp', lambda *a, **k: SimpleNamespace(status=1, x=[candidate]))
+    # Include the distance from the proposal and the optional-slot activation.
+    incumbent = [candidate, abs(candidate - 3), int(candidate != 0)]
+    monkeypatch.setattr(allocation, 'milp', lambda *a, **k: SimpleNamespace(status=1, x=incumbent))
     variables = [{'lower': 0, 'upper': 20, 'minimumWhenSelected': 2, 'current': [3], 'members': [{}]}]
     features = [(('weekly', 'chest'), 2, 4, 0, [1])]
     status, counts = allocation._milp_solve(variables, features)
@@ -226,16 +228,27 @@ def test_bounded_solver_accepts_only_independently_verified_incumbents(monkeypat
 
 def test_movement_api_cannot_submit_hard_counts():
     selection = session_drafting.PREPARE_WORKOUT_SESSIONS_TOOL['function']['parameters']
-    assert set(selection['properties']) == {'requirementsId', 'baseDraftId', 'definition_ids'}
-    with pytest.raises(ValidationError):
-        validate({'requirementsId': 'R1', 'baseDraftId': None, 'definition_ids': ['LIBRARY_0'],
-                  'allocationBounds': {'minimum': 3, 'maximum': 4}}, selection)
+    assert set(selection['properties']) == {'selectionMode', 'definition_ids', 'alternative_definition_ids'}
+    menu = {'selectionMode': 'selected_menu', 'definition_ids': ['LIBRARY_0']}
+    validate(menu, selection)
+    for field in ({'allocationBounds': {'minimum': 3, 'maximum': 4}}, {'numWorkSets': 3}):
+        with pytest.raises(ValidationError):
+            validate({**menu, **field}, selection)
+
+
+def _confirmed_preparation():
+    from test_workout_generator_week_structure import prepared_case
+    from test_workout_generator_planning_tools import capability_requirement_messages
+    from workout_generator_pkg.planning_tools import active_requirement_result
+
+    equipment, _, messages, arguments, _ = prepared_case()
+    _, stored = active_requirement_result(messages)
+    return equipment, capability_requirement_messages(stored, equipment), arguments
 
 
 def test_resume_revalidates_obsolete_failure_without_reselecting_or_changing_source():
-    from test_workout_generator_week_structure import prepared_case
     from test_workout_generator_parallel_planning import store_tool
-    equipment, _, messages, arguments, _ = prepared_case()
+    equipment, messages, arguments = _confirmed_preparation()
     store_tool(messages, 'prepare_workout_sessions', arguments, {'draftingVersion': 1,
         'preparationArguments': arguments, 'errors': [{'code': 'infeasible_set_allocation'}]})
     messages.append({'role': 'user', 'content': '/continue'})
@@ -252,9 +265,8 @@ def test_resume_revalidates_obsolete_failure_without_reselecting_or_changing_sou
 
 
 def test_unproven_preparation_pauses_and_preserves_the_proposal(monkeypatch):
-    from test_workout_generator_week_structure import prepared_case
     from workout_generator_pkg.planning_tools import planning_tool_failure
-    equipment, _, messages, arguments, _ = prepared_case()
+    equipment, messages, arguments = _confirmed_preparation()
     monkeypatch.setattr(allocation, '_milp_solve', lambda *a, **k: ('unproven', None))
     with pytest.raises(PlanningInputError) as caught:
         session_drafting.prepare_workout_sessions(arguments, messages, equipment)
@@ -265,15 +277,16 @@ def test_unproven_preparation_pauses_and_preserves_the_proposal(monkeypatch):
 
 
 def test_metadata_edit_reuses_verified_allocation_without_moving_exercises(monkeypatch):
-    from test_workout_generator_week_structure import prepared_case
     from test_workout_generator_parallel_planning import store_tool
-    equipment, _, messages, arguments, _ = prepared_case()
+    equipment, messages, arguments = _confirmed_preparation()
     prepared = session_drafting.prepare_workout_sessions(arguments, messages, equipment)
     store_tool(messages, 'prepare_workout_sessions', arguments, prepared)
     edit = {key: copy.deepcopy(prepared[key]) for key in ('requirementsId', 'baseDraftId', 'name', 'sessions')}
+    edit['sessions'][1]['name'] = 'Updated session'
     edit['sessions'][1]['description'] = 'Updated focus'
     monkeypatch.setattr(allocation, 'allocate_prepared_sets', lambda *a, **k: pytest.fail('Metadata must not rerun selection'))
     updated = session_drafting.prepare_workout_sessions(edit, messages, equipment)
     assert updated['preparationId'] != prepared['preparationId']
-    assert updated['sessions'][1]['description'] == 'Updated focus'
+    assert updated['sessions'][1]['name'] == 'Updated session'
+    assert updated['sessions'][1]['description'] == 'Workout'
     assert [d['exercises'] for d in updated['sessions']] == [d['exercises'] for d in prepared['sessions']]

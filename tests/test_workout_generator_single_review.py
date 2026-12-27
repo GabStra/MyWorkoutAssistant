@@ -304,7 +304,8 @@ def test_incomplete_balance_disclosure_matches_preview_review_and_export_receipt
     result = review.review_draft(None, audited, messages, equipment)
 
     assert result['passed']
-    assert 'approved balance hierarchy is not proven optimal' in result['preview']
+    assert result['preview'].count('approved balance hierarchy is not proven optimal') == 1
+    assert result['review']['reviewedArtifact']['programGuidance'] in result['preview']
     assert result['audit']['priorityExecution'] == evidence
     assert 'the approved balance hierarchy is not proven optimal' in result['review']['reviewedArtifact']['programGuidance']
     review._require_review_receipt(result, messages, equipment)
@@ -1030,8 +1031,10 @@ def test_review_binds_missing_tradeoff_owner_without_reasking_valid_repair_field
         calls.append(options['stage'] if 'stage' in options else 'review')
         source_ref = data['sourceMessages']['SOURCE_0']['_reviewRef']
         current_ref = data['finalArtifact']['workouts'][0]['_reviewRef']
-        repair = {'message': 'The reviewed prescription conflicts with its approved target.',
-            'reason': 'source_conflict', 'evidenceRefs': [source_ref, current_ref],
+        # A purely qualitative source conflict without an executable objective
+        # requires adjudication. This finding has a concrete prescription owner.
+        repair = {'message': 'practical_execution',
+            'reason': 'unsupported_behavior', 'evidenceRefs': [source_ref, current_ref],
             'concernGroup': 'NEW', 'decisionId': 'none', 'basis': 'established_violation',
             'disposition': 'repair', 'errorKind': 'none', 'repairDimensions': ['prescription'],
             'repairObjectiveChoiceIds': []}
@@ -1047,8 +1050,9 @@ def test_review_binds_missing_tradeoff_owner_without_reasking_valid_repair_field
 
     assert len(calls) == 1
     assert [finding['concernGroup'] for finding in result['findings']] == ['NEW_0', 'NEW_1']
+    assert result['assessment']['groups'][0]['disposition'] == 'repair'
     assert 'prescription' in result['assessment']['groups'][0]['repairDimensions']
-    assert result['findings'][0]['reviewJudgment'] == 'source_conflict'
+    assert result['findings'][0]['reviewJudgment'] == 'unsupported_behavior'
     assert 'Code-owned exposure:' in result['findings'][0]['repair']
     assert '/requirements' in result['findings'][1]['evidencePaths']
 
@@ -1185,10 +1189,17 @@ def test_material_uncertainty_advisory_cannot_be_silently_downgraded(monkeypatch
     calls = []
 
     def respond(client, request, **options):
-        data = next(json.loads(message['content']) for message in reversed(request)
-            if message.get('role') == 'user' and message.get('content', '').startswith('{')
-            and 'sourceMessages' in json.loads(message['content']))
-        calls.append(data)
+        calls.append(options['output_schema'])
+        if len(calls) == 2:
+            # The raw parser sees only a basis correction on this retry.
+            payload = json.loads(request[-1]['content'])
+            assert payload['rejectedFindings']['FINDING_0']['basis'] == 'material_uncertainty'
+            entry = calls[-1]['properties']['findingCorrections']['properties']['FINDING_0']
+            assert entry['required'] == ['basis']
+            assert entry['properties']['basis']['enum'] == ['uncertainty', 'soft_tradeoff']
+            return json.dumps({'findingCorrections': {'FINDING_0': {
+                'basis': 'material_uncertainty'}}}), None, None
+        data = request_data(request)
         source_ref = data['sourceMessages']['SOURCE_0']['_reviewRef']
         current_ref = data['finalArtifact']['workouts'][0]['_reviewRef']
         finding = {'message': 'An essential execution capability is materially uncertain.',
@@ -1227,7 +1238,17 @@ def test_disposition_schema_selects_only_supported_owners_and_omits_global_plan(
             assert 'repairDimensions' not in variant
             assert 'repairObjectiveChoiceIds' not in variant
         assert advisory['basis']['enum'] == ['uncertainty', 'soft_tradeoff']
-        assert repair['basis']['enum'] == ['established_violation', 'uncertainty', 'material_uncertainty']
+        variants = [item['properties'] for item in schema['properties']['findings']['items']['anyOf']]
+        for owner, uncertain_bases in [('repair', ['uncertainty', 'material_uncertainty']),
+                                       ('unresolved_capability', ['material_uncertainty'])]:
+            branches = [item for item in variants if item['disposition']['enum'] == [owner]]
+            assert {tuple(item['basis']['enum']) for item in branches} == {
+                ('established_violation',), tuple(uncertain_bases)}
+            for item in branches:
+                assert ('source_conflict' in item['reason']['enum']) == (
+                    'established_violation' in item['basis']['enum'])
+                for field in ('repairDimensions', 'repairObjectiveChoiceIds'):
+                    assert (field in item) == (owner == 'repair')
         data = request_data(request)
         return json.dumps(response_for(data, schema)), None, None
 
@@ -1240,6 +1261,7 @@ def test_disposition_schema_selects_only_supported_owners_and_omits_global_plan(
 def test_code_owned_redistribution_choice_is_selected_by_opaque_id(monkeypatch):
     equipment, messages, audited, context = setup_case()
     context['draft']['workouts'].append({'id': 'WORKOUT_1', 'name': 'Day B', 'exerciseIds': []})
+    context['sourceMessages']['SOURCE_0']['content'] += ' Spread push-ups across two sessions.'
     objective = {'kind': 'redistribute_work', 'exerciseRefs': ['EXERCISE_0'], 'minimumSessions': 2}
     context['redistributionObjectiveChoices'] = [objective]
     received = []
@@ -1250,17 +1272,19 @@ def test_code_owned_redistribution_choice_is_selected_by_opaque_id(monkeypatch):
         assert data['repairObjectiveChoices'] == [{'choiceId': 'OBJECTIVE_0', 'objective': objective}]
         schema = options['output_schema']
         ref = data['draft']['exercises'][0]['_reviewRef']
-        finding = {'message': 'Spread this exercise across sessions.',
+        source = data['sourceMessages']['SOURCE_0']['_reviewRef']
+        finding = {'message': 'source_compliance',
             'basis': 'established_violation', 'disposition': 'repair',
             'repairDimensions': ['exercise_selection'], 'repairObjectiveChoiceIds': ['OBJECTIVE_0'],
-            'reason': 'Preserve the exercise while spreading its work across sessions.',
-            'errorKind': 'none', 'evidenceRefs': [ref], 'concernGroup': 'NEW', 'decisionId': 'none'}
+            'reason': 'source_conflict',
+            'errorKind': 'none', 'evidenceRefs': [source, ref], 'concernGroup': 'NEW', 'decisionId': 'none'}
         return json.dumps(response_for(data, schema, [finding])), None, None
 
     monkeypatch.setattr(review, '_review_call', respond)
     result = review._review_complete_draft(None, context, audited, messages,
         next(i for i in range(len(messages) - 1, -1, -1) if messages[i].get('role') == 'user'), None)
     assert len(received) == 1
+    assert '/sourceMessages/SOURCE_0' in result['findings'][0]['evidencePaths']
     assert result['assessment']['groups'][0]['repairObjectives'] == [objective]
 
 

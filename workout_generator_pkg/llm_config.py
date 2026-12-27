@@ -6,7 +6,7 @@ local llama.cpp instances. Unset variables fall back to the OpenCode Go defaults
 (the provider ZCode itself uses):
 
 - LLM_BASE_URL: endpoint base URL (default https://opencode.ai/zen/go/v1)
-- LLM_API_KEY: API key, falling back to OPENCODE_API_KEY, DEEPSEEK_API_KEY then OPENAI_API_KEY
+- LLM_API_KEY: API key, falling back only to the selected HTTPS provider’s key
 - LLM_MODEL: model name (default constants.DEEPSEEK_MODEL)
 """
 
@@ -86,8 +86,13 @@ def resolve_llm_endpoint() -> LlmEndpointConfig:
     load_env_files()
     base_url = (os.getenv("LLM_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
     deepseek = is_deepseek_base_url(base_url)
-    api_key = (os.getenv("LLM_API_KEY") or os.getenv("OPENCODE_API_KEY")
-               or os.getenv("DEEPSEEK_API_KEY") or os.getenv("OPENAI_API_KEY"))
+    endpoint = urlparse(base_url)
+    provider_key = {
+        "opencode.ai": "OPENCODE_API_KEY",
+        "api.deepseek.com": "DEEPSEEK_API_KEY",
+        "api.openai.com": "OPENAI_API_KEY",
+    }.get(endpoint.hostname) if endpoint.scheme == "https" and endpoint.port in (None, 443) else None
+    api_key = os.getenv("LLM_API_KEY") or (os.getenv(provider_key) if provider_key else None)
     if not api_key:
         api_key = UNAUTHENTICATED_API_KEY
     model = os.getenv("LLM_MODEL") or DEEPSEEK_MODEL
@@ -99,7 +104,7 @@ def require_api_key(config: LlmEndpointConfig) -> str:
     host = urlparse(config.base_url).hostname or ""
     if host not in _LOCAL_HOSTNAMES and config.api_key == UNAUTHENTICATED_API_KEY:
         raise RuntimeError(
-            "Missing API key. Set LLM_API_KEY (or OPENCODE_API_KEY) in the environment "
+            "Missing API key. Set LLM_API_KEY for the selected endpoint in the environment "
             "or in a project .env file. Local endpoints need no key and run unauthenticated."
         )
     return config.api_key

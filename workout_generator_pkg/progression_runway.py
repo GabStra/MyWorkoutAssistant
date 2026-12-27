@@ -3,6 +3,13 @@
 
 from collections import defaultdict
 
+from .history_relevance import recent
+
+
+def scarce_headroom(margin, count):
+    """Existing soft equipment band. Margin is a fraction of current load."""
+    return margin < .15 or (count is not None and count <= 2)
+
 
 def _per_implement(row):
     context = row.get('candidateContext', {})
@@ -57,6 +64,52 @@ def annotate_ceiling_risks(rows, definitions, historical):
             break
 
 
+def prescription_progression(row, item):
+    """Check the recorded top set against one actual occurrence, never an exercise-wide default."""
+    from .exercise_contracts import rep_counting_mode
+
+    headroom = row.get('loadHeadroom') or {}
+    trend = headroom.get('progression') or {}
+    low, high, reps = item.get('minReps'), item.get('maxReps'), trend.get('topReps')
+    if not (low and high and reps and trend.get('repCountingMode')):
+        return dict(status='unknown', reasons=['missing_top_set_or_rep_range'])
+    reasons = []
+    if not low <= reps <= high:
+        reasons.append('top_reps_outside_range')
+    # Draft templates omit exerciseType. Only weighted definitions have this trend.
+    if rep_counting_mode({'exerciseType': 'WEIGHT', **item}) != trend['repCountingMode']:
+        reasons.append('different_rep_unit')
+    if item.get('intraSetRestInSeconds') != trend.get('intraSetRestInSeconds'):
+        reasons.append('different_paired_execution')
+    if item.get('superset') is not None or trend.get('context') != 'straightSets':
+        reasons.append('unmatched_execution_context')
+    if reasons:
+        return dict(status='incompatible', reasons=reasons)
+    if trend.get('latestEndReason') != 'COMPLETED':
+        return dict(status='unknown', reasons=['incomplete_session'])
+    if headroom.get('latestObservedLoadsNotSelectableNow'):
+        return dict(status='unknown', reasons=['unavailable_recorded_load'])
+    return dict(status='matched', reasons=[])
+
+
+def prescription_history_match(row, item):
+    """A completed historical rep match does not establish a current progression trend."""
+    current = prescription_progression(row, item)
+    if current['reasons'] != ['incomplete_session']:
+        return current
+    headroom = row['loadHeadroom']
+    prior = headroom.get('completedReference')
+    if (not prior or not prior.get('date') or prior.get('latestEndReason') != 'COMPLETED'
+            or headroom['progression'].get('latestEndReason') != 'FINISHED_EARLY'):
+        return current
+    reference = {**headroom, 'progression': prior}
+    check = prescription_progression({'loadHeadroom': reference}, item)
+    if check['status'] != 'matched':
+        return current
+    return dict(check, source='completedReference', date=prior['date'],
+                latestSessionStatus='incomplete', trendApplicable=False)
+
+
 def progression_evidence(row, item):
     """Compare only like configurations. Do not extrapolate strength across variants."""
     headroom = row.get('loadHeadroom') or {}
@@ -88,7 +141,16 @@ def progression_evidence(row, item):
     latest = daily[dates[-1]].get(high) if dates else None
     low, top = item.get('minReps'), item.get('maxReps')
     in_range = bool(latest and low and top and low <= latest <= top)
-    rep_room = top - latest if in_range else None
+    # Keep physical headroom and ceiling warnings even if the historical
+    # progression rate cannot be carried across to this prescription.
+    observed = headroom.get('progression')
+    check = prescription_progression(row, item) if observed and low and top else None
+    if observed:
+        trend = observed.get('sameLoadRepChange')
+    reference_only = (headroom.get('strengthReference') or {}).get('referenceOnly')
+    if reference_only or (check and check['status'] != 'matched'):
+        trend = None
+    rep_room = top - latest if in_range and not reference_only and (not check or check['status'] == 'matched') else None
     margin = step = None
     status, cost = 'unknown', 4
     if latest and high is not None and high > 0 and maximum and maximum > 0:
@@ -97,12 +159,12 @@ def progression_evidence(row, item):
         capped = margin <= 0 or count == 0 or headroom.get('observedAtCurrentEquipmentMaximum')
         if capped or step is not None:
             # Soft equipment bands, not predictions of future performance.
-            scarce = margin < .15 or (count is not None and count <= 2)
+            scarce = scarce_headroom(margin, count)
             coarse = step is not None and step > .10
             status = 'limited' if capped or scarce or coarse else 'available'
             cost = 5 if capped else (2 if scarce else int(margin < .30)) + (
                 2 if coarse else int(step > .05))
-            cost += int(age is None or age > 90) + int(len(dates) < 2)
+            cost += int(not recent(age)) + int(len(dates) < 2)
             cost += int(trend is not None and trend < 0)
             if rep_room and (capped or coarse):
                 cost -= 1
@@ -114,13 +176,16 @@ def progression_evidence(row, item):
     confidence = 'unknown'
     if latest:
         confidence = 'low'
-        if age is not None and 0 <= age <= 90 and len(completed) >= 2 and dates[-1] in completed:
+        if not reference_only and recent(age) and len(completed) >= 2 and dates[-1] in completed:
             confidence = 'high' if age <= 30 and len(completed) >= 3 else 'moderate'
+    if check and check['status'] != 'matched' and latest:
+        confidence = 'low'
+        cost = max(cost, 4)
     risk = row.get('relatedCeilingRisk') if not daily else None
     # Retain unknown status. This is a conservative tie-break, not a measured cap.
     return dict(confidence=confidence, completedDates=len(completed),
         confidenceCost={'high': 0, 'moderate': 1, 'low': 2, 'unknown': 3}[confidence],
-        cost=cost + int(bool(risk)), runway=status, relatedCeilingRisk=risk, relativeMargin=margin, relativeIncrement=step,
+        prescriptionMatch=check, cost=cost + int(bool(risk)), runway=status, relatedCeilingRisk=risk, relativeMargin=margin, relativeIncrement=step,
         latestReps=latest, repsToTop=rep_room, comparableDates=len(dates), daysSinceLatestSession=age,
         observedRepsInRange=in_range if daily else None, sameLoadRepChange=trend,
         higherLoadOptions=count if daily else None, nextIncrementKg=increment,

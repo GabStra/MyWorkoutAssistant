@@ -1,4 +1,4 @@
-import copy
+import json
 import uuid
 
 import pytest
@@ -7,8 +7,9 @@ from workout_generator_pkg.domain_ops import (
     apply_exercise_library_schema_v2,
     ensure_unique_ids,
 )
-from workout_generator_pkg.generation_pipeline import _extract_exercise_library_from_messages
-from workout_generator_pkg.plan_contract import ContractValidationError, validate_plan_index_contract
+from workout_generator_pkg.interactive_shell import _load_exercise_library_payload
+from workout_generator_pkg.plan_contract import (ContractValidationError, hydrate_plan_index_from_exercise_library,
+                                                  validate_plan_index_contract)
 
 
 def _exercise(exercise_id, set_id, *, weight, equipment_id, name="Back Squat"):
@@ -64,14 +65,17 @@ def test_periodized_occurrences_share_definition_but_keep_unique_prescription_an
     prescriptions = [workout["workoutComponents"][0] for workout in result["workouts"]]
 
     assert result["schemaVersion"] == 2
-    assert result["exerciseDefinitions"] == [supplied_definition]
+    assert result["exerciseDefinitions"] == [{
+        **supplied_definition, "exerciseCategory": "HEAVY_COMPOUND", "bodyWeightPercentage": None,
+        "trainingMuscles": {"primary": ["glutes", "quads"], "secondary": []},
+    }]
     assert len({item["id"] for item in prescriptions}) == 2
     assert len({item["sets"][0]["id"] for item in prescriptions}) == 2
     assert {item["sets"][0]["weight"] for item in prescriptions} == {70.0, 85.0}
     assert {item["exerciseDefinitionId"] for item in prescriptions} == {definition_id}
     # Definitions no longer carry instructions, so emitter-owned notes survive untouched.
     assert all(item["notes"] == "emitter-owned text" for item in prescriptions)
-    assert all(item["placementNotes"] == "emitter-owned text" for item in prescriptions)
+    assert all("placementNotes" not in item for item in prescriptions)
     assert all(item["muscleGroups"] == supplied_definition["muscleGroups"] for item in prescriptions)
 
 
@@ -151,16 +155,18 @@ def test_conflicting_supplied_definition_ids_are_rejected():
         apply_exercise_library_schema_v2({"workouts": []}, definitions)
 
 
-def test_library_context_is_restored_from_conversation_messages():
-    definitions = [{"id": "definition-1", "name": "Squat", "exerciseType": "WEIGHT"}]
-    messages = [{
-        "role": "system",
-        "content": "EXERCISE LIBRARY (schema v2):\n"
-        "[{\"id\":\"definition-1\",\"name\":\"Squat\",\"exerciseType\":\"WEIGHT\"}]\n"
-        "Treat these fields as definition-owned and immutable.",
-    }]
-
-    assert _extract_exercise_library_from_messages(messages) == definitions
+def test_library_context_is_restored_from_selected_store(tmp_path):
+    definitions = [{"id": "definition-1", "name": "Squat", "exerciseType": "WEIGHT",
+                    "exerciseCategory": "HEAVY_COMPOUND", "muscleGroups": ["FRONT_QUADRICEPS"]}]
+    library = tmp_path / "store.json"
+    library.write_text(json.dumps({"WorkoutStore": {"exerciseDefinitions": definitions}}))
+    restored = _load_exercise_library_payload(library)["exerciseDefinitions"]
+    assert restored == [{**definitions[0], "trainingMuscles": {"primary": ["quads"], "secondary": []}}]
+    plan = {"exercises": [{"libraryDefinitionId": "definition-1", "name": "Stale name", "minReps": 5}]}
+    hydrate_plan_index_from_exercise_library(plan, restored)
+    exercise = plan["exercises"][0]
+    assert exercise["name"] == "Squat" and exercise["exerciseType"] == "WEIGHT"
+    assert exercise["minReps"] == 5
 
 
 def test_plan_contract_rejects_one_prescription_reused_across_periodized_phases():

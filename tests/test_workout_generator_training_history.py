@@ -976,11 +976,11 @@ def test_audit_requires_current_evidence_and_api_context_is_compact():
     assert any('staleHistory' in message.get('content', '') for message in outgoing)
 
 def test_cli_backup_supplies_library_and_history_then_exports(monkeypatch, tmp_path):
-    from test_workout_generator_conversation_sessions import make_shell_deps, FakeToolCall, FakeFunction
+    from test_workout_generator_conversation_sessions import make_shell_deps, FakeToolCall, FakeFunction, shell_planning_case
     from workout_generator_pkg import interactive_shell
     from workout_generator_pkg.conversation_store import load_active_conversation_record
     equipment, stored, draft, backup = history_case()
-    _, requirements, _, _ = planning_case()
+    _, requirements, _, _ = shell_planning_case()
     path = tmp_path / 'backup.json'
     path.write_text(json.dumps(backup), encoding='utf-8')
     def tool(name, arguments, identifier):
@@ -1006,7 +1006,7 @@ def test_cli_backup_supplies_library_and_history_then_exports(monkeypatch, tmp_p
     assert len(approved) == 1 and approved[0]['passed']
     assert approved[0]['historyFingerprint'] == TrainingHistory(backup).fingerprint
 
-def test_pair_load_headroom_uses_current_equipment_and_invalidates_cache():
+def pair_history_case():
     equipment, _, _, backup = history_case()
     gear = {'id': 'pair', 'type': 'DUMBBELLS', 'name': 'Pair', 'dumbbells': [{'weight': 10}, {'weight': 12}]}
     equipment['equipments'] = [gear]
@@ -1016,6 +1016,52 @@ def test_pair_load_headroom_uses_current_equipment_and_invalidates_cache():
     occurrence = backup['WorkoutStore']['workouts'][0]['workoutComponents'][0]
     occurrence.update(exerciseType='WEIGHT', equipmentId='pair')
     backup['SetHistories'][0]['setData'] = {'type': 'WeightSetData', 'actualReps': 10, 'actualWeight': 20}
+    return equipment, backup
+
+
+@pytest.mark.parametrize('category', ['RestPauseSet', 'BackOffSet'])
+@pytest.mark.parametrize('include_work_set', [False, True])
+def test_special_sets_do_not_establish_a_starting_load(category, include_work_set):
+    from workout_generator_pkg.training_history import apply_native_load_calibration_policy
+
+    from datetime import date
+
+    equipment, backup = pair_history_case()
+    # Isolate set category from the independent recency and setup checks.
+    backup['WorkoutHistories'][0].update(date=date.today().isoformat(), endReason='COMPLETED')
+    backup['SetHistories'][0].update(equipmentIdSnapshot='pair', equipmentTypeSnapshot='DUMBBELLS')
+    special = copy.deepcopy(backup['SetHistories'][0])
+    special['id'] = 'special'
+    special['setData'].update(subCategory=category, actualReps=3, actualWeight=24)
+    if include_work_set:
+        backup['SetHistories'][0]['setData']['subCategory'] = 'WorkSet'
+        backup['SetHistories'].append(special)
+    else:
+        backup['SetHistories'] = [special]
+
+    history = TrainingHistory(backup)
+    evidence = history.evidence({'definition_ids': ['LIBRARY_0']}, equipment)
+    item = evidence['exercises'][0]
+    messages = [
+        {'role': 'assistant', 'tool_calls': [{'id': 'lookup', 'type': 'function',
+            'function': {'name': 'get_training_evidence'}}]},
+        {'role': 'tool', 'tool_call_id': 'lookup', 'content': json.dumps(evidence)}]
+    exercise = {'libraryDefinitionId': 'press', 'exerciseType': 'WEIGHT', 'equipmentId': 'pair'}
+    apply_native_load_calibration_policy({'exercises': [exercise]}, messages, equipment, history.fingerprint)
+
+    assert exercise['requiresLoadCalibration'] is (not include_work_set)
+    assert item['totalSessions'] == int(include_work_set)
+    headroom = item['loadHeadroom']
+    assert headroom['latestSessionHeaviestLoadKg'] == (20 if include_work_set else None)
+    if include_work_set:
+        assert headroom['highestObservedComparableLoad']['loadKg'] == 20
+        assert headroom['nextHigherSelectableLoadKg'] == 24
+    else:
+        assert headroom['highestObservedComparableLoad'] is None
+
+
+def test_pair_load_headroom_uses_current_equipment_and_invalidates_cache():
+    equipment, backup = pair_history_case()
     history = TrainingHistory(backup)
     arguments = {'definition_ids': ['LIBRARY_0']}
     evidence = history.evidence(arguments, equipment)
@@ -1226,7 +1272,7 @@ def test_app_effort_fields_survive_tool_retrieval_without_conflation():
     assert 'calibrationRIR' not in weighted
 
 
-@pytest.mark.parametrize('evidence_version', [None, 4, 5])
+@pytest.mark.parametrize('evidence_version', [None, 4, 5, 8])
 def test_pre_fix_saved_evidence_is_invalidated(evidence_version):
     import hashlib
     equipment, stored, draft, backup = history_case()
@@ -1243,11 +1289,11 @@ def test_pre_fix_saved_evidence_is_invalidated(evidence_version):
 
 
 def test_history_lookup_after_eighth_round_can_finish_without_rewriting_requirements(monkeypatch, tmp_path):
-    from test_workout_generator_conversation_sessions import make_shell_deps, FakeToolCall, FakeFunction
+    from test_workout_generator_conversation_sessions import make_shell_deps, FakeToolCall, FakeFunction, shell_planning_case
     from workout_generator_pkg import interactive_shell
     from workout_generator_pkg.conversation_store import load_active_conversation_record
     equipment, _, draft, backup = history_case()
-    _, requirements, _, _ = planning_case()
+    _, requirements, _, _ = shell_planning_case()
     for index in range(7):
         backup['WorkoutStore']['exerciseDefinitions'].append({
             **copy.deepcopy(equipment['exerciseDefinitions'][0]), 'id': f'z{index}', 'name': f'Alternative {index}'})
@@ -1279,7 +1325,7 @@ def test_history_lookup_after_eighth_round_can_finish_without_rewriting_requirem
 def test_numerical_and_history_errors_are_returned_together_without_review(monkeypatch):
     equipment, stored, draft, backup = history_case()
     history = TrainingHistory(backup)
-    draft['workouts'][0]['exercises'][0]['numWorkSets'] = 1
+    draft['workouts'][0]['exercises'][0]['numWorkSets'] = 2  # Valid exercise count, below the five-set session and weekly floors.
     # Isolate error aggregation; automatic numerical repair has separate coverage.
     monkeypatch.setattr('workout_generator_pkg.interactive_shell.auto_allocate_workout', lambda result, *a, **k: result)
     monkeypatch.setattr('workout_generator_pkg.plan_review.chat_call', lambda *a, **k: pytest.fail('Invalid draft must not invoke reviewer'))

@@ -65,8 +65,10 @@ def test_rep_range_validation_reports_every_invalid_occurrence_with_field_only_r
     assert [finding['path'] for finding in error.value.errors] == [
         '/workouts/0/exercises/0', '/workouts/0/exercises/2']
     for finding in error.value.errors:
-        assert finding['permittedPaths'] == {'exact': [finding['path'] + '/minReps',
-            finding['path'] + '/maxReps'], 'descendants': []}
+        # A distance or calorie goal is an alternative to rep-based work.
+        fields = ('minReps', 'maxReps', 'targetDistanceMeters', 'targetWeight', 'targetCalories')
+        assert finding['permittedPaths'] == {
+            'exact': [finding['path'] + '/' + field for field in fields], 'descendants': []}
     assert draft['workouts'][0]['exercises'][1]['minReps'] == 8
 
 
@@ -96,7 +98,7 @@ def test_initial_targets_are_soft_and_weekly_movement_coverage_precedes_practica
     assert all('minimumWeeklySets' not in rule and 'minimumSessions' not in rule
                for rule in requirements['requiredCoverage'])
     assert order.index('goal_tier_0') < order.index('workload_economy')
-    assert 'source_balance' not in order
+    assert order.index('workload_economy') < order.index('source_balance') < order.index('goal_tier_1')
     assert 'relative_role_concentration' not in order
     assert order.index('workload_economy') < order.index('session_set_balance')
     assert order.index('workload_economy') < order.index('setup_economy')
@@ -208,14 +210,16 @@ def test_exercise_distribution_is_explicit_ordered_priority_and_rendered_for_app
     assert 'Development intent never inserts extra-exposure objectives' in objective_schema['description']
     assert 'app owns progression and load calibration' in objective_schema['description']
     assert stored['requirements']['objectiveOrder'] == requirements['objectiveOrder']
-    assert ('Approved optimization order: reduce known per-session demand peaks, then reduce source-backed '
-            'movement set-count differences, then spread exposure '
+    assert ('Approved optimization order. reduce known per-session demand peaks, then explicitly minimize '
+            'source-backed numerical movement set-count differences, then spread exposure '
             'across qualified exercises, then minimize physical working sets across the week, then reduce '
-            'muscle-set concentration across sessions.') in stored['requirementsPreview']
+            'the worst session imbalance for each targeted muscle, then overall imbalance after weekly '
+            'doses are settled.') in stored['requirementsPreview']
 
 
-def approved_messages(stored, result):
-    return requirement_messages(stored) + [
+def approved_messages(stored, result, equipment=None):
+    messages = capability_requirement_messages(stored, equipment) if equipment else requirement_messages(stored)
+    return messages + [
         {"role": "assistant", "tool_calls": [{"id": "draft", "function": {"name": "audit_workout_plan"}}]},
         {"role": "tool", "tool_call_id": "draft", "content": json.dumps(result)},
         {"role": "assistant", "content": result["preview"], "canonicalDraftPreview": result["draftId"]},
@@ -297,24 +301,27 @@ def test_open_ended_volume_targets_render_without_a_ceiling_or_raise_permission(
     from workout_generator_pkg.planning_tools import audit_workout_plan
     _, _, _, draft = planning_case()
     draft['requirementsId'] = stored['requirementsId']
-    result = audit_workout_plan(draft, equipment, messages)
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     assert result['passed']
     assert '≥ 5' in result['preview']
 
 
 def test_fresh_requirements_include_the_code_owned_two_set_floor_and_updates_preserve_it():
-    from workout_generator_pkg.programming_guidelines import MINIMUM_WORK_SETS_RULE, SESSION_STRUCTURE_RULE
+    from workout_generator_pkg.programming_guidelines import (
+        DEFAULT_ISOLATION_REST_RULE, MINIMUM_WORK_SETS_RULE, SESSION_STRUCTURE_RULE)
 
     equipment, requirements, stored, _ = planning_case()
     rules = stored['requirements']['executionRules']
-    assert rules == [MINIMUM_WORK_SETS_RULE, SESSION_STRUCTURE_RULE]
+    assert rules == [MINIMUM_WORK_SETS_RULE, SESSION_STRUCTURE_RULE, DEFAULT_ISOLATION_REST_RULE]
     assert 'All applicable exercises: 2–20 working sets per occurrence.' in stored['requirementsPreview']
 
     messages = requirement_messages(stored)
+    messages.append({'role': 'user', 'content': 'Clear optional execution rules.'})
     updated = set_workout_requirements({'baseRequirementsId': stored['requirementsId'],
         'updates': {'executionRules': []}}, messages, equipment)
     assert updated['requirements']['executionRules'] == [MINIMUM_WORK_SETS_RULE, SESSION_STRUCTURE_RULE]
-    assert stored['requirements']['executionRules'] == [MINIMUM_WORK_SETS_RULE, SESSION_STRUCTURE_RULE]
+    assert stored['requirements']['executionRules'] == [
+        MINIMUM_WORK_SETS_RULE, SESSION_STRUCTURE_RULE, DEFAULT_ISOLATION_REST_RULE]
 
 
 def test_fresh_requirements_reject_a_structured_single_set_cap():
@@ -479,7 +486,7 @@ def test_requirements_are_separate_and_frozen_during_repair():
     messages.append({"role": "user", "content": "Remove weekly volume target"})
     updated = set_workout_requirements(changed, messages)
     assert updated["requirementsId"] != stored["requirementsId"]
-    assert '| Chest | — | 5–6 |' in updated['requirementsPreview']
+    assert '| Chest | — | — | 5–6 | — |' in updated['requirementsPreview']
 
 
 @pytest.mark.parametrize('scope, claims, code', [
@@ -493,12 +500,12 @@ def test_coverage_scope_and_unknown_assignments(scope, claims, code):
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Include requested work weekly.'}], equipment)
     draft['requirementsId'] = stored['requirementsId']
     draft['workouts'][0]['exercises'][0]['satisfiesCoverage'] = claims
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     assert result['passed'] is (code is None)
     if code:
         assert result['errors'][0]['code'] == code
     assert 'Requested work' in stored['requirementsPreview']
-    assert 'satisfiesCoverage' not in result['planIndex']['exercises'][0]
+    assert result['planIndex']['exercises'][0]['satisfiesCoverage'] == claims
 
 
 def test_legacy_requirements_can_extract_coverage_without_unfreezing_targets():
@@ -524,9 +531,7 @@ def test_single_draft_audits_real_reps_rests_and_roles_then_renders():
     assert result["audit"]["weeklyVolume"]["triceps"]["effective"] == 2.5
     assert "| 1 | Push-Up | 5 | 8–10 | Technical criteria (plan choice) | Chest | Triceps | 90s |" in result["preview"]
     assert 'Each repetition reaches' in result['planIndex']['exercises'][0]['notes']
-    approved_input = approved_messages(stored, result)
-    approved_input[len(requirement_messages(stored)):len(requirement_messages(stored))] = (
-        capability_requirement_messages(stored, equipment)[len(requirement_messages(stored)):])
+    approved_input = approved_messages(stored, result, equipment)
     approved = confirmed_draft(approved_input, equipment)
     assert approved["planIndex"] == result["planIndex"]
     approved["planIndex"]["exercises"][0]["numWorkSets"] = 1
@@ -543,10 +548,10 @@ def test_volume_failures_return_feedback_without_a_preview():
 
 def test_confirmation_requires_display_current_library_settings_and_successful_replacement():
     equipment, _, stored, draft = planning_case()
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
-    messages = approved_messages(stored, result)
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
+    messages = approved_messages(stored, result, equipment)
     with pytest.raises(ValueError, match="displayed"):
-        confirmed_draft(messages[:5], equipment)
+        confirmed_draft(messages[:-2], equipment)
     changed = copy.deepcopy(equipment)
     changed["exerciseDefinitions"][0]["muscleGroups"] = ["FRONT_DELTOIDS"]
     with pytest.raises(ValueError, match="library or equipment changed"):
@@ -575,13 +580,13 @@ def test_prescriptions_have_unique_occurrence_ids_and_superset_rounds():
     second = copy.deepcopy(first)
     second["restAfterSupersetExerciseSeconds"] = 75
     draft["workouts"][0]["exercises"].append(second)
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     assert result["passed"]
     assert [e["id"] for e in result["planIndex"]["exercises"]] == ["EXERCISE_0", "EXERCISE_1"]
     assert result["planIndex"]["workouts"][0]["supersetGroups"][0]["restSecondsByExercise"] == {
         "EXERCISE_0": 40, "EXERCISE_1": 75}
     second["numWorkSets"] = 3
-    failed = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    failed = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     assert not failed["passed"] and "shortest member" in failed["audit"]["issues"][0]
 
 
@@ -668,10 +673,11 @@ def test_status_question_and_identical_submission_reuse_audited_draft(monkeypatc
     from workout_generator_pkg import planning_tools
 
     equipment, requirements, stored, draft = planning_case()
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
-    messages = approved_messages(stored, result)
-    unchanged = set_workout_requirements(requirements, messages)
+    # A new capability decision changes the requirements evidence and cache key.
+    unchanged = set_workout_requirements(requirements, requirement_messages(stored))
     assert unchanged["cached"] and unchanged["requirementsId"] == stored["requirementsId"]
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
+    messages = approved_messages(stored, result, equipment)
     messages.append({"role": "user", "content": "What does RIR mean?"})
     assert confirmed_draft(messages, equipment)["draftId"] == result["draftId"]
     monkeypatch.setattr(planning_tools, "audit_workout_package", lambda *_: pytest.fail("Identical draft should not be re-audited"))
@@ -681,13 +687,16 @@ def test_status_question_and_identical_submission_reuse_audited_draft(monkeypatc
         {"role": "assistant", "tool_calls": [{"id": "cached", "function": {"name": "audit_workout_plan"}}]},
         {"role": "tool", "tool_call_id": "cached", "content": json.dumps(cached)},
     ])
+    with pytest.raises(ValueError, match="displayed"):
+        confirmed_draft(messages, equipment)
+    messages.append({"role": "assistant", "canonicalDraftPreview": cached["draftId"], "content": cached["preview"]})
     assert confirmed_draft(messages, equipment)["draftId"] == result["draftId"]
 
 
 def test_changed_requirements_invalidate_previous_successful_draft():
     equipment, requirements, stored, draft = planning_case()
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
-    messages = approved_messages(stored, result)
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
+    messages = approved_messages(stored, result, equipment)
     messages.append({"role": "user", "content": "Raise the weekly chest ceiling to 8 sets"})
     requirements["auditTargets"]["weeklyEffectiveSets"]["chest"]["maximum"] = 8
     updated = set_workout_requirements(requirements, messages)
@@ -721,10 +730,12 @@ def test_contract_errors_carry_identity_for_repeated_exercise_names():
     from workout_generator_pkg.planning_tools import build_draft_plan, PlanningInputError
 
     equipment, requirements, _, draft = planning_case()
-    equipment['exerciseDefinitions'][0]['name'] = 'Single-Arm Push-Up'
+    equipment['exerciseDefinitions'][0].update(name='Single-Arm Push-Up',
+        reviewedExecution={'limbMode': 'unilateral', 'setMode': 'paired_sides'})
     second = copy.deepcopy(draft['workouts'][0])
     draft['workouts'].append(second)
     draft['workouts'][0]['exercises'][0]['intraSetRestInSeconds'] = 30
+    second['exercises'][0]['intraSetRestInSeconds'] = -1
     with pytest.raises(PlanningInputError) as caught:
         build_draft_plan(draft, equipment, requirements)
     errors = [item for item in caught.value.errors if item['code'] == 'missing_unilateral_intra_set_rest']
@@ -757,15 +768,17 @@ def test_contract_and_execution_failures_use_same_error_envelope():
 
 
 def test_conflicting_superset_rests_and_unilateral_contract_errors_are_returned_together():
-    equipment, _, stored, draft = planning_case()
-    equipment['exerciseDefinitions'][0]['name'] = 'Single-Arm Push-Up'
+    from workout_generator_pkg.planning_tools import build_draft_plan
+    equipment, requirements, _, draft = planning_case()
+    equipment['exerciseDefinitions'][0].update(name='Single-Arm Push-Up',
+        reviewedExecution={'limbMode': 'unilateral', 'setMode': 'paired_sides'})
     first = draft['workouts'][0]['exercises'][0]
-    first.update(superset='A', restBetweenSetsSeconds=40, restAfterSupersetExerciseSeconds=0, restAfterExerciseSeconds=60)
+    first.update(intraSetRestInSeconds=-1, superset='A', restBetweenSetsSeconds=40, restAfterSupersetExerciseSeconds=0, restAfterExerciseSeconds=60)
     second = copy.deepcopy(first)
     second.update(restBetweenSetsSeconds=0, restAfterSupersetExerciseSeconds=75, restAfterExerciseSeconds=0)
     draft['workouts'][0]['exercises'].append(second)
     with pytest.raises(ValueError) as error:
-        audit_workout_plan(draft, equipment, requirement_messages(stored))
+        build_draft_plan(draft, equipment, requirements)
     feedback = planning_tool_failure('audit_workout_plan', error.value, draft)
     codes = {e['code'] for e in feedback['errors']}
     assert {'conflicting_superset_rest', 'superset_outer_rest', 'missing_unilateral_intra_set_rest'} <= codes
@@ -774,10 +787,10 @@ def test_conflicting_superset_rests_and_unilateral_contract_errors_are_returned_
 
 def test_saved_audit_from_previous_validator_cannot_be_confirmed():
     equipment, _, stored, draft = planning_case()
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     result.pop('auditVersion')
     with pytest.raises(ValueError, match='validation changed'):
-        confirmed_draft(approved_messages(stored, result), equipment)
+        confirmed_draft(approved_messages(stored, result, equipment), equipment)
 
 
 @pytest.mark.parametrize('reps,expected_code', [(11, 'target_set_prescription_outside_rep_range'),
@@ -796,6 +809,7 @@ def test_shared_contract_rejects_exact_targets_outside_rep_range(reps, expected_
 
 
 def test_shared_contract_accepts_exact_rep_range_boundaries():
+    from workout_generator_pkg.plan_contract import validate_plan_index_contract
     equipment, _, stored, draft = planning_case()
     plan = audit_workout_plan(draft, equipment, requirement_messages(stored))['planIndex']
     plan['exercises'][0].update(minReps=12, maxReps=15, targetSetPrescriptions=[
@@ -855,7 +869,7 @@ def test_unloaded_bodyweight_reps_only_targets_use_known_zero_added_load(indexed
     else:
         item['workSetTemplate'] = {'reps': 9}
 
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     exercise = result['planIndex']['exercises'][0]
     assert result['passed'] is True
     assert exercise['requiresLoadCalibration'] is False
@@ -929,14 +943,14 @@ def test_capped_text_rejection_explains_field_purpose_reserve_and_exact_budget()
     day = draft['workouts'][0]
     day.update(description='A long focus label that cannot fit after adding the schedule.', trainingDays=[2])
     with pytest.raises(PlanningInputError) as caught:
-        audit_workout_plan(draft, equipment, requirement_messages(stored))
+        audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     feedback = planning_tool_failure('audit_workout_plan', caught.value, draft)
     contract = feedback['errors'][0]['textFieldContract']
     assert contract['maximumCharacters'] == 29 and contract['exportMaximumCharacters'] == 50
     assert contract['reservedCharacters'] == 21 and contract['charactersToRemove'] == len(day['description']) - 29
     assert 'not an exercise list' in contract['purpose']
     day['description'] = 'Squat and press focus'
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     assert result['passed']
 
 
@@ -944,10 +958,10 @@ def test_capped_text_rejection_explains_field_purpose_reserve_and_exact_budget()
 def test_model_declared_bounds_cannot_become_working_set_requirements(bounds):
     equipment, _, stored, draft = planning_case()
     draft['workouts'][0]['exercises'][0]['allocationBounds'] = bounds
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     assert result['passed']
     item = result['submittedDraft']['workouts'][0]['exercises'][0]
-    assert item['allocationBounds'] == {'minimum': 1, 'maximum': 20}
+    assert item['allocationBounds'] == {'minimum': 2, 'maximum': 20}
     assert item['numWorkSets'] == 5
     assert draft['workouts'][0]['exercises'][0]['allocationBounds'] == bounds
 
@@ -960,15 +974,16 @@ def test_preview_distinguishes_raw_indirect_sets_from_fractional_credit_and_show
     draft['requirementsId'] = stored['requirementsId']
     draft['workouts'][0]['exercises'][0].pop('effortAcceptance', None)
     draft['workouts'][0]['exercises'][0]['satisfiesCoverage'] = ['upper_push']
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    messages = capability_requirement_messages(stored, equipment)
+    result = audit_workout_plan(draft, equipment, messages)
     assert result['passed']
     assert '| Triceps | 0 | 5 | 2.5 | — | Reported |' in result['preview']
-    assert '| Chest | 5 | 0 | 5 | 5–6 | Within target |' in result['preview']
+    assert '| Chest | 5 | 0 | 5 | 5–6 | Within limits |' in result['preview']
     assert 'Primary muscles | Secondary muscles' in result['preview']
     assert 'Total weekly working sets: 5' in result['preview']
-    assert '| upper push | 5 |' in result['preview']
+    assert 'Upper push each session: 5 working sets weekly. Push-Up: 5 working sets weekly.' in result['preview']
     from workout_generator_pkg.plan_review import _context
-    context = _context(result, requirement_messages(stored), equipment, None, len(requirement_messages(stored)) - 1)
+    context = _context(result, messages, equipment, None, max(i for i, message in enumerate(messages) if message['role'] == 'user'))
     assert result['audit']['weeklyWorkingSets'] == context['audit']['weeklyWorkingSets'] == 5
     assert result['audit']['weeklyCoverageSets'] == context['audit']['weeklyCoverageSets'] == {'upper_push': 5}
     assert context['audit']['workouts'][0]['coverageSets'] == {'upper_push': 5}
@@ -976,6 +991,10 @@ def test_preview_distinguishes_raw_indirect_sets_from_fractional_credit_and_show
 
 def test_saved_long_descriptions_can_be_reaudited_and_edited_without_rewriting_exercises():
     equipment, _, stored, draft = planning_case()
+    # Isolate the description migration from retired placement notes and missing bounds.
+    exercise = draft['workouts'][0]['exercises'][0]
+    exercise.pop('placementNotes')
+    exercise['allocationBounds'] = {'minimum': 2, 'maximum': 20}
     draft['workouts'][0]['description'] = 'Old detailed description ' * 6
     draft['workouts'].append(copy.deepcopy(draft['workouts'][0]))
     messages = requirement_messages(stored) + [
@@ -987,7 +1006,8 @@ def test_saved_long_descriptions_can_be_reaudited_and_edited_without_rewriting_e
     patch = [{'op': 'replace', 'path': f'/workouts/{index}/description', 'value': 'Full body'} for index in range(2)]
     repaired = audit_workout_plan({'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_0', 'patch': patch}, equipment, messages)
     assert all(day['description'] == 'Full body' for day in repaired['submittedDraft']['workouts'])
-    assert [day['exercises'] for day in repaired['submittedDraft']['workouts']] == [day['exercises'] for day in draft['workouts']]
+    for original, updated in zip(draft['workouts'], repaired['submittedDraft']['workouts'], strict=True):
+        assert updated['exercises'] == original['exercises']
 
 
 def test_resuming_an_old_audit_schedules_a_source_draft_reaudit():
@@ -996,7 +1016,7 @@ def test_resuming_an_old_audit_schedules_a_source_draft_reaudit():
     from workout_generator_pkg.planning_tools import AUDIT_VERSION
     from workout_generator_pkg.plan_review import REVIEW_VERSION
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     old = audit_workout_plan(draft, equipment, messages)
     old.update(auditVersion=AUDIT_VERSION - 1, review={'version': REVIEW_VERSION, 'findings': []})
     messages.extend([
@@ -1136,24 +1156,28 @@ def test_execution_instructions_follow_final_prescription_and_runtime_warmup_sup
     plan = build_draft_plan(draft, equipment, requirements)
     notes = plan['exercises'][0]['notes']
     assert 'estimated changeover' not in notes
-    assert '5 working sets with 90s between sets' in notes
-    assert 'recovery rest' not in notes and 'next exercise' not in notes
-    assert 'cannot generate lighter loaded ramp-up sets' in notes
-    assert 'Personal capability remains unverified.' in notes
-    assert item['generateWarmUpSets'] is False and plan['exercises'][0]['generateWarmUpSets'] is False
+    exercise = plan['exercises'][0]
+    assert exercise['numWorkSets'] == 5 and exercise['restBetweenSetsSeconds'] == 90
+    assert notes == 'Each repetition reaches the same controlled range of motion. Stop when range shortens or the trunk loses position.'
+    assert item['generateWarmUpSets'] is False and exercise['generateWarmUpSets'] is False
     other = copy.deepcopy(item)
     draft['workouts'][0]['exercises'].append(other)
     plan = build_draft_plan(draft, equipment, requirements)
-    assert '0s recovery rest' in plan['exercises'][0]['notes']
+    assert plan['workouts'][0]['restToNextSeconds'] == [0, 0]
     assert 'estimated setup' not in plan['exercises'][0]['notes']
     assert 'next exercise' not in plan['exercises'][1]['notes']
     item.update(superset='PAIR', restBetweenSetsSeconds=0, restAfterExerciseSeconds=0, restAfterSupersetExerciseSeconds=15)
     other.update(superset='PAIR', restBetweenSetsSeconds=0, restAfterExerciseSeconds=30, restAfterSupersetExerciseSeconds=90)
+    # A transition only exists when another exercise follows the pair.
+    draft['workouts'][0]['exercises'].append({**other, 'superset': None,
+        'restBetweenSetsSeconds': 90, 'restAfterSupersetExerciseSeconds': 0})
     plan = build_draft_plan(draft, equipment, requirements)
-    assert 'displayed order for 5 rounds' in plan['exercises'][0]['notes']
-    assert 'Rest 15s after this member' in plan['exercises'][0]['notes']
-    assert 'Rest 90s after this member' in plan['exercises'][1]['notes']
-    assert '30s transition rest' in plan['exercises'][1]['notes']
+    day = plan['workouts'][0]
+    group, = day['supersetGroups']
+    assert group['exerciseIds'] == ['EXERCISE_0', 'EXERCISE_1']
+    assert all(e['numWorkSets'] == 5 for e in plan['exercises'][:2])
+    assert group['restSecondsByExercise'] == {'EXERCISE_0': 15, 'EXERCISE_1': 90}
+    assert day['restToNextSeconds'] == [0, 30, 0]
 
 
 def test_unilateral_rendering_and_unsupported_warmup_match_audit_semantics():
@@ -1162,13 +1186,17 @@ def test_unilateral_rendering_and_unsupported_warmup_match_audit_semantics():
     equipment, requirements, _, draft = planning_case()
     item = draft['workouts'][0]['exercises'][0]
     item.pop('placementNotes', None)
+    equipment['exerciseDefinitions'][0].update(name='Single-Arm Push-Up',
+        reviewedExecution={'limbMode': 'unilateral', 'setMode': 'paired_sides'})
     item.update(intraSetRestInSeconds=20, generateWarmUpSets=True)
     plan = build_draft_plan(draft, equipment, requirements)
-    notes = plan['exercises'][0]['notes']
-    assert '5 logged working sets' in notes and '20s between sides' in notes
-    assert 'Each set includes both sides' in notes and 'Finish both sides before logging that set once' in notes
-    assert 'count that paired set once for muscle volume' in notes
+    from workout_generator_pkg.planning_tools import render_draft
+    exercise = plan['exercises'][0]
+    assert exercise['numWorkSets'] == 5 and exercise['intraSetRestInSeconds'] == 20
+    assert exercise['generateWarmUpSets'] is False
     report = audit_workout_package(plan_audit_package(plan, False), requirements['auditTargets'])
+    preview = render_draft(plan, requirements, report, source_draft=draft)
+    assert '| Single-Arm Push-Up | 5 | 8–10/side; 20s between sides |' in preview
     assert report['weeklyVolume']['chest']['direct'] == 5
 
 
@@ -1226,7 +1254,7 @@ def test_app_owned_progression_needs_no_generator_method_or_algorithm():
     assert 'progressionMethod' not in _EXERCISE['properties']
     assert 'progressionMethod' not in draft['workouts'][0]['exercises'][0]
     actual = domain_ops._materialize_exercise_definition(plan['exercises'][0])
-    assert actual['progressionMode'] == 'AUTO_REGULATION'
+    assert actual['progressionMode'] == plan['exercises'][0]['progressionMode'] == 'DOUBLE_PROGRESSION'
     assert (actual['minReps'], actual['maxReps']) == original_reps
 
 
@@ -1262,8 +1290,9 @@ def test_existing_draft_execution_repair_schema_uses_stable_fields_and_order_ref
     from workout_generator_pkg.planning_tools import coordinated_repair_tool
 
     _, requirements, stored, draft = planning_case()
+    draft['workouts'][0]['exercises'].append(copy.deepcopy(draft['workouts'][0]['exercises'][0]))
     task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_1',
-        'currentDraft': draft, 'requirements': requirements}
+        'currentDraft': draft, 'requirements': requirements, 'preferSparseEdits': True}
     schema = coordinated_repair_tool(task)['function']['parameters']
     assert 'patch' not in schema['properties']
     edits_schema = schema['properties']['edits']
@@ -1280,8 +1309,9 @@ def test_typed_replacement_schema_stays_compact_for_per_occurrence_allowlists():
     from workout_generator_pkg.planning_tools import coordinated_repair_tool
 
     _, requirements, stored, draft = planning_case()
+    draft['workouts'][0]['exercises'].append(copy.deepcopy(draft['workouts'][0]['exercises'][0]))
     task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_1',
-        'currentDraft': draft, 'requirements': requirements,
+        'currentDraft': draft, 'requirements': requirements, 'preferSparseEdits': True,
         'replacementDefinitionReferences': ['LIBRARY_90', 'LIBRARY_91'],
         'replacementDefinitionReferencesByExercise': {
             'EXERCISE_0': ['LIBRARY_90'], 'EXERCISE_1': ['LIBRARY_91']}}
@@ -1298,6 +1328,13 @@ def test_typed_replacement_schema_stays_compact_for_per_occurrence_allowlists():
     # compiler owns the occurrence-specific allowlist and rejects this before
     # applying any candidate mutation.
     validate(invalid, schema)
+    from workout_generator_pkg.planning_tools import _normalize_replacement_exercise
+    task['recipeDefinitions'] = {key: {'exerciseType': 'BODY_WEIGHT'}
+                                 for key in ('LIBRARY_0', 'LIBRARY_90', 'LIBRARY_91')}
+    source = draft['workouts'][0]['exercises'][0]
+    with pytest.raises(PlanningInputError) as error:
+        _normalize_replacement_exercise({**source, 'definition_id': 'LIBRARY_91'}, source, 'EXERCISE_0', task)
+    assert error.value.code == 'replacement_not_eligible'
 
 
 def test_session_role_writes_the_label_and_free_text_names_are_rejected():
@@ -1313,3 +1350,24 @@ def test_session_role_writes_the_label_and_free_text_names_are_rejected():
     for field, value in (('name', 'Diamond Push-Up'), ('nameOverride', 'Diamond Push-Up'), ('sessionRole', 'Diamond')):
         assert not Draft7Validator(_EXERCISE).is_valid({**item, field: value})
     assert Draft7Validator(_EXERCISE).is_valid(item)
+
+
+def test_oversized_execution_rules_keep_validation_and_share_a_bounded_retry_signature():
+    from jsonschema import ValidationError, validate
+    from workout_generator_pkg.planning_tools import planning_failure_signature, workout_requirements_tool
+
+    equipment, requirements, _, _ = planning_case()
+    signatures = []
+    for count, rejection in [(500, ValidationError), (30, PlanningInputError)]:
+        requirements['executionRules'] = [{'kind': 'exerciseExposure', 'maximumWeeklySets': 4}] * count
+        with pytest.raises(rejection) as exc:
+            if count == 500:
+                validate({'executionRules': requirements['executionRules']},
+                         workout_requirements_tool(equipment)['function']['parameters'])
+            set_workout_requirements(requirements, [{'role': 'user', 'content': 'Create a plan.'}], equipment)
+        result = planning_tool_failure('set_workout_requirements', exc.value, requirements)
+        assert not result['passed'] and len(json.dumps(result)) < 1600
+        if count == 500:
+            assert result['errors'][0]['actualCount'] == 500
+        signatures.append(planning_failure_signature('set_workout_requirements', requirements, result, []))
+    assert signatures[0] == signatures[1]

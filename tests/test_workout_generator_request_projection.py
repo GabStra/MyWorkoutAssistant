@@ -149,8 +149,11 @@ def test_selection_context_uses_one_shared_preflight_without_losing_blocker_evid
         'trainingEvidenceSummary': {'LIBRARY_1': {'status': 'unknown', 'relatedLoadTransferSupported': False}}}
     sources = copy.deepcopy(state['sourceMessages'])
     evidence = copy.deepcopy(state['trainingEvidenceSummary'])
-    _preparation_selection_context(state, ['original'], {'library': True}, 'history')
-    assert calls == [(['original'], {'library': True}, 'history')]
+    from test_workout_generator_planning_tools import planning_case, requirement_messages
+    equipment, _, stored, _ = planning_case()
+    messages = requirement_messages(stored)
+    _preparation_selection_context(state, messages, equipment, None)
+    assert calls == [(messages, equipment, None)]
     assert state['preparationSelectionOptions'] == options
     assert set(state['exerciseCandidates']) == {'LIBRARY_0'}
     assert state['candidateAlternatives'] == state['cachedCandidateIndex'] == {}
@@ -297,8 +300,7 @@ def test_selection_profiles_enforce_admissible_choices_at_provider_boundary(monk
         delivered = captured['tools'][0]['function']
         assert delivered['strict'] is True
         assert captured['clientOptions']['base_url'] == 'https://api.deepseek.com/beta'
-        choice = delivered['parameters']['properties']['sessions']['items']['properties'][
-            'blocks']['items']['properties']['exercises']['items']['properties']['definition_id']
+        choice = delivered['parameters']['properties']['definition_ids']['items']
         assert choice['enum'] == ['LIBRARY_0']
 
     ordinary_repair = planner_response_profile({'preparationRepairTask': {'errors': []}})

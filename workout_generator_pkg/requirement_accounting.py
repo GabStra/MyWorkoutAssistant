@@ -37,6 +37,11 @@ REQUIREMENT_INTAKE_POLICY = (
     'Normalize natural-language requests through the existing requirements intake before planning. '
     'Python fills neutral omissions and discloses application defaults; unspecified targets are not zero targets. '
     'Preserve explicit quantities, restrictions and qualifiers. Do not turn an ambiguous preference into a guessed numeric constraint. '
+    'Effective sets include indirect credits. Put effective-set bounds in auditTargets only. '
+    'Require separate source support for direct requiredCoverage roles, eachSession presence or minimumWeeklySets. '
+    'A per-muscle cap accompanying named targets applies to those targets unless the source specifies broader or regional scope. '
+    'Preserve explicit all-muscle and regional limits. '
+    'After requirements approval, select delegated exercises without requesting permission again. '
     'Represent explicit soft muscle-set ranges with preferredMinimum/preferredMaximum, separate from hard minimum/maximum; '
     'only explicitly ranked volume_target optimizes those ranges. A missed preference is not a requirement violation. '
     'For an explicit preference for more volume within a range, use a later weekly_effective_sets:MUSCLE goal tier; '
@@ -123,6 +128,8 @@ def complete_structured_requirements(authority, schema, candidate_requirements=N
     effective = authority['requirements'] if candidate_requirements is None else candidate_requirements
     fields = schema['properties'].keys() - {'notes', 'requirementAccounting', 'objectiveTiers', 'trainingDays'}
     # A retained nonempty bound still needs review when the current source omits it.
+    if 'directWorkAllowance' not in effective:
+        fields.discard('directWorkAllowance')
     if comparison_requirements({'familySetBounds': effective.get('familySetBounds', [])}) == {}:
         fields.discard('familySetBounds')
     return fields <= authority['requirements'].keys()
@@ -252,7 +259,7 @@ ACCOUNTING_SCHEMA = {'type': 'array', 'items': {'type': 'object', 'properties': 
     'sourceReferences': {'type': 'array', 'minItems': 1, 'uniqueItems': True,
                          'items': {'type': 'string', 'pattern': '^SOURCE_[0-9]+$'}},
     'requirementPaths': {'type': 'array', 'items': {'type': 'string',
-        'pattern': '^/(auditTargets|sessionsPerWeek|trainingDays|minimumRestDaysBetweenSessions|workingSetRIR|generalWarmupSeconds|generalWarmupDefinitionId|requiredCoverage|executionRules|exerciseRestrictions|objectiveOrder|objectiveTiers|goalAggregation|familySetBounds)(/.*)?$'},
+        'pattern': '^/(auditTargets|sessionsPerWeek|trainingDays|minimumRestDaysBetweenSessions|workingSetRIR|generalWarmupSeconds|generalWarmupDefinitionId|requiredCoverage|executionRules|exerciseRestrictions|objectiveOrder|directWorkAllowance|objectiveTiers|goalAggregation|familySetBounds)(/.*)?$'},
         'description': 'JSON pointers into the submitted requirements object, e.g. /auditTargets/weeklyEffectiveSets/chest/minimum or /requiredCoverage/0. Coverage keys such as knee_dominant_each_session are VALUES, never pointer indices. Use [] for semantic instructions not represented by a numeric field.'},
     'priority': {'type': 'string', 'enum': ['mandatory', 'negotiable', 'preference'],
         'description': 'mandatory means fixed; negotiable means the source permits exploring a compromise, but the current value remains binding until a specific alternative is approved. Preserve explicit source-ranked compromises among volume targets. preference is a soft goal, never a hard minimum.'},

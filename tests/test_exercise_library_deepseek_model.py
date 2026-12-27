@@ -134,7 +134,14 @@ def test_cli_capability_generation_default(monkeypatch, capsys, flags, capabilit
     monkeypatch.setattr(generator, "load_equipment_from_file", lambda _: equipment)
     monkeypatch.setattr(generator, "_apply_capability_file", lambda value, _: value)
     monkeypatch.setattr(generator, "_resolve_api_key", lambda: "test")
-    monkeypatch.setattr(generator, "OpenAI", lambda **kwargs: object())
+    monkeypatch.setenv("LLM_BASE_URL", "https://opencode.ai/zen/go/v1")
+    clients = []
+
+    def client(**kwargs):
+        clients.append(kwargs)
+        return object()
+
+    monkeypatch.setattr(generator, "OpenAI", client)
     monkeypatch.setattr(generator, "test_connection", lambda *args, **kwargs: (True, None))
 
     def stop_at_stage(stage):
@@ -147,4 +154,7 @@ def test_cli_capability_generation_default(monkeypatch, capsys, flags, capabilit
     with pytest.raises(SystemExit) as stopped:
         generator.main()
     assert stopped.value.code == 1
+    definition, inventory = clients
+    assert definition["default_headers"]["x-opencode-session"]
+    assert definition["default_headers"] == inventory["default_headers"]
     assert f"reached-{expected_stage}" in capsys.readouterr().err

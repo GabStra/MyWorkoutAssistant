@@ -9,7 +9,7 @@ from workout_generator_pkg.plan_review import REVIEW_VERSION
 from workout_generator_pkg.review_assessment import VERSION as ASSESSMENT_VERSION
 from workout_generator_pkg.planning_tools import (requirements_approved, audit_workout_plan,
     library_fingerprint, AUDIT_VERSION, set_workout_requirements)
-from test_workout_generator_planning_tools import planning_case, requirement_messages
+from test_workout_generator_planning_tools import planning_case, requirement_messages, capability_requirement_messages
 from workout_generator_pkg.planner_context import (request_repair_task, _movement_selection_context,
     _available_alternative_replacements,
     replacement_definition_references_by_occurrence, focus_alternative_repair_request, focus_planner_context)
@@ -29,10 +29,10 @@ def _state(outgoing):
 @pytest.mark.parametrize('receipt_tool', ['draft_workout_sessions', 'audit_workout_plan'])
 def test_pending_programming_choice_projects_facts_without_private_artifacts_or_auto_audit(receipt_tool):
     from test_workout_generator_context_decisions import programming_choice_case
-    equipment, _, _, _, messages, gated = programming_choice_case(receipt_tool)
+    equipment, _, candidate, _, messages, gated = programming_choice_case(receipt_tool)
     gated['preparationId'] = 'saved_preparation'
-    gated['jointCandidateComparison']['programmingArtifacts'] = {'baseline': {'private': 'BASELINE_NATIVE'},
-        'candidate': {'private': 'CANDIDATE_NATIVE'}}
+    gated['jointCandidateComparison']['programmingArtifacts'] = {'baseline': {**candidate, 'private': 'BASELINE_NATIVE'},
+        'candidate': {**candidate, 'private': 'CANDIDATE_NATIVE'}}
     messages[-1]['content'] = json.dumps(gated)
     outgoing = focus_planner_context(messages, messages, equipment=equipment)
     state = _state(outgoing)
@@ -109,7 +109,8 @@ def test_recording_edit_authorization_does_not_consume_the_pending_edit():
 
 
 def _draft_with_references(draft):
-    result = copy.deepcopy(draft)
+    from workout_generator_pkg.planning_tools import _strip_legacy_calibration_fields
+    result = _strip_legacy_calibration_fields(copy.deepcopy(draft))
     occurrence = 0
     for workout_index, workout in enumerate(result['workouts']):
         workout['reference'] = f'WORKOUT_{workout_index}'
@@ -358,7 +359,7 @@ def test_compact_programming_facts_preserve_occurrences_and_weighted_credits():
 def test_request_includes_programming_facts_for_current_menu_selection_without_review():
     equipment, _, stored, draft = planning_case()
     stored['requirements']['sessionsPerWeek'] = 2
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     audit = audit_workout_plan(draft, equipment, messages)
     assert not audit['passed'] and 'review' not in audit
     _tool(messages, 'audit_workout_plan', draft, audit, 'selection-baseline')
@@ -381,7 +382,7 @@ def test_programming_facts_are_not_projected_from_stale_audit_bindings():
     from workout_generator_pkg.planner_context import _programming_selection_facts_from_receipt
     malformed = copy.deepcopy(audit)
     malformed['planIndex']['exercises'][0]['libraryDefinitionId'] = 'different-library-item'
-    bound_state = {'currentDraftId': audit['currentDraftId'], 'resolvedDecisions': audit['resolvedDecisions']}
+    bound_state = {'currentDraftId': audit['currentDraftId'], 'resolvedDecisions': audit.get('resolvedDecisions', {})}
     bound_state['trainingEvidence'] = {'LIBRARY_0': {'status': 'no_comparable_records'}}
     current = _programming_selection_facts_from_receipt(audit, bound_state, stored,
         library_fingerprint(equipment), None, equipment)
@@ -456,7 +457,7 @@ def test_unresolved_candidate_reaudit_reuses_qualification_and_only_retries_join
     assert result['jointUnresolvedCandidate']['recipeQualification'] == candidate['recipeQualification']
     assert result['jointUnresolvedCandidate']['baseDraftId'] == 'REVISION_0'
     assert result['jointUnresolvedCandidate']['jointPlanning']['status'] == 'unproven'
-    assert not result.get('jointPlanningStopped')
+    assert result['jointPlanningStopped'] and result['coordinatedCandidatePending']
     assert not result['passed'] and 'preview' not in result
     _tool(messages, 'audit_workout_plan', candidate['submission'], result, 'audit-unresolved')
     messages.append({'role': 'user', 'content': '/continue'})
@@ -628,8 +629,8 @@ def test_production_joint_receipt_round_trips_without_display_reference_stalenes
     from workout_generator_pkg.allocation import auto_allocate_workout
 
     equipment, _, stored, draft = planning_case()
-    stored['requirements']['auditTargets']['maximumSessionSeconds'] = 1
-    messages = requirement_messages(stored)
+    stored['requirements']['auditTargets']['weeklyEffectiveSets']['back'] = {'minimum': 1, 'maximum': 5}
+    messages = capability_requirement_messages(stored, equipment)
     initial_audit = audit_workout_plan(draft, equipment, messages)
     messages.extend([
         {'role': 'assistant', 'tool_calls': [{'id': 'initial_audit', 'type': 'function',
@@ -666,13 +667,13 @@ def test_solved_candidate_uses_output_identity_without_ignoring_later_changes():
     from workout_generator_pkg.allocation import auto_allocate_workout
 
     equipment, _, stored, draft = planning_case()
-    draft['workouts'][0]['exercises'][0]['numWorkSets'] = 1
-    messages = requirement_messages(stored)
+    draft['workouts'][0]['exercises'][0]['numWorkSets'] = 3
+    messages = capability_requirement_messages(stored, equipment)
     initial = audit_workout_plan(draft, equipment, messages)
     solved = auto_allocate_workout(initial, equipment, messages)
     assert solved['automaticAllocation']['feasible']
     candidate = solved['submittedDraft']
-    assert candidate['workouts'][0]['exercises'][0]['numWorkSets'] != 1
+    assert candidate['workouts'][0]['exercises'][0]['numWorkSets'] != 3
     _tool(messages, 'audit_workout_plan', candidate, solved, 'solved_candidate')
     history = SimpleNamespace(fingerprint=None, context=lambda: {})
     state = _state(shell._messages_for_api(messages, True, history, equipment))
@@ -711,7 +712,7 @@ def test_current_audit_supersedes_only_older_stale_audit_for_same_candidate(stal
     current = {'passed': True, 'requirementsId': stored['requirementsId'], 'currentDraftId': 'DRAFT_1',
         'historyFingerprint': 'current-history', 'libraryFingerprint': library_fingerprint(equipment),
         'submittedDraft': copy.deepcopy(draft), 'auditVersion': AUDIT_VERSION, 'reviewVersion': REVIEW_VERSION,
-        'errors': [], 'instruction': 'Current candidate audit.'}
+        'reviewInputHash': 'current-review', 'errors': [], 'instruction': 'Current candidate audit.'}
     stale = copy.deepcopy(json.loads(next(message['content'] for message in messages
         if message.get('tool_call_id') == 'old_audit')))
     if stale_after_current:
@@ -845,28 +846,32 @@ def test_infeasible_repair_resume_uses_reviewed_candidate_and_keeps_full_proposa
         stored['requirements']['requiredCoverage'] = [
             {'key': 'press', 'scope': 'eachSession', 'description': 'Press in each session.'}]
         draft['workouts'][0]['exercises'][0]['satisfiesCoverage'] = ['press']
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     audit = audit_workout_plan(draft, equipment, messages)
     audit['reviewVersion'] = REVIEW_VERSION
+    audit['reviewInputHash'] = 'source-review-input'
     _tool(messages, 'audit_workout_plan', draft, audit, 'candidate-audit')
 
-    finding = {'severity': 'warning', 'basis': 'uncertainty', 'path': '/draft/programGuidance',
-        'evidencePaths': ['/draft/programGuidance'], 'message': 'Add plan-wide recovery guidance.',
-        'repair': 'Describe recovery guidance.', 'action': 'repair', 'decisionId': None,
-        'newConflictEvidencePaths': [], 'muscleTargets': [], 'draftPath': '/programGuidance'}
+    rest_path = '/workouts/0/exercises/0/restBetweenSetsSeconds'
+    finding = {'severity': 'warning', 'basis': 'uncertainty', 'path': '/draft' + rest_path,
+        'evidencePaths': ['/draft' + rest_path], 'message': 'Adjust recovery between sets.',
+        'repair': 'Extend the recovery interval.', 'action': 'repair', 'decisionId': None,
+        'newConflictEvidencePaths': [], 'muscleTargets': [], 'draftPath': rest_path}
     review = {'version': REVIEW_VERSION, 'inputHash': 'retained-review-input',
         'instructionBoundary': 1, 'findings': [finding]}
     review['assessment'] = {'version': ASSESSMENT_VERSION,
         'inputHash': assessment_hash(review), 'groups': [{'findingIndexes': [0],
-            'disposition': 'repair', 'repairDimensions': ['program_guidance'],
-            'reason': 'Plan-wide coaching is missing.'}], 'repairPlan': 'Add plan-wide guidance.'}
+            'disposition': 'repair', 'repairDimensions': ['prescription'],
+            'reason': 'Rest between sets may be too short.'}], 'repairPlan': 'Increase rest between sets.'}
+    from workout_generator_pkg.review_assessment import validate_assessment
+    validate_assessment(review)
     source_menu = candidate_menu_fingerprint(draft['workouts'])
     candidate = {'repairCandidateId': 'ALT_RETAINED', 'originalRequirementsId': stored['requirementsId'],
         'originalRequirementsHash': _fingerprint(stored['requirements']), 'requirementsId': stored['requirementsId'],
         'requirements': copy.deepcopy(stored['requirements']), 'baseDraftId': audit['currentDraftId'],
         'sourceDraftId': audit['currentDraftId'], 'sourceMenuFingerprint': source_menu,
         'candidateMenuFingerprint': source_menu, 'libraryFingerprint': library_fingerprint(equipment),
-        'trainingHistoryFingerprint': audit.get('historyFingerprint'), 'resolvedDecisions': {},
+        'trainingHistoryFingerprint': audit.get('historyFingerprint'), 'resolvedDecisions': audit.get('resolvedDecisions', {}),
         'diagnosisVersion': CONFLICT_RESOLUTION_VERSION, 'reviewVersion': REVIEW_VERSION,
         'workouts': copy.deepcopy(draft['workouts']), 'audit': copy.deepcopy(audit['audit']),
         'review': review, 'reviewFindings': [finding], 'reviewErrors': [], 'changes': []}
@@ -877,6 +882,7 @@ def test_infeasible_repair_resume_uses_reviewed_candidate_and_keeps_full_proposa
         'baseDraftId': audit['currentDraftId']}, diagnosis,
         'retained-diagnosis')
 
+    # A legacy, rejected guidance edit must survive as correction input only.
     proposal = {'programGuidance': 'Use this plan-wide recovery guidance. ' * 30}
     stale_unreviewed_snapshot = {**copy.deepcopy(candidate), 'programGuidance': proposal['programGuidance']}
     failed = {'outcome': 'unresolved', 'attemptStatus': 'repair_menu_infeasible',
@@ -1042,6 +1048,16 @@ def test_candidate_diagnosis_is_scheduled_once_for_exact_proof_without_mutating_
     assert candidate == {'repairCandidateId': 'ALT', 'sourceDraftId': 'SOURCE'}
 
 
+def _bind_review_subjects(findings, result, messages, equipment):
+    from workout_generator_pkg.plan_review import _context
+    from workout_generator_pkg.review_subjects import compile_review_subjects, review_subject_catalog
+
+    context = _context(result, messages, equipment, None, len(messages) - 1)
+    for finding in findings:
+        finding['subjectRefs'], finding['subjectFacts'] = compile_review_subjects(
+            finding.get('subjectRefs', ['WORKOUT_0']), review_subject_catalog(context), context)
+
+
 def test_alternative_repair_model_request_contains_only_hypothetical_candidate_and_bound_evidence():
     from workout_generator_pkg.user_interaction import repair_workout_alternative_tool
 
@@ -1049,7 +1065,8 @@ def test_alternative_repair_model_request_contains_only_hypothetical_candidate_a
         {'definition_id': f'LIBRARY_{index}', 'numWorkSets': 2} for index in range(24)]}]}
     candidate_workouts = [{'name': 'Alternative day', 'exercises': [
         {'definition_id': f'LIBRARY_{index}', 'numWorkSets': 2} for index in range(13)]}]
-    findings = {'version': 1, 'groups': [{'disposition': 'repair', 'findingIndexes': [0]}]}
+    findings = {'version': 1, 'groups': [{'disposition': 'repair', 'findingIndexes': [0],
+        'repairDimensions': ['exercise_selection']}]}
     corrections = [{'code': 'invalid_reference', 'candidateId': 'ALT_7', 'message': 'Use EXERCISE_0.'}]
     task = {
         'repairCandidateId': 'ALT_7', 'originalRequirementsId': 'REQ_ORIGINAL',
@@ -1134,9 +1151,11 @@ def test_alternative_repair_model_request_contains_only_hypothetical_candidate_a
     assert not any(key in focused_state for key in ('allocationSlots', 'weeklyTargetBudget', 'lastAudit', 'otherToolResults'))
     assert all(marker not in encoded for marker in ('ORIGINAL_ALLOCATION', 'ORIGINAL_AUDIT', 'OLD_STAGE_ERROR',
         'STALE_AUDIT', 'DUPLICATE_REVIEW', 'EXERCISE_23'))
-    assert 'EXERCISE_12=LIBRARY_12' in tool_description
+    assert focused_state['currentDraft']['workouts'][0]['exercises'][12]['definition_id'] == 'LIBRARY_12'
+    assert 'EXERCISE_12' in json.dumps(tool['function']['parameters'])
+    assert 'EXERCISE_23' not in json.dumps(tool['function']['parameters'])
     assert 'EXERCISE_23' not in tool_description
-    assert 'submissionCorrectionErrors and submissionCorrectionEdits describe the prior rejected attempt' in focused[1]['content']
+    assert 'submissionCorrectionEdits and submissionCorrectionAttemptEdits are rejected proposal evidence, not applied edits' in focused[1]['content']
     assert 'fixed hypothetical targets are not approval' in focused[1]['content']
     assert messages == saved_messages and state == saved_state
 
@@ -1257,8 +1276,9 @@ def test_compacted_review_assessment_keeps_its_validation_hash_and_routes_to_coo
     context = plan_review._context(result, messages, equipment, None, boundary)
     refs, facts = compile_review_subjects(['EXERCISE_0'], review_subject_catalog(context), context)
     rationale = 'Add the missing local setup cue.'
-    message, repair = render_review_judgment('source_compliance', 'source_conflict', facts, rationale)
-    finding.update(reviewConcern='source_compliance', reviewJudgment='source_conflict',
+    message, repair = render_review_judgment('movement_coverage', 'role_mismatch', facts, basis='established_violation')
+    finding.update(reviewConcern='movement_coverage', reviewJudgment='role_mismatch',
+        basis='established_violation', severity='blocking',
         qualitativeRationale=rationale, subjectRefs=['EXERCISE_0'], subjectExerciseRefs=refs,
         subjectWorkoutRefs=[], subjectFacts=facts, message=message, repair=repair)
     review_input_hash = 'review-input-hash'
@@ -1304,6 +1324,7 @@ def test_semantic_repair_dimension_does_not_force_new_movement_search():
         'repair': 'Remove the duplicate occurrence and make the remaining slot straight sets.',
         'action': 'repair', 'decisionId': None, 'newConflictEvidencePaths': [], 'muscleTargets': [],
         'reviewScope': 'execution'}
+    _bind_review_subjects([finding], result, messages, equipment)
     review_input_hash = 'review-duplicate-occurrence-and-superset'
     findings = [finding]
     review = {'version': REVIEW_VERSION, 'inputHash': review_input_hash, 'findings': findings}
@@ -1435,11 +1456,12 @@ def test_continue_reopens_a_capped_repair_from_its_saved_review_receipt():
         'repair': 'Describe the setup.', 'action': 'repair', 'decisionId': None,
         'newConflictEvidencePaths': [], 'muscleTargets': [], 'draftPath': '/workouts/0/exercises/0/placementNotes',
         'reviewScope': 'execution'}
+    _bind_review_subjects([finding], baseline, messages, equipment)
     review_input_hash = 'saved-review-input'
     findings = [finding]
     assessment = {'version': ASSESSMENT_VERSION,
         'inputHash': assessment_hash({'inputHash': review_input_hash, 'findings': findings}),
-        'groups': [{'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['session_timing'],
+        'groups': [{'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['prescription'],
                     'reason': 'The setup cue is missing.'}], 'repairPlan': 'Add the setup cue.'}
     baseline.update(passed=False, errors=[{'code': 'independent_review_finding', **finding}],
         review={'version': REVIEW_VERSION, 'inputHash': review_input_hash,
@@ -1522,6 +1544,7 @@ def test_newer_current_review_supersedes_older_rejected_repair_receipt():
             'repair': f'Address: {message}', 'action': 'repair', 'decisionId': None,
             'newConflictEvidencePaths': [], 'muscleTargets': [], 'draftPath': '/workouts/0/exercises/0/numWorkSets',
             'reviewScope': 'execution'}
+        _bind_review_subjects([finding], baseline, messages, equipment)
         findings = [finding]
         assessment = {'version': ASSESSMENT_VERSION,
             'inputHash': assessment_hash({'inputHash': review_input_hash, 'findings': findings}),
@@ -1574,8 +1597,9 @@ def test_unresolved_review_capability_pauses_only_for_current_bound_review(valid
         ['EXERCISE_0'], review_subject_catalog(context), context)
     rationale = 'Automatically lowering load after a failed repetition requires unsupported behavior.'
     message, reason = render_review_judgment(
-        'practical_execution', 'unsupported_behavior', subject_facts, rationale)
+        'practical_execution', 'unsupported_behavior', subject_facts, basis='established_violation')
     finding = {'severity': 'blocking', 'message': message, 'repair': reason,
+        'basis': 'established_violation', 'action': 'clarify',
         'reviewConcern': 'practical_execution', 'reviewJudgment': 'unsupported_behavior',
         'qualitativeRationale': rationale, 'subjectRefs': ['EXERCISE_0'],
         'subjectExerciseRefs': subject_refs, 'subjectWorkoutRefs': [], 'subjectFacts': subject_facts}
@@ -1712,13 +1736,13 @@ def test_candidate_history_pooling_is_lossless_and_preserves_distinct_movements_
 
 
 def test_request_pools_search_summaries_without_changing_saved_results_or_candidate_metadata():
-    from workout_generator_pkg.exercise_library_tools import get_exercise_candidates
+    from workout_generator_pkg.exercise_library_tools import _selection_entry
     equipment, _, stored, _ = planning_case()
     base = equipment['exerciseDefinitions'][0]
-    equipment['exerciseDefinitions'] = [{**base, 'id': f'd{i}', 'name': f'Movement {i}'} for i in range(3)]
+    equipment['exerciseDefinitions'] = [{**base, 'exerciseType': 'WEIGHT', 'bodyWeightPercentage': None, 'id': f'd{i}', 'name': f'Movement {i}'} for i in range(3)]
     summary = {'status': 'no_comparable_records', 'totalSessions': 0,
-               'loadHeadroom': {'maximumSelectableLoadKg': 20, 'loadMeaning': 'additional_bodyweight_load'},
-               'candidateContext': {'exerciseType': 'BODY_WEIGHT', 'bodyWeightPercentage': 100}}
+               'loadHeadroom': {'maximumSelectableLoadKg': 20, 'loadMeaning': 'app_total_external_load'},
+               'candidateContext': {'exerciseType': 'WEIGHT', 'bodyWeightPercentage': None}}
     entries = [{**_selection_entry(definition, {}, f'LIBRARY_{i}'), 'trainingEvidence': copy.deepcopy(summary)}
                for i, definition in enumerate(equipment['exerciseDefinitions'])]
     messages = requirement_messages(stored)
@@ -1745,7 +1769,7 @@ def test_invalid_atomic_patch_keeps_rejected_request_through_noop_retry_until_ch
         'path': '/draft/exercises/0/placementNotes', 'draftPath': '/workouts/0/exercises/0/placementNotes'}])
     _tool(messages, 'audit_workout_plan', draft, initial, 'initial')
     proposal = {'requirementsId': stored['requirementsId'], 'baseDraftId': initial['currentDraftId'], 'patch': [
-        {'op': 'replace', 'path': '/workouts/0/exercises/0/placementNotes', 'value': 'Corrected instructions.'},
+        {'op': 'replace', 'path': '/workouts/0/description', 'value': 'Corrected focus.'},
         {'op': 'remove', 'path': '/workouts/0/exercises/0/workSetTemplate'}]}
     with pytest.raises(ValueError) as failure:
         audit_workout_plan(proposal, equipment, messages)
@@ -1756,7 +1780,7 @@ def test_invalid_atomic_patch_keeps_rejected_request_through_noop_retry_until_ch
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     assert state['lastAudit']['rejectedPatchRequest'] == proposal
     assert 'stable WORKOUT_n and EXERCISE_n edits' in state['repairTask']['instruction']
-    expected_context_draft = copy.deepcopy(draft)
+    expected_context_draft = copy.deepcopy(initial['submittedDraft'])
     expected_context_draft['workouts'][0]['reference'] = 'WORKOUT_0'
     expected_context_draft['workouts'][0]['exercises'][0]['reference'] = 'EXERCISE_0'
     assert state['currentDraft'] == expected_context_draft
@@ -1766,7 +1790,7 @@ def test_invalid_atomic_patch_keeps_rejected_request_through_noop_retry_until_ch
     fixed = audit_workout_plan(corrected, equipment, messages)
     _tool(messages, 'audit_workout_plan', corrected, fixed, 'fixed')
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
-    assert state['currentDraft']['workouts'][0]['exercises'][0]['placementNotes'] == 'Corrected instructions.'
+    assert state['currentDraft']['workouts'][0]['description'] == 'Corrected focus.'
     assert 'rejectedPatchRequest' not in state['lastAudit']
 
 
@@ -1782,6 +1806,9 @@ def test_coordinated_failure_context_keeps_active_and_background_findings_bound_
         {'severity': 'warning', 'basis': 'uncertainty', 'action': 'repair',
          'message': 'Correct the prescription guidance.'},
     ]
+    messages = requirement_messages(stored)
+    base_result = audit_workout_plan(draft, equipment, messages)
+    _bind_review_subjects(findings, base_result, messages, equipment)
     review_input_hash = 'review-input'
     assessment = {'version': ASSESSMENT_VERSION,
         'inputHash': assessment_hash({'inputHash': review_input_hash, 'findings': findings}),
@@ -1802,8 +1829,6 @@ def test_coordinated_failure_context_keeps_active_and_background_findings_bound_
 
     # First branch: a rejected coordinated patch did not materialize. The live candidate
     # and both originally assessed obligations must remain visible in the derived task.
-    messages = requirement_messages(stored)
-    base_result = audit_workout_plan(draft, equipment, messages)
     base_result.update(historyFingerprint=None, resolvedDecisions={})
     base_result.update(passed=False, errors=[{'code': 'independent_review_finding', 'path': '/workouts/0/name',
         'draftPath': '/workouts/0/name', 'reviewScope': 'execution'}],
@@ -2108,7 +2133,8 @@ def test_construction_is_bounded_and_does_not_treat_partial_weekly_totals_as_rep
 
 def test_snapshot_keeps_current_draft_and_instructions_without_completed_tool_exchanges():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    from test_workout_generator_planning_tools import capability_requirement_messages
+    messages = capability_requirement_messages(stored, equipment)
     for i in range(12):
         old = copy.deepcopy(draft)
         old['name'] = f'Obsolete draft {i}'
@@ -2133,15 +2159,39 @@ def test_snapshot_keeps_current_draft_and_instructions_without_completed_tool_ex
 
 
 def test_saved_current_audit_drops_superseded_requirement_and_answered_question_feedback():
-    path = Path('build/workout_quality_completion_20261026/final_replay/workouts/conversation_sessions/'
-                '76d39037-88b2-4efd-9cc2-00595191dc9f/messages.json')
-    messages = json.loads(path.read_text(encoding='utf-8'))[:137]
+    from workout_generator_pkg.review_assessment import assessment_hash
 
-    outgoing = focus_planner_context(messages, messages, equipment=None)
+    equipment, _, stored, draft = planning_case()
+    messages = []
+    _tool(messages, 'set_workout_requirements', {}, {'errors': [
+        {'code': 'invalid_arguments', 'message': 'lateral-delt 3'}]}, 'obsolete-requirements')
+    _tool(messages, 'ask_user', {}, {'userQuestion': {'kind': 'clarification',
+        'question': 'vertical-pull 14?', 'options': []}}, 'answered-question')
+    messages.extend(requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, messages)
+    findings = [{'severity': 'warning', 'basis': 'uncertainty', 'message': f'Advisory {index}',
+        'action': 'advisory'} for index in range(3)]
+    findings.append({'severity': 'blocking', 'basis': 'established_violation',
+        'message': 'Automatic load reduction is unsupported.', 'action': 'clarify'})
+    _bind_review_subjects(findings, result, messages, equipment)
+    review = {'version': REVIEW_VERSION, 'inputHash': 'saved-review', 'findings': findings}
+    assessment = {'version': ASSESSMENT_VERSION, 'inputHash': assessment_hash(review),
+        'repairPlan': '', 'groups': [
+            {'findingIndexes': [0, 1, 2], 'disposition': 'advisory',
+             'repairDimensions': [], 'reason': 'No mandatory change.'},
+            {'findingIndexes': [3], 'disposition': 'unresolved_capability',
+             'repairDimensions': [], 'reason': findings[3]['message']}]}
+    result.update(passed=False, errors=[{'code': 'unresolved_review_capability',
+        'findingIndex': 3, 'message': findings[3]['message'], 'reviewScope': 'execution'}],
+        review={**review, 'assessment': assessment}, reviewVersion=REVIEW_VERSION,
+        findingsAssessment=assessment, reviewFindings=findings)
+    _tool(messages, 'audit_workout_plan', draft, result, 'saved-audit')
+
+    outgoing = focus_planner_context(messages, messages, equipment=equipment)
     state = _state(outgoing)
 
     assert state['requirementsApproved']
-    assert state['requirementsId'] == 'REQUIREMENTS_d5c59e7fb135dc20'
+    assert state['requirementsId'] == stored['requirementsId']
     assert 'set_workout_requirements' not in state['otherToolResults']
     assert 'ask_user' not in state['otherToolResults']
     assert [error['code'] for error in state['lastAudit']['errors']] == ['unresolved_review_capability']
@@ -2153,17 +2203,17 @@ def test_saved_current_audit_drops_superseded_requirement_and_answered_question_
     rejected_edit = copy.deepcopy(messages)
     rejected_errors = [{'code': 'invalid_arguments', 'path': '/edits/0'}]
     _tool(rejected_edit, 'audit_workout_plan', {
-        'requirementsId': 'REQUIREMENTS_d5c59e7fb135dc20',
-        'baseDraftId': 'REVISION_0', 'addressedFindingIndexes': [3], 'edits': []},
+        'requirementsId': stored['requirementsId'],
+        'baseDraftId': result['currentDraftId'], 'addressedFindingIndexes': [3], 'edits': []},
         {'errors': rejected_errors}, 'current-rejected-edit')
-    rejected_state = _state(focus_planner_context(rejected_edit, rejected_edit, equipment=None))
+    rejected_state = _state(focus_planner_context(rejected_edit, rejected_edit, equipment=equipment))
     assert rejected_state['rejectedSubmissionFeedback']['errors'] == rejected_errors
-    assert rejected_state['rejectedSubmissionFeedback']['baseDraftId'] == 'REVISION_0'
+    assert rejected_state['rejectedSubmissionFeedback']['baseDraftId'] == result['currentDraftId']
 
     pending = copy.deepcopy(messages)
     _tool(pending, 'ask_user', {}, {'userQuestion': {'kind': 'clarification',
         'question': 'Do you authorize this current unresolved question?', 'options': []}}, 'current-question')
-    pending_state = _state(focus_planner_context(pending, pending, equipment=None))
+    pending_state = _state(focus_planner_context(pending, pending, equipment=equipment))
     assert pending_state['otherToolResults']['ask_user']['userQuestion']['question'] == (
         'Do you authorize this current unresolved question?')
 
@@ -2201,7 +2251,8 @@ def test_open_ended_weekly_target_has_no_remaining_maximum_budget():
     requirements['auditTargets']['perSessionEffectiveSets']['chest']['maximum'] = None
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'At least 5 chest sets.'}], equipment)
     draft['requirementsId'] = stored['requirementsId']
-    messages = requirement_messages(stored)
+    from test_workout_generator_planning_tools import capability_requirement_messages
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     assert result['passed']
     _tool(messages, 'audit_workout_plan', draft, result, 'open-ended-audit')
@@ -2215,10 +2266,10 @@ def test_new_user_revision_is_not_restricted_to_an_obsolete_automatic_metadata_r
     equipment, _, stored, draft = planning_case()
     messages = requirement_messages(stored)
     _tool(messages, 'audit_workout_plan', draft, {'passed': False, 'submittedDraft': draft,
-        'currentDraftId': 'REVISION_0', 'errors': [{'code': 'export_notes_too_long',
-            'path': '/workouts/0/exercises/0/placementNotes'}]}, 'notes')
+        'currentDraftId': 'REVISION_0', 'errors': [{'code': 'export_description_too_long',
+            'path': '/workouts/0/description'}]}, 'notes')
     automatic = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
-    assert automatic['repairTask']['permittedPatchPaths'] == ['/workouts/0/exercises/0/placementNotes']
+    assert automatic['repairTask']['permittedPatchPaths'] == ['/workouts/0/description']
     messages.append({'role': 'user', 'content': 'Revise the exercise selection and set distribution while preserving my approved requirements.'})
     revision = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     assert revision['requirementsApproved'] and revision['newInstructionPending']
@@ -2231,13 +2282,20 @@ def test_new_instruction_on_failed_review_uses_typed_edit_without_replaying_old_
     from workout_generator_pkg.planning_tools import coordinated_repair_tool
     from workout_generator_pkg.review_assessment import assessment_hash
 
+    from test_workout_generator_planning_tools import capability_requirement_messages
+    from workout_generator_pkg.plan_review import _context
+    from workout_generator_pkg.review_subjects import compile_review_subjects, review_subject_catalog
+
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     finding = {'severity': 'warning', 'basis': 'uncertainty', 'path': '/draft/workouts/0',
         'evidencePaths': ['/draft/workouts/0'], 'message': 'The reviewed order may be improved.',
         'repair': 'Apply the previously assessed order change.', 'action': 'repair', 'decisionId': None,
         'newConflictEvidencePaths': [], 'muscleTargets': []}
+    context = _context(result, messages, equipment, None, len(messages) - 1)
+    finding['subjectRefs'], finding['subjectFacts'] = compile_review_subjects(
+        ['WORKOUT_0'], review_subject_catalog(context), context)
     review = {'version': REVIEW_VERSION, 'inputHash': 'review-before-followup', 'findings': [finding]}
     review['assessment'] = {'version': ASSESSMENT_VERSION, 'inputHash': assessment_hash(review),
         'groups': [{'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['ordering'],
@@ -2278,6 +2336,7 @@ def test_new_user_selection_reaches_existing_stable_reference_edit_and_admission
         'evidencePaths': ['/draft/workouts/0/exercises/0'], 'message': 'The reviewed order needs correction.',
         'repair': 'Correct the reviewed order.', 'decisionId': None,
         'newConflictEvidencePaths': [], 'muscleTargets': [], 'reviewScope': 'execution'}
+    _bind_review_subjects([finding], source_audit, messages, equipment)
     review_input_hash = 'ordering-review'
     assessment = {'version': ASSESSMENT_VERSION,
         'inputHash': assessment_hash({'inputHash': review_input_hash, 'findings': [finding]}),
@@ -2426,7 +2485,7 @@ def test_rejected_selection_submission_keeps_canonical_infeasible_audit_and_menu
     assert not state.get('editTask')
 
 
-def test_new_selection_feedback_preserves_current_infeasible_menu_as_choice_only_task():
+def test_new_selection_feedback_keeps_infeasibility_proof_and_routes_to_typed_edit():
     equipment, _, stored, draft = planning_case()
     messages, source = _messages_with_infeasible_joint_menu(equipment, stored, draft)
     messages.append({'role': 'user', 'content':
@@ -2437,19 +2496,16 @@ def test_new_selection_feedback_preserves_current_infeasible_menu_as_choice_only
     assert state['newInstructionPending']
     assert state['lastAudit']['coordinatedJointPlanning'] == source['coordinatedJointPlanning']
     assert state['currentDraftId'] == 'REVISION_0'
-    assert state['candidateMenuExpansionTask']['sourceProblemFingerprint'] == 'SOURCE_FP'
-    assert state['candidateMenuExpansionTask']['proofScope'] == 'exercise_selection_repair'
-    assert state['candidateMenuExpansionTask']['stage'] == 'discover_candidates'
-    allowed = shell._candidate_menu_expansion_tools([
-        {'function': {'name': name}} for name in ('search_exercise_library', 'audit_workout_plan',
-            'allocate_workout_sets')], state['candidateMenuExpansionTask'])
-    assert {item['function']['name'] for item in allowed} == {'search_exercise_library'}
-    assert not state.get('editTask')
+    # A specific new instruction takes precedence over automatic menu expansion.
+    assert state['editTask']['baseDraftId'] == state['currentDraftId']
+    assert state['editTask']['preferSparseEdits']
+    assert not state.get('candidateMenuExpansionTask')
+    assert not state.get('repairTask')
 
 
 def test_new_instruction_uses_cached_replacement_without_repeating_search():
     from workout_generator_pkg.exercise_library_tools import _selection_entry
-    from workout_generator_pkg.planning_tools import library_fingerprint
+    from workout_generator_pkg.planning_tools import coordinated_repair_tool, library_fingerprint
     equipment, _, stored, draft = planning_case()
     replacement = copy.deepcopy(equipment['exerciseDefinitions'][0])
     replacement.update(id='row', name='Supported Row', muscleGroups=['BACK_LATS'], secondaryMuscleGroups=[])
@@ -2461,16 +2517,18 @@ def test_new_instruction_uses_cached_replacement_without_repeating_search():
     messages.append({'role': 'user', 'content': 'Use the retrieved supported row as the replacement; preserve set counts.'})
 
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
-    task = state['candidateMenuExpansionTask']
-
-    assert task['proofScope'] == 'exercise_selection_repair'
-    assert task['stage'] == 'choose_candidate'
-    allowed = shell._candidate_menu_expansion_tools([
-        {'function': {'name': name}} for name in ('search_exercise_library', 'audit_workout_plan',
-            'propose_workout_alternatives', 'allocate_workout_sets')], task)
-    assert {item['function']['name'] for item in allowed} == {
-        'audit_workout_plan', 'propose_workout_alternatives'}
-    assert 'LIBRARY_1' in shell._retrieved_replacement_definition_references(state)
+    # An explicit replacement uses the typed edit route. The cached reference
+    # must be selectable without starting another discovery loop.
+    assert state['newInstructionPending']
+    assert state['editTask']['baseDraftId'] == state['currentDraftId']
+    assert 'candidateMenuExpansionTask' not in state
+    refs = shell._retrieved_replacement_definition_references(state)
+    assert 'LIBRARY_1' in refs
+    tool = coordinated_repair_tool({**state['editTask'], 'currentDraft': state['currentDraft'],
+        'replacementDefinitionReferences': refs})
+    fields = tool['function']['parameters']['properties']['edits']['properties']
+    update = fields['exerciseUpdates']['items']['properties']['setFields']
+    assert 'LIBRARY_1' in update['properties']['definition_id']['enum']
 
 
 def test_expansion_marker_requires_changed_menu_and_current_bound_problem_proof():
@@ -2678,10 +2736,14 @@ def test_invalid_menu_expansion_patch_gets_one_correction_then_pauses(numerical_
         correction = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_0',
             'edits': {'exerciseRemovals': ['EXERCISE_0']}}
         task = {**{key: value for key, value in task.items() if key != 'candidateMenuExpansionTask'},
-                'requirementsId': stored['requirementsId']}
-        compiled, _ = compile_coordinated_repair(correction, task, draft)
+                'requirementsId': stored['requirementsId'], 'preferSparseEdits': True}
+        proposal = {}
+        compiled, _ = compile_coordinated_repair(correction, task, draft, proposal_context=proposal)
         candidate = apply_json_patch(draft, compiled['patch'])
-        assert candidate['workouts'][0]['name'] == 'Proposed focus'
+        # A correction replaces the rejected proposal. No rejected edit is silently reapplied.
+        assert proposal['replacedSubmittedEdits'] == failed_patch['edits']
+        assert proposal['submittedEdits'] == correction['edits']
+        assert candidate['workouts'][0]['name'] == draft['workouts'][0]['name']
         assert candidate['workouts'][0]['exercises'] == []
     else:
         assert 'repairTask' not in state
@@ -2765,8 +2827,8 @@ def test_connected_review_findings_share_one_repair_and_keep_needed_history(link
     from workout_generator_pkg.planning_tools import library_fingerprint, set_workout_requirements
     equipment, requirements, _, draft = planning_case()
     base = equipment['exerciseDefinitions'][0]
-    equipment['exerciseDefinitions'] = [{**base, 'id': f'd{i}', 'name': f'Movement {i}'} for i in range(2)]
-    requirements['auditTargets'] = {'weeklyEffectiveSets': {}, 'perSessionEffectiveSets': {}, 'maximumSessionSeconds': 10000}
+    equipment['exerciseDefinitions'] = [{**base, 'id': f'd{i}', 'exerciseType': 'WEIGHT', 'bodyWeightPercentage': None, 'name': f'Movement {i}'} for i in range(2)]
+    requirements['auditTargets'] = {'weeklyEffectiveSets': {}, 'perSessionEffectiveSets': {}}
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Use the available movements.'}], equipment)
     draft['requirementsId'] = stored['requirementsId']
     draft['workouts'][0]['exercises'].append(copy.deepcopy(draft['workouts'][0]['exercises'][0]))
@@ -2787,38 +2849,52 @@ def test_connected_review_findings_share_one_repair_and_keep_needed_history(link
          'evidencePaths': ['/history/LIBRARY_1']}]
     warning = {'path': '/draft', 'message': 'Advisory recovery concern.', 'basis': 'uncertainty', 'severity': 'warning'}
     findings = [{key:value for key,value in error.items() if key != 'code'} for error in errors] + [warning]
+    from workout_generator_pkg.review_assessment import assessment_hash
+    _bind_review_subjects(findings, result, messages, equipment)
+    review = {'version': REVIEW_VERSION, 'findings': findings, 'inputHash': 'bound-review',
+              'scopeResults': {'execution': {'findings': findings}}}
+    review['assessment'] = {'version': ASSESSMENT_VERSION, 'inputHash': assessment_hash(review),
+        'groups': [{'findingIndexes': [0, 1, 2], 'disposition': 'repair', 'repairDimensions': ['prescription'],
+                    'reason': 'Correct all linked prescriptions.'},
+                   {'findingIndexes': [3], 'disposition': 'advisory', 'repairDimensions': [],
+                    'reason': 'Recovery is advisory.'}], 'repairPlan': 'Apply one coordinated correction.'}
     _tool(messages, 'audit_workout_plan', draft, {**result, 'passed': False, 'errors': errors,
-        'review': {'version': REVIEW_VERSION, 'findings': findings, 'scopeResults': {'execution': {'findings': findings}}}}, 'failed')
+        'review': review}, 'failed')
     before = copy.deepcopy(messages)
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     assert state['repairTask']['findingIndexes'] == [0, 1, 2]
     assert set(state['trainingEvidence']) == {'LIBRARY_0', 'LIBRARY_1'}
     assert 'EXACT-HISTORY-0' in json.dumps(state['trainingEvidence'])
     assert 'EXACT-HISTORY-1' in json.dumps(state)
-    assert state['lastAudit']['errors'] == errors and state['currentDraft'] == _draft_with_references(draft) and messages == before
+    assert state['lastAudit']['errors'] == errors and state['currentDraft'] == _draft_with_references(result['submittedDraft']) and messages == before
     assert state['lastAudit']['reviewWarnings'] == [warning]
-    assert 'review' not in state['lastAudit']  # Cache internals and duplicate blockers are not author context.
+    from workout_generator_pkg.planner_context import compact_planner_request
+    wire = _state(compact_planner_request(shell._messages_for_api(messages, True, provided_equipment=equipment)))
+    assert wire['lastAudit']['review'] == {'version': REVIEW_VERSION, 'inputHash': review['inputHash']}
+    assert wire['repairTask']['findingsAssessment'] == review['assessment']
     clarification = copy.deepcopy(errors)
     clarification[0]['action'] = 'clarify'
     _tool(messages, 'audit_workout_plan', draft, {**result, 'passed': False, 'errors': clarification}, 'clarify')
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
-    assert state['planningDecisionNeeded'] and state['repairTask']['findingIndexes'] == [0]
+    assert state['planningDecisionNeeded'] and 'repairTask' not in state
+    assert [index for index, error in enumerate(state['lastAudit']['errors']) if error.get('action') == 'clarify'] == [0]
+    assert state['savedDraftReaudit']['baseDraftId'] == result['currentDraftId']
 
 
 def test_continue_replays_a_legacy_unfinished_model_submission_without_applying_it_early():
     from workout_generator_pkg.planner_context import pending_reaudit
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     initial = audit_workout_plan(draft, equipment, messages)
     _tool(messages, 'audit_workout_plan', draft, initial, 'initial')
     submission = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_0', 'patch': [
-        {'op': 'replace', 'path': '/workouts/0/exercises/0/placementNotes', 'value': 'Model-authored progression guidance.'}]}
+        {'op': 'replace', 'path': '/workouts/0/exercises/0/minReps', 'value': 7}]}
     messages.extend([{'role': 'assistant', 'tool_calls': [{'id': 'unfinished', 'function': {
         'name': 'audit_workout_plan', 'arguments': json.dumps(submission)}}]},
         {'role': 'tool', 'tool_call_id': 'unfinished', 'content': 'Tool call started but did not complete.'},
         {'role': 'user', 'content': '/continue'}])
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
-    assert state['currentDraft'] == _draft_with_references(draft)
+    assert state['currentDraft'] == _draft_with_references(initial['submittedDraft'])
     assert pending_reaudit(state, '/continue') == submission
     messages.append({'role': 'user', 'content': 'Change my requirements instead.'})
     changed = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
@@ -2847,15 +2923,16 @@ def test_explicit_candidate_lookup_survives_numeric_repair_context_filtering():
 
 
 @pytest.mark.parametrize('nested_text_value', [False, True])
-def test_legacy_rejected_atomic_metadata_patch_remains_available_without_losing_other_repairs(nested_text_value):
+def test_legacy_rejected_atomic_metadata_patch_remains_evidence_without_replaying_unapproved_edits(nested_text_value):
     from workout_generator_pkg.planning_tools import PlanningInputError, planning_tool_failure, latest_draft_submission, validate_repair_scope
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     initial = audit_workout_plan(draft, equipment, messages)
+    initial.update(passed=False, errors=[{'code': 'prescription_error', 'path': '/workouts/0/exercises/0/minReps'}])
     _tool(messages, 'audit_workout_plan', draft, initial, 'initial')
     rejected = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_0', 'patch': [
         {'op': 'replace', 'path': '/workouts/0/description', 'value': 'x' * 60},
-        {'op': 'replace', 'path': '/workouts/0/exercises/0/placementNotes', 'value': 'Double progression: add reps then the smallest load increment.'}]}
+        {'op': 'replace', 'path': '/workouts/0/exercises/0/minReps', 'value': 7}]}
     if nested_text_value:
         rejected['patch'][0] = {'op': 'replace', 'path': '/workouts/0',
                                 'value': {**copy.deepcopy(draft['workouts'][0]), 'description': 'x' * 60}}
@@ -2866,49 +2943,50 @@ def test_legacy_rejected_atomic_metadata_patch_remains_available_without_losing_
     payload = planning_tool_failure('audit_workout_plan', legacy_error, rejected)
     assert payload['rejectedSubmission'] == rejected and 'submittedDraft' not in payload
     _tool(messages, 'audit_workout_plan', rejected, payload, 'rejected')
-    assert latest_draft_submission(messages, equipment) == (draft, 'REVISION_0')
+    assert latest_draft_submission(messages, equipment) == (initial['submittedDraft'], 'REVISION_0')
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     task = state['repairTask']
     assert state['metadataOnlyRepair'] and 'currentDraft' not in state
-    assert task['metadataFields']['/workouts/0/description']['text'] == 'x' * 60
+    assert task['metadataFields']['/workouts/0/description']['text'] == initial['submittedDraft']['workouts'][0]['description']
     assert task['rejectedSubmission'] == rejected
     assert task['permittedPatchPaths'] == ['/workouts/0/description']
-    correction = {**rejected, 'patch': [{'op': 'replace', 'path': '/workouts/0/description', 'value': 'Full body'}]}
+    correction = {**rejected, 'patch': [{'op': 'replace', 'path': '/workouts/0/description', 'value': 'Full body session'}]}
     corrected = validate_repair_scope(correction, task)
-    assert corrected['patch'][:2] == rejected['patch']
-    assert len(corrected['patch']) == 3 and len(correction['patch']) == 1
+    assert corrected == correction and corrected is not correction
+    assert len(corrected['patch']) == 1
     changed_other = {**correction, 'patch': [rejected['patch'][1]]}
     with pytest.raises(ValueError):
         validate_repair_scope(changed_other, task)
     discussion = _state(shell._messages_for_api(messages + [{'role':'user','content':'Explain the current problem.'}],
         True,provided_equipment=equipment))
-    assert not discussion.get('metadataOnlyRepair') and discussion['currentDraft'] == _draft_with_references(draft)
-    # A no-op retry must not erase the original, still-unapplied note repair.
+    assert not discussion.get('metadataOnlyRepair') and discussion['currentDraft'] == _draft_with_references(initial['submittedDraft'])
+    # A no-op retry must not erase the original, still-unapplied prescription repair.
     _tool(messages, 'audit_workout_plan', {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_0', 'patch': []},
           {**initial, 'passed': False, 'errors': [{'code': 'independent_review_finding', 'path': '/draft', 'message': 'Progression missing'}]}, 'noop')
     resumed = _state(shell._messages_for_api(messages + [{'role': 'user', 'content': '/continue'}], True, provided_equipment=equipment))
     assert resumed['repairTask']['rejectedSubmission'] == rejected
     result = audit_workout_plan(corrected, equipment, messages)
-    assert result['submittedDraft']['workouts'][0]['exercises'][0]['placementNotes'] == rejected['patch'][1]['value']
+    assert result['submittedDraft']['workouts'][0]['exercises'][0]['minReps'] == initial['submittedDraft']['workouts'][0]['exercises'][0]['minReps']
+    assert result['submittedDraft']['workouts'][0]['description'] == 'Full body session'
     _tool(messages, 'audit_workout_plan', corrected, result, 'corrected')
     final = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     assert not final.get('repairTask')
 
 
-def test_local_session_duration_error_is_repaired_before_appending_next_session():
+def test_local_session_volume_error_is_repaired_before_appending_next_session():
     from workout_generator_pkg.planning_tools import set_workout_requirements
     equipment, requirements, _, draft = planning_case()
     requirements['sessionsPerWeek'] = 3
-    requirements['auditTargets']['maximumSessionSeconds'] = 1
-    stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Three sessions under one second each.'}], equipment)
-    messages = requirement_messages(stored)
+    requirements['auditTargets']['perSessionEffectiveSets']['chest'] = {'minimum': 0, 'maximum': 4}
+    stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Three sessions with at most four chest sets each.'}], equipment)
+    messages = capability_requirement_messages(stored, equipment)
     draft['requirementsId'] = stored['requirementsId']
     result = audit_workout_plan(draft, equipment, messages)
     _tool(messages, 'audit_workout_plan', draft, result, 'slow-day')
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
-    assert any(error['code'] == 'duration_exceeded' for error in state['lastAudit']['errors'])
+    assert any(error['code'] == 'volume_above_target' for error in state['lastAudit']['errors'])
     assert not state.get('constructionTask')
-    assert state['repairTask']['findingCode'] == 'duration_exceeded'
+    assert state['repairTask']['findingCode'] == 'volume_above_target'
 
 
 def test_pending_evidence_is_scheduled_only_once_for_audit_requested_references():
@@ -2988,7 +3066,7 @@ def test_reapproved_requirements_reaudit_only_when_authority_changed(changed_aut
     from workout_generator_pkg.plan_review import REVIEW_VERSION
     from workout_generator_pkg.review_assessment import assessment_hash
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     approved = json.loads(next(m['content'] for m in messages if m.get('tool_call_id') == 'requirements'))
     result = audit_workout_plan(draft, equipment, messages)
     review = {'version': REVIEW_VERSION, 'inputHash': 'current-review', 'findings': []}
@@ -3045,22 +3123,22 @@ def test_pending_revision_survives_review_refresh_and_confirmation(fresh_preview
 def test_legacy_metadata_shape_repair_preserves_the_semantic_correction():
     from workout_generator_pkg.planning_tools import PlanningInputError, planning_tool_failure
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     audited = audit_workout_plan(draft,equipment,messages)
-    finding = {'code':'independent_review_finding','path':'/draft/exercises/0',
-        'draftPath':'/workouts/0/exercises/0/placementNotes','message':'Fallback must preserve required volume.',
+    finding = {'code':'independent_review_finding','path':'/draft/workouts/0',
+        'draftPath':'/workouts/0/description','message':'Fallback must preserve required volume.',
         'repair':'Require re-audit when reducing volume.','severity':'blocking','basis':'established_violation'}
     _tool(messages,'audit_workout_plan',draft,{**audited,'passed':False,'errors':[finding]},'semantic')
     patch = {'requirementsId':stored['requirementsId'],'baseDraftId':audited['currentDraftId'],
-        'patch':[{'op':'replace','path':'/workouts/0/exercises/0/placementNotes','value':'x'*501}]}
-    legacy_error = PlanningInputError('invalid_arguments', 'Legacy note limit.', '/workouts/0/exercises/0/placementNotes',
+        'patch':[{'op':'replace','path':'/workouts/0/description','value':'x'*501}]}
+    legacy_error = PlanningInputError('invalid_arguments', 'Legacy label limit.', '/workouts/0/description',
         'Correct this field.', errors=[{'code': 'invalid_arguments', 'validator': 'maxLength',
-        'expected': 500, 'path': '/workouts/0/exercises/0/placementNotes'}])
+        'expected': 500, 'path': '/workouts/0/description'}])
     _tool(messages,'audit_workout_plan',patch,planning_tool_failure('audit_workout_plan',legacy_error,patch),'shape')
     before = copy.deepcopy(messages)
     state = _state(shell._messages_for_api(messages,True,provided_equipment=equipment))
     assert state['repairTask']['preserveFindings'] == [finding]
-    assert state['repairTask']['permittedPatchPaths'] == ['/workouts/0/exercises/0/placementNotes']
+    assert state['repairTask']['permittedPatchPaths'] == ['/workouts/0/description']
     assert not state.get('savedDraftReaudit') and messages == before
 
 
@@ -3094,7 +3172,7 @@ def test_new_required_field_failure_routes_stale_draft_to_repair_once():
     from workout_generator_pkg.planning_tools import AUDIT_VERSION
     from workout_generator_pkg.plan_review import REVIEW_VERSION
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     old = audit_workout_plan(draft, equipment, messages)
     old['auditVersion'] = AUDIT_VERSION - 1
     old['review'] = {'version': REVIEW_VERSION, 'assessment': {'version': ASSESSMENT_VERSION}}
@@ -3118,7 +3196,7 @@ def test_requirements_refresh_omits_workout_data_until_approval_without_deleting
     equipment, _, stored, draft = planning_case()
     draft['name'] = 'SAVED-DRAFT-ONLY'
     messages = requirement_messages(stored)[:-1]
-    _tool(messages, 'audit_workout_plan', draft, {'passed': False, 'errors': [
+    _tool(messages, 'audit_workout_plan', draft, {'passed': False, 'submittedDraft': draft, 'currentDraftId': 'REVISION_0', 'errors': [
         {'code': 'volume_below_target', 'path': '/workouts/0/exercises'}]}, 'draft')
     _tool(messages, 'get_training_evidence', {'definition_ids': ['LIBRARY_0']}, {
         'libraryFingerprint': library_fingerprint(equipment),
@@ -3134,7 +3212,8 @@ def test_requirements_refresh_omits_workout_data_until_approval_without_deleting
     messages.append({'role': 'user', 'content': 'CONFIRM REQUIREMENTS'})
     resumed = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     assert resumed['requirementsApproved'] and resumed['currentDraft'] == _draft_with_references(draft)
-    assert resumed['trainingEvidenceSummary']['LIBRARY_0'] == {}
+    assert resumed['trainingEvidenceSummary']['LIBRARY_0']['reference'] == 'LIBRARY_0'
+    assert 'SAVED-HISTORY-ONLY' in json.dumps(messages)
     _tool(messages, 'audit_workout_plan', {}, {'passed': False, 'skipped': True, 'tool': 'audit_workout_plan'}, 'skipped')
     assert _latest_result(messages, 'audit_workout_plan')[1]['errors'][0]['code'] == 'volume_below_target'
     assert _state(shell._messages_for_api(messages, True, provided_equipment=equipment))['lastAudit']['errors'][0]['code'] == 'volume_below_target'
@@ -3165,11 +3244,11 @@ def test_planner_and_reviewer_share_ordered_sources_across_multiple_clarificatio
 def test_snapshot_deduplicates_candidates_and_discards_stale_catalog_entries():
     from workout_generator_pkg.exercise_library_tools import _selection_entry
     equipment, _, stored, _ = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     entry = _selection_entry(equipment['exerciseDefinitions'][0], {}, 'LIBRARY_0')
     for i in range(2):
         _tool(messages, 'search_exercise_library', {'queries': ['press']},
-              {'libraryFingerprint': 'search-fingerprint', 'results': [{'query': 'press', 'exercises': [entry]}]}, f'search-{i}')
+              {'libraryFingerprint': library_fingerprint(equipment), 'results': [{'query': 'press', 'exercises': [entry]}]}, f'search-{i}')
     messages.append({'role': 'user', 'content': 'Use those candidates.'})
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     assert list(state['exerciseCandidates']) == ['LIBRARY_0']
@@ -3182,7 +3261,7 @@ def test_snapshot_deduplicates_candidates_and_discards_stale_catalog_entries():
 def test_snapshot_keeps_failures_and_full_original_user_constraints():
     equipment, _, stored, draft = planning_case()
     messages = [{'role': 'user', 'content': 'Allow non-competing supersets. Exclude only the conventional variation.'}] + requirement_messages(stored)
-    _tool(messages, 'audit_workout_plan', draft, {'passed': False, 'errors': [{'code': 'review_execution_failed',
+    _tool(messages, 'audit_workout_plan', draft, {'passed': False, 'submittedDraft': draft, 'currentDraftId': 'REVISION_0', 'errors': [{'code': 'review_execution_failed',
         'message': 'Malformed reviewer output', 'repair': 'Do not retry unchanged.'}]}, 'failed')
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     assert messages[0]['content'] == state['sourceMessages']['SOURCE_0']['content']
@@ -3241,7 +3320,8 @@ def test_snapshot_preserves_latest_invalid_draft_for_repair():
     messages.append({'role': 'user', 'content': 'Fix the missing field.'})
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     assert state['currentDraft'] == _draft_with_references(draft)
-    assert state['lastAudit']['errors'] == ['Missing requirementsId']
+    assert state['lastAudit'] is None
+    assert state['rejectedSubmissionFeedback']['errors'] == ['Missing requirementsId']
 
 
 def test_latest_history_payload_is_sent_once_and_related_records_are_deduplicated():
@@ -3340,8 +3420,10 @@ def test_draft_snapshot_focuses_candidates_and_history_but_keeps_a_cached_altern
         'atCeilingAction': 're_audit_variant'})
     messages = requirement_messages(stored)
     _tool(messages, 'search_exercise_library', {'queries': ['push']},
-          {'results': [{'query': 'push', 'exercises': entries}]}, 'discovery')
-    evidence = [{'reference': f'LIBRARY_{i}', 'sessions': [{'performances': [{'record': {
+          {'libraryFingerprint': library_fingerprint(equipment), 'results': [{'query': 'push', 'exercises': entries}]}, 'discovery')
+    evidence = [{'reference': f'LIBRARY_{i}', 'sessions': [
+        {'date': '2024-01-02', 'performances': [{'record': {'actualReps': 11}}]},
+        {'date': '2024-01-01', 'performances': [{'record': {
         'actualReps': 10, 'note': f'HISTORY-MARKER-{i}'}}]}]} for i in range(3)]
     _tool(messages, 'get_training_evidence', {'definition_ids': [f'LIBRARY_{i}' for i in range(3)]},
           {'libraryFingerprint': library_fingerprint(equipment), 'exercises': evidence}, 'history')
@@ -3351,28 +3433,29 @@ def test_draft_snapshot_focuses_candidates_and_history_but_keeps_a_cached_altern
     messages.append({'role': 'user', 'content': 'Repair the current draft using the audit.'})
     before = copy.deepcopy(messages)
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
-    assert set(state['exerciseCandidates']) == {'LIBRARY_0', 'LIBRARY_2'}
-    assert set(state['cachedCandidateIndex']) == {'LIBRARY_1'}
-    assert set(state['trainingEvidence']) == {'LIBRARY_0', 'LIBRARY_2'}
+    assert set(state['exerciseCandidates']) == {'LIBRARY_0'}
+    assert set(state['cachedCandidateIndex']) == {'LIBRARY_1', 'LIBRARY_2'}
+    assert set(state['trainingEvidenceSummary']) >= {'LIBRARY_0', 'LIBRARY_2'}
     assert 'lastAssistantMessage' not in state and 'HISTORY-MARKER-1' not in json.dumps(state)
-    assert set(state['exerciseCandidates']['LIBRARY_2']) >= {
+    assert set(state['cachedCandidateIndex']['LIBRARY_2']) >= {
         'name', 'exerciseType', 'equipmentName', 'accessoryNames', 'exerciseCategory', 'creditsPerWorkingSet',
         'muscleGroups', 'secondaryMuscleGroups'}
-    assert state['exerciseCandidates']['LIBRARY_2']['creditsPerWorkingSet'] == entries[2]['creditsPerWorkingSet']
-    assert state['exerciseCandidates']['LIBRARY_2']['name'] == 'Movement 2'
+    assert state['cachedCandidateIndex']['LIBRARY_2']['creditsPerWorkingSet'] == entries[2]['creditsPerWorkingSet']
+    assert state['cachedCandidateIndex']['LIBRARY_2']['name'] == 'Movement 2'
     assert messages == before
     _tool(messages, 'search_exercise_library', {'queries': ['Movement 2']},
-          {'results': [{'query': 'Movement 2', 'exercises': [entries[2]]}]}, 'targeted')
+          {'libraryFingerprint': library_fingerprint(equipment), 'results': [{'query': 'Movement 2', 'exercises': [entries[2]]}]}, 'targeted')
     active = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
     assert set(active['exerciseCandidates']) == {'LIBRARY_0', 'LIBRARY_2'}
-    assert set(active['trainingEvidence']) == {'LIBRARY_0', 'LIBRARY_2'}
+    assert set(active['trainingEvidence']) == {'LIBRARY_2'}
+    assert active['trainingEvidenceSummary']['LIBRARY_0']['latestComparableSession'] == evidence[0]['sessions'][0]
 
 
 @pytest.mark.parametrize('change', ['insert', 'edit'])
 def test_cached_candidate_details_are_rejected_after_library_changes(change):
     from workout_generator_pkg.exercise_library_tools import get_exercise_candidates
     equipment, _, stored, _ = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = get_exercise_candidates({'definition_ids': ['LIBRARY_0']}, equipment, messages)
     _tool(messages, 'get_exercise_candidates', {'definition_ids': ['LIBRARY_0']}, result, 'details')
     fresh = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
@@ -3415,15 +3498,16 @@ def test_failed_draft_uses_focused_evidence_and_keeps_all_constraints_and_saved_
     second['exercises'][0]['definition_id'] = 'LIBRARY_1'
     draft['workouts'].append(second)
     messages = requirement_messages(stored)
-    _tool(messages, 'audit_workout_plan', draft, {'passed': False, 'errors': [
+    _tool(messages, 'audit_workout_plan', draft, {'passed': False, 'submittedDraft': draft, 'currentDraftId': 'REVISION_0', 'errors': [
         {'code': 'prescription_error', 'draftPath': '/workouts/0/exercises/0/targetSetPrescriptions', 'repair': 'Repair this prescription.'},
         {'code': 'duration_exceeded', 'path': '/workouts/1', 'repair': 'Preserve the duration cap.'}],
         'instruction': 'Repair everything together.'}, 'failed')
     entries = [_selection_entry(d, {}, f'LIBRARY_{i}') for i, d in enumerate(equipment['exerciseDefinitions'])]
     _tool(messages, 'search_exercise_library', {'queries': ['alternative']},
-          {'results': [{'query': 'alternative', 'exercises': entries}]}, 'alternatives')
+          {'libraryFingerprint': library_fingerprint(equipment), 'results': [{'query': 'alternative', 'exercises': entries}]}, 'alternatives')
     evidence = [{'reference': f'LIBRARY_{i}', 'status': 'comparable_records', 'sessions': [
-        {'performances': [{'record': {'actualReps': 10, 'note': f'SAVED-DETAILS-{i}'}}]}]} for i in range(3)]
+        {'date': '2024-01-02', 'performances': [{'record': {'actualReps': 11}}]},
+        {'date': '2024-01-01', 'performances': [{'record': {'actualReps': 10, 'note': f'SAVED-DETAILS-{i}'}}]}]} for i in range(3)]
     _tool(messages, 'get_training_evidence', {'definition_ids': ['LIBRARY_0', 'LIBRARY_1', 'LIBRARY_2']},
           {'libraryFingerprint': library_fingerprint(equipment), 'exercises': evidence}, 'old-history')
     messages.append({'role': 'user', 'content': '/continue'})
@@ -3433,7 +3517,7 @@ def test_failed_draft_uses_focused_evidence_and_keeps_all_constraints_and_saved_
     assert request_repair_task(outgoing) == state['repairTask']
     assert state['repairTask']['findingIndex'] == 0 and state['repairTask']['baseDraftId'] == 'REVISION_0'
     assert len(state['lastAudit']['errors']) == 2
-    expected_first_workout = copy.deepcopy(draft['workouts'][0])
+    expected_first_workout = _draft_with_references(draft)['workouts'][0]
     expected_first_workout['reference'] = 'WORKOUT_0'
     expected_first_workout['exercises'][0]['reference'] = 'EXERCISE_0'
     assert state['currentDraft']['workouts'][0] == expected_first_workout
@@ -3461,7 +3545,7 @@ def test_failed_or_missing_evidence_retries_only_after_a_new_user_turn():
     from workout_generator_pkg.planner_context import pending_evidence
     equipment, _, stored, draft = planning_case()
     messages = requirement_messages(stored)
-    _tool(messages, 'audit_workout_plan', draft, {'passed': False, 'errors': [
+    _tool(messages, 'audit_workout_plan', draft, {'passed': False, 'submittedDraft': draft, 'currentDraftId': 'REVISION_0', 'errors': [
         {'code': 'training_evidence_required', 'definition_ids': ['LIBRARY_0']}]}, 'audit')
     _tool(messages, 'get_training_evidence', {'definition_ids': ['LIBRARY_0']},
           {'errors': ['history store unavailable']}, 'failed-history')
@@ -3480,14 +3564,14 @@ def test_failed_or_missing_evidence_retries_only_after_a_new_user_turn():
 def test_repair_snapshot_omits_duplicate_audit_errors_and_carries_allocator_work_order():
     from workout_generator_pkg.exercise_library_tools import _selection_entry
     equipment, _, stored, draft = planning_case()
-    base = equipment['exerciseDefinitions'][0]
+    base = {**equipment['exerciseDefinitions'][0], 'exerciseType': 'WEIGHT', 'bodyWeightPercentage': None}
     equipment['exerciseDefinitions'] = [
         {**base, 'id': 'd0'}, {**base, 'id': 'd1'},
         {**base, 'id': 'd2', 'muscleGroups': ['FRONT_QUADRICEPS'], 'secondaryMuscleGroups': []}]
     messages = requirement_messages(stored)
     entries = [_selection_entry(d, {}, f'LIBRARY_{i}') for i, d in enumerate(equipment['exerciseDefinitions'])]
     _tool(messages, 'search_exercise_library', {'queries': ['alternatives']},
-          {'results': [{'query': 'alternatives', 'exercises': entries}]}, 'search')
+          {'libraryFingerprint': library_fingerprint(equipment), 'results': [{'query': 'alternatives', 'exercises': entries}]}, 'search')
     _tool(messages, 'audit_workout_plan', draft, {'passed': False, 'errors': [
         {'code': 'volume_below_target', 'scope': 'weekly', 'muscle': 'chest'}],
         'currentDraftId': 'REVISION_0', 'submittedDraft': draft}, 'audit')
@@ -3657,20 +3741,20 @@ def test_repair_mode_does_not_replace_approval_success_or_execution_failure_hand
 
 def test_legacy_calibration_patch_preserves_other_edits_without_reintroducing_protocol():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     initial = audit_workout_plan(draft, equipment, messages)
     _tool(messages, 'audit_workout_plan', draft, initial, 'initial')
     request = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_0', 'patch': [
         {'op': 'replace', 'path': '/workouts/0/description', 'value': 'Updated focus'},
         {'op': 'add', 'path': '/workouts/0/exercises/0/requiresEffortCalibration', 'value': True},
         {'op': 'add', 'path': '/workouts/0/exercises/0/calibrationAttempts', 'value': 3},
-        {'op': 'replace', 'path': '/workouts/0/exercises/0/placementNotes', 'value': 'Keep the torso steady.'}]}
+        {'op': 'replace', 'path': '/workouts/0/exercises/0/minReps', 'value': 7}]}
     result = audit_workout_plan(request, equipment, messages)
     assert result['passed'], result['errors']
     submitted = result['submittedDraft']
     assert submitted['workouts'][0]['description'] == 'Updated focus'
     item = submitted['workouts'][0]['exercises'][0]
-    assert item['placementNotes'] == 'Keep the torso steady.'
+    assert item['minReps'] == 7
     assert 'requiresEffortCalibration' not in item and 'calibrationAttempts' not in item
     assert 'trial' not in result['preview'].lower()
 
@@ -3691,6 +3775,8 @@ def test_assessed_redistribution_preflight_accepts_straight_and_grouped_sources(
         'path': '/draft/exercises/0', 'evidencePaths': ['/draft/exercises/0'],
         'message': 'Spread this work.', 'repair': 'Redistribute it.', 'decisionId': None,
         'newConflictEvidencePaths': [], 'muscleTargets': []}
+    finding['subjectRefs'] = ['EXERCISE_0', 'EXERCISE_2']
+    _bind_review_subjects([finding], result, messages, equipment)
     review = {'version': REVIEW_VERSION, 'inputHash': 'bound-review', 'findings': [finding]}
     review['assessment'] = {'version': ASSESSMENT_VERSION, 'inputHash': assessment_hash(review),
         'groups': [{'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['prescription'],
@@ -3720,6 +3806,8 @@ def test_assessed_redistribution_with_two_set_source_minimum_clean_stops_before_
         'path': '/draft/exercises/0', 'evidencePaths': ['/draft/exercises/0'],
         'message': 'Spread this work.', 'repair': 'Redistribute it.', 'decisionId': None,
         'newConflictEvidencePaths': [], 'muscleTargets': []}
+    finding['subjectRefs'] = ['EXERCISE_0']
+    _bind_review_subjects([finding], result, messages, equipment)
     review = {'version': REVIEW_VERSION, 'inputHash': 'bound-review', 'findings': [finding]}
     review['assessment'] = {'version': ASSESSMENT_VERSION, 'inputHash': assessment_hash(review),
         'groups': [{'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['prescription'],
@@ -3732,8 +3820,15 @@ def test_assessed_redistribution_with_two_set_source_minimum_clean_stops_before_
 
     state = _state(shell._messages_for_api(messages, True, provided_equipment=equipment))
 
-    assert state['repairCapabilityUnresolved']['status'] == 'unresolved_capability'
-    assert state['repairCapabilityUnresolved']['errors'][0]['code'] == 'redistribution_no_feasible_destinations'
+    # A stale infeasible assessment must be reviewed again before the planner can edit it.
+    assert state['savedDraftReaudit'] == {'requirementsId': stored['requirementsId'],
+        'baseDraftId': result['currentDraftId'], 'patch': []}
+    from workout_generator_pkg.planning_tools import coordinated_repair_tool
+    from workout_generator_pkg.repair_contract import RepairContractError
+    with pytest.raises(RepairContractError) as failure:
+        coordinated_repair_tool({'currentDraft': state['currentDraft'], 'requirements': state['requirements'],
+                                 'findingsAssessment': review['assessment']})
+    assert failure.value.code == 'redistribution_no_feasible_destinations'
     assert 'repairTask' not in state
 
 
@@ -3756,6 +3851,8 @@ def test_assessed_redistribution_preflight_uses_more_destinations_when_source_ma
         'path': '/draft/exercises/0', 'evidencePaths': ['/draft/exercises/0'],
         'message': 'Spread this work.', 'repair': 'Redistribute it.', 'decisionId': None,
         'newConflictEvidencePaths': [], 'muscleTargets': []}
+    finding['subjectRefs'] = ['EXERCISE_0']
+    _bind_review_subjects([finding], result, messages, equipment)
     review = {'version': REVIEW_VERSION, 'inputHash': 'bound-review', 'findings': [finding]}
     review['assessment'] = {'version': ASSESSMENT_VERSION, 'inputHash': assessment_hash(review),
         'groups': [{'findingIndexes': [0], 'disposition': 'repair', 'repairDimensions': ['prescription'],
@@ -3770,6 +3867,11 @@ def test_assessed_redistribution_preflight_uses_more_destinations_when_source_ma
 
     assert not state.get('repairCapabilityUnresolved')
     assert state['repairTask']['findingsAssessment'] == review['assessment']
+    from workout_generator_pkg.planning_tools import coordinated_repair_tool
+    tool = coordinated_repair_tool({**state['repairTask'], 'currentDraft': draft})
+    edits = tool['function']['parameters']['properties']['edits']
+    destinations = edits['properties']['redistributionTargets']['properties']
+    assert list(destinations.values())[0]['enum'] == [['WORKOUT_0', 'WORKOUT_1', 'WORKOUT_2']]
 
 def test_joint_freshness_uses_the_same_redistribution_inputs_as_the_solver():
     from workout_generator_pkg.planner_context import _current_joint_problem_fingerprint
@@ -3817,7 +3919,9 @@ def test_current_search_hits_survive_repair_projection_for_menu_schema():
     task = {'requirementsId': stored['requirementsId'], 'baseDraftId': state['currentDraftId'],
         'currentDraft': state['currentDraft'], 'requirements': state['requirements'],
         'replacementDefinitionReferences': replacement_references,
-        'candidateMenuExpansionTask': {'sourceProblemFingerprint': 'source'}}
+        'candidateMenuExpansionTask': {'sourceProblemFingerprint': 'source'},
+        'findingsAssessment': {'groups': [{'findingIndexes': [0], 'disposition': 'repair',
+                                          'repairDimensions': ['exercise_selection']}]}}
     schema = coordinated_repair_tool(task)['function']['parameters']
     exercise_items = schema['properties']['sessionBlocks']['items']['properties']['blocks']['items']\
         ['properties']['exercises']['items']

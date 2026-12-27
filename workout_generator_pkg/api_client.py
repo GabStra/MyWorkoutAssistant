@@ -169,13 +169,13 @@ def _compact_tool_descriptions(tools):
     shared = {}
     for schema in descriptions:
         description = schema['description']
-        if counts[description] < 2 or len(description) < 80:
+        if counts[description] < 2 or len(description) < 48:
             continue
         if description not in shared:
             shared[description] = f'G{len(shared) + 1}'
             schema['description'] = f'[{shared[description]}] {description}'
         else:
-            schema['description'] = f'See shared guidance {shared[description]}.'
+            schema['description'] = f'See [{shared[description]}].'
     return projected
 
 
@@ -392,6 +392,14 @@ def _normalize_strict_tool_arguments(arguments, original_schema):
             return
         if isinstance(node, dict) and isinstance(schema, dict) and isinstance(schema.get('properties'), dict):
             required = set(schema.get('required', []))
+            # Strict intake fills both absent preference fields with null. A null
+            # upper bound only means "open-ended" with a numeric lower bound.
+            # Sparse updates have nullable minima and separate deletion semantics.
+            if (node.get('preferredMinimum', False) is None and node.get('preferredMaximum', False) is None
+                    and {'minimum', 'maximum'} <= required
+                    and schema['properties'].get('preferredMinimum', {}).get('type') == 'number'
+                    and 'preferredMaximum' not in required):
+                node.pop('preferredMaximum')
             for key in list(node):
                 child_schema = schema['properties'].get(key)
                 if child_schema is None:

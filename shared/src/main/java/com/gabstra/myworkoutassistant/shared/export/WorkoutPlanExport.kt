@@ -321,7 +321,6 @@ private fun appendExerciseDetails(
                                 exercise = exercise,
                                 priorExercises = priorExercises,
                                 initialSetup = emptyList(),
-                                maxWarmups = 3,
                                 additionalWorkWeights = additionalWorkWeights,
                             )
                         } catch (_: IllegalArgumentException) {
@@ -335,7 +334,6 @@ private fun appendExerciseDetails(
                             exercise = exercise,
                             priorExercises = priorExercises,
                             equipment = equipment,
-                            maxWarmups = 3,
                         )
                     }
                     

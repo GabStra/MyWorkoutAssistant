@@ -107,7 +107,7 @@ def two_recipe_order_case():
     return equipment, requirements, sessions
 
 
-def test_joint_solver_emits_count_series_hints_without_changing_domain_identity(monkeypatch):
+def test_joint_solver_hints_executable_count_variants_without_changing_domain_identity(monkeypatch):
     equipment, requirements, sessions = two_recipe_order_case()
     requirements['sessionsPerWeek'] = 2
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 20, 'maximum': 24}
@@ -123,15 +123,14 @@ def test_joint_solver_emits_count_series_hints_without_changing_domain_identity(
     def capture_solver(variables, features, **options):
         if 'variables' not in captured:
             captured['variables'] = copy.deepcopy(variables)
-            captured['features'] = copy.deepcopy(features)
+            captured['hint'] = options['incumbent']
         return solve(variables, features, **options)
 
     def capture_fingerprint(variables, features, **kwargs):
-        without_hints = [{key: value for key, value in item.items()
-            if key not in ('countSeriesKey', 'countSeriesValue')} for item in variables]
+        altered_seed = [dict(item, current=[42], objectiveCost=123) for item in variables]
         captured['fingerprintUnchanged'] = (
             fingerprint(variables, features, **kwargs)
-            == fingerprint(without_hints, features, **kwargs))
+            == fingerprint(altered_seed, features, **kwargs))
         return fingerprint(variables, features, **kwargs)
 
     monkeypatch.setattr(joint_planning, '_cp_solve', capture_solver)
@@ -141,30 +140,29 @@ def test_joint_solver_emits_count_series_hints_without_changing_domain_identity(
 
     assert result['feasible'], result
     assert captured['fingerprintUnchanged'] is True
-    option_variables = [item for item in captured['variables']
-        if (item.get('domainIdentity') or {}).get('kind') == 'recipe_option']
+    # CP-SAT gives every executable variant its own Boolean. A separate
+    # incumbent map carries the exact selected count for each source.
+    from collections import Counter
     series = {}
-    for item in option_variables:
-        key = item.get('countSeriesKey')
-        value = item.get('countSeriesValue')
-        assert isinstance(key, tuple) and len(key) == 3
-        assert type(value) is int and value > 0
-        assert 'countSeriesKey' not in item['domainIdentity']
-        assert 'countSeriesValue' not in item['domainIdentity']
-        assert item['domainIdentity']['workoutIndex'] == key[0]
-        assert item['domainIdentity']['workSetCount'] == value
-        series.setdefault(key, []).append(value)
+    hinted = []
+    for index, variable in enumerate(captured['variables']):
+        identity = variable.get('domainIdentity') or {}
+        if identity.get('kind') != 'recipe_option':
+            continue
+        key = identity['workoutIndex'], tuple(identity['definitionIds'])
+        assert (variable['lower'], variable['upper']) == (0, 1)
+        count = identity['workSetCount']
+        assert type(count) is int and count > 0
+        series.setdefault(key, Counter())[count] += 1
+        if captured['hint'][index]:
+            hinted.append((key, count))
+    assert set(series) == {(day, (ref,)) for day in range(2) for ref in ('LIBRARY_0', 'LIBRARY_1')}
+    assert sorted(hinted) == sorted((key, 5) for key in series)
+    for counts in series.values():
+        assert sorted(counts) == list(range(1, max(counts) + 1))
+        assert counts[1] == 1
+        assert counts[5] == 2  # prescribed and minimum rest are distinct executable variants
 
-    assert len(series) > 0
-    assert all(values == list(range(min(values), max(values) + 1)) for values in series.values())
-    assert any(len(values) > 1 for values in series.values())
-    variants_by_placement = {}
-    workouts_by_variant = {}
-    for workout_index, recipe_index, rest_signature in series:
-        variants_by_placement.setdefault((workout_index, recipe_index), set()).add(rest_signature)
-        workouts_by_variant.setdefault((recipe_index, rest_signature), set()).add(workout_index)
-    assert any(len(signatures) > 1 for signatures in variants_by_placement.values())
-    assert any(len(workouts) > 1 for workouts in workouts_by_variant.values())
 
 
 def test_joint_model_emission_is_stable_across_python_hash_seeds():
@@ -325,7 +323,10 @@ def test_proven_infeasible_repair_domain_skips_repeat_solver_only_for_same_optio
     calls_after_incomplete = len(calls)
 
     changed_option = copy.deepcopy(changed_seed)
-    changed_option[0]['exercises'][0].update(minReps=8, maxReps=8)
+    # A rep-range edit alone does not change the feasible count matrix.
+    # An exact per-set prescription does, so the prior proof cannot be reused.
+    changed_option[0]['exercises'][0].update(numWorkSets=5, targetSetPrescriptions=[
+        {'workSetIndex': index, 'reps': 8} for index in range(5)])
     new_domain_messages, _ = _repair_solver_messages(equipment, requirements, changed_option,
         call_number=4, prior_receipt=first, candidate=candidate)
     new_domain = joint_planning.solve_prescribed_week(changed_option, requirements, equipment,
@@ -409,11 +410,14 @@ def test_revision_two_infeasibility_survives_later_admission_failure(monkeypatch
 
 def test_load_suitability_reuses_each_audited_option_across_placements(monkeypatch):
     equipment, requirements, sessions = prescription_case()
+    # A rejected over-volume seed never reaches load validation.
+    for day in sessions:
+        day['exercises'][0]['numWorkSets'] = 5
     audits, checks = [], []
     original = joint_planning._audit_raw
-    def audit(draft, *args):
+    def audit(draft, *args, **kwargs):
         audits.append(len(draft['workouts']))
-        return original(draft, *args)
+        return original(draft, *args, **kwargs)
     class History:
         fingerprint = 'test-history'
         def load_suitability_validator(self, messages, equipment):
@@ -446,8 +450,8 @@ def test_approved_count_limits_survive_recipe_selection():
 def test_final_production_audit_disagreement_fails_closed(monkeypatch):
     equipment, requirements, sessions = prescription_case()
     original = joint_planning._audit_raw
-    def audit(draft, *args):
-        plan, report = original(draft, *args)
+    def audit(draft, *args, **kwargs):
+        plan, report = original(draft, *args, **kwargs)
         if len(draft['workouts']) == 3:
             report['errors'].append({'code': 'unexpected_global_conflict', 'message': 'Retained validation.'})
         return plan, report
@@ -646,17 +650,31 @@ def test_source_balance_is_optimized_with_volume_without_inventing_a_ratio():
     assert 15 <= result['audit']['weeklyVolume']['chest']['effective'] <= 18
 
 
+def _confirmed_prescription_messages(stored, equipment):
+    from test_workout_generator_planning_tools import capability_requirement_messages
+
+    messages = capability_requirement_messages(stored, equipment)
+    definitions = sorted(equipment['exerciseDefinitions'], key=lambda row: row['id'])
+    messages[-3]['content'] = 'I can perform the exact unweighted configurations of ' + ', '.join(
+        row['name'] for row in definitions) + '.'
+    result = json.loads(messages[-1]['content'])
+    decision = result['decisions']['DECISION_0']
+    result['decisions'] = {f'DECISION_{i}': dict(decision, confirmedCapabilityReference=f'LIBRARY_{i}')
+                           for i in range(len(definitions))}
+    messages[-1]['content'] = json.dumps(result)
+    return messages
+
+
 def test_balanced_valid_week_is_not_resolved_for_a_notes_edit(monkeypatch):
     from workout_generator_pkg.allocation import auto_allocate_workout
     from workout_generator_pkg.planning_tools import set_workout_requirements, audit_workout_plan
-    from test_workout_generator_planning_tools import requirement_messages
     equipment, requirements, sessions = prescription_case()
     requirements['requiredCoverage'] = [{'key': key, 'description': key, 'scope': 'weekly'} for key in ('first', 'second')]
     requirements['executionRules'] = [{'kind': 'coverageBalance', 'first': 'first', 'second': 'second', 'scope': 'weekly'}]
     for day in sessions:
         day['exercises'][0].update(numWorkSets=5, satisfiesCoverage=['first', 'second'], placementNotes='New execution cue.')
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Balance first and second weekly.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = _confirmed_prescription_messages(stored, equipment)
     raw = audit_workout_plan({'requirementsId': stored['requirementsId'], 'name': 'Week', 'workouts': sessions}, equipment, messages)
     assert raw['passed']
     monkeypatch.setattr(joint_planning, 'solve_prescribed_week', lambda *a, **k: pytest.fail('Already at the balance lower bound; preserve prescriptions'))
@@ -666,7 +684,6 @@ def test_balanced_valid_week_is_not_resolved_for_a_notes_edit(monkeypatch):
 def test_qualitative_coverage_balance_does_not_trigger_joint_optimization(monkeypatch):
     from workout_generator_pkg import allocation
     from workout_generator_pkg.planning_tools import set_workout_requirements, audit_workout_plan
-    from test_workout_generator_planning_tools import requirement_messages
     equipment, requirements, sessions = prescription_case()
     requirements['requiredCoverage'] = [{'key': key, 'description': key, 'scope': 'weekly'} for key in ('first', 'second')]
     requirements['executionRules'] = [{'kind': 'coverageBalance', 'first': 'first', 'second': 'second', 'scope': 'weekly'}]
@@ -681,7 +698,7 @@ def test_qualitative_coverage_balance_does_not_trigger_joint_optimization(monkey
         day['exercises'] = [first, second]
     source = [{'role': 'user', 'content': 'Include both roles and aim for broad weekly balance.'}]
     stored = set_workout_requirements(requirements, source, equipment)
-    messages = requirement_messages(stored)
+    messages = _confirmed_prescription_messages(stored, equipment)
     raw = audit_workout_plan({'requirementsId': stored['requirementsId'], 'name': 'Week', 'workouts': sessions}, equipment, messages)
     assert raw['passed'] and raw['audit']['weeklyCoverageSets']['first'] != raw['audit']['weeklyCoverageSets']['second']
     monkeypatch.setattr(joint_planning, 'solve_prescribed_week', lambda *a, **k: pytest.fail('Qualitative balance remains for semantic review'))
@@ -691,7 +708,6 @@ def test_qualitative_coverage_balance_does_not_trigger_joint_optimization(monkey
 def test_progression_objective_is_not_inferred_from_mixed_capabilities(monkeypatch):
     from workout_generator_pkg import allocation
     from workout_generator_pkg.planning_tools import audit_workout_plan
-    from test_workout_generator_planning_tools import requirement_messages
     equipment, requirements, sessions = prescription_case()
     second_definition = copy.deepcopy(equipment['exerciseDefinitions'][0])
     second_definition['id'] = 'press_b'
@@ -701,7 +717,7 @@ def test_progression_objective_is_not_inferred_from_mixed_capabilities(monkeypat
         day['exercises'][0]['numWorkSets'] = 5
     from workout_generator_pkg.planning_tools import set_workout_requirements
     stored = set_workout_requirements(requirements, [{'role': 'user', 'content': 'Plan a 3-day full-body hypertrophy program.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = _confirmed_prescription_messages(stored, equipment)
     raw = audit_workout_plan({'requirementsId': stored['requirementsId'], 'name': 'Week', 'workouts': sessions}, equipment, messages)
     assert raw['passed']
     monkeypatch.setattr('workout_generator_pkg.recipe_contracts.progression_margin',
@@ -717,7 +733,7 @@ def test_joint_priorities_use_small_sequential_objectives_and_keep_attained_dist
             item.pop('placementNotes', None)
     requirements['objectiveOrder'] = ['progression', 'distribution', 'role_concentration', 'preservation']
     requirements['requiredCoverage'] = [
-        {'key': key, 'description': key, 'scope': 'weekly', 'intent': 'development'}
+        {'key': key, 'description': key, 'scope': 'eachSession', 'intent': 'development'}
         for key in ('first', 'second')]
     requirements['executionRules'] = [
         {'kind': 'coverageBalance', 'first': 'first', 'second': 'second', 'scope': 'weekly'}]
@@ -829,7 +845,7 @@ def test_later_balance_stage_is_not_reported_optimal_after_feasible_prior_stage(
 
     def return_feasible_distribution_incumbent(variables, features, **options):
         status, candidate = solve(variables, features, **options)
-        if options.get('diagnostics', {}).get('goal') == 'distribution' and candidate is not None:
+        if options.get('diagnostics', {}).get('goal') == 'distribution_worst' and candidate is not None:
             return 'feasible', candidate
         return status, candidate
 
@@ -840,7 +856,9 @@ def test_later_balance_stage_is_not_reported_optimal_after_feasible_prior_stage(
     priorities = {item['priority']: item for item in result['priorityExecution']['approvedPriorities']}
     assert priorities['distribution']['status'] == 'feasible'
     assert priorities['source_balance']['status'] == 'feasible'
-    assert priorities['source_balance']['solverStage']['status'] == 'optimal'
+    stage = priorities['source_balance']['solverStage']
+    assert stage['status'] == 'feasible'
+    assert stage['conditionalOptimal'] and stage['conditionalSolverStatus'] == 'optimal'
     assert result['priorityExecution']['coverageBalance'][0]['status'] == 'feasible'
     tradeoff, = result['priorityTradeoffs']
     assert tradeoff['status'] == 'residual_not_proven_minimal'
@@ -852,10 +870,9 @@ def test_automatic_joint_selection_redistributes_muscles_even_when_source_counts
     from workout_generator_pkg import allocation
     from workout_generator_pkg.exercise_library_tools import get_exercise_candidates
     from workout_generator_pkg.planning_tools import (
-        audit_workout_plan, requirement_sources, set_workout_requirements, source_message_context,
+        audit_workout_plan, set_workout_requirements,
     )
     from workout_generator_pkg.recipe_contracts import _recipe_context
-    from test_workout_generator_planning_tools import requirement_messages
 
     equipment, requirements, sessions = prescription_case()
     requirements.update(sessionsPerWeek=2, objectiveOrder=['distribution'])
@@ -875,7 +892,7 @@ def test_automatic_joint_selection_redistributes_muscles_even_when_source_counts
         day['exercises'][0]['satisfiesCoverage'] = ['selected_pattern']
     stored = set_workout_requirements(requirements,
         [{'role': 'user', 'content': 'Spread chest and back work across two sessions.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = _confirmed_prescription_messages(stored, equipment)
     definitions = sorted(equipment['exerciseDefinitions'], key=lambda item: item['id'])
     references = sorted({item['definition_id'] for day in sessions for item in day['exercises']})
     candidates = {}
@@ -883,13 +900,13 @@ def test_automatic_joint_selection_redistributes_muscles_even_when_source_counts
         candidates.update((item['id'], item) for item in get_exercise_candidates(
             {'definition_ids': references[start:start + 100]}, equipment, messages)['exercises'])
     prepared = {'candidates': candidates,
-        'sourceMessages': source_message_context(requirement_sources(messages))}
+        'sourceMessages': allocation._recipe_qualification_source_messages(messages, stored, equipment, None)}
     roles_by_reference = {}
     for day in sessions:
         for item in day['exercises']:
             roles_by_reference.setdefault(item['definition_id'], item.get('satisfiesCoverage', []))
     input_hashes = {reference: hashlib.sha256(json.dumps(
-        _recipe_context(prepared, stored['requirements'], reference), sort_keys=True).encode()).hexdigest()
+        _recipe_context(prepared, stored['requirements'], reference, source_messages=stored.get('sourceMessages')), sort_keys=True).encode()).hexdigest()
         for reference in references}
     contracts = [{'definition_id': reference,
         'satisfiesCoverage': copy.deepcopy(roles_by_reference[reference])} for reference in references]
@@ -992,7 +1009,6 @@ def test_automatic_joint_selection_redistributes_muscles_even_when_source_counts
 def test_directional_surplus_does_not_trigger_an_automatic_equality_repair(monkeypatch):
     from workout_generator_pkg import allocation
     from workout_generator_pkg.planning_tools import audit_workout_plan, set_workout_requirements
-    from test_workout_generator_planning_tools import requirement_messages
 
     equipment, requirements, sessions = two_recipe_order_case()
     requirements['objectiveOrder'] = ['source_balance']
@@ -1003,7 +1019,7 @@ def test_directional_surplus_does_not_trigger_an_automatic_equality_repair(monke
         item['numWorkSets'] = count
     stored = set_workout_requirements(requirements,
         [{'role': 'user', 'content': 'First gets no fewer sets than second, as a soft preference.'}], equipment)
-    messages = requirement_messages(stored)
+    messages = _confirmed_prescription_messages(stored, equipment)
     raw = audit_workout_plan({'requirementsId': stored['requirementsId'], 'name': 'Week',
         'workouts': sessions}, equipment, messages)
     assert raw['passed'], raw
@@ -1061,7 +1077,7 @@ def _distribution_score(result):
 
 @pytest.mark.parametrize('has_incumbent', [False, True])
 def test_joint_stage_deadline_preserves_verified_incumbent_without_claiming_optimality(monkeypatch, has_incumbent):
-    equipment, requirements, sessions, _ = _distribution_solver_case([4])
+    equipment, requirements, sessions, _ = _distribution_solver_case([4, 3])
     requirements['objectiveOrder'] = ['distribution', 'progression']
     sessions[0]['exercises'][0]['numWorkSets'] = 5
     sessions[0]['exercises'][0].pop('targetSetPrescriptions')
@@ -1069,7 +1085,9 @@ def test_joint_stage_deadline_preserves_verified_incumbent_without_claiming_opti
     original = joint_planning._cp_solve
     calls = []
     def bounded(variables, features, **options):
-        assert options['timeout_seconds'] == joint_planning._SOLVER_STAGE_SECONDS
+        limit = (joint_planning._SOLVER_REFINEMENT_SECONDS if has_incumbent and calls
+                 else joint_planning._SOLVER_STAGE_SECONDS)
+        assert options['timeout_seconds'] == limit
         calls.append(1)
         if not has_incumbent or len(calls) > 1:
             return 'unproven', None
@@ -1178,7 +1196,8 @@ def test_distribution_does_not_turn_inclusion_only_coverage_into_emphasis():
 
 def test_joint_solver_discloses_preservation_only_fallback_without_approved_order():
     equipment, requirements, sessions = prescription_case()
-    result = joint_planning.solve_prescribed_week(sessions, requirements, equipment, balance=True)
+    result = joint_planning.solve_prescribed_week(sessions, requirements, equipment, balance=True,
+        reviewed_baseline_workouts=sessions)
     assert result['feasible'], result
     assert result['objectivePolicy'] == 'preserve_candidate_only'
     assert result['objectiveOrderUsed'] == ['preservation']
@@ -1361,7 +1380,7 @@ def test_redistribution_spread_precedes_preservation_and_preserves_weekly_sets()
     requirements['auditTargets']['weeklyEffectiveSets']['chest'] = {'minimum': 24, 'maximum': 24}
     requirements['objectiveOrder'] = ['progression']
     source = {'requirementsId': 'REQ_1', 'workouts': source_workouts}
-    task = {'requirementsId': 'REQ_1', 'baseDraftId': 'REVISION_0', 'currentDraft': source}
+    task = {'requirementsId': 'REQ_1', 'baseDraftId': 'REVISION_0', 'currentDraft': source, 'preferSparseEdits': True}
     redistribution = {'exerciseRefs': ['EXERCISE_0', 'EXERCISE_1', 'EXERCISE_2'],
         'workoutRefs': ['WORKOUT_0', 'WORKOUT_1', 'WORKOUT_2']}
     compiled, _, references = compile_coordinated_repair({
@@ -1379,7 +1398,7 @@ def test_redistribution_spread_precedes_preservation_and_preserves_weekly_sets()
     for day, count in zip(candidate['workouts'], (14, 5, 5)):
         day['exercises'][0]['numWorkSets'] = count
     without_outcome = joint_planning.solve_prescribed_week(candidate['workouts'], requirements,
-        equipment, preserve_source_selection=True)
+        equipment, preserve_source_selection=True, reviewed_baseline_workouts=candidate['workouts'])
     solved = joint_planning.solve_prescribed_week(candidate['workouts'], requirements, equipment,
         preserve_source_selection=True, redistribution_constraints=constraint,
         reviewed_baseline_workouts=candidate['workouts'])
@@ -1688,11 +1707,13 @@ def test_feasible_numeric_incumbent_does_not_need_a_second_order_solve(monkeypat
     calls = []
     def feasible_incumbent(*args, **kwargs):
         status, candidate = original(*args, **kwargs)
-        calls.append((status, candidate))
+        calls.append(kwargs['diagnostics']['goal'])
         return ('feasible', candidate) if candidate is not None else (status, candidate)
     monkeypatch.setattr(joint_planning, '_cp_solve', feasible_incumbent)
     result = joint_planning.solve_prescribed_week(sessions, requirements, equipment)
-    assert len(calls) == 1
+    # One feasibility solve per candidate. Optional full-menu refinement
+    # may compare another candidate, but ordering needs no separate solve.
+    assert calls == ['feasibility'] * (1 + result['completeCandidateRefinement']['attemptedCandidateCount'])
     assert result['feasible'] and result['status'] == 'feasible'
     assert result['audit']['errors'] == []
     assert result['candidateOrderReviewRequired'] is False
@@ -1828,13 +1849,16 @@ def test_execution_order_preserves_source_order_and_applies_approved_edges():
     blocks = [{'options': [0], 'first': 1, 'sourceRank': 0, 'recipe': {'roles': {'isolation'}, 'orderPriority': 0}},
         {'options': [3], 'first': 4, 'sourceRank': 1, 'recipe': {'roles': {'compound'}, 'orderPriority': 0}},
         {'options': [6], 'first': 7, 'sourceRank': 2, 'recipe': {'roles': {'later'}, 'orderPriority': 0}}]
+    for block in blocks:
+        block['recipe']['definitions'] = {str(block['sourceRank'])}
+        block['optionValues'] = {block['options'][0]: dict(count=2, setupProfiles=[], items=[{'numWorkSets': 2}])}
     chosen = [1, 0, 0, 1, 1, 99, 1, 0, 0]
     assert joint_planning._execution_order(blocks, chosen, {}) == [0, 1, 2]
     assert joint_planning._execution_order(blocks, chosen, {'executionRules': [
         {'kind': 'order', 'before': 'later', 'after': 'isolation'}]}) == [1, 2, 0]
 
 
-def test_solver_conserves_selected_destinations_without_absorbing_same_recipe_elsewhere():
+def test_solver_conserves_selected_destinations_and_rejects_same_recipe_elsewhere():
     from workout_generator_pkg.repair_contract import redistribution_recipe_signature
     equipment, requirements, sessions = prescription_case()
     for day in sessions:
@@ -1844,11 +1868,20 @@ def test_solver_conserves_selected_destinations_without_absorbing_same_recipe_el
     requirements['auditTargets']['perSessionEffectiveSets']['chest'] = {'minimum': 0, 'maximum': 20}
     constraints = [{'recipeSignature': redistribution_recipe_signature(sessions[0]['exercises'][0]),
         'weeklyWorkSets': 16, 'exactSetTargets': None, 'targetWorkoutIndexes': [0, 1]}]
+    forbidden = joint_planning.solve_prescribed_week(sessions, requirements, equipment,
+        preserve_source_selection=True, redistribution_constraints=constraints)
+    assert not forbidden['feasible'] and forbidden['status'] == 'infeasible'
+
+    # A third occurrence of the exact same recipe outside the authorized
+    # targets is forbidden. Give the third day a distinct prescription.
+    sessions[2]['exercises'][0].update(minReps=12, maxReps=15, numWorkSets=8,
+        targetSetPrescriptions=[{'workSetIndex': i, 'reps': 12} for i in range(8)])
     result = joint_planning.solve_prescribed_week(sessions, requirements, equipment,
         preserve_source_selection=True, redistribution_constraints=constraints)
     assert result['feasible'], result.get('instruction')
     counts = [day['exercises'][0]['numWorkSets'] for day in result['sessions']]
     assert counts == [8, 8, 8]
+    assert result['sessions'][2]['exercises'][0]['targetSetPrescriptions'] == sessions[2]['exercises'][0]['targetSetPrescriptions']
 
 
 @pytest.mark.parametrize('repeat_block', [False, True])
@@ -1896,8 +1929,8 @@ def test_setup_economy_solver_uses_supplied_compatible_pair_without_adding_work(
     result = joint_planning.solve_prescribed_week(sessions, requirements, equipment)
     assert result['feasible'], result
     stages = {stage['goal']: stage for stage in result['objectiveProgress']}
-    # A superset changes no preparation-task identities; each distinct exercise still has its own task.
-    assert stages['setup_economy']['value'] == 2
+    # Two movements share a single physical mat activation.
+    assert stages['setup_economy']['value'] == 1
     assert 'setup_economy_blocks' not in stages
     items = result['sessions'][0]['exercises']
     assert len(items) == 2
@@ -1910,7 +1943,8 @@ def test_setup_order_reuses_equipment_without_overriding_categories_or_explicit_
     from workout_generator_pkg.programming_guidelines import execution_order_indices, equipment_setup_resources
     resources = [frozenset({'bar'}), frozenset({'rings'}), frozenset({'bar'}), frozenset({'bar'})]
     keys = [(0, 0), (0, 1), (0, 2), (2, 3)]
-    requirements = {'objectiveOrder': ['setup_economy'], 'executionRules': []}
+    requirements = {'objectiveOrder': ['setup_economy'], 'executionRules': [],
+                    'orderingPreferences': {'phaseOrder': [['HEAVY_COMPOUND', 'MODERATE_COMPOUND'], ['ISOLATION', 'CORE']]}}
     assert execution_order_indices([set()] * 4, keys, requirements, resources) == [0, 2, 1, 3]
     requirements['executionRules'] = [{'kind': 'order', 'before': 'pull', 'after': 'squat'}]
     assert execution_order_indices([set(), {'pull'}, {'squat'}, set()], keys, requirements, resources) == [0, 1, 2, 3]
@@ -1918,19 +1952,24 @@ def test_setup_order_reuses_equipment_without_overriding_categories_or_explicit_
                                       {'equipmentId': 'bar'}]) == frozenset({'bar', 'rack'})
 
 
-def test_setup_comparison_counts_distinct_exercise_tasks_and_supersets_as_one_block():
+def test_setup_comparison_separates_shared_physical_resources_from_execution_blocks():
     requirements = {'objectiveOrder': ['setup_economy']}
     context = {'setupDefinitions': {'A': {'equipmentId': 'bar'}, 'B': {'equipmentId': 'bar'}}}
-    items = [{'definition_id': 'A', 'superset': 'PAIR'}, {'definition_id': 'B', 'superset': 'PAIR'}]
+    items = [{'definition_id': 'A', 'superset': 'PAIR', 'numWorkSets': 2}, {'definition_id': 'B', 'superset': 'PAIR', 'numWorkSets': 2}]
     candidate = {'workouts': [{'timesCompletedInAWeek': 2, 'exercises': items}],
                  'audit': {'workouts': [{}]}}
     costs = joint_planning._joint_candidate_objective_costs(candidate, requirements, context)
-    assert costs['setup_economy'] == 4
+    assert costs['setup_economy'] == 2
     assert 'setup_economy_blocks' not in costs
-    items[1]['superset'] = None
+    assert costs['execution_blocks'] == 2
+    for item in items:
+        item['superset'] = None
     costs = joint_planning._joint_candidate_objective_costs(candidate, requirements, context)
-    assert costs['setup_economy'] == 4
+    assert costs['setup_economy'] == 2
     assert 'setup_economy_blocks' not in costs
+    assert costs['execution_blocks'] == 4
+    context['setupDefinitions']['B']['equipmentId'] = 'another_bar'
+    assert joint_planning._joint_candidate_objective_costs(candidate, requirements, context)['setup_economy'] == 4
 
 
 

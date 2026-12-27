@@ -373,7 +373,7 @@ def test_explicit_development_priority_order_is_used_once_by_native_solver():
 
     assert result['feasible'], result
     goals = [stage['goal'] for stage in result['objectiveProgress']]
-    assert goals[:3] == ['development_emphasis', 'development_exposure', 'distribution']
+    assert goals[:4] == ['development_emphasis', 'development_exposure', 'distribution_worst', 'distribution']
     assert goals.count('development_emphasis') == goals.count('development_exposure') == 1
     assert result['priorityExecution']['approvedPriorities'][1]['owner'] == 'joint_solver'
 
@@ -436,6 +436,12 @@ def test_menu_limit_acceptance_belongs_to_the_disclosed_menu_and_evidence(monkey
 
     accepted = session_drafting._development_menu_review(prepared, sessions, requirements, equipment, messages, None)
     assert accepted['accepted'] is True
+    for invalid_budget in ({'variableWeeklyWorkingSets': 6},
+                           {'source': 'unbounded_by_user', 'variableWeeklyWorkingSets': 6},
+                           {'source': 'unbounded_by_user', 'variableWeeklyWorkingSets': None, 'preparationId': 'P2'}):
+        invalid = copy.deepcopy(messages)
+        invalid[1]['content'] = json.dumps({**prepared, 'sourceWorkingSetBudget': invalid_budget})
+        assert planning_tools.accepted_menu_preparation(invalid, 'R1', None, 'L1', 'H1', 29, None, {}) is None
     mismatched_latest = copy.deepcopy(messages)
     mismatched_latest[2:2] = [
         {'role': 'assistant', 'tool_calls': [{'id': 'newer-prep', 'function': {
@@ -527,6 +533,12 @@ def test_selected_menu_suggestion_enters_preparation_and_is_qualified_before_joi
     monkeypatch.setattr(parallel, 'planning_case', case_with_suggestion)
     equipment, messages, original, _ = parallel.week_case()
     alternative = 'LIBRARY_1'
+    # The alternative is a separate fixed bodyweight configuration.
+    confirmation = next(m for m in messages if m.get('tool_call_id') == 'capability')
+    receipt = json.loads(confirmation['content'])
+    receipt['decisions']['DECISION_1'] = {**receipt['decisions']['DECISION_0'],
+        'topic': 'Alternative press capability', 'confirmedCapabilityReference': alternative}
+    confirmation['content'] = json.dumps(receipt)
     selected_suggestion = {'definition_id': alternative, 'qualificationStatus': 'unqualified'}
     revised = {'requirementsId': original['requirementsId'], 'baseDraftId': original['baseDraftId'],
         'name': original['name'], 'sessions': []}

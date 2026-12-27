@@ -8,7 +8,7 @@ from workout_generator_pkg.generation_audit import render_plan_disclosures
 from workout_generator_pkg.planning_tools import (
     PlanningInputError, _bind_effort_acceptance, audit_workout_plan, effort_acceptance_guidance,
 )
-from test_workout_generator_planning_tools import planning_case, requirement_messages
+from test_workout_generator_planning_tools import planning_case, capability_requirement_messages
 
 
 CRITERIA = {'acceptanceCriterion': 'Count only repetitions with controlled lowering.',
@@ -95,7 +95,7 @@ def test_discovery_sees_typed_criteria_and_the_same_code_disclosure_as_preview(m
     second = copy.deepcopy(first)
     second.update(numWorkSets=2, placementNotes='Use the same controlled range on the mat.')
     draft['workouts'][0]['exercises'].append(second)
-    messages = requirement_messages(requirements)
+    messages = capability_requirement_messages(requirements, equipment)
     audited = audit_workout_plan(draft, equipment, messages)
     assert audited['passed']
     calls = []
@@ -116,10 +116,7 @@ def test_discovery_sees_typed_criteria_and_the_same_code_disclosure_as_preview(m
                 return [text for child in value for text in text_leaves(child)]
             return [value] if isinstance(value, str) else []
         assert sum(text.count(disclosures) for text in text_leaves(data)) == 1
-        assessments = {key: {'status': 'supported', 'reason': 'The extracted target matches the source.',
-            'evidencePaths': [value['_reviewRef']]}
-            for key, value in data['sourceMessages'].items() if value.get('role') == 'user'}
-        return json.dumps({'findings': [], 'requirementAssessments': assessments}), None, None
+        return json.dumps({'findings': []}), None, None
     monkeypatch.setattr(plan_review, '_review_call', respond)
     assert plan_review.review_draft(None, audited, messages, equipment, two_pass=True)['passed']
     assert len(calls) == 1
@@ -128,7 +125,7 @@ def test_discovery_sees_typed_criteria_and_the_same_code_disclosure_as_preview(m
 def test_code_disclosures_ignore_legacy_advice_and_reductions_fail_numeric_audit():
     equipment, _, stored, draft = planning_case()
     draft['programGuidance'] = 'Recovery adjustment: remove one working set; do not compensate elsewhere.'
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     assert result['passed']
     context = plan_review._context(result, messages, equipment, None, len(messages)-1)
@@ -157,7 +154,7 @@ def test_reviewed_artifact_detects_changes_after_materialization(change):
     second = copy.deepcopy(first)
     second['numWorkSets'] = 2
     draft['workouts'][0]['exercises'].append(second)
-    result = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    result = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     assert result['passed']
     expected = reviewable_workout_artifact(result['planIndex'], 'Reviewed guidance')
     actual = {'workouts': [{**day, 'workoutComponents': copy.deepcopy(day['components'])} for day in expected['workouts']]}
@@ -173,40 +170,45 @@ def test_reviewed_artifact_detects_changes_after_materialization(change):
 
 
 @pytest.mark.parametrize('invalid', [None, 'omitted_requirement', 'unsupported_correction'])
-def test_qualitative_requirement_coverage_is_explicit_without_inventing_capacity(monkeypatch, invalid):
-    from jsonschema import ValidationError
-    from workout_generator_pkg.review_assessment import validate_assessment
+def test_legacy_qualitative_requirement_coverage_is_explicit_without_inventing_capacity(monkeypatch, invalid):
+    from workout_generator_pkg.review_assessment import assessment_hash, validate_assessment
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
+    assert result['passed'], result['errors']
     context = plan_review._context(result, messages, equipment, None, len(messages)-1)
     context['requirements']['requirementAccounting'] = [
         {'instruction': 'Balance movement patterns without exact set equality.', 'enforcement': 'semantic_check', 'sourceReferences': ['SOURCE_0']},
         {'instruction': 'Manage recovery and individual fatigue.', 'enforcement': 'semantic_check', 'sourceReferences': ['SOURCE_0']}]
     calls = []
+
     def respond(client, request, **options):
         calls.append(request)
-        checks = {'0': {'status': 'supported', 'reason': 'No exact-equality requirement or ban on repeated exercises.', 'evidencePaths': []},
-            '1': {'status': 'insufficient_evidence', 'reason': 'Personal recovery and performance are unknown.', 'evidencePaths': []}}
-        if invalid == 'omitted_requirement':
-            checks.pop('1')
-        elif invalid == 'unsupported_correction':
-            checks['1']['status'] = 'needs_correction'
-        references = options['output_schema']['properties']['requirementAssessments']['required']
-        return json.dumps({'findings': [], 'requirementAssessments': {
-            references[int(index)]: check for index, check in checks.items()}}), None, None
+        assert 'requirementAssessments' not in options['output_schema']['properties']
+        return json.dumps({'findings': []}), None, None
+
     monkeypatch.setattr(plan_review, '_review_call', respond)
+    review = plan_review._review_complete_draft(None, context, result, messages, len(messages)-1, None)
+    assert len(calls) == 1
+    # Current discovery emits findings only. Persisted legacy reviews still require
+    # complete checks whose correction references resolve to actual findings.
+    checks = review['requirementAssessments'] = {
+        '0': {'status': 'supported', 'reason': 'No exact-equality requirement or ban on repeated exercises.'},
+        '1': {'status': 'insufficient_evidence', 'reason': 'Personal recovery and performance are unknown.'}}
+    if invalid == 'omitted_requirement':
+        checks.pop('1')
+    elif invalid == 'unsupported_correction':
+        checks['1'].update(status='needs_correction', findingIndexes=[0])
+    review['assessment']['inputHash'] = assessment_hash(review)
     if invalid:
-        with pytest.raises((ValueError, ValidationError)):
-            plan_review._review_complete_draft(None, context, result, messages, len(messages)-1, None)
+        with pytest.raises(ValueError, match='explicit assessment|Invalid qualitative requirement'):
+            validate_assessment(review, context)
     else:
-        review = plan_review._review_complete_draft(None, context, result, messages, len(messages)-1, None)
-        assert review['requirementAssessments']['1']['status'] == 'insufficient_evidence'
         validate_assessment(review, context, require_confirmation=True)
-        review['requirementAssessments']['1']['status'] = 'supported'
+        checks['1']['status'] = 'supported'
         with pytest.raises(ValueError, match='stale'):
             validate_assessment(review, context)
-    assert len(calls) == 1
+
 
 def test_final_artifact_audit_includes_superset_members_and_their_timing():
     from workout_generator_pkg.domain_ops import reviewable_workout_artifact
@@ -217,23 +219,26 @@ def test_final_artifact_audit_includes_superset_members_and_their_timing():
                  restAfterSupersetExerciseSeconds=60, repDurationSeconds=5)
     second = copy.deepcopy(first)
     draft['workouts'][0]['exercises'].append(second)
-    audited = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    audited = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     assert audited['passed']
     artifact = reviewable_workout_artifact(audited['planIndex'], '')
     group = next(c for c in artifact['workouts'][0]['components'] if c['type'] == 'Superset')
     assert all(e['type'] == 'Exercise' for e in group['exercises'])
     report = audit_workout_package({'workouts': [{**day, 'workoutComponents': day['components']}
-        for day in artifact['workouts']]}, stored['requirements']['auditTargets'],
-        rep_duration_seconds_by_exercise={e['id']: 5 for e in group['exercises']})
+        for day in artifact['workouts']]}, stored['requirements']['auditTargets'])
     assert report['weeklyWorkingSets'] == 6
-    assert report['workouts'][0]['timing']['workSeconds'] == 240
+    assert group['restSecondsByExercise'] == {e['id']: 60 for e in group['exercises']}
+    # The package carries actual sets and rests. Tempo belongs to the reviewed prescription.
+    tempo = {e['id']: e['repDurationSeconds'] for e in audited['planIndex']['exercises']}
+    assert sum(tempo[e['id']] * work['reps'] for e in group['exercises']
+               for work in e['sets'] if work['type'] == 'BodyWeightSet') == 240
 
 
 @pytest.mark.parametrize('explicit_criteria', [False, True])
 def test_definition_replacement_does_not_inherit_old_movement_criteria(explicit_criteria):
     from workout_generator_pkg.planning_tools import compile_coordinated_repair
     from workout_generator_pkg.json_patching import apply_json_patch
-    _, _, stored, draft = planning_case()
+    equipment, _, stored, draft = planning_case()
     item = draft['workouts'][0]['exercises'][0]
     item['effortAcceptance'] = {'kind': 'rir_range', 'minimumRIR': 1, 'maximumRIR': 2,
         'acceptanceCriterion': 'Fly with soft elbows.', 'terminationCriterion': 'Stop when the fly range shortens.'}
@@ -241,7 +246,11 @@ def test_definition_replacement_does_not_inherit_old_movement_criteria(explicit_
     if explicit_criteria:
         fields['effortAcceptance'] = {'kind': 'rir_range', 'minimumRIR': 1, 'maximumRIR': 2,
             'acceptanceCriterion': 'Row toward the torso.', 'terminationCriterion': 'Stop when the torso rocks.'}
-    task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_0', 'currentDraft': draft}
+    task = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_0', 'currentDraft': draft,
+        'preferSparseEdits': True, 'replacementDefinitionReferences': ['LIBRARY_1'],
+        'recipeDefinitions': {'LIBRARY_0': equipment['exerciseDefinitions'][0],
+                              'LIBRARY_1': dict(equipment['exerciseDefinitions'][0], id='row', name='Inverted Row',
+                                                muscleGroups=['BACK_UPPER_BACK'])}}
     args = {'requirementsId': stored['requirementsId'], 'baseDraftId': 'REVISION_0',
         'edits': {'exerciseUpdates': [{'exerciseRef': 'EXERCISE_0', 'setFields': fields}]}}
     compiled, _ = compile_coordinated_repair(args, task, draft)
@@ -253,47 +262,40 @@ def test_definition_replacement_does_not_inherit_old_movement_criteria(explicit_
 
 def test_qualitative_correction_links_native_finding_without_model_indexes(monkeypatch):
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     context = plan_review._context(result, messages, equipment, None, len(messages)-1)
     context['requirements']['requirementAccounting'] = [
         {'instruction': 'Use the approved effort.', 'enforcement': 'semantic_check', 'sourceReferences': ['SOURCE_0']}]
     def respond(client, request, **options):
-        data = json.loads(request[-1]['content'])
-        if 'context' not in data:
-            key = options['output_schema']['properties']['requirementAssessments']['required'][0]
-            check = options['output_schema']['properties']['requirementAssessments']['properties'][key]
-            assert 'findingIndexes' not in check['properties']
-            ref = data['draft']['exercises'][0]['_reviewRef']
-            source_ref = data['sourceMessages'][key]['_reviewRef']
-            return json.dumps({'findings': [{
-                'concernGroup': 'NEW_0', 'basis': 'established_violation', 'severity': 'blocking',
-                'action': 'repair', 'decisionId': None,
-                'message': 'Effort conflicts with the approved target.',
-                'evidencePaths': [ref, source_ref]}], 'requirementAssessments': {key: {
-                'status': 'needs_correction', 'reason': 'Effort conflicts with the approved target.',
-                'evidencePaths': [ref]}}}), None, None
-        assert data['findings']['FINDING_0']['action'] == 'repair'
-        assert data['findings']['FINDING_0']['evidencePaths'] == [
-            '/draft/exercises/0', '/sourceMessages/SOURCE_0']
-        review_context = data['context']
+        from test_workout_generator_single_review import request_data, response_for
+        data = request_data(request)
+        schema = options['output_schema']
+        assert 'findingIndexes' not in json.dumps(schema)
+        ref = data['draft']['exercises'][0]['_reviewRef']
+        source_ref = data['sourceMessages']['SOURCE_0']['_reviewRef']
         artifact_modes = [component.get('progressionMode')
-            for day in review_context['finalArtifact']['workouts'] for component in day['components']
+            for day in data['finalArtifact']['workouts'] for component in day['components']
             if component.get('type') == 'Exercise']
-        assert 'AUTO_REGULATION' in artifact_modes
-        assert 'app_native_rep_load_progression' in review_context['repairCapabilityContract']['codeOwnedBehaviors']
-        return json.dumps({'findingAssessments': {'FINDING_0': {'disposition': 'repair',
-            'repairDimensions': ['prescription'], 'repairObjectives': [], 'reason': 'Correct the typed effort.'}},
-            'repairPlan': 'Correct the typed effort.'}), None, None
+        assert artifact_modes == ['DOUBLE_PROGRESSION']
+        assert 'app_native_rep_load_progression' in data['repairCapabilityContract']['codeOwnedBehaviors']
+        finding = dict(concernGroup='NEW', basis='established_violation', disposition='repair',
+                       decisionId='none', message='source_compliance', reason='source_conflict',
+                       qualitativeRationale='Effort conflicts with the approved target.',
+                       subjectRefs=['EXERCISE_0'], evidenceRefs=[ref, source_ref],
+                       repairDimensions=['prescription'])
+        return json.dumps(response_for(data, schema, [finding])), None, None
+
     monkeypatch.setattr(plan_review, '_review_call', respond)
     reviewed = plan_review._review_complete_draft(None, context, result, messages, len(messages)-1, None)
-    assert reviewed['requirementAssessments']['SOURCE_0']['findingIndexes'] == [0]
-    assert reviewed['assessment']['groups'][0]['disposition'] == 'repair'
+    assert reviewed['assessment']['groups'][0]['findingIndexes'] == [0]
+    assert {'/draft/exercises/0', '/sourceMessages/SOURCE_0'} <= set(reviewed['findings'][0]['evidencePaths'])
+    assert reviewed['assessment']['groups'][0]['disposition'] == 'unresolved_capability'
 
 
 def test_exposure_change_citation_tracks_structured_source_identity():
     equipment, _, stored, draft = planning_case()
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     context = plan_review._context(result, messages, equipment, None, len(messages)-1)
     path = '/programmingSummary/exposures/LIBRARY_0'
@@ -313,22 +315,23 @@ def test_programming_summary_preserves_same_library_occurrence_identity():
     second = copy.deepcopy(first)
     second.update(numWorkSets=2, minReps=6, maxReps=8, restBetweenSetsSeconds=120)
     draft['workouts'][0]['exercises'].append(second)
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
 
     result = audit_workout_plan(draft, equipment, messages)
     assert result['passed'], result['errors']
     context = plan_review._context(result, messages, equipment, None, len(messages) - 1)
     summary = context['programmingSummary']
 
-    assert set(summary) == {'sessions', 'exposures', 'timingAssumptions', 'executionTimeVerified',
-        'techniqueLimitations', 'personalRecoveryAndTolerance'}
+    assert set(summary) == {'sessions', 'exposures', 'executionTimeVerified', 'muscleCreditReliance',
+        'regionalMuscleSummary', 'demandEvidence', 'techniqueLimitations', 'personalRecoveryAndTolerance',
+        'coverageRequirements', 'coverageBalanceEvidence', 'volumeCreditCoupling'}
+    assert summary['executionTimeVerified'] is False
     exposure = summary['exposures']['LIBRARY_0']
     assert exposure['weeklyWorkingSets'] == 5
     assert [(item['exercise'], item['sets']) for item in exposure['occurrences']] == [
         ('EXERCISE_0', 3), ('EXERCISE_1', 2)]
     assert set(summary['sessions'][0]) == {'name', 'muscles', 'movementSets',
-        'conservativeEstimatedSeconds', 'emittedPrescriptionEstimatedSeconds',
-        'finalExerciseOrder', 'timingComponents'}
+        'finalExerciseOrder', 'setupEvidence', 'interferenceEvidence'}
     assert summary['sessions'][0]['muscles']['chest'] == {
         'direct': 5, 'indirect': 0, 'effective': 5}
 
@@ -343,7 +346,7 @@ def test_review_distinguishes_selected_menu_from_equipment_eligible_library():
          'requiredAccessoryEquipmentIds': [], 'muscleGroups': ['FRONT_CHEST'], 'secondaryMuscleGroups': [],
          'exerciseCategory': 'HEAVY_COMPOUND'},
     ])
-    messages = requirement_messages(stored)
+    messages = capability_requirement_messages(stored, equipment)
     result = audit_workout_plan(draft, equipment, messages)
     assert result['passed'], result['errors']
 
@@ -380,7 +383,7 @@ def test_export_parity_uses_reviewed_resource_identity_for_uuid_conversion(provi
         'availableWeights': [{'weight': 1}, {'weight': 2}]}]
     equipment['accessoryEquipments'] = [{'id': accessory_id, 'name': 'Support', 'type': 'ACCESSORY'}]
     equipment['exerciseDefinitions'][0].update(equipmentId=gear_id, requiredAccessoryEquipmentIds=[accessory_id])
-    audited = audit_workout_plan(draft, equipment, requirement_messages(stored))
+    audited = audit_workout_plan(draft, equipment, capability_requirement_messages(stored, equipment))
     assert audited['passed'], audited['errors']
     plan = audited['planIndex']
     expected = reviewable_workout_artifact(plan, 'Reviewed guidance')
@@ -411,3 +414,29 @@ def test_region_disclosure_is_code_owned_and_does_not_invent_subregion_attributi
     assert 'These descriptions add no credits or quotas.' in text
     assert report == original
     assert 'Shoulder detail' not in render_plan_disclosures(report, muscles=['back'])
+
+
+def test_review_straight_blocks_follow_session_order_and_separate_transition_rest():
+    equipment, _, _, _ = planning_case()
+    identifier = equipment['exerciseDefinitions'][0]['id']
+    plan = dict(exercises=[dict(id=ref, libraryDefinitionId=identifier, name='Press',
+                                numWorkSets=n, restBetweenSetsSeconds=90)
+                           for ref, n in [('second', 3), ('first', 2)]],
+                workouts=[dict(exerciseIds=['first', 'second'], restToNextSeconds=[120, 0],
+                               supersetGroups=[])])
+    compact = plan_review._compact_review_draft(plan, equipment)
+    assert compact['workouts'][0]['straightSetBlocks'] == [['first', 2, 90, 120], ['second', 3, 90, 0]]
+    assert 'straightSetBlocks' not in plan['workouts'][0]
+    plan['workouts'][0]['supersetGroups'] = [dict(exerciseIds=['first', 'second'])]
+    assert 'straightSetBlocks' not in plan_review._compact_review_draft(plan, equipment)['workouts'][0]
+
+
+def test_review_distinguishes_inclusive_straight_rests_from_transitions():
+    rule = dict(kind='rest', context='straightSets', minimumSeconds=90, maximumSeconds=150, _reviewRef='RULE')
+    blocks = [['bench', 4, 90, 45], ['row', 2, 150, 0], ['single', 1, 0, 0]]
+    context = dict(requirements=dict(executionRules=[rule, dict(rule, coverageKey='selective')]),
+                   draft=dict(workouts=[dict(straightSetBlocks=blocks)]))
+    checks = plan_review._compact_final_review_request(context)['straightSetRestComparisons']
+    assert checks == [dict(rule='RULE', inclusiveSeconds=[90, 150], observedSeconds=[90, 150], outsideBounds=[])]
+    blocks[0][2] = 89
+    assert plan_review._straight_rest_comparisons(context)[0]['outsideBounds'] == [89]

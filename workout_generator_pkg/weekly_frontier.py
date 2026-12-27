@@ -547,7 +547,7 @@ def practical_week(baseline, policy, equipment, *, alternatives=(), history=(), 
         repeats.append(repeated)
         if ref not in familiar or ref in capped:
             untested.append(visits)
-        if item.get('intraSetRestInSeconds'):
+        if item.get('intraSetRestInSeconds') is not None:
             paired.append(weekly[ref])
     peak = model.new_int_var(0, 10**7, '')
     model.add_max_equality(peak, timers)
@@ -589,7 +589,7 @@ def practical_week(baseline, policy, equipment, *, alternatives=(), history=(), 
     side_peak = model.new_int_var(0, limit, '')
     for i in range(len(days)):
         model.add(side_peak >= sum(counts[i, ref] for ref, item in templates.items()
-            if item.get('intraSetRestInSeconds')))
+            if item.get('intraSetRestInSeconds') is not None))
     shared_peak = model.new_int_var(0, len(templates), '')
     heavy_peak = model.new_int_var(0, len(templates), '')
     short_repeats = []

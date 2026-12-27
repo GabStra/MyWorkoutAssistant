@@ -1762,6 +1762,8 @@ def apply_exercise_library_schema_v2(
             # null. A sparse library definition must not strip it on relinking.
             if definition.get("exerciseType") == "WEIGHT":
                 definition.setdefault("bodyWeightPercentage", None)
+            if definition.get("exerciseType") in ("WEIGHT", "BODY_WEIGHT"):
+                definition["exerciseCategory"] = resolve_library_category(definition)
             canonical_by_identity[key] = definition
 
         exercise["exerciseDefinitionId"] = definition["id"]
@@ -2291,6 +2293,14 @@ def infer_exercise_category(exercise):
     if any(k in name for k in moderate_keywords):
         return "MODERATE_COMPOUND"
     return "MODERATE_COMPOUND"  # safe default
+
+
+def resolve_library_category(definition):
+    """Use the native strength-category fallback before review and during linking."""
+    category = definition.get("exerciseCategory")
+    if category is None and definition.get("exerciseType") in ("WEIGHT", "BODY_WEIGHT"):
+        return definition.get("warmupCategory") or infer_exercise_category(definition)
+    return category
 
 
 def fix_muscle_groups_in_exercise(exercise):
