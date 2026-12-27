@@ -112,3 +112,14 @@ def test_a_rack_that_carries_nothing_during_the_repetitions_need_not_be_visible(
     assert equipment.mismatch(carried, seen("barbell", shared=True)) == ["needs a squat rack; none is visible"]
     bench = contract("BARBELL", "Squat Rack", "Flat Bench", barPosition="upper_back")
     assert equipment.mismatch(bench, seen("barbell", shared=True)) == ["needs a bench or box; none is used"]
+
+
+def test_a_still_grip_is_not_a_load_but_a_cable_or_weight_is():
+    contract = {"motionContext": {"requiredAccessories": [{"name": "Pull-up Bar"}], "exerciseDefinition": {}}}
+    seen = {"held": "fixed_grip", "dumbbells": 0, "handsSeen": 2, "emptyHandsSeen": 0, "sideView": False,
+            "frontView": True, "sharedWeight": True, "benchUsed": False, "rackSeen": False}
+    assert equipment.mismatch(contract, seen) == []
+    for held in ("cable_handle", "dumbbell", "barbell"):
+        assert any("empty hands" in why for why in equipment.mismatch(contract, {**seen, "held": held}))
+    weighted = {"motionContext": {"primaryEquipment": {"type": "BARBELL"}, "exerciseDefinition": {}}}
+    assert equipment.mismatch(weighted, seen)

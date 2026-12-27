@@ -10,7 +10,7 @@ from typing import Mapping, Sequence
 
 from exercise_motion_v2.discovery.reply import extract_json
 
-HELD = ("nothing", "dumbbell", "kettlebell", "barbell", "cable_handle", "rings_or_straps", "other")
+HELD = ("nothing", "dumbbell", "kettlebell", "barbell", "cable_handle", "rings_or_straps", "fixed_grip", "other")
 COUNTS = ("dumbbells", "handsSeen", "emptyHandsSeen")
 FLAGS = ("sideView", "frontView", "sharedWeight", "benchUsed", "rackSeen")
 FIELDS = {"held": {"enum": list(HELD)}, "dumbbells": {"type": "integer", "minimum": 0, "maximum": 4},
@@ -22,7 +22,9 @@ SCHEMA = {"type": "object", "additionalProperties": False, "required": list(FIEL
 # behind the near one, and "how many hands are empty" then came back as 1.
 ASK = ("Count only what is visible in the picture. sideView: the person is seen from the side, so one side "
        "of the body largely covers the other. held: what the person's hands hold (a bar or grip attached "
-       "to a cable is cable_handle; rings or straps hanging from above are rings_or_straps). dumbbells: how many "
+       "to a cable is cable_handle; rings or straps hanging from above are rings_or_straps; a bar, handlebar or "
+       "rail that stays still while the person holds it, such as a pull-up bar or an exercise bike's, is "
+       "fixed_grip). dumbbells: how many "
        "separate dumbbells are there in the person's hands. A dumbbell has a weight at each end; one that both "
        "hands hold together counts once. handsSeen: how many of the person's hands can you actually "
        "see. emptyHandsSeen: how many of those hold nothing. sharedWeight: true only if both "
@@ -115,7 +117,7 @@ def mismatch(contract: Mapping, seen: Mapping) -> list[str]:
             wrong.append(f"needs a cable{' with one handle in both hands' if single else ''}; {shown}")
     elif rings and held != "rings_or_straps":
         wrong.append(f"needs rings; {shown}")
-    elif not rings and held != "nothing" and not empty:
+    elif not rings and held not in ("nothing", "fixed_grip") and not empty:  # a still grip loads nothing
         wrong.append(f"needs empty hands; {shown}")
     bench = any("bench" in name or "box" in name for name in names)
     if bench and not seen["benchUsed"]:
