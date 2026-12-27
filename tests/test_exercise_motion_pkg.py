@@ -15590,50 +15590,12 @@ def test_final_output_prompt_does_not_promote_inferred_contract_mechanics(tmp_pa
         min_score=0.9,
     )
 
-    assert "Target exercise: Barbell Zercher Squat" in prompt
+    assert "Barbell Zercher Squat" in prompt
     assert "Source: Bar held in elbow crooks" not in prompt
     assert "stale guidance" not in prompt
-    assert "skeleton-specific guidance" not in prompt
-    assert "renderer-defined colors" in prompt
-    assert "blue limbs, slate torso, purple head, and orange joint markers" not in prompt
-    assert "Repeated one-frame direction reversals" in prompt
-    assert "limb-local twisting is not merely a camera-orientation concern" in prompt
-
-
-def test_final_output_wrong_variant_is_a_hard_identity_failure(tmp_path: Path) -> None:
-    item = ReviewItem(
-        exercise_index=0,
-        candidate_rank=0,
-        loop_index=-1,
-        exercise_name="Dumbbell Renegade Row",
-        candidate_title="Dumbbell Renegade Row to Rotation",
-        candidate_workspace=tmp_path / "candidate",
-        preview_html_path=tmp_path / "candidate" / "preview.html",
-        skeleton_path=tmp_path / "candidate" / "skeleton.json",
-        review_video_path=tmp_path / "candidate" / "review.webm",
-        duration_sec=2.0,
-        loop_start_seconds=0.0,
-        loop_end_seconds=2.0,
-        candidate={},
-    )
-    prompt = bake_and_rank_module.build_final_output_validation_prompt(
-        item=item,
-        ranking=LoopRanking(score=0.9, reasons=[], payload={}),
-        has_source_context=True,
-        min_score=0.9,
-    )
-    parsed = bake_and_rank_module.parse_final_output_validation_response(
-        '{"approved":false,"confidence":0.99,"retry":true,'
-        '"supportModeMatch":true,"equipmentHoldingPosePlausible":true,'
-        '"grossPoseReconstructionError":false,"reject":["wrong_variant"],'
-        '"note":"The movement adds torso rotation."}',
-        min_score=0.9,
-    )
-
-    assert "wrong_variant" in prompt
-    assert "added phase absent from the target contract" in prompt
-    assert parsed["passed"] is False
-    assert "wrong_variant" in parsed["hardRejectionReasons"]
+    assert "You do not approve or reject the artifact" in prompt
+    assert "Source validation owns exercise/equipment identity" in prompt
+    assert "Do not return approved, reject" in prompt
 
 
 @pytest.mark.parametrize(
@@ -51807,13 +51769,84 @@ def test_final_selection_uses_model_score_when_deterministic_validation_penalize
     assert selected == (item, ranking)
 
 
-def test_final_output_validator_rejects_materialized_selection(
+def _persist_full_clip_lineage(skeleton_path: Path) -> None:
+    payload = json.loads(skeleton_path.read_text(encoding="utf-8"))
+    payload["loop"] = {}
+    payload["artifactState"] = bake_and_rank_module.build_artifact_state(
+        artifact_class="full_clip_bake",
+        selection_class="full_clip_bake",
+        required_class=None,
+        selection_evidence={"fullClipBake": bake_and_rank_module.baked_payload_identity(payload)},
+    )
+    skeleton_path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def _clear_source_selection(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "source_selection_clearance_for_review_item",
+        lambda *_args, **_kwargs: {"status": "cleared"},
+    )
+
+
+def _final_review_item(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ReviewItem:
+    """A materialized candidate with the lineage and render evidence acceptance requires."""
+    skeleton_path = tmp_path / "candidate" / "wear" / "selected.json"
+    write_motion_strength_skeleton_with_source_times(skeleton_path, [(0.0, 0.0), (1.0, 0.30), (2.0, 0.0)])
+    _persist_full_clip_lineage(skeleton_path)
+    preview_sheet = tmp_path / "preview_contact.jpg"
+    preview_sheet.write_bytes(b"preview")
+    _clear_source_selection(monkeypatch)
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "final_output_preview_contact_sheets",
+        lambda _item, *, output_dir: [preview_sheet],
+    )
+    return ReviewItem(
+        exercise_index=0,
+        candidate_rank=0,
+        loop_index=-1,
+        exercise_name="Back Squat",
+        candidate_title="Back squat demo",
+        candidate_workspace=tmp_path / "candidate",
+        preview_html_path=tmp_path / "candidate" / "preview" / "motion_preview.html",
+        skeleton_path=skeleton_path,
+        review_video_path=tmp_path / "candidate" / "review" / "selected.webm",
+        duration_sec=2.0,
+        loop_start_seconds=0.0,
+        loop_end_seconds=2.0,
+        candidate={"videoId": "squat"},
+    )
+
+
+def _final_review_request(tmp_path: Path) -> BakeAndRankRequest:
+    return BakeAndRankRequest(
+        candidates_json=tmp_path / "candidates.json",
+        workspace=tmp_path,
+        body_model_root=None,
+        final_output_validation=True,
+    )
+
+
+_MESH_FINDING = json.dumps(
+    {"findings": [{"kind": "mesh", "frameIndices": [0], "observation": "Arm overlaps torso."}], "note": "n"}
+)
+
+
+def test_final_output_validator_rejects_selection_without_render_evidence(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     skeleton_path = tmp_path / "candidate" / "wear" / "selected.json"
     review_video_path = tmp_path / "candidate" / "review" / "selected.webm"
-    write_motion_strength_skeleton(skeleton_path, [0.0, 0.30, 0.0])
+    write_motion_strength_skeleton_with_source_times(skeleton_path, [(0.0, 0.0), (1.0, 0.30), (2.0, 0.0)])
+    _persist_full_clip_lineage(skeleton_path)
+    _clear_source_selection(monkeypatch)
+    monkeypatch.setattr(
+        bake_and_rank_module,
+        "final_output_preview_contact_sheets",
+        lambda _item, *, output_dir: [],
+    )
     review_video_path.parent.mkdir(parents=True, exist_ok=True)
     review_video_path.write_bytes(b"video")
     item = ReviewItem(
@@ -51838,27 +51871,6 @@ def test_final_output_validator_rejects_materialized_selection(
         model_score=0.95,
     )
 
-    def fake_validate_final_output_with_caption_images(
-        item: ReviewItem,
-        ranking: LoopRanking,
-        *,
-        request: BakeAndRankRequest,
-        caption_images: object,
-        deterministic_metrics: dict[str, object] | None = None,
-    ) -> dict[str, object]:
-        return {
-            "enabled": True,
-            "backend": "stub",
-            "passed": False,
-            "score": 0.2,
-            "rejectionReasons": ["unreadable_preview"],
-        }
-
-    monkeypatch.setattr(
-        bake_and_rank_module,
-        "validate_final_output_with_caption_images",
-        fake_validate_final_output_with_caption_images,
-    )
     monkeypatch.setattr(
         bake_and_rank_module,
         "materialized_output_acceptance_metrics",
@@ -51887,9 +51899,7 @@ def test_final_output_validator_rejects_materialized_selection(
     assert selected_ranking.payload is not None
     assert selected_ranking.payload["materializedOutputRejected"] is True
     assert selected_ranking.payload["materializedValidationStatus"] == "rejected"
-    # Render evidence is required and owned separately now; its absence is
-    # the hard rejection. The VLM verdict is advisory and no longer reaches
-    # the hard-rejection list.
+    # The renderer produced nothing, so the required render evidence is missing.
     assert selected_ranking.payload["materializedHardRejectionReasons"] == [
         "final_render_evidence_unavailable"]
     assert selected_ranking.payload["finalOutputValidation"]["passed"] is False
@@ -51897,79 +51907,28 @@ def test_final_output_validator_rejects_materialized_selection(
     assert "final_render_evidence_unavailable" in selected_ranking.reasons
 
 
-def test_final_output_validator_keeps_soft_boundary_concerns_as_manual_review_warning(
+def test_final_output_advisory_findings_do_not_reject_selection(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    item = ReviewItem(
-        exercise_index=0,
-        candidate_rank=0,
-        loop_index=-1,
-        exercise_name="Back Squat",
-        candidate_title="Back squat demo",
-        candidate_workspace=tmp_path / "candidate",
-        preview_html_path=tmp_path / "candidate" / "preview" / "motion_preview.html",
-        skeleton_path=tmp_path / "candidate" / "wear" / "selected.json",
-        review_video_path=tmp_path / "candidate" / "review" / "selected.webm",
-        duration_sec=2.0,
-        loop_start_seconds=0.0,
-        loop_end_seconds=2.0,
-        candidate={"videoId": "squat"},
-    )
-    ranking = LoopRanking(
-        score=0.88,
-        reasons=["model_liked_preview"],
-        payload={"modelScore": 0.88},
-        model_score=0.88,
-    )
-
-    monkeypatch.setattr(
-        bake_and_rank_module,
-        "validate_final_output_with_caption_images",
-        lambda *_args, **_kwargs: {
-            "enabled": True,
-            "backend": "stub",
-            "passed": True,
-            "score": 0.72,
-            "reject": ["bad_boundary"],
-            "rejectionReasons": [],
-            "warningReasons": ["bad_boundary"],
-            "manualBoundaryReviewRequired": True,
-        },
-    )
+    item = _final_review_item(tmp_path, monkeypatch)
+    ranking = LoopRanking(score=0.88, reasons=[], payload={"modelScore": 0.88}, model_score=0.88)
     monkeypatch.setattr(
         bake_and_rank_module,
         "materialized_output_acceptance_metrics",
-        lambda _item, _ranking, source_pose_reference=None: {
-            "passed": True,
-            "rejectionReasons": [],
-            "previewReadabilityMetrics": {"previewReadabilityScore": 0.80},
-        },
+        lambda _item, _ranking, source_pose_reference=None: {"passed": True, "rejectionReasons": []},
     )
 
-    selected = bake_and_rank_module.apply_materialized_output_acceptance_gate(
+    _item, selected_ranking = bake_and_rank_module.apply_materialized_output_acceptance_gate(
         (item, ranking),
-        request=BakeAndRankRequest(
-            candidates_json=tmp_path / "candidates.json",
-            workspace=tmp_path,
-            body_model_root=None,
-            final_output_validation=True,
-        ),
-        final_output_caption_images=lambda **_kwargs: "{}",
+        request=_final_review_request(tmp_path),
+        final_output_caption_images=lambda **_kwargs: _MESH_FINDING,
     )
 
-    _selected_item, selected_ranking = selected
-    assert selected_ranking.payload is not None
-    selection_score = bake_and_rank_module.selected_artifact_score(selected)
-    assert selection_score == pytest.approx(
-        selected_ranking.payload["selectionScoreComponents"]["finalScore"]
-    )
-    assert selection_score < ranking.score
     assert selected_ranking.payload["materializedOutputRejected"] is False
-    assert selected_ranking.payload["materializedValidationStatus"] == "selected_with_warnings"
-    assert selected_ranking.payload["manualBoundaryReviewRequired"] is True
-    assert selected_ranking.payload["materializedWarnings"] == ["bad_boundary"]
-    assert "materialized_output_rejected" not in selected_ranking.reasons
+    validation = selected_ranking.payload["finalOutputValidation"]
+    assert validation["passed"] is True
+    assert [finding["kind"] for finding in validation["visualReview"]["findings"]] == ["mesh"]
 
 
 def test_materialized_acceptance_rejects_hard_deterministic_target_motion_failure(
@@ -52239,96 +52198,28 @@ def test_final_output_validator_keeps_render_failure_separate_from_motion_validi
     assert parsed["underlyingMotionRejected"] is False
 
 
-def test_final_output_validation_passes_source_context_before_preview(
+def test_final_output_review_sends_preview_only_with_reasoning_and_token_room(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    item = ReviewItem(
-        exercise_index=0,
-        candidate_rank=0,
-        loop_index=-1,
-        exercise_name="Weighted Pull-Up",
-        candidate_title="Weighted pull up demo",
-        candidate_workspace=tmp_path / "candidate",
-        preview_html_path=tmp_path / "candidate" / "preview" / "motion_preview.html",
-        skeleton_path=tmp_path / "candidate" / "wear" / "selected.json",
-        review_video_path=tmp_path / "candidate" / "review" / "selected.webm",
-        duration_sec=2.0,
-        loop_start_seconds=0.0,
-        loop_end_seconds=2.0,
-        candidate={"videoId": "pullup"},
-    )
-    source_sheet = tmp_path / "source_contact.jpg"
-    preview_sheet = tmp_path / "preview_contact.jpg"
-    source_sheet.write_bytes(b"source")
-    preview_sheet.write_bytes(b"preview")
-    monkeypatch.setattr(
-        bake_and_rank_module,
-        "final_output_source_contact_sheets",
-        lambda _item, *, output_dir: [source_sheet],
-    )
-    monkeypatch.setattr(
-        bake_and_rank_module,
-        "final_output_preview_contact_sheets",
-        lambda _item, *, output_dir: [preview_sheet],
-    )
-    captured: dict[str, object] = {}
+    item = _final_review_item(tmp_path, monkeypatch)
+    captured: dict[str, Any] = {}
 
-    def fake_caption_images(*, frame_paths: list[Path], prompt: str) -> str:
-        captured["frame_paths"] = frame_paths
-        captured["prompt"] = prompt
-        return json.dumps(
-            {
-                "approved": True,
-                "confidence": 0.95,
-                "retry": False,
-                "supportModeMatch": True,
-                "equipmentHoldingPosePlausible": True,
-                "grossPoseReconstructionError": False,
-                "reject": [],
-                "note": "The generated preview matches the source movement.",
-            }
-        )
+    def fake_caption_images(**kwargs: Any) -> str:
+        captured.update(kwargs)
+        return _MESH_FINDING
 
     validation = bake_and_rank_module.validate_final_output_with_caption_images(
         item,
-        LoopRanking(score=0.9, reasons=[], payload={"modelScore": 0.9}),
-        request=BakeAndRankRequest(
-            candidates_json=tmp_path / "candidates.json",
-            workspace=tmp_path,
-            body_model_root=None,
-            final_output_validation=True,
-        ),
+        LoopRanking(score=0.9, reasons=[], payload={}),
+        request=_final_review_request(tmp_path),
         caption_images=fake_caption_images,
     )
 
-    assert captured["frame_paths"] == [source_sheet, preview_sheet]
-    assert "Use the source sheets as context" in str(captured["prompt"])
-    assert "Do not pass the result because the source is good" in str(captured["prompt"])
-    assert "different fixed camera viewpoints and framing" in str(captured["prompt"])
-    assert "Do not compare their projected poses" in str(captured["prompt"])
-    assert "body-segment relationships changing over time within the preview itself" in str(
-        captured["prompt"]
-    )
-    assert "Feet drawn near the bottom of a tightly framed image do not establish standing" in str(
-        captured["prompt"]
-    )
-    assert "source_mismatch" not in str(captured["prompt"])
-    assert "source_posture_mismatch" not in str(captured["prompt"])
-    assert "sourcePreviewPostureMatch" not in str(captured["prompt"])
-    assert "supportModeMatch" in str(captured["prompt"])
-    assert "equipmentHoldingPosePlausible" in str(captured["prompt"])
-    assert "grossPoseReconstructionError" in str(captured["prompt"])
-    assert '"approved": boolean' in str(captured["prompt"])
-    assert validation["approved"] is True
-    assert validation["confidence"] == pytest.approx(0.95)
-    assert validation["sourceContextProvidedToValidator"] is True
-    assert validation["validatorImageOrder"] == ["source_contact_sheets", "preview_contact_sheets"]
-    assert validation["sourceContactSheetPaths"] == [str(source_sheet)]
-    assert validation["previewContactSheetPaths"] == [str(preview_sheet)]
-    assert validation["validationPolicyVersion"] == (
-        bake_and_rank_module.FINAL_OUTPUT_VALIDATION_POLICY_VERSION
-    )
+    assert captured["frame_paths"] == [tmp_path / "preview_contact.jpg"]
+    assert captured["disable_reasoning"] is False
+    assert captured["max_tokens"] == 1536
+    assert validation["advisoryOnly"] is True
 
 
 def test_final_output_validator_rejects_approved_source_comparison_with_missing_fields() -> None:
@@ -52463,105 +52354,45 @@ def test_final_output_validation_skips_vlm_after_deterministic_hard_rejection(
     assert "final_output_vlm_skipped_deterministic_hard_rejection" in validation["skippedReasons"]
 
 
-def test_final_output_validation_warns_on_low_deterministic_readability_without_vlm(tmp_path: Path) -> None:
-    item = ReviewItem(
-        exercise_index=0,
-        candidate_rank=0,
-        loop_index=-1,
-        exercise_name="Bench Press",
-        candidate_title="Bench Press demo",
-        candidate_workspace=tmp_path / "candidate",
-        preview_html_path=tmp_path / "candidate" / "preview" / "motion_preview.html",
-        skeleton_path=tmp_path / "candidate" / "wear" / "selected.json",
-        review_video_path=tmp_path / "candidate" / "review" / "selected.webm",
-        duration_sec=2.0,
-        loop_start_seconds=0.0,
-        loop_end_seconds=2.0,
-        candidate={"videoId": "tilted"},
-    )
-    ranking = LoopRanking(score=0.95, reasons=[], payload={"modelScore": 0.95}, model_score=0.95)
-    metrics = {
-        "passed": True,
-        "previewReadabilityMetrics": {
-            "previewReadabilityScore": 0.43,
-        },
-    }
-
+def test_final_output_validation_passes_without_a_vision_model(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     validation = bake_and_rank_module.final_output_validation_metrics(
-        item,
-        ranking,
-        request=BakeAndRankRequest(
-            candidates_json=tmp_path / "candidates.json",
-            workspace=tmp_path,
-            body_model_root=None,
-            final_output_validation=True,
-        ),
-        deterministic_metrics=metrics,
+        _final_review_item(tmp_path, monkeypatch),
+        LoopRanking(score=0.95, reasons=[], payload={}),
+        request=_final_review_request(tmp_path),
+        deterministic_metrics={"passed": True},
         caption_images=None,
     )
 
     assert validation["passed"] is True
-    assert validation["backend"] == "deterministic_risk_screen"
     assert validation["rejectionReasons"] == []
-    assert "final_output_low_deterministic_readability" in validation["warningReasons"]
+    assert validation["visualReview"]["status"] == "unavailable"
 
 
 def test_final_output_validation_reviews_every_materialized_candidate_when_vlm_is_available(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    item = ReviewItem(
-        exercise_index=0,
-        candidate_rank=0,
-        loop_index=-1,
-        exercise_name="Barbell Shrug",
-        candidate_title="Barbell Shrug",
-        candidate_workspace=tmp_path,
-        preview_html_path=tmp_path / "preview.html",
-        skeleton_path=tmp_path / "skeleton.json",
-        review_video_path=tmp_path / "review.webm",
-        duration_sec=2.0,
-        loop_start_seconds=0.0,
-        loop_end_seconds=2.0,
-        candidate={"videoId": "shrug"},
-    )
-    called = {"vlm": False}
+    calls: list[dict[str, Any]] = []
 
-    def fake_validate(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
-        called["vlm"] = True
-        return {
-            "enabled": True,
-            "backend": "llama_cpp_vision",
-            "passed": True,
-            "score": 0.96,
-            "rejectionReasons": [],
-            "hardRejectionReasons": [],
-            "warningReasons": [],
-        }
-
-    monkeypatch.setattr(
-        bake_and_rank_module,
-        "validate_final_output_with_caption_images",
-        fake_validate,
-    )
+    def fake_caption_images(**kwargs: Any) -> str:
+        calls.append(kwargs)
+        return _MESH_FINDING
 
     validation = bake_and_rank_module.final_output_validation_metrics(
-        item,
-        LoopRanking(score=0.95, reasons=[], payload={}, model_score=0.95),
-        request=BakeAndRankRequest(
-            candidates_json=tmp_path / "candidates.json",
-            workspace=tmp_path,
-            body_model_root=None,
-            final_output_validation=True,
-        ),
+        _final_review_item(tmp_path, monkeypatch),
+        LoopRanking(score=0.95, reasons=[], payload={}),
+        request=_final_review_request(tmp_path),
         deterministic_metrics={"passed": True},
-        caption_images=lambda **_kwargs: "{}",
+        caption_images=fake_caption_images,
     )
 
-    assert called["vlm"] is True
+    assert len(calls) == 1
     assert validation["passed"] is True
-    assert validation["riskReasons"] == []
-    assert validation["visualReviewPolicy"] == "all_materialized_candidates"
+    assert validation["visualReviewPolicy"] == "advisory"
+    assert validation["visualReview"]["advisoryOnly"] is True
 
 
 @pytest.mark.parametrize(
@@ -52832,105 +52663,6 @@ def test_final_output_validator_invalid_json_is_a_hard_failure() -> None:
 
     assert parsed["passed"] is False
     assert parsed["hardRejectionReasons"] == ["final_output_validator_invalid_json"]
-
-
-def test_final_output_risk_screen_requires_review_for_adjacent_variant_and_barbell(tmp_path: Path) -> None:
-    item = ReviewItem(
-        exercise_index=0,
-        candidate_rank=0,
-        loop_index=-1,
-        exercise_name="Barbell Clean",
-        candidate_title="Barbell Clean and Press",
-        candidate_workspace=tmp_path,
-        preview_html_path=tmp_path / "preview.html",
-        skeleton_path=tmp_path / "skeleton.json",
-        review_video_path=tmp_path / "review.webm",
-        duration_sec=2.0,
-        loop_start_seconds=0.0,
-        loop_end_seconds=2.0,
-        candidate={"videoId": "clean-press"},
-    )
-    ranking = LoopRanking(
-        score=0.9,
-        reasons=[],
-        payload={
-            "exerciseMotionContract": {
-                "motionContext": {
-                    "primaryEquipment": {"type": "BARBELL"},
-                }
-            }
-        },
-        model_score=0.9,
-    )
-
-    validation = bake_and_rank_module.final_output_validation_metrics(
-        item,
-        ranking,
-        request=BakeAndRankRequest(
-            candidates_json=tmp_path / "candidates.json",
-            workspace=tmp_path,
-            body_model_root=None,
-            final_output_validation=True,
-        ),
-        deterministic_metrics={"passed": True},
-        caption_images=None,
-    )
-
-    assert validation["passed"] is False
-    assert validation["hardRejectionReasons"] == ["final_output_risk_review_unavailable"]
-    assert set(validation["riskReasons"]) == {
-        "candidate_title_adds_variant",
-        "rigid_two_hand_equipment_reconstruction",
-    }
-
-
-def test_final_output_risk_review_promotes_confirmed_adjacent_variant_to_rejection(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    item = ReviewItem(
-        exercise_index=0,
-        candidate_rank=0,
-        loop_index=-1,
-        exercise_name="Barbell Clean",
-        candidate_title="Barbell Clean and Press",
-        candidate_workspace=tmp_path,
-        preview_html_path=tmp_path / "preview.html",
-        skeleton_path=tmp_path / "skeleton.json",
-        review_video_path=tmp_path / "review.webm",
-        duration_sec=2.0,
-        loop_start_seconds=0.0,
-        loop_end_seconds=2.0,
-        candidate={"videoId": "clean-press"},
-    )
-    ranking = LoopRanking(score=0.9, reasons=[], payload={}, model_score=0.9)
-    monkeypatch.setattr(
-        bake_and_rank_module,
-        "validate_final_output_with_caption_images",
-        lambda *_args, **_kwargs: {
-            "passed": True,
-            "score": 0.9,
-            "rejectionReasons": [],
-            "hardRejectionReasons": [],
-            "warningReasons": ["wrong_variant"],
-        },
-    )
-
-    validation = bake_and_rank_module.final_output_validation_metrics(
-        item,
-        ranking,
-        request=BakeAndRankRequest(
-            candidates_json=tmp_path / "candidates.json",
-            workspace=tmp_path,
-            body_model_root=None,
-            final_output_validation=True,
-        ),
-        deterministic_metrics={"passed": True},
-        caption_images=lambda **_kwargs: "{}",
-    )
-
-    assert validation["passed"] is False
-    assert "final_output_wrong_variant" in validation["hardRejectionReasons"]
 
 
 def test_materialized_selection_score_rewards_readable_complete_output(tmp_path: Path) -> None:

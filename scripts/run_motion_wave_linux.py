@@ -556,7 +556,7 @@ def main() -> int:
         if not _server_healthy(health_url):
             print(
                 f"basalt server is not healthy at {health_url}. "
-                "Start 'basalt-serve standalone' first or pass --llm-backend llama-cpp.",
+                "Start 'basalt-serve overlap' first or pass --llm-backend llama-cpp.",
                 file=sys.stderr,
             )
             return 2

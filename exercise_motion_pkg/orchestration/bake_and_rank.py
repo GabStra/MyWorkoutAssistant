@@ -697,6 +697,8 @@ SEGMENT_DETECTION_VLM_MAX_TOKENS = 768
 SEGMENT_DETECTION_VLM_TEMPERATURE = 0.0
 SEGMENT_DETECTION_VLM_TOP_P = 1.0
 SEGMENT_DETECTION_VLM_DISABLE_REASONING = True
+# Reasoning stays on for the advisory final review; 512 tokens truncated its JSON.
+FINAL_OUTPUT_REVIEW_VLM_MAX_TOKENS = 1536
 CUT_CANDIDATE_DURATION_BUCKET_SECONDS = 0.05
 CUT_CANDIDATE_MIN_CONTACT_SHEET_FRAMES = 24
 CUT_CANDIDATE_MAX_CONTACT_SHEET_FRAMES = 32
@@ -8596,7 +8598,7 @@ def validate_final_output_with_caption_images(
             caption_images,
             frame_paths=frame_paths,
             prompt=prompt,
-            max_tokens=min(max(1, request.llama_cpp_n_predict), 512),
+            max_tokens=FINAL_OUTPUT_REVIEW_VLM_MAX_TOKENS,
             request_timeout_seconds=request.final_review_timeout_seconds,
             disable_reasoning=False,
             json_response=True,
