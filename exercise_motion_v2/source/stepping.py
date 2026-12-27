@@ -52,9 +52,11 @@ def _foot(times, ankle, hip, torso):
     still = np.array([np.linalg.norm(np.ptp(ankle[a:b], axis=0)) for a, b in zip(low, high)]) < STILL_TORSOS * torso
     held: list[list] = []  # [start, stop, place]
     for a, b in _runs(still):
-        if times[b - 1] - times[a] < PLACE_S:
-            continue
         place = np.median(ankle[a:b], axis=0)
+        cut = a == 0 or b == len(times)  # the recording began or ended here: how long it stood is unknown
+        away = held and np.linalg.norm(place - held[-1][2]) >= STEP_TORSOS * torso  # it went there and stopped
+        if times[b - 1] - times[a] < PLACE_S and not cut and not away:
+            continue
         if held and np.linalg.norm(place - held[-1][2]) < SAME_TORSOS * torso:
             held[-1][1] = b
             held[-1][2] = np.median(ankle[held[-1][0]:b], axis=0)

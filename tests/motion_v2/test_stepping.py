@@ -134,3 +134,13 @@ def test_automatic_replant_window_preserves_the_step_and_respects_explicit_bound
     assert _cycles(SimpleNamespace(start_s=.2, end_s=5.), result, 2) == []
     points[np.flatnonzero(~planted)[-1] + 1:, at("left_foot"), 2] -= .25
     assert _cycles(clip, result, 2) == []  # never returned to the starting stance
+
+
+@pytest.mark.parametrize("home, pause", [(1.0, 0.2), (0.15, 2.4)], ids=["brief stop out", "cut close to the step"])
+def test_a_brief_stop_the_foot_travelled_to_or_that_the_cut_shortened_is_still_a_place(home, pause):
+    hold = lambda value, seconds: np.full(round(seconds * FPS), value)
+    step = np.concatenate([hold(0., home), ramp(0., .25, .6), hold(.25, pause), ramp(.25, 0., .6), hold(0., home)])
+    steps = steps_of(*track(step, np.zeros_like(step)), NAMES)
+    out = round((home + .6 + pause / 2) * FPS)
+    assert steps is not None and steps.planted[:, 1].all()
+    assert steps.planted[[0, out, -1], 0].all() and not steps.planted[:, 0].all()
